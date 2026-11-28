@@ -5,22 +5,32 @@ import eu.wohlben.qits.cli.access.FakeTime;
 import eu.wohlben.qits.cli.access.TestCli;
 import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.platform.CliContext;
+import eu.wohlben.qits.cli.access.platform.CompanionProxy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.ProxySelector;
+import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
@@ -226,6 +236,73 @@ class EgressForwardTest {
             assertThat(new String(a.getInputStream().readNBytes(4), StandardCharsets.US_ASCII)).isEqualTo("aaaa");
         }
         assertThat(door.upgrades).hasSize(2);
+    }
+
+    /** A platform host nothing resolves: only a companion can have answered for it. */
+    private static final URI PRIVATE_DOOR = URI.create("wss://egress.qits.example.test" + ForwardCommand.DOOR);
+
+    @Test
+    void onAWorkstationTheUpgradeGoesThroughTheCompanionAsAConnect() throws Exception {
+        try (ServerSocket companion = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            CompletableFuture<List<String>> head = onOwnThread(() -> {
+                try (Socket socket = companion.accept()) {
+                    BufferedReader in = new BufferedReader(
+                            new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+                    List<String> lines = new ArrayList<>();
+                    for (String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine()) {
+                        lines.add(line);
+                    }
+                    // Refusing the tunnel is enough to see what was asked, with no TLS server behind it.
+                    socket.getOutputStream().write(
+                            "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                    socket.getOutputStream().flush();
+                    return lines;
+                }
+            });
+            ProxySelector throughCompanion = new ProxySelector() {
+                @Override
+                public List<Proxy> select(URI uri) {
+                    return List.of(new Proxy(Proxy.Type.HTTP,
+                            new InetSocketAddress(InetAddress.getLoopbackAddress(), companion.getLocalPort())));
+                }
+
+                @Override
+                public void connectFailed(URI uri, SocketAddress sa, IOException ioe) {
+                    // The test reads the head; a failed tunnel is expected.
+                }
+            };
+            EgressForward workstation = new EgressForward(() -> TOKEN, PRIVATE_DOOR,
+                    new InetSocketAddress("127.0.0.1", 0), new PrintStream(log, true, StandardCharsets.UTF_8),
+                    new FakeTime(T0), throughCompanion);
+            workstation.bind();
+            CompletableFuture<Integer> listening = onOwnThread(workstation::run);
+            try (Socket client = new Socket("127.0.0.1", workstation.port())) {
+                client.setSoTimeout(20_000);
+                client.getOutputStream().write("CONNECT a:443 HTTP/1.1\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+
+                List<String> request = head.get(10, TimeUnit.SECONDS);
+                assertThat(request.getFirst()).isEqualTo("CONNECT egress.qits.example.test:443 HTTP/1.1");
+                // The bearer goes inside the tunnel, never to the companion.
+                assertThat(String.join("\n", request)).doesNotContain(TOKEN);
+                assertThat(client.getInputStream().read()).as("a refused tunnel closes that client").isEqualTo(-1);
+            } finally {
+                workstation.stop();
+                assertThat(listening.get(10, TimeUnit.SECONDS)).isZero();
+            }
+            assertThat(log()).doesNotContain(TOKEN);
+        }
+    }
+
+    @Test
+    void theTokenHomeDialsTheDoorDirect() {
+        ProxySelector tokenHome = CompanionProxy.fromEnvironment(
+                Map.of("QITS_TOKEN", TOKEN, "QITS_DOMAIN", "example.test",
+                        CompanionProxy.VARIABLE, CompanionProxy.DEFAULT_ADDRESS),
+                new PrintStream(PrintStream.nullOutputStream()));
+
+        assertThat(tokenHome.select(PRIVATE_DOOR)).containsExactly(Proxy.NO_PROXY);
+        assertThat(tokenHome.select(URI.create("https://egress.qits.example.test" + ForwardCommand.DOOR)))
+                .containsExactly(Proxy.NO_PROXY);
     }
 
     // The command's own reading of its flags; the listener is the class above.

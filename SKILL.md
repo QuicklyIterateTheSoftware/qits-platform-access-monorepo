@@ -3506,7 +3506,7 @@ qits egress grants list -o json
 
 Listen on a local address and carry every connection to qits-egress's proxy, through the edge, over a WebSocket of its own. Point a tool's HTTPS_PROXY and HTTP_PROXY at the listener: the proxy decides what may go out, and names this credential as the caller.
 
-Each connection's upgrade carries this home's bearer (QITS_TOKEN in a workspace, else the session). A refused upgrade (401, 403) closes that connection and prints one line on stderr; the listener goes on. It never dials through a proxy itself. Notes go to stderr. Runs until SIGINT or SIGTERM.
+Each connection's upgrade carries this home's bearer (QITS_TOKEN in a workspace, else the session). A refused upgrade (401, 403) closes that connection and prints one line on stderr; the listener goes on. It dials through no proxy but the network-access companion, and that only on a workstation. Notes go to stderr. Runs until SIGINT or SIGTERM.
 
 ```
 qits egress forward [--listen <host:port>] [--url <wss url>]

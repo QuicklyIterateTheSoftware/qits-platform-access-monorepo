@@ -2,6 +2,7 @@ package eu.wohlben.qits.cli.access.egress;
 
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
+import eu.wohlben.qits.cli.access.platform.CompanionProxy;
 import eu.wohlben.qits.cli.access.session.Times;
 import eu.wohlben.qits.cli.session.Credential;
 
@@ -10,6 +11,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.net.InetSocketAddress;
+import java.net.ProxySelector;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketAddress;
@@ -37,9 +39,12 @@ import java.util.concurrent.TimeoutException;
  * writes to the listener is the HTTP proxy protocol, and qits-egress hands it to its proxy as it
  * is; nothing here reads it.
  * <p>
- * <b>Never through a proxy.</b> The client is built with {@link HttpClient.Builder#NO_PROXY}, not
- * with {@code CompanionProxy} and not from {@code HTTPS_PROXY}: inside a container that variable
- * names this very listener, and dialling through it would loop.
+ * <b>Only through the network-access companion, and only on a workstation.</b> The client is built
+ * with {@link CompanionProxy#selector()}, as every other client of the commands is: qits-egress is a
+ * private app (qits-2745), so on a workstation its host answers only through the companion's
+ * CONNECT. The selector is {@code NONE} in the token home and the in-platform home, so a container
+ * dials direct over the overlay. It never reads {@code HTTPS_PROXY}: inside a container that
+ * variable names this very listener, and dialling through it would loop.
  * <p>
  * <b>Back-pressure both ways.</b> The next chunk is read from the TCP client only once the last
  * one is sent, and the next frame is asked for ({@link WebSocket#request(long)}) only once the
@@ -78,6 +83,12 @@ public final class EgressForward {
     private volatile boolean stopRequested;
 
     public EgressForward(Credential credential, URI uri, InetSocketAddress listen, PrintStream log, Clock clock) {
+        this(credential, uri, listen, log, clock, CompanionProxy.selector());
+    }
+
+    /** With the proxy selector given, so a test decides whether a companion answers. */
+    EgressForward(Credential credential, URI uri, InetSocketAddress listen, PrintStream log, Clock clock,
+            ProxySelector proxy) {
         this.credential = credential;
         this.uri = uri;
         this.listen = listen;
@@ -86,7 +97,7 @@ public final class EgressForward {
         this.http = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(CONNECT_TIMEOUT)
-                .proxy(HttpClient.Builder.NO_PROXY)
+                .proxy(proxy)
                 .executor(threads)
                 .build();
     }

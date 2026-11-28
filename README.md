@@ -1547,8 +1547,11 @@ requests) and the proxy decides, per request, what may go out and names the call
 - Each upgrade carries the command's own bearer, `Authorization: Bearer`: `QITS_TOKEN` in a token
   home, else the session. The bearer is read again for every connection, so a session is refreshed
   as it would be for any command.
-- It dials with the JDK `HttpClient` and `NO_PROXY`: never through the network-access companion and
-  never through `HTTPS_PROXY`, which inside a container names this very listener.
+- It dials with the JDK `HttpClient` and the commands' `CompanionProxy` selector (qits-2745):
+  qits-egress is a private app, so on a workstation the upgrade is a CONNECT through the
+  network-access companion (`qits network-access up`). In the token home and the in-platform home the
+  selector never proxies, and the container dials direct. It never reads `HTTPS_PROXY`, which inside
+  a container names this very listener.
 - Bytes go both ways as binary frames, one chunk at a time: the next read from the TCP client waits
   for the last send, and the next frame is asked for (`WebSocket.request(1)`) only once the last one
   is written. EOF from the TCP client sends a close frame; a close, error or drop of the socket
