@@ -7,7 +7,7 @@
     <parent>
         <groupId>eu.wohlben</groupId>
         <artifactId>qits</artifactId>
-        <version>2026.1128.82456</version>
+        <version>2026.1128.100837</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -223,6 +223,18 @@
         <dependency>
             <groupId>eu.wohlben.qits</groupId>
             <artifactId>qits-toggles-golden-masters</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>eu.wohlben.qits</groupId>
+            <artifactId>qits-certificates-golden-masters</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- Tests only: a CA that signs the hand-made CSRs of `qits certificate` (qits-2761). The
+                 binary never needs Bouncy Castle. Version: the Quarkus BOM's. -->
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
