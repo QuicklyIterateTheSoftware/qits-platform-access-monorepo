@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <b>What {@code qits deployments settings} and {@code qits deployments database} ask
  * qits-deployments, and why</b> (epic qits-765, qits-1390; qits-2175): settings list, set, delete and
  * preview, database move, moves, move-status and abort (qits-2243), requests approve (qits-2268) and
- * decline (qits-2271), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
+ * decline (qits-2271), {@code qits deployments rollback} (qits-2779), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
  * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-service.json}
  * once the provider records them.
  * <p>
@@ -48,6 +48,12 @@ public final class DeploymentsContract {
 
     /** A deployment request waiting for a person to decline it (qits-2271). */
     static final String HELD_FOR_DECLINE = "a deployment request held for decline";
+
+    /**
+     * An application serving a newer version in a tier where an earlier one ({@code version}) served
+     * before, start-first at both (qits-2779). Its {@code applicationId} is {@code <environmentId>:<name>}.
+     */
+    static final String ROLLBACK_VERSION = "an application serving with a rollback version";
 
     /** At least one repository's deployed version declares an outbound route (qits-2611). */
     static final String EGRESS_ONE_ROUTE = "an egress grant table with one route";
@@ -83,6 +89,10 @@ public final class DeploymentsContract {
     static final List<String> DECLINED = List.of("deploymentRequest.id", "deploymentRequest.applicationName",
             "deploymentRequest.version", "deploymentRequest.releaseRequestQualifiedId", "deploymentRequest.qualityGate",
             "deploymentRequest.gateDetail", "deploymentRequest.declinedBy", "deploymentRequest.declinedAt");
+
+    /** What {@code rollback}'s line reads of the queued rollback. */
+    static final List<String> ROLLED_BACK = List.of("applicationName", "environmentId", "fromVersion", "toVersion",
+            "deploymentId");
 
     /** The settings table, and the mask that needs `secret`. */
     static final List<String> SETTING = List.of("application", "environment", "key", "value", "secret", "updatedBy");
@@ -192,6 +202,22 @@ public final class DeploymentsContract {
     };
 
     /**
+     * The rollback queues one deployment of the state's earlier version, from the one serving; the
+     * recorded body ({@code {"version", "reason"}}) is what the client sends.
+     */
+    private static final Call ROLLBACK = (api, params, recorded) -> {
+        JsonNode sent = CliRow.exampleBody(recorded);
+        JsonNode answer = api.rollbackApplication(params.get("applicationId"), sent.path("version").asText(),
+                sent.path("reason").asText());
+        assertThat(answer.path("toVersion").asText()).isEqualTo(params.get("version"));
+        assertThat(answer.path("fromVersion").asText()).isNotBlank().isNotEqualTo(params.get("version"));
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        RollbackCommand.printQueued(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains(" back from ")
+                .contains("replaces deployment " + answer.path("deploymentId").asText());
+    };
+
+    /**
      * The repository, route name, target and methods are each read; a route with no secret is still
      * read, and so is its principal (qits-2661: an application route's own, never falling back here,
      * since the provider always sends one).
@@ -258,6 +284,9 @@ public final class DeploymentsContract {
                     "declineDeploymentRequest", DECLINE_REQUEST)
                     .consumes(BASE.held(HELD_FOR_DECLINE, "declineDeploymentRequest", DECLINED))
                     .request("POST /deployments/api/deployment-requests/{id}/decline"),
+            row("qits deployments rollback", ROLLBACK_VERSION, "rollbackApplication", "rollbackApplication", ROLLBACK)
+                    .consumes(BASE.held(ROLLBACK_VERSION, "rollbackApplication", ROLLED_BACK))
+                    .request("POST /deployments/api/applications/{applicationId}/rollback"),
             // The operationId is the provider's own (docs/openapi.yml), getEgressGrants: qits-2661 found it
             // named listEgressGrants here, which no golden master ever matches, so the row never went live.
             row("qits egress grants list", EGRESS_ONE_ROUTE, "getEgressGrants", "egressGrants", LIST_EGRESS_GRANTS)

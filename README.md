@@ -1535,6 +1535,25 @@ qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
 
     qits deployments requests decline --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f --note "the change is wrong"
 
+### qits deployments rollback
+
+`qits deployments rollback --application <environmentId>:<name> --version <version> --reason
+<text>` (qits-2779) POSTs `/deployments/api/applications/{applicationId}/rollback` with `{"version",
+"reason"}`: one application in one environment is put back on an earlier version that already served
+there. No build: the deployer queues a deployment of that version, start-first, and the serving one
+stays until the new one passes its health check. Only that application moves, never the rest of its
+release. The application id is the `id` of `GET /deployments/api/applications`, sent as one path
+segment with its colon encoded. It prints `Rolling <name> in <environment> back from <from> to <to>
+(queued; replaces deployment <id>)`; `-o json` prints the service's answer (HTTP 202). A 400 means no
+version or reason, or a reason over 500 characters; a 404 an id that names no environment or nothing
+ever deployed; a 409 a version that never served there or is serving now (the answer names the
+versions that did), a stop-first application or one undeclared at that version, the deployer itself,
+a deployment or database move still in flight, or nothing ACTIVE; a 502 a git host that could not be
+read. Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused. The
+leaf has its own `--version`, so `-V` is not offered on it.
+
+    qits deployments rollback --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-ci --version 2026.1120.90000 --reason "the newer version answers 500"
+
 ### qits egress forward
 
 A local HTTP proxy address for a container's outbound traffic (epic qits-2525). It listens on

@@ -374,7 +374,10 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                approval`, pending until a pinned qits-deployments-golden-masters records that state; decline
                (qits-2271) is declineDeploymentRequest in `a deployment request held for decline`, pending until
                the pin reaches 2026.1116.213739 (published). A decline is final: nothing un-declines it, and the
-               request's release request ends WITHDRAWN
+               request's release request ends WITHDRAWN. qits deployments rollback (RollbackCommand, qits-2779)
+               is rollbackApplication in `an application serving with a rollback version` (params
+               applicationId and version), pending until a pinned qits-deployments-golden-masters records it;
+               the leaf has its own --version, so it declares -h/--help instead of mixinStandardHelpOptions
     orchestrator/ qits orchestrator processes|runs|start|run (qits-2490), on qits-orchestrator's
                /orchestrator/api (OrchestratorApi): listProcesses, listProcessRuns, startProcessRun,
                getProcessRun (?bodies=false unless --bodies) and getProcessRunStep, exactly

@@ -3093,7 +3093,7 @@ qits contracts coverage --no-golden-masters
 
 ## qits deployments
 
-The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval.
+The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before.
 
 ## qits deployments settings
 
@@ -3448,6 +3448,39 @@ qits deployments requests decline --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
 
 - HTTP 404: no deployment request of that id. HTTP 409: the request is not held, its gate already settled, or a deployment request of the same release request was already approved. Each is exit 1, and nothing was declined.
 - Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits deployments rollback
+
+Put one application in one environment back on an earlier version that already served there. No build: the deployer queues a deployment of that version, and the serving one stays until the new one passes its health check, so a rollback that fails changes nothing. Only that application moves, never the rest of its release. It prints the versions it moves between and the deployment it replaces.
+
+POST /deployments/api/applications/{applicationId}/rollback with {version, reason} (HTTP 202 {applicationId, applicationName, environmentId, fromVersion, toVersion, deploymentId}). The application id is <environmentId>:<name>, the id the deployer lists each application by (GET /deployments/api/applications).
+
+```
+qits deployments rollback --application <applicationId> --reason <text> --version <version> [--deployments-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--application <applicationId>` | Required. The application's id, <environmentId>:<name>, as the deployer lists it. |
+| `--reason <text>` | Required. Why, in at most 500 characters. The deployer keeps it with the deployment. |
+| `--version <version>` | Required. The version to put back. It must have served this application in this environment before, and must not be the one serving now. |
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `-o, --output table\|json` | table (the default): one line. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments rollback --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-ci --version 2026.1120.90000 --reason "the newer version answers 500"
+```
+
+- HTTP 400: no version or reason, or a reason over 500 characters. HTTP 404: the id names no environment, or nothing was ever deployed for it. HTTP 409: the version never served there or is the one serving now (the answer names the versions that did serve), it updates stop-first or declares no deployment at that version, it is the deployer itself, a deployment or a database move of it is still in flight, or nothing of it is ACTIVE. HTTP 502: the git host could not be read. Each is exit 1, and nothing was queued.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
 
 ### Exit codes
 

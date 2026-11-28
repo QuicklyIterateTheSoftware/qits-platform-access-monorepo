@@ -16,7 +16,8 @@ import java.nio.charset.StandardCharsets;
  * values the deployer hands a service, and the database moves ({@code
  * /deployments/api/database-moves}, qits-2175), a held deployment request's approval or decline
  * ({@code /deployments/api/deployment-requests/{id}/approve}, qits-2268; {@code .../decline},
- * qits-2271), and the egress grants every deployed repository declares ({@code
+ * qits-2271), one application's rollback ({@code
+ * /deployments/api/applications/{applicationId}/rollback}, qits-2779), and the egress grants every deployed repository declares ({@code
  * /deployments/api/egress-grants}, qits-2611).
  * <p>
  * A secret's {@code value} is null in every answer: the service never sends one back.
@@ -145,6 +146,26 @@ public final class DeploymentsApi {
      */
     public JsonNode egressGrants() throws CliFailure, InterruptedException {
         return client.get(uri("/deployments/api/egress-grants"));
+    }
+
+    /**
+     * {@code {applicationId, applicationName, environmentId, fromVersion, toVersion, deploymentId}}
+     * (qits-2779, 202): one application in one environment queued back onto {@code version}, an
+     * earlier one that served there; {@code deploymentId} is the ACTIVE deployment it replaces. The
+     * id is {@code <environmentId>:<name>}, sent as one path segment, its colon encoded. 400 without
+     * a version or reason or with a reason over 500 characters; 404 when the id names no tier or
+     * nothing was deployed; 409 when the version never served there or is serving, the application
+     * is stop-first, undeclared at that tag, the deployer itself, has a deployment or database move
+     * in flight, or nothing of it is ACTIVE; 502 when the git host could not be read. The body is
+     * {@code {"version", "reason"}}. The door refuses {@code qits:agent}, so the generic 403 hint
+     * is kept.
+     */
+    public JsonNode rollbackApplication(String applicationId, String version, String reason)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JsonNodeFactory.instance.objectNode();
+        body.put("version", version.strip());
+        body.put("reason", reason.strip());
+        return client.post(uri("/deployments/api/applications/" + segment(applicationId) + "/rollback"), body);
     }
 
     private static void putIfGiven(ObjectNode body, String name, String value) {

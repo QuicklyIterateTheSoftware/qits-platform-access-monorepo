@@ -429,9 +429,10 @@ class McpToolCatalogTest {
         for (Tool tool : catalog.tools()) {
             assertThat(tool.name()).matches(NAME);
             // "version" is a real argument on maintenance_sbom_reread (the released version to read
-            // again), never the binary's own -V/--version: that is exactly why the command cannot use
-            // mixinStandardHelpOptions (AGENTS.md), so nothing named "version" here is ever the mixin's.
-            Set<String> forbidden = tool.name().equals("maintenance_sbom_reread")
+            // again) and deployments_rollback (the version to put back, qits-2779), never the binary's
+            // own -V/--version: that is exactly why those commands cannot use mixinStandardHelpOptions
+            // (AGENTS.md), so nothing named "version" there is ever the mixin's.
+            Set<String> forbidden = Set.of("maintenance_sbom_reread", "deployments_rollback").contains(tool.name())
                     ? Set.of("help") : Set.of("help", "version");
             assertThat(properties(tool).keySet()).as(tool.name())
                     .noneSatisfy(name -> assertThat(name).endsWith("-url"))
