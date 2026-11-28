@@ -1543,7 +1543,7 @@ qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
 there. No build: the deployer queues a deployment of that version, start-first, and the serving one
 stays until the new one passes its health check. Only that application moves, never the rest of its
 release. The application id is the `id` of `GET /deployments/api/applications`, sent as one path
-segment with its colon encoded. It prints `Rolling <name> in <environment> back from <from> to <to>
+segment with its colon as it is (the provider records it so). It prints `Rolling <name> in <environment> back from <from> to <to>
 (queued; replaces deployment <id>)`; `-o json` prints the service's answer (HTTP 202). A 400 means no
 version or reason, or a reason over 500 characters; a 404 an id that names no environment or nothing
 ever deployed; a 409 a version that never served there or is serving now (the answer names the

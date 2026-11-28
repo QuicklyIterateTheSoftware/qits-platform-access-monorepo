@@ -33,7 +33,7 @@ class RollbackCommandsTest {
     private static final String ENV = "6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f";
     private static final String APP = ENV + ":qits-ci";
     private static final String REPLACED = "0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d";
-    /** The decoded path the fake matches; the client sends the colon as %3A. */
+    /** The path the fake matches; the client sends the colon as it is, as the provider records it. */
     private static final String ROLLBACK = "/deployments/api/applications/" + APP + "/rollback";
     private static final ObjectMapper JSON = new ObjectMapper();
 

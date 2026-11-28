@@ -152,7 +152,8 @@ public final class DeploymentsApi {
      * {@code {applicationId, applicationName, environmentId, fromVersion, toVersion, deploymentId}}
      * (qits-2779, 202): one application in one environment queued back onto {@code version}, an
      * earlier one that served there; {@code deploymentId} is the ACTIVE deployment it replaces. The
-     * id is {@code <environmentId>:<name>}, sent as one path segment, its colon encoded. 400 without
+     * id is {@code <environmentId>:<name>}, sent as one path segment with its colon as it is
+     * ({@link #applicationSegment}). 400 without
      * a version or reason or with a reason over 500 characters; 404 when the id names no tier or
      * nothing was deployed; 409 when the version never served there or is serving, the application
      * is stop-first, undeclared at that tag, the deployer itself, has a deployment or database move
@@ -165,7 +166,7 @@ public final class DeploymentsApi {
         ObjectNode body = JsonNodeFactory.instance.objectNode();
         body.put("version", version.strip());
         body.put("reason", reason.strip());
-        return client.post(uri("/deployments/api/applications/" + segment(applicationId) + "/rollback"), body);
+        return client.post(uri("/deployments/api/applications/" + applicationSegment(applicationId) + "/rollback"), body);
     }
 
     private static void putIfGiven(ObjectNode body, String name, String value) {
@@ -192,6 +193,16 @@ public final class DeploymentsApi {
 
     private static String query(String value) {
         return URLEncoder.encode(value.strip(), StandardCharsets.UTF_8);
+    }
+
+    /**
+     * An application id ({@code <environmentId>:<name>}) as one path segment. The colon stays as it
+     * is: RFC 3986 allows it in a segment, the provider records its own request with it literal, and
+     * the pact mock compares the raw path, so {@code %3A} would match no recorded interaction
+     * (qits-2779). Everything else is encoded as {@link #segment} does.
+     */
+    private static String applicationSegment(String value) {
+        return segment(value).replace("%3A", ":");
     }
 
     private static String segment(String value) {
