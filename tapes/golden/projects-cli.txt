@@ -606,7 +606,6 @@ $ qits projects list -o json
       "frontDeskLifecycle" : "ON_DEMAND",
       "delivery" : {
         "enabled" : false,
-        "maxRunning" : 2,
         "startRefined" : false,
         "approves" : [ ]
       }
@@ -614,6 +613,7 @@ $ qits projects list -o json
   } ]
 }
 $
+
 
 
 
@@ -637,7 +637,6 @@ $ qits projects list -o json
       "frontDeskLifecycle" : "ON_DEMAND",
       "delivery" : {
         "enabled" : false,
-        "maxRunning" : 2,
         "startRefined" : false,
         "approves" : [ ]
       }
@@ -645,6 +644,7 @@ $ qits projects list -o json
   } ]
 }
 $
+
 
 
 

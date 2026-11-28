@@ -657,7 +657,7 @@
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
  │   database            An application's database, moved by qits-deployments to the other postgre │
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
- │                                                                                                 │
+ │   rollback            Put one application in one environment back on an earlier version that al │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -688,7 +688,7 @@
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
  │   database            An application's database, moved by qits-deployments to the other postgre │
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
- │                                                                                                 │
+ │   rollback            Put one application in one environment back on an earlier version that al │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
