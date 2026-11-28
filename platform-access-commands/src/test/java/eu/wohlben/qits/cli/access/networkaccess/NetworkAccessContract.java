@@ -41,7 +41,7 @@ public final class NetworkAccessContract {
     }
 
     private static CliRow.Call api(Call call) {
-        return (url, recorded) -> call.run(new NetworkAccessApi(PlatformClient.direct(Reached.CREDENTIAL), url),
+        return (url, recorded) -> call.run(new NetworkAccessApi(new PlatformClient(Reached.CREDENTIAL), url),
                 recorded.params(), recorded);
     }
 

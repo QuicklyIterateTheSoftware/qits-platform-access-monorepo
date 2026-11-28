@@ -2495,7 +2495,14 @@ host go direct. `QITS_NETWORK_ACCESS_PROXY=<url>` names the companion instead of
 `QITS_NETWORK_ACCESS_PROXY=off` turns it off. When the companion does not answer a TCP connect,
 calls go direct and the process says so once on stderr ("the network-access companion does not
 answer; run `qits network-access up`"): the public apps keep working. `qits network-access` itself
-always dials direct, since it sets up the companion it would otherwise depend on.
+dials the same way (qits-2740): qits-network-access is a private app, so on a workstation it answers
+only through a companion that is already up. `up` therefore makes every network-access call (the
+companion, the peer, its tunnel) before it removes and replaces the old companion, and `down
+--revoke` revokes before the container goes. A network-access call that nothing answers (refused,
+timed out, unresolvable; never an HTTP status) keeps its cause and adds `network-access answers only
+through the private network; to join without it, see the network-access README "Joining by hand"`:
+the first `up` on a workstation, with no tunnel yet, joins by hand as qits-network-access-service's
+README says.
 
 **Git follows for the git host alone, with no command of its own** (qits-2743, which moves
 qits-githost behind the private edge). Git knows nothing of `CompanionProxy`, so the CLI keeps one
@@ -2524,7 +2531,9 @@ pushes to the git host keeps its Git config untouched. No git, or a git that fai
 (the daemon says it once), never a failed command.
 
 - `down` removes the container and drops `proxy` from access.json, keeping the peer, so the next
-  `up` reuses the device the key is registered as. `down --revoke` revokes it (`POST
+  `up` reuses the device the key is registered as. It says last that such an `up` needs a running
+  tunnel, or the by-hand path (qits-network-access-service's README, "Joining by hand"), since
+  network-access answers only through one. `down --revoke` revokes it (`POST
   /peers/{id}/revoke`), removes the volume and deletes access.json.
 - `status` prints the peer, the container state (`docker inspect`) and the `/healthz` answer;
   exit 0 only when healthy.

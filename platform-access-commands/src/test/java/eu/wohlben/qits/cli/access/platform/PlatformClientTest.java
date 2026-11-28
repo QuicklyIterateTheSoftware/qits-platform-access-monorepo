@@ -10,7 +10,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.http.HttpHeaders;
 import java.nio.charset.StandardCharsets;
@@ -118,21 +117,6 @@ class PlatformClientTest {
             assertThat(request.getFirst()).isEqualTo("CONNECT projects.qits.example.test:443 HTTP/1.1");
             // The bearer goes inside the tunnel, never to the companion.
             assertThat(String.join("\n", request)).doesNotContain("the-bearer");
-        }
-    }
-
-    @Test
-    void theNetworkAccessCommandsClientNeverUsesTheCompanion() throws Exception {
-        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            companionAt(server);
-            try {
-                assertThatThrownBy(() -> PlatformClient.direct(() -> "the-bearer").get(PRIVATE))
-                        .isInstanceOf(CliFailure.class);
-            } finally {
-                CompanionProxy.replaceForTests(null);
-            }
-            server.setSoTimeout(300);
-            assertThatThrownBy(server::accept).isInstanceOf(SocketTimeoutException.class);
         }
     }
 }

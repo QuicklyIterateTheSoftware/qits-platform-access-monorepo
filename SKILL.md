@@ -6426,6 +6426,7 @@ qits network-access up --dry-run
 - --dry-run runs no docker, registers no device and writes no file: it reads the companion the platform names and prints, in order, the docker commands `up` would run. It needs no Docker, and runs with QITS_TOKEN too.
 - Needs Docker. Docker gets its login for the platform's registry from `qits registry-login --configure`, which points it at `qits docker-credential`.
 - Registering the device takes qits:admin.
+- network-access is a private app: `up` reaches it through the companion already running, and makes all its calls before it replaces that companion. With none running, see qits-network-access-service's README, "Joining by hand".
 
 ### Exit codes
 
@@ -6459,7 +6460,8 @@ qits network-access down --revoke --dry-run
 ```
 
 - --dry-run revokes nothing, runs no docker and deletes no file: it prints the docker commands `down` would run. It needs no Docker, and runs with QITS_TOKEN too.
-- Revoking takes qits:admin.
+- Revoking takes qits:admin. It goes through the companion, so it runs before the companion is removed.
+- network-access is a private app: once the companion is down, a later `up` needs a running tunnel, or see qits-network-access-service's README, "Joining by hand".
 
 ### Exit codes
 

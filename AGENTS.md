@@ -398,7 +398,10 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
     networkaccess/ qits network-access up|down|status (epic qits-1977, Interaction.LOCAL, workstation
                only): Docker (the docker CLI as a subprocess, looked up on the command's own PATH so
                a test puts a recording fake first), NetworkAccessApi (getCompanion, getPeer,
-               createPeer, getPeerTunnel, revokePeer, always through PlatformClient.direct),
+               createPeer, getPeerTunnel, revokePeer; through CompanionProxy like every call, since
+               qits-network-access is private (qits-2740), so `up` and `down --revoke` make every
+               call before the old companion goes, and a call nothing answers adds
+               NetworkAccessApi.UNREACHED to its cause),
                CompanionHealth (the loopback /healthz probe, NOT_A_CLIENT) and AccessState
                (access.json). The companion is published on 127.0.0.1:47813 only, and
                NetworkAccessCommandsTest holds that exact -p argument. platform/CompanionProxy is

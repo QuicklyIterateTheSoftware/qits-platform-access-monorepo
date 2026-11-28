@@ -42,6 +42,9 @@ import java.util.stream.Stream;
  */
 public final class PlatformClient {
 
+    /** How a call nothing answered begins: {@link #nothingAnswered}. */
+    private static final String CANNOT_REACH = "Cannot reach ";
+
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
     /** A refusal's message is at the start of its body; an HTML page from a proxy is not read whole. */
@@ -51,25 +54,19 @@ public final class PlatformClient {
     private static final Pattern AUTH_PARAM = Pattern.compile("(error|error_description)=\"([^\"]*)\"");
 
     private final Credential credential;
-    /** Never through the network-access companion: see {@link #direct}. */
-    private final boolean bypassCompanion;
 
     public PlatformClient(Credential credential) {
-        this(credential, false);
-    }
-
-    private PlatformClient(Credential credential, boolean bypassCompanion) {
         this.credential = credential;
-        this.bypassCompanion = bypassCompanion;
     }
 
     /**
-     * A client that never dials through the network-access companion ({@link CompanionProxy}): what
-     * {@code qits network-access} sets the companion up with, which must not depend on the companion
-     * it is about to replace. The network-access service is a public app.
+     * Whether nothing answered the call that failed so: refused, timed out, or a host that does not
+     * resolve. Never a refusal with a status, and never the credential's own failure (a session
+     * that cannot be refreshed is the idp's, not the service's).
      */
-    public static PlatformClient direct(Credential credential) {
-        return new PlatformClient(credential, true);
+    public static boolean nothingAnswered(CliFailure failed) {
+        return failed.retryable() && failed.status() == 0
+                && String.valueOf(failed.getMessage()).startsWith(CANNOT_REACH);
     }
 
     /**
@@ -176,7 +173,7 @@ public final class PlatformClient {
                 .header("Accept", "application/json")
                 .header("Authorization", bearer())
                 .build();
-        try (HttpClient http = newClient(bypassCompanion)) {
+        try (HttpClient http = newClient()) {
             HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             int status = response.statusCode();
             try (PushbackInputStream body = new PushbackInputStream(response.body())) {
@@ -207,7 +204,7 @@ public final class PlatformClient {
                 return node;
             }
         } catch (IOException e) {
-            throw CliFailure.retryable("Cannot reach " + uri + ": " + describe(e));
+            throw CliFailure.retryable(CANNOT_REACH + uri + ": " + describe(e));
         }
     }
 
@@ -227,7 +224,7 @@ public final class PlatformClient {
                 .header("Authorization", bearer())
                 .GET()
                 .build();
-        try (HttpClient http = newClient(bypassCompanion)) {
+        try (HttpClient http = newClient()) {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             int status = response.statusCode();
             if (status < 200 || status >= 300) {
@@ -237,7 +234,7 @@ public final class PlatformClient {
                     .map(Boolean::parseBoolean).orElse(false);
             return new TextAnswer(response.body(), truncated);
         } catch (IOException e) {
-            throw CliFailure.retryable("Cannot reach " + uri + ": " + describe(e));
+            throw CliFailure.retryable(CANNOT_REACH + uri + ": " + describe(e));
         }
     }
 
@@ -251,7 +248,7 @@ public final class PlatformClient {
                 .header("Authorization", bearer())
                 .method("HEAD", HttpRequest.BodyPublishers.noBody())
                 .build();
-        try (HttpClient http = newClient(bypassCompanion)) {
+        try (HttpClient http = newClient()) {
             HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());
             int status = response.statusCode();
             if (status < 200 || status >= 300) {
@@ -259,7 +256,7 @@ public final class PlatformClient {
             }
             return response.headers();
         } catch (IOException e) {
-            throw CliFailure.retryable("Cannot reach " + uri + ": " + describe(e));
+            throw CliFailure.retryable(CANNOT_REACH + uri + ": " + describe(e));
         }
     }
 
@@ -277,7 +274,7 @@ public final class PlatformClient {
                 .header("Authorization", bearer())
                 .GET()
                 .build();
-        try (HttpClient http = newClient(bypassCompanion)) {
+        try (HttpClient http = newClient()) {
             HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
             int status = response.statusCode();
             try (InputStream body = response.body()) {
@@ -307,13 +304,13 @@ public final class PlatformClient {
                 .build();
         // A client per connection, so that stopping can abort exactly this one. No request
         // timeout: the body never ends, and a silent stream is the caller's watchdog's business.
-        HttpClient http = newClient(bypassCompanion);
+        HttpClient http = newClient();
         HttpResponse<Stream<String>> response;
         try {
             response = http.send(request, HttpResponse.BodyHandlers.ofLines());
         } catch (IOException e) {
             http.shutdownNow();
-            throw CliFailure.retryable("Cannot reach " + uri + ": " + describe(e));
+            throw CliFailure.retryable(CANNOT_REACH + uri + ": " + describe(e));
         } catch (InterruptedException e) {
             http.shutdownNow();
             throw e;
@@ -370,7 +367,7 @@ public final class PlatformClient {
     public Socket openSocket(URI uri, WebSocket.Listener listener) throws CliFailure, InterruptedException {
         String bearer = bearer();
         // A client per connection, like openStream, so that stopping can abort exactly this one.
-        HttpClient http = newClient(bypassCompanion);
+        HttpClient http = newClient();
         CompletableFuture<WebSocket> opening;
         try {
             opening = http.newWebSocketBuilder()
@@ -434,7 +431,7 @@ public final class PlatformClient {
                     throw said == null ? refusal
                             : CliFailure.refused(said + System.lineSeparator() + refusal.getMessage(), status);
                 }
-                throw CliFailure.retryable("Cannot reach " + uri + ": " + describe(cause == null ? failed : cause));
+                throw CliFailure.retryable(CANNOT_REACH + uri + ": " + describe(cause == null ? failed : cause));
             }
         }
 
@@ -552,11 +549,11 @@ public final class PlatformClient {
     }
 
     /** The platform's hosts go through the companion when a workstation runs one ({@link CompanionProxy}). */
-    private static HttpClient newClient(boolean bypassCompanion) {
+    private static HttpClient newClient() {
         return HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(CONNECT_TIMEOUT)
-                .proxy(bypassCompanion ? CompanionProxy.NONE : CompanionProxy.selector())
+                .proxy(CompanionProxy.selector())
                 .build();
     }
 

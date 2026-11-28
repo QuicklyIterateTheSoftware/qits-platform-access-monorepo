@@ -9,6 +9,7 @@ import eu.wohlben.qits.cli.access.TestCli;
 import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CompanionProxy;
+import eu.wohlben.qits.cli.access.platform.TestCompanion;
 import eu.wohlben.qits.cli.access.session.Session;
 import eu.wohlben.qits.cli.access.session.SessionFile;
 import org.junit.jupiter.api.AfterEach;
@@ -16,9 +17,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.PrintStream;
+import java.net.InetAddress;
+import java.net.Proxy;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,6 +37,8 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -564,6 +574,7 @@ class NetworkAccessCommandsTest {
         assertThat(accessJson().path("peerId").asText()).isEqualTo(PEER_ID);
         assertThat(platform.requests("POST", "/network-access/api/peers/" + PEER_ID + "/revoke")).isEmpty();
         assertThat(result.out()).contains("platform calls go direct");
+        assertThat(result.out().strip().lines().toList().getLast()).isEqualTo(NetworkAccessCommand.LATER_UP);
     }
 
     @Test
@@ -581,6 +592,8 @@ class NetworkAccessCommandsTest {
                 List.of("volume", "rm", "qits-network-access-companion"));
         assertThat(home.resolve(".config/qits/access.json")).doesNotExist();
         assertThat(result.out()).contains("peer " + PEER_ID + " revoked");
+        // Nothing is left for a later `up` to reuse, so there is no line about one.
+        assertThat(result.out()).doesNotContain(NetworkAccessCommand.LATER_UP);
     }
 
     private List<String> git(String... args) throws Exception {
@@ -692,5 +705,120 @@ class NetworkAccessCommandsTest {
         assertThat(down.exit()).isEqualTo(1);
         assertThat(down.out()).contains("platform calls go direct")
                 .contains("browsers: set the proxy auto-config URL to " + platform.url() + "/proxy.pac");
+    }
+
+    // qits-2740: network-access is a private app, so its calls go through the companion like any other.
+
+    /** A platform host nothing resolves: only a companion can have answered for it. */
+    private static final String PRIVATE_URL = "https://network-access.qits.example.test";
+
+    /** The companion's side of one CONNECT: its request head, then a refused tunnel. */
+    private static FutureTask<List<String>> oneConnect(ServerSocket companion) {
+        FutureTask<List<String>> head = new FutureTask<>(() -> {
+            try (Socket socket = companion.accept()) {
+                BufferedReader in = new BufferedReader(
+                        new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
+                List<String> lines = new java.util.ArrayList<>();
+                for (String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine()) {
+                    lines.add(line);
+                }
+                socket.getOutputStream().write(
+                        "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                socket.getOutputStream().flush();
+                return lines;
+            }
+        });
+        Thread thread = new Thread(head, "companion");
+        thread.setDaemon(true);
+        thread.start();
+        return head;
+    }
+
+    @Test
+    void onAWorkstationWithACompanionUpAsksNetworkAccessThroughItBeforeReplacingIt() throws Exception {
+        env.put("QITS_NETWORK_ACCESS_URL", PRIVATE_URL);
+        try (ServerSocket companion = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            FutureTask<List<String>> head = oneConnect(companion);
+            TestCompanion.answeringAt(companion.getLocalPort(), ".qits.example.test");
+            Result result;
+            try {
+                result = run("network-access", "up", "--name", "laptop");
+            } finally {
+                TestCompanion.clear();
+            }
+
+            List<String> request = head.get(10, TimeUnit.SECONDS);
+            assertThat(request.getFirst()).isEqualTo("CONNECT network-access.qits.example.test:443 HTTP/1.1");
+            // The bearer goes inside the tunnel, never to the companion.
+            assertThat(String.join("\n", request)).doesNotContain(FakeIdp.SECRET);
+            assertThat(result.exit()).isEqualTo(1);
+            assertThat(result.err()).contains("Cannot reach " + PRIVATE_URL + "/network-access/api/companion")
+                    .contains(NetworkAccessApi.UNREACHED);
+            // The old companion is still there: nothing was pulled, nothing removed.
+            assertThat(dockerCalls()).containsExactly(List.of("version"));
+        }
+    }
+
+    /** A container reaches the private edge over the overlay: the token and in-platform homes never proxy. */
+    @Test
+    void theTokenHomeAndThePlatformDialNetworkAccessDirect() {
+        for (Map<String, String> home : List.of(
+                Map.of("QITS_TOKEN", "a-token", "QITS_DOMAIN", "example.test",
+                        CompanionProxy.VARIABLE, CompanionProxy.DEFAULT_ADDRESS),
+                Map.of("QITS_PLATFORM", "true", CompanionProxy.VARIABLE, CompanionProxy.DEFAULT_ADDRESS))) {
+            assertThat(CompanionProxy.fromEnvironment(home, new PrintStream(PrintStream.nullOutputStream()))
+                    .select(URI.create(PRIVATE_URL + "/network-access/api/companion")))
+                    .as(home.keySet().toString()).containsExactly(Proxy.NO_PROXY);
+        }
+    }
+
+    @Test
+    void aRefusedConnectionSaysHowToJoinWithoutTheTunnel() throws Exception {
+        int closed;
+        try (ServerSocket nobody = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closed = nobody.getLocalPort();
+        }
+        String url = "http://127.0.0.1:" + closed;
+        env.put("QITS_NETWORK_ACCESS_URL", url);
+
+        Result result = run("network-access", "up", "--name", "laptop");
+
+        assertThat(result.exit()).isEqualTo(1);
+        // The cause stays, and the way in without the tunnel follows it.
+        assertThat(result.err()).contains("Cannot reach " + url + "/network-access/api/companion")
+                .contains("ConnectException")
+                .contains("network-access answers only through the private network; to join without it, see the "
+                        + "network-access README \"Joining by hand\"");
+        assertThat(dockerCalls()).containsExactly(List.of("version"));
+    }
+
+    @Test
+    void aRefusalWithAStatusCarriesNoHint() throws Exception {
+        platform.answer("GET", "/network-access/api/peers/" + PEER_ID + "/tunnel", 500, "{\"message\":\"boom\"}");
+
+        Result result = run("network-access", "up", "--name", "laptop");
+
+        assertThat(result.exit()).isEqualTo(1);
+        assertThat(result.err()).contains("HTTP 500").doesNotContain(NetworkAccessApi.UNREACHED);
+        // The last network-access call failed before the old companion was removed.
+        assertThat(dockerCalls()).doesNotContain(List.of("rm", "-f", "qits-network-access-companion"));
+    }
+
+    @Test
+    void aRevokeNothingAnswersFailsBeforeTheCompanionGoes() throws Exception {
+        assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+        Files.delete(log);
+        int closed;
+        try (ServerSocket nobody = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closed = nobody.getLocalPort();
+        }
+        env.put("QITS_NETWORK_ACCESS_URL", "http://127.0.0.1:" + closed);
+
+        Result result = run("network-access", "down", "--revoke");
+
+        assertThat(result.exit()).isEqualTo(1);
+        assertThat(result.err()).contains(NetworkAccessApi.UNREACHED);
+        assertThat(dockerCalls()).isEmpty();
+        assertThat(accessJson().path("peerId").asText()).isEqualTo(PEER_ID);
     }
 }

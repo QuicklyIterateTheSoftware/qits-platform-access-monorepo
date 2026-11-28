@@ -14,8 +14,17 @@ import java.nio.charset.StandardCharsets;
  * The qits-network-access doors {@code qits network-access} uses ({@code /network-access/api},
  * epic qits-1977), read as JSON trees like every platform answer. The writes take a person: the
  * service admits {@code qits:admin} and the desk's and system's roles, never an agent.
+ * <p>
+ * qits-network-access is a private app (qits-2740): a workstation reaches it only through a
+ * companion that is already up. So a call nothing answered (refused, timed out, a host that does
+ * not resolve; never an HTTP status) says, after its own cause, how to join without one ({@link
+ * #UNREACHED}).
  */
 public final class NetworkAccessApi {
+
+    /** What a network-access call nothing answered adds to its cause. */
+    public static final String UNREACHED = "network-access answers only through the private network; to join "
+            + "without it, see the network-access README \"Joining by hand\"";
 
     private final PlatformClient client;
     private final String base;
@@ -27,12 +36,20 @@ public final class NetworkAccessApi {
 
     /** {@code {image, version, entrypoint, user}}: what the companion runs from, and as whom. */
     public JsonNode companion() throws CliFailure, InterruptedException {
-        return client.get(uri("/network-access/api/companion"));
+        try {
+            return client.get(uri("/network-access/api/companion"));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
     }
 
     /** {@code {id, kind, name, publicKey, tunnelIp, status, ...}}; 404 when there is no such peer. */
     public JsonNode peer(String peerId) throws CliFailure, InterruptedException {
-        return client.get(uri("/network-access/api/peers/" + segment(peerId)));
+        try {
+            return client.get(uri("/network-access/api/peers/" + segment(peerId)));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
     }
 
     /** The new DEVICE peer, owned by the caller (201). 409 for a key or a name already ACTIVE. */
@@ -40,17 +57,37 @@ public final class NetworkAccessApi {
         ObjectNode body = JsonNodeFactory.instance.objectNode();
         body.put("name", name);
         body.put("publicKey", publicKey);
-        return client.post(uri("/network-access/api/peers"), body);
+        try {
+            return client.post(uri("/network-access/api/peers"), body);
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
     }
 
     /** {@code {peerId, tunnelIp, edge:{...}}}: the companion's {@code configure} input, as it is. */
     public JsonNode peerTunnel(String peerId) throws CliFailure, InterruptedException {
-        return client.get(uri("/network-access/api/peers/" + segment(peerId) + "/tunnel"));
+        try {
+            return client.get(uri("/network-access/api/peers/" + segment(peerId) + "/tunnel"));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
     }
 
     /** The peer, REVOKED; idempotent on a revoked one. */
     public JsonNode revokePeer(String peerId) throws CliFailure, InterruptedException {
-        return client.post(uri("/network-access/api/peers/" + segment(peerId) + "/revoke"));
+        try {
+            return client.post(uri("/network-access/api/peers/" + segment(peerId) + "/revoke"));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
+    /** The failure with {@link #UNREACHED} after its cause when nothing answered; any other as it is. */
+    private static CliFailure unreached(CliFailure failed) {
+        if (!PlatformClient.nothingAnswered(failed)) {
+            return failed;
+        }
+        return CliFailure.retryable(failed.getMessage() + System.lineSeparator() + UNREACHED);
     }
 
     private URI uri(String path) throws CliFailure {

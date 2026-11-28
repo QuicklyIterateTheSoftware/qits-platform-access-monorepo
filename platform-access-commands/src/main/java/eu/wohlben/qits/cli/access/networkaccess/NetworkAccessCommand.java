@@ -90,6 +90,10 @@ public class NetworkAccessCommand implements Runnable {
     static Duration PULL_WITHIN = Duration.ofMinutes(10);
     static Duration DOCKER_WITHIN = Duration.ofSeconds(60);
 
+    /** What `down` without --revoke prints last: the next `up` has no companion to reach network-access through. */
+    static final String LATER_UP = "a later `up` needs a running tunnel to reach network-access, or the by-hand "
+            + "path: see qits-network-access-service's README, \"Joining by hand\"";
+
     static final String NOT_HERE = "qits network-access is for a workstation: host containers reach the "
             + "private edge over the overlay.";
 
@@ -137,8 +141,12 @@ public class NetworkAccessCommand implements Runnable {
     }
 
     NetworkAccessApi api(CliContext context) throws CliFailure, InterruptedException {
-        // Direct, never through the companion this command is setting up or taking down.
-        return new NetworkAccessApi(PlatformClient.direct(context.credential()),
+        // Through the companion, as every platform call is: qits-network-access is a private app
+        // (qits-2740), so on a workstation it answers only through a companion that is up. With none
+        // answering, CompanionProxy goes direct (and never proxies in the token or in-platform home),
+        // which is why `up` makes every call before it replaces the old companion, and `down`
+        // before it removes it.
+        return new NetworkAccessApi(new PlatformClient(context.credential()),
                 PlatformUrls.networkAccess(networkAccessUrl, context.env(), context.idpUrl()));
     }
 
@@ -295,7 +303,10 @@ public class NetworkAccessCommand implements Runnable {
                             + "needs no Docker, and runs with QITS_TOKEN too.",
                     "- Needs Docker. Docker gets its login for the platform's registry from `qits registry-login --configure`, "
                             + "which points it at `qits docker-credential`.",
-                    "- Registering the device takes qits:admin."},
+                    "- Registering the device takes qits:admin.",
+                    "- network-access is a private app: `up` reaches it through the companion already running, "
+                            + "and makes all its calls before it replaces that companion. With none running, see "
+                            + "qits-network-access-service's README, \"Joining by hand\"."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The companion is up and healthy.",
                     "1:The platform refused, docker failed, or the companion did not become healthy in 20 s.",
@@ -411,7 +422,8 @@ public class NetworkAccessCommand implements Runnable {
                 throw failed(configure, configured);
             }
 
-            // Absent is fine: the first `up` has nothing to remove.
+            // Every network-access call is made by now: they may have gone through the very
+            // companion this removes. Absent is fine: the first `up` has nothing to remove.
             docker.run(rm, null, DOCKER_WITHIN);
             // Rebuilt rather than reused: the MTU is only known now, after the tunnel answered, and
             // only the detached run takes it — never keygen or configure.
@@ -518,7 +530,10 @@ public class NetworkAccessCommand implements Runnable {
                     "",
                     "- --dry-run revokes nothing, runs no docker and deletes no file: it prints the docker commands "
                             + "`down` would run. It needs no Docker, and runs with QITS_TOKEN too.",
-                    "- Revoking takes qits:admin."},
+                    "- Revoking takes qits:admin. It goes through the companion, so it runs before the "
+                            + "companion is removed.",
+                    "- network-access is a private app: once the companion is down, a later `up` needs a running "
+                            + "tunnel, or see qits-network-access-service's README, \"Joining by hand\"."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE,
                     "1:The platform refused the revoke, or docker or a file failed.",
@@ -554,7 +569,8 @@ public class NetworkAccessCommand implements Runnable {
             Docker docker = Docker.of(context.env());
             String peerId = saved.map(AccessState::peerId).orElse(null);
             if (revoke && peerId != null) {
-                // Before the container goes: the call never depends on the companion anyway.
+                // Before the container goes: network-access is private (qits-2740), so the call
+                // goes through the companion this command is about to remove.
                 try {
                     parent.api(context).revokePeer(peerId);
                     context.out().println("peer " + SafeText.line(peerId) + " revoked");
@@ -589,6 +605,9 @@ public class NetworkAccessCommand implements Runnable {
             }
             context.out().println("the companion is stopped; platform calls go direct");
             gitFollows(context, null);
+            if (!revoke) {
+                context.out().println(LATER_UP);
+            }
             return 0;
         }
     }
