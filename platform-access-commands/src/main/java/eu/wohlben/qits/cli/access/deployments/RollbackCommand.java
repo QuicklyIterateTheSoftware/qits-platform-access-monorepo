@@ -71,7 +71,7 @@ public class RollbackCommand extends PlatformCommand {
     String version;
 
     @CommandLine.Option(names = "--reason", paramLabel = "<text>", required = true,
-            description = "Why, in at most 500 characters. The deployer keeps it with the deployment.")
+            description = "Why, in at most 500 characters. The deployer writes it to its audit log and its rollback event.")
     String reason;
 
     @Override

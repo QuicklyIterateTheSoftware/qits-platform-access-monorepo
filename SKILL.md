@@ -3468,7 +3468,7 @@ qits deployments rollback --application <applicationId> --reason <text> --versio
 | Name | What it does |
 |---|---|
 | `--application <applicationId>` | Required. The application's id, <environmentId>:<name>, as the deployer lists it. |
-| `--reason <text>` | Required. Why, in at most 500 characters. The deployer keeps it with the deployment. |
+| `--reason <text>` | Required. Why, in at most 500 characters. The deployer writes it to its audit log and its rollback event. |
 | `--version <version>` | Required. The version to put back. It must have served this application in this environment before, and must not be the one serving now. |
 | `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
 | `-o, --output table\|json` | table (the default): one line. json: the service's answer, pretty-printed. |
