@@ -269,7 +269,8 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
     egress/    qits egress: grants list (qits-deployments' declared egress routes) and forward
                (EgressForward, qits-2655): a local listener whose every TCP connection is a byte
                pipe over a WebSocket of its own to qits-egress's /egress/api/forward, with the
-               command's bearer, NO_PROXY, binary frames and request(1) back-pressure;
+               command's bearer, CompanionProxy (the companion on a workstation only, never
+               HTTPS_PROXY; qits-2745), binary frames and request(1) back-pressure;
                Interaction.STREAMING, so the MCP service does not serve it
     waits/     qits wait: the --when grammar (WhenGrammar, a copy of qits-eventstream-javalib's
                selection grammar and limits, producing its wire JSON; keep the two in step), the
