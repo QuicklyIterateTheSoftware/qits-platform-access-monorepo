@@ -326,8 +326,11 @@ public class ProjectsCommand implements Runnable {
                 description = {"The messages the project's desk triggers sent its front desk: one row per window, "
                         + "newest first by when it opened.",
                         "Reads GET /projects/api/projects/{projectId}/desk-triggers. A window is OPEN (still "
-                                + "collecting), OWED (closed, not yet delivered), DELIVERED or QUEUED (handed to "
-                                + "the desk, with the command it became) or FAILED (never to be delivered)."},
+                                + "collecting), OWED (closed, not yet delivered), SENT (typed into the desk, its "
+                                + "turn not yet in the desk's transcript), QUEUED (behind a running turn), "
+                                + "DELIVERED (the transcript shows its turn, at CONFIRMED), UNDELIVERED (typed and "
+                                + "given a lone Enter, never taken: ISSUE names the issue filed for it), FAILED "
+                                + "(never to be delivered) or REDUNDANT (nothing left to say)."},
                 footerHeading = HelpText.EXAMPLES,
                 footer = {"  qits projects desk triggers --project qits",
                         "  qits projects desk triggers --project qits --limit 50",
@@ -336,9 +339,10 @@ public class ProjectsCommand implements Runnable {
                         "- Open to qits:agent as well as a person or admin agent: it reads but does not write.",
                         "- --limit is 1 to 100; the service defaults to 20 when it is not given.",
                         "- The table shows one row per message: when it opened, its state, how many lines it "
-                                + "collected, their sources, how many deliveries were tried and when the desk "
-                                + "accepted it. -o json prints the service's answer in full, each message's "
-                                + "events included."},
+                                + "collected, their sources, how many deliveries were tried, when the desk's "
+                                + "daemon accepted it, when the desk's transcript confirmed its turn and the "
+                                + "issue an undelivered one raised. -o json prints the service's answer in full, "
+                                + "each message's events included."},
                 exitCodeListHeading = HelpText.EXIT_CODES,
                 exitCodeList = {"0:Done, also when there are no messages.",
                         "1:The platform refused (for example a --limit outside 1..100, HTTP 400, or a project it "
@@ -379,7 +383,8 @@ public class ProjectsCommand implements Runnable {
                     return 0;
                 }
                 context.out().println("Project " + label + ": desk trigger messages");
-                Table.print(context.out(), "", List.of("OPENED", "STATE", "EVENTS", "SOURCES", "ATTEMPTS", "ACCEPTED"),
+                Table.print(context.out(), "", List.of("OPENED", "STATE", "EVENTS", "SOURCES", "ATTEMPTS", "ACCEPTED",
+                        "CONFIRMED", "ISSUE"),
                         messages.stream().map(TriggersCommand::row).toList());
                 return 0;
             }
@@ -387,10 +392,16 @@ public class ProjectsCommand implements Runnable {
             private static List<String> row(JsonNode message) {
                 Set<String> sources = new LinkedHashSet<>();
                 message.path("events").forEach(event -> sources.add(SafeText.line(text(event, "source"))));
-                String accepted = SafeText.line(text(message, "acceptedAt"));
                 return List.of(SafeText.line(text(message, "openedAt")), SafeText.line(text(message, "state")),
                         String.valueOf(message.path("events").size()), Table.cell(String.join(", ", sources), 60),
-                        SafeText.line(text(message, "attempts")), accepted.isEmpty() ? "-" : accepted);
+                        SafeText.line(text(message, "attempts")), orDash(message, "acceptedAt"),
+                        orDash(message, "confirmedAt"), orDash(message, "issue"));
+            }
+
+            /** The member as one line, or {@code -} when it is absent or null. */
+            private static String orDash(JsonNode message, String member) {
+                String value = SafeText.line(text(message, member));
+                return value.isEmpty() ? "-" : value;
             }
         }
     }

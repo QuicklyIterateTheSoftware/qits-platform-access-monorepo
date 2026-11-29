@@ -2365,9 +2365,15 @@ class PlatformCommandsTest {
         answerProjects();
         platform.answer("GET", DESK_TRIGGERS, """
                 {"messages":[
+                  {"id":"m-3","state":"UNDELIVERED","openedAt":"2026-10-25T09:00:00Z","closesAt":"2026-10-25T09:05:00Z",
+                   "closedAt":"2026-10-25T09:05:00Z","acceptedAt":"2026-10-25T09:05:10Z","attempts":1,
+                   "lastStatus":200,"lastDetail":null,"commandId":"c-9","queuePosition":null,
+                   "sentAt":"2026-10-25T09:05:10Z","nudgedAt":"2026-10-25T09:06:10Z","confirmedAt":null,
+                   "issue":"qits-2900","message":"Stuck.","events":[]},
                   {"id":"m-2","state":"DELIVERED","openedAt":"2026-10-25T08:00:00Z","closesAt":"2026-10-25T08:05:00Z",
                    "closedAt":"2026-10-25T08:05:00Z","acceptedAt":"2026-10-25T08:05:10Z","attempts":1,
                    "lastStatus":200,"lastDetail":null,"commandId":"c-9","queuePosition":null,
+                   "sentAt":"2026-10-25T08:05:10Z","nudgedAt":null,"confirmedAt":"2026-10-25T08:05:14Z","issue":null,
                    "message":"Two items moved.",
                    "events":[{"source":"work-verified","itemRef":"qits-100","itemId":"i-1","label":"Thing",
                               "cause":"tok-x","eventId":"e-1","occurredAt":"2026-10-25T08:00:01Z"},
@@ -2388,14 +2394,16 @@ class PlatformCommandsTest {
         assertThat(platform.requests("GET", DESK_TRIGGERS).getFirst().query()).isNullOrEmpty();
         assertThat(r.out().lines().toList()).contains("Project qits: desk trigger messages")
                 .anySatisfy(line -> assertThat(line).contains("2026-10-25T08:00:00Z").contains("DELIVERED")
-                        .contains("work-verified, approval-needed").contains("2026-10-25T08:05:10Z"))
+                        .contains("work-verified, approval-needed").contains("2026-10-25T08:05:10Z")
+                        .contains("2026-10-25T08:05:14Z"))
+                .anySatisfy(line -> assertThat(line).contains("UNDELIVERED").contains("qits-2900"))
                 .anySatisfy(line -> assertThat(line).contains("2026-10-25T07:00:00Z").contains("OPEN"));
 
         String json = run("projects", "-o", "json", "desk", "triggers", "--project", "qits").out();
         JsonNode parsed = JSON.readTree(json);
-        assertThat(parsed.path("messages")).hasSize(2);
-        assertThat(parsed.path("messages").get(0).path("id").asText()).isEqualTo("m-2");
-        assertThat(parsed.path("messages").get(0).path("events")).hasSize(3);
+        assertThat(parsed.path("messages")).hasSize(3);
+        assertThat(parsed.path("messages").get(1).path("id").asText()).isEqualTo("m-2");
+        assertThat(parsed.path("messages").get(1).path("events")).hasSize(3);
     }
 
     @Test

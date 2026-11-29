@@ -308,7 +308,7 @@ qits projects desk answer --project qits -o json
 
 The messages the project's desk triggers sent its front desk: one row per window, newest first by when it opened.
 
-Reads GET /projects/api/projects/{projectId}/desk-triggers. A window is OPEN (still collecting), OWED (closed, not yet delivered), DELIVERED or QUEUED (handed to the desk, with the command it became) or FAILED (never to be delivered).
+Reads GET /projects/api/projects/{projectId}/desk-triggers. A window is OPEN (still collecting), OWED (closed, not yet delivered), SENT (typed into the desk, its turn not yet in the desk's transcript), QUEUED (behind a running turn), DELIVERED (the transcript shows its turn, at CONFIRMED), UNDELIVERED (typed and given a lone Enter, never taken: ISSUE names the issue filed for it), FAILED (never to be delivered) or REDUNDANT (nothing left to say).
 
 ```
 qits projects desk triggers [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>]
@@ -331,7 +331,7 @@ qits projects desk triggers --project qits -o json
 
 - Open to qits:agent as well as a person or admin agent: it reads but does not write.
 - --limit is 1 to 100; the service defaults to 20 when it is not given.
-- The table shows one row per message: when it opened, its state, how many lines it collected, their sources, how many deliveries were tried and when the desk accepted it. -o json prints the service's answer in full, each message's events included.
+- The table shows one row per message: when it opened, its state, how many lines it collected, their sources, how many deliveries were tried, when the desk's daemon accepted it, when the desk's transcript confirmed its turn and the issue an undelivered one raised. -o json prints the service's answer in full, each message's events included.
 
 ### Exit codes
 
