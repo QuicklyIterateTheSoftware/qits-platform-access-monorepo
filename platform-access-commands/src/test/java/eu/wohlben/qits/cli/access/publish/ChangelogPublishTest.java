@@ -120,6 +120,53 @@ class ChangelogPublishTest {
     }
 
     @Test
+    void aHighlightRepeatedByLaterStepsIsListedOnce() {
+        stub.on("GET", COMMITS, json(THREE_COMMITS));
+        stub.on("GET", "/projects/api/work/qits-9", json("{\"qualifiedId\":\"qits-9\",\"title\":\"Nine\"}"));
+        stub.on("GET", "/projects/api/work/qits-10", json("{\"qualifiedId\":\"qits-10\",\"title\":\"Ten\"}"));
+        stub.on("GET", GATE, json("""
+                {"runId":"run-1","commitSha":"c","releaseRequestId":"rr-1","baseline":null,"reports":[
+                  {"id":"r1","kind":"contracts","kindVersion":1,"stepIndex":0,
+                   "highlights":[{"severity":"INFO","text":"2 pacts"}]},
+                  {"id":"r2","kind":"test-results","kindVersion":1,"stepIndex":0,
+                   "highlights":[{"severity":"WARN","text":"3 failed"}]},
+                  {"id":"r3","kind":"contracts","kindVersion":1,"stepIndex":1,
+                   "highlights":[{"severity":"INFO","text":"2 pacts"}]},
+                  {"id":"r4","kind":"test-results","kindVersion":1,"stepIndex":1,
+                   "highlights":[{"severity":"WARN","text":"3 failed"},{"severity":"WARN","text":"1 new failure"}]}
+                ]}"""));
+
+        Harness.Run run = publish();
+
+        assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
+        assertThat(uploaded()).isEqualTo("""
+                # qits-ci 2026.1012.91502
+
+                Release request `rr-1`, released 2026-10-12T09:15:02Z.
+
+                ## Commits
+
+                - `aaa1111` feat(qits-404): first (Alice)
+                - `bbb2222` chore(deps): second (Alice)
+                - `ccc3333` fix(qits-10, qits-9): third (Bob)
+
+                ## Tickets
+
+                - [`qits-9`](https://qits.example.org/projects/qits/work/detail/qits-9) Nine
+                - [`qits-10`](https://qits.example.org/projects/qits/work/detail/qits-10) Ten
+                - `qits-404` (no such work item)
+
+                ## Report highlights
+
+                - **contracts** INFO: 2 pacts
+                - **test-results** WARN: 3 failed
+                - **test-results** WARN: 1 new failure
+
+                associated tickets: `qits-9` `qits-10`
+                """);
+    }
+
+    @Test
     void aReleaseWithNoTicketsSaysNoneAndEndsInABareLine() {
         stub.on("GET", COMMITS, json("""
                 {"mergedSha":"m","commits":[

@@ -18,6 +18,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -367,6 +368,9 @@ public class ChangelogCommand extends AbstractPublishCommand {
     /**
      * The gate run's highlights, its reports ordered by step and kind. None at all when qits-ci has no
      * gate reports for the run, or no door for them yet (404): the section is then left out.
+     * <p>
+     * Every QA step submits its own reports, so the same highlight (kind, severity and text alike)
+     * arrives once per step; only its first occurrence is kept.
      */
     private static List<Changelog.Highlight> highlights(CiApi ci, String runId) {
         JsonNode answer;
@@ -384,14 +388,14 @@ public class ChangelogCommand extends AbstractPublishCommand {
         answer.path("reports").forEach(reports::add);
         reports.sort(Comparator.comparingInt((JsonNode r) -> r.path("stepIndex").asInt(Integer.MAX_VALUE))
                 .thenComparing(r -> r.path("kind").asText("")));
-        List<Changelog.Highlight> highlights = new ArrayList<>();
+        Set<Changelog.Highlight> seen = new LinkedHashSet<>();
         for (JsonNode report : reports) {
             for (JsonNode highlight : report.path("highlights")) {
-                highlights.add(new Changelog.Highlight(report.path("kind").asText(""),
+                seen.add(new Changelog.Highlight(report.path("kind").asText(""),
                         highlight.path("severity").asText(""), highlight.path("text").asText("")));
             }
         }
-        return highlights;
+        return new ArrayList<>(seen);
     }
 
     /**
