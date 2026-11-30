@@ -81,10 +81,21 @@ final class TargetsApi {
      * keeps its value, an explicit JSON {@code null} clears it (no ceiling), and {@code 0} is a real
      * ceiling. HTTP 409 {@code MAXIMUM_BELOW_RESERVATION}: a maximum would be below that type's
      * reservation. HTTP 400 {@code SLOTS_EXCEED_MEMORY} (qits-2581): the target's reported memory can
-     * never hold them; the message names the limit and is printed as given.
+     * never hold them; the message names the limit and is printed as given. {@code slots}
+     * (qits-2940) is the operator's ceiling on the slots total, 0..1024, with the same three forms as a
+     * maximum: left out keeps it, {@code null} clears it, a number sets it.
      */
     JsonNode patchTarget(String id, JsonNode change) throws CliFailure, InterruptedException {
         return client.patch(uri(targetPath(id)), change, "application/json");
+    }
+
+    /**
+     * {@code recalculateTargetSlots} (qits-2940): no body, a 200 with the target as it now is. The
+     * service works the slots total out again from the target's memory, the operator's setting and
+     * its runner's hello; a moved total is acked to the runner and may grant queued leases.
+     */
+    JsonNode recalculateTargetSlots(String id) throws CliFailure, InterruptedException {
+        return client.post(uri(targetPath(id) + "/slots/recalculate"));
     }
 
     /** {@code deleteTarget}: a 204. */

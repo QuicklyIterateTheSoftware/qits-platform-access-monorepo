@@ -23,6 +23,14 @@ final class Doors {
             + "403) by design.";
 
     /**
+     * recalculateTargetSlots (qits-2940): qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or
+     * qits:system, the roles patchTarget takes.
+     */
+    static final String RECALCULATE = "It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or "
+            + "qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent "
+            + "alone is refused (HTTP 403) by design.";
+
+    /**
      * greenlightTarget, requestTargetLoginCheck, createSignIn, getSignIn, postSignInCode,
      * deleteSignIn: qits:admin, qits:admin-agent or qits:desk-admin only.
      */

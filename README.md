@@ -43,12 +43,14 @@ Commands:
   on are `qits targets`.
 - `qits targets` lists qits-system's execution targets (connection, slots, login, quarantine),
   reads one in full, declares one or rotates its registration token (printing the install line
-  once), updates its description or slot reservations, lifts a quarantine, asks for a
+  once), updates its description, slot reservations or slots setting, works its slots total out
+  again (`recalculate`), lifts a quarantine, asks for a
   health check or a login check, deletes one, lists leases, and `qits targets sign-in` runs a
   harness's sign-in on the target through the API and waits for it to report signed in.
   `qits targets list` shows slots per type as used/reserved and then used/total. A reservation
   holds slots for one type and is not a limit: `ws 5/1` is valid while shared slots are free. The
-  total is the target's real slot count. It reads `reservations`.
+  total is the target's effective slot count (qits-2940): the smaller of the operator's setting and
+  what its memory holds, else what its runner reported; `show` names which. It reads `reservations`.
 - `qits git-login` signs this workstation in for Git pushes to the platform's git host, and
   `qits git-credential` is the Git credential helper that uses that sign-in — and, inside the
   platform, the workspace token or the credential the process was handed instead.
@@ -746,8 +748,8 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits targets rotate-token --target <name|id>
     qits targets update --target <name|id> [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] \
         [--reserved-agent <n>] [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none] \
-        [--node-memory-reserve <size>|none] [--description <text>]
-    qits targets greenlight|healthcheck|login-check|delete --target <name|id>
+        [--node-memory-reserve <size>|none] [--slots <n>|none] [--description <text>]
+    qits targets recalculate|greenlight|healthcheck|login-check|delete --target <name|id>
     qits targets leases [--target <name|id>] [--type ci|workspace|desk|agent] [--state <state>]
     qits targets leases show <lease id>
     qits targets leases end <lease id> [--reason <text>]
@@ -2264,7 +2266,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
     qits targets update --target <name|id>        PATCH /system/api/targets/{id}
       [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
       [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none]
-      [--node-memory-reserve <size>|none] [--description <text>]
+      [--node-memory-reserve <size>|none] [--slots <n>|none] [--description <text>]
+    qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
     qits targets greenlight|healthcheck|login-check
                                                    POST /system/api/targets/{id}/<verb> (no body)
     qits targets delete --target <name|id>        DELETE /system/api/targets/{id}
@@ -2279,7 +2282,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
 Declaring (`create`), rotating a registration token (`rotate-token`), updating and deleting need
-`qits:admin`, `qits:admin-agent`, `qits:desk-admin` or `qits:system`; greenlight and
+`qits:admin`, `qits:admin-agent`, `qits:desk-admin` or `qits:system`; `recalculate` takes the same or
+`qits:desk`; greenlight and
 login-check need `qits:admin`, `qits:admin-agent` or `qits:desk-admin` only; `qits:agent` alone is refused
 with 403 by design wherever it is not named. `qits targets leases` (and `leases show`) reads every lease for
 `qits:admin`, `qits:admin-agent`, `qits:desk-admin` and `qits:agent`, and only the caller's own for
@@ -2295,7 +2299,9 @@ runner has not registered yet this is the first token's replacement; on a REGIST
 running the new install line reinstalls its runner under the same target — the id is kept, and the
 old runner's client is decommissioned once the new one registers. Both commands take an optional
 `--slots <n>`, the install line's `QITS_SYSTEM_RUNNER_SLOTS`; left out, it is max(the reported
-total, the reservations' sum). Both answer `{target, registrationToken, installLine}`, and the install
+total, the reservations' sum). That figure only seeds what the runner reports in its hello: the
+target's slots total follows its memory and the operator's setting (below), and the report counts
+only while neither is known. Both answer `{target, registrationToken, installLine}`, and the install
 line embeds the one-time token, so it is handled the way `qits users invite` handles a register
 token: **the install line alone on stdout, shown only this once**, and on stderr which target it is
 for (name and id, never the token) and that it is run on the target's own machine. `-o json` prints
@@ -2314,6 +2320,20 @@ when it cannot); `none` sends an explicit `null`, which puts the target back on 
 the way `--max-<type> none` clears a maximum. `qits targets show` prints the effective reserve,
 `memory.nodeMemoryReserveBytes`, as `node memory reserve`, and leaves the row out for a service that
 does not send it.
+
+**The slots total** (qits-2940). `slotsTotal` is the effective total placement grants against: the
+smaller of the operator's setting and what the target's memory holds, where either is known, else
+what its runner reported. `qits targets update --slots <n>` sets the setting (0..1024, checked
+before any request), `--slots none` sends an explicit `null`, which clears it, and left out the
+`slots` field is not sent, the way `--node-memory-reserve` behaves; a setting that leaves the total
+below the reservations is HTTP 409 `RESERVATIONS_EXCEED_TOTAL`. `qits targets show` prints the
+total with its source and the three figures from the target's `slots` object (`slots total  3
+(memory; setting -, by memory 3, reported 6)`), and the total alone for a service that sends no
+`slots`. `qits targets recalculate --target <name|id>` is `POST
+/system/api/targets/{id}/slots/recalculate`, no body: the service works the total out again now
+(it does so itself on a hello, a memory report that moved, a patch and every boot) and answers the
+target, printed as `show` prints it; `qits:admin`, `qits:admin-agent`, `qits:desk-admin`,
+`qits:desk` or `qits:system`.
 
 `qits targets sign-in` runs the harness's own sign-in on the target (the system runner there runs
 it in its credential volume and relays the URL and code over its socket) through the API, for
