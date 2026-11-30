@@ -1168,6 +1168,123 @@ class TargetsCommandsTest {
                 .contains("qits targets sign-in --target " + TARGET + " --sign-in " + SIGNIN + " --code <code>");
     }
 
+    // --- sign-in without --target (qits-2905) ---
+
+    /** A second target, {@code buildbox}, beside {@code localhost}, with its own logins. */
+    private static String buildbox(String claude, String kimi) {
+        return target(claude, null).replace(TARGET, "00000000-0000-4000-8000-000000000031")
+                .replace("\"name\":\"localhost\"", "\"name\":\"buildbox\"")
+                .replace("\"kimi\":\"ABSENT\"", "\"kimi\":\"" + kimi + "\"")
+                .replace("\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0}",
+                        "\"used\":{\"ci\":0,\"workspace\":2,\"desk\":0}");
+    }
+
+    @Test
+    void signInWithoutATargetListsEachTargetNotSignedInWithItsCommandAndStartsNothing() {
+        platform.answer("GET", "/system/api/targets", "[" + target("ABSENT", null) + ","
+                + buildbox("PRESENT", "PRESENT") + "," + buildbox("UNKNOWN", "ABSENT").replace("buildbox", "spare")
+                .replace("000000000031", "000000000032") + "]");
+
+        Result listed = run(stdin("a-code-nobody-asked-for\n"), "targets", "sign-in");
+
+        assertThat(listed.exit()).as(listed.err()).isZero();
+        assertThat(listed.out()).startsWith("2 targets are not signed in for claude:")
+                .contains("localhost  login ABSENT, slots ci 1/2, ws 0/2, desk 0/1, agent 0/0, total 1/6")
+                .contains("    qits targets sign-in --target localhost --harness claude")
+                .contains("spare  login UNKNOWN, slots ci 0/2, ws 2/2, desk 0/1, agent 0/0, total 2/6")
+                .contains("    qits targets sign-in --target spare --harness claude")
+                .doesNotContain("buildbox")
+                .doesNotContain("Paste the code");
+        assertThat(platform.requests).extracting(r -> r.method() + " " + r.path())
+                .containsExactly("GET /system/api/targets");
+    }
+
+    @Test
+    void signInWithoutATargetListsForTheHarnessGiven() {
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + ","
+                + buildbox("PRESENT", "PRESENT") + "]");
+
+        Result listed = run("targets", "sign-in", "--harness", "KIMI");
+
+        assertThat(listed.exit()).as(listed.err()).isZero();
+        assertThat(listed.out()).startsWith("1 target is not signed in for kimi:")
+                .contains("localhost  login ABSENT, slots")
+                .contains("    qits targets sign-in --target localhost --harness kimi")
+                .doesNotContain("buildbox");
+        assertThat(platform.requests).extracting(r -> r.method() + " " + r.path())
+                .containsExactly("GET /system/api/targets");
+    }
+
+    @Test
+    void signInWithoutATargetSaysWhenEveryTargetIsSignedInAndExitsZero() {
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + ","
+                + buildbox("PRESENT", "ABSENT") + "]");
+
+        Result listed = run("targets", "sign-in");
+
+        assertThat(listed.exit()).as(listed.err()).isZero();
+        assertThat(listed.out()).isEqualTo("Every target is signed in for claude." + System.lineSeparator());
+        assertThat(platform.requests).extracting(r -> r.method() + " " + r.path())
+                .containsExactly("GET /system/api/targets");
+    }
+
+    @Test
+    void signInWithoutATargetAndNoTargetsSaysSo() {
+        platform.answer("GET", "/system/api/targets", "[]");
+
+        Result listed = run("targets", "sign-in");
+
+        assertThat(listed.exit()).as(listed.err()).isZero();
+        assertThat(listed.out()).contains("No targets.");
+    }
+
+    @Test
+    void signInWithoutATargetTreatsAMissingLoginAsNotSignedIn() {
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null)
+                .replace("\"login\":{\"claude\":\"PRESENT\",\"kimi\":\"ABSENT\",\"checkedAt\":\"2026-10-23T09:00:00Z\"},", "")
+                + "]");
+
+        Result listed = run("targets", "sign-in");
+
+        assertThat(listed.exit()).as(listed.err()).isZero();
+        assertThat(listed.out()).contains("localhost  login -, slots")
+                .contains("qits targets sign-in --target localhost --harness claude");
+    }
+
+    @Test
+    void signInResumeOptionsWithoutATargetAreAUsageErrorBeforeAnyRequest() {
+        Result resume = run("targets", "sign-in", "--sign-in", SIGNIN);
+        Result code = run("targets", "sign-in", "--sign-in", SIGNIN, "--code", "123456");
+
+        assertThat(resume.exit()).isEqualTo(2);
+        assertThat(resume.err()).contains("--sign-in needs --target");
+        assertThat(code.exit()).isEqualTo(2);
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void signInWithoutATargetRefusesAnUnknownHarnessBeforeAnyRequest() {
+        Result listed = run("targets", "sign-in", "--harness", "gpt");
+
+        assertThat(listed.exit()).isEqualTo(2);
+        assertThat(listed.err()).contains("--harness must be claude or kimi");
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void signInHelpNamesTheListingForm() {
+        Result help = run("targets", "sign-in", "--help");
+
+        assertThat(help.exit()).isZero();
+        String text = help.out().replaceAll("\\s+", " ");
+        assertThat(text).contains("Without --target it starts nothing")
+                .contains("lists each target whose login for --harness is not PRESENT")
+                .contains("qits targets sign-in --harness kimi")
+                .contains("--sign-in and --code need --target")
+                .contains("Left out: list the targets that need a sign-in");
+        assertThat(help.out()).doesNotContain("Missing required option");
+    }
+
     // --- create and rotate-token (qits-1574) ---
 
     private static String registration() {

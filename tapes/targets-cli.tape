@@ -1,6 +1,8 @@
-# qits targets, on the command line: the execution targets, as a table and as JSON, and a write the
-# platform refuses - greenlighting a target, which a qits:agent token may not do (403, exit 1). The
-# answers are qits-system's golden masters.
+# qits targets, on the command line: the execution targets, as a table and as JSON; sign-in without
+# --target, which lists the targets that need a sign-in and starts none (qits-2905): every target is
+# signed in for claude, and lab is not for kimi; and a write the platform refuses - greenlighting a
+# target, which a qits:agent token may not do (403, exit 1). The answers are qits-system's golden
+# masters.
 #
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
@@ -37,6 +39,19 @@ Type "clear"
 Enter
 Wait /^\$$/
 Type "qits targets list -o json"
+Enter
+Wait /^\$$/
+Show
+Sleep 2s
+
+Hide
+Type "clear"
+Enter
+Wait /^\$$/
+Type "qits targets sign-in"
+Enter
+Wait /^\$$/
+Type "qits targets sign-in --harness kimi"
 Enter
 Wait /^\$$/
 Show

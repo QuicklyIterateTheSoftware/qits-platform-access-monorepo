@@ -1215,9 +1215,15 @@ public class TargetsCommand implements Runnable {
                             + "{code} to resume with --sign-in and --code); then GET .../sign-ins/{id} every 2s "
                             + "until the sign-in ends, then GET /system/api/targets/{id} every 2s until login."
                             + "<harness> is PRESENT, or --timeout passes. " + Doors.ADMIN_ONLY,
-                    "Already PRESENT: prints that and exits at once, nothing is started."},
+                    "Already PRESENT: prints that and exits at once, nothing is started.",
+                    "Without --target it starts nothing: it reads GET /system/api/targets and lists each target "
+                            + "whose login for --harness is not PRESENT, with its login state and slots, and under "
+                            + "each the command that signs it in. With every target signed in it says so. That "
+                            + "read is open to any credential, qits:agent included."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits targets sign-in --target localhost",
+            footer = {"  qits targets sign-in",
+                    "  qits targets sign-in --harness kimi",
+                    "  qits targets sign-in --target localhost",
                     "  qits targets sign-in --target localhost --harness kimi --timeout 2h",
                     "  qits targets sign-in --target localhost --sign-in <id> --code 123456",
                     "",
@@ -1229,9 +1235,12 @@ public class TargetsCommand implements Runnable {
                             + "--code needs --sign-in and is a usage error alone.",
                     "- FAILED, EXPIRED or CANCELLED fails naming the state and its detail. --timeout reached "
                             + "deletes the sign-in (best effort) and fails naming the last state.",
+                    "- Without --target, the list is the answer: it exits 0 whether or not a target needs a "
+                            + "sign-in. --sign-in and --code need --target.",
                     "- --output has no effect here: this command prints notices, never the service's answer."},
             exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {"0:The harness reports PRESENT (already, or once the sign-in succeeds).",
+            exitCodeList = {"0:The harness reports PRESENT (already, or once the sign-in succeeds); or, without "
+                    + "--target, the targets that need a sign-in were listed (or none does).",
                     "1:The platform refused or cannot be reached, the sign-in failed, expired or was cancelled, no "
                             + "code was given at AWAITING_CODE, or --timeout passed (the message names the last "
                             + "state, or the command that resumes).",
@@ -1244,12 +1253,13 @@ public class TargetsCommand implements Runnable {
         @CommandLine.ParentCommand
         TargetsCommand targets;
 
-        @CommandLine.Option(names = "--target", paramLabel = "<name|id>", required = true,
-                description = "The target's name or id.")
+        @CommandLine.Option(names = "--target", paramLabel = "<name|id>",
+                description = "The target's name or id. Left out: list the targets that need a sign-in, and start "
+                        + "nothing.")
         String target;
 
         @CommandLine.Option(names = "--harness", paramLabel = "claude|kimi", defaultValue = "claude",
-                description = "The harness to sign in. Default: claude.")
+                description = "The harness to sign in, or to list the targets for. Default: claude.")
         String harness;
 
         @CommandLine.Option(names = "--timeout", paramLabel = "<duration>", defaultValue = "10m",
@@ -1271,6 +1281,13 @@ public class TargetsCommand implements Runnable {
                         CliFailure.USAGE);
             }
             String chosen = harness(harness);
+            if (target == null) {
+                if (signIn != null || code != null) {
+                    throw new CliFailure((signIn != null ? "--sign-in" : "--code") + " needs --target: it resumes "
+                            + "a sign-in on one target.", CliFailure.USAGE);
+                }
+                return listNeeded(context, targets.api(context), chosen);
+            }
             Duration budget = SignInTimeout.parse(timeout);
             String id = targets.targetId(context, target);
             TargetsApi api = targets.api(context);
@@ -1326,6 +1343,42 @@ public class TargetsCommand implements Runnable {
                 context.sleeper().sleep(POLL);
                 signInView = api.getSignIn(id, signInId);
             }
+        }
+
+        /**
+         * Without {@code --target} (qits-2905): one read of {@code listTargets}, and every target whose
+         * login for the harness is not PRESENT, with the command that signs it in. Nothing is started,
+         * so a person told to "run qits targets sign-in" learns which target and what to type.
+         */
+        static int listNeeded(CliContext context, TargetsApi api, String harness)
+                throws CliFailure, InterruptedException {
+            JsonNode all = api.targets();
+            if (all == null || all.isEmpty()) {
+                context.out().println("No targets.");
+                return 0;
+            }
+            List<JsonNode> needed = new ArrayList<>();
+            for (JsonNode each : all) {
+                if (!"PRESENT".equals(loginValue(each, harness))) {
+                    needed.add(each);
+                }
+            }
+            if (needed.isEmpty()) {
+                context.out().println("Every target is signed in for " + harness + ".");
+                return 0;
+            }
+            PrintStream out = context.out();
+            out.println(needed.size() == 1 ? "1 target is not signed in for " + harness + ":"
+                    : needed.size() + " targets are not signed in for " + harness + ":");
+            for (JsonNode each : needed) {
+                String name = text(each, "name");
+                String named = SafeText.line(name.isEmpty() ? text(each, "id") : name);
+                out.println();
+                out.println("  " + named + "  login " + SafeText.line(loginValue(each, harness)) + ", slots "
+                        + slots(each));
+                out.println("    qits targets sign-in --target " + named + " --harness " + harness);
+            }
+            return 0;
         }
 
         /** After SUCCEEDED, the runner's own login probe: poll the target until the harness is PRESENT. */

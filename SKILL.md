@@ -5770,23 +5770,27 @@ GET /system/api/targets/{id}; POST .../sign-ins {harness} (or POST .../sign-ins/
 
 Already PRESENT: prints that and exits at once, nothing is started.
 
+Without --target it starts nothing: it reads GET /system/api/targets and lists each target whose login for --harness is not PRESENT, with its login state and slots, and under each the command that signs it in. With every target signed in it says so. That read is open to any credential, qits:agent included.
+
 ```
-qits targets sign-in --target <name|id> [--code <code>] [--harness claude|kimi] [--output table|json] [--sign-in <id>] [--system-url <url>] [--timeout <duration>]
+qits targets sign-in [--code <code>] [--harness claude|kimi] [--output table|json] [--sign-in <id>] [--system-url <url>] [--target <name|id>] [--timeout <duration>]
 ```
 
 | Name | What it does |
 |---|---|
-| `--target <name\|id>` | Required. The target's name or id. |
 | `--code <code>` | The code the browser showed, posted to --sign-in instead of reading one from stdin. |
-| `--harness claude\|kimi` | The harness to sign in. Default: claude. |
+| `--harness claude\|kimi` | The harness to sign in, or to list the targets for. Default: claude. |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--sign-in <id>` | Resume this sign-in instead of starting a new one. |
 | `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+| `--target <name\|id>` | The target's name or id. Left out: list the targets that need a sign-in, and start nothing. |
 | `--timeout <duration>` | How long to wait: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H). Default: 10m. |
 
 ### Examples
 
 ```
+qits targets sign-in
+qits targets sign-in --harness kimi
 qits targets sign-in --target localhost
 qits targets sign-in --target localhost --harness kimi --timeout 2h
 qits targets sign-in --target localhost --sign-in <id> --code 123456
@@ -5795,11 +5799,12 @@ qits targets sign-in --target localhost --sign-in <id> --code 123456
 - A claude sign-in pauses at AWAITING_CODE and asks for the code on stdin. With none given (stdin closed or empty), it prints the command that resumes the same sign-in with --sign-in and --code, and exits 1: the sign-in itself keeps running on the target until it expires.
 - --sign-in resumes a sign-in already running, whose URL or code this command already showed; --code needs --sign-in and is a usage error alone.
 - FAILED, EXPIRED or CANCELLED fails naming the state and its detail. --timeout reached deletes the sign-in (best effort) and fails naming the last state.
+- Without --target, the list is the answer: it exits 0 whether or not a target needs a sign-in. --sign-in and --code need --target.
 - --output has no effect here: this command prints notices, never the service's answer.
 
 ### Exit codes
 
-- `0` The harness reports PRESENT (already, or once the sign-in succeeds).
+- `0` The harness reports PRESENT (already, or once the sign-in succeeds); or, without --target, the targets that need a sign-in were listed (or none does).
 - `1` The platform refused or cannot be reached, the sign-in failed, expired or was cancelled, no code was given at AWAITING_CODE, or --timeout passed (the message names the last state, or the command that resumes).
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 

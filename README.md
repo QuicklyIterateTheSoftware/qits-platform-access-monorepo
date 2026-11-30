@@ -46,7 +46,8 @@ Commands:
   once), updates its description, slot reservations or slots setting, works its slots total out
   again (`recalculate`), lifts a quarantine, asks for a
   health check or a login check, deletes one, lists leases, and `qits targets sign-in` runs a
-  harness's sign-in on the target through the API and waits for it to report signed in.
+  harness's sign-in on the target through the API and waits for it to report signed in (without
+  `--target`, it lists the targets that need one and starts nothing).
   `qits targets list` shows slots per type as used/reserved and then used/total. A reservation
   holds slots for one type and is not a limit: `ws 5/1` is valid while shared slots are free. The
   total is the target's effective slot count (qits-2940): the smaller of the operator's setting and
@@ -755,6 +756,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits targets leases end <lease id> [--reason <text>]
     qits targets sign-in --target <name|id> [--harness claude|kimi] [--timeout <duration>]
       [--sign-in <id>] [--code <code>]
+    qits targets sign-in [--harness claude|kimi]
 
 They call the platform through its edge over HTTPS, with the access token from `qits login` as a
 bearer. The options of `projects`, `repositories`, `work` and `release-request` may come before or
@@ -2279,6 +2281,7 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
     qits targets sign-in --target <name|id>       GET  /system/api/targets/{id}; POST …/sign-ins
       [--harness claude|kimi] [--timeout <duration>]  {harness}, then GET …/sign-ins/{id} every 2s
       [--sign-in <id>] [--code <code>]                until it ends, then GET the target every 2s
+    qits targets sign-in [--harness claude|kimi]  GET  /system/api/targets, and nothing else
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
 Declaring (`create`), rotating a registration token (`rotate-token`), updating and deleting need
@@ -2348,6 +2351,12 @@ it asks for the code on stdin and posts it with `POST .../sign-ins/{id}/code`; w
 `10m`) reached deletes the sign-in (best effort) and fails naming the last state. Once the sign-in
 `SUCCEEDED`, it polls `GET /system/api/targets/{id}` the same way until `login.<harness>` is
 `PRESENT` (exit 0) or `--timeout` passes. `--code` without `--sign-in` is a usage error (exit 2).
+
+Without `--target` (qits-2905) it starts nothing: one `GET /system/api/targets`, then each target
+whose `login.<harness>` is not `PRESENT`, with its login state and slots as `list` shows them, and
+under it the command to run, `qits targets sign-in --target <name> --harness <harness>`. With every
+target signed in for that harness it says so. Either way it exits 0: the list is the answer. That
+read is open to every credential, `qits:agent` included. `--sign-in` and `--code` need `--target`.
 
 ## Git pushes from this workstation
 

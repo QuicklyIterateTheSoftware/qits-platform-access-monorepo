@@ -317,8 +317,9 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                modelled on workspaces/'s WorkspaceRunnersCommand. `create` and `rotate-token`
                (qits-1574) answer a one-time registration token inside an install line: they print
                the line alone on stdout, once, and are Interaction.LOCAL, as `users invite` is.
-               `sign-in` prints the target's login command for a harness and polls `login-check`
-               every 30 seconds until PRESENT or --timeout passes
+               `sign-in` runs a harness's sign-in on the target through the sign-ins doors and
+               polls until PRESENT or --timeout passes; without --target it lists the targets not
+               PRESENT for the harness, each with its sign-in command, and starts nothing (qits-2905)
     git/       qits git-login and git-credential: the loopback callback, git.json, Git's helper
                protocol, the per-host Git setup
     registry/  qits registry-login and docker-credential: the npm and Maven blocks (ManagedBlocks,
