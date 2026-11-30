@@ -261,6 +261,65 @@ class MavenPublishTest {
 
     assertEquals(ExitCode.POLICY, run.code());
     assertTrue(run.errContains("linked " + G + ":qits-foo-api has not been decided in this release"), run.err());
+    assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT")));
+  }
+
+  @Test
+  void anIfChangedRealRunWithALinkedSiblingNobodyDecidedIsRefused() throws IOException {
+    Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--link", G + ":qits-foo-api",
+        "--if-changed");
+
+    assertEquals(ExitCode.POLICY, run.code());
+    assertTrue(run.errContains("linked " + G + ":qits-foo-api has not been decided in this release"), run.err());
+    assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT")));
+  }
+
+  /**
+   * qits-2941: the dry run qits-ci asks of every link-group member first. A sibling the store holds
+   * nothing of is a first publish in the same group, so the linker's dry run links it at V.
+   */
+  @Test
+  void aDryRunLinksASiblingPublishedForTheFirstTimeAtTheReleaseVersion() throws IOException {
+    Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--link", G + ":qits-foo-api",
+        "--if-changed", "--dry-run");
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("changed\n", run.out());
+    assertTrue(run.errContains(G + ":qits-foo-client links " + G + ":qits-foo-api at " + V), run.err());
+    assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT")));
+  }
+
+  /**
+   * qits-2941, the whole first publish as qits-ci composes it: both members' dry runs (the sibling
+   * first), then both real runs in the same order. The sibling's upload is what the linker's real
+   * run reads, and the flattened pom names it at V.
+   */
+  @Test
+  void aFirstPublishOfALinkedSiblingAndItsLinkerInOneReleasePublishesBoth() throws Exception {
+    String apiJar = REPO + "qits-foo-api/" + V + "/qits-foo-api-" + V + ".jar";
+    String apiPom = REPO + "qits-foo-api/" + V + "/qits-foo-api-" + V + ".pom";
+    store.on("PUT", apiJar, StubStore.Reply.of(201, ""));
+    store.on("PUT", apiPom, StubStore.Reply.of(201, ""));
+
+    String apiSbom = apiSbom().toString();
+    String clientSbom = sbom().toString();
+
+    Harness.Run apiDry = publish("api", "qits-foo-api", "--sbom", apiSbom, "--if-changed", "--dry-run");
+    Harness.Run clientDry = publish("client", "qits-foo-client", "--sbom", clientSbom, "--link", G + ":qits-foo-api",
+        "--if-changed", "--dry-run");
+    assertEquals("changed\n", apiDry.out(), apiDry.err());
+    assertEquals("changed\n", clientDry.out(), clientDry.err());
+    assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT")), "a dry run uploads nothing");
+
+    Harness.Run api = publish("api", "qits-foo-api", "--sbom", apiSbom);
+    assertEquals("published " + V + "\n", api.out(), api.err());
+    // The store now records the sibling at V, with the hash its pom was uploaded with.
+    store.on("GET", HASHES + G + ":qits-foo-api/-/" + V,
+        StubStore.Reply.of(200, stored(G + ":qits-foo-api", V, put(apiPom).header("X-Artifacts-Content-Hash"))));
+    Harness.Run client = publish("client", "qits-foo-client", "--sbom", clientSbom, "--link", G + ":qits-foo-api");
+
+    assertEquals("published " + V + "\n", client.out(), client.err());
+    assertEquals(V, dependency(pom(put(CLIENT_POM)), "qits-foo-api").getVersion());
   }
 
   @Test
@@ -284,6 +343,15 @@ class MavenPublishTest {
         + "{\"bom-ref\":\"" + api + "\",\"group\":\"" + G + "\",\"name\":\"qits-foo-api\",\"version\":\"" + V
         + "\",\"purl\":\"" + api + "\"}],"
         + "\"dependencies\":[{\"ref\":\"" + root + "\",\"dependsOn\":[\"" + core + "\",\"" + api + "\"]}]}");
+    return sbom;
+  }
+
+  /** The api module's SBOM: the module alone, with no dependencies. */
+  private Path apiSbom() throws IOException {
+    Path sbom = work.resolve("api-sbom.json");
+    String root = "pkg:maven/eu.wohlben.qits/qits-foo-api@" + V + "?type=jar";
+    Files.writeString(sbom, "{\"metadata\":{\"component\":{\"bom-ref\":\"" + root + "\"}},\"components\":[],"
+        + "\"dependencies\":[{\"ref\":\"" + root + "\",\"dependsOn\":[]}]}");
     return sbom;
   }
 
