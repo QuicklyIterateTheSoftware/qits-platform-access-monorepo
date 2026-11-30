@@ -290,11 +290,13 @@ public final class ProjectsContract {
     /**
      * What {@code qits projects desk triggers} reads of each message: what the table prints,
      * {@code openedAt}, {@code state}, each event's {@code source} (the EVENTS count and the
-     * SOURCES column), {@code attempts} and {@code acceptedAt}. {@code -o json} prints the answer
-     * as it came and reads no field of it.
+     * SOURCES column), {@code attempts}, {@code acceptedAt}, and the CONFIRMED and ISSUE columns'
+     * {@code confirmedAt} and {@code issue} (qits-2839, qits-2912), bound only where the recording
+     * holds them. {@code -o json} prints the answer as it came and reads no field of it.
      */
     static final List<String> DESK_TRIGGERS_FIELDS = List.of("messages[].openedAt", "messages[].state",
-            "messages[].events[].source", "messages[].attempts", "messages[].acceptedAt");
+            "messages[].events[].source", "messages[].attempts", "messages[].acceptedAt",
+            "messages[].confirmedAt", "messages[].issue");
 
     /**
      * What {@code qits projects agents list} reads of each agent: the table's five columns (name,

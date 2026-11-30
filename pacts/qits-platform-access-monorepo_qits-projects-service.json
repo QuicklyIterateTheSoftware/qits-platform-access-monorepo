@@ -6617,6 +6617,7 @@
               {
                 "acceptedAt": "2026-01-01T00:00:00Z",
                 "attempts": 1,
+                "confirmedAt": null,
                 "events": [
                   {
                     "source": "work-verified"
@@ -6625,6 +6626,7 @@
                     "source": "work-verified"
                   }
                 ],
+                "issue": null,
                 "openedAt": "2026-01-01T00:00:00Z",
                 "state": "DELIVERED"
               }
