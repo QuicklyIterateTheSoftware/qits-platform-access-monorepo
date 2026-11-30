@@ -594,7 +594,7 @@
  ┌ qits ─────────────────────────────────────────────────────────────────────────────────── /work  ┐
  │   work              ▸ Work items of every archetype - epics, tickets, features, tasks and issue │
  │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │                                                                                                 │
+ │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -625,7 +625,7 @@
  ┌ qits ─────────────────────────────────────────────────────────────────────────────────── /work  ┐
  │   work              ▸ Work items of every archetype - epics, tickets, features, tasks and issue │
  │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │                                                                                                 │
+ │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

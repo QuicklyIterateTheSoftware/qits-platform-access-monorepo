@@ -655,15 +655,15 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ targets ────────────────────────────────────────────────────────────────────────────────────────┐
  │   list              ▸ Every target, by name: connected or not, version, slots, login and quaran │
- │   show                One target in full: its slots, reservations and maximums, its login state │
+ │   show                One target in full: its slots, reservations and maximums, its slots total │
  │   create              Declare a target and print the line that installs its runner, with a one- │
  │   rotate-token        Mint a new registration token and print the line that installs its runner │
- │   update              Change a target's description, slot reservations, slot maximums or node m │
+ │   update              Change a target's description, slot reservations, slot maximums, node mem │
+ │   recalculate         Work a target's slots total out again now, from its memory, the operator' │
  │   greenlight          Lift a target's quarantine. The service quarantines a target itself, afte │
  │   healthcheck         Ask a connected target for a health check now. The result arrives with a  │
  │   login-check         Ask a connected target to probe its credential volume's sign-in again. Th │
  │   delete              Decommission a target: retire its runner and give its credentials back.   │
- │   leases              Leases, oldest first: filter by target, slot type (ci, workspace, desk or │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits targets
@@ -686,15 +686,15 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ targets ────────────────────────────────────────────────────────────────────────────────────────┐
  │   list              ▸ Every target, by name: connected or not, version, slots, login and quaran │
- │   show                One target in full: its slots, reservations and maximums, its login state │
+ │   show                One target in full: its slots, reservations and maximums, its slots total │
  │   create              Declare a target and print the line that installs its runner, with a one- │
  │   rotate-token        Mint a new registration token and print the line that installs its runner │
- │   update              Change a target's description, slot reservations, slot maximums or node m │
+ │   update              Change a target's description, slot reservations, slot maximums, node mem │
+ │   recalculate         Work a target's slots total out again now, from its memory, the operator' │
  │   greenlight          Lift a target's quarantine. The service quarantines a target itself, afte │
  │   healthcheck         Ask a connected target for a health check now. The result arrives with a  │
  │   login-check         Ask a connected target to probe its credential volume's sign-in again. Th │
  │   delete              Decommission a target: retire its runner and give its credentials back.   │
- │   leases              Leases, oldest first: filter by target, slot type (ci, workspace, desk or │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits targets
