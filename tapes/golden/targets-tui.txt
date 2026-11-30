@@ -658,7 +658,7 @@
  │   show                One target in full: its slots, reservations and maximums, its login state │
  │   create              Declare a target and print the line that installs its runner, with a one- │
  │   rotate-token        Mint a new registration token and print the line that installs its runner │
- │   update              Change a target's description, slot reservations or slot maximums. Only w │
+ │   update              Change a target's description, slot reservations, slot maximums or node m │
  │   greenlight          Lift a target's quarantine. The service quarantines a target itself, afte │
  │   healthcheck         Ask a connected target for a health check now. The result arrives with a  │
  │   login-check         Ask a connected target to probe its credential volume's sign-in again. Th │
@@ -689,7 +689,7 @@
  │   show                One target in full: its slots, reservations and maximums, its login state │
  │   create              Declare a target and print the line that installs its runner, with a one- │
  │   rotate-token        Mint a new registration token and print the line that installs its runner │
- │   update              Change a target's description, slot reservations or slot maximums. Only w │
+ │   update              Change a target's description, slot reservations, slot maximums or node m │
  │   greenlight          Lift a target's quarantine. The service quarantines a target itself, afte │
  │   healthcheck         Ask a connected target for a health check now. The result arrives with a  │
  │   login-check         Ask a connected target to probe its credential volume's sign-in again. Th │
