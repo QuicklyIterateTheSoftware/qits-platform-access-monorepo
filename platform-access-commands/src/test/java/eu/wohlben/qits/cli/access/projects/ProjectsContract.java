@@ -354,8 +354,12 @@ public final class ProjectsContract {
             "sources[].priority", "sources[].addedBy", "sourceMoves[].branch", "sourceMoves[].fromQualifiedId",
             "sourceMoves[].toQualifiedId", "sourceMoves[].movedBy", "sourceMoves[].reason", "sourceMoves[].movedAt");
 
-    /** The deploy hold (qits-2268): whether it is on, and who switched it last and when. */
-    static final List<String> DEPLOY_HOLD = List.of("deployHold", "deployHoldBy", "deployHoldAt");
+    /**
+     * The deploy hold (qits-2268): whether it is on, who switched it last and when, and the reason
+     * that switch gave (qits-2806), bound only where the recording holds one.
+     */
+    static final List<String> DEPLOY_HOLD =
+            List.of("deployHold", "deployHoldBy", "deployHoldAt", "deployHoldReason");
 
     /** Where create and join put the branch: the first line of the table form (epic qits-1580). */
     static final List<String> PLACEMENT = List.of("placement.outcome", "placement.queued", "placement.detail");

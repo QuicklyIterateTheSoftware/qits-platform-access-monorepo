@@ -9460,7 +9460,8 @@
       "request": {
         "body": {
           "content": {
-            "hold": true
+            "hold": true,
+            "reason": "Waiting for a person to try the export first."
           },
           "contentType": "application/json",
           "encoded": false
@@ -9489,6 +9490,7 @@
               "deployHold": true,
               "deployHoldAt": "2026-01-01T00:00:00Z",
               "deployHoldBy": "dev",
+              "deployHoldReason": "Waiting for a person to try the export first.",
               "detail": "Waiting for a person to approve bd6360a2c6",
               "featureFreeze": {
                 "features": 0,
@@ -9608,6 +9610,14 @@
               ]
             },
             "$.request.deployHoldBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.deployHoldReason": {
               "combine": "AND",
               "matchers": [
                 {
@@ -9975,6 +9985,7 @@
               "deployHold": false,
               "deployHoldAt": "2026-01-01T00:00:00Z",
               "deployHoldBy": "dev",
+              "deployHoldReason": null,
               "detail": "Waiting for a person to approve bd6360a2c6",
               "featureFreeze": {
                 "features": 0,
