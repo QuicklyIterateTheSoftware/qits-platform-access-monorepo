@@ -28,7 +28,9 @@ import java.util.Optional;
                         + "`published <version>` without uploading.",
                 "With --dry-run (needs --if-changed) nothing is uploaded: the line is `changed` where an upload "
                         + "would happen, else as above. qits-ci asks every member of a link: group this way first, "
-                        + "so the group publishes together or not at all."},
+                        + "so the group publishes together or not at all. A linked sibling that is not published "
+                        + "yet is a first publish in that group, so a dry run links it at --version; a real run "
+                        + "refuses it, because the sibling must be uploaded first."},
         footerHeading = "%nExamples:%n",
         footer = {"  qits artifacts publish maven --name eu.wohlben.qits:qits-registries-npm --path npm "
                 + "--sbom npm/target/sbom.json --link eu.wohlben.qits:qits-blobstore --if-changed "

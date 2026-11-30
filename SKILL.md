@@ -6566,7 +6566,7 @@ The pom uploaded is generated from the module's effective model: no parent, ever
 
 With --if-changed the module is uploaded only when its content hash differs from the newest published version's. No published version, no stored hash, or another algorithm version all count as changed. A re-run at a version already published answers `published <version>` without uploading.
 
-With --dry-run (needs --if-changed) nothing is uploaded: the line is `changed` where an upload would happen, else as above. qits-ci asks every member of a link: group this way first, so the group publishes together or not at all.
+With --dry-run (needs --if-changed) nothing is uploaded: the line is `changed` where an upload would happen, else as above. qits-ci asks every member of a link: group this way first, so the group publishes together or not at all. A linked sibling that is not published yet is a first publish in that group, so a dry run links it at --version; a real run refuses it, because the sibling must be uploaded first.
 
 ```
 qits artifacts publish maven [--dry-run] [--if-changed] [--include <glob>...] [--link <groupId:artifactId>...] [--name <groupId:artifactId>...] [--path <dir>...] [--root <dir>...] [--sbom <file>...] [--version <version>...]

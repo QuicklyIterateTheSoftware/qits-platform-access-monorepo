@@ -40,7 +40,10 @@ import java.util.Set;
  *       different bytes refused. Its own external dependencies move into the flattened pom.
  *   <li><b>Linked.</b> A sibling named by {@code --link} stays a pom dependency at its decided
  *       version: the release version when the store holds it at that version, else its newest.
- *       qits-ci orders the calls so a linked sibling is always decided first.
+ *       qits-ci orders the calls so a linked sibling is always decided first. In a dry run nothing
+ *       is uploaded, so a sibling the store holds nothing of is a first publish in this same link
+ *       group, which always decides {@code changed}: it is linked at the release version, where the
+ *       group's real run puts it before this entry (qits-2941).
  *   <li><b>A pom-packaging entry is a product</b> (a parent or BOM another repository consumes):
  *       it keeps its dependencyManagement, properties and pluginManagement, with a reactor parent
  *       merged in. Internal reactor parents are simply never declared, and never uploaded.
@@ -68,7 +71,7 @@ final class MavenPublisher {
 
     Decision.Outcome publish(Path root, String name, String version, String path, Optional<Path> sbom,
                              List<String> include, List<String> links, boolean ifChanged, boolean dryRun) {
-        Built built = build(root, name, version, path, links);
+        Built built = build(root, name, version, path, links, dryRun);
         String hash = ContentHash.forType("maven").of(BuiltPackage.maven(built.jar()), sbom, include, built.reactor());
         String[] ga = name.split(":", -1);
         return new Decision(hashes, console).decide("maven", name, version, hash, ifChanged, dryRun,
@@ -87,7 +90,7 @@ final class MavenPublisher {
                 () -> upload(ga[0], ga[1], version, built, hash));
     }
 
-    Built build(Path root, String name, String version, String path, List<String> links) {
+    Built build(Path root, String name, String version, String path, List<String> links, boolean dryRun) {
         String[] ga = name.split(":", -1);
         if (ga.length != 2 || ga[0].isEmpty() || ga[1].isEmpty()) {
             throw CliException.policy("--name '" + name + "' is not groupId:artifactId");
@@ -137,7 +140,7 @@ final class MavenPublisher {
         }
         Map<String, String> decided = new LinkedHashMap<>();
         for (String link : closure.linked().keySet()) {
-            decided.put(link, decidedVersion(link, version));
+            decided.put(link, decidedVersion(link, version, dryRun));
         }
 
         byte[] jar = jar(reactor, module, model, closure.bundled());
@@ -216,14 +219,31 @@ final class MavenPublisher {
         return null;
     }
 
-    /** V when the store holds the sibling at this release's version, else its newest U. */
-    private String decidedVersion(String link, String version) {
+    /**
+     * V when the store holds the sibling at this release's version, else its newest U. With nothing
+     * stored at all, a dry run takes V: the sibling's own dry run, asked first, uploaded nothing and
+     * answered {@code changed} (a first publish always does), so the group publishes and the sibling
+     * is uploaded at V before this entry. A real run refuses instead: there the sibling must already
+     * have been uploaded, and its absence means the calls were not ordered.
+     *
+     * <p>A changed sibling that already holds an older U still reads U in a dry run. That answer
+     * cannot decide anything: the sibling's own {@code changed} makes the whole group publish, and
+     * the real run then finds it at V.
+     */
+    private String decidedVersion(String link, String version, boolean dryRun) {
         if (hashes.version("maven", link, version).isPresent()) {
             return version;
         }
-        return hashes.newest("maven", link)
-                .map(ContentHashes.Stored::version)
-                .orElseThrow(() -> CliException.policy("linked " + link + " has not been decided in this release"));
+        Optional<ContentHashes.Stored> newest = hashes.newest("maven", link);
+        if (newest.isPresent()) {
+            return newest.get().version();
+        }
+        if (dryRun) {
+            console.info("linked " + link + " is not published yet: a first publish in this release, linked at "
+                    + version + " (dry run)");
+            return version;
+        }
+        throw CliException.policy("linked " + link + " has not been decided in this release");
     }
 
     // --- the jar -----------------------------------------------------------------------------------
