@@ -48,21 +48,22 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 @CommandLine.Command(name = "targets", mixinStandardHelpOptions = true,
         subcommands = {TargetsCommand.ListCommand.class, TargetsCommand.ShowCommand.class,
                 TargetsCommand.CreateCommand.class, TargetsCommand.RotateTokenCommand.class,
-                TargetsCommand.UpdateCommand.class, TargetsCommand.GreenlightCommand.class,
+                TargetsCommand.UpdateCommand.class, TargetsCommand.RecalculateCommand.class,
+                TargetsCommand.GreenlightCommand.class,
                 TargetsCommand.HealthcheckCommand.class, TargetsCommand.LoginCheckCommand.class,
                 TargetsCommand.DeleteCommand.class, TargetsCommand.LeasesCommand.class,
                 TargetsCommand.SignInCommand.class, TargetDockerCommand.class},
         description = {"The execution targets qits-system-runner runs on, and their leases: list them with their "
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
-                + "token, and print the line that installs its runner; change its slot reservations, slot maximums "
-                + "or description; "
+                + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
+                + "slots setting or description; work its slots total out again from its memory; "
                 + "lift a quarantine; ask for a health check or a login check; delete one; list the leases a "
                 + "target or a slot type holds, show one or end one; sign a target in; and read or handle a "
                 + "target's own docker containers and volumes without a shell on it.",
                 "A target is named by its name or its id (`qits targets list` shows both)."},
         footerHeading = "%nNotes:%n",
         footer = {"- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a "
-                + "registration token, updating, deleting and asking for a login check need qits:admin, "
+                + "registration token, updating, recalculating, deleting and asking for a login check need qits:admin, "
                 + "qits:admin-agent, qits:desk-admin or (for all but login-check) qits:system; qits:agent alone is "
                 + "refused (HTTP 403) by design. Each command's help names its door.",
                 "- Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are "
@@ -307,6 +308,59 @@ public class TargetsCommand implements Runnable {
         body.put("nodeMemoryReserve", value);
     }
 
+    /** The largest slots setting the service takes, as for an install line's slots. */
+    static final int MAX_SLOTS = 1024;
+
+    /**
+     * The operator's slots setting an update sends (qits-2940), the ceiling on the target's slots
+     * total: {@code none} (case-insensitive) sends an explicit JSON {@code null}, which clears it; a
+     * whole number in 0..1024 sends it; anything else is a usage error. Left out (null), the field is
+     * omitted and the setting kept.
+     */
+    static void putSlotsSetting(ObjectNode body, String given) throws CliFailure {
+        if (given == null) {
+            return;
+        }
+        String value = given.strip();
+        if (value.equalsIgnoreCase("none")) {
+            body.putNull("slots");
+            return;
+        }
+        try {
+            int n = Integer.parseInt(value);
+            if (n < 0 || n > MAX_SLOTS) {
+                throw new NumberFormatException(value);
+            }
+            body.put("slots", n);
+        } catch (NumberFormatException notANumber) {
+            throw new CliFailure("--slots must be a whole number from 0 to " + MAX_SLOTS + ", or `none`, not '"
+                    + value + "'.", CliFailure.USAGE);
+        }
+    }
+
+    /**
+     * The slots total with where it comes from (qits-2940): {@code 3 (memory; setting -, by memory 3,
+     * reported 6)}. The total is the smaller of the operator's setting and what the target's memory
+     * holds, else what its runner reported. An older service sends no {@code slots} object: then the
+     * total alone.
+     */
+    static String slotsTotal(JsonNode target) {
+        String total = String.valueOf(target.path("slotsTotal").asInt(0));
+        JsonNode slots = target.path("slots");
+        if (!slots.isObject()) {
+            return total;
+        }
+        String source = text(slots, "source");
+        return total + " (" + (source.isEmpty() ? "-" : source.toLowerCase(Locale.ROOT))
+                + "; setting " + figure(slots, "setting") + ", by memory " + figure(slots, "byMemory")
+                + ", reported " + figure(slots, "reported") + ")";
+    }
+
+    private static String figure(JsonNode slots, String field) {
+        JsonNode value = slots.path(field);
+        return value.isNumber() ? String.valueOf(value.asInt()) : "-";
+    }
+
     /** {@code claude:<state> kimi:<state>}, as the list column. */
     static String login(JsonNode target) {
         return "claude:" + loginValue(target, "claude") + " kimi:" + loginValue(target, "kimi");
@@ -328,6 +382,7 @@ public class TargetsCommand implements Runnable {
                 + (text(target, "connectedSince").isEmpty() ? "" : " since " + Table.time(text(target, "connectedSince")))));
         rows.add(List.of("runner version", cell(target, "runnerVersion", 60)));
         rows.add(List.of("slots (" + SLOTS_LEGEND + ")", slots(target)));
+        rows.add(List.of("slots total", slotsTotal(target)));
         rows.add(List.of("credential volume", cell(target, "credentialVolume", 120)));
         rows.add(List.of("login claude", loginValue(target, "claude")));
         rows.add(List.of("login kimi", loginValue(target, "kimi")));
@@ -437,7 +492,9 @@ public class TargetsCommand implements Runnable {
     // --- show ---
 
     @CommandLine.Command(name = "show", mixinStandardHelpOptions = true,
-            description = {"One target in full: its slots, reservations and maximums, its login state for claude "
+            description = {"One target in full: its slots, reservations and maximums, its slots total with where "
+                    + "it comes from (the operator's setting, what its memory holds, or what its runner reported) "
+                    + "and all three figures, its login state for claude "
                     + "and kimi, its login command for each (the docker run that signs its credential volume in), "
                     + "its quarantine, its newest connection, and its node and kernel OOM kill counters with its "
                     + "last reported memory limit, and the memory it holds back for the node's own processes.",
@@ -548,8 +605,10 @@ public class TargetsCommand implements Runnable {
         Integer reservedAgent;
 
         @CommandLine.Option(names = "--slots", paramLabel = "<n>",
-                description = "The slots total the install line asks the runner for; default: the reported total, "
-                        + "or the reservations' sum.")
+                description = "The slots the install line has the runner report (QITS_SYSTEM_RUNNER_SLOTS); default: "
+                        + "the reported total, or the reservations' sum. It only seeds that report: the target's "
+                        + "slots total follows its memory and the operator's setting (`qits targets update "
+                        + "--slots`), and the report counts only while neither is known.")
         Integer slots;
 
         @Override
@@ -607,8 +666,10 @@ public class TargetsCommand implements Runnable {
         String target;
 
         @CommandLine.Option(names = "--slots", paramLabel = "<n>",
-                description = "The slots total the install line asks the runner for; default: the reported total, "
-                        + "or the reservations' sum.")
+                description = "The slots the new install line has the runner report (QITS_SYSTEM_RUNNER_SLOTS); "
+                        + "default: the reported total, or the reservations' sum. It only seeds that report: the "
+                        + "target's slots total follows its memory and the operator's setting (`qits targets update "
+                        + "--slots`), and the report counts only while neither is known.")
         Integer slots;
 
         @Override
@@ -624,25 +685,31 @@ public class TargetsCommand implements Runnable {
     // --- update ---
 
     @CommandLine.Command(name = "update", mixinStandardHelpOptions = true,
-            description = {"Change a target's description, slot reservations, slot maximums or node memory reserve. "
-                    + "Only what is given is sent; a reservation, maximum or reserve left out keeps its value. A "
-                    + "reservation is a floor, not a limit: a type may use more while shared slots are free. A "
-                    + "maximum is the limit: a type never runs more leases than its maximum on that target. `none` "
-                    + "clears a maximum, and puts the node memory reserve back on the global one.",
+            description = {"Change a target's description, slot reservations, slot maximums, node memory reserve "
+                    + "or slots setting. Only what is given is sent; a reservation, maximum, reserve or setting left "
+                    + "out keeps its value. A reservation is a floor, not a limit: a type may use more while shared "
+                    + "slots are free. A maximum is the limit: a type never runs more leases than its maximum on "
+                    + "that target. The slots setting is the operator's ceiling on the target's slots total: the "
+                    + "total is the smaller of it and what the target's memory holds. `none` clears a maximum or "
+                    + "the slots setting, and puts the node memory reserve back on the global one.",
                     "PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, "
-                            + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?}. "
+                            + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?}. "
                             + Doors.WRITE},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets update --target localhost --reserved-ci 2 --reserved-workspace 2 --reserved-desk 1",
                     "  qits targets update --target localhost --description 'The build machine under the desk'",
                     "  qits targets update --target ws-proof --max-ci 2",
                     "  qits targets update --target localhost --node-memory-reserve 10g",
+                    "  qits targets update --target localhost --slots 4",
+                    "  qits targets update --target localhost --slots none",
                     "",
                     "- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the "
-                            + "target's slots total. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below "
+                            + "target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below "
                             + "that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory "
                             + "can never hold the maximum or the reservations; the message names the limit. HTTP 400 on "
-                            + "--node-memory-reserve: the service could not read the size."},
+                            + "--node-memory-reserve: the service could not read the size.",
+                    "- `qits targets show` prints the slots total with where it comes from; `qits targets recalculate` "
+                            + "works it out again at once."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class UpdateCommand extends PlatformCommand {
@@ -697,6 +764,12 @@ public class TargetsCommand implements Runnable {
                         + "multiples) or a number of bytes; `none` puts it back on the global reserve.")
         String nodeMemoryReserve;
 
+        @CommandLine.Option(names = "--slots", paramLabel = "<n>|none",
+                description = "The operator's ceiling on this target's slots total, 0..1024: the total is the "
+                        + "smaller of it and what the target's memory holds. `none` clears it, so the memory's "
+                        + "figure (or, with no memory reported, the runner's own) is the total again.")
+        String slots;
+
         @CommandLine.Option(names = "--description", paramLabel = "<text>", description = "Free text.")
         String description;
 
@@ -711,10 +784,11 @@ public class TargetsCommand implements Runnable {
             putReservations(change, reservedCi, reservedWorkspace, reservedDesk, reservedAgent);
             putMaximums(change, maxCi, maxWorkspace, maxDesk, maxAgent);
             putNodeMemoryReserve(change, nodeMemoryReserve);
+            putSlotsSetting(change, slots);
             if (change.isEmpty()) {
                 throw new CliFailure("Nothing to change: give --reserved-ci, --reserved-workspace, --reserved-desk, "
-                        + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent, --node-memory-reserve or "
-                        + "--description.",
+                        + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent, --node-memory-reserve, "
+                        + "--slots or --description.",
                         CliFailure.USAGE);
             }
             JsonNode answer = targets.api(context).patchTarget(id, change);
@@ -725,6 +799,47 @@ public class TargetsCommand implements Runnable {
             context.out().println("Target " + SafeText.line(text(answer, "name")) + ": " + slots(answer)
                     + " (" + SLOTS_LEGEND + "), "
                     + cell(answer, "description", 100) + ".");
+            return 0;
+        }
+    }
+
+    // --- recalculate (qits-2940) ---
+
+    @CommandLine.Command(name = "recalculate", mixinStandardHelpOptions = true,
+            description = {"Work a target's slots total out again now, from its memory, the operator's slots "
+                    + "setting and what its runner reported, and print the target as `qits targets show` does. "
+                    + "The service does this itself on the runner's hello, on a memory report that moved, on an "
+                    + "update and at every boot; this is for when a slot type's price (its last charge there) has "
+                    + "moved since. A total that moves is sent to the target's runner and may grant leases that "
+                    + "were waiting.",
+                    "POST /system/api/targets/{id}/slots/recalculate, no body (HTTP 200, the target). "
+                            + Doors.RECALCULATE},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits targets recalculate --target localhost",
+                    "  qits targets recalculate --target localhost -o json",
+                    "", "- The slots total is the smaller of the operator's setting (`qits targets update --slots`) "
+                            + "and what the target's memory holds, else what its runner reported."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+    public static class RecalculateCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        TargetsCommand targets;
+
+        @CommandLine.Option(names = "--target", paramLabel = "<name|id>", required = true,
+                description = "The target's name or id.")
+        String target;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = targets.json();
+            String id = targets.targetId(context, target);
+            JsonNode answer = targets.api(context).recalculateTargetSlots(id);
+            if (json) {
+                Json.print(context.out(), answer);
+                return 0;
+            }
+            printTarget(context.out(), answer);
             return 0;
         }
     }

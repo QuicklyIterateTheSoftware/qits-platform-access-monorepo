@@ -512,6 +512,159 @@ class TargetsCommandsTest {
         assertThat(show.out()).doesNotContain("node memory reserve");
     }
 
+    // --- slots setting and the effective total (qits-2940) ---
+
+    private static String targetWithSlots(String slotsJson) {
+        return target("PRESENT", null).replace("\"slotsTotal\":6,", "\"slotsTotal\":3,\"slots\":" + slotsJson + ",");
+    }
+
+    @Test
+    void updateSendsTheSlotsSetting() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--slots", "3");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("slots").isInt()).isTrue();
+        assertThat(sent.path("slots").asInt()).isEqualTo(3);
+        assertThat(sent.has("maximums")).isFalse();
+        assertThat(sent.has("reservations")).isFalse();
+        assertThat(sent.has("nodeMemoryReserve")).isFalse();
+    }
+
+    @Test
+    void updateSlotsNoneSendsAnExplicitNull() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--slots", "NONE");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("slots")).isTrue();
+        assertThat(sent.get("slots").isNull()).isTrue();
+    }
+
+    @Test
+    void updateWithoutSlotsOmitsIt() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--node-memory-reserve", "10g");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("slots")).isFalse();
+    }
+
+    @Test
+    void updateSlotsZeroAndTheTopOfTheRangeAreSent() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        assertThat(run("targets", "update", "--target", TARGET, "--slots", "0").exit()).isZero();
+        assertThat(run("targets", "update", "--target", TARGET, "--slots", "1024").exit()).isZero();
+
+        var sent = platform.requests("PATCH", "/system/api/targets/" + TARGET);
+        assertThat(JSON.readTree(sent.get(0).body()).path("slots").asInt(-1)).isZero();
+        assertThat(JSON.readTree(sent.get(1).body()).path("slots").asInt()).isEqualTo(1024);
+    }
+
+    @Test
+    void updateWithSlotsOutOfRangeOrNotANumberIsAUsageErrorBeforeAnyRequest() {
+        for (String bad : new String[] {"-1", "1025", "many", " "}) {
+            Result invalid = run("targets", "update", "--target", TARGET, "--slots", bad);
+
+            assertThat(invalid.exit()).as(bad).isEqualTo(2);
+            assertThat(invalid.err()).as(bad).contains("--slots").contains("0 to 1024");
+        }
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void updateHelpNamesTheSlotsSettingAsTheOperatorsCeiling() {
+        Result help = run("targets", "update", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--slots=<n>|none").contains("operator's ceiling")
+                .contains("smaller of it and what the target's memory holds");
+    }
+
+    @Test
+    void showRendersTheTotalWithItsSourceAndTheThreeFigures() {
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                targetWithSlots("{\"setting\":null,\"byMemory\":3,\"reported\":6,\"source\":\"MEMORY\"}"));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("slots total\\s+3 \\(memory; setting -, by memory 3, reported 6\\)");
+        assertThat(show.out()).contains("total 1/3");
+    }
+
+    @Test
+    void showRendersASettingSourceAndAMissingReportAsADash() {
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                targetWithSlots("{\"setting\":2,\"byMemory\":3,\"reported\":null,\"source\":\"SETTING\"}")
+                        .replace("\"slotsTotal\":3", "\"slotsTotal\":2"));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("slots total\\s+2 \\(setting; setting 2, by memory 3, reported -\\)");
+    }
+
+    @Test
+    void showWithNoSlotsObjectIsAnOlderServiceAndPrintsTheTotalAlone() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("slots total\\s+6\\s*\\n");
+    }
+
+    @Test
+    void recalculatePostsTheDoorWithNoBodyAndPrintsTheTarget() throws Exception {
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");
+        platform.answer("POST", "/system/api/targets/" + TARGET + "/slots/recalculate",
+                targetWithSlots("{\"setting\":null,\"byMemory\":3,\"reported\":6,\"source\":\"MEMORY\"}"));
+
+        Result recalculated = run("targets", "recalculate", "--target", "localhost");
+
+        assertThat(recalculated.exit()).as(recalculated.err()).isZero();
+        var posted = platform.requests("POST", "/system/api/targets/" + TARGET + "/slots/recalculate");
+        assertThat(posted).hasSize(1);
+        assertThat(posted.getFirst().body()).isEmpty();
+        assertThat(recalculated.out()).containsPattern("slots total\\s+3 \\(memory; setting -, by memory 3, reported 6\\)")
+                .contains("credential volume");
+
+        Result json = run("targets", "recalculate", "--target", TARGET, "-o", "json");
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out()).path("slots").path("source").asText()).isEqualTo("MEMORY");
+    }
+
+    @Test
+    void recalculateHelpNamesTheDoorAndItsRoles() {
+        Result help = run("targets", "recalculate", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("POST /system/api/targets/{id}/slots/recalculate").contains("qits:desk or qits:system")
+                .contains("qits:agent alone is refused");
+    }
+
+    @Test
+    void createAndRotateTokenSlotsOnlySeedTheRunnersReport() {
+        for (String command : new String[] {"create", "rotate-token"}) {
+            Result help = run("targets", command, "--help");
+
+            assertThat(help.exit()).as(help.err()).isZero();
+            String flat = help.out().replaceAll("\\s+", " ");
+            assertThat(flat).as(command).contains("QITS_SYSTEM_RUNNER_SLOTS").contains("only seeds")
+                    .contains("qits targets update --slots");
+        }
+    }
+
     // --- memory and OOM kills (qits-1818) ---
 
     private static String targetWithMemory(String memoryJson) {
