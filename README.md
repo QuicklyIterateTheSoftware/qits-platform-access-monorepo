@@ -745,7 +745,8 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
         [--reserved-desk <n>] [--reserved-agent <n>]
     qits targets rotate-token --target <name|id>
     qits targets update --target <name|id> [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] \
-        [--reserved-agent <n>] [--description <text>]
+        [--reserved-agent <n>] [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none] \
+        [--node-memory-reserve <size>|none] [--description <text>]
     qits targets greenlight|healthcheck|login-check|delete --target <name|id>
     qits targets leases [--target <name|id>] [--type ci|workspace|desk|agent] [--state <state>]
     qits targets leases show <lease id>
@@ -2259,7 +2260,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--slots <n>]
     qits targets update --target <name|id>        PATCH /system/api/targets/{id}
       [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
-      [--description <text>]
+      [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none]
+      [--node-memory-reserve <size>|none] [--description <text>]
     qits targets greenlight|healthcheck|login-check
                                                    POST /system/api/targets/{id}/<verb> (no body)
     qits targets delete --target <name|id>        DELETE /system/api/targets/{id}
@@ -2299,6 +2301,16 @@ message; an answer without one fails without quoting it. A taken name is HTTP 40
 `TARGET_NAME_TAKEN`, `--slots` below the reservations' sum or outside 0..1024 is HTTP 400, commissioning
 off or no runner version pinned HTTP 503. Both are `Interaction.LOCAL`: the qits MCP server does not
 serve them, because a tool's answer lands in an agent's transcript.
+
+`qits targets update --node-memory-reserve <size>` (qits-2844) sets the memory the placement holds
+back on that target for the node's own processes, instead of the global reserve
+(`qits.system.targets.node-memory-reserve`, 2g): for a node that also runs the platform's own
+services, such as the platform host. The size is sent as given, as `nodeMemoryReserve`, and the
+service reads it (a docker size, `b`/`k`/`m`/`g` in binary multiples, or a number of bytes; HTTP 400
+when it cannot); `none` sends an explicit `null`, which puts the target back on the global reserve,
+the way `--max-<type> none` clears a maximum. `qits targets show` prints the effective reserve,
+`memory.nodeMemoryReserveBytes`, as `node memory reserve`, and leaves the row out for a service that
+does not send it.
 
 `qits targets sign-in` runs the harness's own sign-in on the target (the system runner there runs
 it in its credential volume and relays the URL and code over its socket) through the API, for

@@ -285,6 +285,28 @@ public class TargetsCommand implements Runnable {
         }
     }
 
+    /**
+     * The node memory reserve an update sends (qits-2844): {@code none} (case-insensitive) sends an
+     * explicit JSON {@code null}, which puts the target back on the global reserve; anything else is
+     * sent as the string given, a docker size the service reads and refuses with a 400 when it cannot.
+     * Only a blank value is refused here, as a usage error. Left out (null), the field is omitted.
+     */
+    static void putNodeMemoryReserve(ObjectNode body, String given) throws CliFailure {
+        if (given == null) {
+            return;
+        }
+        String value = given.strip();
+        if (value.isEmpty()) {
+            throw new CliFailure("--node-memory-reserve must be a size such as 10g, or `none`, not blank.",
+                    CliFailure.USAGE);
+        }
+        if (value.equalsIgnoreCase("none")) {
+            body.putNull("nodeMemoryReserve");
+            return;
+        }
+        body.put("nodeMemoryReserve", value);
+    }
+
     /** {@code claude:<state> kimi:<state>}, as the list column. */
     static String login(JsonNode target) {
         return "claude:" + loginValue(target, "claude") + " kimi:" + loginValue(target, "kimi");
@@ -326,6 +348,10 @@ public class TargetsCommand implements Runnable {
         String memory = memoryRow(target);
         if (memory != null) {
             rows.add(List.of("memory", memory));
+        }
+        String reserve = text(target.path("memory"), "nodeMemoryReserveBytes");
+        if (!reserve.isEmpty()) {
+            rows.add(List.of("node memory reserve", Table.bytes(Long.parseLong(reserve))));
         }
         rows.add(List.of("created", Table.time(text(target, "createdAt"))));
         Table.print(out, "  ", null, rows);
@@ -414,7 +440,7 @@ public class TargetsCommand implements Runnable {
             description = {"One target in full: its slots, reservations and maximums, its login state for claude "
                     + "and kimi, its login command for each (the docker run that signs its credential volume in), "
                     + "its quarantine, its newest connection, and its node and kernel OOM kill counters with its "
-                    + "last reported memory limit.",
+                    + "last reported memory limit, and the memory it holds back for the node's own processes.",
                     "GET /system/api/targets/{id}. " + Doors.READ},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets show --target localhost", "  qits targets show --target localhost -o json",
@@ -598,21 +624,25 @@ public class TargetsCommand implements Runnable {
     // --- update ---
 
     @CommandLine.Command(name = "update", mixinStandardHelpOptions = true,
-            description = {"Change a target's description, slot reservations or slot maximums. Only what is given "
-                    + "is sent; a reservation or maximum left out keeps its value. A reservation is a floor, not a "
-                    + "limit: a type may use more while shared slots are free. A maximum is the limit: a type "
-                    + "never runs more leases than its maximum on that target. `none` clears a maximum.",
+            description = {"Change a target's description, slot reservations, slot maximums or node memory reserve. "
+                    + "Only what is given is sent; a reservation, maximum or reserve left out keeps its value. A "
+                    + "reservation is a floor, not a limit: a type may use more while shared slots are free. A "
+                    + "maximum is the limit: a type never runs more leases than its maximum on that target. `none` "
+                    + "clears a maximum, and puts the node memory reserve back on the global one.",
                     "PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, "
-                            + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}}. " + Doors.WRITE},
+                            + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?}. "
+                            + Doors.WRITE},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets update --target localhost --reserved-ci 2 --reserved-workspace 2 --reserved-desk 1",
                     "  qits targets update --target localhost --description 'The build machine under the desk'",
                     "  qits targets update --target ws-proof --max-ci 2",
+                    "  qits targets update --target localhost --node-memory-reserve 10g",
                     "",
                     "- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the "
                             + "target's slots total. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below "
                             + "that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory "
-                            + "can never hold the maximum or the reservations; the message names the limit."},
+                            + "can never hold the maximum or the reservations; the message names the limit. HTTP 400 on "
+                            + "--node-memory-reserve: the service could not read the size."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class UpdateCommand extends PlatformCommand {
@@ -660,6 +690,13 @@ public class TargetsCommand implements Runnable {
                         + "ceiling.")
         String maxAgent;
 
+        @CommandLine.Option(names = "--node-memory-reserve", paramLabel = "<size>|none",
+                description = "Memory the placement holds back on this target for the node's own processes, "
+                        + "instead of the global reserve (2g): for a node that also runs the platform's own "
+                        + "services, such as the platform host. A docker size (10g, 512m; b, k, m or g, binary "
+                        + "multiples) or a number of bytes; `none` puts it back on the global reserve.")
+        String nodeMemoryReserve;
+
         @CommandLine.Option(names = "--description", paramLabel = "<text>", description = "Free text.")
         String description;
 
@@ -673,9 +710,11 @@ public class TargetsCommand implements Runnable {
             }
             putReservations(change, reservedCi, reservedWorkspace, reservedDesk, reservedAgent);
             putMaximums(change, maxCi, maxWorkspace, maxDesk, maxAgent);
+            putNodeMemoryReserve(change, nodeMemoryReserve);
             if (change.isEmpty()) {
                 throw new CliFailure("Nothing to change: give --reserved-ci, --reserved-workspace, --reserved-desk, "
-                        + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent or --description.",
+                        + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent, --node-memory-reserve or "
+                        + "--description.",
                         CliFailure.USAGE);
             }
             JsonNode answer = targets.api(context).patchTarget(id, change);

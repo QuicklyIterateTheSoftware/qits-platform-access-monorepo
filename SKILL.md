@@ -5357,7 +5357,7 @@ qits targets list -o json
 
 ## qits targets show
 
-One target in full: its slots, reservations and maximums, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection, and its node and kernel OOM kill counters with its last reported memory limit.
+One target in full: its slots, reservations and maximums, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection, and its node and kernel OOM kill counters with its last reported memory limit, and the memory it holds back for the node's own processes.
 
 GET /system/api/targets/{id}. Any credential may call it, qits:agent included.
 
@@ -5466,12 +5466,12 @@ qits targets rotate-token --target buildbox --slots 8
 
 ## qits targets update
 
-Change a target's description, slot reservations or slot maximums. Only what is given is sent; a reservation or maximum left out keeps its value. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. `none` clears a maximum.
+Change a target's description, slot reservations, slot maximums or node memory reserve. Only what is given is sent; a reservation, maximum or reserve left out keeps its value. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. `none` clears a maximum, and puts the node memory reserve back on the global one.
 
-PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, agent?}, maximums?: {ci?, workspace?, desk?, agent?}}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 ```
-qits targets update --target <name|id> [--description <text>] [--max-agent <n>|none] [--max-ci <n>|none] [--max-desk <n>|none] [--max-workspace <n>|none] [--output table|json] [--reserved-agent <n>] [--reserved-ci <n>] [--reserved-desk <n>] [--reserved-workspace <n>] [--system-url <url>]
+qits targets update --target <name|id> [--description <text>] [--max-agent <n>|none] [--max-ci <n>|none] [--max-desk <n>|none] [--max-workspace <n>|none] [--node-memory-reserve <size>|none] [--output table|json] [--reserved-agent <n>] [--reserved-ci <n>] [--reserved-desk <n>] [--reserved-workspace <n>] [--system-url <url>]
 ```
 
 | Name | What it does |
@@ -5482,6 +5482,7 @@ qits targets update --target <name|id> [--description <text>] [--max-agent <n>|n
 | `--max-ci <n>\|none` | Maximum slots this target ever runs for CI leases; `none` clears it, leaving no ceiling. |
 | `--max-desk <n>\|none` | Maximum slots this target ever runs for desk leases; `none` clears it, leaving no ceiling. |
 | `--max-workspace <n>\|none` | Maximum slots this target ever runs for workspace leases; `none` clears it, leaving no ceiling. |
+| `--node-memory-reserve <size>\|none` | Memory the placement holds back on this target for the node's own processes, instead of the global reserve (2g): for a node that also runs the platform's own services, such as the platform host. A docker size (10g, 512m; b, k, m or g, binary multiples) or a number of bytes; `none` puts it back on the global reserve. |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--reserved-agent <n>` | Slots reserved for long-running agents. |
 | `--reserved-ci <n>` | Slots reserved for CI. |
@@ -5495,9 +5496,10 @@ qits targets update --target <name|id> [--description <text>] [--max-agent <n>|n
 qits targets update --target localhost --reserved-ci 2 --reserved-workspace 2 --reserved-desk 1
 qits targets update --target localhost --description 'The build machine under the desk'
 qits targets update --target ws-proof --max-ci 2
+qits targets update --target localhost --node-memory-reserve 10g
 ```
 
-- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit.
+- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size.
 
 ### Exit codes
 

@@ -421,6 +421,97 @@ class TargetsCommandsTest {
         assertThat(platform.requests).isEmpty();
     }
 
+    // --- node memory reserve (qits-2844) ---
+
+    @Test
+    void updateSendsTheNodeMemoryReserveAsGiven() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--node-memory-reserve", "10g");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("nodeMemoryReserve").isTextual()).isTrue();
+        assertThat(sent.path("nodeMemoryReserve").asText()).isEqualTo("10g");
+        assertThat(sent.has("maximums")).isFalse();
+        assertThat(sent.has("reservations")).isFalse();
+    }
+
+    @Test
+    void updateNodeMemoryReserveNoneSendsAnExplicitNull() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--node-memory-reserve", "None");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("nodeMemoryReserve")).isTrue();
+        assertThat(sent.get("nodeMemoryReserve").isNull()).isTrue();
+    }
+
+    @Test
+    void updateWithoutNodeMemoryReserveOmitsIt() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("nodeMemoryReserve")).isFalse();
+    }
+
+    @Test
+    void updateWithABlankNodeMemoryReserveIsAUsageErrorBeforeAnyRequest() {
+        Result invalid = run("targets", "update", "--target", TARGET, "--node-memory-reserve", " ");
+
+        assertThat(invalid.exit()).isEqualTo(2);
+        assertThat(invalid.err()).contains("--node-memory-reserve");
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void updateWithAMalformedNodeMemoryReservePrintsTheServicesRefusal() {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, 400,
+                "{\"message\":\"nodeMemoryReserve: not a size: 'lots'\"}");
+
+        Result refused = run("targets", "update", "--target", TARGET, "--node-memory-reserve", "lots");
+
+        assertThat(refused.exit()).isEqualTo(1);
+        assertThat(refused.err()).contains("400").contains("not a size");
+    }
+
+    @Test
+    void updateHelpNamesTheNodeMemoryReserve() {
+        Result help = run("targets", "update", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--node-memory-reserve").contains("global reserve").contains("platform host");
+    }
+
+    @Test
+    void showRendersTheNodeMemoryReserve() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, targetWithMemory(
+                "{\"nodeOomKills\":null,\"kernelOomKills\":null,\"memoryMaxBytes\":null,\"reportedAt\":null,"
+                        + "\"nodeMemoryReserveBytes\":10737418240}"));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("node memory reserve\\s+10\\.0 GiB");
+    }
+
+    @Test
+    void showLeavesTheNodeMemoryReserveOutWhenAnOlderServiceSendsNone() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, targetWithMemory(
+                "{\"nodeOomKills\":null,\"kernelOomKills\":null,\"memoryMaxBytes\":null,\"reportedAt\":null}"));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).doesNotContain("node memory reserve");
+    }
+
     // --- memory and OOM kills (qits-1818) ---
 
     private static String targetWithMemory(String memoryJson) {
