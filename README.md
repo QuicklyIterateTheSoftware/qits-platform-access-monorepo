@@ -1209,15 +1209,18 @@ shows the previous run's outcome.
   message says why. HTTP 503 means qits-ci cannot be reached, or this repository is not set up with
   it, and nothing ran. Each is exit code 1, with a sentence.
 
-`hold-deploy [--request <id>] [--off]` (qits-2268) PUTs `{"hold": true}` (`false` with `--off`) to
+`hold-deploy [--request <id>] [--off] [--reason <text>]` (qits-2268) PUTs `{"hold": true}` (`false`
+with `--off`, and `"reason"` with `--reason`, qits-2806) to
 `/projects/api/repositories/{repoId}/release-requests/{requestId}/deploy-hold`. A held request is
 tagged and published as ever when it releases, but its deployment request at qits-deployments waits
 until somebody approves it with `qits deployments requests approve`, or declines it with `qits
 deployments requests decline`. Without `--request` it takes the
 repository's one open request, as `regenerate` does. The first line says whether the deploy is now
-held, then the request is printed; its `deploy hold` row (`on (by <who> at <when>)`, or `off`) is
-shown wherever the platform sends `deployHold`. A 409 (the request has released or is done for) is
-the door's own sentence, exit 1.
+held, then the request is printed; its `deploy hold` row (`on (by <who> at <when>)`, or `off`,
+then `: <reason>` where the platform sends `deployHoldReason`) is shown wherever the platform sends
+`deployHold`. The reason is one line of at most 120 characters; qits-deployments quotes it in the
+issue it files for the held deploy (qits-2803), and a longer or multi-line one is the door's 400. A
+409 (the request has released or is done for) is the door's own sentence, exit 1.
 
     qits release-request --project qits list
     qits release-request --project qits list --state all --limit 20

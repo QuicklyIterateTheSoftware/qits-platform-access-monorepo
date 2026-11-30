@@ -2087,6 +2087,38 @@ class PlatformCommandsTest {
                 .contains("  deploy hold    off (by dana.weber at ");
     }
 
+    /** qits-2806: --reason travels in the body, and the deploy-hold row prints it. */
+    @Test
+    void holdDeployWithAReasonSendsItAndPrintsIt() throws Exception {
+        platform.answer("PUT", deployHoldOf(PENDING_ID), """
+                {"request":{"id":"%s","repoId":"%s","repoName":"qits-ci-service",
+                  "state":"PENDING","priority":"HIGH","items":[],"participants":["wohlben"],
+                  "approvalState":"NOT_REQUIRED","mergedSha":"abc123","version":null,"detail":null,
+                  "deployHold":true,"deployHoldBy":"dana.weber","deployHoldAt":"2026-09-12T10:00:00Z",
+                  "deployHoldReason":"The owner tries the new login first.",
+                  "createdAt":"2026-09-12T09:00:00Z","updatedAt":"2026-09-12T10:00:00Z","sources":[]}}
+                """.formatted(PENDING_ID, CI));
+
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "hold-deploy",
+                "--request", "1111", "--reason", "  The owner tries the new login first. ");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(JSON.readTree(platform.requests("PUT", deployHoldOf(PENDING_ID)).getFirst().body()))
+                .isEqualTo(JSON.readTree("{\"hold\":true,\"reason\":\"The owner tries the new login first.\"}"));
+        assertThat(r.out()).contains("  deploy hold    on (by dana.weber at ")
+                .contains("): The owner tries the new login first.");
+    }
+
+    @Test
+    void holdDeployRefusesAnEmptyReason() {
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "hold-deploy",
+                "--request", "1111", "--reason", " ");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(r.err()).contains("--reason must not be empty.");
+        assertThat(platform.requests).noneMatch(req -> req.method().equals("PUT"));
+    }
+
     @Test
     void holdDeployJsonIsTheServicesAnswer() throws Exception {
         answerDeployHold(PENDING_ID, true);

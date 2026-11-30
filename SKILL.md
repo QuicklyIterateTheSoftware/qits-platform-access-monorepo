@@ -2711,10 +2711,12 @@ Hold a release request's deploy for a person's approval, or release the hold wit
 
 A held request is tagged and published as ever when it releases, but its deployment request at qits-deployments waits until somebody approves it there: `qits deployments requests approve --request <deployment request id>`. The hold is read when the request releases, so it may be switched while the request is PENDING, READY, REJECTED or CONFLICTED. Nothing is folded again and no state moves.
 
-The first line says whether the deploy is now held; the request follows, its `deploy hold` row naming who switched it last and when.
+--reason says why, in one line of at most 120 characters. It is stored with the switch, and qits-deployments quotes it in the issue it files for the held deploy.
+
+The first line says whether the deploy is now held; the request follows, its `deploy hold` row naming who switched it last, when, and why.
 
 ```
-qits release-request hold-deploy [--off] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
+qits release-request hold-deploy [--off] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>] [--request <id>]
 ```
 
 | Name | What it does |
@@ -2723,6 +2725,7 @@ qits release-request hold-deploy [--off] [--output table|json] [--project <proje
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--reason <text>` | Why, in one line of at most 120 characters. qits-deployments quotes it in the issue it files for the held deploy. Default: no reason. |
 | `--repository <repository>` | The repository: its id or name. |
 | `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
 
@@ -2730,13 +2733,14 @@ qits release-request hold-deploy [--off] [--output table|json] [--project <proje
 
 ```
 qits release-request --project qits --repository qits-ci-service hold-deploy
+qits release-request --project qits --repository qits-ci-service hold-deploy --reason "The owner tries the new login first."
 qits release-request --project qits --repository qits-ci-service hold-deploy --request qits-ci-service-rr-12 --off
 ```
 
 - Without --request it takes the repository's one open request.
-- Asking for the hold the request already has changes nothing.
+- Asking for the hold the request already has changes nothing, unless --reason gives a new reason: then that reason is recorded.
 - Every person and every agent may switch it.
-- HTTP 409 means the request is no longer PENDING, READY, REJECTED or CONFLICTED: it has released, or it is done for. HTTP 404 means no such request.
+- HTTP 409 means the request is no longer PENDING, READY, REJECTED or CONFLICTED: it has released, or it is done for. HTTP 404 means no such request. HTTP 400 means the reason spans lines or holds more than 120 characters.
 
 ### Exit codes
 
