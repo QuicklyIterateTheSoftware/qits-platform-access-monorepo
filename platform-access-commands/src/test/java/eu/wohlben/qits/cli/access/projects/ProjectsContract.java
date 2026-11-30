@@ -354,8 +354,12 @@ public final class ProjectsContract {
             "sources[].priority", "sources[].addedBy", "sourceMoves[].branch", "sourceMoves[].fromQualifiedId",
             "sourceMoves[].toQualifiedId", "sourceMoves[].movedBy", "sourceMoves[].reason", "sourceMoves[].movedAt");
 
-    /** The deploy hold (qits-2268): whether it is on, and who switched it last and when. */
-    static final List<String> DEPLOY_HOLD = List.of("deployHold", "deployHoldBy", "deployHoldAt");
+    /**
+     * The deploy hold (qits-2268): whether it is on, who switched it last and when, and the reason
+     * that switch gave (qits-2806), bound only where the recording holds one.
+     */
+    static final List<String> DEPLOY_HOLD =
+            List.of("deployHold", "deployHoldBy", "deployHoldAt", "deployHoldReason");
 
     /** Where create and join put the branch: the first line of the table form (epic qits-1580). */
     static final List<String> PLACEMENT = List.of("placement.outcome", "placement.queued", "placement.detail");
@@ -1396,16 +1400,22 @@ public final class ProjectsContract {
             .path("request"));
 
     /**
-     * {@code qits release-request hold-deploy [--off]}: the hold is the recording's body; the answer
-     * holds what was sent, and the request's detail view prints it as its deploy-hold row.
+     * {@code qits release-request hold-deploy [--off] [--reason]}: the hold, and the reason where the
+     * recording's body gives one (qits-2806), are the recording's body; the answer holds what was
+     * sent, and the request's detail view prints it as its deploy-hold row.
      */
     private static final Call HOLD_DEPLOY = (api, params, recorded) -> {
         boolean hold = body(recorded).path("hold").asBoolean();
-        JsonNode held = api.setReleaseRequestDeployHold(params.get("repositoryId"), params.get("requestId"), hold)
-                .path("request");
+        JsonNode sentReason = body(recorded).path("reason");
+        String reason = sentReason.isTextual() ? sentReason.asText() : null;
+        JsonNode held = api.setReleaseRequestDeployHold(params.get("repositoryId"), params.get("requestId"), hold,
+                reason).path("request");
         request(held);
         assertThat(held.path("deployHold").asBoolean()).isEqualTo(hold);
         assertThat(ReleaseRequestCommand.deployHold(held)).startsWith(hold ? "on (by " : "off (by ");
+        if (reason != null) {
+            assertThat(ReleaseRequestCommand.deployHold(held)).endsWith(": " + reason);
+        }
     };
 
     // --- the table ------------------------------------------------------------------------------

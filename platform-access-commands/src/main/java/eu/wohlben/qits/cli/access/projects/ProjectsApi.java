@@ -241,8 +241,20 @@ public final class ProjectsApi {
      */
     public JsonNode setReleaseRequestDeployHold(String repoId, String requestId, boolean hold)
             throws CliFailure, InterruptedException {
+        return setReleaseRequestDeployHold(repoId, requestId, hold, null);
+    }
+
+    /**
+     * The same, with the one-line reason the switch gives (qits-2806), or null for none: sent only
+     * when there is one, so a hold without a reason is the body it always was.
+     */
+    public JsonNode setReleaseRequestDeployHold(String repoId, String requestId, boolean hold, String reason)
+            throws CliFailure, InterruptedException {
         ObjectNode body = JSON.createObjectNode();
         body.put("hold", hold);
+        if (reason != null) {
+            body.put("reason", reason);
+        }
         return client.put(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
                 + segment(requestId) + "/deploy-hold"), body);
     }

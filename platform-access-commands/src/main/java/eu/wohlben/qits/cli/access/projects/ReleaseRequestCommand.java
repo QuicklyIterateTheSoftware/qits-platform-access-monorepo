@@ -1060,19 +1060,25 @@ public class ReleaseRequestCommand implements Runnable {
                             + "requests approve --request <deployment request id>`. The hold is read when the "
                             + "request releases, so it may be switched while the request is PENDING, READY, "
                             + "REJECTED or CONFLICTED. Nothing is folded again and no state moves.",
+                    "--reason says why, in one line of at most 120 characters. It is stored with the switch, "
+                            + "and qits-deployments quotes it in the issue it files for the held deploy.",
                     "The first line says whether the deploy is now held; the request follows, its `deploy hold` "
-                            + "row naming who switched it last and when."},
+                            + "row naming who switched it last, when, and why."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits --repository qits-ci-service hold-deploy",
                     "  qits release-request --project qits --repository qits-ci-service hold-deploy "
+                            + "--reason \"The owner tries the new login first.\"",
+                    "  qits release-request --project qits --repository qits-ci-service hold-deploy "
                             + "--request qits-ci-service-rr-12 --off",
                     "",
                     "- Without --request it takes the repository's one open request.",
-                    "- Asking for the hold the request already has changes nothing.",
+                    "- Asking for the hold the request already has changes nothing, unless --reason gives a "
+                            + "new reason: then that reason is recorded.",
                     "- Every person and every agent may switch it.",
                     "- HTTP 409 means the request is no longer PENDING, READY, REJECTED or CONFLICTED: it has "
-                            + "released, or it is done for. HTTP 404 means no such request."},
+                            + "released, or it is done for. HTTP 404 means no such request. HTTP 400 means the "
+                            + "reason spans lines or holds more than 120 characters."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED,
                     "2:Used wrongly (for example no --request when the repository has no open request or more "
@@ -1092,18 +1098,27 @@ public class ReleaseRequestCommand implements Runnable {
                 description = "Release the hold instead: the request deploys as soon as it releases.")
         boolean off;
 
+        @CommandLine.Option(names = "--reason", paramLabel = "<text>",
+                description = "Why, in one line of at most 120 characters. qits-deployments quotes it in the "
+                        + "issue it files for the held deploy. Default: no reason.")
+        String reason;
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.options.output);
             if (request != null && request.isBlank()) {
                 throw new CliFailure("--request must not be empty.", CliFailure.USAGE);
             }
+            if (reason != null && reason.isBlank()) {
+                throw new CliFailure("--reason must not be empty.", CliFailure.USAGE);
+            }
             Target target = parent.target(context);
             JsonNode found = request == null ? onlyOpen(target) : find(target, request.strip());
             String requestName = ReleaseRequestRefs.name(found);
             JsonNode answer;
             try {
-                answer = target.api().setReleaseRequestDeployHold(target.repoId(), text(found, "id"), !off);
+                answer = target.api().setReleaseRequestDeployHold(target.repoId(), text(found, "id"), !off,
+                        reason == null ? null : reason.strip());
             } catch (CliFailure refused) {
                 throw explain(refused, requestName);
             }
@@ -1219,7 +1234,8 @@ public class ReleaseRequestCommand implements Runnable {
 
     /**
      * The request's deploy-hold row (qits-2268): "on (by dana.weber at ...)" or "off", with who
-     * switched it last whenever the service names them, off as well as on. Null when the platform
+     * switched it last whenever the service names them, off as well as on, and the reason that
+     * switch gave after a colon (qits-2806; an older platform sends none). Null when the platform
      * sent no deployHold, an older one, so the row is left out.
      */
     static String deployHold(JsonNode request) {
@@ -1231,7 +1247,9 @@ public class ReleaseRequestCommand implements Runnable {
         String at = text(request, "deployHoldAt");
         String who = (by.isBlank() ? "" : "by " + by) + (at.isBlank() ? "" : (by.isBlank() ? "" : " ") + "at "
                 + Table.time(at));
-        return (hold.asBoolean() ? "on" : "off") + (who.isEmpty() ? "" : " (" + who + ")");
+        String why = text(request, "deployHoldReason");
+        return (hold.asBoolean() ? "on" : "off") + (who.isEmpty() ? "" : " (" + who + ")")
+                + (why.isBlank() ? "" : ": " + why);
     }
 
     /** Everyone who asked for the request, comma-joined; blank (a dash) from an older platform. */
