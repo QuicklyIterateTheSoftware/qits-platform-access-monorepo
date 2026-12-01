@@ -1,0 +1,4000 @@
+{
+  "consumer": {
+    "name": "qits-platform-access-monorepo"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "createTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets create",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets create: createTarget",
+      "key": "f2ab4d32",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "no target",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-ci"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "description": "the lab box",
+            "name": "lab",
+            "reservations": {
+              "ci": 2,
+              "desk": 1,
+              "workspace": 2
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/system/api/targets"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "installLine": "curl -fsSL -H 'Authorization: Bearer qits_tok_suite-1' https://system.qits.wohlben.eu/system/api/targets/install.sh | sudo env QITS_SYSTEM_RUNNER_URL='https://system.qits.wohlben.eu' QITS_SYSTEM_RUNNER_ID='00000000-0000-4000-8000-000000000003' QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_RUNNER_SLOTS='5' sh",
+            "target": {
+              "id": "00000000-0000-4000-8000-000000000003",
+              "name": "lab"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.installLine": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.target.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.target.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "deleteTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets delete",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets delete: deleteTarget",
+      "key": "5280f25d",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "targetAudit"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker audit",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker audit: targetAudit",
+      "key": "b0b7c1d2",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/audit",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/audit"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "actor": "an-operator",
+              "at": "2026-01-01T00:00:00Z",
+              "detail": null,
+              "operation": "DOCKER_LOGS",
+              "outcome": "OK"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].actor": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$[*].operation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].outcome": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "execInTargetContainer"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker exec",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker exec: execInTargetContainer",
+      "key": "7788b04a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "argv": [
+              "ls"
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/containers/${containerName}/exec",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/containers/qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000/exec"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "exitCode": 0,
+            "stderr": "",
+            "stdout": "README.md\nsrc\n",
+            "truncated": false
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.exitCode": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.stderr": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.stdout": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.truncated": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "inspectTargetContainer"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker inspect",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker inspect: inspectTargetContainer",
+      "key": "33a45d1b",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/containers/${containerName}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/containers/qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000"
+      },
+      "response": {
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "leaseLogs"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker logs",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker logs: leaseLogs",
+      "key": "89cb4445",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/logs",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/logs"
+      },
+      "response": {
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "targetContainerLogs"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker logs",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker logs: targetContainerLogs",
+      "key": "14b71737",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/containers/${containerName}/logs",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/containers/qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000/logs"
+      },
+      "response": {
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listTargetContainers"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker ps",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker ps: listTargetContainers",
+      "key": "40e5ad5d",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/containers",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/containers"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "Image": "registry.qits.wohlben.eu/qits/workspace:2026.1",
+              "Names": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+              "Status": "Up 2 hours"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].Image": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].Names": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].Status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "removeTargetContainer"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker rm",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker rm: removeTargetContainer",
+      "key": "5aad8202",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/containers/${containerName}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/containers/qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000"
+      },
+      "response": {
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "stopTargetContainer"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker stop",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker stop: stopTargetContainer",
+      "key": "c31bde2b",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/containers/${containerName}/stop",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/containers/qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000/stop"
+      },
+      "response": {
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "inspectTargetVolume"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker volume",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker volume: inspectTargetVolume",
+      "key": "aa349b7e",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/volumes/${volumeName}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/volumes/qits-system-runner-work-ws-17-00000000"
+      },
+      "response": {
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listTargetVolumes"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker volumes",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker volumes: listTargetVolumes",
+      "key": "28aca9a8",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/volumes",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/volumes"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "Driver": "local",
+              "Name": "qits-system-runner-work-ws-17-00000000",
+              "Scope": "local"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].Driver": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].Name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].Scope": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "greenlightTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets greenlight",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets greenlight: greenlightTarget",
+      "key": "53a8d1ab",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a quarantined target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/greenlight",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/greenlight"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "quarantined": false
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.quarantined": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "requestTargetHealthCheck"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets healthcheck",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets healthcheck: requestTargetHealthCheck",
+      "key": "2890170f",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/healthcheck",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/healthcheck"
+      },
+      "response": {
+        "status": 202
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "requestTargetHealthCheck"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets healthcheck",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets healthcheck: requestTargetHealthCheck",
+      "key": "c57beb1e",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/healthcheck",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/healthcheck"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "message": "Target lab is not connected, so it cannot run a health check now"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "endLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets leases end",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets leases end: endLease",
+      "key": "8a37b9c4",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running workspace lease",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-workspaces",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "ownerRef": "17",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "ws-17"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-workspaces"
+          ]
+        },
+        "method": "DELETE",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": null,
+            "endedAt": null,
+            "exitCode": null,
+            "grantedAt": "2026-01-01T00:00:00Z",
+            "id": "00000000-0000-4000-8000-000000000002",
+            "memoryPeakBytes": null,
+            "oomKills": null,
+            "ownerApp": "qits-workspaces",
+            "ownerRef": "17",
+            "priority": 0,
+            "projectId": null,
+            "requestedAt": "2026-01-01T00:00:00Z",
+            "resolvers": [],
+            "resolversStale": false,
+            "slotType": "WORKSPACE",
+            "startedAt": "2026-01-01T00:00:00Z",
+            "state": "ENDING",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "ws-17"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.grantedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.ownerApp": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.priority": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.requestedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.resolversStale": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slotType": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.startedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.workKey": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "getLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets leases show",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets leases show: getLease",
+      "key": "6a90ff91",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running workspace lease",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-workspaces",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "ownerRef": "17",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "ws-17"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-workspaces"
+          ]
+        },
+        "method": "GET",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": null,
+            "endedAt": null,
+            "exitCode": null,
+            "grantedAt": "2026-01-01T00:00:00Z",
+            "id": "00000000-0000-4000-8000-000000000002",
+            "memoryPeakBytes": null,
+            "oomKills": null,
+            "ownerApp": "qits-workspaces",
+            "ownerRef": "17",
+            "priority": 0,
+            "projectId": null,
+            "requestedAt": "2026-01-01T00:00:00Z",
+            "resolvers": [],
+            "resolversStale": false,
+            "slotType": "WORKSPACE",
+            "startedAt": "2026-01-01T00:00:00Z",
+            "state": "RUNNING",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "ws-17"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.grantedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.ownerApp": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.priority": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.requestedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.resolversStale": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slotType": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.startedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.workKey": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listLeases"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets leases",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets leases: listLeases",
+      "key": "5ee3061e",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with leases",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "targetId": {
+              "dataType": "RAW",
+              "expression": "${targetId}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/leases",
+        "query": {
+          "targetId": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "detail": null,
+              "id": "00000000-0000-4000-8000-000000000003",
+              "ownerApp": "qits-ci",
+              "ownerRef": "run-1",
+              "requestedAt": "2026-01-01T00:00:00Z",
+              "resolvers": [],
+              "resolversStale": false,
+              "slotType": "CI",
+              "state": "RUNNING"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$[*].ownerApp": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].requestedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$[*].resolversStale": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].slotType": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listLeases"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets leases",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets leases: listLeases",
+      "key": "781c0f43",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running workspace lease",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-workspaces",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "ownerRef": "17",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "ws-17"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-workspaces"
+          ]
+        },
+        "method": "GET",
+        "path": "/system/api/leases"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "detail": null,
+              "id": "00000000-0000-4000-8000-000000000002",
+              "ownerApp": "qits-workspaces",
+              "ownerRef": "17",
+              "requestedAt": "2026-01-01T00:00:00Z",
+              "resolvers": [],
+              "resolversStale": false,
+              "slotType": "WORKSPACE",
+              "state": "RUNNING"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$[*].ownerApp": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].requestedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$[*].resolversStale": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].slotType": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listTargets"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets list: listTargets",
+      "key": "93bd8e34",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/system/api/targets"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "connected": false,
+              "login": {
+                "claude": "PRESENT",
+                "kimi": "ABSENT"
+              },
+              "maximums": {
+                "agent": null,
+                "ci": null,
+                "desk": null,
+                "workspace": null
+              },
+              "name": "lab",
+              "quarantined": false,
+              "reservations": {
+                "agent": 0,
+                "ci": 2,
+                "desk": 1,
+                "workspace": 2
+              },
+              "runnerVersion": "2026.1023.1",
+              "slotsTotal": 6,
+              "used": {
+                "agent": 0,
+                "ci": 0,
+                "desk": 0,
+                "workspace": 0
+              }
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].connected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].login.claude": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].login.kimi": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].quarantined": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].runnerVersion": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "requestTargetLoginCheck"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets login-check",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets login-check: requestTargetLoginCheck",
+      "key": "4d6ccd26",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/login-check",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/login-check"
+      },
+      "response": {
+        "status": 202
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "requestTargetLoginCheck"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets login-check",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets login-check: requestTargetLoginCheck",
+      "key": "ea58a135",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/login-check",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/login-check"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "message": "Target lab is not connected, so it cannot check its sign-in now"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "rotateTargetRegistrationToken"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets rotate-token",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets rotate-token: rotateTargetRegistrationToken",
+      "key": "e651a574",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a registered runner",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-registration",
+            "runnerId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "slots": 2
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${runnerId}/registration-token",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/registration-token"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "installLine": "curl -fsSL -H 'Authorization: Bearer qits_tok_suite-1' https://system.qits.wohlben.eu/system/api/targets/install.sh | sudo env QITS_SYSTEM_RUNNER_URL='https://system.qits.wohlben.eu' QITS_SYSTEM_RUNNER_ID='00000000-0000-4000-8000-000000000001' QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_RUNNER_SLOTS='2' sh",
+            "target": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "name": "lab"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.installLine": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.target.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.target.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "rotateTargetRegistrationToken"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets rotate-token",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets rotate-token: rotateTargetRegistrationToken",
+      "key": "26401fc1",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unregistered runner",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-registration",
+            "runnerId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${runnerId}/registration-token",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/registration-token"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "installLine": "curl -fsSL -H 'Authorization: Bearer qits_tok_suite-1' https://system.qits.wohlben.eu/system/api/targets/install.sh | sudo env QITS_SYSTEM_RUNNER_URL='https://system.qits.wohlben.eu' QITS_SYSTEM_RUNNER_ID='00000000-0000-4000-8000-000000000001' QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_RUNNER_SLOTS='1' sh",
+            "target": {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "name": "lab"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.installLine": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.target.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.target.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "getTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets show",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets show: getTarget",
+      "key": "e2fc08e0",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "connected": false,
+            "connectedSince": null,
+            "createdAt": "2026-01-01T00:00:00Z",
+            "credentialVolume": "qits-system-runner-dot-claude-00000000",
+            "description": "the lab box",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kimiLoginCommand": null,
+            "lastHealthCheckAt": "2026-01-01T00:00:00Z",
+            "lastHealthCheckOk": true,
+            "lastSeenAt": "2026-01-01T00:00:00Z",
+            "login": {
+              "claude": "PRESENT",
+              "kimi": "ABSENT"
+            },
+            "loginCommand": null,
+            "maximums": {
+              "agent": null,
+              "ci": null,
+              "desk": null,
+              "workspace": null
+            },
+            "memory": {
+              "kernelOomKills": null,
+              "nodeMemoryReserveBytes": 2147483648,
+              "nodeOomKills": null,
+              "reportedAt": null
+            },
+            "name": "lab",
+            "quarantineReason": null,
+            "quarantined": false,
+            "registered": true,
+            "registeredAt": "2026-01-01T00:00:00Z",
+            "reservations": {
+              "agent": 0,
+              "ci": 2,
+              "desk": 1,
+              "workspace": 2
+            },
+            "runnerVersion": "2026.1023.1",
+            "slotsTotal": 6,
+            "used": {
+              "agent": 0,
+              "ci": 0,
+              "desk": 0,
+              "workspace": 0
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.connected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.credentialVolume": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.lastHealthCheckAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.lastHealthCheckOk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.lastSeenAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.login.claude": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.login.kimi": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.memory.nodeMemoryReserveBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.quarantined": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.registered": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.registeredAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.runnerVersion": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listTargets"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets show",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets show: listTargets",
+      "key": "d171863f",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/system/api/targets"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "id": "00000000-0000-4000-8000-000000000001",
+              "name": "lab"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "cancelTargetSignIn"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets sign-in: cancelTargetSignIn",
+      "key": "5232f652",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a claude sign-in awaiting its code",
+          "params": {
+            "signInId": "00000000-0000-4000-8000-000000000003",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/sign-ins/${signInId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/sign-ins/00000000-0000-4000-8000-000000000003"
+      },
+      "response": {
+        "status": 202
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "getTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets sign-in: getTarget",
+      "key": "12e6fcf2",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "login": {
+              "claude": "PRESENT"
+            },
+            "name": "lab"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.login.claude": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "getTargetSignIn"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets sign-in: getTargetSignIn",
+      "key": "31790ce",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a claude sign-in awaiting its code",
+          "params": {
+            "signInId": "00000000-0000-4000-8000-000000000003",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/sign-ins/${signInId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/sign-ins/00000000-0000-4000-8000-000000000003"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "signInId": "00000000-0000-4000-8000-000000000003",
+            "state": "AWAITING_CODE",
+            "url": "https://claude.com/cai/oauth/authorize?code=true&client_id=contract&state=contract",
+            "userCode": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.signInId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.url": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listTargets"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets sign-in: listTargets",
+      "key": "b26fbdd1",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/system/api/targets"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "login": {
+                "claude": "PRESENT"
+              }
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].login.claude": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "listTargets"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets sign-in: listTargets",
+      "key": "c82756f",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a quarantined target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/system/api/targets"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "login": {
+                "kimi": "ABSENT"
+              },
+              "maximums": {
+                "agent": null,
+                "ci": null,
+                "desk": null,
+                "workspace": null
+              },
+              "name": "lab",
+              "reservations": {
+                "agent": 0,
+                "ci": 2,
+                "desk": 1,
+                "workspace": 2
+              },
+              "slotsTotal": 6,
+              "used": {
+                "agent": 0,
+                "ci": 0,
+                "desk": 0,
+                "workspace": 0
+              }
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].login.kimi": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "startTargetSignIn"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets sign-in: startTargetSignIn",
+      "key": "d5f63f5d",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "harness": "claude"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/sign-ins",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/sign-ins"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "signInId": "00000000-0000-4000-8000-000000000003",
+            "state": "STARTING",
+            "url": null,
+            "userCode": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.signInId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 202
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "submitTargetSignInCode"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets sign-in",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets sign-in: submitTargetSignInCode",
+      "key": "6fff1d2b",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a claude sign-in awaiting its code",
+          "params": {
+            "signInId": "00000000-0000-4000-8000-000000000003",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "code": "contract-code#contract"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/sign-ins/${signInId}/code",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/sign-ins/00000000-0000-4000-8000-000000000003/code"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "signInId": "00000000-0000-4000-8000-000000000003",
+            "state": "AWAITING_CODE",
+            "url": "https://claude.com/cai/oauth/authorize?code=true&client_id=contract&state=contract",
+            "userCode": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.signInId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.url": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 202
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "patchTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets update",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets update: patchTarget",
+      "key": "a4654433",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "nodeMemoryReserve": "9g"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PATCH",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "description": null,
+            "maximums": {
+              "agent": null,
+              "ci": null,
+              "desk": null,
+              "workspace": null
+            },
+            "name": "lab",
+            "reservations": {
+              "agent": 0,
+              "ci": 0,
+              "desk": 0,
+              "workspace": 0
+            },
+            "slotsTotal": 4,
+            "used": {
+              "agent": 0,
+              "ci": 0,
+              "desk": 0,
+              "workspace": 0
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "patchTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets update",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets update: patchTarget",
+      "key": "41511842",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a declared target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "description": "the lab box, rebuilt",
+            "reservations": {
+              "desk": 0
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PATCH",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "description": "the lab box, rebuilt",
+            "maximums": {
+              "agent": null,
+              "ci": null,
+              "desk": null,
+              "workspace": null
+            },
+            "name": "lab",
+            "reservations": {
+              "agent": 0,
+              "ci": 2,
+              "desk": 0,
+              "workspace": 2
+            },
+            "slotsTotal": 6,
+            "used": {
+              "agent": 0,
+              "ci": 0,
+              "desk": 0,
+              "workspace": 0
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "patchTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets update",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets update: patchTarget",
+      "key": "afa7dd41",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target with its own memory reserve",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "nodeMemoryReserve": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PATCH",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "description": "the lab box",
+            "maximums": {
+              "agent": null,
+              "ci": null,
+              "desk": null,
+              "workspace": null
+            },
+            "name": "lab",
+            "reservations": {
+              "agent": 0,
+              "ci": 2,
+              "desk": 1,
+              "workspace": 2
+            },
+            "slotsTotal": 6,
+            "used": {
+              "agent": 0,
+              "ci": 0,
+              "desk": 0,
+              "workspace": 0
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.ci": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "plugins": []
+  },
+  "provider": {
+    "name": "qits-system-service"
+  }
+}

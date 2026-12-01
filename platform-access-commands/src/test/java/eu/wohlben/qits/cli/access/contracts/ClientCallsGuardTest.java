@@ -68,8 +68,6 @@ class ClientCallsGuardTest {
             "ObserveStream", "qits observe: the live telemetry stream, a WebSocket",
             "TerminalAttach", "a terminal attached over a WebSocket (workspaces attach, repositories remote-login)",
             "WorkspacesCommand$LogCommand", "qits workspaces log: a technical process's log, Server-Sent Events",
-            "TargetsApi", "qits targets (qits-1530): no CliPact with qits-system-service yet, though its golden "
-                    + "masters are pinned for the tapes; adding one is qits-2942",
             "RegistryDiscovery", "qits registry-login --configure (qits-1675): two list reads, qits-artifacts' and "
                     + "qits-mirror's GET .../api/repositories; any failure falls back to the default registries. "
                     + "qits-mirror has no contract with the CLI yet; add rows once it has",

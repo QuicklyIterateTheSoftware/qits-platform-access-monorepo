@@ -57,6 +57,7 @@ contracts:
     qits-agents-service: { packages: [maven] }
     qits-toggles-service: { packages: [maven] }
     qits-certificates-service: { packages: [maven] }
+    qits-system-service: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An
   # operation landing makes that the CLI does not must be listed here with a reason.
@@ -120,7 +121,25 @@ contracts:
         setReleaseSourcePriority: "landing set-release-source-priority (ui); the qits CLI has no command for it yet"
         startAgent: "landing open-desk-agent (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
-      qits-system-service: "the qits CLI calls no qits-system-service door; landing pages: cancel-target-sign-in, declare-target, delete-target, edit-target, follow-target-sign-in, greenlight-target, …"
+      qits-system-service:
+        closeTerminal: "landing terminate-system-terminal (ui); the qits CLI has no command for it yet"
+        getContainerLogs: "landing show-swarm-node-container-logs (ui); the qits CLI has no command for it yet"
+        getSwarmConfig: "landing show-swarm-config (ui); the qits CLI has no command for it yet"
+        getSwarmNode: "landing show-swarm-node (ui); the qits CLI has no command for it yet"
+        getSwarmService: "landing show-swarm-service (ui); the qits CLI has no command for it yet"
+        getTargetHealth: "landing show-target-health (ui); the qits CLI has no command for it yet"
+        getTargetInstallScript: "landing show-target-install-script (ui); the qits CLI has no command for it yet"
+        getTerminal: "landing show-system-terminal (ui); the qits CLI has no command for it yet"
+        listNodeContainers: "landing show-swarm-node-containers (ui); the qits CLI has no command for it yet"
+        listNodeImages: "landing show-swarm-node-images (ui); the qits CLI has no command for it yet"
+        listNodeNetworks: "landing show-swarm-node-networks (ui); the qits CLI has no command for it yet"
+        listNodeVolumes: "landing show-swarm-node-volumes (ui); the qits CLI has no command for it yet"
+        listSwarmConfigs: "landing show-swarm-configs (ui); the qits CLI has no command for it yet"
+        listSwarmNodeTasks: "landing show-swarm-node (ui); the qits CLI has no command for it yet"
+        listSwarmNodes: "landing show-swarm-nodes (ui); the qits CLI has no command for it yet"
+        listSwarmSecrets: "landing show-swarm-secrets (ui); the qits CLI has no command for it yet"
+        listSwarmServices: "landing show-swarm-services (ui); the qits CLI has no command for it yet"
+        openTerminal: "landing open-system-terminal (ui); the qits CLI has no command for it yet"
       qits-workspace-daemon:
         detect: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
         getCommandLog: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"

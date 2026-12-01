@@ -319,7 +319,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                the line alone on stdout, once, and are Interaction.LOCAL, as `users invite` is.
                `sign-in` runs a harness's sign-in on the target through the sign-ins doors and
                polls until PRESENT or --timeout passes; without --target it lists the targets not
-               PRESENT for the harness, each with its sign-in command, and starts nothing (qits-2905)
+               PRESENT for the harness, each with its sign-in command, and starts nothing (qits-2905).
+               Its rows are SystemContract's (qits-2942), each running the command in-process with
+               the recorded target id; the sign-in loop's own doors are rows of TargetsApi, since no
+               recorded state holds both a target to sign in and its sign-in. The logs doors bind
+               their status only (text/plain), and recalculate waits as pending until a pinned
+               qits-system-golden-masters records `a target sized by its memory`
     git/       qits git-login and git-credential: the loopback callback, git.json, Git's helper
                protocol, the per-host Git setup
     registry/  qits registry-login and docker-credential: the npm and Maven blocks (ManagedBlocks,

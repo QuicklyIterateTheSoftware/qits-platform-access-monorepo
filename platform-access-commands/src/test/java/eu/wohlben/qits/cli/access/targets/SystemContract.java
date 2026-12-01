@@ -1,0 +1,423 @@
+package eu.wohlben.qits.cli.access.targets;
+
+import eu.wohlben.qits.cli.access.contracts.CliPact;
+import eu.wohlben.qits.cli.access.contracts.CliRow;
+import eu.wohlben.qits.cli.access.contracts.InPlatformCli;
+import eu.wohlben.qits.cli.access.contracts.Reached;
+import eu.wohlben.qits.cli.access.daemon.Sleeper;
+import eu.wohlben.qits.cli.access.platform.CliContext;
+import eu.wohlben.qits.cli.access.platform.PlatformClient;
+import eu.wohlben.qits.cli.session.Credential;
+import eu.wohlben.qits.cli.session.Mode;
+import eu.wohlben.qits.pact.consumer.GoldenMasters.Operation;
+
+import java.io.InputStream;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * <b>What {@code qits targets} asks qits-system, and why</b> (qits-2942, epic qits-1481), through
+ * {@link TargetsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-system-service.json}.
+ * <p>
+ * <b>Each row runs the command itself</b>, in the test's process against the pact mock
+ * ({@link InPlatformCli}, {@code QITS_SYSTEM_URL} at the mock), and asserts what it prints. Every
+ * command that names a target is given the recorded {@code targetId}, a UUID, so it makes the one
+ * request its row records: {@code --target} by name first reads {@code listTargets}, and that lookup
+ * is a row of its own ({@code qits targets show} in {@link #DECLARED}). {@code consumes} lists exactly
+ * what the table form prints; {@code -o json} prints the answer as it came and reads no field of it,
+ * so {@code docker inspect}, {@code docker volume}, {@code docker stop} and {@code docker rm} bind
+ * nothing but their status.
+ * <p>
+ * <b>The sign-in loop</b> reads the target before it starts a sign-in, and the provider records no
+ * state holding both a target that needs a sign-in and that sign-in's doors. So the loop's sign-in
+ * calls are rows of {@link TargetsApi} itself, asserting what the loop reads of each view ({@code
+ * signInId}, {@code state}, {@code url}, {@code userCode}); the command's own rows are the two it can
+ * make alone: the target already signed in ({@link #DECLARED}), and, without {@code --target}
+ * (qits-2905), the listing of the targets that are not, for the default harness (every recording
+ * holds {@code lab} with claude PRESENT) and for {@code --harness kimi} (ABSENT).
+ * <p>
+ * <b>The lease doors are recorded with the owning service's bearer</b> ({@code authorization}), which
+ * those rows send as their {@code Authorization} header: an operator's lease commands read the same
+ * answer. {@code qits targets leases --target} is recorded without one.
+ * <p>
+ * <b>{@code qits targets recalculate}</b> (qits-2940) and the slots setting are recorded in {@link
+ * #SIZED_BY_MEMORY}, which the pinned golden masters do not hold yet: those rows wait as pending until
+ * qits-maintenance bumps {@code qits.system-golden-masters.version} past the qits-system-service
+ * release that records it.
+ */
+public final class SystemContract {
+
+    // --- the states -----------------------------------------------------------------------------
+
+    static final String DECLARED = "a declared target";
+    static final String QUARANTINED = "a quarantined target";
+    static final String CONNECTED = "a connected target";
+    static final String OWN_RESERVE = "a target with its own memory reserve";
+    static final String NO_TARGET = "no target";
+    static final String UNREGISTERED = "an unregistered runner";
+    static final String REGISTERED = "a registered runner";
+    static final String AWAITING_CODE = "a connected target with a claude sign-in awaiting its code";
+    static final String WITH_LEASES = "a connected target with leases";
+    static final String RUNNING_LEASE = "a running workspace lease";
+    static final String LEASE_CONTAINER = "a connected target with a lease container";
+    /** qits-2940's state: a target whose slots total follows its memory. Pending at the pin. */
+    static final String SIZED_BY_MEMORY = "a target sized by its memory";
+
+    private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
+
+    // --- what each command prints ---------------------------------------------------------------
+
+    /** {@code TargetsCommand.slots}: used over reserved, a maximum where set, then the total. */
+    static final List<String> SLOTS = List.of("reservations.ci", "reservations.workspace", "reservations.desk",
+            "reservations.agent", "maximums.ci", "maximums.workspace", "maximums.desk", "maximums.agent", "used.ci",
+            "used.workspace", "used.desk", "used.agent", "slotsTotal");
+
+    /** One line of {@code qits targets list}. */
+    static final List<String> TARGET_LINE = concat(List.of("name", "connected", "runnerVersion"), SLOTS,
+            List.of("login.claude", "login.kimi", "quarantined"));
+
+    /**
+     * {@code TargetsCommand.printTarget}, what {@code show} and {@code recalculate} print. {@code
+     * memory.memoryMaxBytes} is read only once the target has reported its memory ({@code
+     * memory.reportedAt}), and the {@code slots} breakdown (qits-2940) only where the answer has one:
+     * each is bound where the recording holds it.
+     */
+    static final List<String> TARGET = concat(List.of("id", "name", "description", "connected", "connectedSince",
+                    "runnerVersion"), SLOTS,
+            List.of("slots.source", "slots.setting", "slots.byMemory", "slots.reported", "credentialVolume",
+                    "login.claude", "login.kimi", "loginCommand", "kimiLoginCommand", "quarantined",
+                    "quarantineReason", "registered", "registeredAt", "lastSeenAt", "lastHealthCheckAt",
+                    "lastHealthCheckOk", "memory.nodeOomKills", "memory.kernelOomKills", "memory.reportedAt",
+                    "memory.nodeMemoryReserveBytes", "createdAt"));
+
+    /** {@code qits targets update}'s one line: the name, the slots and the description. */
+    static final List<String> UPDATED = concat(List.of("name", "description"), SLOTS);
+
+    /** What create and rotate-token read: the install line, and which target it is for. */
+    static final List<String> INSTALL_LINE = List.of("target.name", "target.id", "installLine");
+
+    /** One line of {@code qits targets leases}. */
+    static final List<String> LEASE_LINE = List.of("[].id", "[].slotType", "[].ownerApp", "[].ownerRef", "[].state",
+            "[].detail", "[].resolvers", "[].resolversStale", "[].requestedAt");
+
+    /**
+     * {@code LeasesCommand.printLease}, what {@code leases show} and {@code leases end} print. {@code
+     * oomScope} and {@code oomKilled} are read only once {@code oomKills} is set, which no recording
+     * holds.
+     */
+    static final List<String> LEASE = List.of("id", "slotType", "ownerApp", "ownerRef", "state", "detail",
+            "resolvers", "resolversStale", "targetId", "projectId", "workKey", "priority", "exitCode", "oomKills",
+            "memoryPeakBytes", "requestedAt", "grantedAt", "startedAt", "endedAt");
+
+    /** What the sign-in loop reads of a sign-in view; {@code detail} only once it failed. */
+    static final List<String> SIGN_IN = List.of("signInId", "state", "url", "userCode");
+
+    // --- the calls ------------------------------------------------------------------------------
+
+    /** The command, against the mock, with the recorded {@code params}; asserts what it printed. */
+    @FunctionalInterface
+    interface Command {
+        void run(Run cli, Map<String, String> params) throws Exception;
+    }
+
+    /** {@code qits targets <args>} against the mock. */
+    @FunctionalInterface
+    interface Run {
+        InPlatformCli.Result targets(String... args);
+    }
+
+    private static CliRow.Call command(Command command) {
+        return (url, recorded) -> command.run(args -> InPlatformCli.run(credential(recorded),
+                Map.of("QITS_SYSTEM_URL", url), prepend("targets", args)), recorded.params());
+    }
+
+    /** {@link TargetsApi} itself, for the sign-in loop's calls. */
+    @FunctionalInterface
+    interface ApiCall {
+        void run(TargetsApi api, Map<String, String> params, Operation recorded) throws Exception;
+    }
+
+    private static CliRow.Call api(ApiCall call) {
+        return (url, recorded) -> call.run(new TargetsApi(new PlatformClient(credential(recorded)), url),
+                recorded.params(), recorded);
+    }
+
+    /**
+     * The bearer every row sends: the state's own ({@code authorization}) where the state has one,
+     * which a row whose request the provider recorded with it sends as its {@code Authorization}
+     * header; else {@link Reached#CREDENTIAL}'s, which the pact does not hold. Either way {@link
+     * Reached} sees the call.
+     */
+    private static Credential credential(Operation recorded) {
+        String authorization = recorded.params().get("authorization");
+        if (authorization == null) {
+            return Reached.CREDENTIAL;
+        }
+        String bearer = authorization.substring("Bearer ".length());
+        return () -> {
+            Reached.CREDENTIAL.bearer();
+            return bearer;
+        };
+    }
+
+    private static Command printing(String... args) {
+        return (cli, params) -> {
+            InPlatformCli.Result result = cli.targets(expand(args, params));
+            assertThat(result.exit()).as(result.err()).isZero();
+        };
+    }
+
+    private static Command prints(String[] args, String... expected) {
+        return (cli, params) -> {
+            InPlatformCli.Result result = cli.targets(expand(args, params));
+            assertThat(result.exit()).as(result.err()).isZero();
+            for (String each : expected) {
+                assertThat(result.out()).contains(expand(each, params));
+            }
+        };
+    }
+
+    private static Command refused(int status, String says, String... args) {
+        return (cli, params) -> {
+            InPlatformCli.Result result = cli.targets(expand(args, params));
+            assertThat(result.exit()).as(result.out()).isEqualTo(1);
+            assertThat(result.err()).contains("HTTP " + status).contains(says);
+        };
+    }
+
+    private static String[] args(String... args) {
+        return args;
+    }
+
+    // --- the table ------------------------------------------------------------------------------
+
+    static final List<CliRow> ROWS = rows();
+
+    private static List<CliRow> rows() {
+        List<CliRow> rows = new ArrayList<>();
+
+        // list, show (and its lookup by name), recalculate
+        rows.add(row("qits targets list", DECLARED, "listTargets", "targets",
+                prints(args("list"), "NAME", "lab", "ci 0/2, ws 0/2, desk 0/1, agent 0/0, total 0/6",
+                        "claude:PRESENT kimi:ABSENT"))
+                .consumes(each(TARGET_LINE)).anyLength("$"));
+        rows.add(lookupRow("qits targets show", DECLARED).consumes("[].id", "[].name").anyLength("$"));
+        rows.add(row("qits targets show", DECLARED, "getTarget", "target",
+                prints(args("show", "--target", "{targetId}"), "lab", "the lab box", "PRESENT", "ABSENT",
+                        "node memory reserve"))
+                .consumes(BASE.held(DECLARED, "getTarget", TARGET)));
+        rows.add(row("qits targets show", SIZED_BY_MEMORY, "getTarget", "target",
+                prints(args("show", "--target", "{targetId}"), "(memory; setting -, by memory 3, reported 6)"))
+                .consumes(BASE.held(SIZED_BY_MEMORY, "getTarget", TARGET))
+                .request("GET /system/api/targets/{targetId}"));
+        rows.add(row("qits targets recalculate", SIZED_BY_MEMORY, "recalculateTargetSlots", "recalculateTargetSlots",
+                prints(args("recalculate", "--target", "{targetId}"), "(memory; setting -, by memory 3, reported 6)"))
+                .consumes(BASE.held(SIZED_BY_MEMORY, "recalculateTargetSlots", TARGET))
+                .request("POST /system/api/targets/{targetId}/slots/recalculate"));
+
+        // create and rotate-token: the install line alone on stdout
+        rows.add(row("qits targets create", NO_TARGET, "createTarget", "createTarget",
+                (cli, params) -> {
+                    InPlatformCli.Result result = cli.targets("create", "--name", "lab", "--description", "the lab box",
+                            "--reserved-ci", "2", "--reserved-workspace", "2", "--reserved-desk", "1");
+                    assertThat(result.exit()).as(result.err()).isZero();
+                    assertThat(result.out()).startsWith("curl ").contains("QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN");
+                    assertThat(result.err()).contains("Install line for target lab (");
+                })
+                .consumes(INSTALL_LINE));
+        rows.add(row("qits targets rotate-token", UNREGISTERED, "rotateTargetRegistrationToken",
+                "rotateTargetRegistrationToken", installLine("rotate-token", "--target", "{runnerId}"))
+                .consumes(BASE.held(UNREGISTERED, "rotateTargetRegistrationToken", INSTALL_LINE)));
+        rows.add(row("qits targets rotate-token", REGISTERED, "rotateTargetRegistrationToken",
+                "rotateTargetRegistrationToken", installLine("rotate-token", "--target", "{runnerId}", "--slots", "2"))
+                .consumes(BASE.held(REGISTERED, "rotateTargetRegistrationToken", INSTALL_LINE)));
+
+        // update
+        rows.add(row("qits targets update", DECLARED, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--description", "the lab box, rebuilt",
+                        "--reserved-desk", "0"), "Target lab: ci 0/2, ws 0/2, desk 0/0"))
+                .consumes(UPDATED));
+        rows.add(row("qits targets update", CONNECTED, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--node-memory-reserve", "9g"), "Target "))
+                .consumes(UPDATED));
+        rows.add(row("qits targets update", OWN_RESERVE, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--node-memory-reserve", "none"), "Target "))
+                .consumes(UPDATED));
+        rows.add(row("qits targets update", SIZED_BY_MEMORY, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--slots", "2"), "Target "))
+                .consumes(UPDATED)
+                .request("PATCH /system/api/targets/{targetId}"));
+
+        // greenlight, healthcheck, login-check, delete
+        rows.add(row("qits targets greenlight", QUARANTINED, "greenlightTarget", "greenlightTarget",
+                prints(args("greenlight", "--target", "{targetId}"), "is out of quarantine."))
+                .consumes("quarantined"));
+        rows.add(row("qits targets healthcheck", CONNECTED, "requestTargetHealthCheck", "requestTargetHealthCheck",
+                prints(args("healthcheck", "--target", "{targetId}"), "Queued a health check on target ")));
+        rows.add(row("qits targets healthcheck", DECLARED, "requestTargetHealthCheck", "requestTargetHealthCheck",
+                refused(409, "is not connected", "healthcheck", "--target", "{targetId}"))
+                .consumes("message"));
+        rows.add(row("qits targets login-check", CONNECTED, "requestTargetLoginCheck", "requestTargetLoginCheck",
+                prints(args("login-check", "--target", "{targetId}"), "to check its credential volume's sign-in.")));
+        rows.add(row("qits targets login-check", DECLARED, "requestTargetLoginCheck", "requestTargetLoginCheck",
+                refused(409, "is not connected", "login-check", "--target", "{targetId}"))
+                .consumes("message"));
+        rows.add(row("qits targets delete", DECLARED, "deleteTarget", "deleteTarget",
+                prints(args("delete", "--target", "{targetId}"), "Deleted target ")));
+
+        // sign-in: the command's own reads, then the loop's sign-in doors
+        rows.add(row("qits targets sign-in", DECLARED, "getTarget", "target",
+                prints(args("sign-in", "--target", "{targetId}"), "lab is already signed in."))
+                .consumes("name", "login.claude"));
+        rows.add(row("qits targets sign-in", DECLARED, "listTargets", "targets",
+                prints(args("sign-in"), "Every target is signed in for claude."))
+                .consumes("[].login.claude").anyLength("$"));
+        rows.add(row("qits targets sign-in", QUARANTINED, "listTargets", "targets",
+                prints(args("sign-in", "--harness", "kimi"), "1 target is not signed in for kimi:",
+                        "lab  login ABSENT, slots ci 0/2", "qits targets sign-in --target lab --harness kimi"))
+                .consumes(concat(List.of("[].name", "[].login.kimi"), each(SLOTS))).anyLength("$"));
+        rows.add(apiRow("qits targets sign-in", CONNECTED, "startTargetSignIn", "createSignIn",
+                (api, params, recorded) -> {
+                    var view = api.createSignIn(params.get("targetId"), "claude");
+                    assertThat(view.path("signInId").asText()).isNotBlank();
+                    assertThat(view.path("state").asText()).isEqualTo("STARTING");
+                })
+                .consumes(SIGN_IN));
+        rows.add(apiRow("qits targets sign-in", AWAITING_CODE, "getTargetSignIn", "getSignIn",
+                (api, params, recorded) -> {
+                    var view = api.getSignIn(params.get("targetId"), params.get("signInId"));
+                    assertThat(view.path("state").asText()).isEqualTo("AWAITING_CODE");
+                    assertThat(view.path("url").asText()).startsWith("https://");
+                })
+                .consumes(SIGN_IN));
+        rows.add(apiRow("qits targets sign-in", AWAITING_CODE, "submitTargetSignInCode", "postSignInCode",
+                (api, params, recorded) -> {
+                    String code = CliRow.exampleBody(recorded).path("code").asText();
+                    var view = api.postSignInCode(params.get("targetId"), params.get("signInId"), code);
+                    assertThat(view.path("signInId").asText()).isEqualTo(params.get("signInId"));
+                    assertThat(view.path("state").asText()).isNotBlank();
+                })
+                .consumes(SIGN_IN));
+        rows.add(apiRow("qits targets sign-in", AWAITING_CODE, "cancelTargetSignIn", "deleteSignIn",
+                // --timeout reached: best effort, the answer is not read.
+                (api, params, recorded) -> api.deleteSignIn(params.get("targetId"), params.get("signInId"))));
+
+        // leases
+        rows.add(row("qits targets leases", WITH_LEASES, "listLeases", "leases",
+                prints(args("leases", "--target", "{targetId}"), "ID", "qits-ci/run-1", "RUNNING"))
+                .consumes(LEASE_LINE).anyLength("$"));
+        rows.add(row("qits targets leases", RUNNING_LEASE, "listLeases", "leases",
+                prints(args("leases"), "{leaseId}", "qits-workspaces/17", "RUNNING"))
+                .consumes(LEASE_LINE).anyLength("$")
+                .header("Authorization", "{authorization}"));
+        rows.add(row("qits targets leases show", RUNNING_LEASE, "getLease", "getLease",
+                prints(args("leases", "show", "{leaseId}"), "{leaseId}", "qits-workspaces/17", "ws-17"))
+                .consumes(BASE.held(RUNNING_LEASE, "getLease", LEASE))
+                .header("Authorization", "{authorization}"));
+        rows.add(row("qits targets leases end", RUNNING_LEASE, "endLease", "endLease",
+                prints(args("leases", "end", "{leaseId}"), "Lease {leaseId} is "))
+                .consumes(BASE.held(RUNNING_LEASE, "endLease", LEASE))
+                .header("Authorization", "{authorization}"));
+
+        // docker
+        rows.add(row("qits targets docker ps", LEASE_CONTAINER, "listTargetContainers", "containers",
+                prints(args("docker", "ps", "--target", "{targetId}"), "qits-system-runner-lease-", "Up 2 hours"))
+                .consumes("[].Names", "[].Image", "[].Status").anyLength("$"));
+        rows.add(row("qits targets docker inspect", LEASE_CONTAINER, "inspectTargetContainer", "container",
+                printing("docker", "inspect", "--target", "{targetId}", "{containerName}")));
+        // A log is text/plain, which the provider records as a JSON string with no media type and
+        // qits-pact-consumer binds only JSON bodies: these two rows hold the door and its status, not
+        // the text the command prints.
+        rows.add(row("qits targets docker logs", LEASE_CONTAINER, "targetContainerLogs", "containerLogs",
+                printing("docker", "logs", "--target", "{targetId}", "{containerName}")));
+        rows.add(row("qits targets docker logs", LEASE_CONTAINER, "leaseLogs", "leaseLogs",
+                printing("docker", "logs", "--lease", "{leaseId}")));
+        rows.add(row("qits targets docker exec", LEASE_CONTAINER, "execInTargetContainer", "execInContainer",
+                prints(args("docker", "exec", "--target", "{targetId}", "{containerName}", "--", "ls"), "README.md"))
+                .consumes("exitCode", "stdout", "stderr", "truncated"));
+        rows.add(row("qits targets docker stop", LEASE_CONTAINER, "stopTargetContainer", "stopContainer",
+                prints(args("docker", "stop", "--target", "{targetId}", "{containerName}"), "Stopped {containerName}.")));
+        rows.add(row("qits targets docker rm", LEASE_CONTAINER, "removeTargetContainer", "removeContainer",
+                prints(args("docker", "rm", "--target", "{targetId}", "{containerName}"), "Removed {containerName}.")));
+        rows.add(row("qits targets docker volumes", LEASE_CONTAINER, "listTargetVolumes", "volumes",
+                prints(args("docker", "volumes", "--target", "{targetId}"), "{volumeName}", "local"))
+                .consumes("[].Name", "[].Driver", "[].Scope").anyLength("$"));
+        rows.add(row("qits targets docker volume", LEASE_CONTAINER, "inspectTargetVolume", "volume",
+                printing("docker", "volume", "--target", "{targetId}", "{volumeName}")));
+        // resource is a name in one recorded row and null in the other, which qits-pact-consumer
+        // cannot bind yet; the command prints it as text and a null as a dash, so it stays unbound.
+        rows.add(row("qits targets docker audit", LEASE_CONTAINER, "targetAudit", "targetAudit",
+                prints(args("docker", "audit", "--target", "{targetId}"), "an-operator", "DOCKER_LOGS"))
+                .consumes("[].at", "[].actor", "[].operation", "[].outcome", "[].detail").anyLength("$"));
+        return List.copyOf(rows);
+    }
+
+    public static final CliPact CONTRACT = BASE.client(TargetsApi.class).rows(ROWS);
+
+    private static Command installLine(String... args) {
+        return (cli, params) -> {
+            InPlatformCli.Result result = cli.targets(expand(args, params));
+            assertThat(result.exit()).as(result.err()).isZero();
+            assertThat(result.out()).startsWith("curl ");
+            assertThat(result.err()).contains("Install line for target ");
+        };
+    }
+
+    private static CliRow row(String command, String state, String operationId, String method, Command call) {
+        return CliRow.of(command, state, operationId, "TargetsApi#" + method, command(call));
+    }
+
+    /**
+     * {@code --target lab}: {@code TargetsCommand.targetId}'s read of the list, which every command
+     * that names a target by name makes before its own call. It runs alone here, since the mock
+     * answers this row and nothing else.
+     */
+    private static CliRow lookupRow(String command, String state) {
+        return CliRow.of(command, state, "listTargets", "TargetsApi#targets", (url, recorded) -> {
+            CliContext context = new CliContext(Map.of(Mode.OVERRIDE, "true", "QITS_SYSTEM_URL", url),
+                    InputStream.nullInputStream(), System.out, System.err, Clock.systemUTC(), Sleeper.real(),
+                    name -> null, stop -> { }).withCredential(credential(recorded));
+            assertThat(new TargetsCommand().targetId(context, "lab")).isEqualTo(recorded.params().get("targetId"));
+        });
+    }
+
+    private static CliRow apiRow(String command, String state, String operationId, String method, ApiCall call) {
+        return CliRow.of(command, state, operationId, "TargetsApi#" + method, api(call));
+    }
+
+    private static String[] expand(String[] args, Map<String, String> params) {
+        return Stream.of(args).map(a -> expand(a, params)).toArray(String[]::new);
+    }
+
+    private static String expand(String text, Map<String, String> params) {
+        String out = text;
+        for (var param : params.entrySet()) {
+            out = out.replace("{" + param.getKey() + "}", param.getValue());
+        }
+        return out;
+    }
+
+    private static String[] prepend(String first, String[] rest) {
+        String[] all = new String[rest.length + 1];
+        all[0] = first;
+        System.arraycopy(rest, 0, all, 1, rest.length);
+        return all;
+    }
+
+    private static List<String> each(List<String> paths) {
+        return paths.stream().map(p -> "[]." + p).toList();
+    }
+
+    @SafeVarargs
+    private static List<String> concat(List<String>... lists) {
+        return Stream.of(lists).flatMap(List::stream).toList();
+    }
+
+    private SystemContract() {
+    }
+}
