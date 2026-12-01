@@ -652,6 +652,68 @@ $ qits targets list -o json
   },
   "credentialVolume" : "qits-system-runner-dot-claude-00000000",
 ────────────────────────────────────────────────────────────────────────────────
+$ qits targets sign-in
+Every target is signed in for claude.
+$ qits targets sign-in --harness kimi
+1 target is not signed in for kimi:
+
+  lab  login ABSENT, slots ci 1/2, ws 1/2, desk 0/1, agent 0/0, total 2/6
+    qits targets sign-in --target lab --harness kimi
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits targets sign-in
+Every target is signed in for claude.
+$ qits targets sign-in --harness kimi
+1 target is not signed in for kimi:
+
+  lab  login ABSENT, slots ci 1/2, ws 1/2, desk 0/1, agent 0/0, total 2/6
+    qits targets sign-in --target lab --harness kimi
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
 $ qits targets greenlight --target lab
 403 - this credential is qits:agent, which reads but does not write
 Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/system/api/targets/00000000-000
