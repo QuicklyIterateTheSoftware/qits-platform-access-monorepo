@@ -461,7 +461,7 @@ class McpToolCatalogTest {
                 "work_list", "work_details", "ideas_list", "ideas_details", "pitches_list", "pitches_show",
                 "ui-builder_routes", "ui-builder_freeze", "ui-builder_golden-masters", "ui-builder_entities", "work_dossier_list", "work_dossier_get",
                 "work_refinement_show", "work_design_list", "work_design_get",
-                "release-request_list", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
+                "release-request_list", "release-request_dependencies", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
                 "maintenance_bump", "maintenance_sbom_versions", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show",
                 "deployments_settings_list", "deployments_settings_preview",

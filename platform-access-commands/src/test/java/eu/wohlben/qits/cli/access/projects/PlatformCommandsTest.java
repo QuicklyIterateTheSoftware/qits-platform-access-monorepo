@@ -2176,6 +2176,100 @@ class PlatformCommandsTest {
         assertThat(r.out()).doesNotContain("deploy hold");
     }
 
+    // --- a release request's dependency bumps (qits-2997) ---
+
+    private static String dependencyChangesOf(String id) {
+        return REQUESTS + "/" + id + "/dependency-changes";
+    }
+
+    /** One bumped dependency with two skipped versions (one unread), and one external dependency. */
+    private void answerDependencyChanges(String id, String detail) {
+        platform.answer("GET", dependencyChangesOf(id), """
+                {"mergedSha":"f0cf6685","detail":%s,"dependencies":[
+                  {"commitSha":"f0cf6685","ecosystem":"maven","manifestPath":"service/pom.xml",
+                   "name":"eu.wohlben.qits:contract-javalib","from":"2026.101.90000","to":"2026.101.95000",
+                   "upstreamRepository":"contract-javalib","versions":[
+                     {"version":"2026.101.93000","releaseRequestQualifiedId":"contract-javalib-rr-4",
+                      "releaseRequestProjectSlug":"qits","ticketsRead":true,
+                      "tickets":[{"qualifiedId":"qits-1945","title":"Bump","projectSlug":"qits"}]},
+                     {"version":"2026.101.95000","releaseRequestQualifiedId":"contract-javalib-rr-5",
+                      "releaseRequestProjectSlug":"qits","ticketsRead":false,"tickets":[]}]},
+                  {"commitSha":"f0cf6685","ecosystem":"maven","manifestPath":"pom.xml",
+                   "name":"io.quarkus.platform:quarkus-bom","from":"3.40.0","to":"3.40.1",
+                   "upstreamRepository":null,"versions":[]}]}
+                """.formatted(detail == null ? "null" : "\"" + detail + "\""));
+    }
+
+    @Test
+    void dependenciesPrintsOneRowPerSkippedVersionUnreadTicketsAndADashForAnExternalDependency() throws Exception {
+        answerDependencyChanges(PENDING_ID, null);
+
+        Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "dependencies",
+                "--request", "1111");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(platform.requests("GET", REQUESTS).getFirst().query()).isEqualTo("state=all");
+        List<String> lines = r.out().lines().toList();
+        assertThat(lines.get(0)).isEqualTo("MANIFEST         DEPENDENCY                        FROM → TO                        "
+                + "VERSION         RELEASE REQUEST        TICKETS");
+        assertThat(lines.get(1)).isEqualTo("service/pom.xml  eu.wohlben.qits:contract-javalib  2026.101.90000 → 2026.101.95000  "
+                + "2026.101.93000  contract-javalib-rr-4  qits-1945");
+        assertThat(lines.get(2)).isEqualTo("service/pom.xml  eu.wohlben.qits:contract-javalib  2026.101.90000 → 2026.101.95000  "
+                + "2026.101.95000  contract-javalib-rr-5  (unread)");
+        assertThat(lines.get(3)).isEqualTo("pom.xml          io.quarkus.platform:quarkus-bom   3.40.0 → 3.40.1                  "
+                + "-               -                      -");
+        assertThat(lines).hasSize(4);
+    }
+
+    @Test
+    void dependenciesWithoutARequestTakesTheOneOpenRequest() throws Exception {
+        answerOneOpenRequest();
+        answerDependencyChanges(REJECTED_ID, null);
+
+        Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "dependencies");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(platform.requests("GET", REQUESTS).getFirst().query()).isNull();
+        assertThat(platform.requests("GET", dependencyChangesOf(REJECTED_ID))).isNotEmpty();
+        assertThat(r.out()).contains("contract-javalib-rr-4");
+    }
+
+    @Test
+    void dependenciesPrintsNoChangesAndTheDetailWhenTheListIsEmpty() throws Exception {
+        platform.answer("GET", dependencyChangesOf(PENDING_ID),
+                "{\"mergedSha\":\"abc\",\"detail\":\"No dependency bump reached this fold.\",\"dependencies\":[]}");
+
+        Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "dependencies",
+                "--request", "1111");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out().lines().toList()).containsExactly(
+                "No dependency changes on this release request's fold.",
+                "No dependency bump reached this fold.");
+    }
+
+    @Test
+    void dependenciesJsonIsTheServicesAnswer() throws Exception {
+        answerDependencyChanges(PENDING_ID, null);
+
+        Result r = run("release-request", "dependencies", "--request", PENDING_ID, "--project", "qits",
+                "--repository", CI, "-o", "json");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        JsonNode printed = JSON.readTree(r.out());
+        assertThat(printed.path("dependencies")).hasSize(2);
+        assertThat(printed.path("dependencies").get(1).path("versions")).isEmpty();
+    }
+
+    @Test
+    void dependenciesRefusesAnEmptyRequest() {
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "dependencies", "--request", " ");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(r.err()).contains("--request must not be empty.");
+        assertThat(platform.requests).noneMatch(req -> req.path().contains("dependency-changes"));
+    }
+
     // --- dispatching work, and the delivery desk ---
 
     private static final String DISPATCH = "/projects/api/work/qits-100/dispatch";

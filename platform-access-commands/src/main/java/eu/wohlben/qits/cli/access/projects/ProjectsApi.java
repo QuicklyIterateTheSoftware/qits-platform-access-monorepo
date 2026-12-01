@@ -123,6 +123,22 @@ public final class ProjectsApi {
     }
 
     /**
+     * {@code {"mergedSha", "detail", "dependencies":[{"commitSha", "ecosystem", "manifestPath", "name",
+     * "from", "to", "upstreamRepository", "versions":[{"version", "releaseRequestQualifiedId",
+     * "releaseRequestProjectSlug", "ticketsRead", "tickets":[{"qualifiedId", "title",
+     * "projectSlug"}]}]}]}} (qits-2997): the dependency bumps the request's fold carries, each with
+     * every version between the old one and the new one, and, where qits-maintenance has read it,
+     * the release request that shipped that version and its tickets. An external dependency —
+     * tracked by its own repository, but with no release of it recorded between the fold's commits
+     * — has an empty {@code versions}.
+     */
+    public JsonNode releaseRequestDependencyChanges(String repoId, String requestId)
+            throws CliFailure, InterruptedException {
+        return client.get(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/dependency-changes"));
+    }
+
+    /**
      * {@code {"request":{…}}}: new, or the open request that already holds or joined the branch. No
      * summary and no requester: the service derives the one from the request's items and takes the
      * other from the token (qits-1673).

@@ -9,7 +9,7 @@ Commands:
 - `qits session-daemon` keeps that session fresh for as long as it runs.
 - `qits projects list`, `qits repositories … list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
-  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy` read from and ask the projects service;
+  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies` read from and ask the projects service;
   `qits repositories remote-login` attaches this terminal to a repository's backup-remote sign-in, and
   `qits repositories backup reset` makes a backup twin whose main holds unrelated history ours.
 - `qits ci runs|run|retry|cancel` lists a repository's CI runs, shows a run with its steps and their logs,
@@ -1227,6 +1227,16 @@ then `: <reason>` where the platform sends `deployHoldReason`) is shown wherever
 issue it files for the held deploy (qits-2803), and a longer or multi-line one is the door's 400. A
 409 (the request has released or is done for) is the door's own sentence, exit 1.
 
+`dependencies` (qits-2997) shows the dependency bumps a request's fold carries: for each dependency
+it bumped, every version between the old one and the new one, with the release request that shipped
+that version and the tickets it names. Without `--request` it takes the repository's one open
+request, as `regenerate` does. Columns: manifest, dependency, from → to, version, release request,
+tickets (space-separated qualified ids). A dependency tracked by its own repository, but with no
+release of it recorded between the fold's commits, prints one row with a dash for version, release
+request and tickets instead of one row per version. A version whose ticket thread has not been read
+yet prints `(unread)` instead of its tickets. The platform's `detail` is printed under the table when
+it sends one. `-o json` is the service's answer as it came.
+
     qits release-request --project qits list
     qits release-request --project qits list --state all --limit 20
     qits release-request --project qits --repository qits-ci-service list
@@ -1248,6 +1258,9 @@ issue it files for the held deploy (qits-2803), and a longer or multi-line one i
     qits release-request --project qits --repository qits-ci-service hold-deploy
     qits release-request --project qits --repository qits-ci-service hold-deploy \
         --request qits-ci-service-rr-12 --off
+    qits release-request --project qits --repository qits-ci-service dependencies
+    qits release-request --project qits --repository qits-ci-service dependencies \
+        --request qits-ci-service-rr-12 -o json
 
 A red gating build that was the platform's fault and not the code's (a flaked container, a registry
 that was down) is retried with `qits ci retry`, not with a new request and not with `withdraw`.

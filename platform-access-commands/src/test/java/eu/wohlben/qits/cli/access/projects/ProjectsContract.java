@@ -64,6 +64,14 @@ public final class ProjectsContract {
     static final String IMPLEMENTED_TICKET = "an implemented ticket";
     static final String RELEASED_REQUEST = "a released release request";
     static final String REQUESTS_OF_EVERY_STATE = "a repository with a release not merged to main";
+    /**
+     * {@code qits release-request dependencies} (qits-2997): the provider records a request whose
+     * fold bumped a dependency, with one in-between version it skipped (a pact-via dependency, read)
+     * and one external dependency (no versions recorded for it), in this state. Pinned since
+     * qits-maintenance bumped {@code qits.projects-golden-masters.version} to
+     * qits-projects-service 2026.1201.221321, which records it.
+     */
+    static final String DEPENDENCY_BUMP = "a release request whose fold carries a dependency bump";
     static final String RELEASED_REQUESTS = "a repository with released release requests";
     static final String BUG_TICKET_IN_DETAIL = "a bug ticket in detail";
     static final String EPIC_WITH_A_SKETCH = "an epic with a sketch to inline";
@@ -419,6 +427,18 @@ public final class ProjectsContract {
     /** Every command that takes a release request finds it by its logical id or its uuid's start. */
     static final List<String> FIND_REQUEST = List.of("requests[].id", "requests[].qualifiedId", "requests[].state");
 
+    /**
+     * What {@code qits release-request dependencies} prints (qits-2997): each dependency's manifest,
+     * name, from and to, and, where it skipped a version, that version with the release request that
+     * shipped it and whether and which tickets it names. An external dependency's {@code versions}
+     * is empty, which {@code dependencies[].versions} alone binds (no length): the recording holds one
+     * dependency with two versions and one with none.
+     */
+    static final List<String> DEPENDENCY_CHANGES_FIELDS = List.of("dependencies[].manifestPath", "dependencies[].name",
+            "dependencies[].from", "dependencies[].to", "dependencies[].versions[].version",
+            "dependencies[].versions[].releaseRequestQualifiedId", "dependencies[].versions[].ticketsRead",
+            "dependencies[].versions[].tickets[].qualifiedId", "detail");
+
     // --- the calls ------------------------------------------------------------------------------
 
     /** A call through {@link ProjectsApi}, over the real {@link PlatformClient}. */
@@ -767,6 +787,37 @@ public final class ProjectsContract {
             assertThat(r.path("version").isTextual() || r.path("version").isNull()).isTrue();
         });
         assertThat(requests).anySatisfy(r -> assertThat(ProjectsApi.text(r, "version")).isNotBlank());
+    };
+
+    /**
+     * {@code qits release-request dependencies}: the fold's dependency bumps, as the table prints
+     * them. The recording holds one dependency with two skipped versions, each with its release
+     * request and its tickets read, and one external dependency with none; the two are not told
+     * apart here, since an array the pact does not open-end is one merged template repeated (every
+     * element the same shape), so the per-dependency and per-version distinction (an external
+     * dependency's empty {@code versions}, an unread version's tickets) is exercised in
+     * {@code PlatformCommandsTest} instead, against a fixture this test does not constrain.
+     */
+    private static final Call DEPENDENCY_CHANGES = (api, params, recorded) -> {
+        JsonNode answer = api.releaseRequestDependencyChanges(params.get("repositoryId"), params.get("requestId"));
+        List<JsonNode> dependencies = new ArrayList<>();
+        answer.path("dependencies").forEach(dependencies::add);
+        assertThat(dependencies).hasSize(recorded(recorded, "dependencies")).allSatisfy(d -> {
+            assertThat(ProjectsApi.text(d, "manifestPath")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "name")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "from")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "to")).isNotBlank();
+            d.path("versions").forEach(v -> {
+                assertThat(ProjectsApi.text(v, "version")).isNotBlank();
+                assertThat(ProjectsApi.text(v, "releaseRequestQualifiedId")).isNotBlank();
+                if (v.path("ticketsRead").asBoolean()) {
+                    assertThat(v.path("tickets"))
+                            .allSatisfy(t -> assertThat(ProjectsApi.text(t, "qualifiedId")).isNotBlank());
+                }
+            });
+        });
+        // detail: printed under the table when the service sends it; null in this recording.
+        ProjectsApi.text(answer, "detail");
     };
 
     /** The repository's open requests, its default list: what {@code list --repository} and the tui show. */
@@ -1429,7 +1480,7 @@ public final class ProjectsContract {
             "qits repositories archive", "qits repositories unarchive", "qits repositories backup reset",
             "qits release-request list", "qits release-request create", "qits release-request join",
             "qits release-request move", "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
-            "qits release-request rerun", "qits release-request hold-deploy",
+            "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
             "qits release-request approve", "qits release-request decline", "qits ci runs", "qits ci run",
             "qits ci retry", "qits ci report show", "qits maintenance automations", "qits maintenance automation run",
             "qits workspaces list", "qits tui", "qits wait branch");
@@ -1445,7 +1496,8 @@ public final class ProjectsContract {
     static final List<String> REQUEST_SCOPED = List.of("qits release-request join", "qits release-request move",
             "qits release-request withdraw",
             "qits release-request regenerate", "qits release-request override", "qits release-request rerun",
-            "qits release-request hold-deploy", "qits maintenance automations", "qits maintenance automation run");
+            "qits release-request hold-deploy", "qits release-request dependencies",
+            "qits maintenance automations", "qits maintenance automation run");
 
     /** Every command outside {@code qits work} that names a work item by its qualified id and sends its id. */
     static final List<String> WORK_ITEM_SCOPED = List.of("qits agents list", "qits agents prompt", "qits wait work");
@@ -1669,6 +1721,12 @@ public final class ProjectsContract {
                     .anyLength(openEndedRequest())
                     .request("PUT /projects/api/repositories/{repositoryId}/release-requests/{requestId}/deploy-hold"));
         }
+        rows.add(row("qits release-request dependencies", AWAITING_REQUEST, "listRepositoryReleaseRequests",
+                "releaseRequests", OPEN_REQUESTS).consumes(held(AWAITING_REQUEST, "listRepositoryReleaseRequests",
+                List.of("requests[].id", "requests[].qualifiedId", "requests[].state"))));
+        rows.add(row("qits release-request dependencies", DEPENDENCY_BUMP, "listReleaseRequestDependencyChanges",
+                "releaseRequestDependencyChanges", DEPENDENCY_CHANGES)
+                .consumes(held(DEPENDENCY_BUMP, "listReleaseRequestDependencyChanges", DEPENDENCY_CHANGES_FIELDS)));
 
         // qits tui: the dropdowns
         rows.add(row("qits tui", REPOSITORIES_IN_COMPONENTS, "listProjectRepositories", "repositories",

@@ -2302,7 +2302,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names.
 
 A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).
 
@@ -2741,6 +2741,39 @@ qits release-request --project qits --repository qits-ci-service hold-deploy --r
 - Asking for the hold the request already has changes nothing, unless --reason gives a new reason: then that reason is recorded.
 - Every person and every agent may switch it.
 - HTTP 409 means the request is no longer PENDING, READY, REJECTED or CONFLICTED: it has released, or it is done for. HTTP 404 means no such request. HTTP 400 means the reason spans lines or holds more than 120 characters.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
+## qits release-request dependencies
+
+Show the dependency bumps a release request's fold carries: for each dependency it bumped, every version between the old one and the new one, with the release request that shipped that version and the tickets it names.
+
+Without --request it takes the repository's one open request.
+
+A dependency tracked by its own repository, but with no release of it recorded between the fold's commits, prints one row with a dash for version, release request and tickets. A version whose ticket thread has not been read yet prints (unread) instead of its tickets.
+
+```
+qits release-request dependencies [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
+
+### Examples
+
+```
+qits release-request --project qits --repository qits-ci-service dependencies
+qits release-request --project qits --repository qits-ci-service dependencies --request qits-ci-service-rr-12 -o json
+```
 
 ### Exit codes
 

@@ -33,7 +33,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.WithdrawCommand.class,
                 ReleaseRequestCommand.ApproveCommand.class, ReleaseRequestCommand.DeclineCommand.class,
                 ReleaseRequestCommand.RegenerateCommand.class, ReleaseRequestCommand.OverrideCommand.class,
-                ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class},
+                ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class,
+                ReleaseRequestCommand.DependenciesCommand.class},
         description = {"Release requests: the one way to release a repository. list shows them (of the whole project, "
                         + "or of one repository), create "
                         + "asks for a branch to be released, join adds a branch to an open request, move "
@@ -43,7 +44,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "upstream-in-flight gate for one upstream request that is itself still building, and rerun "
                         + "fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY "
                         + "redeploys the already-released version, and hold-deploy holds the request's deploy "
-                        + "for a person's approval once it releases.",
+                        + "for a person's approval once it releases. dependencies shows the dependency bumps a "
+                        + "fold carries: every version between the old one and the new one, each with the "
+                        + "release request that shipped it and the tickets it names.",
                 "A request folds main and its branches into one commit, and the builds of that commit are its gate. "
                         + "States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its "
                         + "remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build "
@@ -1144,6 +1147,113 @@ public class ReleaseRequestCommand implements Runnable {
             }
             return refused;
         }
+    }
+
+    @CommandLine.Command(name = "dependencies", mixinStandardHelpOptions = true,
+            description = {"Show the dependency bumps a release request's fold carries: for each dependency it "
+                            + "bumped, every version between the old one and the new one, with the release "
+                            + "request that shipped that version and the tickets it names.",
+                    "Without --request it takes the repository's one open request.",
+                    "A dependency tracked by its own repository, but with no release of it recorded between "
+                            + "the fold's commits, prints one row with a dash for version, release request and "
+                            + "tickets. A version whose ticket thread has not been read yet prints (unread) "
+                            + "instead of its tickets."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {
+                    "  qits release-request --project qits --repository qits-ci-service dependencies",
+                    "  qits release-request --project qits --repository qits-ci-service dependencies "
+                            + "--request qits-ci-service-rr-12 -o json"},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED,
+                    "2:Used wrongly (for example no --request when the repository has no open request or more "
+                            + "than one, or a --request that fits no request), not signed in, or the session ended."})
+    @TuiCommand(effect = Effect.READ)
+    public static class DependenciesCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ReleaseRequestCommand parent;
+
+        @Completes(ReleaseRequestSource.class)
+        @CommandLine.Option(names = "--request", paramLabel = "<id>",
+                description = "The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start "
+                        + "of the uuid. Default: the repository's one open request.")
+        String request;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            if (request != null && request.isBlank()) {
+                throw new CliFailure("--request must not be empty.", CliFailure.USAGE);
+            }
+            Target target = parent.target(context);
+            JsonNode found = request == null ? onlyOpen(target) : find(target, request.strip());
+            JsonNode answer = target.api().releaseRequestDependencyChanges(target.repoId(), text(found, "id"));
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            printDependencyChanges(context.out(), answer);
+            return 0;
+        }
+    }
+
+    /**
+     * The dependency bumps a release request's fold carries (qits-2997): one row per skipped
+     * version, MANIFEST, DEPENDENCY, FROM &rarr; TO, VERSION, RELEASE REQUEST and TICKETS (its
+     * tickets' qualified ids, space-separated). An external dependency &mdash; tracked by its own
+     * repository, but with no release of it recorded between the fold's commits &mdash; has an
+     * empty {@code versions}, and prints one row with a dash for version, release request and
+     * tickets instead of one row per version.
+     */
+    static void printDependencyChanges(PrintStream out, JsonNode answer) {
+        List<List<String>> rows = new ArrayList<>();
+        answer.path("dependencies").forEach(dependency -> {
+            String fromTo = Table.cell(text(dependency, "from"), 30) + " → " + Table.cell(text(dependency, "to"), 30);
+            JsonNode versions = dependency.path("versions");
+            if (!versions.isArray() || versions.isEmpty()) {
+                rows.add(List.of(
+                        Table.cell(text(dependency, "manifestPath"), 60),
+                        Table.cell(text(dependency, "name"), 60),
+                        fromTo, "-", "-", "-"));
+                return;
+            }
+            versions.forEach(version -> rows.add(List.of(
+                    Table.cell(text(dependency, "manifestPath"), 60),
+                    Table.cell(text(dependency, "name"), 60),
+                    fromTo,
+                    Table.cell(text(version, "version"), 24),
+                    Table.cell(text(version, "releaseRequestQualifiedId"), 40),
+                    dependencyTickets(version))));
+        });
+        if (rows.isEmpty()) {
+            out.println("No dependency changes on this release request's fold.");
+        } else {
+            Table.print(out, "", List.of("MANIFEST", "DEPENDENCY", "FROM → TO", "VERSION", "RELEASE REQUEST",
+                    "TICKETS"), rows);
+        }
+        String detail = text(answer, "detail");
+        if (!detail.isBlank()) {
+            out.println(detail);
+        }
+    }
+
+    /**
+     * A skipped version's TICKETS cell: its tickets' qualified ids, space-separated; a dash for
+     * none. {@code ticketsRead} false means the platform has not read the version's ticket thread
+     * yet, so the tickets it might name are unknown rather than empty.
+     */
+    private static String dependencyTickets(JsonNode version) {
+        if (!version.path("ticketsRead").asBoolean(true)) {
+            return "(unread)";
+        }
+        List<String> ids = new ArrayList<>();
+        version.path("tickets").forEach(ticket -> {
+            String qualifiedId = text(ticket, "qualifiedId");
+            if (!qualifiedId.isBlank()) {
+                ids.add(qualifiedId);
+            }
+        });
+        return ids.isEmpty() ? "-" : String.join(" ", ids);
     }
 
     static void printRequest(PrintStream out, JsonNode request) {
