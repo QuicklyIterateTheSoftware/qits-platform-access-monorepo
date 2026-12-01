@@ -114,7 +114,7 @@
         <!-- qits-agents' recordings, for the GET /agents/api/me of `qits work list` (epic
              qits-2520). Pinned by hand once, as a first adoption gets no maintenance bump; bumped by
              qits-maintenance like the others from here on. -->
-        <qits.agents-golden-masters.version>2026.1126.211128</qits.agents-golden-masters.version>
+        <qits.agents-golden-masters.version>2026.1201.141920</qits.agents-golden-masters.version>
         <!-- qits-toggles' recordings, for `qits toggles` (qits-2704, epic qits-2542): the landing
              app's Toggles section's three doors. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
