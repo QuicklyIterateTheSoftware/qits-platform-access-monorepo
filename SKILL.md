@@ -6480,9 +6480,11 @@ A browser reaches the same tunnel through the companion's proxy auto-config file
 
 ## qits network-access up
 
-Run the network-access companion and send this workstation's platform calls, and a browser's, through it. Pulls the image the platform names, makes the companion's key, registers it as a device of yours (once: a later `up` reuses it), hands it its tunnel and starts it, published on 127.0.0.1:47813 only.
+Run the network-access companion and send this workstation's platform calls, and a browser's, through it. Gets the image the platform names, makes the companion's key, registers it as a device of yours (once: a later `up` reuses it), hands it its tunnel and starts it, published on 127.0.0.1:47813 only.
 
 Running it again is how the companion is upgraded to the image the platform names now.
+
+The image comes the first way that works: an image already in Docker is used as it is; else, while a companion is running, this command fetches the image through it and hands it to `docker load`, since the Docker daemon itself never goes through the companion; else `docker pull`.
 
 qits commands dial the companion's CONNECT proxy directly; a browser instead needs its proxy auto-config URL set to http://127.0.0.1:47813/proxy.pac, which this command prints once the companion is up.
 
@@ -6508,8 +6510,8 @@ qits network-access up --name laptop
 qits network-access up --dry-run
 ```
 
-- --dry-run runs no docker, registers no device and writes no file: it reads the companion the platform names and prints, in order, the docker commands `up` would run. It needs no Docker, and runs with QITS_TOKEN too.
-- Needs Docker. Docker gets its login for the platform's registry from `qits registry-login --configure`, which points it at `qits docker-credential`.
+- --dry-run runs no docker, registers no device and writes no file: it reads the companion the platform names and prints, in order, the docker commands `up` would run, the image's download as one # line first. It needs no Docker, and runs with QITS_TOKEN too.
+- Needs Docker. The image is fetched through a running companion with your session's token. With none running, `docker pull` needs a daemon that reaches the registry, with its login from `qits registry-login --configure`. Otherwise start the old companion (docker start qits-network-access-companion), or load the image by hand as qits-network-access-service's README, "Joining by hand", says (ssh <server> docker save <image> | docker load), and run `up` again.
 - Registering the device takes qits:admin.
 - network-access is a private app: `up` reaches it through the companion already running, and makes all its calls before it replaces that companion. With none running, see qits-network-access-service's README, "Joining by hand".
 
@@ -6518,7 +6520,7 @@ qits network-access up --dry-run
 - `0` The companion is up and healthy.
 - `1` The platform refused, docker failed, or the companion did not become healthy in 20 s.
 - `2` Used wrongly, not signed in, or not on a workstation (with --dry-run: inside the platform).
-- `3` Docker is missing or not running, or the registry refused the pull: run `qits registry-login --configure`.
+- `3` Docker is missing or not running, or the registry refused the image: run `qits registry-login --configure`.
 
 ## qits network-access down
 

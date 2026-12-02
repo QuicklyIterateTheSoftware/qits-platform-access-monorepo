@@ -315,10 +315,14 @@ public class NetworkAccessCommand implements Runnable {
 
     @CommandLine.Command(name = "up", mixinStandardHelpOptions = true,
             description = {"Run the network-access companion and send this workstation's platform calls, and a "
-                    + "browser's, through it. Pulls the image the platform names, makes the companion's key, "
+                    + "browser's, through it. Gets the image the platform names, makes the companion's key, "
                     + "registers it as a device of yours (once: a later `up` reuses it), hands it its tunnel and "
                     + "starts it, published on 127.0.0.1:47813 only.",
                     "Running it again is how the companion is upgraded to the image the platform names now.",
+                    "The image comes the first way that works: an image already in Docker is used as it is; else, "
+                            + "while a companion is running, this command fetches the image through it and hands "
+                            + "it to `docker load`, since the Docker daemon itself never goes through the "
+                            + "companion; else `docker pull`.",
                     "qits commands dial the companion's CONNECT proxy directly; a browser instead needs its "
                             + "proxy auto-config URL set to http://127.0.0.1:47813/proxy.pac, which this command "
                             + "prints once the companion is up.",
@@ -332,10 +336,15 @@ public class NetworkAccessCommand implements Runnable {
                     "  qits network-access up --dry-run",
                     "",
                     "- --dry-run runs no docker, registers no device and writes no file: it reads the companion "
-                            + "the platform names and prints, in order, the docker commands `up` would run. It "
-                            + "needs no Docker, and runs with QITS_TOKEN too.",
-                    "- Needs Docker. Docker gets its login for the platform's registry from `qits registry-login --configure`, "
-                            + "which points it at `qits docker-credential`.",
+                            + "the platform names and prints, in order, the docker commands `up` would run, the "
+                            + "image's download as one # line first. It needs no Docker, and runs with QITS_TOKEN "
+                            + "too.",
+                    "- Needs Docker. The image is fetched through a running companion with your session's token. "
+                            + "With none running, `docker pull` needs a daemon that reaches the registry, with its "
+                            + "login from `qits registry-login --configure`. Otherwise start the old companion "
+                            + "(docker start qits-network-access-companion), or load the image by hand as "
+                            + "qits-network-access-service's README, \"Joining by hand\", says (ssh <server> docker "
+                            + "save <image> | docker load), and run `up` again.",
                     "- Registering the device takes qits:admin.",
                     "- network-access is a private app: `up` reaches it through the companion already running, "
                             + "and makes all its calls before it replaces that companion. With none running, see "
@@ -344,7 +353,7 @@ public class NetworkAccessCommand implements Runnable {
             exitCodeList = {"0:The companion is up and healthy.",
                     "1:The platform refused, docker failed, or the companion did not become healthy in 20 s.",
                     "2:Used wrongly, not signed in, or not on a workstation (with --dry-run: inside the platform).",
-                    "3:Docker is missing or not running, or the registry refused the pull: run `qits registry-login --configure`."})
+                    "3:Docker is missing or not running, or the registry refused the image: run `qits registry-login --configure`."})
     public static class UpCommand extends PlatformCommand {
 
         /**
@@ -352,6 +361,9 @@ public class NetworkAccessCommand implements Runnable {
          * wants a canned {@link LinkMtu.Measurement} instead of a real probe.
          */
         static LinkMtu LINK_MTU = LinkMtu.DEFAULT;
+
+        /** Where {@code up} reaches the registry through a companion; a test hands its own fake registry. */
+        static CompanionImage.Route REGISTRY = CompanionImage.COMPANION;
 
         @CommandLine.ParentCommand
         NetworkAccessCommand parent;
@@ -393,27 +405,22 @@ public class NetworkAccessCommand implements Runnable {
                     "configure");
             List<String> start = companionRun(bin, HostRunSpec.detached(CONTAINER, ref)
                     .restart("unless-stopped").publish(PUBLISH), companion, "run");
-            List<String> pullArgv = DockerArgv.pull(bin, ref);
             List<String> volumeCreate = DockerArgv.volumeCreate(bin, VOLUME);
             List<String> rm = DockerArgv.rm(bin, CONTAINER);
             if (dryRun) {
-                printDryRun(context, "dry run: nothing ran; up would run these docker commands, in order, and "
-                                + "register the device " + device + " between keygen and configure:",
-                        List.of(pullArgv, volumeCreate, keygen, configure, rm, start));
+                context.out().println("dry run: nothing ran; up would run these docker commands, in order, and "
+                        + "register the device " + device + " between keygen and configure:");
+                context.out().println("# if " + ref + " is absent: fetch it through the companion at "
+                        + dryRunCompanion(context) + " and docker load it, else docker pull " + ref);
+                List.of(volumeCreate, keygen, configure, rm, start)
+                        .forEach(argv -> context.out().println(Docker.line(argv)));
                 context.out().println("up also passes -e QITS_COMPANION_LINK_MTU=<MTU of the host interface "
                         + "toward the edge> to the run container");
                 return 0;
             }
 
-            Docker.Result pull = docker.run(pullArgv, null, PULL_WITHIN);
-            if (!pull.ok()) {
-                if (REGISTRY_REFUSED.matcher(pull.said()).find()) {
-                    throw new CliFailure("The registry refused to pull " + companion.reference()
-                            + ": run `qits registry-login --configure` so Docker gets its login from your qits "
-                            + "session, then run `qits network-access up` again.", Docker.NOT_READY);
-                }
-                throw failed(pullArgv, pull);
-            }
+            // Before any call that may replace the companion: the image may come through it.
+            obtain(context, docker, companion);
             must(docker, volumeCreate);
             Docker.Result key = must(docker, keygen);
             String publicKey = lastLine(key.out());
@@ -489,6 +496,65 @@ public class NetworkAccessCommand implements Runnable {
             gitFollows(context, address);
             registryFollows(context);
             return 0;
+        }
+
+        /**
+         * The companion's image on this Docker (qits-2810), in the first of three ways that applies:
+         * it is there already ({@code docker image inspect}), so nothing is downloaded; a companion
+         * answers for the registry's host, so this CLI fetches the image through it and {@code docker
+         * load}s it ({@link CompanionImage}), because the daemon never goes through the companion;
+         * else the daemon pulls it, which works when it reaches the registry some other way.
+         */
+        private static void obtain(CliContext context, Docker docker, Companion companion)
+                throws CliFailure, InterruptedException {
+            String ref = companion.reference();
+            if (docker.run(DockerArgv.imageInspect(docker.bin(), ref), null, DOCKER_WITHIN).ok()) {
+                return;
+            }
+            Optional<CompanionImage.Registry> registry = REGISTRY.to(CompanionImage.host(companion.image()));
+            if (registry.isPresent()) {
+                List<String> versionArgv = DockerArgv.version(docker.bin(), "{{.Server.Os}}/{{.Server.Arch}}");
+                Docker.Result platform = must(docker, versionArgv);
+                new CompanionImage(registry.get(), context.tokens().session().accessToken(), context.err())
+                        .load(docker, companion.image(), companion.version(), platform.out().strip(), PULL_WITHIN);
+                return;
+            }
+            List<String> pullArgv = DockerArgv.pull(docker.bin(), ref);
+            Docker.Result pull = docker.run(pullArgv, null, PULL_WITHIN);
+            if (pull.ok()) {
+                return;
+            }
+            if (REGISTRY_REFUSED.matcher(pull.said()).find()) {
+                throw new CliFailure("The registry refused to pull " + ref
+                        + ": run `qits registry-login --configure` so Docker gets its login from your qits "
+                        + "session, then run `qits network-access up` again.", Docker.NOT_READY);
+            }
+            throw new CliFailure(failed(pullArgv, pull).getMessage() + System.lineSeparator()
+                    + "No network-access companion is running to fetch the image through. Either start the old "
+                    + "one (`docker start " + CONTAINER + "`) and run `qits network-access up` again, or load "
+                    + "the image by hand as qits-network-access-service's README, \"Joining by hand\", says, e.g. "
+                    + "`ssh <server> docker save " + ref + " | docker load`, then run `qits network-access up` again.",
+                    CliFailure.FAILED);
+        }
+
+        /**
+         * The companion a dry run names for the fetch: access.json's proxy on a workstation, else
+         * where {@code up} would publish it. Never fails: with QITS_TOKEN there is no session
+         * directory to read access.json from.
+         */
+        private static String dryRunCompanion(CliContext context) {
+            if (context.mode() == Mode.WORKSTATION) {
+                try {
+                    Optional<String> proxy = AccessState.readQuietly(directory(context)).map(AccessState::proxy)
+                            .filter(p -> !p.isBlank());
+                    if (proxy.isPresent()) {
+                        return SafeText.line(proxy.get());
+                    }
+                } catch (RuntimeException noSession) {
+                    // The default address below.
+                }
+            }
+            return address(context);
         }
 
         /** The saved peer when it is still ACTIVE with this key; null when a new one is needed. */

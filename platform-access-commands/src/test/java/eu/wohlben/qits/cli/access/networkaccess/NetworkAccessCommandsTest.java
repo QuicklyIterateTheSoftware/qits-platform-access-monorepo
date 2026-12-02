@@ -42,6 +42,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -85,8 +86,16 @@ class NetworkAccessCommandsTest {
             # exec, so the deadline's kill lands on the sleep itself and leaves nothing behind.
             if [ -n "$FAKE_DOCKER_HANG" ] && [ "$1" = "$FAKE_DOCKER_HANG" ]; then exec sleep 30; fi
             case "$1" in
-              version) exit "${FAKE_DOCKER_VERSION_EXIT:-0}" ;;
-              pull) if [ "$FAKE_DOCKER_PULL_DENIED" = "realm" ]; then
+              version) if [ "$2" = "--format" ]; then echo "${FAKE_DOCKER_PLATFORM:-linux/amd64}"; fi
+                       exit "${FAKE_DOCKER_VERSION_EXIT:-0}" ;;
+              image) if [ "$2" = "inspect" ]; then
+                       if [ -n "$FAKE_DOCKER_IMAGE_PRESENT" ] || [ -f "$FAKE_DOCKER_LOADED" ]; then echo '[{}]'; else
+                         echo "Error response from daemon: No such image: $3" >&2; exit 1; fi
+                     fi ;;
+              load) cp "$3" "$FAKE_DOCKER_LOADED"; echo "Loaded image: x" ;;
+              pull) if [ -n "$FAKE_DOCKER_PULL_FAILS" ]; then
+                      echo "Error response from daemon: Get \"https://registry.qits.wohlben.eu/v2/\": dial tcp 100.96.0.1:443: i/o timeout" >&2; exit 1
+                    elif [ "$FAKE_DOCKER_PULL_DENIED" = "realm" ]; then
                       echo "Error response from daemon: error from registry: client credentials required" >&2; exit 1
                     elif [ -n "$FAKE_DOCKER_PULL_DENIED" ]; then
                       echo "Error response from daemon: unauthorized: authentication required" >&2; exit 1; fi ;;
@@ -115,6 +124,10 @@ class NetworkAccessCommandsTest {
     /** What `docker info --format {{.HTTPSProxy}}` answers; null: docker does not answer. */
     private String daemonProxy;
 
+    /** Where the fake docker's `load` copies the archive it is handed; its presence makes the image present. */
+    private Path loaded;
+    private Path scratch;
+
     record Result(int exit, String out, String err) {
     }
 
@@ -135,6 +148,12 @@ class NetworkAccessCommandsTest {
         env.put("FAKE_DOCKER_LOG", log.toString());
         env.put("FAKE_DOCKER_STDIN", stdin.toString());
         env.put("FAKE_DOCKER_KEY", KEY);
+        loaded = home.resolve("loaded.tar");
+        env.put("FAKE_DOCKER_LOADED", loaded.toString());
+        scratch = Files.createDirectories(home.resolve("scratch"));
+        CompanionImage.SCRATCH = scratch;
+        // No companion for the registry, whatever this machine's own selector says.
+        NetworkAccessCommand.UpCommand.REGISTRY = host -> Optional.empty();
         env.put("QITS_NETWORK_ACCESS_URL", platform.url());
         // Git's --global config is a scratch file, never the person's (or the build container's).
         env.put("GIT_CONFIG_GLOBAL", home.resolve("gitconfig").toString());
@@ -160,6 +179,8 @@ class NetworkAccessCommandsTest {
     void stop() {
         NetworkAccessCommand.DOCKER_WITHIN = Duration.ofSeconds(60);
         NetworkAccessCommand.UpCommand.LINK_MTU = LinkMtu.DEFAULT;
+        NetworkAccessCommand.UpCommand.REGISTRY = CompanionImage.COMPANION;
+        CompanionImage.SCRATCH = null;
         NetworkAccessCommand.DownCommand.DOCKER_INFO = DockerDaemonProxy.Info.REAL;
         platform.close();
         idp.close();
@@ -207,6 +228,7 @@ class NetworkAccessCommandsTest {
         assertThat(result.exit()).as(result.err()).isZero();
         assertThat(dockerCalls()).containsExactly(
                 List.of("version"),
+                List.of("image", "inspect", REF),
                 List.of("pull", REF),
                 List.of("volume", "create", "qits-network-access-companion"),
                 args("run", "--rm", AS_COMPANION, "keygen"),
@@ -416,6 +438,100 @@ class NetworkAccessCommandsTest {
         assertThat(platform.requests("POST", "/network-access/api/peers")).isEmpty();
     }
 
+    /** qits-2810: an image already on this Docker is used as it is; nothing is downloaded. */
+    @Test
+    void anImageAlreadyPresentIsNeitherPulledNorFetched() throws Exception {
+        env.put("FAKE_DOCKER_IMAGE_PRESENT", "yes");
+        List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+        NetworkAccessCommand.UpCommand.REGISTRY = host -> {
+            asked.add(host);
+            return Optional.empty();
+        };
+
+        Result result = run("network-access", "up", "--name", "laptop");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(dockerCalls().subList(0, 3)).containsExactly(List.of("version"), List.of("image", "inspect", REF),
+                List.of("volume", "create", "qits-network-access-companion"));
+        assertThat(dockerCalls()).noneMatch(argv -> argv.getFirst().equals("pull") || argv.getFirst().equals("load"));
+        assertThat(asked).isEmpty();
+    }
+
+    /**
+     * qits-2810: with a companion answering for the registry, the CLI fetches the image through it
+     * and hands it to `docker load`; the daemon never dials the registry, and no scratch file stays.
+     */
+    @Test
+    void withACompanionAnsweringTheImageIsFetchedThroughItAndLoaded() throws Exception {
+        try (FakeRegistry registry = new FakeRegistry()) {
+            registry.sessionBearer = FakeIdp.SECRET + "access-0";
+            List<String> asked = new java.util.concurrent.CopyOnWriteArrayList<>();
+            NetworkAccessCommand.UpCommand.REGISTRY = host -> {
+                asked.add(host);
+                return Optional.of(registry.registry("http://127.0.0.1:47813"));
+            };
+
+            Result result = run("network-access", "up", "--name", "laptop");
+
+            assertThat(result.exit()).as(result.err()).isZero();
+            assertThat(asked).containsExactly("registry.qits.wohlben.eu");
+            List<List<String>> calls = dockerCalls();
+            assertThat(calls.subList(0, 3)).containsExactly(List.of("version"), List.of("image", "inspect", REF),
+                    List.of("version", "--format", "{{.Server.Os}}/{{.Server.Arch}}"));
+            assertThat(calls.get(3).subList(0, 2)).containsExactly("load", "-i");
+            assertThat(calls.get(3).get(2)).startsWith(scratch.toString()).endsWith("image.tar");
+            assertThat(calls.get(4)).isEqualTo(List.of("image", "inspect", REF));
+            assertThat(calls.get(5)).isEqualTo(List.of("volume", "create", "qits-network-access-companion"));
+            assertThat(calls).noneMatch(argv -> argv.getFirst().equals("pull"));
+            // The archive docker was handed names the ref the companion runs from.
+            JsonNode manifest = JSON.readTree(CompanionImageTest.untar(loaded).get("manifest.json"));
+            assertThat(manifest.get(0).path("RepoTags").get(0).asText()).isEqualTo(REF);
+            // The token challenge was answered with the session's bearer, once.
+            assertThat(registry.requests("/token")).hasSize(1);
+            assertThat(result.err()).contains("fetching " + REF + " through the companion at http://127.0.0.1:47813: "
+                    + "2 layers, 0.2 MB");
+            try (Stream<Path> left = Files.list(scratch)) {
+                assertThat(left).isEmpty();
+            }
+        }
+    }
+
+    @Test
+    void aFetchedBlobWithOtherBytesFailsUpBeforeAnythingIsReplaced() throws Exception {
+        try (FakeRegistry registry = new FakeRegistry()) {
+            registry.corrupt = registry.amd64Layers.get(1);
+            NetworkAccessCommand.UpCommand.REGISTRY = host -> Optional.of(registry.registry("http://127.0.0.1:47813"));
+
+            Result result = run("network-access", "up", "--name", "laptop");
+
+            assertThat(result.exit()).isEqualTo(1);
+            assertThat(result.err()).contains("Blob " + registry.amd64Layers.get(1)).contains("refused");
+            assertThat(dockerCalls()).noneMatch(argv -> List.of("load", "pull", "run", "rm").contains(argv.getFirst()));
+            assertThat(platform.requests("POST", "/network-access/api/peers")).isEmpty();
+            try (Stream<Path> left = Files.list(scratch)) {
+                assertThat(left).isEmpty();
+            }
+        }
+    }
+
+    /** qits-2810: no companion and a daemon that cannot reach the registry: how to get the image in anyway. */
+    @Test
+    void aPullThatFailsWithNoCompanionSaysHowToGetTheImageIn() throws Exception {
+        env.put("FAKE_DOCKER_PULL_FAILS", "yes");
+
+        Result result = run("network-access", "up", "--name", "laptop");
+
+        assertThat(result.exit()).isEqualTo(1);
+        assertThat(dockerCalls()).contains(List.of("pull", REF));
+        assertThat(result.err()).contains("`docker pull " + REF + "` failed (exit code 1)")
+                .contains("i/o timeout")
+                .contains("No network-access companion is running to fetch the image through")
+                .contains("`docker start qits-network-access-companion`")
+                .contains("\"Joining by hand\"")
+                .contains("`ssh <server> docker save " + REF + " | docker load`");
+        assertThat(platform.requests("POST", "/network-access/api/peers")).isEmpty();
+    }
+
     @Test
     void aCompanionThatNeverAnswersHealthyLeavesCallsDirect() throws Exception {
         platform.answer("GET", "/healthz", 503, "{\"status\":\"no handshake\"}");
@@ -451,8 +567,12 @@ class NetworkAccessCommandsTest {
     }
 
     /** The docker commands a dry run prints, as a person would paste them: what `up` runs, in order. */
+    private List<String> upLines() {
+        return Stream.concat(Stream.of("# if " + REF + " is absent: fetch it through the companion at "
+                + platform.url() + " and docker load it, else docker pull " + REF), UP_LINES.stream()).toList();
+    }
+
     private static final List<String> UP_LINES = List.of(
-            "docker pull " + REF,
             "docker volume create qits-network-access-companion",
             "docker run --rm " + String.join(" ", AS_COMPANION) + " keygen",
             "docker run --rm -i " + String.join(" ", AS_COMPANION) + " configure",
@@ -479,7 +599,7 @@ class NetworkAccessCommandsTest {
         assertThat(result.exit()).as(result.err()).isZero();
         List<String> lines = result.out().lines().toList();
         assertThat(lines.getFirst()).startsWith("dry run: nothing ran;").contains("laptop");
-        assertThat(lines.subList(1, lines.size())).containsExactlyElementsOf(UP_LINES);
+        assertThat(lines.subList(1, lines.size())).containsExactlyElementsOf(upLines());
         assertThat(dockerCalls()).isEmpty();
         assertThat(platform.requests("GET", "/network-access/api/companion")).hasSize(1)
                 .allSatisfy(r -> assertThat(r.authorization()).isEqualTo("Bearer a-token"));
@@ -494,7 +614,7 @@ class NetworkAccessCommandsTest {
         Result result = run("network-access", "up", "--name", "laptop", "--dry-run");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(result.out().lines().skip(1).toList()).containsExactlyElementsOf(UP_LINES);
+        assertThat(result.out().lines().skip(1).toList()).containsExactlyElementsOf(upLines());
         assertThat(platform.requests).noneMatch(r -> r.path().contains("/peers"));
         assertThat(home.resolve(".config/qits/access.json")).doesNotExist();
     }

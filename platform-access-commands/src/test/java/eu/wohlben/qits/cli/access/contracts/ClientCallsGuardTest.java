@@ -74,7 +74,10 @@ class ClientCallsGuardTest {
             "CompanionHealth", "qits network-access up and status (epic qits-1977): GET /healthz of the "
                     + "network-access companion on this machine's loopback, never a platform service",
             "EgressForward", "qits egress forward (qits-2655): a byte pipe over a WebSocket to qits-egress's "
-                    + "forward door, one per local connection; no request of its own");
+                    + "forward door, one per local connection; no request of its own",
+            "CompanionImage", "qits network-access up (qits-2810): the companion's image over the OCI "
+                    + "distribution API of the platform's registry (manifests, blobs, its token realm), "
+                    + "a protocol docker defines, not a qits service's door");
 
     @Test
     void everyClassThatSendsIsAClientOrNamed() throws Exception {

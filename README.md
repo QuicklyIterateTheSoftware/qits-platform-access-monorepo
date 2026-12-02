@@ -2576,7 +2576,33 @@ never be reachable from another machine. After `/healthz` answers 200 (it waits 
 `$XDG_CONFIG_HOME/qits/access.json` (`peerId`, `proxy`, `image`, `version`; no secret). Running
 `up` again upgrades the companion. Docker always runs as a subprocess with an argv list, through
 qits-containers-driver (qits-2213), which renders and belts every argv and runs each call under a
-deadline (10 min for the pull, 60 s for every other call).
+deadline (10 min for the image's download or pull, 60 s for every other call).
+
+**How `up` gets the image** (qits-2810). The registry is a private app (`registry.qits.<domain>`
+answers on the private edge only), and `docker pull` is done by the Docker *daemon*, which never
+goes through the companion. So `up` takes the first of these that applies, before any call that
+may replace the companion:
+
+1. `docker image inspect <image>:<version>` finds it: nothing is downloaded. So
+   `ssh <server> docker save <image>:<version> | docker load`, then `up`, joins by hand.
+2. A companion answers for the registry's host (the same check `CompanionProxy` makes): the CLI
+   fetches the image itself through it (`CompanionImage`), over the registry's HTTP API with the
+   session's access token as `Authorization: Bearer`, answering a `Bearer realm=…` challenge once by
+   asking the realm for a token with that same bearer (a realm on another host is refused; a
+   redirect to another host is followed without the header). From an index it picks the daemon's
+   platform (`docker version --format '{{.Server.Os}}/{{.Server.Arch}}'`, arm64 preferring `v8`),
+   or fails naming the platforms offered. It streams the config and every layer into a private
+   scratch directory under `java.io.tmpdir`, checking each sha256 and size as it streams (a
+   mismatch fails, naming the digest), writes a `docker save` archive (`manifest.json` with the
+   image as its tag, plus `oci-layout` and `index.json`, so newer daemons read it as an OCI layout;
+   layers stay compressed) and runs `docker load -i`, after which `docker image inspect` must find
+   it. The scratch directory is deleted whatever happens. It prints one line on stderr: `fetching
+   <image> through the companion at <address>: <n> layers, <size>`.
+3. Neither: `docker pull`, which works for a daemon that reaches the registry another way (its
+   HTTPS proxy set to the companion, see "npm, Maven and Docker registries on this workstation", or
+   a tunnel of the host's). When it fails other than by a refusal, the error says that no companion
+   is running to fetch the image through: start the old one (`docker start
+   qits-network-access-companion`) and run `up` again, or load the image by hand as above.
 
 From then on every command dials the platform's hosts through it (`CompanionProxy`, the
 `ProxySelector` of every `HttpClient` the commands build): https and wss to a host under the
@@ -2637,11 +2663,16 @@ warning. See "npm, Maven and Docker registries on this workstation".
   exit 0 only when healthy.
 - Exit 3 means Docker is missing or not running, or the registry refused the pull (`unauthorized`,
   `denied`, `authentication required`, `credentials required`, 401): run `qits registry-login
-  --configure` so Docker gets its login from the qits session, then `up` again. A workstation command: inside the platform or with `QITS_TOKEN` it
+  --configure` so Docker gets its login from the qits session, then `up` again. A fetch through the
+  companion that the registry refuses (401 after its token challenge, or 403) is exit 3 too, and
+  says to run `qits login`. A workstation command: inside the platform or with `QITS_TOKEN` it
   refuses (exit 2), because host containers reach the private edge over the overlay.
 - `--dry-run` (qits-2295) runs no docker and changes nothing: `up --dry-run` validates `--name`,
   reads `GET /companion`, renders every argv exactly as `up` would (so a served companion the
-  driver's belts refuse is still exit 1) and prints them, in run order, after one `dry run:` line;
+  driver's belts refuse is still exit 1) and prints them, in run order, after one `dry run:` line
+  and one line for the image, `# if <image> is absent: fetch it through the companion at <address>
+  and docker load it, else docker pull <image>` (the address is access.json's proxy, else where
+  `up` publishes the companion);
   `down --dry-run` prints `docker rm`, and `docker volume rm` with `--revoke`, and calls nothing.
   Neither needs docker on PATH, and both also run with `QITS_TOKEN`: that is how a workspace
   live-checks the verb. Inside the platform they still refuse.
