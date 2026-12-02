@@ -56,7 +56,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         description = {"The execution targets qits-system-runner runs on, and their leases: list them with their "
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
                 + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
-                + "slots setting or description; work its slots total out again from its memory; "
+                + "slots setting, node mirror or description; work its slots total out again from its memory; "
                 + "lift a quarantine; ask for a health check or a login check; delete one; list the leases a "
                 + "target or a slot type holds, show one or end one; sign a target in; and read or handle a "
                 + "target's own docker containers and volumes without a shell on it.",
@@ -339,6 +339,29 @@ public class TargetsCommand implements Runnable {
     }
 
     /**
+     * The node mirror option an update sends (qits-3003): {@code on} or {@code true} sends an explicit
+     * JSON {@code true}, {@code off} or {@code false} sends {@code false}, both case-insensitive;
+     * anything else is a usage error naming the option. Left out (null), the field is omitted and the
+     * target's option kept.
+     */
+    static void putGitMirror(ObjectNode body, String given) throws CliFailure {
+        if (given == null) {
+            return;
+        }
+        String value = given.strip().toLowerCase(Locale.ROOT);
+        if (value.equals("on") || value.equals("true")) {
+            body.put("gitMirror", true);
+            return;
+        }
+        if (value.equals("off") || value.equals("false")) {
+            body.put("gitMirror", false);
+            return;
+        }
+        throw new CliFailure("--git-mirror must be on, off, true or false, not '" + given.strip() + "'.",
+                CliFailure.USAGE);
+    }
+
+    /**
      * The slots total with where it comes from (qits-2940): {@code 3 (memory; setting -, by memory 3,
      * reported 6)}. The total is the smaller of the operator's setting and what the target's memory
      * holds, else what its runner reported. An older service sends no {@code slots} object: then the
@@ -408,6 +431,7 @@ public class TargetsCommand implements Runnable {
         if (!reserve.isEmpty()) {
             rows.add(List.of("node memory reserve", Table.bytes(Long.parseLong(reserve))));
         }
+        rows.add(List.of("git mirror", yesNo(target, "gitMirror")));
         rows.add(List.of("created", Table.time(text(target, "createdAt"))));
         Table.print(out, "  ", null, rows);
     }
@@ -496,8 +520,9 @@ public class TargetsCommand implements Runnable {
                     + "it comes from (the operator's setting, what its memory holds, or what its runner reported) "
                     + "and all three figures, its login state for claude "
                     + "and kimi, its login command for each (the docker run that signs its credential volume in), "
-                    + "its quarantine, its newest connection, and its node and kernel OOM kill counters with its "
-                    + "last reported memory limit, and the memory it holds back for the node's own processes.",
+                    + "its quarantine, its newest connection, its node and kernel OOM kill counters with its "
+                    + "last reported memory limit, the memory it holds back for the node's own processes, and "
+                    + "whether it keeps a node mirror.",
                     "GET /system/api/targets/{id}. " + Doors.READ},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets show --target localhost", "  qits targets show --target localhost -o json",
@@ -685,16 +710,18 @@ public class TargetsCommand implements Runnable {
     // --- update ---
 
     @CommandLine.Command(name = "update", mixinStandardHelpOptions = true,
-            description = {"Change a target's description, slot reservations, slot maximums, node memory reserve "
-                    + "or slots setting. Only what is given is sent; a reservation, maximum, reserve or setting left "
-                    + "out keeps its value. A reservation is a floor, not a limit: a type may use more while shared "
-                    + "slots are free. A maximum is the limit: a type never runs more leases than its maximum on "
-                    + "that target. The slots setting is the operator's ceiling on the target's slots total: the "
-                    + "total is the smaller of it and what the target's memory holds. `none` clears a maximum or "
-                    + "the slots setting, and puts the node memory reserve back on the global one.",
+            description = {"Change a target's description, slot reservations, slot maximums, node memory reserve, "
+                    + "slots setting or node mirror. Only what is given is sent; a reservation, maximum, reserve, "
+                    + "setting or mirror option left out keeps its value. A reservation is a floor, not a limit: a "
+                    + "type may use more while shared slots are free. A maximum is the limit: a type never runs "
+                    + "more leases than its maximum on that target. The slots setting is the operator's ceiling on "
+                    + "the target's slots total: the total is the smaller of it and what the target's memory holds. "
+                    + "`none` clears a maximum or the slots setting, and puts the node memory reserve back on the "
+                    + "global one. --git-mirror turns the target's node mirror, a read-only git mirror its runner "
+                    + "runs beside the leases, on or off.",
                     "PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, "
-                            + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?}. "
-                            + Doors.WRITE},
+                            + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, "
+                            + "gitMirror?}. " + Doors.WRITE},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets update --target localhost --reserved-ci 2 --reserved-workspace 2 --reserved-desk 1",
                     "  qits targets update --target localhost --description 'The build machine under the desk'",
@@ -702,6 +729,7 @@ public class TargetsCommand implements Runnable {
                     "  qits targets update --target localhost --node-memory-reserve 10g",
                     "  qits targets update --target localhost --slots 4",
                     "  qits targets update --target localhost --slots none",
+                    "  qits targets update --target localhost --git-mirror on",
                     "",
                     "- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the "
                             + "target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below "
@@ -709,7 +737,10 @@ public class TargetsCommand implements Runnable {
                             + "can never hold the maximum or the reservations; the message names the limit. HTTP 400 on "
                             + "--node-memory-reserve: the service could not read the size.",
                     "- `qits targets show` prints the slots total with where it comes from; `qits targets recalculate` "
-                            + "works it out again at once."},
+                            + "works it out again at once.",
+                    "- Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 "
+                            + "IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service "
+                            + "commissions nothing. Turning it off gives the client back."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class UpdateCommand extends PlatformCommand {
@@ -770,6 +801,12 @@ public class TargetsCommand implements Runnable {
                         + "figure (or, with no memory reported, the runner's own) is the total again.")
         String slots;
 
+        @CommandLine.Option(names = "--git-mirror", paramLabel = "on|off",
+                description = "Whether this target keeps a node mirror (qits-3003): a read-only git mirror its "
+                        + "runner runs beside the leases. `on` commissions the mirror's client at qits-idp; `off` "
+                        + "gives it back. Left out, it is unchanged.")
+        String gitMirror;
+
         @CommandLine.Option(names = "--description", paramLabel = "<text>", description = "Free text.")
         String description;
 
@@ -785,10 +822,11 @@ public class TargetsCommand implements Runnable {
             putMaximums(change, maxCi, maxWorkspace, maxDesk, maxAgent);
             putNodeMemoryReserve(change, nodeMemoryReserve);
             putSlotsSetting(change, slots);
+            putGitMirror(change, gitMirror);
             if (change.isEmpty()) {
                 throw new CliFailure("Nothing to change: give --reserved-ci, --reserved-workspace, --reserved-desk, "
                         + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent, --node-memory-reserve, "
-                        + "--slots or --description.",
+                        + "--slots, --git-mirror or --description.",
                         CliFailure.USAGE);
             }
             JsonNode answer = targets.api(context).patchTarget(id, change);

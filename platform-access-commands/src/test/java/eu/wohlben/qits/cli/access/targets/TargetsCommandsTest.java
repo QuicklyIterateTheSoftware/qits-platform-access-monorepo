@@ -623,6 +623,100 @@ class TargetsCommandsTest {
         assertThat(show.out()).containsPattern("slots total\\s+6\\s*\\n");
     }
 
+    // --- node mirror (qits-3003) ---
+
+    @Test
+    void updateGitMirrorOnSendsAnExplicitTrue() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--git-mirror", "on");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("gitMirror").isBoolean()).isTrue();
+        assertThat(sent.path("gitMirror").asBoolean()).isTrue();
+        assertThat(sent.has("maximums")).isFalse();
+        assertThat(sent.has("reservations")).isFalse();
+    }
+
+    @Test
+    void updateGitMirrorOffSendsAnExplicitFalse() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--git-mirror", "off");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("gitMirror").isBoolean()).isTrue();
+        assertThat(sent.path("gitMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateGitMirrorAcceptsTrueAndFalseCaseInsensitively() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result on = run("targets", "update", "--target", TARGET, "--git-mirror", "TRUE");
+        Result off = run("targets", "update", "--target", TARGET, "--git-mirror", "False");
+
+        assertThat(on.exit()).as(on.err()).isZero();
+        assertThat(off.exit()).as(off.err()).isZero();
+        var sent = platform.requests("PATCH", "/system/api/targets/" + TARGET);
+        assertThat(JSON.readTree(sent.get(0).body()).path("gitMirror").asBoolean()).isTrue();
+        assertThat(JSON.readTree(sent.get(1).body()).path("gitMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateWithoutGitMirrorOmitsIt() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("gitMirror")).isFalse();
+    }
+
+    @Test
+    void updateWithAnInvalidGitMirrorIsAUsageErrorBeforeAnyRequest() {
+        for (String bad : new String[] {"yes", "1", "enabled", " "}) {
+            Result invalid = run("targets", "update", "--target", TARGET, "--git-mirror", bad);
+
+            assertThat(invalid.exit()).as(bad).isEqualTo(2);
+            assertThat(invalid.err()).as(bad).contains("--git-mirror").contains("on, off, true or false");
+        }
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void updateHelpNamesTheGitMirrorOption() {
+        Result help = run("targets", "update", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--git-mirror").contains("node mirror").contains("qits-idp");
+    }
+
+    @Test
+    void showRendersGitMirrorOnAndOff() {
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                target("PRESENT", null).replace("\"createdAt\"", "\"gitMirror\":true,\"createdAt\""));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("git mirror\\s+yes");
+    }
+
+    @Test
+    void showRendersGitMirrorAsNoWhenAnOlderServiceSendsNone() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("git mirror\\s+no");
+    }
+
     @Test
     void recalculatePostsTheDoorWithNoBodyAndPrintsTheTarget() throws Exception {
         platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");

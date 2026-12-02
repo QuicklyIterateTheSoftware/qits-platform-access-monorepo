@@ -49,6 +49,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * #SIZED_BY_MEMORY}, which the pinned golden masters do not hold yet: those rows wait as pending until
  * qits-maintenance bumps {@code qits.system-golden-masters.version} past the qits-system-service
  * release that records it.
+ * <p>
+ * <b>{@code qits targets update --git-mirror}</b> (qits-3003) is recorded in {@link
+ * #WITHOUT_NODE_MIRROR}, also not yet held by the pinned golden masters: it waits as pending the same
+ * way, until that pin reaches the qits-system-service release that records the node mirror option.
  */
 public final class SystemContract {
 
@@ -67,6 +71,8 @@ public final class SystemContract {
     static final String LEASE_CONTAINER = "a connected target with a lease container";
     /** qits-2940's state: a target whose slots total follows its memory. Pending at the pin. */
     static final String SIZED_BY_MEMORY = "a target sized by its memory";
+    /** qits-3003's states: a target's node mirror option. Pending until the pin reaches it. */
+    static final String WITHOUT_NODE_MIRROR = "a target without a node mirror";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -250,6 +256,10 @@ public final class SystemContract {
                 .consumes(UPDATED));
         rows.add(row("qits targets update", SIZED_BY_MEMORY, "patchTarget", "patchTarget",
                 prints(args("update", "--target", "{targetId}", "--slots", "2"), "Target "))
+                .consumes(UPDATED)
+                .request("PATCH /system/api/targets/{targetId}"));
+        rows.add(row("qits targets update", WITHOUT_NODE_MIRROR, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--git-mirror", "on"), "Target "))
                 .consumes(UPDATED)
                 .request("PATCH /system/api/targets/{targetId}"));
 
