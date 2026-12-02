@@ -2281,7 +2281,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
     qits targets update --target <name|id>        PATCH /system/api/targets/{id}
       [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
       [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none]
-      [--node-memory-reserve <size>|none] [--slots <n>|none] [--description <text>]
+      [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
+      [--description <text>]
     qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
     qits targets greenlight|healthcheck|login-check
                                                    POST /system/api/targets/{id}/<verb> (no body)
@@ -2336,6 +2337,16 @@ when it cannot); `none` sends an explicit `null`, which puts the target back on 
 the way `--max-<type> none` clears a maximum. `qits targets show` prints the effective reserve,
 `memory.nodeMemoryReserveBytes`, as `node memory reserve`, and leaves the row out for a service that
 does not send it.
+
+`qits targets update --git-mirror on|off` (qits-3003) turns a target's node mirror on or off: a
+read-only git mirror its runner runs beside the leases, which workspaces there clone and fetch from
+instead of qits-githost. `on` and `off` are sent as `gitMirror`, an explicit boolean; `true` and
+`false` are accepted too, both case-insensitively, and anything else is a usage error naming the
+option (exit 2) before any request. Left out, the field is omitted and the option kept. Turning it
+on commissions the mirror's client at qits-idp before the patch: HTTP 502 `IDP_REFUSED` when
+qits-idp refuses it, HTTP 503 `COMMISSIONING_OFF` when this service commissions nothing; turning it
+off gives the client back. `qits targets show` prints the target's `gitMirror` as `git mirror`,
+`yes` or `no`, defaulting to `no` for an older service that sends no such field.
 
 **The slots total** (qits-2940). `slotsTotal` is the effective total placement grants against: the
 smaller of the operator's setting and what the target's memory holds, where either is known, else
