@@ -1,6 +1,7 @@
 package eu.wohlben.qits.cli.access.registry;
 
 import eu.wohlben.qits.cli.access.daemon.SessionListener;
+import eu.wohlben.qits.cli.access.networkaccess.AccessState;
 import eu.wohlben.qits.cli.access.session.ExclusiveLock;
 import eu.wohlben.qits.cli.access.session.PrivateFiles;
 import eu.wohlben.qits.cli.access.session.Session;
@@ -29,6 +30,12 @@ import java.util.function.UnaryOperator;
  * Each file is replaced atomically (temporary file beside it, fsync, rename) with mode 0600, since
  * it holds a bearer. A symbolic link is followed, so a dotfiles link stays a link. A file that
  * would not change is not written.
+ * <p>
+ * The blocks route npm and Maven through the network-access companion exactly while {@code
+ * access.json} in the same directory names its proxy (qits-2810), read afresh on every write, so
+ * whoever writes — {@code registry-login}, {@code network-access up} and {@code down}, the session
+ * daemon on a token or on an {@code access.json} change — writes what that file says now. {@code
+ * QITS_NETWORK_ACCESS_PROXY} is not read: it is one process's choice, and the files outlive it.
  */
 public final class RegistryLogins implements SessionListener {
 
@@ -62,18 +69,29 @@ public final class RegistryLogins implements SessionListener {
         }
     }
 
+    /**
+     * The companion's proxy the blocks name now: {@code access.json}'s, when it names one that is an
+     * address; empty after {@code down}, without the file, or with one that does not parse.
+     */
+    public Optional<String> proxy() {
+        return AccessState.readQuietly(configDirectory).map(AccessState::proxy)
+                .map(ManagedBlocks::proxyUrl);
+    }
+
     /** Writes both files, or with {@code dryRun} only says what would change. */
     public List<FileChange> apply(RegistryState state, String token, boolean removeStale, boolean dryRun)
             throws IOException, InterruptedException {
         try (ExclusiveLock ignored = lock()) {
+            String proxy = proxy().orElse(null);
             Path npmrc = Path.of(state.npmrc());
             Path settings = Path.of(state.mavenSettings());
             String npmBefore = read(npmrc);
             String mavenBefore = read(settings);
-            ManagedBlocks.Result npm = ManagedBlocks.npmrc(npmBefore, state.npmRegistries(), token, removeStale);
+            ManagedBlocks.Result npm = ManagedBlocks.npmrc(npmBefore, state.npmRegistries(), token, proxy,
+                    removeStale);
             ManagedBlocks.Result maven;
             try {
-                maven = ManagedBlocks.mavenSettings(mavenBefore, state.mavenUrl(), token, removeStale);
+                maven = ManagedBlocks.mavenSettings(mavenBefore, state.mavenUrl(), token, proxy, removeStale);
             } catch (IllegalArgumentException notSettings) {
                 throw new IOException(settings + " is not a Maven settings file: " + notSettings.getMessage());
             }

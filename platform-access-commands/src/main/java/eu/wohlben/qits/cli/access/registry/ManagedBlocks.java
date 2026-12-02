@@ -1,5 +1,8 @@
 package eu.wohlben.qits.cli.access.registry;
 
+import eu.wohlben.qits.cli.access.platform.CompanionProxy;
+
+import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -12,6 +15,13 @@ import java.util.regex.Pattern;
  * Everything outside the blocks stays as it was, byte for byte, unless {@code removeStale} asks to
  * drop the old {@code *.dev.localhost} registries and foreign entries that use the ids or keys the
  * blocks own. Without it, such entries stay and a warning names them.
+ * <p>
+ * While {@code access.json} names the network-access companion's proxy (qits-2810), the blocks also
+ * route npm and Maven through it: {@code https-proxy} and {@code noproxy} in the npm block, and a
+ * third Maven block in {@code <proxies>}. Only the https settings name it, since the companion
+ * serves CONNECT alone. With no proxy those lines are simply not written, so a {@code down} takes
+ * them away on the next write. A proxy setting of the person's own outside the blocks is never
+ * dropped, {@code removeStale} or not: a warning names it and says which one wins.
  */
 public final class ManagedBlocks {
 
@@ -23,6 +33,21 @@ public final class ManagedBlocks {
     /** The repository id the poms declare. Its server also gets the header, for a build without the mirror. */
     public static final String REPOSITORY_ID = "qits-maven";
     private static final Set<String> MAVEN_IDS = Set.of(MIRROR_ID, REPOSITORY_ID);
+
+    /** The Maven proxy the companion's block declares. */
+    public static final String PROXY_ID = "qits-network-access";
+    /**
+     * The Maven proxy's {@code <protocol>}: the scheme of the repositories it carries, not how the
+     * proxy itself is spoken to (always plain HTTP, with CONNECT for TLS). Measured on qits-2810 with
+     * the wrapper's Maven 3.9.12 against a logging CONNECT proxy: {@code dependency:get} from Maven
+     * Central (https) sent its CONNECTs through the proxy with {@code https}, and with {@code http}
+     * as well (the resolver falls back to an http proxy); none without the block. {@code https} says
+     * what is meant.
+     */
+    static final String PROXY_PROTOCOL = "https";
+    /** Loopback stays direct: a build's own test servers, and the companion itself. */
+    static final String NPM_NO_PROXY = "localhost,127.0.0.1,::1";
+    static final String MAVEN_NO_PROXY = "localhost|127.0.0.1|[::1]";
 
     /** The old registries {@code --remove-stale} drops; the Docker config uses it too. */
     static final String STALE_HOST = ".dev.localhost";
@@ -36,10 +61,14 @@ public final class ManagedBlocks {
 
     // ---------------------------------------------------------------- npm
 
+    /** An npm key that sets a proxy, outside the block: the person's, and never dropped. */
+    private static final Pattern NPM_PROXY_KEY = Pattern.compile("(?i)^(https[-_]proxy|proxy|no[-_]?proxy)\\s*=");
+
     /**
-     * @param keys scheme-less registry prefixes, {@code //registry.qits.example/artifacts/npm/npm/}
+     * @param keys  scheme-less registry prefixes, {@code //registry.qits.example/artifacts/npm/npm/}
+     * @param proxy the companion's address from {@code access.json}, or null for no proxy lines
      */
-    public static Result npmrc(String existing, List<String> keys, String token, boolean removeStale) {
+    public static Result npmrc(String existing, List<String> keys, String token, String proxy, boolean removeStale) {
         String text = existing == null ? "" : existing;
         List<String> warnings = new ArrayList<>();
         List<String> lines = new ArrayList<>(text.lines().toList());
@@ -58,6 +87,12 @@ public final class ManagedBlocks {
         List<String> block = new ArrayList<>();
         block.add("# " + BEGIN);
         keys.forEach(key -> block.add(key + ":_authToken=" + token));
+        String companion = proxyUrl(proxy);
+        if (companion != null) {
+            // npm takes the last of two equal keys, so these follow everything the block sets.
+            block.add("https-proxy=" + companion);
+            block.add("noproxy=" + NPM_NO_PROXY);
+        }
         block.add("# " + END);
 
         List<String> out = new ArrayList<>();
@@ -76,6 +111,11 @@ public final class ManagedBlocks {
             if (removeStale && (stale || ours)) {
                 continue;
             }
+            Matcher proxyKey = comment ? null : NPM_PROXY_KEY.matcher(trimmed);
+            if (proxyKey != null && proxyKey.find()) {
+                warnings.add(npmProxyWarning(proxyKey.group(1).toLowerCase(java.util.Locale.ROOT), i + 1,
+                        begin >= 0 && end >= 0 && i > end, companion != null));
+            }
             if (stale) {
                 warnings.add("~/.npmrc has a line for an old *.dev.localhost registry; --remove-stale drops it.");
             } else if (ours) {
@@ -93,19 +133,53 @@ public final class ManagedBlocks {
         return new Result(String.join("\n", out) + "\n", warnings.stream().distinct().toList());
     }
 
+    /** What a proxy line of the person's own means next to the block, which wins and why. */
+    private static String npmProxyWarning(String key, int line, boolean afterBlock, boolean companion) {
+        String where = "~/.npmrc has `" + key + "` on line " + line + ", outside the qits block";
+        if (!companion) {
+            return where + ": npm uses it as it is. It stays; the block names a proxy only while the "
+                    + "network-access companion runs.";
+        }
+        if (key.equals("proxy")) {
+            return where + ": npm sends plain-http requests through it. It stays; the block sets only "
+                    + "https-proxy and noproxy, to the network-access companion.";
+        }
+        return where + (afterBlock
+                ? ": npm takes the last value in the file, so it wins over the block's network-access "
+                        + "companion. It stays; delete it, or move it above the block, to let the block's win."
+                : ": the block's, later in the file, wins while the network-access companion runs. It stays.");
+    }
+
+    /** {@code proxy} as a URL npm takes, {@code http://} added when it has no scheme; null for none. */
+    static String proxyUrl(String proxy) {
+        if (proxy == null || proxy.isBlank() || CompanionProxy.address(proxy.strip()) == null) {
+            return null;
+        }
+        String value = proxy.strip();
+        return value.contains("://") ? value : "http://" + value;
+    }
+
     // ---------------------------------------------------------------- Maven
 
     private static final Pattern MIRROR = Pattern.compile("[ \\t]*<mirror>.*?</mirror>[ \\t]*\\R?", Pattern.DOTALL);
     private static final Pattern SERVER = Pattern.compile("[ \\t]*<server>.*?</server>[ \\t]*\\R?", Pattern.DOTALL);
     private static final Pattern ID = Pattern.compile("<id>\\s*([^<]*?)\\s*</id>");
     private static final Pattern URL = Pattern.compile("<url>\\s*([^<]*?)\\s*</url>");
+    private static final Pattern PROXY = Pattern.compile("[ \\t]*<proxy>.*?</proxy>[ \\t]*\\R?", Pattern.DOTALL);
+    private static final Pattern ACTIVE = Pattern.compile("<active>\\s*([^<]*?)\\s*</active>");
+    private static final Pattern EMPTY_PROXIES = Pattern.compile("[ \\t]*<proxies>\\s*</proxies>[ \\t]*\\R?");
 
-    public static Result mavenSettings(String existing, String url, String token, boolean removeStale) {
+    /**
+     * @param proxy the companion's address from {@code access.json}, or null: then no proxies block,
+     *              and the {@code <proxies>} a former one was the only content of goes with it
+     */
+    public static Result mavenSettings(String existing, String url, String token, String proxy, boolean removeStale) {
         String text = existing == null || existing.isBlank() ? SKELETON : existing;
         List<String> warnings = new ArrayList<>();
         if (!Pattern.compile("<settings[\\s>]").matcher(masked(text)).find()) {
             throw new IllegalArgumentException("it has no <settings> element");
         }
+        boolean hadProxyBlock = managedProxyBlock(text);
         text = removeBlocks(text);
 
         // Foreign entries: stale ones (*.dev.localhost) and ones that use the ids the blocks own.
@@ -131,6 +205,23 @@ public final class ManagedBlocks {
                         + "--remove-stale drops it.");
             }
             return removeStale && drop;
+        });
+        InetSocketAddress companion = proxyUrl(proxy) == null ? null : CompanionProxy.address(proxy.strip());
+        text = filter(text, PROXY, element -> {
+            String id = first(ID, element);
+            boolean ours = id.equals(PROXY_ID);
+            if (ours && !removeStale) {
+                warnings.add("~/.m2/settings.xml has a proxy `" + id + "` outside the qits block; "
+                        + "--remove-stale drops it.");
+            } else if (!ours && !"false".equalsIgnoreCase(first(ACTIVE, element))) {
+                warnings.add("~/.m2/settings.xml has an active proxy `" + id + "` outside the qits block"
+                        + (companion != null
+                                ? ": Maven takes the first active proxy for a protocol, and the block's, to the "
+                                        + "network-access companion, comes first. It stays."
+                                : ": Maven uses it as it is. It stays; the block names a proxy only while the "
+                                        + "network-access companion runs."));
+            }
+            return removeStale && ours;
         });
 
         String mirror = """
@@ -158,6 +249,21 @@ public final class ManagedBlocks {
         }
         text = insert(text, "mirrors", mirror);
         text = insert(text, "servers", servers.toString());
+        if (companion != null) {
+            text = insert(text, "proxies", """
+                    <proxy>
+                      <id>%s</id>
+                      <active>true</active>
+                      <protocol>%s</protocol>
+                      <host>%s</host>
+                      <port>%d</port>
+                      <nonProxyHosts>%s</nonProxyHosts>
+                    </proxy>
+                    """.formatted(PROXY_ID, PROXY_PROTOCOL, xml(companion.getHostString()), companion.getPort(),
+                    xml(MAVEN_NO_PROXY)));
+        } else if (hadProxyBlock) {
+            text = dropEmptyProxies(text);
+        }
         return new Result(text, warnings.stream().distinct().toList());
     }
 
@@ -172,6 +278,34 @@ public final class ManagedBlocks {
         Pattern block = Pattern.compile("[ \\t]*<!-- " + Pattern.quote(BEGIN) + " -->.*?<!-- "
                 + Pattern.quote(END) + " -->[ \\t]*\\R?", Pattern.DOTALL);
         return block.matcher(text).replaceAll("");
+    }
+
+    /** Whether a managed block holds a proxy: the one block that may leave its section empty behind. */
+    private static boolean managedProxyBlock(String text) {
+        Matcher block = Pattern.compile("<!-- " + Pattern.quote(BEGIN) + " -->(.*?)<!-- " + Pattern.quote(END) + " -->",
+                Pattern.DOTALL).matcher(text);
+        while (block.find()) {
+            if (block.group(1).contains("<proxy>")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Drops a {@code <proxies>} that holds nothing but blank space, outside any comment. Called only
+     * once the companion's block was taken out of it, so a person's own empty section is never touched
+     * unless the block had been its only content.
+     */
+    private static String dropEmptyProxies(String text) {
+        String masked = masked(text);
+        Matcher empty = EMPTY_PROXIES.matcher(text);
+        while (empty.find()) {
+            if (masked.substring(empty.start(), empty.end()).equals(text.substring(empty.start(), empty.end()))) {
+                return text.substring(0, empty.start()) + text.substring(empty.end());
+            }
+        }
+        return text;
     }
 
     /** Puts {@code body} first inside {@code <section>}, making the section when there is none. */

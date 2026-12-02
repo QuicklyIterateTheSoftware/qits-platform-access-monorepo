@@ -17,7 +17,7 @@ class ManagedBlocksTest {
 
     @Test
     void npmCreatesTheBlockInAnEmptyFile() {
-        ManagedBlocks.Result result = ManagedBlocks.npmrc("", NPM, "tok-1", false);
+        ManagedBlocks.Result result = ManagedBlocks.npmrc("", NPM, "tok-1", null, false);
 
         assertThat(result.text()).isEqualTo("""
                 # >>> qits registry-login: managed by the qits CLI, edits here are replaced >>>
@@ -35,8 +35,8 @@ class ManagedBlocksTest {
                 save-exact=true
                 //npm.pkg.github.com/:_authToken=ghp-foreign
                 """;
-        String first = ManagedBlocks.npmrc(before, NPM, "tok-1", false).text();
-        String second = ManagedBlocks.npmrc(first + "color=false\n", NPM, "tok-2", false).text();
+        String first = ManagedBlocks.npmrc(before, NPM, "tok-1", null, false).text();
+        String second = ManagedBlocks.npmrc(first + "color=false\n", NPM, "tok-2", null, false).text();
 
         assertThat(first).startsWith(before + "\n# >>> qits");
         assertThat(second).startsWith(before).contains(":_authToken=tok-2").doesNotContain("tok-1")
@@ -52,8 +52,8 @@ class ManagedBlocksTest {
                 //registry.qits.example/artifacts/npm/npm/:_authToken=handmade
                 save-exact=true
                 """;
-        ManagedBlocks.Result kept = ManagedBlocks.npmrc(before, NPM, "tok", false);
-        ManagedBlocks.Result removed = ManagedBlocks.npmrc(before, NPM, "tok", true);
+        ManagedBlocks.Result kept = ManagedBlocks.npmrc(before, NPM, "tok", null, false);
+        ManagedBlocks.Result removed = ManagedBlocks.npmrc(before, NPM, "tok", null, true);
 
         assertThat(kept.text()).contains("dev.localhost:8080/artifacts/npm/npmjs/:_auth=").contains("handmade");
         assertThat(kept.warnings()).hasSize(2);
@@ -66,7 +66,7 @@ class ManagedBlocksTest {
 
     @Test
     void mavenMakesASettingsFileFromNothing() {
-        String text = ManagedBlocks.mavenSettings("", MAVEN, "tok-1", false).text();
+        String text = ManagedBlocks.mavenSettings("", MAVEN, "tok-1", null, false).text();
 
         assertThat(text).startsWith("<?xml").contains("<mirrors>").contains("<servers>")
                 .contains("<id>qits-maven-host</id>").contains("<mirrorOf>qits-maven</mirrorOf>")
@@ -91,11 +91,11 @@ class ManagedBlocksTest {
                   </servers>
                 </settings>
                 """;
-        String first = ManagedBlocks.mavenSettings(before, MAVEN, "tok-1", false).text();
-        String second = ManagedBlocks.mavenSettings(first, MAVEN, "tok-2", false).text();
+        String first = ManagedBlocks.mavenSettings(before, MAVEN, "tok-1", null, false).text();
+        String second = ManagedBlocks.mavenSettings(first, MAVEN, "tok-2", null, false).text();
 
         assertThat(second).isEqualTo(first.replace("tok-1", "tok-2"));
-        assertThat(ManagedBlocks.mavenSettings(second, MAVEN, "tok-2", false).text()).isEqualTo(second);
+        assertThat(ManagedBlocks.mavenSettings(second, MAVEN, "tok-2", null, false).text()).isEqualTo(second);
         assertThat(first).contains("<!-- my comment with <mirrors> in it -->")
                 .contains("<localRepository>/data/m2</localRepository>")
                 .contains("<mirror><id>corp</id>").contains("<password>pw</password>");
@@ -111,7 +111,7 @@ class ManagedBlocksTest {
 
     @Test
     void mavenAddsMissingSectionsAndOpensSelfClosingOnes() {
-        String text = ManagedBlocks.mavenSettings("<settings>\n  <mirrors/>\n</settings>\n", MAVEN, "t", false).text();
+        String text = ManagedBlocks.mavenSettings("<settings>\n  <mirrors/>\n</settings>\n", MAVEN, "t", null, false).text();
 
         assertThat(text).doesNotContain("<mirrors/>").contains("</mirrors>").contains("  <servers>\n");
         assertThat(text.indexOf("<servers>")).isGreaterThan(text.indexOf("</mirrors>"));
@@ -138,8 +138,8 @@ class ManagedBlocksTest {
                   </servers>
                 </settings>
                 """;
-        ManagedBlocks.Result kept = ManagedBlocks.mavenSettings(before, MAVEN, "tok", false);
-        ManagedBlocks.Result removed = ManagedBlocks.mavenSettings(before, MAVEN, "tok", true);
+        ManagedBlocks.Result kept = ManagedBlocks.mavenSettings(before, MAVEN, "tok", null, false);
+        ManagedBlocks.Result removed = ManagedBlocks.mavenSettings(before, MAVEN, "tok", null, true);
 
         assertThat(kept.text()).contains("registry.dev.localhost").contains("old-secret");
         assertThat(kept.warnings()).hasSize(2);
@@ -151,8 +151,160 @@ class ManagedBlocksTest {
 
     @Test
     void mavenRefusesAFileThatIsNoSettings() {
-        assertThatThrownBy(() -> ManagedBlocks.mavenSettings("<project/>", MAVEN, "t", false))
+        assertThatThrownBy(() -> ManagedBlocks.mavenSettings("<project/>", MAVEN, "t", null, false))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // ---------------------------------------------------------------- the companion's proxy (qits-2810)
+
+    private static final String PROXY = "http://127.0.0.1:47813";
+
+    @Test
+    void npmNamesTheCompanionAsHttpsProxyAfterTheAuthLines() {
+        ManagedBlocks.Result result = ManagedBlocks.npmrc("save-exact=true\n", NPM, "tok-1", PROXY, false);
+
+        assertThat(result.text()).isEqualTo("""
+                save-exact=true
+
+                # >>> qits registry-login: managed by the qits CLI, edits here are replaced >>>
+                //registry.qits.example/artifacts/npm/npm/:_authToken=tok-1
+                //mirror.qits.example/npm/npmjs/:_authToken=tok-1
+                https-proxy=http://127.0.0.1:47813
+                noproxy=localhost,127.0.0.1,::1
+                # <<< qits registry-login <<<
+                """);
+        // Never the plain-http key: the companion serves CONNECT only.
+        assertThat(result.text()).doesNotContain("\nproxy=");
+        assertThat(result.warnings()).isEmpty();
+        assertThat(ManagedBlocks.npmrc(result.text(), NPM, "tok-1", PROXY, false).text()).isEqualTo(result.text());
+    }
+
+    @Test
+    void npmProxyLinesGoWhenTheProxyGoes() {
+        String without = ManagedBlocks.npmrc("save-exact=true\n", NPM, "tok-1", null, false).text();
+        String with = ManagedBlocks.npmrc(without, NPM, "tok-1", PROXY, false).text();
+
+        assertThat(ManagedBlocks.npmrc(with, NPM, "tok-1", null, false).text()).isEqualTo(without);
+        assertThat(without).doesNotContain("proxy");
+    }
+
+    @Test
+    void anAddressWithoutSchemeIsTakenAsHttpAndNoAddressAsNone() {
+        assertThat(ManagedBlocks.npmrc("", NPM, "t", "127.0.0.1:47813", false).text())
+                .contains("https-proxy=http://127.0.0.1:47813\n");
+        assertThat(ManagedBlocks.npmrc("", NPM, "t", " ", false).text()).doesNotContain("proxy");
+        assertThat(ManagedBlocks.mavenSettings("", MAVEN, "t", "http://", false).text()).doesNotContain("<proxies>");
+    }
+
+    @Test
+    void npmForeignProxyLinesStayWithAWarningEvenWithRemoveStale() {
+        String block = ManagedBlocks.npmrc("", NPM, "t", PROXY, false).text();
+        String before = "https-proxy=http://corp:3128\n" + block + "proxy=http://corp:3128\nnoproxy=.corp\n";
+
+        ManagedBlocks.Result result = ManagedBlocks.npmrc(before, NPM, "t", PROXY, true);
+        ManagedBlocks.Result withoutCompanion = ManagedBlocks.npmrc(before, NPM, "t", null, true);
+
+        assertThat(result.text()).startsWith("https-proxy=http://corp:3128\n")
+                .endsWith("proxy=http://corp:3128\nnoproxy=.corp\n");
+        assertThat(result.warnings()).hasSize(3);
+        assertThat(result.warnings().get(0)).contains("`https-proxy` on line 1").contains("the block's, later in the file, wins");
+        assertThat(result.warnings().get(1)).contains("`proxy` on line 8").contains("plain-http");
+        assertThat(result.warnings().get(2)).contains("`noproxy` on line 9").contains("npm takes the last value");
+        assertThat(withoutCompanion.text()).contains("https-proxy=http://corp:3128\n").contains("noproxy=.corp\n");
+        assertThat(withoutCompanion.warnings()).hasSize(3).allMatch(w -> w.contains("npm uses it as it is"));
+    }
+
+    @Test
+    void mavenNamesTheCompanionInAThirdBlock() {
+        String text = ManagedBlocks.mavenSettings("", MAVEN, "tok-1", PROXY, false).text();
+
+        assertThat(text).contains("""
+                  <proxies>
+                    <!-- >>> qits registry-login: managed by the qits CLI, edits here are replaced >>> -->
+                    <proxy>
+                      <id>qits-network-access</id>
+                      <active>true</active>
+                      <protocol>https</protocol>
+                      <host>127.0.0.1</host>
+                      <port>47813</port>
+                      <nonProxyHosts>localhost|127.0.0.1|[::1]</nonProxyHosts>
+                    </proxy>
+                    <!-- <<< qits registry-login <<< -->
+                  </proxies>
+                </settings>
+                """);
+        assertThat(ManagedBlocks.mavenSettings(text, MAVEN, "tok-1", PROXY, false).text()).isEqualTo(text);
+        assertThat(ManagedBlocks.mavenSettings(text, MAVEN, "tok-1", "http://127.0.0.1:50000", false).text())
+                .contains("<port>50000</port>").doesNotContain("<port>47813</port>");
+    }
+
+    @Test
+    void mavenProxiesTheBlockMadeGoWithTheProxy() {
+        String without = ManagedBlocks.mavenSettings("", MAVEN, "tok-1", null, false).text();
+        String with = ManagedBlocks.mavenSettings(without, MAVEN, "tok-1", PROXY, false).text();
+
+        assertThat(without).doesNotContain("proxies");
+        assertThat(ManagedBlocks.mavenSettings(with, MAVEN, "tok-1", null, false).text()).isEqualTo(without);
+    }
+
+    @Test
+    void mavenKeepsTheProxiesOfThePersonAndWarnsAboutAnActiveOne() {
+        String before = """
+                <settings>
+                  <proxies>
+                    <proxy><id>corp</id><protocol>https</protocol><host>corp</host><port>3128</port></proxy>
+                    <proxy><id>off</id><active>false</active><host>old</host></proxy>
+                  </proxies>
+                </settings>
+                """;
+        ManagedBlocks.Result with = ManagedBlocks.mavenSettings(before, MAVEN, "t", PROXY, true);
+        ManagedBlocks.Result without = ManagedBlocks.mavenSettings(with.text(), MAVEN, "t", null, true);
+
+        // Ours first, so Maven takes it while the companion runs; theirs stays either way.
+        assertThat(with.text().indexOf("qits-network-access")).isLessThan(with.text().indexOf("<id>corp</id>"));
+        assertThat(with.text()).contains("<id>corp</id>").contains("<id>off</id>");
+        assertThat(with.warnings()).singleElement().asString().contains("active proxy `corp`").contains("comes first");
+        assertThat(without.text()).doesNotContain("qits-network-access").contains("<settings>\n  <proxies>\n    <proxy><id>corp</id>");
+        assertThat(without.warnings()).singleElement().asString().contains("active proxy `corp`")
+                .contains("Maven uses it as it is");
+    }
+
+    @Test
+    void aPersonsOwnEmptyProxiesIsLeftAlone() {
+        String before = "<settings>\n  <proxies>\n  </proxies>\n</settings>\n";
+
+        String text = ManagedBlocks.mavenSettings(before, MAVEN, "t", null, false).text();
+
+        assertThat(text).contains("  <proxies>\n  </proxies>\n");
+    }
+
+    @Test
+    void anOldBlockProxyOutsideTheBlockGoesOnlyWithRemoveStale() {
+        String before = """
+                <settings>
+                  <proxies>
+                    <proxy><id>qits-network-access</id><host>127.0.0.1</host><port>1</port></proxy>
+                  </proxies>
+                </settings>
+                """;
+
+        assertThat(ManagedBlocks.mavenSettings(before, MAVEN, "t", PROXY, false).warnings())
+                .singleElement().asString().contains("--remove-stale drops it");
+        assertThat(ManagedBlocks.mavenSettings(before, MAVEN, "t", PROXY, true).text()).doesNotContain("<port>1</port>");
+    }
+
+    @Test
+    void theProxyLinesAreNoSecret() {
+        String npm = ManagedBlocks.npmrc("", NPM, "tok-1", PROXY, false).text();
+        String maven = ManagedBlocks.mavenSettings("", MAVEN, "tok-1", PROXY, false).text();
+
+        assertThat(ManagedBlocks.maskNpmrc(npm)).contains("https-proxy=http://127.0.0.1:47813")
+                .contains("noproxy=localhost,127.0.0.1,::1").doesNotContain("tok-1");
+        assertThat(ManagedBlocks.maskSettings(maven)).contains("<host>127.0.0.1</host>").contains("<port>47813</port>")
+                .doesNotContain("tok-1");
+        assertThat(ManagedBlocks.ownLines(maven)).hasSize((int) maven.lines()
+                .filter(l -> !l.contains("settings") && !l.contains("<?xml") && !l.matches("\\s*</?(mirrors|servers|proxies)>"))
+                .count());
     }
 
     @Test

@@ -6386,7 +6386,11 @@ Give npm, Maven and Docker on this workstation a login for the platform's regist
 
 Only the blocks change; the rest of each file stays as it is. Each file is replaced atomically with mode 0600. The Maven blocks are the mirror `qits-maven-host` for the repository `qits-maven`, and servers for both ids with an `Authorization: Bearer` header.
 
+While $XDG_CONFIG_HOME/qits/access.json names the network-access companion's proxy, the blocks also send npm and Maven through it: https-proxy and noproxy (loopback) in the npm block, and a third Maven block in <proxies>, the proxy `qits-network-access`. Without one they hold no proxy. The blocks are written again whenever the companion is started or stopped, so they follow it. A proxy setting of your own outside the blocks stays, with a warning saying which one wins.
+
 For Docker, --configure sets credHelpers["registry.qits.<domain>"] to "qits" in ~/.docker/config.json (or $DOCKER_CONFIG/config.json), keeping every other entry, and writes docker-credential-qits beside the qits binary: a two-line script that runs `qits docker-credential`. Docker runs it for each pull and push, so no token is stored for Docker and nothing needs renewing.
+
+Docker's daemon makes its pulls itself and never goes through the companion: while one is configured, --configure prints the daemon setting that sends pulls through it (a systemd drop-in for dockerd, or Docker Desktop's proxy setting) and writes none of it.
 
 --install-daemon also installs `qits session-daemon` as a systemd user service, so the npm and Maven token keeps being renewed. Without a running daemon the command warns when that token stops working, and says how to start one.
 
@@ -6484,6 +6488,8 @@ qits commands dial the companion's CONNECT proxy directly; a browser instead nee
 
 Git follows for the git host alone, once `qits git-login --configure` set it up: `up` sets http.<git host>.proxy to the companion.
 
+npm and Maven follow the same way, once `qits registry-login --configure` set them up: `up` writes their blocks again, now with the companion as their https proxy.
+
 ```
 qits network-access up [--dry-run] [--name <label>] [--network-access-url <url>]
 ```
@@ -6516,7 +6522,7 @@ qits network-access up --dry-run
 
 ## qits network-access down
 
-Stop the network-access companion: platform calls go direct again, and so does Git for the git host (its http.<git host>.proxy is unset). The device and the companion's key stay, so the next `up` reuses them.
+Stop the network-access companion: platform calls go direct again, and so does Git for the git host (its http.<git host>.proxy is unset), and so do npm and Maven (their blocks are written again without the proxy). The device and the companion's key stay, so the next `up` reuses them.
 
 --revoke also revokes the device at the platform and deletes the key's volume and access.json.
 
@@ -6541,6 +6547,7 @@ qits network-access down --revoke --dry-run
 - --dry-run revokes nothing, runs no docker and deletes no file: it prints the docker commands `down` would run. It needs no Docker, and runs with QITS_TOKEN too.
 - Revoking takes qits:admin. It goes through the companion, so it runs before the companion is removed.
 - network-access is a private app: once the companion is down, a later `up` needs a running tunnel, or see qits-network-access-service's README, "Joining by hand".
+- When the Docker daemon's HTTPS proxy is still the companion, `down` says how to take it out: with the companion stopped, every pull would fail.
 
 ### Exit codes
 

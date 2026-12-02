@@ -2,6 +2,7 @@ package eu.wohlben.qits.cli.access.registry;
 
 import eu.wohlben.qits.cli.access.daemon.DaemonProbe;
 import eu.wohlben.qits.cli.access.git.GitSetup;
+import eu.wohlben.qits.cli.access.networkaccess.DockerDaemonProxy;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
@@ -39,11 +40,20 @@ import java.util.function.Supplier;
                 "Only the blocks change; the rest of each file stays as it is. Each file is replaced atomically "
                         + "with mode 0600. The Maven blocks are the mirror `qits-maven-host` for the repository "
                         + "`qits-maven`, and servers for both ids with an `Authorization: Bearer` header.",
+                "While $XDG_CONFIG_HOME/qits/access.json names the network-access companion's proxy, the blocks "
+                        + "also send npm and Maven through it: https-proxy and noproxy (loopback) in the npm block, "
+                        + "and a third Maven block in <proxies>, the proxy `qits-network-access`. Without one they "
+                        + "hold no proxy. The blocks are written again whenever the companion is started or "
+                        + "stopped, so they follow it. A proxy setting of your own outside the blocks stays, with "
+                        + "a warning saying which one wins.",
                 "For Docker, --configure sets credHelpers[\"registry.qits.<domain>\"] to \"qits\" in "
                         + "~/.docker/config.json (or $DOCKER_CONFIG/config.json), keeping every other entry, and "
                         + "writes docker-credential-qits beside the qits binary: a two-line script that runs "
                         + "`qits docker-credential`. Docker runs it for each pull and push, so no token is stored "
                         + "for Docker and nothing needs renewing.",
+                "Docker's daemon makes its pulls itself and never goes through the companion: while one is "
+                        + "configured, --configure prints the daemon setting that sends pulls through it (a "
+                        + "systemd drop-in for dockerd, or Docker Desktop's proxy setting) and writes none of it.",
                 "--install-daemon also installs `qits session-daemon` as a systemd user service, so the npm "
                         + "and Maven token keeps being renewed. Without a running daemon the command warns when "
                         + "that token stops working, and says how to start one."},
@@ -124,6 +134,9 @@ public class RegistryLoginCommand extends PlatformCommand {
 
     /** Runs systemctl; a test hands its own. */
     SessionDaemonUnit.Runner systemctl = SessionDaemonUnit.REAL;
+
+    /** Asks the Docker daemon what it is, for the proxy advice; a test hands its own. */
+    DockerDaemonProxy.Info dockerInfo = DockerDaemonProxy.Info.REAL;
 
     @Override
     protected int execute(CliContext context) throws CliFailure, InterruptedException {
@@ -257,8 +270,15 @@ public class RegistryLoginCommand extends PlatformCommand {
         }
         context.out().println("npm registries: " + String.join(", ", state.npmRegistries()));
         context.out().println("Maven: " + state.mavenUrl());
+        Optional<String> proxy = logins.proxy();
+        context.out().println(proxy.map(p -> "Proxy: " + p + " (the network-access companion)")
+                .orElse("Proxy: none (no network-access companion)"));
         if (dockerHost != null) {
             context.out().println("Docker: " + dockerHost + " via " + DockerShim.NAME);
+            if (proxy.isPresent()) {
+                DockerDaemonProxy.advice(proxy.get(), DockerDaemonProxy.operatingSystem(dockerInfo, context.env()))
+                        .forEach(context.out()::println);
+            }
         }
         warnWithoutDaemon(context, running, state, session, unitExists, systemd);
         context.out().println("The token is good until " + Times.local(session.accessExpiresAt()) + "."

@@ -38,13 +38,23 @@ class CompanionGitWatchTest {
     private boolean healthy = true;
     private int healthAsked;
     private CompanionGitWatch watch;
+    /** How often the registry blocks were written again, and what that answers. */
+    private int followed;
+    private String followerSays;
+    private Exception followerFails;
 
     @BeforeEach
     void start() throws Exception {
         config = home.resolve("gitconfig");
         env.put("GIT_CONFIG_GLOBAL", config.toString());
         env.put("QITS_GIT_HOST_URL", ORIGIN + "/git/qits");
-        watch = new CompanionGitWatch(home, env, proxy -> {
+        watch = new CompanionGitWatch(home, env, session -> {
+            followed++;
+            if (followerFails != null) {
+                throw followerFails;
+            }
+            return followerSays;
+        }, proxy -> {
             healthAsked++;
             return healthy;
         });
@@ -171,5 +181,50 @@ class CompanionGitWatchTest {
         assertThat(watch.tick(SESSION)).singleElement().asString().startsWith("warning: ");
         accessJson("http://127.0.0.1:50000");
         assertThat(watch.tick(SESSION)).isEmpty();
+    }
+
+    // ---------------------------------------------------------------- npm and Maven (qits-2810)
+
+    @Test
+    void theRegistryBlocksFollowEveryChangeOfAccessJsonAndNothingElse() throws Exception {
+        accessJson(PROXY);
+
+        watch.tick(SESSION);
+        assertThat(followed).as("at the start").isEqualTo(1);
+
+        healthy = false;
+        watch.tick(SESSION);
+        healthy = true;
+        watch.tick(SESSION);
+        assertThat(followed).as("health is not a change of access.json").isEqualTo(1);
+
+        accessJson(null);
+        watch.tick(SESSION);
+        Files.delete(home.resolve(AccessState.FILE_NAME));
+        watch.tick(SESSION);
+        watch.tick(SESSION);
+        assertThat(followed).as("down, then --revoke").isEqualTo(3);
+    }
+
+    @Test
+    void theRegistryBlocksFollowEvenWithoutAGitHost() throws Exception {
+        env.remove("QITS_GIT_HOST_URL");
+        Session noIdp = new Session("not a url", "qits-cli", "a", Instant.EPOCH, "r", Instant.EPOCH);
+        accessJson(PROXY);
+        followerSays = "registry logins updated in /home/me/.npmrc";
+
+        assertThat(watch.tick(noIdp)).containsExactly("registry logins updated in /home/me/.npmrc");
+        assertThat(watch.tick(noIdp)).isEmpty();
+    }
+
+    @Test
+    void aFollowerThatFailsIsOneWarningPerChange() throws Exception {
+        accessJson(PROXY);
+        followerFails = new java.io.IOException("/home/me/.m2/settings.xml is not a Maven settings file");
+
+        assertThat(watch.tick(SESSION)).singleElement().asString()
+                .startsWith("warning: could not bring the registry logins in step").contains("not a Maven settings file");
+        assertThat(watch.tick(SESSION)).isEmpty();
+        assertThat(followed).isEqualTo(1);
     }
 }

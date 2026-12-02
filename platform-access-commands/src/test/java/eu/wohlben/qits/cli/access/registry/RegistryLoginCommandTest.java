@@ -90,6 +90,12 @@ class RegistryLoginCommandTest {
     /** The exit code each systemctl command after the probe answers. */
     private int systemctlExit = 0;
 
+    /** What `docker info --format {{.OperatingSystem}}` answers; empty: docker does not answer. */
+    private Optional<String> dockerOs = Optional.of("Ubuntu 24.04.1 LTS");
+
+    /** Every format the command asked docker info for; no test reaches a real docker. */
+    private final List<String> dockerAsked = new ArrayList<>();
+
     private Result run(String... args) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();
@@ -114,6 +120,11 @@ class RegistryLoginCommandTest {
                             return new SessionDaemonUnit.Ran(systemd ? 0 : 1, "");
                         }
                         return new SessionDaemonUnit.Ran(systemctlExit, systemctlExit == 0 ? "" : "Failed to connect");
+                    };
+                    Optional<String> os = dockerOs;
+                    login.dockerInfo = (environment, format) -> {
+                        dockerAsked.add(format);
+                        return os;
                     };
                 }
                 return made;
@@ -730,5 +741,84 @@ class RegistryLoginCommandTest {
         assertThat(Files.readString(unit)).contains("ExecStart=" + home.resolve("qits") + " session-daemon\n"
                 + "Environment=XDG_CONFIG_HOME=" + config + "\n");
         assertThat(unit()).doesNotExist();
+    }
+
+    // ---------------------------------------------------------------- the network-access companion (qits-2810)
+
+    private void companionUp() throws Exception {
+        Files.writeString(home.resolve(".config/qits/access.json"),
+                "{\"peerId\":\"p-1\",\"proxy\":\"http://127.0.0.1:47813\",\"image\":\"i\",\"version\":\"1\"}");
+    }
+
+    @Test
+    void withoutACompanionTheBlocksHoldNoProxyAndDockerIsNotAsked() throws Exception {
+        Result result = run("registry-login", "--configure");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).contains("Proxy: none (no network-access companion)\n")
+                .doesNotContain("HTTPS_PROXY").doesNotContain("Docker Desktop");
+        assertThat(Files.readString(home.resolve(".npmrc"))).doesNotContain("proxy");
+        assertThat(Files.readString(home.resolve(".m2/settings.xml"))).doesNotContain("proxies");
+        assertThat(dockerAsked).isEmpty();
+    }
+
+    @Test
+    void withACompanionTheBlocksNameItAndDockerdGetsItsDropIn() throws Exception {
+        companionUp();
+
+        Result result = run("registry-login", "--configure");
+
+        assertThat(result.exit()).isZero();
+        assertThat(Files.readString(home.resolve(".npmrc"))).contains("https-proxy=http://127.0.0.1:47813\n");
+        assertThat(Files.readString(home.resolve(".m2/settings.xml"))).contains("<id>qits-network-access</id>")
+                .contains("<host>127.0.0.1</host>").contains("<port>47813</port>");
+        assertThat(result.out()).contains("Proxy: http://127.0.0.1:47813 (the network-access companion)\n")
+                .contains("Docker: " + registryHost() + " via docker-credential-qits\n"
+                        + "The Docker daemon makes its pulls itself")
+                .contains("""
+                        sudo tee /etc/systemd/system/docker.service.d/qits-network-access.conf >/dev/null <<'EOF'
+                        [Service]
+                        Environment="HTTPS_PROXY=http://127.0.0.1:47813" "NO_PROXY=localhost,127.0.0.0/8,::1"
+                        EOF
+                        sudo systemctl daemon-reload && sudo systemctl restart docker
+                        """)
+                .contains("Docker Hub's too").doesNotContain("Docker Desktop:");
+        assertThat(dockerAsked).containsExactly("{{.OperatingSystem}}");
+    }
+
+    @Test
+    void dockerDesktopGetsItsSettingAndADaemonThatDoesNotAnswerGetsBoth() throws Exception {
+        companionUp();
+        dockerOs = Optional.of("Docker Desktop");
+
+        Result desktop = run("registry-login", "--configure");
+
+        assertThat(desktop.out()).contains("Docker Desktop: Settings > Resources > Proxies, Manual proxy configuration, "
+                + "HTTPS proxy http://127.0.0.1:47813.").doesNotContain("systemctl daemon-reload");
+
+        dockerOs = Optional.empty();
+        Result unknown = run("registry-login", "--configure");
+
+        assertThat(unknown.out()).contains("Docker Desktop: Settings").contains("qits-network-access.conf");
+    }
+
+    @Test
+    void theDockerAdviceIsNeitherWrittenNorADiff() throws Exception {
+        companionUp();
+
+        Result dryRun = run("registry-login", "--configure", "--dry-run");
+
+        assertThat(dryRun.out()).contains("+https-proxy=http://127.0.0.1:47813").doesNotContain("HTTPS_PROXY")
+                .doesNotContain("qits-network-access.conf");
+        assertThat(dockerAsked).isEmpty();
+
+        run("registry-login", "--configure");
+        dockerAsked.clear();
+        Result again = run("registry-login");
+
+        // Without --configure the Docker config is not read: no Docker line, no advice.
+        assertThat(again.exit()).isZero();
+        assertThat(again.out()).contains("Proxy: http://127.0.0.1:47813").doesNotContain("HTTPS_PROXY");
+        assertThat(dockerAsked).isEmpty();
     }
 }

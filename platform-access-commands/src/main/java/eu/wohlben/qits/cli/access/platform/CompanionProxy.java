@@ -221,7 +221,7 @@ public final class CompanionProxy extends ProxySelector {
     }
 
     /** The host and port of {@code http://127.0.0.1:47813}; null when it names neither. */
-    static InetSocketAddress address(String value) {
+    public static InetSocketAddress address(String value) {
         try {
             URI uri = URI.create(value.contains("://") ? value : "http://" + value);
             if (uri.getHost() == null) {

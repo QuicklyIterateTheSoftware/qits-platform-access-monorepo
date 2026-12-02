@@ -2468,6 +2468,27 @@ session-daemon` replaces it each time it refreshes the session. No long-lived se
   registry. `~/.m2/settings.xml` gets the mirror `qits-maven-host` (mirrorOf `qits-maven`, the id
   the poms declare) at `https://registry.qits.<domain>/artifacts/maven/maven`, and servers
   `qits-maven-host` and `qits-maven` with an `Authorization: Bearer` header.
+- **The blocks route through the network-access companion while one is configured** (qits-2810).
+  The registries are private apps, so npm and Maven reach them only through the companion's CONNECT
+  proxy. The switch is `access.json`'s `proxy`, the one `CompanionProxy` and Git read
+  (`QITS_NETWORK_ACCESS_PROXY` is per process and never written into a file): while it names one,
+  the npm block ends with `https-proxy=<proxy>` and `noproxy=localhost,127.0.0.1,::1` (never
+  `proxy=`: the companion serves CONNECT only, and npm takes the last of two equal keys, hence
+  after the auth lines), and settings.xml gets a third block, first in `<proxies>`: the proxy
+  `qits-network-access`, active, protocol `https`, host and port from the proxy, nonProxyHosts
+  `localhost|127.0.0.1|[::1]`. Without one the blocks hold no proxy lines, and a `<proxies>` the
+  block was the only content of goes with it. Neither tool can proxy only some hosts, so while the
+  companion runs everything goes through it; that works because it dials every host outside the
+  platform's zone directly, and it is why the lines must go at `down`: a proxy left in settings.xml
+  would break every resolve, Maven Central's included. A `https-proxy`, `proxy` or `noproxy` line,
+  or an active `<proxy>`, of your own outside the blocks stays, `--remove-stale` or not, with a
+  warning that says which one wins. The proxy lines follow `access.json` from every writer:
+  `registry-login`, `network-access up` and `down` (which write the blocks again when
+  `registries.json` exists, printing `Updated <file>` or `Up to date: <file>`; a failure there is
+  a warning, never a failed `up` or `down`), and `qits session-daemon`, on each new token and on
+  each change of `access.json`. `registry-login` prints `Proxy: <proxy> (the network-access
+  companion)` or `Proxy: none (no network-access companion)`; `--dry-run` shows the proxy lines in
+  its diff like any other.
 - Only the blocks change. Each file is replaced atomically with mode 0600; a symbolic link is
   followed. `--remove-stale` also drops the `*.dev.localhost` registries and entries outside the
   blocks that use the same registries or ids, and, in the Docker config (read only with
@@ -2512,6 +2533,19 @@ and secret value in the Docker config shown as `<token>`. `registries.json` reco
 config's path as `dockerConfig`; a file written before has none, and Docker is left alone. Neither
 a plain `qits registry-login` nor `qits session-daemon` writes the Docker config: the helper reads
 the session each time.
+
+A login is not a route, though: Docker's pulls are made by the daemon, which never goes through the
+companion. While `access.json` names a proxy, `--configure` prints after its `Docker:` line the one
+setting the daemon needs, and writes none of it, since it is machine-wide: for dockerd a systemd
+drop-in `/etc/systemd/system/docker.service.d/qits-network-access.conf` with `[Service]`
+`Environment="HTTPS_PROXY=http://127.0.0.1:47813" "NO_PROXY=localhost,127.0.0.0/8,::1"` and
+`sudo systemctl daemon-reload && sudo systemctl restart docker`, ready to paste; for Docker Desktop,
+Settings > Resources > Proxies, manual, HTTPS proxy `http://127.0.0.1:47813`. Which one comes from
+`docker info --format '{{.OperatingSystem}}'` (`Docker Desktop` or not); when docker does not
+answer, both. With the setting every pull goes through the companion, Docker Hub's too, so pulls
+stop while it is down: `network-access down` reminds you to take it out whenever `docker info
+--format '{{.HTTPSProxy}}'` still names the companion. `--dry-run` prints none of this: it is
+advice, not a write.
 
 `qits docker-credential get` reads the registry's address on stdin (`registry.qits.<domain>`, with
 or without `https://`) and, for the host of `https://registry.qits.<domain of the session's idp>`
@@ -2586,6 +2620,13 @@ It is only ever written where `git config --global --get-all credential.<origin>
 names `qits git-credential`, which `qits git-login --configure` sets: a workstation that never
 pushes to the git host keeps its Git config untouched. No git, or a git that fails, is one warning
 (the daemon says it once), never a failed command.
+
+**npm and Maven follow the same way** (qits-2810), once `qits registry-login --configure` set them
+up: `up`, after Git, and `down`, with or without `--revoke`, write the registry blocks again with
+the current token, and the session daemon does on every change of access.json, so their
+`https-proxy` and `<proxy>` name the companion exactly while access.json does. Without
+`registries.json` they are left alone and nothing is said; a block that cannot be written is a
+warning. See "npm, Maven and Docker registries on this workstation".
 
 - `down` removes the container and drops `proxy` from access.json, keeping the peer, so the next
   `up` reuses the device the key is registered as. It says last that such an `up` needs a running

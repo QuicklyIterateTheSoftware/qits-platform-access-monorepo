@@ -202,6 +202,61 @@ class RegistryLoginsTest {
                 .contains("-//registry.dev.localhost:8080/:client-secret=<token>");
     }
 
+    // ---------------------------------------------------------------- the companion's proxy (qits-2810)
+
+    private void accessJson(String json) throws Exception {
+        Files.createDirectories(home.resolve(".config/qits"));
+        Files.writeString(home.resolve(".config/qits/access.json"), json);
+    }
+
+    @Test
+    void theProxyFollowsAccessJson() throws Exception {
+        accessJson("{\"peerId\":\"p-1\",\"proxy\":\"http://127.0.0.1:47813\",\"image\":\"i\",\"version\":\"1\"}");
+        logins().apply(state(), TOKEN, false, false);
+
+        assertThat(logins().proxy()).contains("http://127.0.0.1:47813");
+        assertThat(Files.readString(home.resolve(".npmrc"))).contains("https-proxy=http://127.0.0.1:47813\n");
+        assertThat(Files.readString(home.resolve(".m2/settings.xml"))).contains("<id>qits-network-access</id>");
+
+        // down: the proxy is dropped, the file stays.
+        accessJson("{\"peerId\":\"p-1\",\"image\":\"i\",\"version\":\"1\"}");
+        assertThat(logins().apply(state(), TOKEN, false, false)).allMatch(RegistryLogins.FileChange::changed);
+        assertThat(logins().proxy()).isEmpty();
+        assertThat(Files.readString(home.resolve(".npmrc"))).doesNotContain("proxy");
+        assertThat(Files.readString(home.resolve(".m2/settings.xml"))).doesNotContain("proxies");
+
+        // down --revoke: no file at all.
+        accessJson("{\"peerId\":\"p-1\",\"proxy\":\"http://127.0.0.1:47813\",\"image\":\"i\",\"version\":\"1\"}");
+        logins().apply(state(), TOKEN, false, false);
+        Files.delete(home.resolve(".config/qits/access.json"));
+        logins().apply(state(), TOKEN, false, false);
+        assertThat(Files.readString(home.resolve(".npmrc"))).doesNotContain("proxy");
+        assertThat(Files.readString(home.resolve(".m2/settings.xml"))).doesNotContain("proxies");
+    }
+
+    @Test
+    void anAccessJsonThatDoesNotParseMeansNoProxy() throws Exception {
+        accessJson("{not json");
+
+        logins().apply(state(), TOKEN, false, false);
+
+        assertThat(logins().proxy()).isEmpty();
+        assertThat(Files.readString(home.resolve(".npmrc"))).doesNotContain("proxy");
+    }
+
+    @Test
+    void aDryRunShowsTheProxyLinesLikeAnyOther() throws Exception {
+        logins().apply(state(), TOKEN, false, false);
+        accessJson("{\"peerId\":\"p-1\",\"proxy\":\"http://127.0.0.1:47813\",\"image\":\"i\",\"version\":\"1\"}");
+
+        String diff = diffs(logins().apply(state(), TOKEN, false, true));
+
+        assertThat(diff).contains("+https-proxy=http://127.0.0.1:47813\n").contains("+noproxy=localhost,127.0.0.1,::1\n")
+                .contains("+      <id>qits-network-access</id>\n").contains("+      <port>47813</port>\n")
+                .doesNotContain("SECRET");
+        assertThat(Files.readString(home.resolve(".npmrc"))).doesNotContain("proxy");
+    }
+
     // ---------------------------------------------------------------- the daemon's hook
 
     @Test

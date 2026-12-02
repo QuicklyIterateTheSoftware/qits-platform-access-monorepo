@@ -12,6 +12,8 @@ import eu.wohlben.qits.cli.access.platform.HelpText;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.platform.PlatformCommand;
 import eu.wohlben.qits.cli.access.platform.PlatformUrls;
+import eu.wohlben.qits.cli.access.registry.RegistryLogins;
+import eu.wohlben.qits.cli.access.registry.RegistryState;
 import eu.wohlben.qits.cli.session.Mode;
 import eu.wohlben.qits.cli.tui.api.Interaction;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
@@ -205,6 +207,35 @@ public class NetworkAccessCommand implements Runnable {
         }
     }
 
+    /**
+     * npm and Maven onto the companion, or off it (qits-2810): once {@code qits registry-login
+     * --configure} set them up ({@code registries.json} exists), the registry blocks are written again
+     * with the current session token, and they name the companion exactly while {@code access.json}
+     * names its proxy — so this runs after {@code up} wrote it and after {@code down} dropped it.
+     * Without {@code registries.json} it does nothing and says nothing. Never fails the command, as
+     * {@link #gitFollows} does not.
+     */
+    static void registryFollows(CliContext context) {
+        RegistryLogins logins = new RegistryLogins(directory(context));
+        try {
+            Optional<RegistryState> state = logins.state();
+            if (state.isEmpty()) {
+                return;
+            }
+            List<RegistryLogins.FileChange> changes = logins.apply(state.get(),
+                    context.tokens().session().accessToken(), false, false);
+            changes.stream().flatMap(c -> c.warnings().stream()).distinct().forEach(context.err()::println);
+            for (RegistryLogins.FileChange change : changes) {
+                context.out().println((change.changed() ? "Updated " : "Up to date: ") + change.path());
+            }
+        } catch (IOException | CliFailure failed) {
+            context.err().println("warning: could not bring npm and Maven in step with the companion: "
+                    + SafeText.line(String.valueOf(failed.getMessage())) + "; `qits registry-login` writes them again");
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     static Optional<AccessState> state(CliContext context) throws CliFailure {
         try {
             return AccessState.read(directory(context));
@@ -292,7 +323,9 @@ public class NetworkAccessCommand implements Runnable {
                             + "proxy auto-config URL set to http://127.0.0.1:47813/proxy.pac, which this command "
                             + "prints once the companion is up.",
                     "Git follows for the git host alone, once `qits git-login --configure` set it up: `up` sets "
-                            + "http.<git host>.proxy to the companion."},
+                            + "http.<git host>.proxy to the companion.",
+                    "npm and Maven follow the same way, once `qits registry-login --configure` set them up: `up` "
+                            + "writes their blocks again, now with the companion as their https proxy."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits network-access up",
                     "  qits network-access up --name laptop",
@@ -454,6 +487,7 @@ public class NetworkAccessCommand implements Runnable {
             }
             context.out().println("platform calls now go through the companion");
             gitFollows(context, address);
+            registryFollows(context);
             return 0;
         }
 
@@ -520,7 +554,8 @@ public class NetworkAccessCommand implements Runnable {
 
     @CommandLine.Command(name = "down", mixinStandardHelpOptions = true,
             description = {"Stop the network-access companion: platform calls go direct again, and so does Git for "
-                    + "the git host (its http.<git host>.proxy is unset). The device and the "
+                    + "the git host (its http.<git host>.proxy is unset), and so do npm and Maven (their blocks "
+                    + "are written again without the proxy). The device and the "
                     + "companion's key stay, so the next `up` reuses them.",
                     "--revoke also revokes the device at the platform and deletes the key's volume and access.json."},
             footerHeading = HelpText.EXAMPLES,
@@ -533,13 +568,18 @@ public class NetworkAccessCommand implements Runnable {
                     "- Revoking takes qits:admin. It goes through the companion, so it runs before the "
                             + "companion is removed.",
                     "- network-access is a private app: once the companion is down, a later `up` needs a running "
-                            + "tunnel, or see qits-network-access-service's README, \"Joining by hand\"."},
+                            + "tunnel, or see qits-network-access-service's README, \"Joining by hand\".",
+                    "- When the Docker daemon's HTTPS proxy is still the companion, `down` says how to take it out: "
+                            + "with the companion stopped, every pull would fail."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE,
                     "1:The platform refused the revoke, or docker or a file failed.",
                     "2:Used wrongly, not signed in, or not on a workstation (with --dry-run: inside the platform).",
                     "3:Docker is missing or not running."})
     public static class DownCommand extends PlatformCommand {
+
+        /** How {@code down} asks the Docker daemon for its HTTPS proxy; replaced by tests. */
+        static DockerDaemonProxy.Info DOCKER_INFO = DockerDaemonProxy.Info.REAL;
 
         @CommandLine.ParentCommand
         NetworkAccessCommand parent;
@@ -605,6 +645,9 @@ public class NetworkAccessCommand implements Runnable {
             }
             context.out().println("the companion is stopped; platform calls go direct");
             gitFollows(context, null);
+            registryFollows(context);
+            String companion = saved.map(AccessState::proxy).filter(p -> !p.isBlank()).orElse(address(context));
+            DockerDaemonProxy.reminder(DOCKER_INFO, context.env(), companion).ifPresent(context.out()::println);
             if (!revoke) {
                 context.out().println(LATER_UP);
             }

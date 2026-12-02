@@ -62,9 +62,10 @@ public class SessionDaemonCommand implements Callable<Integer> {
         }
         PrintStream log = new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8);
         SessionFile store = SessionFile.fromEnvironment(System.getenv());
+        RegistryLogins logins = new RegistryLogins(store.directory());
         SessionDaemon daemon = new SessionDaemon(store,
                 Duration.ofSeconds(marginSeconds), Clock.systemUTC(), Sleeper.real(), TokenClient::new, log,
-                new RegistryLogins(store.directory()), new CompanionGitWatch(store.directory(), System.getenv()));
+                logins, new CompanionGitWatch(store.directory(), System.getenv(), logins::accessTokenChanged));
         StopSignals.install(daemon::stop);
         return daemon.run();
     }

@@ -10,6 +10,8 @@ import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CompanionProxy;
 import eu.wohlben.qits.cli.access.platform.TestCompanion;
+import eu.wohlben.qits.cli.access.registry.RegistryLogins;
+import eu.wohlben.qits.cli.access.registry.RegistryState;
 import eu.wohlben.qits.cli.access.session.Session;
 import eu.wohlben.qits.cli.access.session.SessionFile;
 import org.junit.jupiter.api.AfterEach;
@@ -37,6 +39,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
@@ -109,6 +112,8 @@ class NetworkAccessCommandsTest {
     private Path log;
     private Path stdin;
     private final Map<String, String> env = new HashMap<>();
+    /** What `docker info --format {{.HTTPSProxy}}` answers; null: docker does not answer. */
+    private String daemonProxy;
 
     record Result(int exit, String out, String err) {
     }
@@ -147,12 +152,15 @@ class NetworkAccessCommandsTest {
         // A canned answer, not a real probe: a test must not depend on what network this machine
         // happens to run on. Tests that care about failure replace this with their own.
         NetworkAccessCommand.UpCommand.LINK_MTU = (host, port) -> new LinkMtu.Measurement.Measured("eth0", 1380);
+        // Never the fake docker on PATH: its argv log is what the other tests assert on.
+        NetworkAccessCommand.DownCommand.DOCKER_INFO = (environment, format) -> Optional.ofNullable(daemonProxy);
     }
 
     @AfterEach
     void stop() {
         NetworkAccessCommand.DOCKER_WITHIN = Duration.ofSeconds(60);
         NetworkAccessCommand.UpCommand.LINK_MTU = LinkMtu.DEFAULT;
+        NetworkAccessCommand.DownCommand.DOCKER_INFO = DockerDaemonProxy.Info.REAL;
         platform.close();
         idp.close();
     }
@@ -820,5 +828,102 @@ class NetworkAccessCommandsTest {
         assertThat(result.err()).contains(NetworkAccessApi.UNREACHED);
         assertThat(dockerCalls()).isEmpty();
         assertThat(accessJson().path("peerId").asText()).isEqualTo(PEER_ID);
+    }
+
+    // ---------------------------------------------------------------- npm, Maven and Docker (qits-2810)
+
+    private Path npmrc() {
+        return home.resolve(".npmrc");
+    }
+
+    private Path settings() {
+        return home.resolve(".m2/settings.xml");
+    }
+
+    /** What `qits registry-login --configure` leaves: registries.json, and the blocks without a proxy. */
+    private void registriesSetUp() throws Exception {
+        RegistryLogins logins = new RegistryLogins(home.resolve(".config/qits"));
+        RegistryState state = new RegistryState(npmrc().toString(), settings().toString(),
+                List.of("//registry.qits.example.test/artifacts/npm/npm/"),
+                "https://registry.qits.example.test/artifacts/maven/maven");
+        logins.saveState(state);
+        logins.apply(state, FakeIdp.SECRET + "access-0", false, false);
+    }
+
+    @Test
+    void upAndDownWriteTheRegistryBlocksAgainWhenTheyAreSetUp() throws Exception {
+        registriesSetUp();
+
+        Result up = run("network-access", "up", "--name", "laptop");
+
+        assertThat(up.exit()).as(up.err()).isZero();
+        assertThat(Files.readString(npmrc())).contains("https-proxy=" + platform.url() + "\n");
+        assertThat(Files.readString(settings())).contains("<id>qits-network-access</id>");
+        assertThat(up.out()).contains("Updated " + npmrc() + "\n").contains("Updated " + settings() + "\n");
+
+        Result down = run("network-access", "down");
+
+        assertThat(down.exit()).as(down.err()).isZero();
+        assertThat(Files.readString(npmrc())).doesNotContain("proxy");
+        assertThat(Files.readString(settings())).doesNotContain("proxies");
+        assertThat(down.out()).contains("Updated " + npmrc() + "\n").contains("Updated " + settings() + "\n");
+
+        Result again = run("network-access", "down");
+        assertThat(again.out()).contains("Up to date: " + npmrc() + "\n");
+    }
+
+    @Test
+    void downRevokeTakesTheProxyOutOfTheRegistryBlocksToo() throws Exception {
+        registriesSetUp();
+        assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+
+        Result result = run("network-access", "down", "--revoke");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(Files.readString(npmrc())).doesNotContain("proxy");
+        assertThat(Files.readString(settings())).doesNotContain("proxies");
+    }
+
+    @Test
+    void withoutRegistriesJsonUpAndDownLeaveNpmAndMavenAlone() throws Exception {
+        Result up = run("network-access", "up", "--name", "laptop");
+        Result down = run("network-access", "down");
+
+        assertThat(up.exit()).isZero();
+        assertThat(down.exit()).isZero();
+        assertThat(npmrc()).doesNotExist();
+        assertThat(home.resolve(".m2")).doesNotExist();
+        assertThat(up.out() + up.err() + down.out() + down.err()).doesNotContain("Updated")
+                .doesNotContain("Up to date").doesNotContain("npm and Maven");
+    }
+
+    @Test
+    void aRegistryBlockThatCannotBeWrittenIsAWarningNotAFailure() throws Exception {
+        registriesSetUp();
+        Files.writeString(settings(), "<project/>\n");
+
+        Result result = run("network-access", "up", "--name", "laptop");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(result.err()).contains("warning: could not bring npm and Maven in step with the companion")
+                .contains("is not a Maven settings file");
+        assertThat(result.out()).contains("platform calls now go through the companion");
+    }
+
+    @Test
+    void downRemindsToTakeTheDaemonProxyOutWhileItIsTheCompanion() throws Exception {
+        assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+        daemonProxy = platform.url() + "/";
+
+        Result configured = run("network-access", "down");
+
+        assertThat(configured.exit()).isZero();
+        assertThat(configured.out()).contains("The Docker daemon still sends every pull through the companion at "
+                + platform.url()).contains(DockerDaemonProxy.DROP_IN);
+
+        daemonProxy = "http://proxy.corp.example:3128";
+        assertThat(run("network-access", "down").out()).doesNotContain("Docker daemon");
+        daemonProxy = null;
+        assertThat(run("network-access", "down").out()).doesNotContain("Docker daemon");
     }
 }
