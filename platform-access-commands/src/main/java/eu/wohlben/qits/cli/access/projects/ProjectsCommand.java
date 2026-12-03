@@ -152,7 +152,8 @@ public class ProjectsCommand implements Runnable {
                         Table.cell(SafeText.line(text(h, "harnessVersion")), 40),
                         Table.cell(SafeText.line(String.join(", ", models)), 60),
                         h.path("authenticated").asBoolean() ? "yes" : "no",
-                        Table.cell(SafeText.line(text(h, "reportedBy")), 40), Table.time(text(h, "reportedAt"))));
+                        Table.cell(SafeText.line(text(h, "reportedBy")), 40),
+                        Table.time(SafeText.line(text(h, "reportedAt")))));
             }
             if (rows.isEmpty()) {
                 context.out().println("No harness is known.");

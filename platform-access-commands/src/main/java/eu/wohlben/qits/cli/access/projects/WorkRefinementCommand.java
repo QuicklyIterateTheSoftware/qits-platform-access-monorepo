@@ -378,8 +378,8 @@ public class WorkRefinementCommand implements Runnable {
                 return;
             }
             Table.print(context.out(), "", null, List.of(
-                    List.of("version", draft.path("promptVersion").asText()),
-                    List.of("updated", Table.time(text(draft, "updatedAt")))));
+                    List.of("version", WorkEntities.cell(draft.path("promptVersion").asText(), 20)),
+                    List.of("updated", Table.time(SafeText.line(text(draft, "updatedAt"))))));
             context.out().println();
             WorkEntities.lines(context.out(), "", text(draft, "content"));
         }
@@ -571,7 +571,7 @@ public class WorkRefinementCommand implements Runnable {
         static List<String> imageRow(JsonNode a) {
             return List.of(WorkEntities.cell(text(a, "id"), 40), WorkEntities.cell(text(a, "label"), 60),
                     WorkEntities.cell(text(a, "source"), 10), WorkEntities.cell(text(a, "mimeType"), 20),
-                    a.path("inUse").asBoolean() ? "yes" : "-", Table.time(text(a, "createdAt")));
+                    a.path("inUse").asBoolean() ? "yes" : "-", Table.time(SafeText.line(text(a, "createdAt"))));
         }
 
         private static void printImage(CliContext context, boolean json, JsonNode answer) throws CliFailure {

@@ -3,6 +3,7 @@ package eu.wohlben.qits.cli.access.projects;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import eu.wohlben.qits.cli.tui.api.Effect;
 import com.fasterxml.jackson.databind.JsonNode;
+import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
@@ -292,7 +293,7 @@ public class RepositoriesCommand implements Runnable {
                 ProjectsApi.printJson(context.out(), answer);
                 return 0;
             }
-            context.out().println("Deleted repository " + text(repo, "name") + ".");
+            context.out().println("Deleted repository " + SafeText.line(text(repo, "name")) + ".");
             return 0;
         }
     }
