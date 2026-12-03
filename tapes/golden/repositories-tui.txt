@@ -656,14 +656,14 @@
  ┌ repositories ───────────────────────────────────────────────────────────────────────────────────┐
  │   list              ▸ List the project's repositories: name, archetype, component and id. --pro │
  │   create              Create a repository in the project: a blank one on the platform's git hos │
+ │   delete              Delete a repository the project's wrapper no longer declares, as the Repo │
+ │   reconcile           Bring the project's repository rows in line with what its wrapper declare │
  │   archive             Archive a repository: ask for repository.archived: true in its .config/qi │
  │   unarchive           Take a repository out of the archive: ask for repository.archived to be r │
  │   branches            List a repository's branches: each with its parent, how far it is ahead o │
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
  │   commit-diff         Print the unified diff of one file in one commit, against the same base a │
- │   commit-subjects     Count how many of a branch's newest commits fit one of qits-githost's acc │
- │   remote-login        Attach this terminal to a repository's backup-remote sign-in: the server  │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits repositories
@@ -687,14 +687,14 @@
  ┌ repositories ───────────────────────────────────────────────────────────────────────────────────┐
  │   list              ▸ List the project's repositories: name, archetype, component and id. --pro │
  │   create              Create a repository in the project: a blank one on the platform's git hos │
+ │   delete              Delete a repository the project's wrapper no longer declares, as the Repo │
+ │   reconcile           Bring the project's repository rows in line with what its wrapper declare │
  │   archive             Archive a repository: ask for repository.archived: true in its .config/qi │
  │   unarchive           Take a repository out of the archive: ask for repository.archived to be r │
  │   branches            List a repository's branches: each with its parent, how far it is ahead o │
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
  │   commit-diff         Print the unified diff of one file in one commit, against the same base a │
- │   commit-subjects     Count how many of a branch's newest commits fit one of qits-githost's acc │
- │   remote-login        Attach this terminal to a repository's backup-remote sign-in: the server  │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits repositories
@@ -778,10 +778,10 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
- │   --projects-url    ▸ (any)                                                                     │
+ │   --all             ▸ (any)                                                                     │
+ │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --project           (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -809,10 +809,10 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
- │   --projects-url    ▸ (any)                                                                     │
+ │   --all             ▸ (any)                                                                     │
+ │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --project           (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1026,10 +1026,10 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
- │   --projects-url    ▸ (any)                                                                     │
+ │   --all             ▸ (any)                                                                     │
+ │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1057,10 +1057,10 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
- │   --projects-url    ▸ (any)                                                                     │
+ │   --all             ▸ (any)                                                                     │
+ │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1088,10 +1088,10 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
- │   --projects-url    ▸ (any)                                                                     │
+ │   --all             ▸ (any)                                                                     │
+ │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1119,10 +1119,10 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
- │   --projects-url    ▸ (any)                                                                     │
+ │   --all             ▸ (any)                                                                     │
+ │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

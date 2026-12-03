@@ -658,12 +658,12 @@
  │   details             One work item: its fields, its description, its comment thread, its child │
  │   create              File a new work item of an archetype.                                     │
  │   update              Edit a work item's fields.                                                │
+ │   replace             Write a work item's whole state, as the work item page's Reshape does.    │
  │   transition          Reshape a work item into another archetype (a ticket into an epic, a feat │
  │   status              Move a work item along its lifecycle: REPORTED, REFINED, READY_FOR_DEV, I │
  │   block               Block a ticket or an epic: say that the phase its status started cannot g │
  │   unblock             Unblock a ticket or an epic: say that what was in the way is gone and its │
  │   delete              Delete a work item, its children and their comment threads. The audit log │
- │   dispatch            Put an agent on an epic or a ticket: the Dispatch and Run the next phase  │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits work
@@ -689,12 +689,12 @@
  │   details             One work item: its fields, its description, its comment thread, its child │
  │   create              File a new work item of an archetype.                                     │
  │   update              Edit a work item's fields.                                                │
+ │   replace             Write a work item's whole state, as the work item page's Reshape does.    │
  │   transition          Reshape a work item into another archetype (a ticket into an epic, a feat │
  │   status              Move a work item along its lifecycle: REPORTED, REFINED, READY_FOR_DEV, I │
  │   block               Block a ticket or an epic: say that the phase its status started cannot g │
  │   unblock             Unblock a ticket or an epic: say that what was in the way is gone and its │
  │   delete              Delete a work item, its children and their comment threads. The audit log │
- │   dispatch            Put an agent on an epic or a ticket: the Dispatch and Run the next phase  │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits work

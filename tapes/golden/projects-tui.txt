@@ -658,8 +658,8 @@
  │   delivery            A project's delivery desk: whether its front desk holds the delivery righ │
  │   desk                A project's front desk: prompt types a turn into its kept front desk sess │
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
- │                                                                                                 │
- │                                                                                                 │
+ │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
+ │   agent-capabilities  Show what each agent harness can do, as the agent containers last reporte │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -689,8 +689,8 @@
  │   delivery            A project's delivery desk: whether its front desk holds the delivery righ │
  │   desk                A project's front desk: prompt types a turn into its kept front desk sess │
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
- │                                                                                                 │
- │                                                                                                 │
+ │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
+ │   agent-capabilities  Show what each agent harness can do, as the agent containers last reporte │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -718,7 +718,7 @@
  ┌ projects ─────────────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ List the projects: slug, name and id.                                     │
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
- │                                                                                                 │
+ │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -749,7 +749,7 @@
  ┌ projects ─────────────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ List the projects: slug, name and id.                                     │
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
- │                                                                                                 │
+ │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
