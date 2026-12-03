@@ -1691,7 +1691,7 @@
         "body": {
           "content": {
             "error": "access_denied",
-            "error_description": "the bearer lacks every role of [qits:admin, qits:desk-admin]"
+            "error_description": "the bearer lacks every role of [qits:admin, qits:desk-admin, qits:system]"
           },
           "contentType": "application/json",
           "encoded": false
