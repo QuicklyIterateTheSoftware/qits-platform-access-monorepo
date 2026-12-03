@@ -23,15 +23,17 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
  * {@link SafeText} before a person sees it; only its author may edit it.
  */
 @CommandLine.Command(name = "comment", mixinStandardHelpOptions = true,
-        subcommands = {WorkCommentCommand.CreateCommand.class, WorkCommentCommand.UpdateCommand.class},
-        description = {"The comment thread of a work entity: create adds a comment, update edits one.",
-                "Both read a JSON document on stdin and send it as it is. With nothing on stdin they send nothing "
+        subcommands = {WorkCommentCommand.CreateCommand.class, WorkCommentCommand.UpdateCommand.class,
+                WorkCommentCommand.DeleteCommand.class},
+        description = {"The comment thread of a work entity: create adds a comment, update edits one, delete "
+                + "removes one.",
+                "create and update read a JSON document on stdin and send it as it is. With nothing on stdin they send nothing "
                         + "and print the payload's JSON schema, with its required fields named."},
         footerHeading = "%nNotes:%n",
         footer = {
                 "- The author is the signed-in caller (an agent's comment is its agent's), and an edit leaves it "
                         + "as it is. Only a comment's author may edit it (HTTP 403 otherwise).",
-                "- Deleting a comment takes qits:admin, and qits has no command for it."})
+                "- Deleting a comment takes qits:admin."})
 public class WorkCommentCommand implements Runnable {
 
     @CommandLine.ParentCommand
@@ -145,6 +147,45 @@ public class WorkCommentCommand implements Runnable {
             JsonNode answer = ProjectsApi.connect(context, work.options.projectsUrl)
                     .editWorkComment(entity, id, patch);
             print(context.out(), json, answer, "updatedAt", "UPDATED");
+            return 0;
+        }
+    }
+
+    @CommandLine.Command(name = "delete", mixinStandardHelpOptions = true,
+            description = {"Delete a comment from a work entity's thread, as the comment's Delete button does.",
+                    "Sends DELETE /projects/api/work/{entity}/comments/{commentId}. The path names the entity and "
+                            + "the comment together, so the service answers a comment that is not on the entity's "
+                            + "thread with HTTP 404."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits work --entity qits-100 comment delete --comment 8de195f1-631d-420a-893e-7baca2229be4",
+                    "",
+                    "- Needs qits:admin; anybody else gets HTTP 403."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The comment is gone.",
+                    "1:The platform refused (for example your roles, HTTP 403, or an entity it does not know or a "
+                            + "comment that is not on its thread, HTTP 404), or cannot be reached.",
+                    "2:Used wrongly (for example no --entity or --comment), not signed in, or the session ended."})
+    public static class DeleteCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        WorkCommentCommand comment;
+
+        @CommandLine.Option(names = "--comment", paramLabel = "<comment>",
+                description = "The comment to delete (required): its id.")
+        String commentId;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            WorkCommand work = comment.work;
+            boolean json = json(work.options.output);
+            String entity = work.entity();
+            String id = RepositoriesCommand.required(commentId, "Name the comment: --comment <id>.");
+            JsonNode answer = ProjectsApi.connect(context, work.options.projectsUrl).deleteWorkComment(entity, id);
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            context.out().println("Deleted comment " + SafeText.line(id) + " from " + SafeText.line(entity) + ".");
             return 0;
         }
     }

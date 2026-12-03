@@ -20,13 +20,15 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 
 @CommandLine.Command(name = "repositories", mixinStandardHelpOptions = true,
         subcommands = {RepositoriesCommand.ListCommand.class, RepositoriesCommand.CreateCommand.class,
+                RepositoriesCommand.DeleteCommand.class, RepositoriesCommand.ReconcileCommand.class,
                 RepositoriesCommand.ArchiveCommand.class, RepositoriesCommand.UnarchiveCommand.class,
                 RepositoryGitCommands.BranchesCommand.class, RepositoryGitCommands.CommitsCommand.class,
                 RepositoryGitCommands.CommitChangesCommand.class, RepositoryGitCommands.CommitDiffCommand.class,
                 RepositoryGitCommands.CommitSubjectsCommand.class, RemoteLoginCommand.class,
                 RepositoriesCommand.BackupCommand.class},
-        description = {"The repositories of one project: list shows them, create stands a new one up. Release "
-                + "requests take a repository's id or name as --repository.",
+        description = {"The repositories of one project: list shows them, create stands a new one up, delete "
+                + "removes one the wrapper no longer declares, reconcile brings the rows in line with the wrapper. "
+                + "Release requests take a repository's id or name as --repository.",
                 "branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git "
                         + "history; each takes the repository as --repository <id or name>.",
                 "archive and unarchive ask for repository.archived in the repository's "
@@ -67,10 +69,14 @@ public class RepositoriesCommand implements Runnable {
     static final String NAME_THE_PROJECT = "Name the project: --project <id, slug or name>.";
 
     @CommandLine.Command(name = "list", mixinStandardHelpOptions = true,
-            description = "List the project's repositories: name, archetype, component and id. --project may come "
+            description = {"List the project's repositories: name, archetype, component and id. --project may come "
                     + "before or after list.",
+                    "With --all instead of --project it lists every project's repositories, as the platform's "
+                            + "Repositories page does: name, archetype, whether its wrapper declares it, project id "
+                            + "and id (GET /projects/api/repositories)."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits repositories --project qits list", "  qits repositories list --project qits -o json"},
+            footer = {"  qits repositories --project qits list", "  qits repositories list --project qits -o json",
+                    "  qits repositories list --all"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     @TuiCommand(effect = Effect.READ)
@@ -79,9 +85,34 @@ public class RepositoriesCommand implements Runnable {
         @CommandLine.ParentCommand
         RepositoriesCommand parent;
 
+        @CommandLine.Option(names = "--all", description = "Every project's repositories, not one project's.")
+        boolean all;
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.options.output);
+            if (all) {
+                if (parent.project != null && !parent.project.isBlank()) {
+                    throw new CliFailure("Name a project or --all, not both.", CliFailure.USAGE);
+                }
+                JsonNode answer = ProjectsApi.connect(context, parent.options.projectsUrl).allRepositories();
+                if (json) {
+                    ProjectsApi.printJson(context.out(), answer);
+                    return 0;
+                }
+                List<List<String>> rows = new ArrayList<>();
+                for (JsonNode r : answer.path("repositories")) {
+                    rows.add(List.of(Table.cell(text(r, "name"), 60), Table.cell(text(r, "archetype"), 30),
+                            r.path("declared").asBoolean() ? "yes" : "no", Table.cell(text(r, "projectId"), 64),
+                            Table.cell(text(r, "id"), 64)));
+                }
+                if (rows.isEmpty()) {
+                    context.out().println("There are no repositories.");
+                    return 0;
+                }
+                Table.print(context.out(), "", List.of("NAME", "ARCHETYPE", "DECLARED", "PROJECT", "ID"), rows);
+                return 0;
+            }
             String wanted = required(parent.project, NAME_THE_PROJECT);
             ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
             JsonNode project = api.project(wanted);
@@ -221,6 +252,89 @@ public class RepositoriesCommand implements Runnable {
                         CliFailure.FAILED);
             }
             return refused;
+        }
+    }
+
+    @CommandLine.Command(name = "delete", mixinStandardHelpOptions = true,
+            description = {"Delete a repository the project's wrapper no longer declares, as the Repositories "
+                    + "page's Delete does: its row and its bare repository on the platform's git host. Its "
+                    + "history cannot be brought back.",
+                    "Sends DELETE /projects/api/repositories/{id}. To retire a repository the wrapper still "
+                            + "declares, remove its entry from the wrapper first, or archive it instead."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits repositories --project qits delete --repository qits-old-service",
+                    "",
+                    "- Needs qits:admin; anybody else gets HTTP 403."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The repository is gone.",
+                    "1:The platform refused (for example your roles, HTTP 403, a repository it does not know, HTTP "
+                            + "404, or one the wrapper still declares, HTTP 409), or cannot be reached.",
+                    HelpText.USAGE})
+    public static class DeleteCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        RepositoriesCommand parent;
+
+        @Completes(RepositorySource.class)
+        @CommandLine.Option(names = "--repository", paramLabel = "<repository>",
+                description = "The repository (required): its id or name.")
+        String repository;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            String wantedProject = required(parent.project, NAME_THE_PROJECT);
+            String wantedRepository = required(repository, "Name the repository: --repository <id or name>.");
+            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            JsonNode repo = api.repository(api.project(wantedProject), wantedRepository);
+            JsonNode answer = api.deleteRepository(text(repo, "id"));
+            if (json) {
+                ProjectsApi.printJson(context.out(), answer);
+                return 0;
+            }
+            context.out().println("Deleted repository " + text(repo, "name") + ".");
+            return 0;
+        }
+    }
+
+    @CommandLine.Command(name = "reconcile", mixinStandardHelpOptions = true,
+            description = {"Bring the project's repository rows in line with what its wrapper declares on main, as "
+                    + "the Repositories page's Reconcile does: an entry with no row gets one, a row's archetype and "
+                    + "component follow the repository's own declaration.",
+                    "Sends POST /projects/api/projects/{id}/repositories/reconcile and prints each wrapper entry "
+                            + "with what was done to it."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits repositories --project qits reconcile",
+                    "  qits repositories reconcile --project qits -o json"},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The rows follow the wrapper.", HelpText.REFUSED, HelpText.USAGE})
+    public static class ReconcileCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        RepositoriesCommand parent;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            String wanted = required(parent.project, NAME_THE_PROJECT);
+            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            JsonNode answer = api.reconcileRepositories(text(api.project(wanted), "id"));
+            if (json) {
+                ProjectsApi.printJson(context.out(), answer);
+                return 0;
+            }
+            List<List<String>> rows = new ArrayList<>();
+            for (JsonNode e : answer.path("entries")) {
+                rows.add(List.of(Table.cell(text(e, "name"), 60), Table.cell(text(e, "outcome"), 20),
+                        Table.cell(text(e, "archetype"), 30), Table.cell(text(e, "path"), 120),
+                        Table.cell(text(e, "warning"), 200)));
+            }
+            if (rows.isEmpty()) {
+                context.out().println("The wrapper declares no repositories.");
+                return 0;
+            }
+            Table.print(context.out(), "", List.of("NAME", "OUTCOME", "ARCHETYPE", "PATH", "WARNING"), rows);
+            return 0;
         }
     }
 

@@ -42,7 +42,8 @@ class PayloadMarkerTest {
                 "work create", "work update", "work transition", "work status",
                 "work comment create", "work comment update", "work dossier put", "work design put",
                 "ideas create", "ideas update", "ideas spawn", "pitches create", "pitches add-version",
-                "toggles set-rules");
+                "toggles set-rules", "work replace", "work refinement prompt save", "work refinement images add",
+                "work refinement images replace");
     }
 
     @Test

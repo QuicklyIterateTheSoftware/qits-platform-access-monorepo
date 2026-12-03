@@ -39,13 +39,13 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
  */
 @CommandLine.Command(name = "work", mixinStandardHelpOptions = true,
         subcommands = {WorkCommand.ListCommand.class, WorkCommand.DetailsCommand.class, WorkCommand.CreateCommand.class,
-                WorkCommand.UpdateCommand.class, WorkCommand.TransitionCommand.class, WorkCommand.StatusCommand.class,
+                WorkCommand.UpdateCommand.class, WorkCommand.ReplaceCommand.class, WorkCommand.TransitionCommand.class, WorkCommand.StatusCommand.class,
                 WorkCommand.BlockCommand.class, WorkCommand.UnblockCommand.class, WorkCommand.DeleteCommand.class,
                 WorkCommand.DispatchCommand.class, WorkCommentCommand.class, WorkDossierCommand.class,
                 WorkRefinementCommand.class, WorkDesignCommand.class},
         description = {"Work items of every archetype - epics, tickets, features, tasks and issues - and their "
                         + "comment threads. list shows a project's items, details shows one with its comments and "
-                        + "children, create files one, update edits its fields, transition reshapes it into "
+                        + "children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into "
                         + "another archetype, status moves it along its lifecycle, block and unblock flag that its "
                         + "phase cannot go on, delete removes it, dispatch puts an agent on it, and comment writes to its "
                         + "thread.",
@@ -552,6 +552,49 @@ public class WorkCommand implements Runnable {
                 return 0;
             }
             JsonNode answer = api.patchWork(wanted, patch);
+            WorkEntities.printAnswer(context.out(), json, answer);
+            return 0;
+        }
+    }
+
+    // --- replace ---
+
+    static final String PUT_PATH = ProjectsApi.WORK + "/{entity}";
+
+    @CommandLine.Command(name = "replace", mixinStandardHelpOptions = true,
+            description = {"Write a work item's whole state, as the work item page's Reshape does.",
+                    "Reads the item's full state, a JSON object with its archetype, on stdin and sends it unchanged "
+                            + "to PUT /projects/api/work/{entity}. A property left out is cleared, so read the item "
+                            + "with details -o json first and send it back changed. The archetype in the body may "
+                            + "differ from the item's: that reshapes it.",
+                    "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema "
+                            + "from the service's OpenAPI document (/projects/q/openapi) with the required fields "
+                            + "named, and exits with 0. For a few fields, use update."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits work --entity qits-100 replace </dev/null",
+                    "  jq '.title = \"The log view stops at 64 KiB\"' item.json | qits work --entity qits-100 replace"},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The item is written, or nothing was put in and the schema is printed.",
+                    "1:The platform refused (for example a state it does not take, HTTP 400, your roles or another "
+                            + "project, HTTP 403, or an item it does not know, HTTP 404), or cannot be reached.",
+                    "2:Used wrongly (for example no --entity, or a payload that is not a JSON object), not signed "
+                            + "in, or the session ended."})
+    @TuiCommand(input = Input.PAYLOAD)
+    public static class ReplaceCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        WorkCommand work;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(work.options.output);
+            ObjectNode state = WorkPayload.read(context);
+            ProjectsApi api = work.api(context);
+            if (state == null) {
+                WorkPayload.printSchema(context, api, json, "PUT", PUT_PATH, List.of("application/json"));
+                return 0;
+            }
+            JsonNode answer = api.putWork(work.entity(), state);
             WorkEntities.printAnswer(context.out(), json, answer);
             return 0;
         }

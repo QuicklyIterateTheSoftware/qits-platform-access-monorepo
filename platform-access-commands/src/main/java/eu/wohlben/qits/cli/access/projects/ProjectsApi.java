@@ -83,6 +83,33 @@ public final class ProjectsApi {
         return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories"), body);
     }
 
+    /** {@code {"repositories":[{id, projectId, name, mainBranch, archetype, declared}]}}: every project's. */
+    public JsonNode allRepositories() throws CliFailure, InterruptedException {
+        return client.get(uri("/projects/api/repositories"));
+    }
+
+    /**
+     * {@code {"success":true}}: the repository's row and its bare repository on the git host are gone.
+     * The service deletes only a repository the project's wrapper no longer declares.
+     */
+    public JsonNode deleteRepository(String repoId) throws CliFailure, InterruptedException {
+        return client.delete(uri(repositoryPath(repoId)));
+    }
+
+    /**
+     * {@code {projectId, wrapperRepositoryId, branch, entries:[{path, name, repositoryId, archetype,
+     * component, outcome, warning}]}}: the project's repository rows brought in line with what its
+     * wrapper declares on main.
+     */
+    public JsonNode reconcileRepositories(String projectId) throws CliFailure, InterruptedException {
+        return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories/reconcile"));
+    }
+
+    /** {@code {"harnesses":[…]}}: what the agent containers last reported of each harness. */
+    public JsonNode agentCapabilities() throws CliFailure, InterruptedException {
+        return client.get(uri("/projects/api/agent-capabilities"));
+    }
+
     /** {@code {"requests":[…]}}. A null state asks for the service's default. */
     public JsonNode releaseRequests(String repoId, String state) throws CliFailure, InterruptedException {
         return client.get(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests" + stateQuery(state)));
@@ -332,6 +359,11 @@ public final class ProjectsApi {
         return client.patch(uri(workPath(entity) + "/comments/" + segment(commentId)), mergePatch, MERGE_PATCH);
     }
 
+    /** {@code {"success":true}}: the comment is gone from the item's thread. */
+    public JsonNode deleteWorkComment(String entity, String commentId) throws CliFailure, InterruptedException {
+        return client.delete(uri(workPath(entity) + "/comments/" + segment(commentId)));
+    }
+
     /** Where one archetype's payload schema for one door is served; {@code door} is create, update or transition. */
     public static String schemaPath(String archetype, String door) {
         return ARCHETYPES + "/" + segment(archetype) + "/schemas/" + segment(door);
@@ -424,6 +456,14 @@ public final class ProjectsApi {
     /** The item with the merge patch applied, sent as it was written. */
     public JsonNode patchWork(String entity, JsonNode mergePatch) throws CliFailure, InterruptedException {
         return client.patch(uri(workPath(entity)), mergePatch, MERGE_PATCH);
+    }
+
+    /**
+     * The item with its whole state replaced: a property the body leaves out is cleared. The body
+     * carries the archetype, so the same door also reshapes an item into another archetype.
+     */
+    public JsonNode putWork(String entity, JsonNode body) throws CliFailure, InterruptedException {
+        return client.put(uri(workPath(entity)), body);
     }
 
     /**
@@ -661,6 +701,64 @@ public final class ProjectsApi {
         return "/projects/api/refinements/" + segment(refinementId);
     }
 
+    /** {@code {"refinements":[{id, entityId, label, runtimeStatus, deskStatus, …}]}}: a project's open rooms. */
+    public JsonNode projectRefinements(String projectId) throws CliFailure, InterruptedException {
+        return client.get(uri("/projects/api/projects/" + segment(projectId) + "/refinements"));
+    }
+
+    /** {@code {"refinement":{…}}}: the room, with the agent session in it started (or kept running). */
+    public JsonNode ensureRefinementSession(String refinementId) throws CliFailure, InterruptedException {
+        return client.post(uri(refinementPath(refinementId) + "/ensure"));
+    }
+
+    /** {@code {"refinement":{…}}}: the room, with the agent session in it stopped. */
+    public JsonNode stopRefinementSession(String refinementId) throws CliFailure, InterruptedException {
+        return client.post(uri(refinementPath(refinementId) + "/stop"));
+    }
+
+    /** {@code {"draft":{content, promptVersion, updatedAt, …}}}: the room's unsent prompt. */
+    public JsonNode refinementPromptDraft(String refinementId) throws CliFailure, InterruptedException {
+        return client.get(uri(refinementPath(refinementId) + "/prompt-draft"));
+    }
+
+    /** {@code {"draft":{…}}}: the draft as saved. The body is {@code {"content"}}, the editor's document. */
+    public JsonNode saveRefinementPromptDraft(String refinementId, JsonNode body)
+            throws CliFailure, InterruptedException {
+        return client.put(uri(refinementPath(refinementId) + "/prompt-draft"), body);
+    }
+
+    /** Nothing (204): the room's draft is gone. */
+    public JsonNode deleteRefinementPromptDraft(String refinementId) throws CliFailure, InterruptedException {
+        return client.delete(uri(refinementPath(refinementId) + "/prompt-draft"));
+    }
+
+    /** {@code {"attachments":[{id, mimeType, label, source, inUse, createdAt, dataBase64}]}}: the prompt's images. */
+    public JsonNode refinementPromptAttachments(String refinementId) throws CliFailure, InterruptedException {
+        return client.get(uri(attachmentsPath(refinementId)));
+    }
+
+    /** The new image, without its bytes. The body is {@code {"label", "source", "dataBase64"}}. */
+    public JsonNode addRefinementPromptAttachment(String refinementId, JsonNode body)
+            throws CliFailure, InterruptedException {
+        return client.post(uri(attachmentsPath(refinementId)), body);
+    }
+
+    /** The image as replaced, without its bytes. The body is {@code {"label", "source", "dataBase64"}}. */
+    public JsonNode replaceRefinementPromptAttachment(String refinementId, String attachmentId, JsonNode body)
+            throws CliFailure, InterruptedException {
+        return client.put(uri(attachmentsPath(refinementId) + "/" + segment(attachmentId)), body);
+    }
+
+    /** Nothing (204): the image is gone. */
+    public JsonNode deleteRefinementPromptAttachment(String refinementId, String attachmentId)
+            throws CliFailure, InterruptedException {
+        return client.delete(uri(attachmentsPath(refinementId) + "/" + segment(attachmentId)));
+    }
+
+    private static String attachmentsPath(String refinementId) {
+        return refinementPath(refinementId) + "/prompt-attachments";
+    }
+
     /** {@code {"designs":[…]}}, oldest first, without their documents. */
     public JsonNode refinementDesigns(String refinementId) throws CliFailure, InterruptedException {
         return client.get(uri(designsPath(refinementId)));
@@ -680,6 +778,12 @@ public final class ProjectsApi {
     public JsonNode updateRefinementDesign(String refinementId, String designId, JsonNode body)
             throws CliFailure, InterruptedException {
         return client.put(uri(designsPath(refinementId) + "/" + segment(designId)), body);
+    }
+
+    /** Nothing (204): the design is gone. */
+    public JsonNode deleteRefinementDesign(String refinementId, String designId)
+            throws CliFailure, InterruptedException {
+        return client.delete(uri(designsPath(refinementId) + "/" + segment(designId)));
     }
 
     private static String designsPath(String refinementId) {

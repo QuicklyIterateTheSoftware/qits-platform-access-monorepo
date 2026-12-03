@@ -166,7 +166,7 @@ qits checkout sync --path ~/src/qits-qits
 
 ## qits projects
 
-The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents. Other commands take a project's id, slug or name as --project.
+The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, agent-capabilities shows what the agent harnesses can do. Other commands take a project's id, slug or name as --project.
 
 ## qits projects list
 
@@ -451,9 +451,66 @@ qits projects agents answer --project qits --name ui-builder -o json
 - `1` The platform refused (for example your roles, HTTP 403, a project it does not know, or an agent the project does not name, HTTP 404, or no projects daemon to reach the desk container, HTTP 503), or cannot be reached.
 - `2` Used wrongly (for example no --project, one the platform does not know, or no --name), not signed in, or the session ended.
 
+## qits projects refinements
+
+List a project's open refinement rooms, as the Refinement page does: id, item, label, the room's status and its desk session's status.
+
+Sends GET /projects/api/projects/{id}/refinements. `qits work --entity <item> refinement` acts on one room.
+
+```
+qits projects refinements [--output table|json] [--project <project>] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project (required): its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits projects refinements --project qits
+qits projects refinements --project qits -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example no --project, or one the platform does not know), not signed in, or the session ended.
+
+## qits projects agent-capabilities
+
+Show what each agent harness can do, as the agent containers last reported it: its version, its models, whether it is signed in, and who reported it when.
+
+Sends GET /projects/api/agent-capabilities.
+
+```
+qits projects agent-capabilities [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits projects agent-capabilities
+qits projects agent-capabilities -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
 ## qits repositories
 
-The repositories of one project: list shows them, create stands a new one up. Release requests take a repository's id or name as --repository.
+The repositories of one project: list shows them, create stands a new one up, delete removes one the wrapper no longer declares, reconcile brings the rows in line with the wrapper. Release requests take a repository's id or name as --repository.
 
 branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git history; each takes the repository as --repository <id or name>.
 
@@ -469,12 +526,15 @@ A repository's name says the role it plays to a reader, but it decides nothing (
 
 List the project's repositories: name, archetype, component and id. --project may come before or after list.
 
+With --all instead of --project it lists every project's repositories, as the platform's Repositories page does: name, archetype, whether its wrapper declares it, project id and id (GET /projects/api/repositories).
+
 ```
-qits repositories list [--output table|json] [--project <project>] [--projects-url <url>]
+qits repositories list [--all] [--output table|json] [--project <project>] [--projects-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--all` | Every project's repositories, not one project's. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -484,6 +544,7 @@ qits repositories list [--output table|json] [--project <project>] [--projects-u
 ```
 qits repositories --project qits list
 qits repositories list --project qits -o json
+qits repositories list --all
 ```
 
 ### Exit codes
@@ -529,6 +590,66 @@ qits repositories --project qits create qits-docs-app -o json
 
 - `0` The repository exists and the wrapper names it.
 - `1` The platform refused (the message names the status and what to do next), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits repositories delete
+
+Delete a repository the project's wrapper no longer declares, as the Repositories page's Delete does: its row and its bare repository on the platform's git host. Its history cannot be brought back.
+
+Sends DELETE /projects/api/repositories/{id}. To retire a repository the wrapper still declares, remove its entry from the wrapper first, or archive it instead.
+
+```
+qits repositories delete [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository (required): its id or name. |
+
+### Examples
+
+```
+qits repositories --project qits delete --repository qits-old-service
+```
+
+- Needs qits:admin; anybody else gets HTTP 403.
+
+### Exit codes
+
+- `0` The repository is gone.
+- `1` The platform refused (for example your roles, HTTP 403, a repository it does not know, HTTP 404, or one the wrapper still declares, HTTP 409), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits repositories reconcile
+
+Bring the project's repository rows in line with what its wrapper declares on main, as the Repositories page's Reconcile does: an entry with no row gets one, a row's archetype and component follow the repository's own declaration.
+
+Sends POST /projects/api/projects/{id}/repositories/reconcile and prints each wrapper entry with what was done to it.
+
+```
+qits repositories reconcile [--output table|json] [--project <project>] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits repositories --project qits reconcile
+qits repositories reconcile --project qits -o json
+```
+
+### Exit codes
+
+- `0` The rows follow the wrapper.
+- `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits repositories archive
@@ -840,7 +961,7 @@ qits repositories backup reset --project qits --repository qits-ci-service --rea
 
 ## qits work
 
-Work items of every archetype - epics, tickets, features, tasks and issues - and their comment threads. list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, delete removes it, dispatch puts an agent on it, and comment writes to its thread.
+Work items of every archetype - epics, tickets, features, tasks and issues - and their comment threads. list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, delete removes it, dispatch puts an agent on it, and comment writes to its thread.
 
 An epic's or a ticket's dossier (dossier), its refinement room itself (refinement: open, show, discard) and the HTML designs of a refinement (design) are here too.
 
@@ -1014,6 +1135,37 @@ echo '{"needs":[{"item":"qits-90","status":"VERIFIED"}]}' | qits work --entity q
 - `0` The item is edited, or nothing was put in and the schema is printed.
 - `1` The platform refused (for example a patch it does not take, HTTP 400, your roles or another project, HTTP 403, or an item it does not know, HTTP 404), or cannot be reached.
 - `2` Used wrongly (for example no --entity, or a patch that is not a JSON object), not signed in, or the session ended.
+
+## qits work replace
+
+Write a work item's whole state, as the work item page's Reshape does.
+
+Reads the item's full state, a JSON object with its archetype, on stdin and sends it unchanged to PUT /projects/api/work/{entity}. A property left out is cleared, so read the item with details -o json first and send it back changed. The archetype in the body may differ from the item's: that reshapes it.
+
+With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema from the service's OpenAPI document (/projects/q/openapi) with the required fields named, and exits with 0. For a few fields, use update.
+
+```
+qits work replace [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 replace </dev/null
+jq '.title = "The log view stops at 64 KiB"' item.json | qits work --entity qits-100 replace
+```
+
+### Exit codes
+
+- `0` The item is written, or nothing was put in and the schema is printed.
+- `1` The platform refused (for example a state it does not take, HTTP 400, your roles or another project, HTTP 403, or an item it does not know, HTTP 404), or cannot be reached.
+- `2` Used wrongly (for example no --entity, or a payload that is not a JSON object), not signed in, or the session ended.
 
 ## qits work transition
 
@@ -1227,14 +1379,14 @@ qits work --entity qits-100 dispatch --mode FLOW --rule backlog-order
 
 ## qits work comment
 
-The comment thread of a work entity: create adds a comment, update edits one.
+The comment thread of a work entity: create adds a comment, update edits one, delete removes one.
 
-Both read a JSON document on stdin and send it as it is. With nothing on stdin they send nothing and print the payload's JSON schema, with its required fields named.
+create and update read a JSON document on stdin and send it as it is. With nothing on stdin they send nothing and print the payload's JSON schema, with its required fields named.
 
 ### Notes
 
 - The author is the signed-in caller (an agent's comment is its agent's), and an edit leaves it as it is. Only a comment's author may edit it (HTTP 403 otherwise).
-- Deleting a comment takes qits:admin, and qits has no command for it.
+- Deleting a comment takes qits:admin.
 
 ## qits work comment create
 
@@ -1305,6 +1457,37 @@ qits work --entity qits-100 comment update </dev/null
 - `0` The comment is edited, or nothing was put in and the schema is printed.
 - `1` The platform refused (for example your roles, HTTP 403, an entity it does not know or a comment that is not on its thread, HTTP 404, or a patch it does not take, HTTP 400), cannot be reached, or its OpenAPI document does not describe the patch.
 - `2` Used wrongly (for example a patch that is not a JSON object, or no --entity or --comment), not signed in, or the session ended.
+
+## qits work comment delete
+
+Delete a comment from a work entity's thread, as the comment's Delete button does.
+
+Sends DELETE /projects/api/work/{entity}/comments/{commentId}. The path names the entity and the comment together, so the service answers a comment that is not on the entity's thread with HTTP 404.
+
+```
+qits work comment delete [--comment <comment>] [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--comment <comment>` | The comment to delete (required): its id. |
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 comment delete --comment 8de195f1-631d-420a-893e-7baca2229be4
+```
+
+- Needs qits:admin; anybody else gets HTTP 403.
+
+### Exit codes
+
+- `0` The comment is gone.
+- `1` The platform refused (for example your roles, HTTP 403, or an entity it does not know or a comment that is not on its thread, HTTP 404), or cannot be reached.
+- `2` Used wrongly (for example no --entity or --comment), not signed in, or the session ended.
 
 ## qits work dossier
 
@@ -1511,12 +1694,15 @@ qits work --entity qits-100 dossier inline --source 6f1c0e2a-... --kind design
 
 An epic's or a ticket's refinement room: the workspace with its own container and its own refining/<slug> branch where the item's scope is worked out, and where its designs live. open opens the room and brings its container up, show shows it, discard tears it down.
 
+start and stop start and stop the agent session in the room. prompt is the room's unsent prompt (show, save, discard), images the images it carries (list, add, replace, delete).
+
 An item has at most one room, opened only while the item is at REPORTED and never for a feature or a task. The move from REPORTED to REFINED is the gate on the plan; the room stays until it is discarded or the item reaches a final status.
 
 ### Notes
 
 - --entity is the epic or the ticket, not the room. The room's own id is in show's ID column.
 - show takes qits:admin, qits:admin-agent, qits:desk-admin or qits:agent. open and discard take qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).
+- Every command but open finds the room through GET /projects/api/work/{entity}/refinement first; an item with no room is exit 1.
 
 ## qits work refinement open
 
@@ -1605,9 +1791,283 @@ qits work --entity qits-100 refinement discard -o json
 - `1` The platform refused (for example your roles, HTTP 403, or an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
 - `2` Used wrongly (for example no --entity), not signed in, or the session ended.
 
+## qits work refinement start
+
+Start the agent session in an epic's or a ticket's refinement room, as the room's Start button does. A session that already runs is kept.
+
+Sends POST /projects/api/refinements/{id}/ensure. Shows the room with its status and its desk status.
+
+```
+qits work refinement start [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 refinement start
+qits work --entity qits-100 refinement start -o json
+```
+
+### Exit codes
+
+- `0` The session is starting or runs.
+- `1` The platform refused (for example your roles, HTTP 403, or an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity), not signed in, or the session ended.
+
+## qits work refinement stop
+
+Stop the agent session in an epic's or a ticket's refinement room, as the room's Stop button does. The room, its branch and its designs stay.
+
+Sends POST /projects/api/refinements/{id}/stop. Shows the room with its status and its desk status.
+
+```
+qits work refinement stop [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 refinement stop
+```
+
+### Exit codes
+
+- `0` The session is stopped.
+- `1` The platform refused (for example your roles, HTTP 403, or an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity), not signed in, or the session ended.
+
+## qits work refinement prompt
+
+The unsent prompt of an epic's or a ticket's refinement room, kept between visits: show reads it, save writes it, discard removes it.
+
+## qits work refinement prompt show
+
+Show the room's unsent prompt: its version, when it changed, and its content, the editor's document as JSON text.
+
+Sends GET /projects/api/refinements/{id}/prompt-draft.
+
+```
+qits work refinement prompt show [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 refinement prompt show
+qits work --entity qits-100 refinement prompt show -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity), not signed in, or the session ended.
+
+## qits work refinement prompt save
+
+Save the room's unsent prompt.
+
+Reads the payload, {"content":"..."} with the editor's document as JSON text, on stdin and sends it unchanged to PUT /projects/api/refinements/{id}/prompt-draft.
+
+With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema from the service's OpenAPI document (/projects/q/openapi) and exits with 0.
+
+```
+qits work refinement prompt save [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+echo '{"content":"{\"type\":\"doc\",\"content\":[]}"}' | qits work --entity qits-100 refinement prompt save
+qits work --entity qits-100 refinement prompt save </dev/null
+```
+
+### Exit codes
+
+- `0` The prompt is saved, or nothing was put in and the schema is printed.
+- `1` The platform refused (for example a payload it does not take, HTTP 400, your roles, HTTP 403, or an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity, or a payload that is not a JSON object), not signed in, or the session ended.
+
+## qits work refinement prompt discard
+
+Discard the room's unsent prompt.
+
+Sends DELETE /projects/api/refinements/{id}/prompt-draft.
+
+```
+qits work refinement prompt discard [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 refinement prompt discard
+```
+
+### Exit codes
+
+- `0` The prompt is gone.
+- `1` The platform refused (for example your roles, HTTP 403, or an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity), not signed in, or the session ended.
+
+## qits work refinement images
+
+The images the unsent prompt of an epic's or a ticket's refinement room carries, pasted or sketched: list shows them, add adds one, replace rewrites one, delete removes one.
+
+## qits work refinement images list
+
+List the room's prompt images: id, label, source (PASTE or SKETCH), type, whether the prompt uses it, and when it was added. -o json carries each image's bytes as base64.
+
+Sends GET /projects/api/refinements/{id}/prompt-attachments.
+
+```
+qits work refinement images list [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 refinement images list
+qits work --entity qits-100 refinement images list -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity), not signed in, or the session ended.
+
+## qits work refinement images add
+
+Add an image to the room's prompt.
+
+Reads the payload, {"label":"...","source":"PASTE","dataBase64":"..."}, on stdin and sends it unchanged to POST /projects/api/refinements/{id}/prompt-attachments. source is PASTE or SKETCH; dataBase64 is the image's bytes.
+
+With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema from the service's OpenAPI document (/projects/q/openapi) and exits with 0.
+
+```
+qits work refinement images add [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+jq -n --arg d "$(base64 -w0 shot.png)" '{label:"Screenshot", source:"PASTE", dataBase64:$d}' | qits work --entity qits-100 refinement images add
+qits work --entity qits-100 refinement images add </dev/null
+```
+
+### Exit codes
+
+- `0` The image is added, or nothing was put in and the schema is printed.
+- `1` The platform refused (for example a payload it does not take, HTTP 400, your roles, HTTP 403, or an item or room it does not know, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity, or a payload that is not a JSON object), not signed in, or the session ended.
+
+## qits work refinement images replace
+
+Replace one image of the room's prompt, as a sketch's Save does.
+
+Reads the payload, {"label":"...","source":"SKETCH","dataBase64":"..."}, on stdin and sends it unchanged to PUT /projects/api/refinements/{id}/prompt-attachments/{attachmentId}.
+
+With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema from the service's OpenAPI document (/projects/q/openapi) and exits with 0.
+
+```
+qits work refinement images replace [--entity <entity>] [--image <image>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `--image <image>` | The image to replace (required unless nothing is put in): its id. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+jq -n --arg d "$(base64 -w0 flow.png)" '{label:"Data flow", source:"SKETCH", dataBase64:$d}' | qits work --entity qits-100 refinement images replace --image 3f0c...
+qits work --entity qits-100 refinement images replace </dev/null
+```
+
+### Exit codes
+
+- `0` The image is replaced, or nothing was put in and the schema is printed.
+- `1` The platform refused (for example a payload it does not take, HTTP 400, your roles, HTTP 403, or no such item, room or image, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity or --image, or a payload that is not a JSON object), not signed in, or the session ended.
+
+## qits work refinement images delete
+
+Delete one image of the room's prompt.
+
+Sends DELETE /projects/api/refinements/{id}/prompt-attachments/{attachmentId}.
+
+```
+qits work refinement images delete [--entity <entity>] [--image <image>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `--image <image>` | The image to delete (required): its id. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 refinement images delete --image 3f0c...
+```
+
+### Exit codes
+
+- `0` The image is gone.
+- `1` The platform refused (for example your roles, HTTP 403, or no such item, room or image, HTTP 404), the item has no room, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity or --image), not signed in, or the session ended.
+
 ## qits work design
 
-The HTML designs of an epic's or a ticket's refinement: the documents a person sees in the Design tab. list shows them, get reads one with its document, put adds or rewrites one.
+The HTML designs of an epic's or a ticket's refinement: the documents a person sees in the Design tab. list shows them, get reads one with its document, put adds or rewrites one, delete removes one.
 
 There is no draft: a design is live the moment it is written, and a person may rename or delete it. The gate on the plan is the item's move from REPORTED to REFINED.
 
@@ -1709,6 +2169,35 @@ qits work --entity qits-100 design put </dev/null
 - `0` The design is written, or nothing was put in and the schema is printed.
 - `1` The platform refused (for example no title, html or version, HTTP 400, your roles, HTTP 403, no such item or design, HTTP 404, or a stale version, HTTP 409), the item has no open refinement, or the platform cannot be reached.
 - `2` Used wrongly (for example no --entity, or a payload that is not a JSON object), not signed in, or the session ended.
+
+## qits work design delete
+
+Delete one design of an epic's or a ticket's refinement, as the Design tab's Delete does. It cannot be brought back.
+
+Reads GET /projects/api/work/{entity}/refinement for the refinement, then sends DELETE /projects/api/refinements/{id}/designs/{designId}.
+
+```
+qits work design delete [--design <design>] [--entity <entity>] [--output table|json] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--design <design>` | The design's id (required). |
+| `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits work --entity qits-100 design delete --design 6f1c0e2a-...
+```
+
+### Exit codes
+
+- `0` The design is gone.
+- `1` The platform refused (for example your roles, HTTP 403, or no such item or design, HTTP 404), the item has no open refinement, or the platform cannot be reached.
+- `2` Used wrongly (for example no --entity or no --design), not signed in, or the session ended.
 
 ## qits ideas
 
@@ -6473,9 +6962,11 @@ The companion's state is the Docker volume qits-network-access-companion (its pr
 
 A browser reaches the same tunnel through the companion's proxy auto-config file: set its proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.
 
+peers, nodes, edge and config read what the network-access page shows: the devices, the joined execution targets, the private edge, and a device's WireGuard config.
+
 ### Notes
 
-- A workstation command, signed in as a person: with QITS_TOKEN or inside the platform it refuses, because host containers reach the private edge over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.
+- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the private edge over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.
 - Registering a device takes qits:admin.
 - QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.
 - Only https and wss calls to hosts under the platform's domain go through the companion; loopback and every QITS_URL_* address go direct. When the companion does not answer, calls go direct with one warning.
@@ -6584,6 +7075,119 @@ qits network-access status
 - `0` The companion is up and healthy.
 - `1` It is down, not set up, or not healthy.
 - `2` Used wrongly, or not on a workstation.
+
+## qits network-access peers
+
+List the network's peers you may see: devices and joined nodes, with their tunnel address, owner and status.
+
+Sends GET /network-access/api/peers.
+
+```
+qits network-access peers [--network-access-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--network-access-url <url>` | The network-access service's base URL, without /network-access. Default: QITS_NETWORK_ACCESS_URL, else the session's idp address with `idp` swapped for `network-access`. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits network-access peers
+qits network-access peers -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits network-access nodes
+
+List the execution targets joined to the private network: name, tunnel address, when each last joined, and its target id.
+
+Sends GET /network-access/api/nodes.
+
+```
+qits network-access nodes [--network-access-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--network-access-url <url>` | The network-access service's base URL, without /network-access. Default: QITS_NETWORK_ACCESS_URL, else the session's idp address with `idp` swapped for `network-access`. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits network-access nodes
+qits network-access nodes -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits network-access edge
+
+Show the private edge the network runs through: its public address and port, its WireGuard key, the tunnel network, its DNS address, MTU and domain, and when it last announced itself.
+
+Sends GET /network-access/api/private-edge.
+
+```
+qits network-access edge [--network-access-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--network-access-url <url>` | The network-access service's base URL, without /network-access. Default: QITS_NETWORK_ACCESS_URL, else the session's idp address with `idp` swapped for `network-access`. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits network-access edge
+qits network-access edge -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example no edge has announced itself, HTTP 404), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits network-access config
+
+Print a device peer's WireGuard config, as the page's download does, for a device that joins without the companion. Put the device's own private key where it says <PRIVATE_KEY>: the service never holds it.
+
+Sends GET /network-access/api/peers/{peer}/config, the form for wg-quick on Linux, or with --app GET .../app-config, the form for the WireGuard apps.
+
+```
+qits network-access config [--app] [--network-access-url <url>] [--peer <peer>]
+```
+
+| Name | What it does |
+|---|---|
+| `--app` | The form for the WireGuard apps: plain DNS, no wg-quick hooks. |
+| `--network-access-url <url>` | The network-access service's base URL, without /network-access. Default: QITS_NETWORK_ACCESS_URL, else the session's idp address with `idp` swapped for `network-access`. |
+| `--peer <peer>` | The device peer (required): its id. |
+
+### Examples
+
+```
+qits network-access config --peer 3f0c... > qits.conf
+qits network-access config --peer 3f0c... --app
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example your roles or another person's device, HTTP 403, or no such peer, HTTP 404), or cannot be reached.
+- `2` Used wrongly (for example no --peer), not signed in, or the session ended.
 
 ## qits artifacts
 

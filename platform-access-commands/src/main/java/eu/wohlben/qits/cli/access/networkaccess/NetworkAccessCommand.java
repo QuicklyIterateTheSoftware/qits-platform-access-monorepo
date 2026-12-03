@@ -46,17 +46,22 @@ import java.util.regex.Pattern;
 @TuiCommand(interaction = Interaction.LOCAL)
 @CommandLine.Command(name = "network-access", mixinStandardHelpOptions = true,
         subcommands = {NetworkAccessCommand.UpCommand.class, NetworkAccessCommand.DownCommand.class,
-                NetworkAccessCommand.StatusCommand.class},
+                NetworkAccessCommand.StatusCommand.class, NetworkAccessReads.PeersCommand.class,
+                NetworkAccessReads.NodesCommand.class, NetworkAccessReads.EdgeCommand.class,
+                NetworkAccessReads.ConfigCommand.class},
         description = {"Reach the platform's private apps from this workstation: `up` runs the network-access "
                 + "companion in Docker, a WireGuard tunnel to the private edge with a proxy on 127.0.0.1:47813, "
                 + "and from then on every qits command, and a browser too, dials the platform's hosts through it.",
                 "The companion's state is the Docker volume qits-network-access-companion (its private key "
                         + "never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).",
                 "A browser reaches the same tunnel through the companion's proxy auto-config file: set its "
-                        + "proxy auto-config URL to http://127.0.0.1:47813/proxy.pac."},
+                        + "proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
+                "peers, nodes, edge and config read what the network-access page shows: the devices, the joined "
+                        + "execution targets, the private edge, and a device's WireGuard config."},
         footerHeading = "%nNotes:%n",
-        footer = {"- A workstation command, signed in as a person: with QITS_TOKEN or inside the platform it "
-                + "refuses, because host containers reach the private edge over the overlay. The exception is "
+        footer = {"- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or "
+                + "inside the platform they refuse, because host containers reach the private edge over the "
+                + "overlay. The exception is "
                 + "`up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only "
                 + "print the docker commands, which is how a workspace live-checks this command.",
                 "- Registering a device takes qits:admin.",

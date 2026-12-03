@@ -79,6 +79,12 @@ public final class ProjectsContract {
     static final String PENDING_REQUESTS = "a project with pending release requests";
     static final String HELD_BY_A_FAILED_AUTOMATION = "a release request held by a failed automation";
     static final String TICKET_WITH_A_DESIGN = "a ticket with a design";
+    /** The room's saved prompt, for {@code qits work refinement prompt show} and {@code discard} (qits-3091). */
+    static final String ROOM_WITH_A_PROMPT_DRAFT = "a refinement room with a prompt draft";
+    /** {@code qits repositories delete} (qits-3091). */
+    static final String A_REPOSITORY = "a repository exists";
+    /** {@code qits projects agent-capabilities} (qits-3091). */
+    static final String HARNESS_CAPABILITIES = "a container reported its harness capabilities";
     static final String REFINED_TICKET = "a refined ticket";
     static final String READY_FOR_DEV_TICKET = "a ready for dev ticket";
     static final String A_PROJECT = "a project exists";
@@ -1306,6 +1312,103 @@ public final class ProjectsContract {
     /** The table prints a confirmation and reads nothing of the answer: the status is all, so the pact binds no body. */
     private static final Call DISCARD_ROOM = (api, params, recorded) -> api.discardRefinement(params.get("refinementId"));
 
+    // --- the landing app's doors the CLI gained for pact parity (qits-3091) ---
+
+    private static final Call REPLACE_WORK = (api, params, recorded) -> {
+        JsonNode item = api.putWork(params.get("qualifiedId"), body(recorded));
+        assertThat(ProjectsApi.text(item, "qualifiedId")).isNotBlank();
+        assertThat(ProjectsApi.text(item, "archetype")).isNotBlank();
+    };
+
+    private static final Call DELETE_COMMENT = (api, params, recorded) ->
+            assertThat(api.deleteWorkComment(params.get("qualifiedId"), params.get("commentId")).path("success")
+                    .asBoolean()).isTrue();
+
+    private static final Call DELETE_DESIGN = (api, params, recorded) ->
+            api.deleteRefinementDesign(params.get("refinementId"), params.get("designId"));
+
+    /** `refinement start` and `stop` print the room with its status and its desk status. */
+    private static void session(JsonNode room) {
+        assertThat(ProjectsApi.text(room, "id")).isNotBlank();
+        assertThat(ProjectsApi.text(room, "runtimeStatus")).isNotBlank();
+        assertThat(ProjectsApi.text(room, "deskStatus")).isNotBlank();
+    }
+
+    private static final Call START_SESSION = (api, params, recorded) ->
+            session(api.ensureRefinementSession(params.get("refinementId")).path("refinement"));
+
+    private static final Call STOP_SESSION = (api, params, recorded) ->
+            session(api.stopRefinementSession(params.get("refinementId")).path("refinement"));
+
+    private static final Call PROMPT_SHOW = (api, params, recorded) ->
+            assertThat(ProjectsApi.text(api.refinementPromptDraft(params.get("refinementId")).path("draft"),
+                    "content")).isNotBlank();
+
+    private static final Call PROMPT_SAVE = (api, params, recorded) ->
+            assertThat(api.saveRefinementPromptDraft(params.get("refinementId"), body(recorded)).path("draft")
+                    .path("promptVersion").isNumber()).isTrue();
+
+    private static final Call PROMPT_DISCARD = (api, params, recorded) ->
+            api.deleteRefinementPromptDraft(params.get("refinementId"));
+
+    /** An image as `images` prints it: never its bytes. */
+    private static void image(JsonNode a) {
+        for (String field : List.of("id", "label", "source", "mimeType", "createdAt")) {
+            assertThat(ProjectsApi.text(a, field)).as(field).isNotBlank();
+        }
+        assertThat(a.path("inUse").isBoolean()).isTrue();
+    }
+
+    private static final Call IMAGES = (api, params, recorded) -> {
+        JsonNode images = api.refinementPromptAttachments(params.get("refinementId")).path("attachments");
+        assertThat(images.size()).isEqualTo(recorded(recorded, "attachments"));
+        images.forEach(ProjectsContract::image);
+    };
+
+    private static final Call IMAGE_ADD = (api, params, recorded) ->
+            image(api.addRefinementPromptAttachment(params.get("refinementId"), body(recorded)));
+
+    private static final Call IMAGE_REPLACE = (api, params, recorded) ->
+            image(api.replaceRefinementPromptAttachment(params.get("refinementId"), params.get("sketchId"),
+                    body(recorded)));
+
+    private static final Call IMAGE_DELETE = (api, params, recorded) ->
+            api.deleteRefinementPromptAttachment(params.get("refinementId"), params.get("sketchId"));
+
+    private static final Call PROJECT_ROOMS = (api, params, recorded) -> {
+        JsonNode rooms = api.projectRefinements(params.get("projectId")).path("refinements");
+        assertThat(rooms.size()).isEqualTo(recorded(recorded, "refinements"));
+        rooms.forEach(ProjectsContract::session);
+    };
+
+    private static final Call CAPABILITIES = (api, params, recorded) ->
+            assertThat(api.agentCapabilities().path("harnesses")).isNotEmpty().allSatisfy(h -> {
+                assertThat(ProjectsApi.text(h, "harness")).isNotBlank();
+                assertThat(h.path("models").isArray()).isTrue();
+                assertThat(h.path("authenticated").isBoolean()).isTrue();
+            });
+
+    private static final Call ALL_REPOSITORIES = (api, params, recorded) -> {
+        JsonNode all = api.allRepositories().path("repositories");
+        assertThat(all.size()).isEqualTo(recorded(recorded, "repositories"));
+        all.forEach(r -> {
+            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
+            assertThat(r.path("declared").isBoolean()).isTrue();
+        });
+    };
+
+    private static final Call DELETE_REPOSITORY = (api, params, recorded) ->
+            assertThat(api.deleteRepository(params.get("repositoryId")).path("success").asBoolean()).isTrue();
+
+    private static final Call RECONCILE = (api, params, recorded) ->
+            assertThat(api.reconcileRepositories(params.get("projectId")).path("entries")).isNotEmpty()
+                    .allSatisfy(e -> {
+                        assertThat(ProjectsApi.text(e, "name")).isNotBlank();
+                        assertThat(ProjectsApi.text(e, "outcome")).isNotBlank();
+                        assertThat(ProjectsApi.text(e, "path")).isNotBlank();
+                    });
+
     /** {@code qits repositories branches}: the table reads each branch's name, parent, ahead, behind and cleanup. */
     private static final Call BRANCHES = (api, params, recorded) -> {
         JsonNode branches = api.branches(params.get("repositoryId")).path("branches");
@@ -1478,6 +1581,7 @@ public final class ProjectsContract {
             "qits repositories remote-login", "qits repositories branches", "qits repositories commits",
             "qits repositories commit-changes", "qits repositories commit-diff", "qits repositories commit-subjects",
             "qits repositories archive", "qits repositories unarchive", "qits repositories backup reset",
+            "qits repositories delete", "qits repositories reconcile", "qits projects refinements",
             "qits release-request list", "qits release-request create", "qits release-request join",
             "qits release-request move", "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
             "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
@@ -1489,7 +1593,8 @@ public final class ProjectsContract {
     static final List<String> REPOSITORY_SCOPED = PROJECT_SCOPED.stream()
             .filter(c -> !c.equals("qits repositories list") && !c.equals("qits repositories create")
                     && !c.equals("qits release-request approve") && !c.equals("qits release-request decline")
-                    && !c.equals("qits wait branch"))
+                    && !c.equals("qits wait branch") && !c.equals("qits repositories reconcile")
+                    && !c.equals("qits projects refinements"))
             .toList();
 
     /** Every command that takes a release request and finds it among the repository's requests of every state. */
@@ -1858,6 +1963,52 @@ public final class ProjectsContract {
                 DISCARD_FINDS_THE_ROOM).consumes("refinement.id"));
         rows.add(row("qits work refinement discard", TICKET_WITH_A_DESIGN, "discardRefinement", "discardRefinement",
                 DISCARD_ROOM));
+
+        // the landing app's doors the CLI gained for pact parity (qits-3091)
+        rows.add(row("qits work replace", REPORTED_TICKET, "putWork", "putWork", REPLACE_WORK)
+                .consumes(held(REPORTED_TICKET, "putWork", ROW)));
+        rows.add(row("qits work comment delete", TICKET_WITH_A_COMMENT, "deleteWorkComment", "deleteWorkComment",
+                DELETE_COMMENT).consumes("success"));
+        rows.add(row("qits work design delete", TICKET_WITH_A_DESIGN, "deleteRefinementDesign",
+                "deleteRefinementDesign", DELETE_DESIGN));
+        List<String> session = List.of("refinement.id", "refinement.entityId", "refinement.label",
+                "refinement.runtimeStatus", "refinement.deskStatus");
+        rows.add(row("qits work refinement start", TICKET_WITH_A_DESIGN, "ensureRefinementSession",
+                "ensureRefinementSession", START_SESSION).consumes(session));
+        rows.add(row("qits work refinement stop", TICKET_WITH_A_DESIGN, "stopRefinementSession",
+                "stopRefinementSession", STOP_SESSION).consumes(session));
+        rows.add(row("qits work refinement prompt show", ROOM_WITH_A_PROMPT_DRAFT, "getRefinementPromptDraft",
+                "refinementPromptDraft", PROMPT_SHOW).consumes("draft.content", "draft.promptVersion",
+                "draft.updatedAt"));
+        rows.add(row("qits work refinement prompt save", TICKET_WITH_A_DESIGN, "saveRefinementPromptDraft",
+                "saveRefinementPromptDraft", PROMPT_SAVE).consumes("draft.content", "draft.promptVersion",
+                "draft.updatedAt"));
+        rows.add(row("qits work refinement prompt discard", ROOM_WITH_A_PROMPT_DRAFT, "deleteRefinementPromptDraft",
+                "deleteRefinementPromptDraft", PROMPT_DISCARD));
+        List<String> image = List.of("id", "label", "source", "mimeType", "inUse", "createdAt");
+        rows.add(row("qits work refinement images list", EPIC_WITH_A_SKETCH, "listRefinementPromptAttachments",
+                "refinementPromptAttachments", IMAGES).consumes(prefixed("attachments[].", image)));
+        rows.add(row("qits work refinement images add", TICKET_WITH_A_DESIGN, "addRefinementPromptAttachment",
+                "addRefinementPromptAttachment", IMAGE_ADD).consumes(image));
+        rows.add(row("qits work refinement images replace", EPIC_WITH_A_SKETCH, "replaceRefinementPromptAttachment",
+                "replaceRefinementPromptAttachment", IMAGE_REPLACE).consumes(image));
+        rows.add(row("qits work refinement images delete", EPIC_WITH_A_SKETCH, "deleteRefinementPromptAttachment",
+                "deleteRefinementPromptAttachment", IMAGE_DELETE));
+        rows.add(row("qits projects refinements", TICKET_WITH_A_DESIGN, "listProjectRefinements",
+                "projectRefinements", PROJECT_ROOMS).consumes(prefixed("refinements[].", List.of("id", "entityId",
+                "label", "runtimeStatus", "deskStatus"))));
+        rows.add(row("qits projects agent-capabilities", HARNESS_CAPABILITIES, "getAgentCapabilities",
+                "agentCapabilities", CAPABILITIES).consumes(held(HARNESS_CAPABILITIES, "getAgentCapabilities",
+                prefixed("harnesses[].", List.of("harness", "harnessVersion", "models", "authenticated",
+                        "reportedBy", "reportedAt")))));
+        rows.add(row("qits repositories list", THREE_REPOSITORIES, "listRepositories", "allRepositories",
+                ALL_REPOSITORIES).consumes(prefixed("repositories[].", List.of("id", "projectId", "name",
+                "archetype", "declared"))));
+        rows.add(row("qits repositories delete", A_REPOSITORY, "deleteRepository", "deleteRepository",
+                DELETE_REPOSITORY).consumes("success"));
+        rows.add(row("qits repositories reconcile", ONE_REPOSITORY, "reconcileProjectRepositories",
+                "reconcileRepositories", RECONCILE).consumes(prefixed("entries[].", List.of("name", "outcome",
+                "archetype", "path", "warning"))));
 
         // qits ideas (epic qits-888): pending until the pinned golden masters carry the ideas
         rows.add(row("qits ideas list", IDEAS, "listIdeas", "ideas", LIST_IDEAS)

@@ -75,6 +75,30 @@ public final class NetworkAccessContract {
     private static final Call REVOKE = (api, params, recorded) ->
             assertThat(api.revokePeer(params.get("peerId")).path("status").asText()).isEqualTo("REVOKED");
 
+    /** A target joined to the private network, for {@code nodes} (qits-3091). */
+    static final String NODE = "a joined node";
+
+    private static final Call PEERS = (api, params, recorded) ->
+            assertThat(api.peers()).isNotEmpty().allSatisfy(p -> {
+                assertThat(p.path("id").asText()).isNotBlank();
+                assertThat(p.path("status").asText()).isNotBlank();
+            });
+
+    private static final Call NODES = (api, params, recorded) ->
+            assertThat(api.nodes()).isNotEmpty().allSatisfy(n -> {
+                assertThat(n.path("name").asText()).isNotBlank();
+                assertThat(n.path("peer").path("tunnelIp").asText()).isNotBlank();
+            });
+
+    private static final Call EDGE_READ = (api, params, recorded) ->
+            assertThat(api.privateEdge().path("listenPort").asInt()).isPositive();
+
+    // A config is text/plain, which the provider records as a JSON string and qits-pact-consumer binds
+    // only JSON bodies: these two rows hold the door and its status, not the text the command prints.
+    private static final Call CONFIG = (api, params, recorded) -> api.peerConfig(params.get("peerId"));
+
+    private static final Call APP_CONFIG = (api, params, recorded) -> api.peerAppConfig(params.get("peerId"));
+
     static final List<CliRow> ROWS = List.of(
             row("qits network-access up", EDGE, "getCompanion", "companion", COMPANION)
                     .consumes(BASE.held(EDGE, "getCompanion", List.of("image", "version", "entrypoint", "user")))
@@ -92,7 +116,19 @@ public final class NetworkAccessContract {
                     .request("GET /network-access/api/peers/{peerId}/tunnel"),
             row("qits network-access down", DEVICE, "revokePeer", "revokePeer", REVOKE)
                     .consumes(BASE.held(DEVICE, "revokePeer", List.of("status")))
-                    .request("POST /network-access/api/peers/{peerId}/revoke"));
+                    .request("POST /network-access/api/peers/{peerId}/revoke"),
+            row("qits network-access peers", DEVICE, "getPeers", "peers", PEERS)
+                    .consumes(BASE.held(DEVICE, "getPeers", List.of("[].id", "[].kind", "[].name", "[].tunnelIp",
+                            "[].ownerUserId", "[].status"))),
+            row("qits network-access nodes", NODE, "getNodes", "nodes", NODES)
+                    .consumes(BASE.held(NODE, "getNodes", List.of("[].targetId", "[].name", "[].lastJoinedAt",
+                            "[].peer.tunnelIp"))),
+            row("qits network-access edge", EDGE, "getPrivateEdge", "privateEdge", EDGE_READ)
+                    .consumes(BASE.held(EDGE, "getPrivateEdge", List.of("application", "publicAddress",
+                            "listenPort", "publicKey", "tunnelAddress", "tunnelCidr", "dnsAddress", "mtu", "domain",
+                            "announcedAt"))),
+            row("qits network-access config", DEVICE, "getPeerConfig", "peerConfig", CONFIG),
+            row("qits network-access config", DEVICE, "getPeerAppConfig", "peerAppConfig", APP_CONFIG));
 
     public static final CliPact CONTRACT = BASE.client(NetworkAccessApi.class).rows(ROWS);
 

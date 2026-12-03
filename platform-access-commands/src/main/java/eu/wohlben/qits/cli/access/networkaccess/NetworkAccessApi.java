@@ -82,6 +82,54 @@ public final class NetworkAccessApi {
         }
     }
 
+    /** {@code [{id, kind, name, publicKey, tunnelIp, ownerUserId, status, createdAt, ...}]}: every peer the caller may see. */
+    public JsonNode peers() throws CliFailure, InterruptedException {
+        try {
+            return client.get(uri("/network-access/api/peers"));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
+    /** {@code [{targetId, name, lastJoinedAt, peer:{...}}]}: the execution targets joined to the private network. */
+    public JsonNode nodes() throws CliFailure, InterruptedException {
+        try {
+            return client.get(uri("/network-access/api/nodes"));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
+    /** {@code {application, publicKey, publicAddress, listenPort, tunnelCidr, dnsAddress, mtu, domain, announcedAt}}. */
+    public JsonNode privateEdge() throws CliFailure, InterruptedException {
+        try {
+            return client.get(uri("/network-access/api/private-edge"));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
+    /**
+     * A device peer's WireGuard config as text, for wg-quick on Linux, with {@code <PRIVATE_KEY>} where
+     * the device's own key goes: the service never holds it.
+     */
+    public String peerConfig(String peerId) throws CliFailure, InterruptedException {
+        try {
+            return client.getText(uri("/network-access/api/peers/" + segment(peerId) + "/config")).body();
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
+    /** {@link #peerConfig}'s form for the WireGuard apps (phone, Windows, macOS): plain DNS, no wg-quick hooks. */
+    public String peerAppConfig(String peerId) throws CliFailure, InterruptedException {
+        try {
+            return client.getText(uri("/network-access/api/peers/" + segment(peerId) + "/app-config")).body();
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
     /** The failure with {@link #UNREACHED} after its cause when nothing answered; any other as it is. */
     private static CliFailure unreached(CliFailure failed) {
         if (!PlatformClient.nothingAnswered(failed)) {

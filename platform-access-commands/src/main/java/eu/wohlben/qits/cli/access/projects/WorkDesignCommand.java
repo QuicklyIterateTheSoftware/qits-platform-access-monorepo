@@ -27,9 +27,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
  */
 @CommandLine.Command(name = "design", mixinStandardHelpOptions = true,
         subcommands = {WorkDesignCommand.ListCommand.class, WorkDesignCommand.GetCommand.class,
-                WorkDesignCommand.PutCommand.class},
+                WorkDesignCommand.PutCommand.class, WorkDesignCommand.DeleteCommand.class},
         description = {"The HTML designs of an epic's or a ticket's refinement: the documents a person sees in "
-                + "the Design tab. list shows them, get reads one with its document, put adds or rewrites one.",
+                + "the Design tab. list shows them, get reads one with its document, put adds or rewrites one, "
+                + "delete removes one.",
                 "There is no draft: a design is live the moment it is written, and a person may rename or delete "
                         + "it. The gate on the plan is the item's move from REPORTED to REFINED."},
         footerHeading = "%nNotes:%n",
@@ -216,6 +217,43 @@ public class WorkDesignCommand implements Runnable {
                 return 0;
             }
             printDesign(context.out(), answer);
+            return 0;
+        }
+    }
+
+    @CommandLine.Command(name = "delete", mixinStandardHelpOptions = true,
+            description = {"Delete one design of an epic's or a ticket's refinement, as the Design tab's Delete "
+                    + "does. It cannot be brought back.",
+                    "Reads GET /projects/api/work/{entity}/refinement for the refinement, then sends DELETE "
+                            + "/projects/api/refinements/{id}/designs/{designId}."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits work --entity qits-100 design delete --design 6f1c0e2a-..."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The design is gone.",
+                    "1:The platform refused (for example your roles, HTTP 403, or no such item or design, HTTP "
+                            + "404), the item has no open refinement, or the platform cannot be reached.",
+                    "2:Used wrongly (for example no --entity or no --design), not signed in, or the session ended."})
+    public static class DeleteCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        WorkDesignCommand design;
+
+        @CommandLine.Option(names = "--design", paramLabel = "<design>", description = "The design's id (required).")
+        String designId;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            WorkCommand work = design.work;
+            boolean json = json(work.options.output);
+            String entity = work.entity();
+            String id = RepositoriesCommand.required(designId, "Name the design: --design <id>.");
+            ProjectsApi api = work.api(context);
+            JsonNode answer = api.deleteRefinementDesign(refinement(api, entity), id);
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            context.out().println("Deleted design " + SafeText.line(id) + ".");
             return 0;
         }
     }

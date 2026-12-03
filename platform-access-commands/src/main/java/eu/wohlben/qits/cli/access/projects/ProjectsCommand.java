@@ -23,10 +23,12 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 
 @CommandLine.Command(name = "projects", mixinStandardHelpOptions = true,
         subcommands = {ProjectsCommand.ListCommand.class, ProjectsCommand.DeliveryCommand.class,
-                ProjectsCommand.DeskCommand.class, ProjectsCommand.AgentsCommand.class},
+                ProjectsCommand.DeskCommand.class, ProjectsCommand.AgentsCommand.class,
+                ProjectsCommand.RefinementsCommand.class, ProjectsCommand.AgentCapabilitiesCommand.class},
         description = "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to "
-                + "one's front desk, agents talks to one's named agents. Other commands take a project's id, slug "
-                + "or name as --project.")
+                + "one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, "
+                + "agent-capabilities shows what the agent harnesses can do. Other commands take a project's id, "
+                + "slug or name as --project.")
 public class ProjectsCommand implements Runnable {
 
     @CommandLine.Mixin
@@ -69,6 +71,95 @@ public class ProjectsCommand implements Runnable {
                     .map(p -> List.of(Table.cell(text(p, "slug"), 40), Table.cell(text(p, "name"), 40),
                             Table.cell(text(p, "id"), 64)))
                     .toList());
+            return 0;
+        }
+    }
+
+    @CommandLine.Command(name = "refinements", mixinStandardHelpOptions = true,
+            description = {"List a project's open refinement rooms, as the Refinement page does: id, item, label, "
+                    + "the room's status and its desk session's status.",
+                    "Sends GET /projects/api/projects/{id}/refinements. `qits work --entity <item> refinement` acts "
+                            + "on one room."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits projects refinements --project qits", "  qits projects refinements --project qits -o json"},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED,
+                    "2:Used wrongly (for example no --project, or one the platform does not know), not signed in, "
+                            + "or the session ended."})
+    @TuiCommand(effect = Effect.READ)
+    public static class RefinementsCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ProjectsCommand parent;
+
+        @Completes(ProjectSource.class)
+        @CommandLine.Option(names = "--project", paramLabel = "<project>",
+                description = "The project (required): its id, slug or name.")
+        String project;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            String wanted = RepositoriesCommand.required(project, RepositoriesCommand.NAME_THE_PROJECT);
+            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            JsonNode answer = api.projectRefinements(text(api.project(wanted), "id"));
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            List<List<String>> rows = new ArrayList<>();
+            for (JsonNode r : answer.path("refinements")) {
+                rows.add(List.of(Table.cell(text(r, "id"), 20), Table.cell(text(r, "entityId"), 40),
+                        Table.cell(SafeText.line(text(r, "label")), 60), Table.cell(text(r, "runtimeStatus"), 20),
+                        Table.cell(text(r, "deskStatus"), 20)));
+            }
+            if (rows.isEmpty()) {
+                context.out().println("The project has no open refinement rooms.");
+                return 0;
+            }
+            Table.print(context.out(), "", List.of("ID", "ENTITY", "LABEL", "STATUS", "DESK"), rows);
+            return 0;
+        }
+    }
+
+    @CommandLine.Command(name = "agent-capabilities", mixinStandardHelpOptions = true,
+            description = {"Show what each agent harness can do, as the agent containers last reported it: its "
+                    + "version, its models, whether it is signed in, and who reported it when.",
+                    "Sends GET /projects/api/agent-capabilities."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits projects agent-capabilities", "  qits projects agent-capabilities -o json"},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+    @TuiCommand(effect = Effect.READ)
+    public static class AgentCapabilitiesCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ProjectsCommand parent;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            JsonNode answer = ProjectsApi.connect(context, parent.options.projectsUrl).agentCapabilities();
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            List<List<String>> rows = new ArrayList<>();
+            for (JsonNode h : answer.path("harnesses")) {
+                List<String> models = new ArrayList<>();
+                h.path("models").forEach(m -> models.add(m.asText()));
+                rows.add(List.of(Table.cell(text(h, "harness"), 20),
+                        Table.cell(SafeText.line(text(h, "harnessVersion")), 40),
+                        Table.cell(SafeText.line(String.join(", ", models)), 60),
+                        h.path("authenticated").asBoolean() ? "yes" : "no",
+                        Table.cell(SafeText.line(text(h, "reportedBy")), 40), Table.time(text(h, "reportedAt"))));
+            }
+            if (rows.isEmpty()) {
+                context.out().println("No harness is known.");
+                return 0;
+            }
+            Table.print(context.out(), "", List.of("HARNESS", "VERSION", "MODELS", "SIGNED IN", "REPORTED BY",
+                    "REPORTED"), rows);
             return 0;
         }
     }
