@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="6" failures="4" errors="1" time="0.092668">
+	<testsuite tests="0" failures="0" time="0.000000" name="" timestamp="0001-01-01T00:00:00Z">
+		<properties>
+			<property name="go.version" value="go1.25.8 X:nodwarf5 linux/amd64"></property>
+		</properties>
+	</testsuite>
+	<testsuite tests="0" failures="0" time="0.000000" name="example.test/qits-fx-go/broken" timestamp="2026-12-04T10:43:37+01:00">
+		<properties>
+			<property name="go.version" value="go1.25.8 X:nodwarf5 linux/amd64"></property>
+		</properties>
+		<testcase classname="" name="TestMain" time="0.000000">
+			<failure message="Failed" type="">FAIL&#x9;example.test/qits-fx-go/broken [build failed]&#xA;</failure>
+		</testcase>
+	</testsuite>
+	<testsuite tests="1" failures="1" time="0.005000" name="example.test/qits-fx-go/clock" timestamp="2026-12-04T10:43:37+01:00">
+		<properties>
+			<property name="go.version" value="go1.25.8 X:nodwarf5 linux/amd64"></property>
+		</properties>
+		<testcase classname="example.test/qits-fx-go/clock" name="TestTick" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestTick&#xA;--- FAIL: TestTick (0.00s)&#xA;panic: assignment to entry in nil map [recovered, repanicked]&#xA;&#xA;goroutine 17 [running]:&#xA;testing.tRunner.func1.2({0x5a7560, 0x73dbf0})&#xA;&#x9;/usr/lib/golang/src/testing/testing.go:1872 +0x237&#xA;testing.tRunner.func1()&#xA;&#x9;/usr/lib/golang/src/testing/testing.go:1875 +0x35b&#xA;panic({0x5a7560?, 0x73dbf0?})&#xA;&#x9;/usr/lib/golang/src/runtime/panic.go:783 +0x132&#xA;example.test/qits-fx-go/clock.TestTick(0xc0001961c0?)&#xA;&#x9;/builds/qits-fx-go/clock/clock_test.go:7 +0x4f&#xA;testing.tRunner(0xc0001961c0, 0x5e5ea8)&#xA;&#x9;/usr/lib/golang/src/testing/testing.go:1934 +0xea&#xA;created by testing.(*T).Run in goroutine 1&#xA;&#x9;/usr/lib/golang/src/testing/testing.go:1997 +0x465&#xA;</failure>
+		</testcase>
+	</testsuite>
+	<testsuite tests="5" failures="2" skipped="1" time="0.002000" name="example.test/qits-fx-go/ledger" timestamp="2026-12-04T10:43:37+01:00">
+		<properties>
+			<property name="go.version" value="go1.25.8 X:nodwarf5 linux/amd64"></property>
+		</properties>
+		<testcase classname="example.test/qits-fx-go/ledger" name="TestWithdraw/too_much" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestWithdraw/too_much&#xA;    ledger_test.go:19: Withdraw failed: insufficient funds&#xA;--- FAIL: TestWithdraw/too_much (0.00s)&#xA;</failure>
+		</testcase>
+		<testcase classname="example.test/qits-fx-go/ledger" name="TestWithdraw" time="0.000000">
+			<failure message="Failed" type="">=== RUN   TestWithdraw&#xA;--- FAIL: TestWithdraw (0.00s)&#xA;</failure>
+		</testcase>
+		<testcase classname="example.test/qits-fx-go/ledger" name="TestSkipped" time="0.000000">
+			<skipped message="=== RUN   TestSkipped&#xA;    ledger_test.go:25: not today&#xA;--- SKIP: TestSkipped (0.00s)&#xA;"></skipped>
+		</testcase>
+		<testcase classname="example.test/qits-fx-go/ledger" name="TestBalance" time="0.000000"></testcase>
+		<testcase classname="example.test/qits-fx-go/ledger" name="TestWithdraw/enough_funds" time="0.000000"></testcase>
+	</testsuite>
+</testsuites>

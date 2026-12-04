@@ -1,5 +1,6 @@
 package eu.wohlben.qits.cli.access.report;
 
+import eu.wohlben.qits.cli.access.report.locate.GoTestCaseLocator;
 import eu.wohlben.qits.cli.access.report.locate.JUnitTestCaseLocator;
 import eu.wohlben.qits.cli.access.report.locate.VitestTestCaseLocator;
 
@@ -7,7 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
-/** The registered {@link TestCaseLocator}s: JUnit's for Java, vitest's for TypeScript and JavaScript. */
+/** The registered {@link TestCaseLocator}s: JUnit's for Java, vitest's for TypeScript and JavaScript, Go's. */
 public final class TestCaseLocators {
 
     private final List<TestCaseLocator> locators;
@@ -18,10 +19,12 @@ public final class TestCaseLocators {
 
     /**
      * What this release registers: a JUnit test method under surefire or failsafe, and a vitest
-     * {@code it}/{@code test} call. Every other failure's lines stay null.
+     * {@code it}/{@code test} call, and a Go {@code func TestX(} under gotestsum. Every other failure's
+     * lines stay null.
      */
     public static TestCaseLocators registered() {
-        return new TestCaseLocators(List.of(new JUnitTestCaseLocator(), new VitestTestCaseLocator()));
+        return new TestCaseLocators(List.of(new JUnitTestCaseLocator(), new VitestTestCaseLocator(),
+                new GoTestCaseLocator()));
     }
 
     /**

@@ -43,6 +43,17 @@ final class Fixtures {
         return tree("coverage-tree", into);
     }
 
+    /**
+     * The Go tree: module {@code example.test/qits-fx-go} ({@code go.mod.fixture}, named {@code go.mod}
+     * on copy so no Go tooling takes this repository for a module), with real gotestsum 1.13 and
+     * {@code go test -coverprofile} output of go 1.25 in {@code .qits-reports}: package {@code ledger}
+     * (a pass, a failing subtest and so its failing parent, a passing subtest, a skip), {@code clock}
+     * (a panic) and {@code broken} (does not build). The panic's paths point at {@code /builds/qits-fx-go}.
+     */
+    static Path goTree(Path into) {
+        return tree("go-tree", into);
+    }
+
     private static Path tree(String name, Path into) {
         Path source;
         try {
@@ -52,7 +63,8 @@ final class Fixtures {
         }
         try (Stream<Path> all = Files.walk(source)) {
             for (Path from : all.toList()) {
-                Path to = into.resolve(source.relativize(from).toString().replace("target.fixture", "target"));
+                Path to = into.resolve(source.relativize(from).toString().replace("target.fixture", "target")
+                        .replace("go.mod.fixture", "go.mod"));
                 if (Files.isDirectory(from)) {
                     Files.createDirectories(to);
                 } else if (from.getFileName().toString().equals("coverage-final.json")) {

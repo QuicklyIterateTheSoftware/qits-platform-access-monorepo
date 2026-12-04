@@ -26,11 +26,11 @@ class CoverageKindTest {
     private final CoverageKind kind = new CoverageKind(warnings::add);
 
     @Test
-    void theRegistryListsTheKindAndItsTwoParsers() {
+    void theRegistryListsTheKindAndItsThreeParsers() {
         ReportKinds kinds = ReportKinds.standard(warnings::add);
 
         assertThat(kinds.parsersOf("coverage")).extracting(ReportParser::tool)
-                .containsExactly("jacoco", "vitest-coverage");
+                .containsExactly("jacoco", "vitest-coverage", "go-cover");
         assertThat(kind.id()).isEqualTo("coverage");
         assertThat(kind.version()).isEqualTo(1);
         assertThat(kind.payloadType()).isEqualTo(Coverage.class);
