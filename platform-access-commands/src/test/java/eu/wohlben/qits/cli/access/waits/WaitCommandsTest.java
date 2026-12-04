@@ -159,6 +159,26 @@ class WaitCommandsTest {
                 .contains("End your turn now");
     }
 
+    /** {@code qits wait --event X} with {@code count} groups, {@code --when a=1} to {@code --when a=<count>}. */
+    private static String[] groups(int count) {
+        List<String> args = new java.util.ArrayList<>(List.of("wait", "--event", "X"));
+        for (int i = 1; i <= count; i++) {
+            args.add("--when");
+            args.add("a=" + i);
+        }
+        return args.toArray(String[]::new);
+    }
+
+    @Test
+    void sixteenGroupsAreSentAsGiven() throws Exception {
+        Result result = run(groups(16));
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        JsonNode when = sent().path("selection").path("when");
+        assertThat(when.size()).isEqualTo(16);
+        assertThat(when.get(15).get(0).path("value").asText()).isEqualTo("16");
+    }
+
     @Test
     void withoutATimeoutOrALabelNeitherIsSent() throws Exception {
         Result result = run("wait", "--event", "BuildFailed", "--when", "repoName=x");
@@ -288,9 +308,7 @@ class WaitCommandsTest {
         assertThat(run("wait").err()).contains("--event").contains("--after").contains("--until");
         assertThat(run("wait", "--event", "BuildFailed", "--when", "a^=\"\"").err()).contains("empty prefix");
         assertThat(run("wait", "--event", "E".repeat(129)).err()).contains("not an event name");
-        String[] nine = new String[] {"wait", "--event", "X", "--when", "a=1", "--when", "a=2", "--when", "a=3",
-                "--when", "a=4", "--when", "a=5", "--when", "a=6", "--when", "a=7", "--when", "a=8", "--when", "a=9"};
-        assertThat(run(nine).err()).contains("the most is 8");
+        assertThat(run(groups(17)).err()).contains("There are 17 --when groups; the most is 16");
         assertThat(run("wait", "--event", "Build Failed", "--when", "a=b").err()).contains("not an event name");
         assertThat(run("wait", "--event", "BuildFailed", "--when", "a==b").err()).contains("--when: 'a==b'");
         assertThat(run("wait", "--event", "BuildFailed", "--when", "a=b", "--timeout", "soon").err())

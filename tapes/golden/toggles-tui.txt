@@ -854,12 +854,12 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits toggles list
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                               │
- │ toggles-smoke  false    0        1      -          -                                            │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
+ │ SLUG                    DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                      │
+ │ githost-go-agent-reads  false    0        1      -          -                                   │
+ │ githost-go-api-reads    false    0        1      -          -                                   │
+ │ githost-go-ci-reads     false    0        1      -          -                                   │
+ │ githost-go-writes       false    0        1      -          -                                   │
+ │ toggles-smoke           false    0        1      -          -                                   │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -885,12 +885,12 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits toggles list
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                               │
- │ toggles-smoke  false    0        1      -          -                                            │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
+ │ SLUG                    DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                      │
+ │ githost-go-agent-reads  false    0        1      -          -                                   │
+ │ githost-go-api-reads    false    0        1      -          -                                   │
+ │ githost-go-ci-reads     false    0        1      -          -                                   │
+ │ githost-go-writes       false    0        1      -          -                                   │
+ │ toggles-smoke           false    0        1      -          -                                   │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

@@ -23,8 +23,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <b>What {@code qits toggles} asks qits-toggles, and why</b> (qits-2704, epic qits-2542), through
  * {@link TogglesApi}, written to {@code pacts/qits-platform-access-monorepo_qits-toggles-service.json}.
  * <p>
- * Exactly the three operations the landing app's Toggles section calls (getToggles, getToggle,
- * putToggleRules): qits-ci's pact parity check holds both consumers of the provider to the same set.
+ * The three operations the landing app's Toggles section calls (getToggles, getToggle,
+ * putToggleRules), and the githost toggles' answers {@code qits git-login} reads (getToggleBoolean,
+ * qits-3152; the landing app reads one too): qits-ci's pact parity check holds both consumers of the
+ * provider to the same set.
  * The provider records every state with the caller's bearer ({@code authorization}), which each row
  * sends as its {@code Authorization} header. The refusals are rows too, because the command prints
  * the service's own sentence: 400 malformed rules, 403 an agent, 404 an unknown slug, 409 a stale
@@ -37,6 +39,8 @@ public final class TogglesContract {
     static final String MALFORMED_RULES = "a toggle is declared, sent malformed rules by an admin";
     static final String STALE_VERSION = "a toggle's rules changed since an admin read them";
     static final String NOT_DECLARED = "a toggle slug is not declared";
+    static final String AGENT_READS_DECLARED = "toggle githost-go-agent-reads is declared";
+    static final String WRITES_DECLARED = "toggle githost-go-writes is declared";
 
     private static final CliPact BASE = CliPact.of("qits-toggles-service", "qits-toggles");
 
@@ -79,8 +83,10 @@ public final class TogglesContract {
     private static final Call LIST = (api, params, recorded) -> {
         JsonNode toggles = api.list();
         assertThat(toggles).isNotEmpty().allSatisfy(t -> assertThat(t.path("slug").asText()).isNotBlank());
+        // The recording lists every declared toggle and the pact's example is its first row, so the
+        // printed slug is whichever toggle sorts first, not always the state's own.
         assertThat(printed(out -> TogglesCommand.printToggles(out, toggles))).contains("SLUG")
-                .contains(params.get("slug"));
+                .contains(toggles.get(0).path("slug").asText());
     };
 
     private static final Call SHOW = (api, params, recorded) -> {
@@ -89,6 +95,18 @@ public final class TogglesContract {
         assertThat(toggle.path("rules")).isNotEmpty();
         assertThat(printed(out -> TogglesCommand.printToggle(out, toggle))).contains("KIND").contains("STATIC");
     };
+
+    /**
+     * A githost toggle's answer, as {@code GitHosts#choice} reads it for {@code qits git-login} (and
+     * {@code qits git-credential}). The answer is a bare {@code true} or {@code false}, and
+     * qits-pact-consumer binds no body that is not an object or an array, so the row binds the status
+     * only: the mock answers 200 with no body, which {@code answer} refuses as no boolean (and
+     * {@code GitHosts} reads as off). TEMPORARY: goes with the toggles (removal ticket qits-3168).
+     */
+    private static final Call ANSWER = (api, params, recorded) ->
+            assertThatThrownBy(() -> api.answer(params.get("slug")))
+                    .isInstanceOfSatisfying(CliFailure.class, f ->
+                            assertThat(f.getMessage()).contains(params.get("slug") + " answered no boolean"));
 
     private static final Call SHOW_UNKNOWN = (api, params, recorded) ->
             assertThatThrownBy(() -> api.get(params.get("slug")))
@@ -139,7 +157,10 @@ public final class TogglesContract {
                     .consumes("error"),
             row("qits toggles set-rules", ASKED_BY_AN_AGENT, "putToggleRules", "putRules", refused(403, null)),
             row("qits toggles set-rules", STALE_VERSION, "putToggleRules", "putRules", refused(409, "changed since version"))
-                    .consumes("error"));
+                    .consumes("error"),
+            // qits git-login asks both githost toggles (qits-3152). TEMPORARY: removal ticket qits-3168.
+            row("qits git-login", AGENT_READS_DECLARED, "getToggleBoolean", "answer", ANSWER),
+            row("qits git-login", WRITES_DECLARED, "getToggleBoolean", "answer", ANSWER));
 
     public static final CliPact CONTRACT = BASE.client(TogglesApi.class).rows(ROWS);
 

@@ -71,6 +71,15 @@ class GitCredentialEdgeTokenTest {
                 .isEqualTo(new Result(0, "username=oauth2\npassword=" + TOKEN + "\n\n", ""));
     }
 
+    /** While both git hosts run, the Go one is answered too (qits-3152). */
+    @Test
+    void getAnswersTheGoGitHostWithTheToken() {
+        assertThat(credential("get", request("https", "githost-go.qits.wohlben.eu")))
+                .isEqualTo(new Result(0, "username=oauth2\npassword=" + TOKEN + "\n\n", ""));
+        assertThat(credential("get", request("https", "githost-go.qits.example.org")))
+                .isEqualTo(new Result(0, "", ""));
+    }
+
     @Test
     void noOtherHostIsAnswered() {
         Result nothing = new Result(0, "", "");

@@ -11,6 +11,7 @@ import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 import picocli.CommandLine;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -31,8 +32,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "repository that knows it. Prefer this to `wait release-request` for your own work: a request "
                 + "id goes stale when the request refolds or is superseded, the branch does not.",
                 "The same as --event BranchDeliveryChanged with branch=<branch> in every group, repository=<name> "
-                        + "with --repository and projectId=<uuid> with --project. With --repository the target is "
-                        + "the repository's step: joined is JOINED or MOVED, released is RELEASED or LIVE, live is "
+                        + "with --repository and, with --project, projectId: every group is declared twice, once "
+                        + "with the project's uuid and once with its slug, since the event may carry either; the "
+                        + "project stays beside --repository, whose names are unique only within a project. With "
+                        + "--repository the target is the repository's step: joined is JOINED or MOVED, released is RELEASED or LIVE, live is "
                         + "LIVE. Without it the target is everywhere, the least advanced step across the branch's "
                         + "repositories: joined is JOINED, RELEASED or LIVE, released is RELEASED or LIVE, live is "
                         + "LIVE. Every target also fires early on a step FAILED, CONFLICTED or WITHDRAWN, so a "
@@ -117,24 +120,50 @@ public class BranchWait extends PlatformCommand {
         };
     }
 
-    /** The groups: the common conditions, then one value of the target's path, then one early step, each a group. */
-    static List<List<WhenGrammar.Condition>> groups(String branch, String repository, String projectId, Target target) {
-        List<WhenGrammar.Condition> common = new ArrayList<>();
-        common.add(new WhenGrammar.Condition("branch", WhenGrammar.Op.EXACT, branch));
-        if (repository != null) {
-            common.add(new WhenGrammar.Condition("repository", WhenGrammar.Op.EXACT, repository));
-        }
-        if (projectId != null) {
-            common.add(new WhenGrammar.Condition("projectId", WhenGrammar.Op.EXACT, projectId));
-        }
+    /**
+     * The groups: the common conditions, then one value of the target's path, then one early step, each a
+     * group; with a project, the whole set once per form of its id ({@code projectIds}: its uuid, then its
+     * slug), since {@code BranchDeliveryChanged} carries either (epic qits-2909, qits-3160). Groups are OR'd.
+     */
+    static List<List<WhenGrammar.Condition>> groups(String branch, String repository, List<String> projectIds,
+                                                    Target target) {
         List<List<WhenGrammar.Condition>> groups = new ArrayList<>();
-        for (String step : target.steps()) {
-            groups.add(with(common, target.path(), step));
-        }
-        for (String step : target.early()) {
-            groups.add(with(common, "step", step));
+        List<String> forms = projectIds == null || projectIds.isEmpty() ? Collections.singletonList(null)
+                : projectIds;
+        for (String projectId : forms) {
+            List<WhenGrammar.Condition> common = new ArrayList<>();
+            common.add(new WhenGrammar.Condition("branch", WhenGrammar.Op.EXACT, branch));
+            if (repository != null) {
+                common.add(new WhenGrammar.Condition("repository", WhenGrammar.Op.EXACT, repository));
+            }
+            if (projectId != null) {
+                common.add(new WhenGrammar.Condition("projectId", WhenGrammar.Op.EXACT, projectId));
+            }
+            for (String step : target.steps()) {
+                groups.add(with(common, target.path(), step));
+            }
+            for (String step : target.early()) {
+                groups.add(with(common, "step", step));
+            }
         }
         return groups;
+    }
+
+    /** The forms a project's id takes on the event: its uuid, then its slug when it has a different one. */
+    static List<String> projectForms(JsonNode project) {
+        if (project == null) {
+            return List.of();
+        }
+        String id = text(project, "id");
+        String slug = text(project, "slug");
+        List<String> forms = new ArrayList<>();
+        if (id != null && !id.isBlank()) {
+            forms.add(id);
+        }
+        if (slug != null && !slug.isBlank() && !forms.contains(slug)) {
+            forms.add(slug);
+        }
+        return List.copyOf(forms);
     }
 
     private static List<WhenGrammar.Condition> with(List<WhenGrammar.Condition> common, String path, String value) {
@@ -169,7 +198,9 @@ public class BranchWait extends PlatformCommand {
         parent.holder(context, item);
         WaitTimeout.iso(declaration.timeout != null ? declaration.timeout : parent.declaration.timeout);
         ProjectsApi projects = ProjectsApi.connect(context, projectsUrl);
-        String projectId = project == null || project.isBlank() ? null : text(projects.project(project.strip()), "id");
+        JsonNode found = project == null || project.isBlank() ? null : projects.project(project.strip());
+        String projectId = found == null ? null : text(found, "id");
+        List<String> projectIds = projectForms(found);
         Target target = target(wanted, repo != null);
 
         JsonNode read = look(context, projects, name, repo, projectId);
@@ -193,7 +224,7 @@ public class BranchWait extends PlatformCommand {
                 context.err().println("no repository knows " + SafeText.line(name) + " yet; waiting anyway");
             }
         }
-        return parent.declare(context, json, EVENT, groups(name, repo, projectId, target), declaration,
+        return parent.declare(context, json, EVENT, groups(name, repo, projectIds, target), declaration,
                 label(name, wanted, repo), null, item);
     }
 

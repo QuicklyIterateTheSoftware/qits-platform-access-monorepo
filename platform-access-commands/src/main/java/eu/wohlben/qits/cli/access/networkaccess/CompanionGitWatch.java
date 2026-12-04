@@ -2,10 +2,9 @@ package eu.wohlben.qits.cli.access.networkaccess;
 
 import eu.wohlben.qits.cli.access.daemon.SessionTick;
 import eu.wohlben.qits.cli.access.git.GitCompanionLine;
-import eu.wohlben.qits.cli.access.git.GitOrigin;
+import eu.wohlben.qits.cli.access.git.GitHosts;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
-import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 import eu.wohlben.qits.cli.access.session.Session;
 
 import java.io.IOException;
@@ -111,26 +110,30 @@ public final class CompanionGitWatch implements SessionTick {
         if (started && !changed && !reconnected) {
             return List.of();
         }
-        String origin;
+        List<String> origins;
         try {
-            origin = GitOrigin.normalize(PlatformUrls.gitHost(null, env, session.idpUrl()));
+            // Both git hosts while both run (qits-3152); each only where Git asks qits for it.
+            origins = GitHosts.originsOf(env, session.idpUrl());
         } catch (CliFailure | IllegalArgumentException noGitHost) {
             // Looked again next time: the session or QITS_GIT_HOST_URL may name it then.
             return List.of();
         }
         started = true;
         seenState = state;
-        GitCompanionLine.Result result = GitCompanionLine.sync(origin, proxy, env);
         List<String> lines = new ArrayList<>();
-        if (result.change() == GitCompanionLine.Change.NO_GIT) {
-            if (!warnedNoGit) {
-                result.line(proxy).ifPresent(lines::add);
-                warnedNoGit = true;
+        for (String origin : origins) {
+            GitCompanionLine.Result result = GitCompanionLine.sync(origin, proxy, env);
+            if (result.change() == GitCompanionLine.Change.NO_GIT) {
+                // No git is the same for every host: said once, and not again until git is back.
+                if (!warnedNoGit) {
+                    result.line(proxy).ifPresent(lines::add);
+                    warnedNoGit = true;
+                }
+                return lines;
             }
-        } else {
-            warnedNoGit = false;
             result.line(proxy).ifPresent(lines::add);
         }
+        warnedNoGit = false;
         return lines;
     }
 
