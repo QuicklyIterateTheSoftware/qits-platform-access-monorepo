@@ -28,18 +28,50 @@ import java.util.Optional;
  *                      file written before Docker was set up, and then Docker is left alone. Nothing
  *                      but {@code --configure} writes it: Docker asks {@code qits docker-credential}
  *                      for the token each time, so a new token needs no write.
+ * @param goEnv         the go env file the Go block lives in; null in a file written before Go was set
+ *                      up, and then Go is left alone
+ * @param netrc         the netrc file whose block hands go the token, for every host of {@code goProxy}
+ * @param goProxy       the GOPROXY list: qits-artifacts' hosted modules, qits-mirror's cache, {@code off}
+ * @param goNoSumDb     the platform's module prefix, {@code qits.<domain>}, kept out of the checksum database
  */
 @RegisterForReflection
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record RegistryState(String npmrc, String mavenSettings, List<String> npmRegistries, String mavenUrl,
-                            String dockerConfig) {
+                            String dockerConfig, String goEnv, String netrc, String goProxy, String goNoSumDb) {
 
     public static final String FILE_NAME = "registries.json";
 
     /** A setup without Docker, as files written before it read. */
     public RegistryState(String npmrc, String mavenSettings, List<String> npmRegistries, String mavenUrl) {
         this(npmrc, mavenSettings, npmRegistries, mavenUrl, null);
+    }
+
+    /** A setup without Go, as files written before it read. */
+    public RegistryState(String npmrc, String mavenSettings, List<String> npmRegistries, String mavenUrl,
+                         String dockerConfig) {
+        this(npmrc, mavenSettings, npmRegistries, mavenUrl, dockerConfig, null, null, null, null);
+    }
+
+    /** Whether Go is set up: all four of its fields, or none is used. */
+    public boolean go() {
+        return goEnv != null && netrc != null && goProxy != null && goNoSumDb != null;
+    }
+
+    /** The hosts the netrc block names: each https entry of {@code goProxy}, once, in order. */
+    public List<String> goHosts() {
+        java.util.LinkedHashSet<String> hosts = new java.util.LinkedHashSet<>();
+        for (String entry : goProxy == null ? new String[0] : goProxy.split("[,|]")) {
+            try {
+                java.net.URI uri = java.net.URI.create(entry.strip());
+                if (uri.getHost() != null) {
+                    hosts.add(uri.getHost());
+                }
+            } catch (IllegalArgumentException notAUrl) {
+                // `off`, `direct`: no host to log in to.
+            }
+        }
+        return List.copyOf(hosts);
     }
 
     private static final ObjectMapper JSON = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();

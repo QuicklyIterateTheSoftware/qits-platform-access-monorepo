@@ -243,6 +243,58 @@ class RegistryLoginCommandTest {
         assertThat(run("registry-login", "--npmrc", "/tmp/x").exit()).isEqualTo(2);
     }
 
+    // ---------------------------------------------------------------- Go
+
+    @Test
+    void withoutAPlatformDomainGoIsLeftOutWithAWarning() {
+        Result result = run("registry-login", "--configure");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.err()).contains("Go was not set up");
+        assertThat(home.resolve(".netrc")).doesNotExist();
+        assertThat(home.resolve(".config/go/env")).doesNotExist();
+    }
+
+    @Test
+    void configureWritesGoSettingsAndTheNetrc() throws Exception {
+        env.put("QITS_URL_LANDING", "https://qits.example.test");
+
+        Result result = run("registry-login", "--configure");
+
+        assertThat(result.exit()).isZero();
+        String proxy = platform.url() + "/artifacts/go/go," + platform.url() + "/mirror/go/golang,off";
+        assertThat(Files.readString(home.resolve(".config/go/env"))).contains("GOPROXY=" + proxy + "\n")
+                .contains("GONOSUMDB=qits.example.test\n").contains("GOAUTH=netrc\n");
+        String host = java.net.URI.create(platform.url()).getHost();
+        assertThat(Files.readString(home.resolve(".netrc")))
+                .contains("machine " + host + " login oauth2 password " + FakeIdp.SECRET + "access-0");
+        assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(home.resolve(".netrc"))))
+                .isEqualTo("rw-------");
+        assertThat(result.out()).contains("Updated " + home.resolve(".netrc"))
+                .contains("Go: GOPROXY=" + proxy + ", GONOSUMDB=qits.example.test");
+
+        // The token is renewed in the netrc like in the other files.
+        Files.writeString(home.resolve(".netrc"), Files.readString(home.resolve(".netrc"))
+                .replace(FakeIdp.SECRET + "access-0", FakeIdp.SECRET + "stale"));
+        Result again = run("registry-login");
+        assertThat(again.out()).contains("Updated " + home.resolve(".netrc"))
+                .contains("Up to date: " + home.resolve(".config/go/env"));
+        assertThat(Files.readString(home.resolve(".netrc"))).doesNotContain("stale");
+    }
+
+    @Test
+    void goenvAndNetrcNameTheFiles() throws Exception {
+        env.put("QITS_URL_LANDING", "https://qits.example.test");
+        env.put("GOENV", home.resolve("goenv").toString());
+        env.put("NETRC", home.resolve("netrc").toString());
+
+        assertThat(run("registry-login", "--configure").exit()).isZero();
+
+        assertThat(Files.readString(home.resolve("goenv"))).contains("GONOSUMDB=qits.example.test");
+        assertThat(home.resolve("netrc")).exists();
+        assertThat(home.resolve(".netrc")).doesNotExist();
+    }
+
     // ---------------------------------------------------------------- Docker
 
     private String registryHost() {

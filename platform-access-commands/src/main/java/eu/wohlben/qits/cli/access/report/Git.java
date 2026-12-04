@@ -49,7 +49,8 @@ public final class Git {
         this(directory, "git", TIMEOUT);
     }
 
-    Git(Path directory, String executable, Duration timeout) {
+    /** With another executable and timeout: a test's way to run a git that is missing or fails. */
+    public Git(Path directory, String executable, Duration timeout) {
         this.directory = directory;
         this.executable = executable;
         this.timeout = timeout;

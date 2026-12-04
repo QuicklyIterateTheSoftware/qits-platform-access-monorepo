@@ -44,7 +44,7 @@ public class SbomCommand implements Runnable {
                 description = "Show this help message and exit.")
         boolean help;
 
-        @CommandLine.Option(names = "--type", paramLabel = "<npm|maven|docker|daemon>",
+        @CommandLine.Option(names = "--type", paramLabel = "<npm|maven|docker|daemon|go>",
                 description = "The package type the sbom store files this under.")
         List<String> type = new ArrayList<>();
 

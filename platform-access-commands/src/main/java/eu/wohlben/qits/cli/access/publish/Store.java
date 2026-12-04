@@ -48,6 +48,9 @@ public final class Store {
   /** qits-artifacts' hosted maven repository. */
   public static final String MAVEN_HOSTED_PATH = "/artifacts/maven/maven";
 
+  /** qits-artifacts' hosted Go modules, the GOPROXY the platform's own modules are published to. */
+  static final String GO_HOSTED_PATH = "/artifacts/go/go";
+
   /** qits-mirror's Maven Central pull-through, where an external parent or BOM is read. */
   static final String MAVEN_CENTRAL_MIRROR_PATH = "/mirror/maven/central";
 
@@ -55,7 +58,7 @@ public final class Store {
   public static final String DOCS_PATH = "/artifacts/docs/docs";
 
   /** The sbom store's package types. Its own whitelist, refused client-side first. */
-  static final Set<String> SBOM_PACKAGE_TYPES = Set.of("npm", "maven", "docker", "daemon");
+  static final Set<String> SBOM_PACKAGE_TYPES = Set.of("npm", "maven", "docker", "daemon", "go");
 
   /**
    * The two origins everything else is a path under, no trailing slash. A value of its own so the
@@ -168,13 +171,14 @@ public final class Store {
   }
 
   /**
-   * {@code /artifacts/content-hashes/<maven|npm>/<name>/-/<version|newest>}: the version's stored
+   * {@code /artifacts/content-hashes/<maven|npm|go>/<name>/-/<version|newest>}: the version's stored
    * content hash, or the newest version by version order and its hash. Both read the hosted
    * repository; the store fills in the repository segment itself.
    */
   String contentHash(String type, String name, String versionOrNewest) {
-    if (!type.equals("maven") && !type.equals("npm")) {
-      throw CliException.policy("unknown package type '" + type + "'; content hashes are kept for maven and npm");
+    if (!type.equals("maven") && !type.equals("npm") && !type.equals("go")) {
+      throw CliException.policy(
+          "unknown package type '" + type + "'; content hashes are kept for maven, npm and go");
     }
     return origin()
         + "/artifacts/content-hashes/"
@@ -225,6 +229,26 @@ public final class Store {
       throw CliException.policy(what + " '" + value + "' is not a single path segment");
     }
     return checked;
+  }
+
+  /**
+   * {@code /artifacts/go/go/<module>/@v/<version>.<mod|zip>}: one file of a Go module version, the
+   * GOPROXY protocol's path. The module path is case-encoded as the protocol wants it (an upper-case
+   * letter becomes {@code !} and its lower case), after the same coordinate check as every name.
+   */
+  String goFile(String module, String version, String kind) {
+    if (!kind.equals("mod") && !kind.equals("zip")) {
+      throw new IllegalArgumentException("a go file is .mod or .zip, not ." + kind);
+    }
+    StringBuilder escaped = new StringBuilder();
+    for (char c : safe("--name", module).toCharArray()) {
+      if (c >= 'A' && c <= 'Z') {
+        escaped.append('!').append(Character.toLowerCase(c));
+      } else {
+        escaped.append(c);
+      }
+    }
+    return origin() + GO_HOSTED_PATH + "/" + escaped + "/@v/" + version(version) + "." + kind;
   }
 
   /** The hosted npm registry root, where an @qits package is published and read. */

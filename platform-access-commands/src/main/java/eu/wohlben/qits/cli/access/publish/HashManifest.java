@@ -17,7 +17,7 @@ import java.util.TreeSet;
  *
  * <pre>
  * qits-content-hash\tv1
- * type\t&lt;maven|npm&gt;
+ * type\t&lt;maven|npm|go&gt;
  * f\t&lt;sha256 hex of the entry bytes&gt;\t&lt;path&gt;   one per content entry, sorted by path
  * s\t&lt;none|cyclonedx&gt;
  * c\t&lt;identity&gt;\t&lt;version&gt;\t&lt;hashes&gt;            SBOM components, sorted with the edges

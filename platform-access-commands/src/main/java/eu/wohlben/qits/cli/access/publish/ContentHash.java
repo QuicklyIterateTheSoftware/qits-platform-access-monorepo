@@ -39,12 +39,12 @@ interface ContentHash {
     String type();
 
     /**
-     * Every ecosystem this CLI can hash, one class each. A new package manager (OCI, cargo, pypi,
-     * go) is one more class here and nothing else: the decision ({@link Decision}), the store reads
+     * Every ecosystem this CLI can hash, one class each. A new package manager (OCI, cargo, pypi)
+     * is one more class here and nothing else: the decision ({@link Decision}), the store reads
      * ({@link ContentHashes}) and link groups know no ecosystem. A list rather than a ServiceLoader
      * because the CLI is a Quarkus native image, which registers no service providers by default.
      */
-    List<ContentHash> ALL = List.of(new MavenContentHash(), new NpmContentHash());
+    List<ContentHash> ALL = List.of(new MavenContentHash(), new NpmContentHash(), new GoContentHash());
 
     /** The implementation for a package type. */
     static ContentHash forType(String type) {

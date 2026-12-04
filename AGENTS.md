@@ -24,7 +24,7 @@ submodules), `qits checkout sync` (a workstation clone of a wrapper fast-forward
 repository's own `main`, nested submodules included; pure git), `qits observe` (the live, server-filtered telemetry stream of qits-observability, over
 a WebSocket), and `qits git-login` / `qits git-credential` (Git pushes to
 `refs/heads/external/*`, sign-in stored in `$XDG_CONFIG_HOME/qits/git.json`), `qits registry-login` /
-`qits docker-credential` (npm, Maven and Docker logins for the platform's registries; qits-2082), `qits agents` (the
+`qits docker-credential` (npm, Maven, Go and Docker logins for the platform's registries; qits-2082), `qits agents` (the
 platform's agents, one verb each, on qits-workspaces' agent doors; epic qits-1667), `qits agents claude …` (what
 Claude Code runs: the work-links hook and the work-items status line), `qits update` (the binary
 replacing itself with the newest release, also started in the background), and `qits tui` (an

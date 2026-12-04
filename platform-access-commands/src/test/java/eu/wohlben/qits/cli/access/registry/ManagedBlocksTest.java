@@ -315,4 +315,71 @@ class ManagedBlocksTest {
         assertThat(ManagedBlocks.redact("<password>pw</password>")).isEqualTo("<password><token></password>");
         assertThat(ManagedBlocks.redact("save-exact=true")).isEqualTo("save-exact=true");
     }
+
+    // ---------------------------------------------------------------- Go
+
+    private static final String GOPROXY = "https://registry.qits.example/artifacts/go/go,"
+            + "https://mirror.qits.example/mirror/go/golang,off";
+
+    @Test
+    void goEnvKeepsForeignKeysAndReplacesItsBlock() {
+        String before = "GOFLAGS=-mod=readonly\n";
+        String first = ManagedBlocks.goEnv(before, GOPROXY, "qits.example", false).text();
+        String second = ManagedBlocks.goEnv(first, GOPROXY.replace("example", "other"), "qits.other", false).text();
+
+        assertThat(first).isEqualTo("""
+                GOFLAGS=-mod=readonly
+
+                # >>> qits registry-login: managed by the qits CLI, edits here are replaced >>>
+                GOPROXY=https://registry.qits.example/artifacts/go/go,https://mirror.qits.example/mirror/go/golang,off
+                GONOSUMDB=qits.example
+                GOAUTH=netrc
+                # <<< qits registry-login <<<
+                """);
+        assertThat(second).startsWith(before).contains("GONOSUMDB=qits.other").doesNotContain("qits.example");
+    }
+
+    @Test
+    void goEnvKeysOutsideTheBlockStayWithAWarningUnlessAskedToGo() {
+        String before = "GOPROXY=https://proxy.golang.org,direct\nGOPRIVATE=example.com\n";
+
+        ManagedBlocks.Result kept = ManagedBlocks.goEnv(before, GOPROXY, "qits.example", false);
+        ManagedBlocks.Result removed = ManagedBlocks.goEnv(before, GOPROXY, "qits.example", true);
+
+        assertThat(kept.text()).startsWith(before);
+        assertThat(kept.warnings()).singleElement().asString().contains("GOPROXY outside the qits block");
+        assertThat(removed.text()).doesNotContain("proxy.golang.org").contains("GOPRIVATE=example.com");
+    }
+
+    @Test
+    void netrcNamesEachHostWithTheTokenAndMasksIt() {
+        String before = "machine github.com login me password ghp-mine\n";
+        String text = ManagedBlocks.netrc(before, List.of("registry.qits.example", "mirror.qits.example"), "tok-1",
+                false).text();
+
+        assertThat(text).isEqualTo("""
+                machine github.com login me password ghp-mine
+
+                # >>> qits registry-login: managed by the qits CLI, edits here are replaced >>>
+                machine registry.qits.example login oauth2 password tok-1
+                machine mirror.qits.example login oauth2 password tok-1
+                # <<< qits registry-login <<<
+                """);
+        assertThat(ManagedBlocks.maskNetrc(text)).doesNotContain("tok-1").doesNotContain("ghp-mine")
+                .contains("machine mirror.qits.example login oauth2 password <token>");
+        assertThat(ManagedBlocks.redact("machine x login oauth2 password eyJ.a.b"))
+                .isEqualTo("machine x login oauth2 password <token>");
+    }
+
+    @Test
+    void netrcEntriesForTheSameHostOutsideTheBlockWarn() {
+        String before = "machine registry.qits.example login me password old\n";
+
+        ManagedBlocks.Result kept = ManagedBlocks.netrc(before, List.of("registry.qits.example"), "tok", false);
+        ManagedBlocks.Result removed = ManagedBlocks.netrc(before, List.of("registry.qits.example"), "tok", true);
+
+        assertThat(kept.text()).contains("password old");
+        assertThat(kept.warnings()).hasSize(1);
+        assertThat(removed.text()).doesNotContain("password old");
+    }
 }

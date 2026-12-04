@@ -15,6 +15,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -171,6 +173,44 @@ class CheckoutDaemonTest {
     private static String frame(String id, String payload) {
         return JSON.createObjectNode().put("id", id).put("name", ReleaseWatcher.EVENT).put("payload", payload)
                 .toString();
+    }
+
+    /** A ReleaseRequestStateChanged to FINALIZED of this repository's {@code version}, naming the project as {@code project}. */
+    private String finalizedIn(String project, String version) throws Exception {
+        ObjectNode payload = (ObjectNode) JSON.readTree(stateChanged("repoName", REPO, "FINALIZED", version));
+        return payload.put("projectId", project).toString();
+    }
+
+    /**
+     * Points the checkout's origin at {@code /git/<segment>/<repository>}: the project's UUID, or its
+     * slug through a link to the same upstream, as the git host serves both.
+     */
+    private void originNamesTheProjectAs(String segment) throws Exception {
+        Path git = tmp.resolve("git");
+        if (!segment.equals(PROJECT)) {
+            Files.createSymbolicLink(git.resolve(segment), git.resolve(PROJECT));
+        }
+        git(work, "remote", "set-url", "origin", git.resolve(segment).resolve(REPO).toString());
+    }
+
+    /**
+     * A stream that says it is open, waits for {@code go}, sends {@code lines} and stays open: what
+     * the query API answers can be set between the connect's reconcile and the frame.
+     */
+    private FakePlatform.StreamScript heldUntil(CountDownLatch go, String... lines) {
+        return exchange -> {
+            exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(200, 0);
+            OutputStream body = exchange.getResponseBody();
+            body.write(": open\n".getBytes(StandardCharsets.UTF_8));
+            body.flush();
+            go.await();
+            for (String line : lines) {
+                body.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            }
+            body.flush();
+            new CountDownLatch(1).await(30, TimeUnit.SECONDS);
+        };
     }
 
     private CliContext context() {
@@ -930,6 +970,89 @@ class CheckoutDaemonTest {
         assertThat(run.get(20, TimeUnit.SECONDS)).isZero();
         assertThat(head(work)).isEqualTo(newest);
         assertThat(out().lines()).containsExactly(newer);
+    }
+
+    // ---------- the project by its UUID or its slug (epic qits-2909) ----------
+
+    private static final String SLUG = "qits";
+
+    /**
+     * Once: the query's projectid filter matched the project by either name, so its answer is held
+     * whichever name it carries and whichever the origin uses.
+     */
+    @ParameterizedTest(name = "origin /git/{0}/, event names {1}")
+    @CsvSource({"uuid, uuid", "uuid, slug", "slug, uuid", "slug, slug"})
+    void onceHoldsTheNewestReleaseWhicheverNameTheProjectGoesBy(String origin, String event) throws Exception {
+        originNamesTheProjectAs(origin.equals("slug") ? SLUG : PROJECT);
+        String released = release(VERSION);
+        announced(finalizedIn(event.equals("slug") ? SLUG : PROJECT, VERSION));
+
+        assertThat(run("--once")).as(err()).isZero();
+
+        assertThat(head(work)).isEqualTo(released);
+        assertThat(out().lines()).containsExactly(VERSION);
+        assertThat(platform.requests("GET", "/events/api/events").get(0).query())
+                .contains("attr=projectid=" + (origin.equals("slug") ? SLUG : PROJECT));
+    }
+
+    /**
+     * On the stream: a frame naming the project as the origin does is held at once; one naming it
+     * the other way is read back from the query, which knows both names, and held from there.
+     */
+    @ParameterizedTest(name = "origin /git/{0}/, event names {1}")
+    @CsvSource({"uuid, uuid", "uuid, slug", "slug, uuid", "slug, slug"})
+    void aFrameNamingTheProjectEitherWayIsHeldForEitherOrigin(String origin, String event) throws Exception {
+        originNamesTheProjectAs(origin.equals("slug") ? SLUG : PROJECT);
+        String released = release(VERSION);
+        String finalized = finalizedIn(event.equals("slug") ? SLUG : PROJECT, VERSION);
+        CountDownLatch go = new CountDownLatch(1);
+        platform.streams.add(heldUntil(go, "id:e-1", "data:" + frame("e-1", finalized), ""));
+
+        CompletableFuture<Integer> run = watch();
+        // The start's reconcile and the connect's have read an empty store; the release lands now,
+        // stored before it is streamed.
+        await(() -> platform.requests("GET", "/events/api/events").size() >= 2);
+        announced(finalized);
+        go.countDown();
+
+        await(() -> fileEquals(released));
+        await(() -> stopper.get() != null);
+        stopper.get().run();
+
+        assertThat(run.get(20, TimeUnit.SECONDS)).isZero();
+        assertThat(out().lines()).containsExactly(VERSION);
+        assertThat(platform.requests("GET", "/events/api/events"))
+                .as("a frame naming the project as the origin does needs no read back")
+                .hasSize(origin.equals(event) ? 2 : 3);
+    }
+
+    /**
+     * A repository's name is unique only within its project. Another project's finalization of a
+     * repository by this name is read back from the query, which answers this project's release,
+     * and the checkout stays where it is.
+     */
+    @ParameterizedTest(name = "origin /git/{0}/")
+    @CsvSource({"uuid", "slug"})
+    void anotherProjectsRepositoryOfTheSameNameDoesNotMoveTheCheckout(String origin) throws Exception {
+        originNamesTheProjectAs(origin.equals("slug") ? SLUG : PROJECT);
+        String held = release(VERSION);
+        release(NEXT_VERSION);
+        announced(finalizedIn(PROJECT, VERSION));
+        CountDownLatch go = new CountDownLatch(1);
+        platform.streams.add(heldUntil(go, "id:e-2",
+                "data:" + frame("e-2", finalizedIn("0d0d0d0d-0000-4000-8000-000000000009", NEXT_VERSION)), ""));
+
+        CompletableFuture<Integer> run = watch();
+        await(() -> fileEquals(held));
+        await(() -> platform.requests("GET", "/events/api/events").size() >= 2);
+        go.countDown();
+        await(() -> platform.requests("GET", "/events/api/events").size() >= 3);
+        await(() -> stopper.get() != null);
+        stopper.get().run();
+
+        assertThat(run.get(20, TimeUnit.SECONDS)).isZero();
+        assertThat(head(work)).isEqualTo(held);
+        assertThat(out().lines()).containsExactly(VERSION);
     }
 
     private boolean fileEquals(String sha) {

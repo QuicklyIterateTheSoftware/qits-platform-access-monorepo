@@ -12,10 +12,10 @@ import picocli.CommandLine;
  */
 @TuiCommand(interaction = Interaction.CI_ONLY)
 @CommandLine.Command(name = "publish", mixinStandardHelpOptions = true,
-        subcommands = {MavenCommand.class, NpmCommand.class, ContractCommand.class, ContractDocsCommand.class,
+        subcommands = {MavenCommand.class, NpmCommand.class, GoCommand.class, ContractCommand.class, ContractDocsCommand.class,
                 SbomCommand.class, DocsCommand.class, ChangelogCommand.class, DaemonCommand.class, ExistsCommand.class},
         description = {
-                "Publish to qits-artifacts from a CI release step: a maven module or an npm package (built, "
+                "Publish to qits-artifacts from a CI release step: a maven module, an npm package or a Go module (built, "
                         + "hashed and uploaded here, optionally only if its content changed), a contract package, "
                         + "an sbom, a docs bundle, a release's changelog, or a daemon binary. This is the qits-publish client.",
                 "Every publish follows one rule, for every surface: absent, PUT it and say what landed; occupied "
@@ -36,7 +36,7 @@ import picocli.CommandLine;
                         + "`qits artifacts publish sbom submit ...`. A hand-written pipeline may still call it that way.",
                 "- The store is https://registry.qits.$QITS_DOMAIN and the Maven Central cache "
                         + "https://mirror.qits.$QITS_DOMAIN; without QITS_DOMAIN a command refuses (exit 2). No other variable "
-                        + "names an address: the hosted npm and maven repositories, the docs, sbom and daemon "
+                        + "names an address: the hosted npm, maven and go repositories, the docs, sbom and daemon "
                         + "stores are fixed paths under the store's host."},
         exitCodeListHeading = "%nExit codes:%n",
         exitCodeList = {

@@ -92,9 +92,15 @@ import picocli.CommandLine;
                 "- Push only branches under refs/heads/external/, after `qits git-login`. Git gets the token from "
                         + "`qits git-credential`. The git host is a private app: on a workstation Git reaches it "
                         + "through the companion `qits network-access up` runs.",
-                "- On a workstation, npm, Maven and Docker get the platform's registries from `qits registry-login "
-                        + "--configure`: npm and Maven a token kept fresh by `qits session-daemon`, Docker its "
+                "- On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits "
+                        + "registry-login --configure`: npm, Maven and Go a token kept fresh by `qits session-daemon` "
+                        + "(Go's GOPROXY and GONOSUMDB in its go env file, the token in ~/.netrc), Docker its "
                         + "helper `qits docker-credential`. Do not write registry tokens by hand.",
+                "- In a CI step, Go is published and reported like npm and Maven: `qits artifacts publish go "
+                        + "--name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as "
+                        + "v0.YYYYMMDD.HMMSS, and `qits ci report submit` reads .qits-reports/go-*.xml (gotestsum's "
+                        + "JUnit XML), .qits-reports/go-cover.out and .qits-reports/pact-verification/"
+                        + "go-<provider>.json (a pact-go provider test's verification).",
                 "- qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, "
                         + "and `qits docker-credential get`, which Docker runs. "
                         + "Two commands print a secret meant for one person: `qits users invite` (a register token) and `qits users register` (the new "
