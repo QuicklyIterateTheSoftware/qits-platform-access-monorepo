@@ -2114,7 +2114,7 @@ the event's payload:
 
 A path is field names joined by dots; `[]` after a field means some element of that array, and the
 conditions of one group through the same `name[]` hold on the same element. Quote a value with
-spaces, or an empty one: `title="two words"`, `note=""`. At most 8 groups of 8 conditions. The
+spaces, or an empty one: `title="two words"`, `note=""`. At most 16 groups of 8 conditions. The
 grammar and its limits are qits-eventstream-javalib's (`eu.wohlben.qits.eventstream.selection`); the
 CLI holds its own copy (`waits/WhenGrammar`) because the binary does not depend on that library, and
 checks it before anything goes out. The wire form has lowercase ops, string values, and absent as

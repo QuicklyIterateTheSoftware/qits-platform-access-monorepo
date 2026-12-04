@@ -62,7 +62,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "joined by dots; [] after a field means some element of that array, and the conditions of "
                         + "one group that go through the same name[] must hold on the same element "
                         + "(entities[].entityId=<id> entities[].status=VERIFIED). Quote a value that holds spaces or "
-                        + "is empty: label=\"two words\", note=\"\". At most 8 groups of 8 conditions.",
+                        + "is empty: label=\"two words\", note=\"\". At most 16 groups of 8 conditions.",
                 "Two --when are OR, not AND: --when 'repoName=a' --when 'status=b' fires on either; --when "
                         + "'repoName=a status=b' needs both.",
                 "The holder is --agent or --desk (give one, not both), else QITS_AGENT_ID, else QITS_DESK_PROJECT: "
@@ -131,7 +131,7 @@ public class WaitCommand extends PlatformCommand {
 
     @CommandLine.Option(names = "--when", paramLabel = "<conditions>",
             description = "One group of conditions, for example 'runId=<id> status=SUCCESS'. Give it again for "
-                    + "another group, up to 8: that is OR, not AND, so an event fitting either fires the wait. "
+                    + "another group, up to 16: that is OR, not AND, so an event fitting either fires the wait. "
                     + "Conditions that must all hold go in the one quoted --when. Without one, every event of the "
                     + "name fits.")
     List<String> when;

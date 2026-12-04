@@ -33,7 +33,7 @@ public final class WhenGrammar {
     public enum Op { EXACT, PREFIX, EXISTS, ABSENT }
 
     /** The library's limits (EventSelection.MAX_*). */
-    static final int MAX_GROUPS = 8;
+    static final int MAX_GROUPS = 16;
     static final int MAX_CONDITIONS = 8;
     static final int MAX_PATH_SEGMENTS = 8;
     static final int MAX_PATH_LENGTH = 256;
