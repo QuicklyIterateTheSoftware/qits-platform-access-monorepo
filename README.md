@@ -1839,8 +1839,12 @@ reconcile does not run Git twice, and a finalization older than it (calver compa
 segment as numbers) never moves the checkout back.
 
 Which repository it follows comes from the checkout's `origin`. An origin of the form
-`https://<git host>/git/<project id>/<repository>` names it, and the project id narrows the events
-it matches. `http://<git host>/git/<repository id>` does not: that is the git host's internal
+`https://<git host>/git/<project>/<repository>` names it, and the project segment narrows the events
+it matches. The segment may be the project's UUID or its slug, and an event may name the project
+either way (epic qits-2909): a finalization naming it as the segment does is held at once, and one
+naming it otherwise is read back through the query, whose `projectid` filter matches either name, so
+a repository of the same name in another project never moves the checkout (qits-3079).
+`http://<git host>/git/<repository id>` does not: that is the git host's internal
 storage scheme, and the command refuses with exit code 2 until `--repository <name>` says which
 repository this is.
 
