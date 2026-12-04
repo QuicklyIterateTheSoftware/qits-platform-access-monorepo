@@ -25,7 +25,8 @@ import java.util.zip.ZipOutputStream;
  * first and its {@code .zip} last. Nothing runs {@code go}.
  *
  * <p><b>Which files.</b> In a git work tree, the files git tracks under the module's directory (what
- * a proxy would serve for a tag); outside one, every regular file. Then the rules of
+ * a proxy would serve for a tag). Outside one, every regular file but credential files, and only
+ * with {@code --all-files}. When git is missing or fails, a refusal, never a fallback. Then the rules of
  * {@code golang.org/x/mod/zip.CreateFromDir}: no {@code .git}, {@code .hg}, {@code .svn} or
  * {@code .bzr} directory, no subdirectory holding its own {@code go.mod} (a nested module), no file
  * below a package inside a {@code vendor} directory, no symbolic link. The {@code --sbom} file is
@@ -41,6 +42,9 @@ import java.util.zip.ZipOutputStream;
 final class GoPublisher {
 
     private static final Set<String> VCS = Set.of(".bzr", ".git", ".hg", ".svn");
+
+    /** How git is run in a module directory; a test swaps in a git that is missing. */
+    static java.util.function.Function<Path, Git> GIT = Git::new;
 
     private final Http http;
     private final Store store;
@@ -61,9 +65,11 @@ final class GoPublisher {
     /**
      * The module in {@code dir}: its {@code go.mod} must declare {@code module} as its module path.
      *
-     * @param exclude a file never packed (the SBOM), or null
+     * @param exclude  a file never packed (the SBOM), or null
+     * @param allFiles pack every non-credential file when git says {@code dir} is not in a work tree
      */
-    static Module pack(Path dir, String module, String version, Path exclude, Console console) {
+    static Module pack(Path dir, String module, String version, Path exclude, boolean allFiles,
+                       Console console) {
         Path goModFile = dir.resolve("go.mod");
         if (!Files.isRegularFile(goModFile)) {
             throw CliException.policy("no go.mod in " + dir + " — set path: on the entry to the module's directory");
@@ -76,7 +82,7 @@ final class GoPublisher {
         }
         String skip = exclude == null ? null : relative(dir, exclude);
         List<String> files = new ArrayList<>();
-        for (String file : candidates(dir, console)) {
+        for (String file : candidates(dir, allFiles, console)) {
             if (file.equals(skip) || omitted(dir, file)) {
                 continue;
             }
@@ -90,51 +96,103 @@ final class GoPublisher {
         return new Module(module, version, goMod, zip(entries));
     }
 
+    /** File names never packed by an {@code --all-files} walk: credentials and the CI's own outputs. */
+    static final Set<String> SECRET_NAMES = Set.of(".netrc", "_netrc", ".npmrc", ".yarnrc", ".yarnrc.yml",
+            ".pypirc", ".git-credentials", ".dockercfg", ".env", "settings.xml", "settings-security.xml",
+            "credentials", "credentials.json", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519");
+
+    /** File extensions never packed by an {@code --all-files} walk: keys and key stores. */
+    static final Set<String> SECRET_EXTENSIONS = Set.of(".pem", ".key", ".p12", ".pfx", ".jks", ".keystore",
+            ".crt", ".der");
+
+    /** Directories an {@code --all-files} walk never enters. */
+    static final Set<String> SECRET_DIRECTORIES = Set.of(".qits-reports", ".ssh", ".gnupg", ".docker", ".aws",
+            ".kube", ".m2", ".config");
+
     /**
-     * The files to consider, relative to {@code dir} with {@code /}: git's tracked files when
-     * {@code dir} is inside a work tree, else every regular file below it.
+     * The files to consider, relative to {@code dir} with {@code /}. <b>Fails closed</b>: git's
+     * tracked files when git says {@code dir} is in a work tree. When git says it is not, every
+     * regular file below it, but only with {@code allFiles}, and never a {@link #secret} one. When
+     * git is missing or a git call fails, a refusal: a fallback would publish whatever lies in the
+     * directory, credentials included.
      */
-    private static List<String> candidates(Path dir, Console console) {
-        Optional<List<String>> tracked = tracked(dir, console);
+    private static List<String> candidates(Path dir, boolean allFiles, Console console) {
+        Optional<List<String>> tracked = tracked(dir);
         if (tracked.isPresent()) {
             return tracked.get();
+        }
+        if (!allFiles) {
+            throw CliException.policy(dir + " is not in a git work tree, so there is no list of the module's "
+                    + "files to pack. Publish from a checkout, or pass --all-files to pack every file in it "
+                    + "(credential files are still left out)");
         }
         List<String> files = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(dir)) {
             for (Path file : (Iterable<Path>) walk::iterator) {
                 if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-                    files.add(relative(dir, file));
+                    String name = relative(dir, file);
+                    if (secret(name)) {
+                        console.info("not packing " + name + ": a credential file, or below a directory that "
+                                + "holds them");
+                    } else {
+                        files.add(name);
+                    }
                 }
             }
         } catch (IOException e) {
             throw CliException.transport("cannot list " + dir + ": " + e.getMessage(), e);
         }
+        console.info(dir + " is not in a git work tree; packing every file in it (--all-files)");
         return files;
     }
 
-    private static Optional<List<String>> tracked(Path dir, Console console) {
-        Git git = new Git(dir);
+    /** Whether an {@code --all-files} walk leaves this file out as a credential. */
+    static boolean secret(String file) {
+        String[] parts = file.split("/");
+        for (int i = 0; i < parts.length - 1; i++) {
+            if (SECRET_DIRECTORIES.contains(parts[i])) {
+                return true;
+            }
+        }
+        String name = parts[parts.length - 1].toLowerCase(java.util.Locale.ROOT);
+        if (SECRET_NAMES.contains(name) || name.startsWith(".env.") || name.startsWith("id_rsa")
+                || name.startsWith("id_ed25519") || name.startsWith("id_ecdsa")) {
+            return true;
+        }
+        return SECRET_EXTENSIONS.stream().anyMatch(name::endsWith);
+    }
+
+    /**
+     * Git's tracked files under {@code dir}, or empty only when git positively says {@code dir} is
+     * not in a work tree. Anything else that goes wrong is a refusal.
+     */
+    private static Optional<List<String>> tracked(Path dir) {
+        Git git = GIT.apply(dir);
         try {
             Git.Result inside = git.run("rev-parse", "--is-inside-work-tree");
-            if (!inside.ok() || !inside.text().strip().equals("true")) {
-                console.info(dir + " is not in a git work tree; packing every file in it");
+            if (inside.ok() && inside.text().strip().equals("true")) {
+                Git.Result listed = git.run("ls-files", "-z", "--cached", "--", ".");
+                if (!listed.ok()) {
+                    throw CliException.policy("git ls-files in " + dir + " failed (" + Git.said(listed)
+                            + "), so the module's files are not known; nothing is packed");
+                }
+                List<String> files = new ArrayList<>();
+                for (String name : listed.text().split("\0")) {
+                    if (!name.isEmpty()) {
+                        files.add(name);
+                    }
+                }
+                return Optional.of(files);
+            }
+            if (inside.ok() && inside.text().strip().equals("false")
+                    || !inside.ok() && inside.err().contains("not a git repository")) {
                 return Optional.empty();
             }
-            Git.Result listed = git.run("ls-files", "-z", "--cached", "--", ".");
-            if (!listed.ok()) {
-                throw CliException.transport("git ls-files in " + dir + " failed: " + Git.said(listed));
-            }
-            List<String> files = new ArrayList<>();
-            for (String name : listed.text().split("\0")) {
-                if (!name.isEmpty()) {
-                    files.add(name);
-                }
-            }
-            return Optional.of(files);
+            throw CliException.policy("git cannot tell whether " + dir + " is in a work tree ("
+                    + Git.said(inside) + "), so the module's files are not known; nothing is packed");
         } catch (Git.Failure e) {
-            console.info("cannot ask git which files " + dir + " tracks (" + e.getMessage()
-                    + "); packing every file in it");
-            return Optional.empty();
+            throw CliException.policy("cannot ask git which files " + dir + " tracks (" + e.getMessage()
+                    + "); nothing is packed. Publish needs git in the step");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw CliException.transport("interrupted while asking git which files " + dir + " tracks");

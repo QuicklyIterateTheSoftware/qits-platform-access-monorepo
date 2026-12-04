@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * {@code qits artifacts publish go}: the version mapping, the module zip, the decision and the two
- * PUTs. The module dir is no git work tree here, so every file is a candidate.
+ * PUTs. The module dir is no git work tree here, so most tests pack it with --all-files.
  */
 class GoPublishTest {
 
@@ -63,17 +63,18 @@ class GoPublishTest {
   @AfterEach
   void tearDown() {
     store.close();
+    GoPublisher.GIT = eu.wohlben.qits.cli.access.report.Git::new;
   }
 
   private Harness.Run publish(String... extra) {
     List<String> argv = new java.util.ArrayList<>(List.of("go", "--name", "qits-x-golib/outbox", "--version",
-        CALVER, "--path", dir.toString(), "--sbom", sbom.toString()));
+        CALVER, "--path", dir.toString(), "--sbom", sbom.toString(), "--all-files"));
     argv.addAll(List.of(extra));
     return cli.run(argv.toArray(String[]::new));
   }
 
   private GoPublisher.Module module() {
-    return GoPublisher.pack(dir, MODULE, V, sbom, new Console(System.out, System.err));
+    return GoPublisher.pack(dir, MODULE, V, sbom, true, new Console(System.out, System.err));
   }
 
   private String hash() {
@@ -142,7 +143,7 @@ class GoPublishTest {
   void theSameContentAtAnotherVersionHashesTheSame() {
     String now = hash();
     String other = new GoContentHash().of(
-        BuiltPackage.go(GoPublisher.pack(dir, MODULE, "v0.20261201.90000", sbom,
+        BuiltPackage.go(GoPublisher.pack(dir, MODULE, "v0.20261201.90000", sbom, true,
             new Console(System.out, System.err)).zip()), Optional.of(sbom), List.of(), Reactor.NONE);
     assertEquals(now, other);
   }
@@ -253,6 +254,74 @@ class GoPublishTest {
 
     String root = MODULE + "@" + V + "/";
     assertEquals(List.of(root + "go.mod", root + "outbox.go"), names);
+  }
+
+  // --- failing closed ----------------------------------------------------------------------------
+
+  @Test
+  void outsideAWorkTreeWithoutAllFilesItRefusesAndUploadsNothing() {
+    Harness.Run run = cli.run("go", "--name", "qits-x-golib/outbox", "--version", CALVER, "--path",
+        dir.toString());
+
+    assertEquals(ExitCode.POLICY, run.code());
+    assertTrue(run.errContains("is not in a git work tree"), run.err());
+    assertTrue(run.errContains("--all-files"), run.err());
+    assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT ")));
+  }
+
+  @Test
+  void withoutGitItRefusesEvenWithAllFiles() {
+    GoPublisher.GIT = path -> new eu.wohlben.qits.cli.access.report.Git(path, "/nonexistent/git",
+        java.time.Duration.ofSeconds(5));
+
+    Harness.Run run = publish();
+
+    assertEquals(ExitCode.POLICY, run.code());
+    assertTrue(run.errContains("cannot ask git which files"), run.err());
+    assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT ")));
+  }
+
+  @Test
+  void aFailingGitIsARefusalNotAFallback() throws IOException {
+    Path fake = work.resolve("fake-git");
+    Files.writeString(fake, "#!/bin/sh\necho 'fatal: something broke' >&2\nexit 128\n");
+    fake.toFile().setExecutable(true);
+    GoPublisher.GIT = path -> new eu.wohlben.qits.cli.access.report.Git(path, fake.toString(),
+        java.time.Duration.ofSeconds(5));
+
+    Harness.Run run = publish();
+
+    assertEquals(ExitCode.POLICY, run.code());
+    assertTrue(run.errContains("git cannot tell whether"), run.err());
+    assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT ")));
+  }
+
+  @Test
+  void anAllFilesWalkLeavesCredentialFilesOut() throws IOException {
+    for (String file : List.of(".netrc", ".npmrc", ".env", ".env.local", "settings.xml", "server.pem",
+        "tls/server.key", "id_rsa", "id_ed25519.pub", ".qits-reports/go-unit.xml", ".ssh/config",
+        ".docker/config.json", ".git-credentials")) {
+      Path path = dir.resolve(file);
+      Files.createDirectories(path.getParent());
+      Files.writeString(path, "secret\n");
+    }
+
+    List<String> names = Archives.readJar(module().zip(), "zip").stream().map(Archives.Entry::name).toList();
+
+    String root = MODULE + "@" + V + "/";
+    assertEquals(List.of(root + "go.mod", root + "internal/store.go", root + "outbox.go",
+        root + "vendor/modules.txt"), names);
+  }
+
+  @Test
+  void theSkipListMatchesByNameExtensionAndDirectory() {
+    for (String secret : List.of(".netrc", "a/.npmrc", ".env.production", "conf/settings.xml", "k.P12",
+        ".aws/credentials", ".kube/config", "id_ecdsa")) {
+      assertTrue(GoPublisher.secret(secret), secret);
+    }
+    for (String plain : List.of("go.mod", "env.go", "settings.go", "keys/keys.go", "testdata/x.json")) {
+      assertFalse(GoPublisher.secret(plain), plain);
+    }
   }
 
   private static void git(Path in, String... args) throws Exception {

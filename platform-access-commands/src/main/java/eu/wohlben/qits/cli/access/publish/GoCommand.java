@@ -26,7 +26,10 @@ import java.util.Optional;
                 "--version is the release's calver and is published as v0.YYYYMMDD.HMMSS, month and day padded "
                         + "inside the date and the time unpadded (semver allows no leading zero): 2026.1204.81632 "
                         + "is v0.20261204.81632.",
-                "In a git work tree only the files git tracks are packed; outside one, every file. As "
+                "In a git work tree only the files git tracks are packed. Outside one the command refuses, "
+                        + "unless --all-files packs every file but credential files (.netrc, .npmrc, .env*, "
+                        + "settings.xml, keys such as *.pem and id_rsa, and .qits-reports/, .ssh/, .docker/ and "
+                        + "the like). When git is missing or fails, it refuses: nothing is packed. As "
                         + "golang.org/x/mod/zip does, VCS directories, subdirectories with their own go.mod, "
                         + "files below a package in a vendor directory and symbolic links are left out. The "
                         + "--sbom file is never packed.",
@@ -77,6 +80,11 @@ public class GoCommand extends AbstractPublishCommand {
             description = "Upload only when the content differs from the newest published version.")
     boolean ifChanged;
 
+    @CommandLine.Option(names = "--all-files",
+            description = "Outside a git work tree, pack every file in --path but credential files. Without "
+                    + "it, a directory git does not track is refused.")
+    boolean allFiles;
+
     @CommandLine.Option(names = "--dry-run",
             description = "Decide as --if-changed and upload nothing: print `changed` or `unchanged since <version>`.")
     boolean dryRun;
@@ -102,7 +110,8 @@ public class GoCommand extends AbstractPublishCommand {
                     + "qits-integrations-golib");
         }
         String version = GoVersion.of(calver);
-        GoPublisher.Module module = GoPublisher.pack(dir, prefix + "/" + name, version, sbom.orElse(null), console);
+        GoPublisher.Module module = GoPublisher.pack(dir, prefix + "/" + name, version, sbom.orElse(null), allFiles,
+                console);
         Decision.Outcome outcome = new GoPublisher(http(), store(env), console)
                 .publish(module, sbom, include, ifChanged, dryRun);
         console.answer(outcome.line());

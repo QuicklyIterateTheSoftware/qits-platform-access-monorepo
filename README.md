@@ -2842,8 +2842,11 @@ re-run). The module path is `qits.$QITS_DOMAIN/` plus `--name` (the domain is ne
 declaration), and `go.mod` in `--path` must declare it. The version is the calver in Go's spelling:
 `2026.1204.81632` is `v0.20261204.81632` (month and day padded inside the date, the time unpadded),
 and the stdout line names the Go version. The zip is `<module>@<version>/<file>`, sorted, DEFLATE,
-DOS-epoch times, no directory entries: git's tracked files under `--path` when it is in a work tree,
-else every file, less what `golang.org/x/mod/zip.CreateFromDir` leaves out (VCS directories, nested
+DOS-epoch times, no directory entries: git's tracked files under `--path` when it is in a work tree.
+It fails closed: when git is missing or a git call fails it refuses (exit 1), and when git says the
+directory is not in a work tree it refuses unless `--all-files`, which packs every file but
+credential files (`.netrc`, `.npmrc`, `.env*`, `settings.xml`, keys such as `*.pem` and `id_rsa`,
+and anything below `.qits-reports/`, `.ssh/`, `.docker/`, `.aws/` and the like). Either way, less what `golang.org/x/mod/zip.CreateFromDir` leaves out (VCS directories, nested
 modules, files below a package in `vendor/`, symbolic links) and less the `--sbom` file. The
 decision is `publish maven`'s and `publish npm`'s (`Decision`), on the content-hash reads with
 ecosystem `go`; the hash is over the zip's files without the version prefix, plus the SBOM.
