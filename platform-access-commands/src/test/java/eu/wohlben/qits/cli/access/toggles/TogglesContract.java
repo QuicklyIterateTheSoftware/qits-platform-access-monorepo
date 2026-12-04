@@ -79,8 +79,10 @@ public final class TogglesContract {
     private static final Call LIST = (api, params, recorded) -> {
         JsonNode toggles = api.list();
         assertThat(toggles).isNotEmpty().allSatisfy(t -> assertThat(t.path("slug").asText()).isNotBlank());
+        // The recording lists every declared toggle and the pact's example is its first row, so the
+        // printed slug is whichever toggle sorts first, not always the state's own.
         assertThat(printed(out -> TogglesCommand.printToggles(out, toggles))).contains("SLUG")
-                .contains(params.get("slug"));
+                .contains(toggles.get(0).path("slug").asText());
     };
 
     private static final Call SHOW = (api, params, recorded) -> {
