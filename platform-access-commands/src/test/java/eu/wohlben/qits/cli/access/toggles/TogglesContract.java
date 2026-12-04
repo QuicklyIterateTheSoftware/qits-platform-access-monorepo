@@ -141,7 +141,11 @@ public final class TogglesContract {
             row("qits toggles set-rules", STALE_VERSION, "putToggleRules", "putRules", refused(409, "changed since version"))
                     .consumes("error"));
 
-    public static final CliPact CONTRACT = BASE.client(TogglesApi.class).rows(ROWS);
+    public static final CliPact CONTRACT = BASE.client(TogglesApi.class)
+            .excluded("TogglesApi#answer", "GET /toggles/api/toggle/{slug}/boolean for the githost toggles "
+                    + "(qits-3152): qits-toggles records the new slugs only with qits-toggles-service-rr-17, so "
+                    + "the row follows then. TEMPORARY: removal ticket qits-3168")
+            .rows(ROWS);
 
     private static CliRow row(String command, String state, String operationId, String method, Call call) {
         return CliRow.of(command, state, operationId, "TogglesApi#" + method, api(call))

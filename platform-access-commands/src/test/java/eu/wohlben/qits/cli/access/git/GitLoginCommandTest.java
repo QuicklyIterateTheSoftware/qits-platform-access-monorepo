@@ -126,6 +126,25 @@ class GitLoginCommandTest {
         assertThat(helpers()).containsExactly("", "!qits git-credential");
     }
 
+    /**
+     * qits-3152: while both git hosts run, --configure sets the helper for the Go git host too. The
+     * toggles cannot be read here (no `qits login` session), so they count as off: no URL rewrite.
+     */
+    @Test
+    void configureSetsTheHelperForTheGoGitHostToo() throws Exception {
+        String go = "https://githost-go.qits.wohlben.eu";
+        env.put("QITS_GIT_HOST_GO_URL", go);
+        assertThat(gitLogin("--configure")).isZero();
+
+        assertThat(out()).contains("asks `qits git-credential` for " + ORIGIN + " and " + go);
+        Process git = new ProcessBuilder("git", "config", "--file", home.resolve("gitconfig").toString(), "--get-all",
+                "credential." + go + ".helper").start();
+        assertThat(new String(git.getInputStream().readAllBytes(), StandardCharsets.UTF_8).lines())
+                .containsExactly("", "!qits git-credential");
+        git.waitFor();
+        assertThat(java.nio.file.Files.readString(home.resolve("gitconfig"))).doesNotContain("insteadOf");
+    }
+
     private List<String> proxies() throws Exception {
         Process git = new ProcessBuilder("git", "config", "--file", home.resolve("gitconfig").toString(), "--get-all",
                 GitSetup.proxyKey(ORIGIN)).start();

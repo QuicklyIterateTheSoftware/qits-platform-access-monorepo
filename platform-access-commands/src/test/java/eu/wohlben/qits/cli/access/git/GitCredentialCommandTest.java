@@ -169,6 +169,27 @@ class GitCredentialCommandTest {
         assertThat(gitconfig).doesNotExist();
     }
 
+    /**
+     * qits-3152: while both git hosts run, the Go git host is answered with the sign-in of today's,
+     * and Git's erase for it drops that sign-in's access token. A host the sign-in does not derive
+     * stays unanswered.
+     */
+    @Test
+    void theGoGitHostIsAnsweredWithTheSignInOfTodaysGitHost() throws Exception {
+        seed(Duration.ofMinutes(5), idp.issueRefreshToken(), Duration.ofDays(30));
+        Map<String, String> env = Map.of("XDG_CONFIG_HOME", home.toString(),
+                "GIT_CONFIG_GLOBAL", home.resolve("gitconfig").toString(),
+                "QITS_GIT_HOST_URL", ORIGIN, "QITS_GIT_HOST_GO_URL", "https://githost-go.qits.wohlben.eu");
+        String goRequest = REQUEST.replace("githost.", "githost-go.");
+
+        assertThat(credential(env, "get", goRequest)).isEqualTo(new Result(0, answer(OLD_ACCESS), ""));
+        assertThat(credential(env, "get", REQUEST.replace("githost.", "githost-other.")))
+                .isEqualTo(new Result(0, "", ""));
+
+        credential(env, "erase", goRequest.replace("\n\n", "\npassword=" + OLD_ACCESS + "\n\n"));
+        assertThat(store.find(ORIGIN).orElseThrow().accessToken()).isNull();
+    }
+
     @Test
     void getRefreshesATokenWithAMinuteLeftAndWritesBeforePrinting() throws Exception {
         String old = seed(Duration.ofSeconds(59), idp.issueRefreshToken(), Duration.ofDays(30)).refreshToken();

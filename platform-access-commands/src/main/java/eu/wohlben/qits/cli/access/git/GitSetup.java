@@ -63,6 +63,30 @@ public final class GitSetup {
     }
 
     /**
+     * Git's URL rewrites that send workstation reads and pushes to the Go git host (qits-3152, epic
+     * qits-3133), by key; a null value is a key that must not be set. Reads: {@code
+     * url.<go>/.insteadOf <githost>/}. Pushes: {@code url.<go>/.pushInsteadOf <githost>/}; while reads
+     * go to the Go host and pushes do not, {@code url.<githost>/.pushInsteadOf <githost>/} keeps pushes
+     * on today's host (a push rewrite wins over the read one). Both toggles off: no key at all, the
+     * config of today. TEMPORARY: removal ticket qits-3168.
+     */
+    public static Map<String, String> rewrites(GitHosts hosts, GitHosts.Choice choice) {
+        String from = hosts.githost() + "/";
+        Map<String, String> wanted = new java.util.LinkedHashMap<>();
+        wanted.put("url." + hosts.githostGo() + "/.insteadOf", choice.readsGo() ? from : null);
+        wanted.put("url." + hosts.githostGo() + "/.pushInsteadOf", choice.pushesGo() ? from : null);
+        wanted.put("url." + from + ".pushInsteadOf", choice.readsGo() && !choice.pushesGo() ? from : null);
+        return wanted;
+    }
+
+    /** The {@code git config} command that makes {@code key} hold {@code value}, or drops it when null. */
+    public static List<String> setCommand(String key, String value) {
+        return value == null
+                ? List.of("git", "config", "--global", "--unset-all", key)
+                : List.of("git", "config", "--global", "--replace-all", key, value);
+    }
+
+    /**
      * Whether Git asks {@code qits git-credential} for {@code gitOrigin}: what {@link #commands} set
      * up. {@code qits network-access} follows the companion for Git only then, so a workstation that
      * never pushes to the git host keeps a Git config the companion never touched. No git on the
