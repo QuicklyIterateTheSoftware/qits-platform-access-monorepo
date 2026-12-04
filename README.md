@@ -2116,7 +2116,7 @@ the event's payload:
 
 A path is field names joined by dots; `[]` after a field means some element of that array, and the
 conditions of one group through the same `name[]` hold on the same element. Quote a value with
-spaces, or an empty one: `title="two words"`, `note=""`. At most 8 groups of 8 conditions. The
+spaces, or an empty one: `title="two words"`, `note=""`. At most 16 groups of 8 conditions. The
 grammar and its limits are qits-eventstream-javalib's (`eu.wohlben.qits.eventstream.selection`); the
 CLI holds its own copy (`waits/WhenGrammar`) because the binary does not depend on that library, and
 checks it before anything goes out. The wire form has lowercase ops, string values, and absent as
@@ -2431,6 +2431,15 @@ the helper list for this host:
 `qits git-login` prints these two lines with the git host and its own path. `--configure` runs them.
 Running them again changes nothing.
 
+While both git hosts run (epic qits-3133), the same two lines are set for the Go git host,
+`githost-go.qits.<QITS_DOMAIN>` (`QITS_GIT_HOST_GO_URL` overrides it), and the companion's proxy line
+too. The sign-in stored for the git host answers both. Git's reads and pushes follow the toggles
+`githost-go-agent-reads` and `githost-go-writes`, read with your `qits login` session: while one is
+on, a `url.<Go host>/.insteadOf` (reads) or `.pushInsteadOf` (pushes) line sends the git host's URLs
+to the Go host. `--configure` writes them, and `git-credential get` puts them back in step each time
+Git asks it for a git host, so a flip reaches the next Git command. A toggle that cannot be read in
+2 seconds is off. With both off there is no such line. TEMPORARY: removal ticket qits-3168.
+
 An agent container does not run this command at all: its image points a *global*
 `credential.helper` at its own shell helper, which answers the one host in `QITS_GIT_AUTH_HOST`
 with the container's `QITS_TOKEN`.
@@ -2453,8 +2462,9 @@ On a workstation, the sign-in of `qits git-login` in `git.json` is what answers:
 - A refresh the idp refuses prints `Git sign-in ended — run `qits git-login`.` on stderr and
   nothing on stdout.
 
-With a workspace token (`QITS_TOKEN`), `get` answers the public git host
-`githost.qits.<QITS_DOMAIN>` with that token and no other host; `store` and `erase` do nothing and
+With a workspace token (`QITS_TOKEN`), `get` answers the public git hosts
+`githost.qits.<QITS_DOMAIN>` and, while both run, `githost-go.qits.<QITS_DOMAIN>` with that token
+and no other host; `store` and `erase` do nothing and
 no file is written.
 
 With `QITS_PLATFORM=true` and no `QITS_TOKEN`, every action prints nothing, reads and writes no
