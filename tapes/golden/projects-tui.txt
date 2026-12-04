@@ -660,7 +660,7 @@
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
  │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
  │   agent-capabilities  Show what each agent harness can do, as the agent containers last reporte │
- │                                                                                                 │
+ │   agent-sessions      List the agent sessions a project's desk container ran, as the refinement │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -691,7 +691,7 @@
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
  │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
  │   agent-capabilities  Show what each agent harness can do, as the agent containers last reporte │
- │                                                                                                 │
+ │   agent-sessions      List the agent sessions a project's desk container ran, as the refinement │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -719,7 +719,7 @@
  │   list              ▸ List the projects: slug, name and id.                                     │
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
  │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
- │                                                                                                 │
+ │   agent-sessions      List the agent sessions a project's desk container ran, as the refinement │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -750,7 +750,7 @@
  │   list              ▸ List the projects: slug, name and id.                                     │
  │   agents              A project's named agents: list shows them, prompt types a turn into one's │
  │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
- │                                                                                                 │
+ │   agent-sessions      List the agent sessions a project's desk container ran, as the refinement │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
