@@ -53,7 +53,7 @@ import java.util.function.Consumer;
         footer = {"  qits ci report submit --exit-code \"$qits_step_exit\"",
                 "  qits ci report submit --exit-code 1 --root /workspace/checkout",
                 "",
-                "- test-results reads **/target/surefire-reports/TEST-*.xml, **/target/failsafe-reports/TEST-*.xml "
+                "- test-results reads **/target/surefire-reports/TEST-*.xml, **/target/failsafe-reports/TEST-*.xml, "
                         + ".qits-reports/vitest-*.xml and .qits-reports/go-*.xml (gotestsum's JUnit XML). A file "
                         + "that does not parse is skipped with a warning.",
                 "- A failing test gets the lines it sits on in its file for Java with surefire or failsafe (the JUnit "
