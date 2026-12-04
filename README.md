@@ -2845,7 +2845,7 @@ and the stdout line names the Go version. The zip is `<module>@<version>/<file>`
 DOS-epoch times, no directory entries: git's tracked files under `--path` when it is in a work tree.
 It fails closed: when git is missing or a git call fails it refuses (exit 1), and when git says the
 directory is not in a work tree it refuses unless `--all-files`, which packs every file but
-credential files (`.netrc`, `.npmrc`, `.env*`, `settings.xml`, keys such as `*.pem` and `id_rsa`,
+credential files (`.netrc`, `.npmrc`, `.env*`, `settings.xml`, `.htpasswd`, `*.tfvars`, keys such as `*.pem` and `id_rsa`,
 and anything below `.qits-reports/`, `.ssh/`, `.docker/`, `.aws/` and the like). Either way, less what `golang.org/x/mod/zip.CreateFromDir` leaves out (VCS directories, nested
 modules, files below a package in `vendor/`, symbolic links) and less the `--sbom` file. The
 decision is `publish maven`'s and `publish npm`'s (`Decision`), on the content-hash reads with

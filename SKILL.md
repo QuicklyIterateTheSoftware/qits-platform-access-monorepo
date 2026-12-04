@@ -7353,7 +7353,7 @@ The module path is qits.$QITS_DOMAIN/ followed by --name, and go.mod in --path m
 
 --version is the release's calver and is published as v0.YYYYMMDD.HMMSS, month and day padded inside the date and the time unpadded (semver allows no leading zero): 2026.1204.81632 is v0.20261204.81632.
 
-In a git work tree only the files git tracks are packed. Outside one the command refuses, unless --all-files packs every file but credential files (.netrc, .npmrc, .env*, settings.xml, keys such as *.pem and id_rsa, and .qits-reports/, .ssh/, .docker/ and the like). When git is missing or fails, it refuses: nothing is packed. As golang.org/x/mod/zip does, VCS directories, subdirectories with their own go.mod, files below a package in a vendor directory and symbolic links are left out. The --sbom file is never packed.
+In a git work tree only the files git tracks are packed. Outside one the command refuses, unless --all-files packs every file but credential files (.netrc, .npmrc, .env*, settings.xml, .htpasswd, *.tfvars, keys such as *.pem and id_rsa, and .qits-reports/, .ssh/, .docker/ and the like). When git is missing or fails, it refuses: nothing is packed. As golang.org/x/mod/zip does, VCS directories, subdirectories with their own go.mod, files below a package in a vendor directory and symbolic links are left out. The --sbom file is never packed.
 
 With --if-changed the module is uploaded only when its content hash differs from the newest published version's. No published version, no stored hash, or another algorithm version all count as changed. A re-run at a version already published answers `published <version>` without uploading.
 

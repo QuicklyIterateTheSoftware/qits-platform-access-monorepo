@@ -28,7 +28,7 @@ import java.util.Optional;
                         + "is v0.20261204.81632.",
                 "In a git work tree only the files git tracks are packed. Outside one the command refuses, "
                         + "unless --all-files packs every file but credential files (.netrc, .npmrc, .env*, "
-                        + "settings.xml, keys such as *.pem and id_rsa, and .qits-reports/, .ssh/, .docker/ and "
+                        + "settings.xml, .htpasswd, *.tfvars, keys such as *.pem and id_rsa, and .qits-reports/, .ssh/, .docker/ and "
                         + "the like). When git is missing or fails, it refuses: nothing is packed. As "
                         + "golang.org/x/mod/zip does, VCS directories, subdirectories with their own go.mod, "
                         + "files below a package in a vendor directory and symbolic links are left out. The "

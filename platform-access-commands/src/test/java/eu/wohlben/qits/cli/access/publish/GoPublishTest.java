@@ -316,10 +316,12 @@ class GoPublishTest {
   @Test
   void theSkipListMatchesByNameExtensionAndDirectory() {
     for (String secret : List.of(".netrc", "a/.npmrc", ".env.production", "conf/settings.xml", "k.P12",
-        ".aws/credentials", ".kube/config", "id_ecdsa")) {
+        ".aws/credentials", ".kube/config", "id_ecdsa", ".SSH/config", ".Aws/x", "a/.DOCKER/b.json",
+        ".QITS-REPORTS/go-unit.xml", ".htpasswd", "web/.HTPASSWD", "prod.tfvars", "infra/Secrets.TFVARS")) {
       assertTrue(GoPublisher.secret(secret), secret);
     }
-    for (String plain : List.of("go.mod", "env.go", "settings.go", "keys/keys.go", "testdata/x.json")) {
+    for (String plain : List.of("go.mod", "env.go", "settings.go", "keys/keys.go", "testdata/x.json",
+        "SSH/config.go", "tfvars.go")) {
       assertFalse(GoPublisher.secret(plain), plain);
     }
   }

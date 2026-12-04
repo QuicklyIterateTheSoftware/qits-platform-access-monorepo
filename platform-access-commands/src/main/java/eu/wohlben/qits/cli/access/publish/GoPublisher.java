@@ -99,11 +99,11 @@ final class GoPublisher {
     /** File names never packed by an {@code --all-files} walk: credentials and the CI's own outputs. */
     static final Set<String> SECRET_NAMES = Set.of(".netrc", "_netrc", ".npmrc", ".yarnrc", ".yarnrc.yml",
             ".pypirc", ".git-credentials", ".dockercfg", ".env", "settings.xml", "settings-security.xml",
-            "credentials", "credentials.json", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519");
+            "credentials", "credentials.json", ".htpasswd", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519");
 
     /** File extensions never packed by an {@code --all-files} walk: keys and key stores. */
     static final Set<String> SECRET_EXTENSIONS = Set.of(".pem", ".key", ".p12", ".pfx", ".jks", ".keystore",
-            ".crt", ".der");
+            ".crt", ".der", ".tfvars");
 
     /** Directories an {@code --all-files} walk never enters. */
     static final Set<String> SECRET_DIRECTORIES = Set.of(".qits-reports", ".ssh", ".gnupg", ".docker", ".aws",
@@ -146,11 +146,15 @@ final class GoPublisher {
         return files;
     }
 
-    /** Whether an {@code --all-files} walk leaves this file out as a credential. */
+    /**
+     * Whether an {@code --all-files} walk leaves this file out as a credential. Every part of the
+     * path is compared in lower case, since a case-insensitive file system makes {@code .SSH} the
+     * same directory as {@code .ssh}.
+     */
     static boolean secret(String file) {
         String[] parts = file.split("/");
         for (int i = 0; i < parts.length - 1; i++) {
-            if (SECRET_DIRECTORIES.contains(parts[i])) {
+            if (SECRET_DIRECTORIES.contains(parts[i].toLowerCase(java.util.Locale.ROOT))) {
                 return true;
             }
         }
