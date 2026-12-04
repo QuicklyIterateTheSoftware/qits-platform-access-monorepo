@@ -61,23 +61,27 @@ class ClientCallsGuardTest {
             "java/net/http/WebSocket$Builder", Set.of("buildAsync"));
 
     /** Classes that send but are no provider's client, each with the reason. */
-    static final Map<String, String> NOT_A_CLIENT = Map.of(
-            "PlatformClient", "the transport every client calls through, with the caller's bearer",
-            "Http", "the publish commands' transport, with the publish credential",
-            "EventStream", "qits events: the live stream GET /events/api/stream, Server-Sent Events",
-            "ObserveStream", "qits observe: the live telemetry stream, a WebSocket",
-            "TerminalAttach", "a terminal attached over a WebSocket (workspaces attach, repositories remote-login)",
-            "WorkspacesCommand$LogCommand", "qits workspaces log: a technical process's log, Server-Sent Events",
-            "RegistryDiscovery", "qits registry-login --configure (qits-1675): two list reads, qits-artifacts' and "
+    static final Map<String, String> NOT_A_CLIENT = Map.ofEntries(
+            Map.entry("PlatformClient", "the transport every client calls through, with the caller's bearer"),
+            Map.entry("Http", "the publish commands' transport, with the publish credential"),
+            Map.entry("EventStream", "qits events: the live stream GET /events/api/stream, Server-Sent Events"),
+            Map.entry("ObserveStream", "qits observe: the live telemetry stream, a WebSocket"),
+            Map.entry("TerminalAttach", "a terminal attached over a WebSocket (workspaces attach, repositories remote-login)"),
+            Map.entry("WorkspacesCommand$LogCommand", "qits workspaces log: a technical process's log, Server-Sent Events"),
+            Map.entry("RegistryDiscovery", "qits registry-login --configure (qits-1675): two list reads, qits-artifacts' and "
                     + "qits-mirror's GET .../api/repositories; any failure falls back to the default registries. "
-                    + "qits-mirror has no contract with the CLI yet; add rows once it has",
-            "CompanionHealth", "qits network-access up and status (epic qits-1977): GET /healthz of the "
-                    + "network-access companion on this machine's loopback, never a platform service",
-            "EgressForward", "qits egress forward (qits-2655): a byte pipe over a WebSocket to qits-egress's "
-                    + "forward door, one per local connection; no request of its own",
-            "CompanionImage", "qits network-access up (qits-2810): the companion's image over the OCI "
+                    + "qits-mirror has no contract with the CLI yet; add rows once it has"),
+            Map.entry("CompanionHealth", "qits network-access up and status (epic qits-1977): GET /healthz of the "
+                    + "network-access companion on this machine's loopback, never a platform service"),
+            Map.entry("EgressForward", "qits egress forward (qits-2655): a byte pipe over a WebSocket to qits-egress's "
+                    + "forward door, one per local connection; no request of its own"),
+            Map.entry("CompanionImage", "qits network-access up (qits-2810): the companion's image over the OCI "
                     + "distribution API of the platform's registry (manifests, blobs, its token realm), "
-                    + "a protocol docker defines, not a qits service's door");
+                    + "a protocol docker defines, not a qits service's door"),
+            Map.entry("GoPublisher", "qits artifacts publish go (qits-3109): the PUTs of a module's .mod and .zip "
+                    + "on qits-artifacts' GOPROXY wire, raw Vert.x routes (qits-3108) its golden masters do not "
+                    + "record yet; its content-hash reads go through ContentHashes, which is pacted. Add rows "
+                    + "once the provider records the PUTs"));
 
     @Test
     void everyClassThatSendsIsAClientOrNamed() throws Exception {

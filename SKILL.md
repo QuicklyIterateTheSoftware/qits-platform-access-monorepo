@@ -14,7 +14,8 @@ A workspace is the token home: on a runner node, or an admin or editor workspace
 - Sign in once with `qits login`, and keep `qits session-daemon` running so the session stays fresh.
 - Release only through a release request: `qits release-request create`, or `join` to add a branch to an open one. A push releases nothing.
 - Push only branches under refs/heads/external/, after `qits git-login`. Git gets the token from `qits git-credential`. The git host is a private app: on a workstation Git reaches it through the companion `qits network-access up` runs.
-- On a workstation, npm, Maven and Docker get the platform's registries from `qits registry-login --configure`: npm and Maven a token kept fresh by `qits session-daemon`, Docker its helper `qits docker-credential`. Do not write registry tokens by hand.
+- On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits registry-login --configure`: npm, Maven and Go a token kept fresh by `qits session-daemon` (Go's GOPROXY and GONOSUMDB in its go env file, the token in ~/.netrc), Docker its helper `qits docker-credential`. Do not write registry tokens by hand.
+- In a CI step, Go is published and reported like npm and Maven: `qits artifacts publish go --name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as v0.YYYYMMDD.HMMSS, and `qits ci report submit` reads .qits-reports/go-*.xml (gotestsum's JUnit XML), .qits-reports/go-cover.out and .qits-reports/pact-verification/go-<provider>.json (a pact-go provider test's verification).
 - qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, and `qits docker-credential get`, which Docker runs. Two commands print a secret meant for one person: `qits users invite` (a register token) and `qits users register` (the new password, once).
 - To wait for something on the platform, declare it with `qits wait` and end your turn: you get a new turn when it happens. Never poll for it in a background loop.
 - A command that says `Not signed in` or `Session ended` exits with 2: run `qits login`.
@@ -6872,22 +6873,24 @@ The example shows the workstation setup. Do not run `get` yourself: it prints a 
 
 ## qits registry-login
 
-Give npm, Maven and Docker on this workstation a login for the platform's registries: the access token of `qits login`, in a block of ~/.npmrc and two of ~/.m2/settings.xml that the CLI owns, and for Docker a credential helper that hands it the same token.
+Give npm, Maven, Go and Docker on this workstation a login for the platform's registries: the access token of `qits login`, in a block of ~/.npmrc, two of ~/.m2/settings.xml and one of ~/.netrc that the CLI owns, and for Docker a credential helper that hands it the same token.
 
 --configure sets it up: it asks the platform which npm registries there are, writes the blocks, and records the setup in $XDG_CONFIG_HOME/qits/registries.json. From then on `qits session-daemon` writes each new token into the blocks, and refreshes at least 5 minutes before expiry. Without --configure it writes the current token once.
 
+For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,https://mirror.qits.<domain>/mirror/go/golang,off (the platform's own modules, then the mirror's cache of proxy.golang.org), GONOSUMDB=qits.<domain> (the platform's module prefix, which the public checksum database does not know) and GOAUTH=netrc. The token goes to $NETRC, else ~/.netrc, as `machine <host> login oauth2 password <token>` for both hosts. The module prefix comes from the platform's own address (https://qits.<domain>, or QITS_URL_LANDING); when that cannot be told, Go is left out, with a warning.
+
 Only the blocks change; the rest of each file stays as it is. Each file is replaced atomically with mode 0600. The Maven blocks are the mirror `qits-maven-host` for the repository `qits-maven`, and servers for both ids with an `Authorization: Bearer` header.
 
-While $XDG_CONFIG_HOME/qits/access.json names the network-access companion's proxy, the blocks also send npm and Maven through it: https-proxy and noproxy (loopback) in the npm block, and a third Maven block in <proxies>, the proxy `qits-network-access`. Without one they hold no proxy. The blocks are written again whenever the companion is started or stopped, so they follow it. A proxy setting of your own outside the blocks stays, with a warning saying which one wins.
+While $XDG_CONFIG_HOME/qits/access.json names the network-access companion's proxy, the blocks also send npm and Maven through it: https-proxy and noproxy (loopback) in the npm block, and a third Maven block in <proxies>, the proxy `qits-network-access`. Without one they hold no proxy. The blocks are written again whenever the companion is started or stopped, so they follow it. A proxy setting of your own outside the blocks stays, with a warning saying which one wins. Go reads its proxy only from HTTPS_PROXY, so while a companion is configured the command prints that setting for Go and writes none.
 
 For Docker, --configure sets credHelpers["registry.qits.<domain>"] to "qits" in ~/.docker/config.json (or $DOCKER_CONFIG/config.json), keeping every other entry, and writes docker-credential-qits beside the qits binary: a two-line script that runs `qits docker-credential`. Docker runs it for each pull and push, so no token is stored for Docker and nothing needs renewing.
 
 Docker's daemon makes its pulls itself and never goes through the companion: while one is configured, --configure prints the daemon setting that sends pulls through it (a systemd drop-in for dockerd, or Docker Desktop's proxy setting) and writes none of it.
 
---install-daemon also installs `qits session-daemon` as a systemd user service, so the npm and Maven token keeps being renewed. Without a running daemon the command warns when that token stops working, and says how to start one.
+--install-daemon also installs `qits session-daemon` as a systemd user service, so the npm, Maven and Go token keeps being renewed. Without a running daemon the command warns when that token stops working, and says how to start one.
 
 ```
-qits registry-login [--artifacts-url <url>] [--configure] [--docker-config <file>] [--dry-run] [--install-daemon] [--maven-settings <file>] [--mirror-url <url>] [--npmrc <file>] [--remove-stale]
+qits registry-login [--artifacts-url <url>] [--configure] [--docker-config <file>] [--dry-run] [--go-env <file>] [--install-daemon] [--maven-settings <file>] [--mirror-url <url>] [--netrc <file>] [--npmrc <file>] [--remove-stale]
 ```
 
 | Name | What it does |
@@ -6896,9 +6899,11 @@ qits registry-login [--artifacts-url <url>] [--configure] [--docker-config <file
 | `--configure` | Set up the blocks (again), with the registries the platform lists now. |
 | `--docker-config <file>` | With --configure: the Docker client config. Default: $DOCKER_CONFIG/config.json, else ~/.docker/config.json. |
 | `--dry-run` | Write nothing; print the changes as a redacted unified diff. |
+| `--go-env <file>` | With --configure: the go env file. Default: GOENV, else $XDG_CONFIG_HOME/go/env, else ~/.config/go/env. |
 | `--install-daemon` | With --configure: install and start `qits session-daemon` as a systemd user service, unless its unit file exists. |
 | `--maven-settings <file>` | With --configure: the Maven user settings. Default: ~/.m2/settings.xml. |
 | `--mirror-url <url>` | With --configure: qits-mirror. Default: QITS_MIRROR_URL, else https://mirror.qits.<domain of the session's idp>. |
+| `--netrc <file>` | With --configure: the netrc go reads the token from. Default: NETRC, else ~/.netrc. |
 | `--npmrc <file>` | With --configure: the npm user config. Default: NPM_CONFIG_USERCONFIG, else ~/.npmrc. |
 | `--remove-stale` | Also drop *.dev.localhost registries and duplicates of the blocks' entries, and with --configure the Docker config's auths logins for those and the platform's registry. |
 
@@ -7195,7 +7200,7 @@ The platform's artifacts store. `qits artifacts publish` is a CI release step's 
 
 ## qits artifacts publish
 
-Publish to qits-artifacts from a CI release step: a maven module or an npm package (built, hashed and uploaded here, optionally only if its content changed), a contract package, an sbom, a docs bundle, a release's changelog, or a daemon binary. This is the qits-publish client.
+Publish to qits-artifacts from a CI release step: a maven module, an npm package or a Go module (built, hashed and uploaded here, optionally only if its content changed), a contract package, an sbom, a docs bundle, a release's changelog, or a daemon binary. This is the qits-publish client.
 
 Every publish follows one rule, for every surface: absent, PUT it and say what landed; occupied with the same bytes, say so and succeed (a retried or replayed step must go green); occupied with different bytes, fail naming both digests (a coordinate must never come to mean two things); occupied and not comparable, warn and skip.
 
@@ -7204,7 +7209,7 @@ Every publish follows one rule, for every surface: absent, PUT it and say what l
 - This command never signs in and never reads or writes what `qits login` keeps: it runs in a CI step container with no person. `qits login` and `qits git-login` do not apply to it.
 - Only a CI run may publish to qits-artifacts, so every request carries a bearer. The token comes from the first of these the environment has: QITS_PUBLISH_TOKEN_COMMAND (an executable that prints a fresh token, re-run for every request), else QITS_PUBLISH_TOKEN (a token). With neither of them the request still goes out, unauthenticated, and the store answers 401: the store decides who may write, not this client.
 - Started under the name `qits-publish` (its own file, or a symlink to `qits`), any command runs exactly as `qits artifacts publish <command>`: `qits-publish sbom submit ...` behaves as `qits artifacts publish sbom submit ...`. A hand-written pipeline may still call it that way.
-- The store is https://registry.qits.$QITS_DOMAIN and the Maven Central cache https://mirror.qits.$QITS_DOMAIN; without QITS_DOMAIN a command refuses (exit 2). No other variable names an address: the hosted npm and maven repositories, the docs, sbom and daemon stores are fixed paths under the store's host.
+- The store is https://registry.qits.$QITS_DOMAIN and the Maven Central cache https://mirror.qits.$QITS_DOMAIN; without QITS_DOMAIN a command refuses (exit 2). No other variable names an address: the hosted npm, maven and go repositories, the docs, sbom and daemon stores are fixed paths under the store's host.
 
 ### Exit codes
 
@@ -7340,6 +7345,47 @@ qits artifacts publish npm dist-tag --package @qits/ui-components --version 2026
 - `1` Refused: bad arguments, or a 4xx (for example a backwards move of latest).
 - `2` Could not ask: the registry unreachable, an I/O failure, or a 5xx.
 
+## qits artifacts publish go
+
+Publish one Go module from its directory: the module zip is built here (<module>@<version>/<file>, sorted, fixed times) and its .mod and .zip are PUT to qits-artifacts' hosted GOPROXY, https://registry.qits.$QITS_DOMAIN/artifacts/go/go. Prints exactly one line on stdout: `published <version>` or `unchanged since <version>`, the Go version; the reasoning goes to stderr.
+
+The module path is qits.$QITS_DOMAIN/ followed by --name, and go.mod in --path must declare it. --name never holds the domain: the platform's domain is never written into a declaration, so the prefix is added here.
+
+--version is the release's calver and is published as v0.YYYYMMDD.HMMSS, month and day padded inside the date and the time unpadded (semver allows no leading zero): 2026.1204.81632 is v0.20261204.81632.
+
+In a git work tree only the files git tracks are packed. Outside one the command refuses, unless --all-files packs every file but credential files (.netrc, .npmrc, .env*, settings.xml, .htpasswd, *.tfvars, keys such as *.pem and id_rsa, and .qits-reports/, .ssh/, .docker/ and the like). When git is missing or fails, it refuses: nothing is packed. As golang.org/x/mod/zip does, VCS directories, subdirectories with their own go.mod, files below a package in a vendor directory and symbolic links are left out. The --sbom file is never packed.
+
+With --if-changed the module is uploaded only when its content hash differs from the newest published version's. No published version, no stored hash, or another algorithm version all count as changed. A re-run at a version already published answers `published <version>` without uploading.
+
+With --dry-run (needs --if-changed) nothing is uploaded: the line is `changed` where an upload would happen, else as above.
+
+```
+qits artifacts publish go [--all-files] [--dry-run] [--if-changed] [--include <glob>...] [--name <path>...] [--path <dir>...] [--sbom <file>...] [--version <version>...]
+```
+
+| Name | What it does |
+|---|---|
+| `--all-files` | Outside a git work tree, pack every file in --path but credential files. Without it, a directory git does not track is refused. |
+| `--dry-run` | Decide as --if-changed and upload nothing: print `changed` or `unchanged since <version>`. |
+| `--if-changed` | Upload only when the content differs from the newest published version. |
+| `--include <glob>...` | Hash only the files matching one of these globs (paths inside the module). Narrows the hash, never what is uploaded. Repeatable. |
+| `--name <path>...` | The module path below qits.$QITS_DOMAIN/, for example qits-integrations-golib. |
+| `--path <dir>...` | The module's directory, holding its go.mod. Default: `.`. |
+| `--sbom <file>...` | The module's CycloneDX document, hashed with the content and never packed. Required with --if-changed. |
+| `--version <version>...` | The release version (calver), published as v0.YYYYMMDD.HMMSS. |
+
+### Examples
+
+```
+qits artifacts publish go --name qits-eventstream-golib/outbox --path outbox --sbom outbox/.sbom/sbom.json --if-changed --version 2026.1204.81632
+```
+
+### Exit codes
+
+- `0` Published, already published at this version with the same content, or unchanged.
+- `1` Refused: bad arguments, a version that is not calver, a go.mod that does not declare the module, a 4xx, or this version already holds other content.
+- `2` Could not ask: the store unreachable, an I/O failure, a 5xx, or an unreadable answer; never read as unchanged.
+
 ## qits artifacts publish contract
 
 Pack a provider's golden masters or a consumer's pacts from a directory into one package (a maven jar or an npm tarball), and publish it if its content changed. Prints exactly one line on stdout: `published <version>` or `unchanged since <version>`.
@@ -7422,14 +7468,14 @@ An SBOM: submit a document that already exists, or build one from a Dockerfile's
 Publish a CycloneDX document at (packageType, name, version).
 
 ```
-qits artifacts publish sbom submit [--file <path>...] [--name <name>...] [--type <npm|maven|docker|daemon>...] [--version <version>...]
+qits artifacts publish sbom submit [--file <path>...] [--name <name>...] [--type <npm|maven|docker|daemon|go>...] [--version <version>...]
 ```
 
 | Name | What it does |
 |---|---|
 | `--file <path>...` | The CycloneDX document to publish. |
 | `--name <name>...` | The package name. |
-| `--type <npm\|maven\|docker\|daemon>...` | The package type the sbom store files this under. |
+| `--type <npm\|maven\|docker\|daemon\|go>...` | The package type the sbom store files this under. |
 | `--version <version>...` | The version. |
 
 ### Examples

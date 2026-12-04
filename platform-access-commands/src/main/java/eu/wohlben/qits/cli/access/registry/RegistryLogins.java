@@ -24,7 +24,8 @@ import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
- * Writes the registry blocks of {@link ManagedBlocks} into the files {@link RegistryState} names,
+ * Writes the registry blocks of {@link ManagedBlocks} into the files {@link RegistryState} names
+ * (npm, Maven, and Go's env file and netrc),
  * and is the session daemon's hook for the same.
  * <p>
  * Each file is replaced atomically (temporary file beside it, fsync, rename) with mode 0600, since
@@ -78,7 +79,10 @@ public final class RegistryLogins implements SessionListener {
                 .map(ManagedBlocks::proxyUrl);
     }
 
-    /** Writes both files, or with {@code dryRun} only says what would change. */
+    /**
+     * Writes the npm and Maven files, and the go env file and netrc when Go is set up, or with
+     * {@code dryRun} only says what would change.
+     */
     public List<FileChange> apply(RegistryState state, String token, boolean removeStale, boolean dryRun)
             throws IOException, InterruptedException {
         try (ExclusiveLock ignored = lock()) {
@@ -98,6 +102,18 @@ public final class RegistryLogins implements SessionListener {
             List<FileChange> changes = new ArrayList<>();
             changes.add(change(npmrc, npmBefore, npm, ManagedBlocks::maskNpmrc, dryRun));
             changes.add(change(settings, mavenBefore, maven, ManagedBlocks::maskSettings, dryRun));
+            if (state.go()) {
+                Path goEnv = Path.of(state.goEnv());
+                Path netrc = Path.of(state.netrc());
+                String goBefore = read(goEnv);
+                String netrcBefore = read(netrc);
+                changes.add(change(goEnv, goBefore,
+                        ManagedBlocks.goEnv(goBefore, state.goProxy(), state.goNoSumDb(), removeStale),
+                        UnaryOperator.identity(), dryRun));
+                changes.add(change(netrc, netrcBefore,
+                        ManagedBlocks.netrc(netrcBefore, state.goHosts(), token, removeStale),
+                        ManagedBlocks::maskNetrc, dryRun));
+            }
             return changes;
         }
     }

@@ -10,7 +10,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The CLI's own blocks in {@code ~/.npmrc} and {@code ~/.m2/settings.xml}. Pure text in, text out.
+ * The CLI's own blocks in {@code ~/.npmrc}, {@code ~/.m2/settings.xml}, the go env file and
+ * {@code ~/.netrc}. Pure text in, text out.
  * <p>
  * Everything outside the blocks stays as it was, byte for byte, unless {@code removeStale} asks to
  * drop the old {@code *.dev.localhost} registries and foreign entries that use the ids or keys the
@@ -157,6 +158,117 @@ public final class ManagedBlocks {
         }
         String value = proxy.strip();
         return value.contains("://") ? value : "http://" + value;
+    }
+
+    // ---------------------------------------------------------------- Go
+
+    /** The go env keys the Go block sets. */
+    static final List<String> GO_KEYS = List.of("GOPROXY", "GONOSUMDB", "GOAUTH");
+
+    /**
+     * The go env file ({@code go env -w} writes the same file; it keeps comment lines and lines it does
+     * not set, and the go command takes the last of two equal keys). The block sets {@code GOPROXY},
+     * {@code GONOSUMDB} and {@code GOAUTH=netrc}: the platform's modules have no entry in the public
+     * checksum database, and the token reaches go through the netrc block.
+     *
+     * @param goProxy   the GOPROXY list, hosted modules first, then the mirror's cache, then {@code off}
+     * @param noSumDb   the platform's module prefix, {@code qits.<domain>}
+     */
+    public static Result goEnv(String existing, String goProxy, String noSumDb, boolean removeStale) {
+        List<String> block = new ArrayList<>();
+        block.add("# " + BEGIN);
+        block.add("GOPROXY=" + goProxy);
+        block.add("GONOSUMDB=" + noSumDb);
+        block.add("GOAUTH=netrc");
+        block.add("# " + END);
+        List<String> warnings = new ArrayList<>();
+        String text = lineBlock(existing, block, removeStale, (line, afterBlock) -> {
+            int eq = line.indexOf('=');
+            String key = eq < 0 ? "" : line.substring(0, eq).strip();
+            if (!GO_KEYS.contains(key)) {
+                return false;
+            }
+            warnings.add("The go env file sets " + key + " outside the qits block"
+                    + (afterBlock ? ", after it, so go uses that one" : ", before it, so go uses the block's")
+                    + "; --remove-stale drops it.");
+            return true;
+        });
+        return new Result(text, warnings.stream().distinct().toList());
+    }
+
+    /**
+     * {@code ~/.netrc}: one {@code machine <host> login oauth2 password <token>} line per registry
+     * host, which go sends as HTTP Basic (the edge takes the token as the password of any user).
+     */
+    public static Result netrc(String existing, List<String> hosts, String token, boolean removeStale) {
+        List<String> block = new ArrayList<>();
+        block.add("# " + BEGIN);
+        hosts.forEach(host -> block.add("machine " + host + " login oauth2 password " + token));
+        block.add("# " + END);
+        List<String> warnings = new ArrayList<>();
+        String text = lineBlock(existing, block, removeStale, (line, afterBlock) -> {
+            List<String> fields = List.of(line.strip().split("\\s+"));
+            int machine = fields.indexOf("machine");
+            if (machine < 0 || machine + 1 >= fields.size() || !hosts.contains(fields.get(machine + 1))) {
+                return false;
+            }
+            warnings.add("~/.netrc has an entry for " + fields.get(machine + 1) + " outside the qits block; "
+                    + "--remove-stale drops it.");
+            return true;
+        });
+        return new Result(text, warnings.stream().distinct().toList());
+    }
+
+    /** Whether a line outside the block is one of the block's own; it adds its warning when it is. */
+    private interface Foreign {
+        boolean test(String line, boolean afterBlock);
+    }
+
+    /**
+     * A {@code #}-commented block in a line file: replaced where it is, else appended. A line outside
+     * it that {@code ours} claims is dropped with {@code removeStale}, and kept otherwise.
+     */
+    private static String lineBlock(String existing, List<String> block, boolean removeStale, Foreign ours) {
+        List<String> lines = new ArrayList<>((existing == null ? "" : existing).lines().toList());
+        int begin = -1;
+        int end = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).strip();
+            if (begin < 0 && line.equals("# " + BEGIN)) {
+                begin = i;
+            } else if (begin >= 0 && line.equals("# " + END)) {
+                end = i;
+                break;
+            }
+        }
+        boolean found = begin >= 0 && end >= 0;
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            if (found && i >= begin && i <= end) {
+                if (i == begin) {
+                    out.addAll(block);
+                }
+                continue;
+            }
+            String line = lines.get(i);
+            boolean comment = line.strip().startsWith("#");
+            if (!comment && ours.test(line, found && i > end) && removeStale) {
+                continue;
+            }
+            out.add(line);
+        }
+        if (!found) {
+            if (!out.isEmpty() && !out.getLast().isBlank()) {
+                out.add("");
+            }
+            out.addAll(block);
+        }
+        return String.join("\n", out) + "\n";
+    }
+
+    /** {@code ~/.netrc} with every password shown as {@code <token>}. Same lines. */
+    static String maskNetrc(String text) {
+        return Pattern.compile("(?m)(\\bpassword\\s+)\\S+").matcher(text).replaceAll("$1<token>");
     }
 
     // ---------------------------------------------------------------- Maven
@@ -478,7 +590,8 @@ public final class ManagedBlocks {
             Pattern.compile("(?i)(_password\\s*=\\s*)\\S+"),
             Pattern.compile("(?i)(Bearer\\s+)[^\\s<\"']+"),
             Pattern.compile("(?i)(Basic\\s+)[^\\s<\"']+"),
-            Pattern.compile("(<password>)[^<]*"));
+            Pattern.compile("(<password>)[^<]*"),
+            Pattern.compile("(?i)(\\bpassword\\s+)[^\\s<]+"));
 
     /** The last pass over one printed line: anything that still looks like a credential. */
     public static String redact(String line) {
