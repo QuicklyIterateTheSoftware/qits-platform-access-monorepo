@@ -55,9 +55,9 @@ Commands:
 - `qits git-login` signs this workstation in for Git pushes to the platform's git host, and
   `qits git-credential` is the Git credential helper that uses that sign-in — and, inside the
   platform, the workspace token or the credential the process was handed instead.
-- `qits registry-login --configure` gives npm, Maven and Docker on this workstation a login for the
-  platform's registries, in blocks of `~/.npmrc` and `~/.m2/settings.xml` that `qits
-  session-daemon` keeps fresh, and for Docker a `credHelpers` entry naming `qits docker-credential`
+- `qits registry-login --configure` gives npm, Maven, Go and Docker on this workstation a login for
+  the platform's registries, in blocks of `~/.npmrc`, `~/.m2/settings.xml`, the go env file and
+  `~/.netrc` that `qits session-daemon` keeps fresh, and for Docker a `credHelpers` entry naming `qits docker-credential`
   — see below.
 - `qits agents list|show|prompt|interrupt|stop|restart|yield|sessions|transcript|chat|attach|files|
   discard|draft` are the platform's agents, each named by its id or by `--work qits-123` — see below.
@@ -2457,10 +2457,11 @@ file and exits `0`, so Git asks its other helpers.
 `git-credential get` and `docker-credential get` are the two places `qits` prints a token, because
 that is how Git's and Docker's helper protocols work. stderr never carries one.
 
-## npm, Maven and Docker registries on this workstation
+## npm, Maven, Go and Docker registries on this workstation
 
     qits registry-login [--configure [--install-daemon]] [--remove-stale] [--dry-run]
-                        [--npmrc <file>] [--maven-settings <file>] [--docker-config <file>]
+                        [--npmrc <file>] [--maven-settings <file>] [--go-env <file>] [--netrc <file>]
+                        [--docker-config <file>]
                         [--artifacts-url <url>] [--mirror-url <url>]
     qits docker-credential <get|store|erase|list>
 
@@ -2479,6 +2480,18 @@ session-daemon` replaces it each time it refreshes the session. No long-lived se
   registry. `~/.m2/settings.xml` gets the mirror `qits-maven-host` (mirrorOf `qits-maven`, the id
   the poms declare) at `https://registry.qits.<domain>/artifacts/maven/maven`, and servers
   `qits-maven-host` and `qits-maven` with an `Authorization: Bearer` header.
+- **Go** (qits-3109): `--configure` writes a block of the go env file (`--go-env`, else `GOENV`,
+  else `$XDG_CONFIG_HOME/go/env` or `~/.config/go/env`, the file `go env -w` writes) with
+  `GOPROXY=https://registry.qits.<domain>/artifacts/go/go,https://mirror.qits.<domain>/mirror/go/golang,off`,
+  `GONOSUMDB=qits.<domain>` and `GOAUTH=netrc`, and a block of the netrc (`--netrc`, else `NETRC`,
+  else `~/.netrc`) with `machine <host> login oauth2 password <token>` for the registry and the
+  mirror host; go sends that as HTTP Basic, which the edge takes as the token. The module prefix
+  `qits.<domain>` is the landing app's host (`QITS_URL_LANDING` overrides it), never written down;
+  when it cannot be told, or `GOENV=off`, Go is left out with a warning. `registries.json` records
+  `goEnv`, `netrc`, `goProxy` and `goNoSumDb`; a file written before has none, and Go is left alone.
+  A `GOPROXY`, `GONOSUMDB` or `GOAUTH` line, or a netrc entry for the same host, outside the blocks
+  stays with a warning unless `--remove-stale`. Go takes a proxy only from `HTTPS_PROXY`, so while
+  the companion is configured the command prints that setting for Go and writes none.
 - **The blocks route through the network-access companion while one is configured** (qits-2810).
   The registries are private apps, so npm and Maven reach them only through the companion's CONNECT
   proxy. The switch is `access.json`'s `proxy`, the one `CompanionProxy` and Git read
@@ -2807,7 +2820,7 @@ container, with no person, on a bare alpine image (the binary is static). `qits 
 
 Commands:
 
-    qits artifacts publish sbom submit --type <npm|maven|docker|daemon> --name <n> --version <v> --file <path>
+    qits artifacts publish sbom submit --type <npm|maven|docker|daemon|go> --name <n> --version <v> --file <path>
     qits artifacts publish sbom from-dockerfile --root-name <n> --root-version <v> \
                       [--dockerfile <path>]... [--build-arg NAME=value]... -o <out.json>
     qits artifacts publish docs submit --site <name> --version <v> (--archive <tgz> | --openapi <file> | --dir <directory>) \
@@ -2815,11 +2828,25 @@ Commands:
     qits artifacts publish changelog --version <v> [--meta key=value]...
     qits artifacts publish daemon submit --name <n> --version <v> --file <bin>
     qits artifacts publish exists <daemon|docs|npm|sbom> <name> <version>
+    qits artifacts publish go --name <path> --version <v> [--path <dir>] [--sbom <file> --if-changed [--dry-run]]
     qits artifacts publish npm plan --package <n> --version <v>
     qits artifacts publish npm dist-tag --package <n> --version <v> --tag <t>
 
 `qits artifacts publish <command> --help` shows a command's options, examples and exit codes;
 `qits help skill` includes them all.
+
+**`go`** (qits-3109) publishes one Go module to qits-artifacts' hosted GOPROXY: `PUT
+/artifacts/go/go/<module>/@v/<version>.mod`, then `.zip` with `X-Artifacts-Content-Hash`; no
+`.info`, which the store derives (an uploaded one would carry this run's clock and differ on a
+re-run). The module path is `qits.$QITS_DOMAIN/` plus `--name` (the domain is never in a
+declaration), and `go.mod` in `--path` must declare it. The version is the calver in Go's spelling:
+`2026.1204.81632` is `v0.20261204.81632` (month and day padded inside the date, the time unpadded),
+and the stdout line names the Go version. The zip is `<module>@<version>/<file>`, sorted, DEFLATE,
+DOS-epoch times, no directory entries: git's tracked files under `--path` when it is in a work tree,
+else every file, less what `golang.org/x/mod/zip.CreateFromDir` leaves out (VCS directories, nested
+modules, files below a package in `vendor/`, symbolic links) and less the `--sbom` file. The
+decision is `publish maven`'s and `publish npm`'s (`Decision`), on the content-hash reads with
+ecosystem `go`; the hash is over the zip's files without the version prefix, plus the SBOM.
 
 **`docs submit`** publishes a docs bundle from exactly one source: a ready `--archive`, one
 `--openapi` document (packed as `openapi.yml`/`openapi.json`, the `@apidocs` publish), or a `--dir`
@@ -2859,7 +2886,8 @@ them with their release during GC is not implemented.
 **Addresses are code, not configuration.** The one input is `QITS_DOMAIN`, the platform's bare public
 domain. There is no default: qits-ci injects it into every step, and its absence fails loudly. The
 store is `https://registry.qits.$QITS_DOMAIN` — hosted npm under
-`/artifacts/npm/npm`, hosted maven under `/artifacts/maven/maven`, docs under `/artifacts/docs/docs`,
+`/artifacts/npm/npm`, hosted maven under `/artifacts/maven/maven`, hosted Go modules under
+`/artifacts/go/go`, docs under `/artifacts/docs/docs`,
 and the sbom, daemon and content-hash stores beside them — and a pom outside the reactor is read from
 there, then from qits-mirror's Maven Central cache at
 `https://mirror.qits.$QITS_DOMAIN/mirror/maven/central`. No `QITS_*_URL` variable is read, and a

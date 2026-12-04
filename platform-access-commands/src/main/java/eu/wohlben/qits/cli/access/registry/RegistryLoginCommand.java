@@ -30,13 +30,21 @@ import java.util.function.Supplier;
 @TuiCommand(interaction = Interaction.LOCAL)
 @CommandLine.Command(name = "registry-login", mixinStandardHelpOptions = true,
         description = {
-                "Give npm, Maven and Docker on this workstation a login for the platform's registries: the access "
-                        + "token of `qits login`, in a block of ~/.npmrc and two of ~/.m2/settings.xml that the CLI "
-                        + "owns, and for Docker a credential helper that hands it the same token.",
+                "Give npm, Maven, Go and Docker on this workstation a login for the platform's registries: the "
+                        + "access token of `qits login`, in a block of ~/.npmrc, two of ~/.m2/settings.xml and one of "
+                        + "~/.netrc that the CLI owns, and for Docker a credential helper that hands it the same token.",
                 "--configure sets it up: it asks the platform which npm registries there are, writes the blocks, "
                         + "and records the setup in $XDG_CONFIG_HOME/qits/registries.json. From then on "
                         + "`qits session-daemon` writes each new token into the blocks, and refreshes at least "
                         + "5 minutes before expiry. Without --configure it writes the current token once.",
+                "For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the "
+                        + "file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,"
+                        + "https://mirror.qits.<domain>/mirror/go/golang,off (the platform's own modules, then the "
+                        + "mirror's cache of proxy.golang.org), GONOSUMDB=qits.<domain> (the platform's module prefix, "
+                        + "which the public checksum database does not know) and GOAUTH=netrc. The token goes to "
+                        + "$NETRC, else ~/.netrc, as `machine <host> login oauth2 password <token>` for both hosts. "
+                        + "The module prefix comes from the platform's own address (https://qits.<domain>, or "
+                        + "QITS_URL_LANDING); when that cannot be told, Go is left out, with a warning.",
                 "Only the blocks change; the rest of each file stays as it is. Each file is replaced atomically "
                         + "with mode 0600. The Maven blocks are the mirror `qits-maven-host` for the repository "
                         + "`qits-maven`, and servers for both ids with an `Authorization: Bearer` header.",
@@ -45,7 +53,8 @@ import java.util.function.Supplier;
                         + "and a third Maven block in <proxies>, the proxy `qits-network-access`. Without one they "
                         + "hold no proxy. The blocks are written again whenever the companion is started or "
                         + "stopped, so they follow it. A proxy setting of your own outside the blocks stays, with "
-                        + "a warning saying which one wins.",
+                        + "a warning saying which one wins. Go reads its proxy only from HTTPS_PROXY, so while a "
+                        + "companion is configured the command prints that setting for Go and writes none.",
                 "For Docker, --configure sets credHelpers[\"registry.qits.<domain>\"] to \"qits\" in "
                         + "~/.docker/config.json (or $DOCKER_CONFIG/config.json), keeping every other entry, and "
                         + "writes docker-credential-qits beside the qits binary: a two-line script that runs "
@@ -54,8 +63,8 @@ import java.util.function.Supplier;
                 "Docker's daemon makes its pulls itself and never goes through the companion: while one is "
                         + "configured, --configure prints the daemon setting that sends pulls through it (a "
                         + "systemd drop-in for dockerd, or Docker Desktop's proxy setting) and writes none of it.",
-                "--install-daemon also installs `qits session-daemon` as a systemd user service, so the npm "
-                        + "and Maven token keeps being renewed. Without a running daemon the command warns when "
+                "--install-daemon also installs `qits session-daemon` as a systemd user service, so the npm, "
+                        + "Maven and Go token keeps being renewed. Without a running daemon the command warns when "
                         + "that token stops working, and says how to start one."},
         footerHeading = HelpText.EXAMPLES,
         footer = {
@@ -106,6 +115,15 @@ public class RegistryLoginCommand extends PlatformCommand {
             description = "With --configure: the Maven user settings. Default: ~/.m2/settings.xml.")
     Path mavenSettings;
 
+    @CommandLine.Option(names = "--go-env", paramLabel = "<file>",
+            description = "With --configure: the go env file. Default: GOENV, else $XDG_CONFIG_HOME/go/env, else "
+                    + "~/.config/go/env.")
+    Path goEnv;
+
+    @CommandLine.Option(names = "--netrc", paramLabel = "<file>",
+            description = "With --configure: the netrc go reads the token from. Default: NETRC, else ~/.netrc.")
+    Path netrc;
+
     @CommandLine.Option(names = "--docker-config", paramLabel = "<file>",
             description = "With --configure: the Docker client config. Default: $DOCKER_CONFIG/config.json, "
                     + "else ~/.docker/config.json.")
@@ -144,10 +162,10 @@ public class RegistryLoginCommand extends PlatformCommand {
             throw new CliFailure("qits registry-login is for a workstation. Inside the platform the container "
                     + "has its own registry setup.", CliFailure.USAGE);
         }
-        if (!configure && (npmrc != null || mavenSettings != null || dockerConfig != null || artifactsUrl != null
-                || mirrorUrl != null)) {
-            throw new CliFailure("--npmrc, --maven-settings, --docker-config, --artifacts-url and --mirror-url "
-                    + "need --configure.", CliFailure.USAGE);
+        if (!configure && (npmrc != null || mavenSettings != null || goEnv != null || netrc != null
+                || dockerConfig != null || artifactsUrl != null || mirrorUrl != null)) {
+            throw new CliFailure("--npmrc, --maven-settings, --go-env, --netrc, --docker-config, --artifacts-url "
+                    + "and --mirror-url need --configure.", CliFailure.USAGE);
         }
         if (!configure && installDaemon) {
             throw new CliFailure("--install-daemon needs --configure.", CliFailure.USAGE);
@@ -184,12 +202,16 @@ public class RegistryLoginCommand extends PlatformCommand {
                 Map<String, String> env = context.env();
                 String idp = session.idpUrl();
                 String artifacts = PlatformUrls.artifacts(artifactsUrl, env, idp);
+                String mirror = PlatformUrls.mirror(mirrorUrl, env, idp);
                 RegistryDiscovery.Found found = RegistryDiscovery.find(new PlatformClient(context.credential()),
-                        artifacts, PlatformUrls.mirror(mirrorUrl, env, idp), context.err());
+                        artifacts, mirror, context.err());
                 Path dockerFile = path(dockerConfig, DockerConfig.defaultPath(env));
+                GoSetup go = goSetup(context, env, idp, artifacts, mirror);
                 state = new RegistryState(path(npmrc, defaultNpmrc(env)).toString(),
                         path(mavenSettings, home(env).resolve(".m2").resolve("settings.xml")).toString(),
-                        found.npm(), found.mavenUrl(), dockerFile.toString());
+                        found.npm(), found.mavenUrl(), dockerFile.toString(),
+                        go == null ? null : go.goEnv().toString(), go == null ? null : go.netrc().toString(),
+                        go == null ? null : go.goProxy(), go == null ? null : go.noSumDb());
                 // Read before any file is written, so a Docker config that cannot be read changes nothing.
                 dockerHost = DockerConfig.host(artifacts);
                 docker = DockerConfig.plan(dockerFile, dockerHost, removeStale);
@@ -270,9 +292,17 @@ public class RegistryLoginCommand extends PlatformCommand {
         }
         context.out().println("npm registries: " + String.join(", ", state.npmRegistries()));
         context.out().println("Maven: " + state.mavenUrl());
+        if (state.go()) {
+            context.out().println("Go: GOPROXY=" + state.goProxy() + ", GONOSUMDB=" + state.goNoSumDb()
+                    + "; the token for go in " + state.netrc());
+        }
         Optional<String> proxy = logins.proxy();
         context.out().println(proxy.map(p -> "Proxy: " + p + " (the network-access companion)")
                 .orElse("Proxy: none (no network-access companion)"));
+        if (state.go() && proxy.isPresent()) {
+            context.out().println("Go reads no proxy from a file. While the companion runs, run go with "
+                    + "HTTPS_PROXY=" + proxy.get() + " and NO_PROXY=" + ManagedBlocks.NPM_NO_PROXY + ".");
+        }
         if (dockerHost != null) {
             context.out().println("Docker: " + dockerHost + " via " + DockerShim.NAME);
             if (proxy.isPresent()) {
@@ -319,8 +349,64 @@ public class RegistryLoginCommand extends PlatformCommand {
             return;
         }
         context.err().println("Warning: no qits session-daemon is running, so the npm and Maven token in "
-                + state.npmrc() + " and " + state.mavenSettings() + " stops working at "
+                + state.npmrc() + " and " + state.mavenSettings()
+                + (state.go() ? " and the Go token in " + state.netrc() : "") + " stops working at "
                 + Times.local(session.accessExpiresAt()) + ". " + SessionDaemonUnit.fix(unitExists, systemd));
+    }
+
+    /** Where Go's settings go, and what they say. */
+    record GoSetup(Path goEnv, Path netrc, String goProxy, String noSumDb) {
+    }
+
+    /**
+     * Go's part of the setup, or null with a warning when it cannot be made: GOENV=off, or no way to
+     * tell the platform's module prefix, {@code qits.<domain>}, which is the landing app's host.
+     */
+    private GoSetup goSetup(CliContext context, Map<String, String> env, String idp, String artifacts,
+                            String mirror) {
+        String goEnvVariable = env.get("GOENV");
+        if (goEnv == null && goEnvVariable != null && goEnvVariable.strip().equals("off")) {
+            context.err().println("Warning: GOENV=off, so go reads no env file and Go was not set up. Pass "
+                    + "--go-env to name one.");
+            return null;
+        }
+        String prefix;
+        try {
+            prefix = java.net.URI.create(PlatformUrls.landing(null, env, idp)).getHost();
+        } catch (CliFailure | IllegalArgumentException unknown) {
+            prefix = null;
+        }
+        if (prefix == null || prefix.isBlank()) {
+            context.err().println("Warning: the platform's Go module prefix (qits.<domain>) cannot be told from "
+                    + "the idp address " + idp + ", so Go was not set up. Set QITS_URL_LANDING to "
+                    + "https://qits.<domain>.");
+            return null;
+        }
+        Path goEnvFile = path(goEnv, defaultGoEnv(env));
+        Path netrcFile = path(netrc, defaultNetrc(env));
+        String goProxy = artifacts + "/artifacts/go/go," + mirror + "/mirror/go/golang,off";
+        return new GoSetup(goEnvFile, netrcFile, goProxy, prefix);
+    }
+
+    /** As go finds it: GOENV, else os.UserConfigDir()/go/env. */
+    static Path defaultGoEnv(Map<String, String> env) {
+        String goenv = env.get("GOENV");
+        if (goenv != null && !goenv.isBlank()) {
+            return Path.of(goenv.strip());
+        }
+        String config = env.get("XDG_CONFIG_HOME");
+        Path base = config != null && !config.isBlank() && Path.of(config.strip()).isAbsolute()
+                ? Path.of(config.strip()) : home(env).resolve(".config");
+        return base.resolve("go").resolve("env");
+    }
+
+    /** As go finds it: NETRC, else ~/.netrc. */
+    static Path defaultNetrc(Map<String, String> env) {
+        String value = env.get("NETRC");
+        if (value != null && !value.isBlank()) {
+            return Path.of(value.strip());
+        }
+        return home(env).resolve(".netrc");
     }
 
     private static Path path(Path flag, Path fallback) {
