@@ -91,6 +91,67 @@ class GoCoverProfileParserTest {
     }
 
     @Test
+    void aBlockEndingAtTheLargestIntIsRefusedNotLoopedOver() throws Exception {
+        assertRefused("example.test/qits-fx-go/ledger/ledger.go:2147483640.1,2147483647.2 1 1", "line 2 has a block");
+        assertRefused("example.test/qits-fx-go/ledger/ledger.go:1.1,2147483647.2 1 1", "line 2 has a block");
+        assertRefused("example.test/qits-fx-go/ledger/ledger.go:1.1,99999999999999999999999.2 1 1", "line 2 has a block");
+    }
+
+    @Test
+    void aBlockThatEndsBeforeItStartsOrStartsAtZeroIsRefused() throws Exception {
+        assertRefused("example.test/qits-fx-go/ledger/ledger.go:9.1,8.2 1 1", "from line 9 to 8");
+        assertRefused("example.test/qits-fx-go/ledger/ledger.go:0.1,2.2 1 1", "from line 0 to 2");
+    }
+
+    @Test
+    void aBlockSpanningTooManyLinesIsRefused() throws Exception {
+        assertRefused("example.test/qits-fx-go/ledger/ledger.go:1.1,10001.2 1 1", "from line 1 to 10001");
+    }
+
+    @Test
+    void aProfileOverTheCapsIsRefused() throws Exception {
+        Path root = Fixtures.goTree(work);
+        Path file = root.resolve(".qits-reports/go-cover.out");
+        Files.writeString(file, """
+                mode: set
+                example.test/qits-fx-go/ledger/ledger.go:1.1,4.2 1 1
+                example.test/qits-fx-go/clock/clock.go:1.1,4.2 1 1
+                example.test/qits-fx-go/broken/broken.go:1.1,3.2 1 1
+                """);
+        StepContext step = Fixtures.step(root);
+
+        assertThat(new GoCoverProfileParser(4, 11).parse(file, step).files()).hasSize(3);
+        assertThatThrownBy(() -> new GoCoverProfileParser(4, 10).parse(file, step))
+                .isInstanceOf(IOException.class).hasMessageContaining("more than 10 coverable lines (line 4)");
+        assertThatThrownBy(() -> new GoCoverProfileParser(3, 100).parse(file, step))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("more than 3 coverable lines in ledger/ledger.go (line 2)");
+    }
+
+    @Test
+    void theCoverageKindWarnsAndSkipsARefusedProfile() throws Exception {
+        Path root = Fixtures.goTree(work);
+        Files.writeString(root.resolve(".qits-reports/go-cover.out"),
+                "mode: set\nexample.test/qits-fx-go/ledger/ledger.go:2147483640.1,2147483647.2 1 1\n");
+        List<String> warnings = new java.util.ArrayList<>();
+
+        assertThat(new CoverageKind(warnings::add).collect(Fixtures.step(root),
+                List.of(new GoCoverProfileParser()))).isEmpty();
+        assertThat(warnings).singleElement().asString()
+                .startsWith("coverage: skipped .qits-reports/go-cover.out (go-cover): ")
+                .contains("line 2 has a block");
+    }
+
+    private void assertRefused(String block, String message) throws Exception {
+        Path root = Files.exists(work.resolve("go.mod")) ? work : Fixtures.goTree(work);
+        Path file = root.resolve(".qits-reports/go-cover.out");
+        Files.writeString(file, "mode: set\n" + block + "\n");
+
+        assertThatThrownBy(() -> parser.parse(file, Fixtures.step(root))).isInstanceOf(IOException.class)
+                .hasMessageContaining(message);
+    }
+
+    @Test
     void theCoverageKindTakesIt() throws Exception {
         Path root = Fixtures.goTree(work);
 
