@@ -230,19 +230,43 @@ public final class ReleaseWatcher {
         if (envelope.path("name").isTextual() && !envelope.get("name").asText().equals(EVENT)) {
             return;
         }
-        Release release = match(payload(envelope));
+        JsonNode payload = payload(envelope);
+        Release release = match(payload);
         if (release == null) {
             return;
         }
         try {
-            apply(release);
+            if (named(payload)) {
+                apply(release);
+            } else {
+                // A finalization of a repository by this name that names the project some other way:
+                // this project by its other name (its UUID or its slug, epic qits-2909), or another
+                // project with a repository of the same name. The stream cannot tell the two apart
+                // and the query can: its projectid filter matches the project by either name, and
+                // the event is stored before it is streamed. So it is read back from there.
+                reconcile();
+            }
         } catch (CliFailure refused) {
             // A refusal is about this release, not about the watch: it says so and keeps following.
             log(refused.getMessage());
         }
     }
 
-    /** The newest release of this repository, read back from the query API. Null when there is none. */
+    /**
+     * Whether the payload names this checkout's project as the origin does, its {@code /git/<x>/}
+     * segment, or the origin names none. Any other value is not proof of another project: an event
+     * may name the project by its UUID or its slug, whichever the origin's segment is not.
+     */
+    private boolean named(JsonNode payload) {
+        return projectId == null || projectId.equals(text(payload, "projectId"));
+    }
+
+    /**
+     * The newest release of this repository, read back from the query API. Null when there is none.
+     * The query's projectid filter already chose the project, by its UUID or its slug (qits-2947), so
+     * the answer's {@code projectId} is not compared with the origin's segment again: it may be the
+     * project's other name.
+     */
     private Release newest() throws CliFailure, InterruptedException {
         JsonNode answer = client.get(latest);
         JsonNode events = answer.path("events");
@@ -345,9 +369,6 @@ public final class ReleaseWatcher {
             name = text(payload, "repository");
         }
         if (!repoName.equals(name)) {
-            return null;
-        }
-        if (projectId != null && !projectId.equals(text(payload, "projectId"))) {
             return null;
         }
         String version = text(payload, "version");
