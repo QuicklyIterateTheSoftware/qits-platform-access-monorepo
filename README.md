@@ -1338,10 +1338,12 @@ reads only the highlights, so their texts are fixed: `uncovered operations: <n>`
 
 `report submit` is what the hook qits-ci composes after every QA step runs, whatever the step's
 script exited with (`--exit-code`). It reads the step's files (`**/target/surefire-reports`,
-`**/target/failsafe-reports`, `.qits-reports/vitest-*.xml` for tests; `.qits-reports/jacoco.exec`
-read against every `**/target/classes`, and `coverage/**/coverage-final.json` or
-`.qits-reports/coverage/**/coverage-final.json` for coverage; `pacts/*.json`,
-`.qits-reports/pact-verification/*.json` and `golden-masters/index.json` for contracts, only in a step
+`**/target/failsafe-reports`, `.qits-reports/vitest-*.xml`, `.qits-reports/go-*.xml` (gotestsum) for
+tests; `.qits-reports/jacoco.exec` read against every `**/target/classes`,
+`coverage/**/coverage-final.json` or `.qits-reports/coverage/**/coverage-final.json`, and
+`.qits-reports/go-cover.out` (`go test -coverprofile`) for coverage; `pacts/*.json`,
+`.qits-reports/pact-verification/*.json` (Pact-JVM's report; `go-<provider>.json` is a pact-go
+provider test's, which writes it itself in Pact-JVM's shape, as pact-go v2 writes none) and `golden-masters/index.json` for contracts, only in a step
 where test results were found; the generated `docs/database/*.md` for entity-changes, in step 0
 only), compares with the baseline (the same
 kind in the QA run of the release request that produced the newest released version), and PUTs one

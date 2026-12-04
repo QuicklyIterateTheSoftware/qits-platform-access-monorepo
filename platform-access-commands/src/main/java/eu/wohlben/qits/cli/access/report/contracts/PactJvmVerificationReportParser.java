@@ -27,10 +27,13 @@ import java.util.Map;
  * {@code providerStates}, {@code request}, {@code response}) and its {@code verification.result},
  * {@code OK} or {@code failed}. A report already in the directory for the same provider is read and
  * appended to, so a rerun in the same tree lists an interaction twice; the last one counts.
+ *
+ * <p>A file named {@code go-*.json} is pact-go's, in this same shape ({@link PactGoVerificationReportParser}).
  */
 public final class PactJvmVerificationReportParser implements ReportParser<ContractFile> {
 
     static final String DIRECTORY = ".qits-reports/pact-verification";
+    static final String FORMAT = "pact-jvm-json-report";
 
     @Override
     public String kind() {
@@ -49,11 +52,18 @@ public final class PactJvmVerificationReportParser implements ReportParser<Contr
 
     @Override
     public List<Path> discover(Path root) {
-        return PactFileParser.jsonFiles(root.resolve(DIRECTORY));
+        return PactFileParser.jsonFiles(root.resolve(DIRECTORY)).stream()
+                .filter(f -> !f.getFileName().toString().startsWith(PactGoVerificationReportParser.PREFIX))
+                .toList();
     }
 
     @Override
     public ContractFile parse(Path file, StepContext step) throws IOException {
+        return read(file, step, language(), tool());
+    }
+
+    /** A report in Pact-JVM's JSON shape, whichever tool wrote it. */
+    static ContractFile read(Path file, StepContext step, String language, String tool) throws IOException {
         JsonNode report = ReportJson.MAPPER.readTree(file.toFile());
         if (report == null || !report.isObject()) {
             throw new IOException("not a Pact-JVM verification report: not a JSON object");
@@ -84,7 +94,7 @@ public final class PactJvmVerificationReportParser implements ReportParser<Contr
         List<PactEntry> pacts = new ArrayList<>();
         byConsumer.forEach((consumer, interactions) -> pacts.add(new PactEntry(PactEntry.PROVIDER, consumer, provider,
                 null, source, List.copyOf(interactions.values()), null)));
-        return new ContractFile(new ContractSource(language(), tool(), source, "pact-jvm-json-report"),
+        return new ContractFile(new ContractSource(language, tool, source, FORMAT),
                 ContractFile.PROVIDER, pacts, null);
     }
 

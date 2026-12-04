@@ -54,21 +54,26 @@ import java.util.function.Consumer;
                 "  qits ci report submit --exit-code 1 --root /workspace/checkout",
                 "",
                 "- test-results reads **/target/surefire-reports/TEST-*.xml, **/target/failsafe-reports/TEST-*.xml "
-                        + "and .qits-reports/vitest-*.xml. A file that does not parse is skipped with a warning.",
+                        + ".qits-reports/vitest-*.xml and .qits-reports/go-*.xml (gotestsum's JUnit XML). A file "
+                        + "that does not parse is skipped with a warning.",
                 "- A failing test gets the lines it sits on in its file for Java with surefire or failsafe (the JUnit "
                         + "test method, its annotations included) and for TypeScript or JavaScript with vitest (the "
-                        + "it/test block); any other failure has none.",
+                        + "it/test block) and for Go with gotestsum (the func TestX, or a subtest's t.Run call when "
+                        + "its name is a literal); any other failure has none.",
                 "- coverage reads .qits-reports/jacoco.exec (JaCoCo 0.8.14's format) against every "
                         + "**/target/classes and against the classes the agent dumped to "
                         + ".qits-reports/jacoco-classes (a class Quarkus rewrote as it loaded it counts on its "
                         + "original's lines), and coverage/**/coverage-final.json or "
-                        + ".qits-reports/coverage/**/coverage-final.json (istanbul's json, as vitest writes it). "
+                        + ".qits-reports/coverage/**/coverage-final.json (istanbul's json, as vitest writes it), and "
+                        + ".qits-reports/go-cover.out or .qits-reports/go-cover-*.out (go test -coverprofile, its "
+                        + "files found through the tree's go.mod). "
                         + "With a baseline it fetches the baseline's tag (git fetch --depth=1 "
                         + "\"$QITS_CI_REPOSITORY_URL\" refs/tags/<version>) and measures the lines `git diff -U0 "
                         + "<version> HEAD` names; when git cannot, the diff coverage is left out, with one warning.",
                 "- contracts reads pacts/*.json (the committed consumer pacts, Pact v2 to v4), "
                         + ".qits-reports/pact-verification/*.json (Pact-JVM's JSON verification report: the pacts "
-                        + "the provider verified) and golden-masters/index.json (the provider states), and only in "
+                        + "the provider verified; a go-*.json there is a pact-go provider test's, in the same shape) "
+                        + "and golden-masters/index.json (the provider states), and only in "
                         + "a step where test-results found a file, so a run reports its tree once.",
                 "- entity-changes reads the generated docs/database/*.md (the files `qits database diagram` wrote; "
                         + "a hand-written file there is ignored), only in step 0, and compares them with the same "

@@ -3,6 +3,7 @@ package eu.wohlben.qits.cli.access.report;
 import eu.wohlben.qits.cli.access.report.contracts.ContractsReportKind;
 import eu.wohlben.qits.cli.access.report.contracts.GoldenMasterIndexParser;
 import eu.wohlben.qits.cli.access.report.contracts.PactFileParser;
+import eu.wohlben.qits.cli.access.report.contracts.PactGoVerificationReportParser;
 import eu.wohlben.qits.cli.access.report.contracts.PactJvmVerificationReportParser;
 import eu.wohlben.qits.cli.access.report.screenshots.ScreenshotConventions;
 import eu.wohlben.qits.cli.access.report.screenshots.ScreenshotsReportKind;
@@ -73,8 +74,9 @@ public final class ReportKinds {
     public static ReportKinds standard(Consumer<String> warnings, Function<String, String> env,
                                        Path rendererProvenance) {
         List<ReportParser<?>> parsers = List.of(new SurefireXmlParser(), new FailsafeXmlParser(),
-                new VitestJunitParser(), new JacocoExecParser(), new IstanbulJsonParser(), new PactFileParser(),
-                new PactJvmVerificationReportParser(), new GoldenMasterIndexParser());
+                new VitestJunitParser(), new GotestsumJunitParser(), new JacocoExecParser(), new IstanbulJsonParser(),
+                new GoCoverProfileParser(), new PactFileParser(), new PactJvmVerificationReportParser(),
+                new PactGoVerificationReportParser(), new GoldenMasterIndexParser());
         // contracts are reported only in a step that ran tests, whichever parsers find those
         List<ReportParser<?>> testResults = parsers.stream()
                 .filter(p -> p.kind().equals(TestResultsKind.ID)).toList();

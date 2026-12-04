@@ -1,0 +1,3 @@
+module example.test/qits-fx-go
+
+go 1.25

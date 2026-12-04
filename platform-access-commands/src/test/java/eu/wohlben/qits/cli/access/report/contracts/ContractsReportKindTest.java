@@ -33,11 +33,12 @@ class ContractsReportKindTest {
             .filter(k -> k.id().equals("contracts")).findFirst().orElseThrow();
 
     @Test
-    void theRegistryListsTheKindAndItsThreeParsers() {
+    void theRegistryListsTheKindAndItsFourParsers() {
         assertThat(kinds.kinds()).extracting(ReportKind::id).containsExactly("test-results", "coverage", "contracts",
                 "entity-changes", "screenshots", "stale-outputs", "golden-master-coverage");
         assertThat(kinds.parsersOf("contracts")).extracting(ReportParser::language, ReportParser::tool)
-                .containsExactly(tuple("json", "pact"), tuple("java", "pact-jvm"), tuple("json", "qits-golden-masters"));
+                .containsExactly(tuple("json", "pact"), tuple("java", "pact-jvm"), tuple("go", "pact-go"),
+                        tuple("json", "qits-golden-masters"));
         assertThat(kind.version()).isEqualTo(1);
         assertThat(kind.payloadType()).isEqualTo(ContractsReport.class);
     }

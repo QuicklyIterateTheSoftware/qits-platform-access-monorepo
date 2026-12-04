@@ -26,11 +26,11 @@ class TestResultsKindTest {
     private final TestResultsKind kind = (TestResultsKind) kinds.kinds().getFirst();
 
     @Test
-    void theRegistryListsTheKindAndItsThreeParsers() {
+    void theRegistryListsTheKindAndItsFourParsers() {
         assertThat(kinds.kinds()).extracting(ReportKind::id).containsExactly("test-results", "coverage", "contracts",
                 "entity-changes", "screenshots", "stale-outputs", "golden-master-coverage");
         assertThat(kinds.parsersOf("test-results")).extracting(ReportParser::tool)
-                .containsExactly("surefire", "failsafe", "vitest");
+                .containsExactly("surefire", "failsafe", "vitest", "gotestsum");
         assertThat(kind.version()).isEqualTo(1);
         assertThat(kind.payloadType()).isEqualTo(TestResults.class);
     }
