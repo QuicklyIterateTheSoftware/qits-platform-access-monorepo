@@ -2166,8 +2166,12 @@ Waits on your own work by its branch, not by the release request that carries it
 qits-1676). Prefer it to `wait release-request` for your own work: a request id goes stale when the
 request refolds or is superseded, and the branch carries on into the next request (MOVED). The event
 is `BranchDeliveryChanged`, which qits-projects publishes for every step a branch takes. Every group
-carries `branch=<branch>`, plus `repository=<name>` with `--repository` and `projectId=<uuid>` with
-`--project` (an id, slug or name, looked up in the projects service). The groups are ORed:
+carries `branch=<branch>`, plus `repository=<name>` with `--repository` and, with `--project` (an
+id, slug or name, looked up in the projects service), `projectId`: every group is declared twice,
+once with `projectId=<uuid>` and once with `projectId=<slug>`, because the event may name the
+project either way (epic qits-2909, qits-3160). The project stays beside `--repository`, since a
+repository's name is unique only within its project. Doubled, the largest selection is 12 groups
+(joined, without `--repository`), within the cap of 16. The groups are ORed:
 
     --until    with --repository (step)   without (everywhere)        early (step)
     joined     JOINED, MOVED              JOINED, RELEASED, LIVE      FAILED, CONFLICTED, WITHDRAWN

@@ -207,25 +207,78 @@ class BranchWaitTest {
         assertThat(result.out()).contains("Declared.");
     }
 
+    /** {@link #expected} once with {@code projectId=<uuid>}, then once with {@code projectId=<slug>} (qits-3160). */
+    private static List<List<String>> bothForms(List<String> common, String targetPath, String targets,
+                                                String early) {
+        List<List<String>> groups = new ArrayList<>();
+        for (String form : List.of(PROJECT, "qits")) {
+            List<String> withProject = new ArrayList<>(common);
+            withProject.add("projectId=" + form);
+            groups.addAll(expected(withProject, targetPath, targets, early));
+        }
+        return groups;
+    }
+
     @Test
-    void aProjectBySlugAddsItsIdToEveryGroupAndToTheLook() throws Exception {
+    void aProjectBySlugDeclaresEveryGroupWithItsIdAndItsSlugAndLooksByItsId() throws Exception {
         Result result = run("wait", "branch", BRANCH, "--until", "LIVE", "--project", "qits", "--repository",
                 "qits-ci-service");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(groups(sent())).isEqualTo(expected(List.of("branch=" + BRANCH, "repository=qits-ci-service",
-                "projectId=" + PROJECT), "step", "LIVE", "FAILED CONFLICTED WITHDRAWN"));
+        assertThat(groups(sent())).isEqualTo(bothForms(List.of("branch=" + BRANCH, "repository=qits-ci-service"),
+                "step", "LIVE", "FAILED CONFLICTED WITHDRAWN"));
         assertThat(lookQuery()).isEqualTo(Map.of("branch", BRANCH, "repository", "qits-ci-service",
                 "project", PROJECT));
     }
 
     @Test
-    void aProjectWithoutARepositoryToo() throws Exception {
+    void aProjectByIdDeclaresBothFormsToo() throws Exception {
         Result result = run("wait", "branch", BRANCH, "--until", "released", "--project", PROJECT);
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(groups(sent())).isEqualTo(expected(List.of("branch=" + BRANCH, "projectId=" + PROJECT),
+        assertThat(groups(sent())).isEqualTo(bothForms(List.of("branch=" + BRANCH),
                 "everywhere", "RELEASED LIVE", "FAILED CONFLICTED WITHDRAWN"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "joined,   true,  step,       JOINED MOVED,         FAILED CONFLICTED WITHDRAWN, 10",
+            "joined,   false, everywhere, JOINED RELEASED LIVE, FAILED CONFLICTED WITHDRAWN, 12",
+            "released, true,  step,       RELEASED LIVE,        FAILED CONFLICTED WITHDRAWN, 10",
+            "released, false, everywhere, RELEASED LIVE,        FAILED CONFLICTED WITHDRAWN, 10",
+            "live,     true,  step,       LIVE,                 FAILED CONFLICTED WITHDRAWN, 8",
+            "live,     false, everywhere, LIVE,                 FAILED CONFLICTED WITHDRAWN, 8",
+            "failed,   true,  step,       FAILED CONFLICTED,    '',                          4",
+            "failed,   false, step,       FAILED CONFLICTED,    '',                          4"})
+    void withAProjectEveryUntilDeclaresBothFormsWithinTheCap(String until, boolean oneRepository, String path,
+                                                             String targets, String early, int count)
+            throws Exception {
+        List<String> args = new ArrayList<>(List.of("wait", "branch", BRANCH, "--until", until, "--project", "qits"));
+        List<String> common = new ArrayList<>(List.of("branch=" + BRANCH));
+        if (oneRepository) {
+            args.addAll(List.of("--repository", "qits-ci-service"));
+            common.add("repository=qits-ci-service");
+        }
+        Result result = run(args.toArray(String[]::new));
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        List<List<String>> groups = groups(sent());
+        assertThat(groups).isEqualTo(bothForms(common, path, targets, early));
+        assertThat(groups).hasSize(count).hasSizeLessThanOrEqualTo(WhenGrammar.MAX_GROUPS);
+        assertThat(groups).allSatisfy(group -> assertThat(group).containsAnyOf("projectId=" + PROJECT,
+                "projectId=qits"));
+        assertThat(groups.stream().filter(g -> g.contains("projectId=qits")).count()).isEqualTo(count / 2);
+        if (oneRepository) {
+            assertThat(groups).allSatisfy(group -> assertThat(group).contains("repository=qits-ci-service"));
+        }
+    }
+
+    @Test
+    void aProjectWhoseSlugIsItsIdIsDeclaredOnce() {
+        var project = JSON.createObjectNode().put("id", PROJECT).put("slug", PROJECT);
+        assertThat(BranchWait.projectForms(project)).containsExactly(PROJECT);
+        assertThat(BranchWait.projectForms(JSON.createObjectNode().put("id", PROJECT))).containsExactly(PROJECT);
+        assertThat(BranchWait.projectForms(null)).isEmpty();
     }
 
     @Test
