@@ -231,6 +231,11 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>eu.wohlben.qits</groupId>
+            <artifactId>qits-projects-daemon-golden-masters</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <!-- Tests only: a CA that signs the hand-made CSRs of `qits certificate` (qits-2761). The
                  binary never needs Bouncy Castle. Version: the Quarkus BOM's. -->
             <groupId>org.bouncycastle</groupId>

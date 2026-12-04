@@ -10,6 +10,7 @@ import eu.wohlben.qits.cli.access.networkaccess.NetworkAccessContract;
 import eu.wohlben.qits.cli.access.observe.ObservabilityContract;
 import eu.wohlben.qits.cli.access.orchestrator.OrchestratorContract;
 import eu.wohlben.qits.cli.access.projects.ProjectsContract;
+import eu.wohlben.qits.cli.access.projects.ProjectsDaemonContract;
 import eu.wohlben.qits.cli.access.publish.ArtifactsContract;
 import eu.wohlben.qits.cli.access.targets.SystemContract;
 import eu.wohlben.qits.cli.access.certificate.CertificatesContract;
@@ -42,7 +43,8 @@ public final class Contracts {
             AgentsContract.CONTRACT,
             TogglesContract.CONTRACT,
             CertificatesContract.CONTRACT,
-            SystemContract.CONTRACT);
+            SystemContract.CONTRACT,
+            ProjectsDaemonContract.CONTRACT);
 
     private Contracts() {
     }

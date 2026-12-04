@@ -1582,6 +1582,7 @@ public final class ProjectsContract {
             "qits repositories commit-changes", "qits repositories commit-diff", "qits repositories commit-subjects",
             "qits repositories archive", "qits repositories unarchive", "qits repositories backup reset",
             "qits repositories delete", "qits repositories reconcile", "qits projects refinements",
+            "qits projects agent-sessions",
             "qits release-request list", "qits release-request create", "qits release-request join",
             "qits release-request move", "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
             "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
@@ -1594,7 +1595,7 @@ public final class ProjectsContract {
             .filter(c -> !c.equals("qits repositories list") && !c.equals("qits repositories create")
                     && !c.equals("qits release-request approve") && !c.equals("qits release-request decline")
                     && !c.equals("qits wait branch") && !c.equals("qits repositories reconcile")
-                    && !c.equals("qits projects refinements"))
+                    && !c.equals("qits projects refinements") && !c.equals("qits projects agent-sessions"))
             .toList();
 
     /** Every command that takes a release request and finds it among the repository's requests of every state. */

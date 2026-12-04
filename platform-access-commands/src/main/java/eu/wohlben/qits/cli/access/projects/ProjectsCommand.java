@@ -24,11 +24,12 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 @CommandLine.Command(name = "projects", mixinStandardHelpOptions = true,
         subcommands = {ProjectsCommand.ListCommand.class, ProjectsCommand.DeliveryCommand.class,
                 ProjectsCommand.DeskCommand.class, ProjectsCommand.AgentsCommand.class,
-                ProjectsCommand.RefinementsCommand.class, ProjectsCommand.AgentCapabilitiesCommand.class},
+                ProjectsCommand.RefinementsCommand.class, ProjectsCommand.AgentCapabilitiesCommand.class,
+                ProjectsCommand.AgentSessionsCommand.class},
         description = "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to "
                 + "one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, "
-                + "agent-capabilities shows what the agent harnesses can do. Other commands take a project's id, "
-                + "slug or name as --project.")
+                + "agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent "
+                + "sessions one's desk container ran. Other commands take a project's id, slug or name as --project.")
 public class ProjectsCommand implements Runnable {
 
     @CommandLine.Mixin
@@ -162,6 +163,105 @@ public class ProjectsCommand implements Runnable {
             Table.print(context.out(), "", List.of("HARNESS", "VERSION", "MODELS", "SIGNED IN", "REPORTED BY",
                     "REPORTED"), rows);
             return 0;
+        }
+    }
+
+    /**
+     * {@code qits projects agent-sessions} (qits-3038): the session lineage of the project's desk daemon,
+     * qits-projects-daemon's {@code listAgentSessions}, as the landing app's refinement room reads it,
+     * through qits-projects' container proxy ({@link ProjectsDaemonApi}). The table is the tree read
+     * depth first: each session, then the sub-agents it spawned, then the sessions forked from it.
+     */
+    @CommandLine.Command(name = "agent-sessions", mixinStandardHelpOptions = true,
+            description = {"List the agent sessions a project's desk container ran, as the refinement room shows "
+                    + "them: each session, the sub-agents it spawned and the sessions forked from it, with the "
+                    + "key it ran under (a work item's id, or front-desk), its message count and when it began.",
+                    "Sends GET /projects/container/{projectId}/agent-sessions, which qits-projects passes on to "
+                            + "the project's desk daemon. The table reads the tree depth first; PARENT is the "
+                            + "session a fork or a sub-agent came from."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits projects agent-sessions --project qits",
+                    "  qits projects agent-sessions --project qits -o json",
+                    "",
+                    "- -o json prints the daemon's answer: sessions[].{sessionId,firstRecordedAt,"
+                            + "forkedFromSessionId,messageCount,newestCommandId,sessionKey,subagents[],children[]}, "
+                            + "children holding the forks in the same shape.",
+                    "- A message count the daemon has not taken yet prints as a dash: it is filled in when the "
+                            + "run ends."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED,
+                    "2:Used wrongly (for example no --project, or one the platform does not know), not signed in, "
+                            + "or the session ended."})
+    @TuiCommand(effect = Effect.READ)
+    public static class AgentSessionsCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ProjectsCommand parent;
+
+        @Completes(ProjectSource.class)
+        @CommandLine.Option(names = "--project", paramLabel = "<project>",
+                description = "The project (required): its id, slug or name.")
+        String project;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            String wanted = RepositoriesCommand.required(project, RepositoriesCommand.NAME_THE_PROJECT);
+            JsonNode found = ProjectsApi.connect(context, parent.options.projectsUrl).project(wanted);
+            JsonNode answer = ProjectsDaemonApi.connect(context, parent.options.projectsUrl)
+                    .agentSessions(text(found, "id"));
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            String label = SafeText.line(ProjectsApi.projectLabel(found));
+            List<List<String>> rows = sessionRows(answer);
+            if (rows.isEmpty()) {
+                context.out().println("Project " + label + ": the desk container ran no agent sessions.");
+                return 0;
+            }
+            context.out().println("Project " + label + ": agent sessions");
+            Table.print(context.out(), "", SESSION_HEADERS, rows);
+            return 0;
+        }
+
+        static final List<String> SESSION_HEADERS = List.of("KIND", "ID", "PARENT", "KEY", "MESSAGES", "STARTED",
+                "DETAIL");
+
+        /** The lineage as table rows, depth first: a session, its sub-agents, then its forks. */
+        static List<List<String>> sessionRows(JsonNode answer) {
+            List<List<String>> rows = new ArrayList<>();
+            for (JsonNode session : answer.path("sessions")) {
+                addSession(rows, session, "");
+            }
+            return rows;
+        }
+
+        private static void addSession(List<List<String>> rows, JsonNode session, String parentId) {
+            String id = text(session, "sessionId");
+            String forkedFrom = text(session, "forkedFromSessionId");
+            String parent = forkedFrom.isBlank() ? parentId : forkedFrom;
+            String command = text(session, "newestCommandId");
+            rows.add(List.of(parent.isBlank() ? "session" : "fork", Table.cell(id, 40), Table.cell(parent, 40),
+                    Table.cell(text(session, "sessionKey"), 40), count(session),
+                    Table.time(SafeText.line(text(session, "firstRecordedAt"))),
+                    command.isBlank() ? "-" : Table.cell("command " + command, 60)));
+            for (JsonNode sub : session.path("subagents")) {
+                String type = SafeText.line(text(sub, "agentType"));
+                String description = SafeText.line(text(sub, "description"));
+                String detail = type.isBlank() ? description
+                        : description.isBlank() ? type : type + ": " + description;
+                rows.add(List.of("sub-agent", Table.cell(text(sub, "agentId"), 40), Table.cell(id, 40), "-",
+                        count(sub), Table.time(SafeText.line(text(sub, "firstTimestamp"))), Table.cell(detail, 60)));
+            }
+            for (JsonNode child : session.path("children")) {
+                addSession(rows, child, id);
+            }
+        }
+
+        private static String count(JsonNode node) {
+            JsonNode count = node.path("messageCount");
+            return count.isNumber() ? Long.toString(count.asLong()) : "-";
         }
     }
 

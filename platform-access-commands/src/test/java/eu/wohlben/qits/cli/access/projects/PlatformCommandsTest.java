@@ -2588,6 +2588,53 @@ class PlatformCommandsTest {
         assertThat(JSON.readTree(json).path("agents")).hasSize(2);
     }
 
+    private static final String AGENT_SESSIONS = "/projects/container/" + QITS + "/agent-sessions";
+
+    @Test
+    void agentSessionsPrintsTheLineageDepthFirstAndTakesJson() throws Exception {
+        answerProjects();
+        platform.answer("GET", AGENT_SESSIONS, """
+                {"sessions":[
+                  {"sessionId":"s-1","firstRecordedAt":"not a time","messageCount":12,"newestCommandId":"c-1",
+                   "sessionKey":"front-desk",
+                   "subagents":[{"agentId":"a-1","messageCount":3,"agentType":"Explore","description":"read\\u001b[31m the pom"}],
+                   "children":[{"sessionId":"s-2","forkedFromSessionId":"s-1","sessionKey":"qits-7",
+                                "subagents":[],"children":[]}]},
+                  {"sessionId":"s-3","subagents":[],"children":[]}]}
+                """);
+
+        Result r = run("projects", "agent-sessions", "--project", "qits");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out().lines().toList()).containsExactly(
+                "Project qits: agent sessions",
+                "KIND       ID   PARENT  KEY         MESSAGES  STARTED     DETAIL",
+                "session    s-1  -       front-desk  12        not a time  command c-1",
+                "sub-agent  a-1  s-1     -           3         -           Explore: read the pom",
+                "fork       s-2  s-1     qits-7      -         -           -",
+                "session    s-3  -       -           -         -           -");
+        assertThat(platform.requests("GET", AGENT_SESSIONS).getFirst().authorization())
+                .isEqualTo("Bearer " + FakeIdp.SECRET + "access-0");
+
+        JsonNode json = JSON.readTree(run("projects", "-o", "json", "agent-sessions", "--project", "qits").out());
+        assertThat(json.path("sessions").get(0).path("children").get(0).path("sessionId").asText()).isEqualTo("s-2");
+    }
+
+    @Test
+    void agentSessionsNeedsAProjectAndSaysWhenThereAreNone() {
+        Result noProject = run("projects", "agent-sessions");
+        assertThat(noProject.exit()).isEqualTo(2);
+        assertThat(noProject.err()).contains("Name the project: --project <id, slug or name>.");
+        assertThat(platform.requests).isEmpty();
+
+        answerProjects();
+        platform.answer("GET", AGENT_SESSIONS, "{\"sessions\":[]}");
+        Result none = run("projects", "agent-sessions", "--project", "qits");
+        assertThat(none.exit()).as(none.err()).isZero();
+        assertThat(none.out().lines().toList())
+                .containsExactly("Project qits: the desk container ran no agent sessions.");
+    }
+
     @Test
     void agentsListNeedsAProjectAndSaysWhenThereAreNone() {
         Result noProject = run("projects", "agents", "list");

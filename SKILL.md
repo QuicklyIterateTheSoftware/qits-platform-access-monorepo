@@ -167,7 +167,7 @@ qits checkout sync --path ~/src/qits-qits
 
 ## qits projects
 
-The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, agent-capabilities shows what the agent harnesses can do. Other commands take a project's id, slug or name as --project.
+The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran. Other commands take a project's id, slug or name as --project.
 
 ## qits projects list
 
@@ -508,6 +508,38 @@ qits projects agent-capabilities -o json
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits projects agent-sessions
+
+List the agent sessions a project's desk container ran, as the refinement room shows them: each session, the sub-agents it spawned and the sessions forked from it, with the key it ran under (a work item's id, or front-desk), its message count and when it began.
+
+Sends GET /projects/container/{projectId}/agent-sessions, which qits-projects passes on to the project's desk daemon. The table reads the tree depth first; PARENT is the session a fork or a sub-agent came from.
+
+```
+qits projects agent-sessions [--output table|json] [--project <project>] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project (required): its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits projects agent-sessions --project qits
+qits projects agent-sessions --project qits -o json
+```
+
+- -o json prints the daemon's answer: sessions[].{sessionId,firstRecordedAt,forkedFromSessionId,messageCount,newestCommandId,sessionKey,subagents[],children[]}, children holding the forks in the same shape.
+- A message count the daemon has not taken yet prints as a dash: it is filled in when the run ends.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example no --project, or one the platform does not know), not signed in, or the session ended.
 
 ## qits repositories
 

@@ -202,6 +202,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                named agent's doors, which word their own 403, so they post with no role hint.
                `show --number <n|latest>` prints that version's HTML alone (not --version: the
                MCP catalog refuses a property of that name, and the help mixin owns it)
+               `projects agent-sessions` (qits-3038) is the project desk daemon's session lineage,
+               qits-projects-daemon's listAgentSessions, reached as the landing app reaches it: through
+               qits-projects' container proxy, /projects/container/{projectId}/…, on qits-projects'
+               origin (ProjectsDaemonApi). Its row is ProjectsDaemonContract's, a provider of its own
+               (pacts/…_qits-projects-daemon.json), sending the state's apiToken as its bearer, which
+               is what the proxy presents to the daemon
                What an item needs (epic qits-1899) is its `needs`, written whole by create and
                update; the NEEDS column and the details' needs lines read the work reads' `needs`
                and `unmetNeeds` (WorkEntities.needs, needsCell, needLine). Campaigns, their members
