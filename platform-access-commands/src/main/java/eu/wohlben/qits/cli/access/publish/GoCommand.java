@@ -103,14 +103,9 @@ public class GoCommand extends AbstractPublishCommand {
         if (dryRun && !ifChanged) {
             throw CliException.policy("--dry-run decides --if-changed and means nothing without it");
         }
-        String prefix = "qits." + composed(() -> Store.Hosts.domain(env.get("QITS_DOMAIN")));
-        if (name.equals(prefix) || name.startsWith(prefix + "/") || name.startsWith("/") || name.endsWith("/")) {
-            throw CliException.policy("--name '" + name + "' must be the module path below " + prefix
-                    + "/, without the domain: for " + prefix + "/qits-integrations-golib it is "
-                    + "qits-integrations-golib");
-        }
+        String modulePath = GoModules.path(name, () -> composed(() -> Store.Hosts.domain(env.get("QITS_DOMAIN"))));
         String version = GoVersion.of(calver);
-        GoPublisher.Module module = GoPublisher.pack(dir, prefix + "/" + name, version, sbom.orElse(null), allFiles,
+        GoPublisher.Module module = GoPublisher.pack(dir, modulePath, version, sbom.orElse(null), allFiles,
                 console);
         Decision.Outcome outcome = new GoPublisher(http(), store(env), console)
                 .publish(module, sbom, include, ifChanged, dryRun);

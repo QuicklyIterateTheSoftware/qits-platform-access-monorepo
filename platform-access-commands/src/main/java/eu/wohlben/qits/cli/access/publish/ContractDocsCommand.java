@@ -79,7 +79,8 @@ public class ContractDocsCommand extends AbstractPublishCommand {
         Path entitiesFile = entities == null ? null : Path.of(entities);
         String database = PublishArgs.optionalOnce(this.database, "--database", null);
         Path databaseDir = database == null ? null : Path.of(database);
-        String line = new ContractDocs(http(), store(env), console)
+        String line = new ContractDocs(http(), store(env), console,
+                () -> composed(() -> Store.Hosts.domain(env.get("QITS_DOMAIN"))))
                 .publish(application, from, version, refs, meta, entitiesFile, databaseDir);
         console.answer(line);
         return ExitCode.OK;

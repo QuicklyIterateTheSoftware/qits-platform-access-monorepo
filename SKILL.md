@@ -7429,16 +7429,16 @@ Golden masters pack the whole --from tree. Pacts pack only the top-level files o
 --name is the coordinate qits-ci derived from the contracts: section; this command does not derive coordinates.
 
 ```
-qits artifacts publish contract [--application <application>...] [--ecosystem <maven|npm>...] [--from <dir>...] [--kind <golden-masters|pacts>...] [--name <coordinate>...] [--provider <repository>...] [--version <version>...]
+qits artifacts publish contract [--application <application>...] [--ecosystem <maven|npm|go>...] [--from <dir>...] [--kind <golden-masters|pacts>...] [--name <coordinate>...] [--provider <repository>...] [--version <version>...]
 ```
 
 | Name | What it does |
 |---|---|
 | `--application <application>...` | The application whose contracts these are; named in the package's description. |
-| `--ecosystem <maven\|npm>...` | Which package to build. |
+| `--ecosystem <maven\|npm\|go>...` | Which package to build. |
 | `--from <dir>...` | The tree to pack. |
 | `--kind <golden-masters\|pacts>...` | What the tree is. |
-| `--name <coordinate>...` | groupId:artifactId for maven, the package name for npm. |
+| `--name <coordinate>...` | groupId:artifactId for maven, the package name for npm, the module path below qits.$QITS_DOMAIN/ for go (the domain is added here). |
 | `--provider <repository>...` | The provider a pact is with, by repository name: the pacts packed are --from's *_<provider>.json. Required for pacts, refused for golden masters. |
 | `--version <version>...` | The release version. |
 
