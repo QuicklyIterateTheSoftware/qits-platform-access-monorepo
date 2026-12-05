@@ -10,6 +10,7 @@ import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.session.Session;
 import eu.wohlben.qits.cli.access.session.SessionFile;
+import eu.wohlben.qits.cli.access.session.Times;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,7 +116,9 @@ class TogglesCommandsTest {
         Result table = run("toggles", "list");
         assertThat(table.exit()).as(table.err()).isZero();
         assertThat(table.out()).contains("SLUG").contains("DEFAULT").contains("REMOVAL TICKET")
-                .containsPattern("toggles-smoke\\s+false\\s+3\\s+3\\s+2026-11-25 08:00:00 UTC\\s+qits-2800");
+                .containsPattern("toggles-smoke\\s+false\\s+3\\s+3\\s+"
+                        + java.util.regex.Pattern.quote(Times.local(Instant.parse("2026-11-25T08:00:00Z")))
+                        + "\\s+qits-2800");
         assertThat(platform.requests("GET", TOGGLES)).singleElement()
                 .satisfies(r -> assertThat(r.authorization()).isEqualTo("Bearer " + FakeIdp.SECRET + "access-0"));
 
@@ -146,7 +149,7 @@ class TogglesCommandsTest {
         assertThat(rules.lines().skip(1).toList()).satisfiesExactly(
                 line -> assertThat(line).startsWith("1").contains("USER").contains("true")
                         .contains("tok-project-agent-qits-developer, jan"),
-                line -> assertThat(line).startsWith("2").contains("TIME").contains("after 2026-12-01 00:00:00 UTC"),
+                line -> assertThat(line).startsWith("2").contains("TIME").contains("after " + Times.local(Instant.parse("2026-12-01T00:00:00Z"))),
                 line -> assertThat(line).startsWith("3").contains("STATIC").contains("false").contains("always"));
     }
 
