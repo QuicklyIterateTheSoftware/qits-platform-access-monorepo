@@ -141,8 +141,6 @@ contracts:
         listSwarmSecrets: "landing show-swarm-secrets (ui); the qits CLI has no command for it yet"
         listSwarmServices: "landing show-swarm-services (ui); the qits CLI has no command for it yet"
         openTerminal: "landing open-system-terminal (ui); the qits CLI has no command for it yet"
-      qits-toggles-service:
-        getToggleBoolean: "landing pick-githost reads githost-go-api-reads for its code pages; workstation Git does not follow the githost toggles (qits-3142), so the CLI reads none; goes with qits-3168"
       qits-workspace-daemon:
         detect: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
         getCommandLog: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"

@@ -6848,7 +6848,7 @@ qits git-login [--configure] [--git-host <url>] [--idp-url <url>] [--no-browser]
 
 | Name | What it does |
 |---|---|
-| `--configure` | Also run the `git config --global` commands that make Git ask `qits git-credential` for this git host and the Go git host (and no other), and, while the network-access companion runs, send that host through it. |
+| `--configure` | Also run the `git config --global` commands that make Git ask `qits git-credential` for this git host (and no other), and, while the network-access companion runs, send that host through it. |
 | `--git-host <url>` | The git host's address. Default: QITS_GIT_HOST_URL, else the idp's host with `idp` swapped for `githost` (https://githost.qits.<QITS_DOMAIN>). |
 | `--idp-url <url>` | The idp's public base URL. Default: QITS_IDP_URL, else the idp of the `qits login` session, else https://idp.qits.<QITS_DOMAIN>/idp; with none of them, the command refuses. |
 | `--no-browser` | Only print the sign-in address; do not start a browser. |
@@ -6862,7 +6862,7 @@ git push <remote> HEAD:refs/heads/external/log-view
 ```
 
 - The git host refuses a push to any other ref, main included. A push releases nothing: ask for a release with `qits release-request`.
-- --configure sets the credential helper for the git host and, while both run, the Go git host (githost-go) only; a global helper (for example for GitHub) stays. Git keeps using the git host; it removes the url.<Go host>/.insteadOf and .pushInsteadOf lines an earlier qits wrote, and `qits git-credential` removes them too on the next fetch.
+- --configure sets the credential helper for the git host only; a global helper (for example for GitHub) stays.
 - The git host is a private app. While `qits network-access up` has the companion running, --configure also sets the git host's http.<origin>.proxy to it, so Git reaches the host through the tunnel; `network-access up` and `down` keep that line in step later.
 
 ### Exit codes
@@ -6877,7 +6877,7 @@ Git's credential helper for the platform's git host. Git runs it; a person does 
 
 On a workstation `qits git-login` sets it up: get prints that sign-in's access token, refreshing it first when needed. store is ignored. erase drops the cached access token and keeps the sign-in.
 
-With a workspace token (QITS_TOKEN) get answers https://githost.qits.<QITS_DOMAIN> and https://githost-go.qits.<QITS_DOMAIN> with that token, and answers no other host; store and erase do nothing and no file is written.
+With a workspace token (QITS_TOKEN) get answers https://githost.qits.<QITS_DOMAIN> with that token, and answers no other host; store and erase do nothing and no file is written.
 
 With QITS_PLATFORM set and no QITS_TOKEN it answers nothing: every action prints nothing, writes no file and exits 0, so Git asks its other helpers.
 

@@ -63,29 +63,6 @@ public final class GitSetup {
     }
 
     /**
-     * The URL rewrites an earlier CLI wrote to send workstation Git to the Go git host (qits-3152),
-     * by key, each with the one value it wrote: {@code url.<go>/.insteadOf <githost>/}, {@code
-     * url.<go>/.pushInsteadOf <githost>/} and {@code url.<githost>/.pushInsteadOf <githost>/}.
-     * Workstation Git no longer follows the toggles, so {@link GitHostLines} removes them.
-     * TEMPORARY: removal ticket qits-3168.
-     */
-    public static Map<String, String> leftoverRewrites(GitHosts hosts) {
-        String from = hosts.githost() + "/";
-        Map<String, String> written = new java.util.LinkedHashMap<>();
-        written.put("url." + hosts.githostGo() + "/.insteadOf", from);
-        written.put("url." + hosts.githostGo() + "/.pushInsteadOf", from);
-        written.put("url." + from + ".pushInsteadOf", from);
-        return written;
-    }
-
-    /** The {@code git config} command that makes {@code key} hold {@code value}, or drops it when null. */
-    public static List<String> setCommand(String key, String value) {
-        return value == null
-                ? List.of("git", "config", "--global", "--unset-all", key)
-                : List.of("git", "config", "--global", "--replace-all", key, value);
-    }
-
-    /**
      * Whether Git asks {@code qits git-credential} for {@code gitOrigin}: what {@link #commands} set
      * up. {@code qits network-access} follows the companion for Git only then, so a workstation that
      * never pushes to the git host keeps a Git config the companion never touched. No git on the

@@ -2,8 +2,8 @@ package eu.wohlben.qits.cli.access.networkaccess;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.wohlben.qits.cli.access.git.GitOrigin;
 import eu.wohlben.qits.cli.access.git.GitCompanionLine;
-import eu.wohlben.qits.cli.access.git.GitHosts;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
@@ -200,12 +200,10 @@ public class NetworkAccessCommand implements Runnable {
      */
     static void gitFollows(CliContext context, String proxy) {
         try {
-            // Both git hosts while both run (qits-3152); each only where Git asks qits for it.
-            for (String origin : GitHosts.originsOf(context.env(), context.idpUrl())) {
-                GitCompanionLine.Result result = GitCompanionLine.sync(origin, proxy, context.env());
-                result.line(proxy).ifPresent(line -> (result.change() == GitCompanionLine.Change.NO_GIT
-                        ? context.err() : context.out()).println(line));
-            }
+            String origin = GitOrigin.normalize(PlatformUrls.gitHost(null, context.env(), context.idpUrl()));
+            GitCompanionLine.Result result = GitCompanionLine.sync(origin, proxy, context.env());
+            result.line(proxy).ifPresent(line -> (result.change() == GitCompanionLine.Change.NO_GIT
+                    ? context.err() : context.out()).println(line));
         } catch (CliFailure | IllegalArgumentException failed) {
             context.err().println("warning: could not tell the git host to keep Git's proxy in step with the "
                     + "companion: " + SafeText.line(String.valueOf(failed.getMessage())));

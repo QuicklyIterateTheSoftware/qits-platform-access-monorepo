@@ -126,40 +126,6 @@ class GitLoginCommandTest {
         assertThat(helpers()).containsExactly("", "!qits git-credential");
     }
 
-    /**
-     * qits-3152/qits-3142: while both git hosts run, --configure sets the helper for the Go git host
-     * too, statically, and writes no URL rewrite: workstation Git stays on today's host.
-     */
-    @Test
-    void configureSetsTheHelperForTheGoGitHostToo() throws Exception {
-        String go = "https://githost-go.qits.wohlben.eu";
-        env.put("QITS_GIT_HOST_GO_URL", go);
-        assertThat(gitLogin("--configure")).isZero();
-
-        assertThat(out()).contains("asks `qits git-credential` for " + ORIGIN + " and " + go);
-        Process git = new ProcessBuilder("git", "config", "--file", home.resolve("gitconfig").toString(), "--get-all",
-                "credential." + go + ".helper").start();
-        assertThat(new String(git.getInputStream().readAllBytes(), StandardCharsets.UTF_8).lines())
-                .containsExactly("", "!qits git-credential");
-        git.waitFor();
-        assertThat(java.nio.file.Files.readString(home.resolve("gitconfig"))).doesNotContain("insteadOf");
-    }
-
-    /** qits-3142: --configure removes the URL rewrites an earlier CLI wrote for the Go git host. */
-    @Test
-    void configureRemovesTheRewritesAnEarlierCliWrote() throws Exception {
-        String go = "https://githost-go.qits.wohlben.eu";
-        env.put("QITS_GIT_HOST_GO_URL", go);
-        GitSetup.configure(List.of(
-                List.of("git", "config", "--global", "url." + go + "/.insteadOf", ORIGIN + "/"),
-                List.of("git", "config", "--global", "url." + go + "/.pushInsteadOf", ORIGIN + "/")),
-                env, new PrintStream(err, true, StandardCharsets.UTF_8));
-
-        assertThat(gitLogin("--configure")).isZero();
-
-        assertThat(java.nio.file.Files.readString(home.resolve("gitconfig"))).doesNotContain("insteadOf");
-    }
-
     private List<String> proxies() throws Exception {
         Process git = new ProcessBuilder("git", "config", "--file", home.resolve("gitconfig").toString(), "--get-all",
                 GitSetup.proxyKey(ORIGIN)).start();

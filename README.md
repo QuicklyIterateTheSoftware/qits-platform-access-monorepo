@@ -2435,15 +2435,6 @@ the helper list for this host:
 `qits git-login` prints these two lines with the git host and its own path. `--configure` runs them.
 Running them again changes nothing.
 
-While both git hosts run (epic qits-3133), the same two lines are set for the Go git host,
-`githost-go.qits.<QITS_DOMAIN>` (`QITS_GIT_HOST_GO_URL` overrides it), and the companion's proxy line
-too. The sign-in stored for the git host answers both. Workstation Git does not follow the githost
-toggles: it keeps using the git host, the sync keeps both hosts equal, and at the cutover (qits-3154)
-the Go service takes over the git host's name, so a workstation moves with no config change. An
-earlier `qits` wrote `url.<Go host>/.insteadOf` and `.pushInsteadOf` lines while the toggles were on;
-`--configure` and `git-credential get` remove those lines (only with the value `qits` wrote).
-TEMPORARY: removal ticket qits-3168.
-
 An agent container does not run this command at all: its image points a *global*
 `credential.helper` at its own shell helper, which answers the one host in `QITS_GIT_AUTH_HOST`
 with the container's `QITS_TOKEN`.
@@ -2466,9 +2457,8 @@ On a workstation, the sign-in of `qits git-login` in `git.json` is what answers:
 - A refresh the idp refuses prints `Git sign-in ended — run `qits git-login`.` on stderr and
   nothing on stdout.
 
-With a workspace token (`QITS_TOKEN`), `get` answers the public git hosts
-`githost.qits.<QITS_DOMAIN>` and, while both run, `githost-go.qits.<QITS_DOMAIN>` with that token
-and no other host; `store` and `erase` do nothing and
+With a workspace token (`QITS_TOKEN`), `get` answers the public git host
+`githost.qits.<QITS_DOMAIN>` with that token and no other host; `store` and `erase` do nothing and
 no file is written.
 
 With `QITS_PLATFORM=true` and no `QITS_TOKEN`, every action prints nothing, reads and writes no

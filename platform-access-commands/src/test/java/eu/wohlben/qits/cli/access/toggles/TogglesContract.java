@@ -25,8 +25,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>
  * The three operations the landing app's Toggles section calls (getToggles, getToggle,
  * putToggleRules): qits-ci's pact parity check holds both consumers of the provider to the same set.
- * The landing app also reads a githost toggle (getToggleBoolean); the CLI reads none, which
- * {@code .config/qits/release.yml} excludes from the parity check (qits-3142).
  * The provider records every state with the caller's bearer ({@code authorization}), which each row
  * sends as its {@code Authorization} header. The refusals are rows too, because the command prints
  * the service's own sentence: 400 malformed rules, 403 an agent, 404 an unknown slug, 409 a stale

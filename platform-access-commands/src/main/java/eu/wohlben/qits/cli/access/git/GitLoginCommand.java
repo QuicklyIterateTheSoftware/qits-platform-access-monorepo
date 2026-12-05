@@ -35,10 +35,8 @@ import java.util.Optional;
                 "",
                 "- The git host refuses a push to any other ref, main included. A push releases nothing: ask for a "
                         + "release with `qits release-request`.",
-                "- --configure sets the credential helper for the git host and, while both run, the Go git host "
-                        + "(githost-go) only; a global helper (for example for GitHub) stays. Git keeps using the git host; "
-                        + "it removes the url.<Go host>/.insteadOf and .pushInsteadOf lines an earlier qits wrote, and "
-                        + "`qits git-credential` removes them too on the next fetch.",
+                "- --configure sets the credential helper for the git host only; a global helper (for example for "
+                        + "GitHub) stays.",
                 "- The git host is a private app. While `qits network-access up` has the companion running, "
                         + "--configure also sets the git host's http.<origin>.proxy to it, so Git reaches the host "
                         + "through the tunnel; `network-access up` and `down` keep that line in step later."},
@@ -74,7 +72,7 @@ public class GitLoginCommand extends PlatformCommand {
 
     @CommandLine.Option(names = "--configure",
             description = "Also run the `git config --global` commands that make Git ask "
-                    + "`qits git-credential` for this git host and the Go git host (and no other), and, while the network-access "
+                    + "`qits git-credential` for this git host (and no other), and, while the network-access "
                     + "companion runs, send that host through it.")
     boolean configure;
 
@@ -104,44 +102,25 @@ public class GitLoginCommand extends PlatformCommand {
             return result;
         }
 
-        // Both git hosts while both run (qits-3152, epic qits-3133): the Go one answers to this sign-in
-        // too. TEMPORARY: removal ticket qits-3168.
-        Optional<GitHosts> hosts = goGitHost(env, idp).map(go -> new GitHosts(origin, go));
-        List<String> origins = hosts.map(GitHosts::origins).orElse(List.of(origin));
-        List<List<String>> commands = new ArrayList<>();
-        origins.forEach(each -> commands.addAll(GitSetup.commands(each, executable())));
+        List<List<String>> commands = new ArrayList<>(GitSetup.commands(origin, executable()));
         // The git host is a private app (qits-2743): through the companion when one runs here.
         Optional<String> proxy = AccessState.readQuietly(context.sessionFile().directory())
                 .map(AccessState::proxy).filter(value -> !value.isBlank());
-        proxy.ifPresent(value -> origins.forEach(each -> commands.add(GitSetup.proxyCommand(each, value))));
-        String named = String.join(" and ", origins);
+        proxy.ifPresent(value -> commands.add(GitSetup.proxyCommand(origin, value)));
         context.out().println();
         if (configure) {
             GitSetup.configure(commands, env, context.err());
-            context.out().println("Git is set up: it asks `qits git-credential` for " + named + " and for no other host.");
-            proxy.ifPresent(value -> context.out().println("It reaches " + named
+            context.out().println("Git is set up: it asks `qits git-credential` for " + origin + " and for no other host.");
+            proxy.ifPresent(value -> context.out().println("It reaches " + origin
                     + " through the network-access companion at " + value + "."));
-            // Workstation Git stays on today's git host: drop the rewrites an earlier CLI wrote.
-            if (hosts.isPresent()) {
-                GitHostLines.removeLeftovers(hosts.get(), env);
-            }
         } else {
-            context.out().println("Set Git up once, for these hosts only (the empty value clears a helper list first):");
+            context.out().println("Set Git up once, for this host only (the empty value clears its helper list first):");
             context.out().println();
             commands.forEach(argv -> context.out().println("  " + GitSetup.shellLine(argv)));
             context.out().println();
             context.out().println("Or run `qits git-login --configure`, which runs them.");
         }
         return 0;
-    }
-
-    /** The Go git host's origin, derived from the idp; empty when it cannot be (qits-3152). */
-    static Optional<String> goGitHost(Map<String, String> env, String idp) {
-        try {
-            return Optional.of(GitOrigin.normalize(PlatformUrls.gitHostGo(null, env, idp)));
-        } catch (CliFailure | IllegalArgumentException noGoHost) {
-            return Optional.empty();
-        }
     }
 
     /** Which idp: the flag or QITS_IDP_URL, else the `qits login` session's, else as `qits login` finds it. */
