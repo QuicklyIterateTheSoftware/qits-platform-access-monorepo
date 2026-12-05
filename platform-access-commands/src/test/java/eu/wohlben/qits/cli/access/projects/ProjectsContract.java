@@ -163,16 +163,12 @@ public final class ProjectsContract {
     static final String SUPERSEDED_ITEMS = "an item that other items name as their supersededBy";
 
     /**
-     * {@code qits repositories archive} and {@code unarchive} (qits-1784): the doors are live on the
-     * provider ({@code archiveRepository}, {@code unarchiveRepository}), but the golden masters
-     * pinned in the root pom record no state for them yet, so both rows are skipped with this state
-     * and their door, and stay out of the pact file. They go live with no change here once
-     * qits-maintenance bumps {@code qits.qits-projects-golden-masters.version} past the release that
-     * records this state under the operation ids {@link #ARCHIVE_OPERATION} and {@link
-     * #UNARCHIVE_OPERATION}: write the pact again with {@code -Dgolden.update=true} on that bump. If
-     * the provider records either under another state or operation id, the names here follow.
+     * {@code qits repositories archive} and {@code unarchive} (qits-1784): the provider records
+     * {@link #ARCHIVE_OPERATION} in this state, a repository whose main already says it is archived,
+     * and {@link #UNARCHIVE_OPERATION} in {@link #A_REPOSITORY}. Both answer {@code unchanged}, as
+     * nothing needs a change there; the CLI reads the same fields either way.
      */
-    static final String ARCHIVABLE_REPOSITORY = "a repository to archive";
+    static final String ARCHIVED_REPOSITORY = "a repository whose main already says it is archived";
     static final String ARCHIVE_OPERATION = "archiveRepository";
     static final String UNARCHIVE_OPERATION = "unarchiveRepository";
 
@@ -1724,13 +1720,13 @@ public final class ProjectsContract {
         rows.add(row("qits repositories commit-subjects", AWAITING_REQUEST, "measureCommitSubjects", "commitSubjects",
                 COMMIT_SUBJECTS).consumes("branch", "counts.total", "counts.nonComplying",
                 "nonComplying[].shortHash", "nonComplying[].authorName", "nonComplying[].subject"));
-        rows.add(row("qits repositories archive", ARCHIVABLE_REPOSITORY, ARCHIVE_OPERATION, "archiveRepository",
+        rows.add(row("qits repositories archive", ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, "archiveRepository",
                 ARCHIVE_REPOSITORY)
-                .consumes(held(ARCHIVABLE_REPOSITORY, ARCHIVE_OPERATION, ARCHIVE_ANSWER))
+                .consumes(held(ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, ARCHIVE_ANSWER))
                 .request("POST /projects/api/repositories/{repositoryId}/archive"));
-        rows.add(row("qits repositories unarchive", ARCHIVABLE_REPOSITORY, UNARCHIVE_OPERATION,
+        rows.add(row("qits repositories unarchive", A_REPOSITORY, UNARCHIVE_OPERATION,
                 "unarchiveRepository", UNARCHIVE_REPOSITORY)
-                .consumes(held(ARCHIVABLE_REPOSITORY, UNARCHIVE_OPERATION, ARCHIVE_ANSWER))
+                .consumes(held(A_REPOSITORY, UNARCHIVE_OPERATION, ARCHIVE_ANSWER))
                 .request("POST /projects/api/repositories/{repositoryId}/unarchive"));
 
         rows.add(CliRow.of("qits repositories backup reset", TWIN_WITH_UNRELATED_HISTORY, BACKUP_RESET_OPERATION,
