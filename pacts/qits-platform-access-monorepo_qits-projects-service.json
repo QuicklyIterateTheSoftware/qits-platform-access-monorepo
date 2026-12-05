@@ -8,6 +8,240 @@
         "references": {
           "qits-call": {
             "app": "qits-projects-service",
+            "operationId": "deleteAgentMcpCredential"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agent-mcp credentials delete",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agent-mcp credentials delete: deleteAgentMcpCredential",
+      "key": "86b42784",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an external MCP server in the catalog",
+          "params": {
+            "catalogKey": "weather",
+            "credentialKey": "env.WEATHER_TOKEN"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/projects/api/agent-mcp-catalog/credentials/${credentialKey}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/projects/api/agent-mcp-catalog/credentials/env.WEATHER_TOKEN"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-projects-service",
+            "operationId": "listAgentMcpCredentials"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agent-mcp credentials list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agent-mcp credentials list: listAgentMcpCredentials",
+      "key": "c47f8b1",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an external MCP server in the catalog",
+          "params": {
+            "catalogKey": "weather",
+            "credentialKey": "env.WEATHER_TOKEN"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/projects/api/agent-mcp-catalog/credentials"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "credentials": [
+              {
+                "key": "env.WEATHER_TOKEN",
+                "updatedAt": "2026-01-01T00:00:00Z",
+                "updatedBy": "contract-seeder"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.credentials": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.credentials[*].key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.credentials[*].updatedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.credentials[*].updatedBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-projects-service",
+            "operationId": "setAgentMcpCredential"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agent-mcp credentials set",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agent-mcp credentials set: setAgentMcpCredential",
+      "key": "7bc422ce",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an external MCP server in the catalog",
+          "params": {
+            "catalogKey": "weather",
+            "credentialKey": "env.WEATHER_TOKEN"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "value": "Bearer contract-placeholder-rotated"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/projects/api/agent-mcp-catalog/credentials/${credentialKey}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PUT",
+        "path": "/projects/api/agent-mcp-catalog/credentials/env.WEATHER_TOKEN"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "key": "env.WEATHER_TOKEN"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-projects-service",
             "operationId": "listProjects"
           },
           "qits-trigger": {
@@ -18493,6 +18727,104 @@
         "references": {
           "qits-call": {
             "app": "qits-projects-service",
+            "operationId": "archiveRepository"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits repositories archive",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits repositories archive: archiveRepository",
+      "key": "ec00d089",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a repository whose main already says it is archived",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoName": "contract-service",
+            "repositoryId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/projects/api/repositories/${repositoryId}/archive",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/projects/api/repositories/00000000-0000-4000-8000-000000000002/archive"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "archived": true,
+            "branch": null,
+            "detail": "main already says repository.archived: true; nothing was opened.",
+            "outcome": "unchanged",
+            "qualifiedId": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.archived": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.outcome": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-projects-service",
             "operationId": "listProjectRepositories"
           },
           "qits-trigger": {
@@ -22666,6 +22998,104 @@
               ]
             },
             "$.entries[*].project.slug": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-projects-service",
+            "operationId": "unarchiveRepository"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits repositories unarchive",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits repositories unarchive: unarchiveRepository",
+      "key": "fcd17b49",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a repository exists",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoName": "contract-service",
+            "repositoryId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/projects/api/repositories/${repositoryId}/unarchive",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/projects/api/repositories/00000000-0000-4000-8000-000000000002/unarchive"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "archived": false,
+            "branch": null,
+            "detail": "main already does not say repository.archived: true; nothing was opened.",
+            "outcome": "unchanged",
+            "qualifiedId": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.archived": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.outcome": {
               "combine": "AND",
               "matchers": [
                 {
