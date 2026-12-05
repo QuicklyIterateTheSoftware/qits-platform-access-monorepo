@@ -181,6 +181,99 @@ class ContractPublishTest {
     assertTrue(run.errContains("--provider is required"), run.err());
   }
 
+  // --- go (qits-3182) ----------------------------------------------------------------------------
+
+  private static final String GO_MODULE = "qits.example.test/qits-projects-golden-masters";
+  private static final String GO_V = "v0.20261002.1";
+  private static final String GO_ZIP = "/artifacts/go/go/" + GO_MODULE + "/@v/" + GO_V + ".zip";
+  private static final String GO_MOD = "/artifacts/go/go/" + GO_MODULE + "/@v/" + GO_V + ".mod";
+
+  private static List<Archives.Entry> unzip(byte[] zip) throws IOException {
+    List<Archives.Entry> entries = new java.util.ArrayList<>();
+    try (ZipInputStream in = new ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+      for (ZipEntry entry; (entry = in.getNextEntry()) != null; ) {
+        entries.add(new Archives.Entry(entry.getName(), in.readAllBytes()));
+      }
+    }
+    return entries;
+  }
+
+  @Test
+  void aGoContractIsAModuleThatEmbedsTheTree() throws Exception {
+    store.on("PUT", GO_ZIP, StubStore.Reply.of(201, "stored\n"));
+    store.on("PUT", GO_MOD, StubStore.Reply.of(201, "stored\n"));
+
+    Harness.Run run = cli.with("QITS_DOMAIN", "example.test").run("contract", "--kind", "golden-masters",
+        "--ecosystem", "go", "--name", "qits-projects-golden-masters", "--application", "qits-projects",
+        "--from", tree.toString(), "--version", V);
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("published " + GO_V + "\n", run.out());
+    String goMod = "module " + GO_MODULE + "\n\ngo 1.18\n";
+    assertEquals(goMod, put(GO_MOD).bodyText());
+    List<Archives.Entry> entries = unzip(put(GO_ZIP).body());
+    String at = GO_MODULE + "@" + GO_V + "/";
+    assertEquals(List.of(at + "go.mod", at + "golden-masters/index.json", at + "golden-masters/states/a.json",
+        at + "goldenmasters.go"), entries.stream().map(Archives.Entry::name).toList());
+    assertEquals(goMod, new String(entries.get(0).bytes(), StandardCharsets.UTF_8));
+    String source = new String(entries.get(3).bytes(), StandardCharsets.UTF_8);
+    assertTrue(source.contains("package goldenmasters\n"), source);
+    assertTrue(source.contains("//go:embed all:golden-masters\nvar FS embed.FS\n"), source);
+    assertTrue(put(GO_ZIP).header("X-Artifacts-Content-Hash").startsWith("v1:sha256:"));
+  }
+
+  @Test
+  void aGoContractIsByteIdenticalAcrossBuilds() {
+    GoPublisher.Module first = ContractPackager.go(tree, ContractPackager.Kind.GOLDEN_MASTERS, null, GO_MODULE,
+        GO_V, "d");
+    GoPublisher.Module second = ContractPackager.go(tree, ContractPackager.Kind.GOLDEN_MASTERS, null, GO_MODULE,
+        GO_V, "d");
+    assertArrayEquals(first.zip(), second.zip());
+  }
+
+  @Test
+  void aGoPactsModuleHoldsOnlyItsProvidersPacts() throws IOException {
+    Path pacts = Files.createDirectories(work.resolve("consumer-pacts"));
+    Files.writeString(pacts.resolve("qits-x_qits-projects-service.json"), "{}\n");
+    Files.writeString(pacts.resolve("qits-x_qits-githost-service.json"), "{}\n");
+    String module = "qits.example.test/qits-x-pacts-qits-projects-service";
+
+    List<String> names = unzip(ContractPackager.go(pacts, ContractPackager.Kind.PACTS, "qits-projects-service",
+        module, GO_V, "d").zip()).stream().map(Archives.Entry::name).toList();
+
+    String at = module + "@" + GO_V + "/";
+    assertEquals(List.of(at + "go.mod", at + "pacts.go", at + "pacts/qits-x_qits-projects-service.json"), names);
+  }
+
+  @Test
+  void aGoContractNameHoldsNoDomain() {
+    Harness.Run run = cli.with("QITS_DOMAIN", "example.test").run("contract", "--kind", "golden-masters",
+        "--ecosystem", "go", "--name", GO_MODULE, "--application", "qits-projects", "--from", tree.toString(),
+        "--version", V);
+
+    assertEquals(ExitCode.POLICY, run.code());
+    assertTrue(run.errContains("without the domain"), run.err());
+  }
+
+  @Test
+  void contractDocsReadAGoPackageByItsModulePathAndGoVersion() throws Exception {
+    newest("maven", GM, "2026.930.1");
+    newest("go", GO_MODULE, GO_V);
+
+    Harness.Run run = cli.with("QITS_DOMAIN", "example.test").run("contract-docs", "--application",
+        "qits-projects", "--from", tree.toString(), "--package", "maven=" + GM, "--package",
+        "go=qits-projects-golden-masters", "--version", V);
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("published " + V + "\n", run.out());
+    JsonNode contracts = new ObjectMapper().readTree(Archives.readTarGz(put(DOCS).body(), "bundle").get(0).bytes());
+    JsonNode go = contracts.path("packages").get(1);
+    assertEquals("go", go.path("ecosystem").asText());
+    assertEquals("qits-projects-golden-masters", go.path("coordinate").asText());
+    assertEquals(GO_V, go.path("version").asText());
+    assertTrue(go.path("published").asBoolean());
+  }
+
   // --- contract-docs -----------------------------------------------------------------------------
 
   private void newest(String type, String name, String version) {

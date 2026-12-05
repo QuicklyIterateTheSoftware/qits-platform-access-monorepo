@@ -169,6 +169,25 @@ class GitCredentialCommandTest {
         assertThat(gitconfig).doesNotExist();
     }
 
+    /**
+     * qits-3220: any host of the platform itself answers to the git host's sign-in, and Git's erase
+     * for it drops that sign-in's access token; a host of another domain stays unanswered.
+     */
+    @Test
+    void everyHostOfThePlatformIsAnsweredWithTheGitHostsSignIn() throws Exception {
+        seed(Duration.ofMinutes(5), idp.issueRefreshToken(), Duration.ofDays(30));
+        Map<String, String> env = Map.of("XDG_CONFIG_HOME", home.toString(),
+                "GIT_CONFIG_GLOBAL", home.resolve("gitconfig").toString(), "QITS_GIT_HOST_URL", ORIGIN);
+        String otherRequest = REQUEST.replace("githost.", "githost-other.");
+
+        assertThat(credential(env, "get", otherRequest)).isEqualTo(new Result(0, answer(OLD_ACCESS), ""));
+        assertThat(credential(env, "get", REQUEST.replace("githost.qits.wohlben.eu", "githost.qits.evil.example")))
+                .isEqualTo(new Result(0, "", ""));
+
+        credential(env, "erase", otherRequest.replace("\n\n", "\npassword=" + OLD_ACCESS + "\n\n"));
+        assertThat(store.find(ORIGIN).orElseThrow().accessToken()).isNull();
+    }
+
     @Test
     void getRefreshesATokenWithAMinuteLeftAndWritesBeforePrinting() throws Exception {
         String old = seed(Duration.ofSeconds(59), idp.issueRefreshToken(), Duration.ofDays(30)).refreshToken();

@@ -6877,7 +6877,7 @@ Git's credential helper for the platform's git host. Git runs it; a person does 
 
 On a workstation `qits git-login` sets it up: get prints that sign-in's access token, refreshing it first when needed. store is ignored. erase drops the cached access token and keeps the sign-in.
 
-With a workspace token (QITS_TOKEN) get answers https://githost.qits.<QITS_DOMAIN> with that token, and answers no other host; store and erase do nothing and no file is written.
+With a workspace token (QITS_TOKEN) get answers any https host of the platform itself, https://<one label>.qits.<QITS_DOMAIN>, with that token, and answers no other host; store and erase do nothing and no file is written.
 
 With QITS_PLATFORM set and no QITS_TOKEN it answers nothing: every action prints nothing, writes no file and exits 0, so Git asks its other helpers.
 
@@ -6899,7 +6899,7 @@ The example shows the workstation setup. Do not run `get` yourself: it prints a 
 
 ### Exit codes
 
-- `0` Done. For a host without a sign-in, and with a workspace token for any host but the public git host, it prints nothing and Git asks its other helpers. A credential that cannot be had says why on stderr and still exits 0, so Git carries on.
+- `0` Done. For a host without a sign-in, and with a workspace token for any host outside the platform's own, it prints nothing and Git asks its other helpers. A credential that cannot be had says why on stderr and still exits 0, so Git carries on.
 - `1` The sign-in file cannot be read or written.
 - `2` No action named.
 
@@ -7429,16 +7429,16 @@ Golden masters pack the whole --from tree. Pacts pack only the top-level files o
 --name is the coordinate qits-ci derived from the contracts: section; this command does not derive coordinates.
 
 ```
-qits artifacts publish contract [--application <application>...] [--ecosystem <maven|npm>...] [--from <dir>...] [--kind <golden-masters|pacts>...] [--name <coordinate>...] [--provider <repository>...] [--version <version>...]
+qits artifacts publish contract [--application <application>...] [--ecosystem <maven|npm|go>...] [--from <dir>...] [--kind <golden-masters|pacts>...] [--name <coordinate>...] [--provider <repository>...] [--version <version>...]
 ```
 
 | Name | What it does |
 |---|---|
 | `--application <application>...` | The application whose contracts these are; named in the package's description. |
-| `--ecosystem <maven\|npm>...` | Which package to build. |
+| `--ecosystem <maven\|npm\|go>...` | Which package to build. |
 | `--from <dir>...` | The tree to pack. |
 | `--kind <golden-masters\|pacts>...` | What the tree is. |
-| `--name <coordinate>...` | groupId:artifactId for maven, the package name for npm. |
+| `--name <coordinate>...` | groupId:artifactId for maven, the package name for npm, the module path below qits.$QITS_DOMAIN/ for go (the domain is added here). |
 | `--provider <repository>...` | The provider a pact is with, by repository name: the pacts packed are --from's *_<provider>.json. Required for pacts, refused for golden masters. |
 | `--version <version>...` | The release version. |
 
