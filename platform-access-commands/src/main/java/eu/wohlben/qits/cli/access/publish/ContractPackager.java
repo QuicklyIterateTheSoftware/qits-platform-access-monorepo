@@ -163,6 +163,39 @@ final class ContractPackager {
         return NpmPublisher.of(name, version, bytes, files);
     }
 
+    /**
+     * The Go module (qits-3182): {@code go.mod}, one package that embeds the tree as {@code FS}, and
+     * the tree, each under {@code <module>@<version>/}. A Go consumer requires the module and reads
+     * the files through {@code FS}, as a Java consumer reads the jar off its classpath: the package is
+     * {@code goldenmasters} for golden masters and {@code pacts} for pacts.
+     */
+    static GoPublisher.Module go(Path from, Kind kind, String provider, String module, String version,
+            String description) {
+        String pkg = kind == Kind.PACTS ? "pacts" : "goldenmasters";
+        byte[] goMod = ("module " + module + "\n\ngo 1.18\n").getBytes(StandardCharsets.UTF_8);
+        String source = "// Package " + pkg + " holds " + description + ": the files under " + kind.root
+                + "/, as FS.\n"
+                + "// qits artifacts publish contract generated it; do not edit.\n"
+                + "package " + pkg + "\n\n"
+                + "import \"embed\"\n\n"
+                + "// FS holds " + kind.root + "/ and every file beneath it.\n"
+                + "//\n"
+                + "//go:embed all:" + kind.root + "\n"
+                + "var FS embed.FS\n";
+        String prefix = module + "@" + version + "/";
+        java.util.TreeMap<String, byte[]> files = new java.util.TreeMap<>();
+        files.put("go.mod", goMod);
+        files.put(pkg + ".go", source.getBytes(StandardCharsets.UTF_8));
+        for (Archives.Entry entry : entries(from, kind, provider)) {
+            if (!entry.directory()) {
+                files.put(entry.name(), entry.bytes());
+            }
+        }
+        List<Archives.Entry> zipped = new ArrayList<>();
+        files.forEach((name, bytes) -> zipped.add(new Archives.Entry(prefix + name, bytes)));
+        return new GoPublisher.Module(module, version, goMod, GoPublisher.zip(zipped));
+    }
+
     static String description(Kind kind, String application, String provider) {
         return kind == Kind.GOLDEN_MASTERS
                 ? application + " golden masters (contracts)"

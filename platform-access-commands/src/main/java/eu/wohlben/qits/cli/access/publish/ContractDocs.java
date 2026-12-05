@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /**
@@ -40,9 +41,9 @@ final class ContractDocs {
                 throw CliException.policy("--package is ecosystem=coordinate, not '" + value + "'");
             }
             String ecosystem = value.substring(0, eq);
-            if (!ecosystem.equals("maven") && !ecosystem.equals("npm")) {
+            if (!ecosystem.equals("maven") && !ecosystem.equals("npm") && !ecosystem.equals("go")) {
                 throw CliException.policy("--package " + value + " names the ecosystem '" + ecosystem
-                        + "'; contracts are packaged for maven and npm");
+                        + "'; contracts are packaged for maven, npm and go");
             }
             return new PackageRef(ecosystem, value.substring(eq + 1));
         }
@@ -52,10 +53,14 @@ final class ContractDocs {
     private final Store store;
     private final Console console;
 
-    ContractDocs(Http http, Store store, Console console) {
+    /** The platform's domain, read only for a go package: its stored name is the module path. */
+    private final Supplier<String> domain;
+
+    ContractDocs(Http http, Store store, Console console, Supplier<String> domain) {
         this.http = http;
         this.store = store;
         this.console = console;
+        this.domain = domain;
     }
 
     /** {@code published <v>} or {@code unchanged}. */
@@ -100,11 +105,15 @@ final class ContractDocs {
         ArrayNode list = index.putArray("packages");
         boolean anyPackageMoved = false;
         for (PackageRef ref : packages) {
-            ContentHashes.Stored newest = hashes.newest(ref.ecosystem(), ref.coordinate()).orElseThrow(() ->
+            // A go package is stored under its module path and its Go version (qits-3182).
+            boolean go = ref.ecosystem().equals("go");
+            String stored = go ? GoModules.path(ref.coordinate(), domain) : ref.coordinate();
+            String released = go ? GoVersion.of(version) : version;
+            ContentHashes.Stored newest = hashes.newest(ref.ecosystem(), stored).orElseThrow(() ->
                     CliException.policy(ref.ecosystem() + " " + ref.coordinate() + " has no published version; "
                             + "the contract packages are published earlier in this step, so this is a bug, not "
                             + "a state"));
-            boolean published = newest.version().equals(version);
+            boolean published = newest.version().equals(released);
             anyPackageMoved |= published;
             ObjectNode entry = list.addObject();
             entry.put("ecosystem", ref.ecosystem());

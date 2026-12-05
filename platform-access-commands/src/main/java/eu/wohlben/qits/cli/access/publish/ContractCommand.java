@@ -46,11 +46,12 @@ public class ContractCommand extends AbstractPublishCommand {
     @CommandLine.Option(names = "--kind", paramLabel = "<golden-masters|pacts>", description = "What the tree is.")
     List<String> kind = new ArrayList<>();
 
-    @CommandLine.Option(names = "--ecosystem", paramLabel = "<maven|npm>", description = "Which package to build.")
+    @CommandLine.Option(names = "--ecosystem", paramLabel = "<maven|npm|go>", description = "Which package to build.")
     List<String> ecosystem = new ArrayList<>();
 
     @CommandLine.Option(names = "--name", paramLabel = "<coordinate>",
-            description = "groupId:artifactId for maven, the package name for npm.")
+            description = "groupId:artifactId for maven, the package name for npm, the module path below "
+                    + "qits.$QITS_DOMAIN/ for go (the domain is added here).")
     List<String> name = new ArrayList<>();
 
     @CommandLine.Option(names = "--application", paramLabel = "<application>",
@@ -95,7 +96,13 @@ public class ContractCommand extends AbstractPublishCommand {
             case "npm" -> new NpmPublisher(http(), store, console).publish(
                     ContractPackager.npm(from, kind, provider, name, version, description), Optional.empty(), List.of(), true,
                     false);
-            default -> throw CliException.policy("--ecosystem '" + ecosystem + "' is maven or npm");
+            case "go" -> {
+                String module = GoModules.path(name, () -> composed(() -> Store.Hosts.domain(env.get("QITS_DOMAIN"))));
+                yield new GoPublisher(http(), store, console).publish(
+                        ContractPackager.go(from, kind, provider, module, GoVersion.of(version), description),
+                        Optional.empty(), List.of(), true, false);
+            }
+            default -> throw CliException.policy("--ecosystem '" + ecosystem + "' is maven, npm or go");
         };
         console.answer(outcome.line());
         return ExitCode.OK;
