@@ -2437,12 +2437,12 @@ Running them again changes nothing.
 
 While both git hosts run (epic qits-3133), the same two lines are set for the Go git host,
 `githost-go.qits.<QITS_DOMAIN>` (`QITS_GIT_HOST_GO_URL` overrides it), and the companion's proxy line
-too. The sign-in stored for the git host answers both. Git's reads and pushes follow the toggles
-`githost-go-agent-reads` and `githost-go-writes`, read with your `qits login` session: while one is
-on, a `url.<Go host>/.insteadOf` (reads) or `.pushInsteadOf` (pushes) line sends the git host's URLs
-to the Go host. `--configure` writes them, and `git-credential get` puts them back in step each time
-Git asks it for a git host, so a flip reaches the next Git command. A toggle that cannot be read in
-2 seconds is off. With both off there is no such line. TEMPORARY: removal ticket qits-3168.
+too. The sign-in stored for the git host answers both. Workstation Git does not follow the githost
+toggles: it keeps using the git host, the sync keeps both hosts equal, and at the cutover (qits-3154)
+the Go service takes over the git host's name, so a workstation moves with no config change. An
+earlier `qits` wrote `url.<Go host>/.insteadOf` and `.pushInsteadOf` lines while the toggles were on;
+`--configure` and `git-credential get` remove those lines (only with the value `qits` wrote).
+TEMPORARY: removal ticket qits-3168.
 
 An agent container does not run this command at all: its image points a *global*
 `credential.helper` at its own shell helper, which answers the one host in `QITS_GIT_AUTH_HOST`

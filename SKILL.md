@@ -6862,7 +6862,7 @@ git push <remote> HEAD:refs/heads/external/log-view
 ```
 
 - The git host refuses a push to any other ref, main included. A push releases nothing: ask for a release with `qits release-request`.
-- --configure sets the credential helper for the git host and, while both run, the Go git host (githost-go) only; a global helper (for example for GitHub) stays. It also sends Git's reads and pushes to the Go git host while the toggles githost-go-agent-reads and githost-go-writes say so; `qits git-credential` keeps that in step later.
+- --configure sets the credential helper for the git host and, while both run, the Go git host (githost-go) only; a global helper (for example for GitHub) stays. Git keeps using the git host; it removes the url.<Go host>/.insteadOf and .pushInsteadOf lines an earlier qits wrote, and `qits git-credential` removes them too on the next fetch.
 - The git host is a private app. While `qits network-access up` has the companion running, --configure also sets the git host's http.<origin>.proxy to it, so Git reaches the host through the tunnel; `network-access up` and `down` keep that line in step later.
 
 ### Exit codes

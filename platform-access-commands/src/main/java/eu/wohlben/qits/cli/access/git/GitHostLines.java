@@ -10,34 +10,34 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Keeps the workstation's Git URL rewrites ({@link GitSetup#rewrites}) in step with the githost
- * toggles (qits-3152, epic qits-3133): {@code qits git-login --configure} writes them, and {@code
- * qits git-credential get} repairs them each time Git asks it for a git host, so a flip, either way,
- * reaches the next Git command. Git picks the URL before it asks the helper, so the command that
- * notices a flip still runs on the host it chose.
+ * Removes the Git URL rewrites an earlier CLI wrote to send workstation Git to the Go git host
+ * ({@link GitSetup#leftoverRewrites}, qits-3152). Workstation Git stays on today's git host now, so
+ * {@code qits git-login --configure} and {@code qits git-credential get} take them out, and nothing
+ * is left behind on a device that had them. A value other than the one the CLI wrote is a person's
+ * own and stays.
  * <p>
  * Only where Git already asks {@code qits git-credential} for today's git host ({@link
- * GitSetup#helped}). Reads first and writes nothing when the lines are already right, so with both
- * toggles off a Git config without the lines is never touched. TEMPORARY: removal ticket qits-3168.
+ * GitSetup#helped}). Reads first and writes nothing when no such line is there. TEMPORARY: removal
+ * ticket qits-3168.
  */
 public final class GitHostLines {
 
     private GitHostLines() {
     }
 
-    /** Brings the rewrites in step with {@code choice}; answers the commands it ran. */
-    public static List<List<String>> sync(GitHosts hosts, GitHosts.Choice choice, Map<String, String> env)
+    /** Removes the leftover rewrites; answers the commands it ran. */
+    public static List<List<String>> removeLeftovers(GitHosts hosts, Map<String, String> env)
             throws InterruptedException {
         if (!GitSetup.helped(hosts.githost(), env)) {
             return List.of();
         }
         List<List<String>> commands = new ArrayList<>();
         try {
-            for (Map.Entry<String, String> line : GitSetup.rewrites(hosts, choice).entrySet()) {
+            for (Map.Entry<String, String> line : GitSetup.leftoverRewrites(hosts).entrySet()) {
                 List<String> current = GitSetup.globalValues(line.getKey(), env);
-                boolean right = line.getValue() == null ? current.isEmpty() : current.equals(List.of(line.getValue()));
-                if (!right) {
-                    commands.add(GitSetup.setCommand(line.getKey(), line.getValue()));
+                if (current.contains(line.getValue())) {
+                    commands.add(List.of("git", "config", "--global", "--fixed-value", "--unset-all",
+                            line.getKey(), line.getValue()));
                 }
             }
             GitSetup.configure(commands, env, new PrintStream(OutputStream.nullOutputStream()));

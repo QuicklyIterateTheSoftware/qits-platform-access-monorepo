@@ -36,9 +36,9 @@ import java.util.Optional;
                 "- The git host refuses a push to any other ref, main included. A push releases nothing: ask for a "
                         + "release with `qits release-request`.",
                 "- --configure sets the credential helper for the git host and, while both run, the Go git host "
-                        + "(githost-go) only; a global helper (for example for GitHub) stays. It also sends Git's reads "
-                        + "and pushes to the Go git host while the toggles githost-go-agent-reads and githost-go-writes "
-                        + "say so; `qits git-credential` keeps that in step later.",
+                        + "(githost-go) only; a global helper (for example for GitHub) stays. Git keeps using the git host; "
+                        + "it removes the url.<Go host>/.insteadOf and .pushInsteadOf lines an earlier qits wrote, and "
+                        + "`qits git-credential` removes them too on the next fetch.",
                 "- The git host is a private app. While `qits network-access up` has the companion running, "
                         + "--configure also sets the git host's http.<origin>.proxy to it, so Git reaches the host "
                         + "through the tunnel; `network-access up` and `down` keep that line in step later."},
@@ -121,20 +121,11 @@ public class GitLoginCommand extends PlatformCommand {
             context.out().println("Git is set up: it asks `qits git-credential` for " + named + " and for no other host.");
             proxy.ifPresent(value -> context.out().println("It reaches " + named
                     + " through the network-access companion at " + value + "."));
+            // Workstation Git stays on today's git host: drop the rewrites an earlier CLI wrote.
             if (hosts.isPresent()) {
-                // Read now: a later flip reaches Git through `qits git-credential get` (GitHostLines).
-                GitHosts.Choice choice = GitHosts.choice(context, context.err());
-                GitHostLines.sync(hosts.get(), choice, env);
-                hostLines(hosts.get(), choice).forEach(context.out()::println);
+                GitHostLines.removeLeftovers(hosts.get(), env);
             }
         } else {
-            if (hosts.isPresent()) {
-                GitSetup.rewrites(hosts.get(), GitHosts.choice(context, null)).forEach((key, value) -> {
-                    if (value != null) {
-                        commands.add(GitSetup.setCommand(key, value));
-                    }
-                });
-            }
             context.out().println("Set Git up once, for these hosts only (the empty value clears a helper list first):");
             context.out().println();
             commands.forEach(argv -> context.out().println("  " + GitSetup.shellLine(argv)));
@@ -151,18 +142,6 @@ public class GitLoginCommand extends PlatformCommand {
         } catch (CliFailure | IllegalArgumentException noGoHost) {
             return Optional.empty();
         }
-    }
-
-    /** What the githost toggles make Git do, when they send anything to the Go git host. */
-    static List<String> hostLines(GitHosts hosts, GitHosts.Choice choice) {
-        List<String> lines = new ArrayList<>();
-        if (choice.readsGo()) {
-            lines.add("Git reads from " + hosts.githostGo() + " (toggle " + GitHosts.AGENT_READS + ").");
-        }
-        if (choice.pushesGo()) {
-            lines.add("Git pushes to " + hosts.githostGo() + " (toggle " + GitHosts.WRITES + ").");
-        }
-        return lines;
     }
 
     /** Which idp: the flag or QITS_IDP_URL, else the `qits login` session's, else as `qits login` finds it. */

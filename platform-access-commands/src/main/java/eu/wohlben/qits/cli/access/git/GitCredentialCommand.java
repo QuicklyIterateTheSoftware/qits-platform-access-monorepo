@@ -143,13 +143,13 @@ public class GitCredentialCommand extends PlatformCommand {
     }
 
     /**
-     * Puts the Git URL rewrites back in step with the githost toggles after answering (qits-3152,
-     * {@link GitHostLines}): the toggles are read with the {@code qits login} session, and one that
-     * cannot be read is off. Quiet, as {@link #repairCompanionLine} is. Never fails the answer.
+     * Removes the Git URL rewrites an earlier CLI wrote for the Go git host after answering
+     * (qits-3152, {@link GitHostLines}), so a device that had them is cleaned on its next fetch.
+     * Quiet, as {@link #repairCompanionLine} is. Never fails the answer.
      */
     private static void repairHostLines(CliContext context, GitHosts hosts) {
         try {
-            GitHostLines.sync(hosts, GitHosts.choice(context, null), context.env());
+            GitHostLines.removeLeftovers(hosts, context.env());
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         } catch (RuntimeException ignored) {

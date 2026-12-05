@@ -63,20 +63,19 @@ public final class GitSetup {
     }
 
     /**
-     * Git's URL rewrites that send workstation reads and pushes to the Go git host (qits-3152, epic
-     * qits-3133), by key; a null value is a key that must not be set. Reads: {@code
-     * url.<go>/.insteadOf <githost>/}. Pushes: {@code url.<go>/.pushInsteadOf <githost>/}; while reads
-     * go to the Go host and pushes do not, {@code url.<githost>/.pushInsteadOf <githost>/} keeps pushes
-     * on today's host (a push rewrite wins over the read one). Both toggles off: no key at all, the
-     * config of today. TEMPORARY: removal ticket qits-3168.
+     * The URL rewrites an earlier CLI wrote to send workstation Git to the Go git host (qits-3152),
+     * by key, each with the one value it wrote: {@code url.<go>/.insteadOf <githost>/}, {@code
+     * url.<go>/.pushInsteadOf <githost>/} and {@code url.<githost>/.pushInsteadOf <githost>/}.
+     * Workstation Git no longer follows the toggles, so {@link GitHostLines} removes them.
+     * TEMPORARY: removal ticket qits-3168.
      */
-    public static Map<String, String> rewrites(GitHosts hosts, GitHosts.Choice choice) {
+    public static Map<String, String> leftoverRewrites(GitHosts hosts) {
         String from = hosts.githost() + "/";
-        Map<String, String> wanted = new java.util.LinkedHashMap<>();
-        wanted.put("url." + hosts.githostGo() + "/.insteadOf", choice.readsGo() ? from : null);
-        wanted.put("url." + hosts.githostGo() + "/.pushInsteadOf", choice.pushesGo() ? from : null);
-        wanted.put("url." + from + ".pushInsteadOf", choice.readsGo() && !choice.pushesGo() ? from : null);
-        return wanted;
+        Map<String, String> written = new java.util.LinkedHashMap<>();
+        written.put("url." + hosts.githostGo() + "/.insteadOf", from);
+        written.put("url." + hosts.githostGo() + "/.pushInsteadOf", from);
+        written.put("url." + from + ".pushInsteadOf", from);
+        return written;
     }
 
     /** The {@code git config} command that makes {@code key} hold {@code value}, or drops it when null. */

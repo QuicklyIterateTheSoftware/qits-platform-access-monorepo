@@ -49,18 +49,6 @@ public final class TogglesApi {
         return client.put(uri(TOGGLES + "/" + segment(slug) + "/rules"), body);
     }
 
-    /**
-     * A declared toggle's answer for this caller ({@code GET /toggles/api/toggle/<slug>/boolean}),
-     * {@code true} or {@code false}. Any other body is a failure.
-     */
-    public boolean answer(String slug) throws CliFailure, InterruptedException {
-        JsonNode body = client.get(uri("/toggles/api/toggle/" + segment(slug) + "/boolean"));
-        if (body == null || !body.isBoolean()) {
-            throw new CliFailure("The toggle " + slug + " answered no boolean.", CliFailure.FAILED);
-        }
-        return body.booleanValue();
-    }
-
     private URI uri(String path) throws CliFailure {
         try {
             URI uri = URI.create(base + path);
