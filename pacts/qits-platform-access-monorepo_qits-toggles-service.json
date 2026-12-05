@@ -62,7 +62,7 @@
                   "value": false
                 }
               ],
-              "slug": "githost-go-agent-reads",
+              "slug": "toggles-smoke",
               "version": 0
             }
           ],
