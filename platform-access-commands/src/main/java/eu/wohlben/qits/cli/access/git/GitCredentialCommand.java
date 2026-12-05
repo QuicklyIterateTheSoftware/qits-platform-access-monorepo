@@ -32,10 +32,9 @@ import java.util.Optional;
  * <p>
  * On a workstation the sign-in of {@code qits git-login} answers, from {@code git.json}. In the
  * token home — every agent container, a runner node, or an admin or editor workspace placed
- * directly on qits-containers — the workspace token answers, for the public git host
- * {@code githost.qits.<QITS_DOMAIN>} and, while both run, the Go git host {@code
- * githost-go.qits.<QITS_DOMAIN>} (qits-3152), and no other. A workstation's sign-in for the git
- * host answers the Go git host too.
+ * directly on qits-containers — the workspace token answers, for any https host of the platform
+ * itself, {@code <one label>.qits.<QITS_DOMAIN>} (the git host, the Go git host while both run,
+ * qits-3220), and no other. A workstation's sign-in for the git host answers those hosts too.
  * <p>
  * In-platform mode ({@code QITS_PLATFORM} without {@code QITS_TOKEN}) answers nothing: no process
  * that sets it runs this command, so there is no credential here worth handing to Git, and a
@@ -49,9 +48,10 @@ import java.util.Optional;
                 "On a workstation `qits git-login` sets it up: get prints that sign-in's access token, "
                         + "refreshing it first when needed. store is ignored. erase drops the cached access token "
                         + "and keeps the sign-in.",
-                "With a workspace token (QITS_TOKEN) get answers https://githost.qits.<QITS_DOMAIN> and "
-                        + "https://githost-go.qits.<QITS_DOMAIN> with that token, and answers no other host; store "
-                        + "and erase do nothing and no file is written.",
+                "With a workspace token (QITS_TOKEN) get answers any https host of the platform itself, "
+                        + "https://<one label>.qits.<QITS_DOMAIN> (the git host, and the Go git host while both run), "
+                        + "with that token, and answers no other host; store and erase do nothing and no file is "
+                        + "written.",
                 "With QITS_PLATFORM set and no QITS_TOKEN it answers nothing: every action prints nothing, "
                         + "writes no file and exits 0, so Git asks its other helpers."},
         footerHeading = HelpText.EXAMPLES,
@@ -61,8 +61,8 @@ import java.util.Optional;
                 "The example shows the workstation setup. Do not run `get` yourself: it prints a token on stdout, "
                         + "because that is Git's helper protocol."},
         exitCodeListHeading = HelpText.EXIT_CODES,
-        exitCodeList = {"0:Done. For a host without a sign-in, and with a workspace token for any host but the "
-                + "public git host, it prints nothing and Git asks its other helpers. A credential that cannot be "
+        exitCodeList = {"0:Done. For a host without a sign-in, and with a workspace token for any host outside the "
+                + "platform's own, it prints nothing and Git asks its other helpers. A credential that cannot be "
                 + "had says why on stderr and still exits 0, so Git carries on.",
                 "1:The sign-in file cannot be read or written.",
                 "2:No action named."})
@@ -97,8 +97,9 @@ public class GitCredentialCommand extends PlatformCommand {
         GitAccess access = new GitAccess(file, context.clock());
         try {
             Optional<GitHosts> hosts = hostsOf(file, origin, context.env());
-            // The Go git host answers to the sign-in of today's (qits-3152): one sign-in, both hosts.
-            String signIn = hosts.map(GitHosts::githost).orElse(origin);
+            // Every host of the platform answers to the git host's sign-in (qits-3152, qits-3220): one
+            // sign-in, the git hosts of the move and any later rename alike.
+            String signIn = hosts.isPresent() ? hosts.get().githost() : signInFor(file, origin);
             switch (action) {
                 case "get" -> {
                     Optional<String> token = access.accessToken(signIn, context.err());
@@ -143,6 +144,19 @@ public class GitCredentialCommand extends PlatformCommand {
     }
 
     /**
+     * The stored sign-in whose git host is of the same platform as {@code origin} ({@link
+     * GitHosts#platformHost}), else {@code origin} itself.
+     */
+    static String signInFor(GitCredentialFile file, String origin) throws IOException {
+        for (String saved : file.read().keySet()) {
+            if (GitHosts.platformHost(saved, origin)) {
+                return saved;
+            }
+        }
+        return origin;
+    }
+
+    /**
      * Removes the Git URL rewrites an earlier CLI wrote for the Go git host after answering
      * (qits-3152, {@link GitHostLines}), so a device that had them is cleaned on its next fetch.
      * Quiet, as {@link #repairCompanionLine} is. Never fails the answer.
@@ -180,21 +194,21 @@ public class GitCredentialCommand extends PlatformCommand {
     }
 
     /**
-     * The token home's answer: the workspace token, for the public git hosts of {@code QITS_DOMAIN}
-     * only, {@code githost} and, while both run, {@code githost-go} (qits-3152). The same global
+     * The token home's answer: the workspace token, for the platform's own hosts of {@code
+     * QITS_DOMAIN} only ({@code <one label>.qits.<QITS_DOMAIN>}, {@link GitHosts#platformHost},
+     * qits-3220). The same global
      * helper runs for every remote here too, so a domain that cannot be read answers nothing rather
      * than any host, and the host is checked before the token is touched.
      */
     private int withToken(CliContext context, String origin) throws InterruptedException {
-        List<String> githosts;
+        String githost;
         try {
-            // Both git hosts while both run (qits-3152): today's and the Go one.
-            githosts = List.of(GitOrigin.normalize(PlatformEndpoints.edge("githost", context.env())),
-                    GitOrigin.normalize(PlatformEndpoints.edge("githost-go", context.env())));
+            githost = GitOrigin.normalize(PlatformEndpoints.edge("githost", context.env()));
         } catch (CliFailure | IllegalArgumentException noDomain) {
             return 0;
         }
-        if (!"get".equals(action) || !githosts.contains(origin)) {
+        // Any host of the platform itself (qits-3220): githost, githost-go and any later rename.
+        if (!"get".equals(action) || !(githost.equals(origin) || GitHosts.platformHost(githost, origin))) {
             return 0;
         }
         try {

@@ -171,8 +171,8 @@ class GitCredentialCommandTest {
 
     /**
      * qits-3152: while both git hosts run, the Go git host is answered with the sign-in of today's,
-     * and Git's erase for it drops that sign-in's access token. A host the sign-in does not derive
-     * stays unanswered.
+     * and Git's erase for it drops that sign-in's access token. qits-3220: any other host of the
+     * platform answers to it too; a host of another domain stays unanswered.
      */
     @Test
     void theGoGitHostIsAnsweredWithTheSignInOfTodaysGitHost() throws Exception {
@@ -183,7 +183,10 @@ class GitCredentialCommandTest {
         String goRequest = REQUEST.replace("githost.", "githost-go.");
 
         assertThat(credential(env, "get", goRequest)).isEqualTo(new Result(0, answer(OLD_ACCESS), ""));
+        // qits-3220: any host of the platform itself answers to that sign-in; a foreign one does not.
         assertThat(credential(env, "get", REQUEST.replace("githost.", "githost-other.")))
+                .isEqualTo(new Result(0, answer(OLD_ACCESS), ""));
+        assertThat(credential(env, "get", REQUEST.replace("githost.qits.wohlben.eu", "githost.qits.evil.example")))
                 .isEqualTo(new Result(0, "", ""));
 
         credential(env, "erase", goRequest.replace("\n\n", "\npassword=" + OLD_ACCESS + "\n\n"));
