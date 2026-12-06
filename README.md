@@ -1971,6 +1971,69 @@ own chatter does not reach stdout, and everything of git's that is printed goes 
   project agent container's checkout.
 - `LOCAL`: the MCP service does not serve it.
 
+### qits worktree
+
+    qits worktree take <item> [--repo <repository>]...
+    qits worktree create <item> [--repo <repository>]...
+    qits worktree remove <item> [--repo <repository>]...
+    qits worktree finish <item>
+    qits worktree show <item>
+    qits worktree drop-artifact <item> <groupId>:<artifactId>[:<version>]
+
+An item's worktrees in a long-running agent's container (qits-2982), one command per step, so the
+agent and its subagents never write the shell that does it and never wait on a permission prompt
+for it. Local git state only, plus the assignment `take` makes (the same `PATCH /work/{id}` with
+`{"assignee": …}` that `qits work update` sends). `qits work update` and `qits work status` stay
+free of local side effects.
+
+**Where.** The checkout is `--checkout`, else `QITS_WORKTREE_CHECKOUT`, else
+`/workspace/<QITS_AGENTS_DAEMON_WRAPPER>` (`/workspace/qits-qits` for the qits developer). The
+worktrees go beside it, `<checkout parent>/worktrees/<qualified id>/<repository>`, the wrapper's
+named after the checkout directory, and the item's own Maven repository is
+`<checkout parent>/worktrees/<qualified id>/.m2/repository`. A submodule's worktree is made through
+the submodule's clone in the checkout (`git -C <checkout>/<path> worktree add`), the path read from
+the wrapper's `.gitmodules` by the repository's name. The checkout's working tree is never written;
+only its git metadata is (fetches, worktree bookkeeping).
+
+**The branch** is `ticket/<qualified id>`, or `epic/<qualified id>` for an epic; a feature, task or
+issue is refused with exit 2, because it is worked on its epic's branch. Each clone fetches `main`
+and the branch first. A local branch is checked out as it is, a branch on origin is tracked, and a
+new one starts at `origin/main`.
+
+**Which repositories.** The wrapper always, plus the item's repository field, every repository the
+branch's deliveries know (`GET /projects/api/branch-deliveries`: it is in a release request), and
+each `--repo`. `remove` and `finish` act on the worktree directories under the item's.
+
+- `take` reads `GET /agents/api/me` for your name, refuses an item somebody else holds (exit 1,
+  nothing made), assigns it, then makes the worktrees and the Maven repository. One line per step;
+  a worktree already there on the branch is `reused`, so taking twice is harmless; a worktree that
+  cannot be made is named and the others are still made (exit 1).
+- `create` is the same without the assignment; with `--repo`, only those (and the wrapper).
+- `remove` runs `git worktree remove` through the clone that made each worktree (its
+  `--git-common-dir`), which refuses one with changes. Local only; branches stay.
+- `finish` refuses, removing nothing, while any worktree has uncommitted changes or untracked files,
+  has commits the platform does not hold, the item is not VERIFIED, DONE or DROPPED, or a repository
+  the branch is delivered in is not `LIVE` (a DROPPED item skips that last check). "Held" is asked of
+  the platform, never of the worktree's remote-tracking refs, which are a node's cache: the commits
+  on the branch (`GET /repositories/{id}/commits?branch=`) while it exists, and the commits its
+  release request carried once the release deleted it. A worktree whose `HEAD` is held is pushed.
+  Then it removes every worktree and the Maven repository, and the item's directory when empty.
+- `show` prints each worktree (path, branch, commit) and the Maven flags; local only.
+- `drop-artifact` deletes one version, or every version, of an artifact from the item's Maven
+  repository only (what a hand-written `rm -rf` of a stale snapshot did).
+
+**Maven.** The flags `take`, `create` and `show` print are
+`-Dmaven.repo.local=<item's> -Dmaven.repo.local.tail=<shared>`: the item's repository in front and
+the shared one behind it, read only (Maven 3.9's chained local repository), so a build reuses what
+is already downloaded and writes only the item's. The shared one is the `-Dmaven.repo.local` that
+`MAVEN_OPTS` names, else `~/.m2/repository`; no tail when it is not there.
+
+**Off switch.** `QITS_WORKTREE_COMMANDS` set to `false`, `0`, `off` or `no` (any case) makes every
+command refuse with exit 2, naming the variable, before anything is read or written. qits-projects-
+service sets it to `false` in the delivery desk's container, and so for every refinement room, which
+is a session of the desk. No bearer role gates the group: it touches only local state, and the
+assignment is open to agents anyway. `LOCAL`: the MCP service does not serve it.
+
 ### qits observe
 
     qits observe --filter <conditions> [--filter <conditions> …] [-o json] [--observability-url <url>]

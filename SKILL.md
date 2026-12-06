@@ -165,6 +165,202 @@ qits checkout sync --path ~/src/qits-qits
 - `1` A repository was skipped or a fetch or fast-forward failed; every other one was still synced.
 - `2` Used wrongly: the path is not in a Git repository, or it is a checkout that follows releases (a project agent container's).
 
+## qits worktree
+
+An item's worktrees, for a project's long-running agent: take assigns the item to you and makes its worktrees, create and remove add or drop one, finish removes them all once the work is pushed, released and resolved, show prints them, and drop-artifact deletes a stale version from the item's own Maven repository.
+
+Each worktree is <checkout parent>/worktrees/<qualified id>/<repository> on ticket/<qualified id> (epic/<qualified id> for an epic), made through the clone it belongs to: the checkout for the wrapper, the submodule .gitmodules names for any other repository. The checkout's working tree is never written.
+
+Off when QITS_WORKTREE_COMMANDS is false, 0, off or no: then every command here refuses with exit 2. The delivery desk and its refinement rooms run with it off.
+
+### Examples
+
+```
+qits worktree take qits-123
+qits worktree create qits-123 --repo qits-ci-service
+qits worktree show qits-123
+qits worktree finish qits-123
+```
+
+- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>.
+- qits work update and qits work status never touch a worktree: these commands are the only ones that do.
+
+## qits worktree take
+
+Take an item: assign it to you (the same write as qits work update with {"assignee": <your name>}), then make its worktrees and its own Maven repository.
+
+The worktrees are the wrapper's, plus one for each repository the item names: its repository field, every repository its branch is already delivered in (a release request), and each --repo. A worktree that is already there on the item's branch is reused, so taking an item twice is harmless.
+
+stdout has one line per step: the assignment, each worktree with its path, and the Maven flags the item's builds take. A worktree that cannot be made is named with the reason and the others are still made.
+
+```
+qits worktree take [--checkout <dir>] [--repo <repository>...] <item>
+```
+
+| Name | What it does |
+|---|---|
+| `<item>` | The item: its qualified id, like qits-123. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--repo <repository>...` | Another repository to make a worktree of, by name. Repeatable. |
+
+### Examples
+
+```
+qits worktree take qits-123
+qits worktree take qits-123 --repo qits-ci-service --repo qits-ci-frontend
+```
+
+- Your name is what GET /agents/api/me answers, so take is for a project's long-running agent.
+- An item somebody else holds is refused before anything is made.
+- A new branch starts at origin/main, fetched first; a branch that is on origin already is tracked, and a local one is checked out as it is.
+
+### Exit codes
+
+- `0` The item is yours and every worktree is there.
+- `1` The platform refused or cannot be reached, somebody else holds the item, or a worktree could not be made (every other one was still made).
+- `2` Used wrongly (an item that is not a ticket or an epic, a caller GET /agents/api/me does not know, no checkout), or turned off by QITS_WORKTREE_COMMANDS.
+
+## qits worktree create
+
+Make an item's worktrees without taking it: the same worktrees and Maven repository as take, for an item you hold already or a repository it needs later. With --repo, only those repositories (and the wrapper's, when it is not there yet).
+
+stdout has one line per worktree and one for the Maven flags.
+
+```
+qits worktree create [--checkout <dir>] [--repo <repository>...] <item>
+```
+
+| Name | What it does |
+|---|---|
+| `<item>` | The item: its qualified id, like qits-123. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--repo <repository>...` | Only this repository (and the wrapper), by name. Repeatable. |
+
+### Examples
+
+```
+qits worktree create qits-123
+qits worktree create qits-123 --repo qits-projects-service
+```
+
+### Exit codes
+
+- `0` Every worktree is there.
+- `1` The platform refused or cannot be reached, or a worktree could not be made (every other one was still made).
+- `2` Used wrongly (an item that is not a ticket or an epic, no checkout), or turned off by QITS_WORKTREE_COMMANDS.
+
+## qits worktree remove
+
+Remove an item's worktrees, each through the clone that made it (git worktree remove), which refuses one with changes. With --repo, only those; without, every worktree the item has. The branches stay, and so does the item's Maven repository.
+
+Local only: it asks the platform nothing. finish is the one that checks pushes and releases.
+
+```
+qits worktree remove [--checkout <dir>] [--repo <repository>...] <item>
+```
+
+| Name | What it does |
+|---|---|
+| `<item>` | The item: its qualified id, like qits-123. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--repo <repository>...` | Only this repository's worktree, by name. Repeatable. |
+
+### Examples
+
+```
+qits worktree remove qits-123 --repo qits-ci-service
+qits worktree remove qits-123
+```
+
+### Exit codes
+
+- `0` Every named worktree is gone.
+- `1` A worktree could not be removed (git refused it, for example over changes); every other one was still removed.
+- `2` Used wrongly (an item that is not a qualified id, no checkout), or turned off by QITS_WORKTREE_COMMANDS.
+
+## qits worktree finish
+
+Finish an item: remove every worktree it has and its Maven repository, once nothing would be lost and the work is done.
+
+It refuses, removing nothing, while a worktree has uncommitted changes or untracked files, while a worktree has commits the platform does not hold (on the branch, or in the release request that carried it once the release deleted the branch), while the item is not VERIFIED, DONE or DROPPED, or while a repository its branch is delivered in is not LIVE. A DROPPED item skips the delivery check, never the other two.
+
+stdout has one line per worktree removed; a refusal names every reason on stderr.
+
+```
+qits worktree finish [--checkout <dir>] <item>
+```
+
+| Name | What it does |
+|---|---|
+| `<item>` | The item: its qualified id, like qits-123. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+
+### Examples
+
+```
+qits worktree finish qits-123
+```
+
+- What is pushed is asked of the platform (GET /projects/api/repositories/{id}/commits), never of the worktree's remote-tracking refs, which may lag the git host.
+- There is no --force: commit, wait for the push, or drop the item.
+
+### Exit codes
+
+- `0` Every worktree is gone, or the item had none.
+- `1` Refused (the reasons are named, nothing was removed), the platform refused or cannot be reached, or a worktree could not be removed.
+- `2` Used wrongly (an item that is not a ticket or an epic, no checkout), or turned off by QITS_WORKTREE_COMMANDS.
+
+## qits worktree show
+
+Print an item's worktrees, one line each with its path, its branch and its commit, and the Maven flags its builds take. Local only: it asks the platform nothing.
+
+```
+qits worktree show [--checkout <dir>] <item>
+```
+
+| Name | What it does |
+|---|---|
+| `<item>` | The item: its qualified id, like qits-123. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+
+### Examples
+
+```
+qits worktree show qits-123
+```
+
+### Exit codes
+
+- `0` Done.
+- `2` Used wrongly (an item that is not a qualified id, no checkout), or turned off by QITS_WORKTREE_COMMANDS.
+
+## qits worktree drop-artifact
+
+Delete a stale artifact from an item's own Maven repository: one version, or every version of it when the coordinate names none, so the next build resolves it again. The shared Maven repository is never touched.
+
+```
+qits worktree drop-artifact [--checkout <dir>] <item> <coordinate>
+```
+
+| Name | What it does |
+|---|---|
+| `<item>` | The item: its qualified id, like qits-123. |
+| `<coordinate>` | <groupId>:<artifactId>[:<version>], as Maven names it. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+
+### Examples
+
+```
+qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract:2026.1130.222625
+qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract
+```
+
+### Exit codes
+
+- `0` Deleted, or it was not there.
+- `1` It could not be deleted.
+- `2` Used wrongly (an item that is not a qualified id, a coordinate that is not <groupId>:<artifactId>[:<version>]), or turned off by QITS_WORKTREE_COMMANDS.
+
 ## qits projects
 
 The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran. Other commands take a project's id, slug or name as --project.

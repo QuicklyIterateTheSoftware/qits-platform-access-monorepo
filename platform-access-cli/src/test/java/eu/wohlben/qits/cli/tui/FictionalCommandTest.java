@@ -113,12 +113,13 @@ class FictionalCommandTest {
      * {@code up} joined with {@code qits network-access} (epic qits-1977): the key hint {@code up/dn}
      * is the arrow key, not that command. {@code replace} joined with {@code qits work replace}
      * (qits-3091): the literal scan reads code between two literals, such as {@code String.replace},
-     * as a literal.
+     * as a literal. {@code take} joined with {@code qits worktree take} (qits-2982): the screen's key
+     * hint {@code ⏎ take} picks a value, not that command.
      */
     private static final Set<String> ORDINARY = Set.of(
             "qits", "tui", "run", "runs", "list", "new", "update", "create", "details", "comment",
             "plan", "submit", "join", "help", "exists", "docs", "daemon", "skill", "show", "ci", "move",
-            "sources", "start", "stop", "history", "up", "replace");
+            "sources", "start", "stop", "history", "up", "replace", "take");
 
     private static final Pattern LITERAL = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
     private static final Pattern WORD = Pattern.compile("[A-Za-z][A-Za-z0-9-]*");

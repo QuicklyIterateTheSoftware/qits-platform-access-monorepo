@@ -5,6 +5,7 @@ import eu.wohlben.qits.cli.access.agents.AgentsCommand;
 import eu.wohlben.qits.cli.access.artifacts.ArtifactsCommand;
 import eu.wohlben.qits.cli.access.changelog.ChangelogGroup;
 import eu.wohlben.qits.cli.access.checkout.CheckoutCommand;
+import eu.wohlben.qits.cli.access.worktree.WorktreeCommand;
 import eu.wohlben.qits.cli.access.checkout.CheckoutDaemonCommand;
 import eu.wohlben.qits.cli.access.ci.CiCommand;
 import eu.wohlben.qits.cli.access.contracts.ContractsCommand;
@@ -58,7 +59,7 @@ import picocli.CommandLine;
         name = "qits",
         mixinStandardHelpOptions = true,
         versionProvider = QitsVersion.Provider.class,
-        subcommands = {LoginCommand.class, SessionDaemonCommand.class, CheckoutDaemonCommand.class, CheckoutCommand.class,
+        subcommands = {LoginCommand.class, SessionDaemonCommand.class, CheckoutDaemonCommand.class, CheckoutCommand.class, WorktreeCommand.class,
                 ProjectsCommand.class,
                 RepositoriesCommand.class, WorkCommand.class, IdeasCommand.class, PitchesCommand.class, UiBuilderCommand.class,
                 ReleaseRequestCommand.class, CiCommand.class, DatabaseCommand.class, ContractsCommand.class, DeploymentsCommand.class, EgressCommand.class, MaintenanceCommand.class, OrchestratorCommand.class, UsersCommand.class,

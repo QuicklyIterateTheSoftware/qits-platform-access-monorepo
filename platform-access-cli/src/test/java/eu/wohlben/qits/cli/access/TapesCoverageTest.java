@@ -57,7 +57,10 @@ class TapesCoverageTest {
             "artifacts", "a CI step's publishing: the tape shows its argument checks",
             "changelog", "a CI step's commit subject: the tape runs it on local files",
             "checkout", "`checkout sync` is pure git on a workstation clone (LOCAL): the tape runs it on a "
-                    + "scene's repositories, and the screen would show the same lines");
+                    + "scene's repositories, and the screen would show the same lines",
+            "worktree", "an item's worktrees in an agent's container (LOCAL, qits-2982): the tape runs show, "
+                    + "drop-artifact, remove and the off switch on a scene's repositories; WorktreeCommandsTest "
+                    + "drives take, create and finish against a fake platform");
 
     @Test
     void everyIntegrationHasItsTapes() {

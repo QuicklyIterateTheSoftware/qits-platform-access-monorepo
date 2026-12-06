@@ -21,7 +21,9 @@ stream), `qits wait` (an agent's declared waits in qits-workspaces), `qits works
 of the landing app's workspace pages, on the same qits-workspaces doors), `qits targets` (execution
 targets and their leases, qits-system-service's doors; epic qits-1481), `qits checkout-daemon` (a local checkout held at what a repository released, root and
 submodules), `qits checkout sync` (a workstation clone of a wrapper fast-forwarded on every
-repository's own `main`, nested submodules included; pure git), `qits observe` (the live, server-filtered telemetry stream of qits-observability, over
+repository's own `main`, nested submodules included; pure git), `qits worktree` (an item's worktrees and its own Maven
+repository in a long-running agent's container: take, create, remove, finish, show, drop-artifact;
+qits-2982), `qits observe` (the live, server-filtered telemetry stream of qits-observability, over
 a WebSocket), and `qits git-login` / `qits git-credential` (Git pushes to
 `refs/heads/external/*`, sign-in stored in `$XDG_CONFIG_HOME/qits/git.json`), `qits registry-login` /
 `qits docker-credential` (npm, Maven, Go and Docker logins for the platform's registries; qits-2082), `qits agents` (the
