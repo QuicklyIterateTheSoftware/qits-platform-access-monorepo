@@ -35,6 +35,8 @@ Sleep 1s
 
 Hide
 Type "/work "
+# worktree (qits-2982) sorts above work and matches "work " too.
+Down 1
 Wait+Screen /(?s)\/work  ┐.*│ . work +▸/
 Sleep 500ms
 Show
