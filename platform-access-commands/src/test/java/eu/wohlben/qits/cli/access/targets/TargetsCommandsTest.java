@@ -717,6 +717,100 @@ class TargetsCommandsTest {
         assertThat(show.out()).containsPattern("git mirror\\s+no");
     }
 
+    // --- artifacts mirror (qits-3004) ---
+
+    @Test
+    void updateArtifactsMirrorOnSendsAnExplicitTrue() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "on");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("artifactsMirror").isBoolean()).isTrue();
+        assertThat(sent.path("artifactsMirror").asBoolean()).isTrue();
+        assertThat(sent.has("maximums")).isFalse();
+        assertThat(sent.has("reservations")).isFalse();
+    }
+
+    @Test
+    void updateArtifactsMirrorOffSendsAnExplicitFalse() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "off");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("artifactsMirror").isBoolean()).isTrue();
+        assertThat(sent.path("artifactsMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateArtifactsMirrorAcceptsTrueAndFalseCaseInsensitively() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result on = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "TRUE");
+        Result off = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "False");
+
+        assertThat(on.exit()).as(on.err()).isZero();
+        assertThat(off.exit()).as(off.err()).isZero();
+        var sent = platform.requests("PATCH", "/system/api/targets/" + TARGET);
+        assertThat(JSON.readTree(sent.get(0).body()).path("artifactsMirror").asBoolean()).isTrue();
+        assertThat(JSON.readTree(sent.get(1).body()).path("artifactsMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateWithoutArtifactsMirrorOmitsIt() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("artifactsMirror")).isFalse();
+    }
+
+    @Test
+    void updateWithAnInvalidArtifactsMirrorIsAUsageErrorBeforeAnyRequest() {
+        for (String bad : new String[] {"yes", "1", "enabled", " "}) {
+            Result invalid = run("targets", "update", "--target", TARGET, "--artifacts-mirror", bad);
+
+            assertThat(invalid.exit()).as(bad).isEqualTo(2);
+            assertThat(invalid.err()).as(bad).contains("--artifacts-mirror").contains("on, off, true or false");
+        }
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void updateHelpNamesTheArtifactsMirrorOption() {
+        Result help = run("targets", "update", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--artifacts-mirror").contains("maven and npm").contains("qits-artifacts");
+    }
+
+    @Test
+    void showRendersArtifactsMirrorOnAndOff() {
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                target("PRESENT", null).replace("\"createdAt\"", "\"artifactsMirror\":true,\"createdAt\""));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("artifacts mirror\\s+yes");
+    }
+
+    @Test
+    void showRendersArtifactsMirrorAsNoWhenAnOlderServiceSendsNone() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("artifacts mirror\\s+no");
+    }
+
     @Test
     void recalculatePostsTheDoorWithNoBodyAndPrintsTheTarget() throws Exception {
         platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");

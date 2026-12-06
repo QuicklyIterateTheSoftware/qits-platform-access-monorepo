@@ -2355,7 +2355,7 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
       [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none]
       [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
-      [--description <text>]
+      [--artifacts-mirror on|off] [--description <text>]
     qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
     qits targets greenlight|healthcheck|login-check
                                                    POST /system/api/targets/{id}/<verb> (no body)
@@ -2420,6 +2420,17 @@ on commissions the mirror's client at qits-idp before the patch: HTTP 502 `IDP_R
 qits-idp refuses it, HTTP 503 `COMMISSIONING_OFF` when this service commissions nothing; turning it
 off gives the client back. `qits targets show` prints the target's `gitMirror` as `git mirror`,
 `yes` or `no`, defaulting to `no` for an older service that sends no such field.
+
+`qits targets update --artifacts-mirror on|off` (qits-3004) turns the same node mirror's caching of
+maven and npm reads on or off: builds, workspaces and CI steps on that node read through it instead
+of qits-artifacts and qits-mirror, but publishing always goes straight to qits-artifacts, never
+through the node mirror. `on` and `off` are sent as `artifactsMirror`, an explicit boolean; `true`
+and `false` are accepted too, both case-insensitively, and anything else is a usage error naming the
+option (exit 2) before any request. Left out, the field is omitted and the option kept. Unlike
+`--git-mirror`, turning it off does not clear what the mirror has already cached: `qits targets
+reset-mirror --mirror artifacts` is the door for that, once it exists. `qits targets show` prints
+the target's `artifactsMirror` as `artifacts mirror`, `yes` or `no`, defaulting to `no` for a
+service that sends no such field.
 
 **The slots total** (qits-2940). `slotsTotal` is the effective total placement grants against: the
 smaller of the operator's setting and what the target's memory holds, where either is known, else

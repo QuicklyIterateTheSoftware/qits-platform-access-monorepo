@@ -53,6 +53,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <b>{@code qits targets update --git-mirror}</b> (qits-3003) is recorded in {@link
  * #WITHOUT_NODE_MIRROR}, also not yet held by the pinned golden masters: it waits as pending the same
  * way, until that pin reaches the qits-system-service release that records the node mirror option.
+ * <p>
+ * <b>{@code qits targets update --artifacts-mirror}</b> (qits-3004) is recorded in {@link
+ * #WITHOUT_ARTIFACTS_MIRROR}, the same way: pending until qits-maintenance bumps the pin past the
+ * qits-system-service release that records a target's {@code artifactsMirror} option, at which point
+ * this row goes live with no change here and the committed pact gains it.
  */
 public final class SystemContract {
 
@@ -73,6 +78,8 @@ public final class SystemContract {
     static final String SIZED_BY_MEMORY = "a target sized by its memory";
     /** qits-3003's states: a target's node mirror option. Pending until the pin reaches it. */
     static final String WITHOUT_NODE_MIRROR = "a target without a node mirror";
+    /** qits-3004's state: a target's artifacts mirror option. Pending until the pin reaches it. */
+    static final String WITHOUT_ARTIFACTS_MIRROR = "a target without an artifacts mirror";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -260,6 +267,10 @@ public final class SystemContract {
                 .request("PATCH /system/api/targets/{targetId}"));
         rows.add(row("qits targets update", WITHOUT_NODE_MIRROR, "patchTarget", "patchTarget",
                 prints(args("update", "--target", "{targetId}", "--git-mirror", "on"), "Target "))
+                .consumes(UPDATED)
+                .request("PATCH /system/api/targets/{targetId}"));
+        rows.add(row("qits targets update", WITHOUT_ARTIFACTS_MIRROR, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--artifacts-mirror", "on"), "Target "))
                 .consumes(UPDATED)
                 .request("PATCH /system/api/targets/{targetId}"));
 
