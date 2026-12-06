@@ -170,21 +170,18 @@ class GitCredentialCommandTest {
     }
 
     /**
-     * qits-3220: any host of the platform itself answers to the git host's sign-in, and Git's erase
-     * for it drops that sign-in's access token; a host of another domain stays unanswered.
+     * qits-3300: only the git host itself answers to its sign-in; a sibling platform host, such as
+     * another service's own address, stays unanswered even though a sign-in for the git host exists.
      */
     @Test
-    void everyHostOfThePlatformIsAnsweredWithTheGitHostsSignIn() throws Exception {
+    void onlyTheGitHostIsAnsweredWithItsSignIn() throws Exception {
         seed(Duration.ofMinutes(5), idp.issueRefreshToken(), Duration.ofDays(30));
-        Map<String, String> env = Map.of("XDG_CONFIG_HOME", home.toString(),
-                "GIT_CONFIG_GLOBAL", home.resolve("gitconfig").toString(), "QITS_GIT_HOST_URL", ORIGIN);
-        String otherRequest = REQUEST.replace("githost.", "githost-other.");
 
-        assertThat(credential(env, "get", otherRequest)).isEqualTo(new Result(0, answer(OLD_ACCESS), ""));
-        assertThat(credential(env, "get", REQUEST.replace("githost.qits.wohlben.eu", "githost.qits.evil.example")))
+        assertThat(credential("get", REQUEST)).isEqualTo(new Result(0, answer(OLD_ACCESS), ""));
+        assertThat(credential("get", REQUEST.replace("githost.qits.wohlben.eu", "ci.qits.wohlben.eu")))
                 .isEqualTo(new Result(0, "", ""));
 
-        credential(env, "erase", otherRequest.replace("\n\n", "\npassword=" + OLD_ACCESS + "\n\n"));
+        credential("erase", REQUEST.replace("\n\n", "\npassword=" + OLD_ACCESS + "\n\n"));
         assertThat(store.find(ORIGIN).orElseThrow().accessToken()).isNull();
     }
 
