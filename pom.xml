@@ -93,7 +93,7 @@
              qits-maintenance like the one above. -->
         <qits.workspaces-golden-masters.version>2026.1126.230805</qits.workspaces-golden-masters.version>
         <qits.workspace-daemon-golden-masters.version>2026.1111.190934</qits.workspace-daemon-golden-masters.version>
-        <qits.artifacts-golden-masters.version>2026.1204.140944</qits.artifacts-golden-masters.version>
+        <qits.artifacts-golden-masters.version>2026.1206.123542</qits.artifacts-golden-masters.version>
         <qits.ci-golden-masters.version>2026.1119.60052</qits.ci-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1202.215958</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1201.102620</qits.events-golden-masters.version>
