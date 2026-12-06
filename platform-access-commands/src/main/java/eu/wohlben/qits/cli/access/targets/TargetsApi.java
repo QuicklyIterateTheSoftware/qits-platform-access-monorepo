@@ -98,6 +98,16 @@ final class TargetsApi {
         return client.post(uri(targetPath(id) + "/slots/recalculate"));
     }
 
+    /**
+     * {@code resetTargetNodeMirror} (qits-3021): {@code {mirror}}, a 202 with the target as it now is,
+     * its {@code mirrorResets.<mirror>.generation} raised. The runner drops that cache at its next ack;
+     * 400 UNKNOWN_MIRROR names no option there is a reset of.
+     */
+    JsonNode resetTargetNodeMirror(String id, String mirror) throws CliFailure, InterruptedException {
+        return client.post(uri(targetPath(id) + "/node-mirror/reset"),
+                JsonNodeFactory.instance.objectNode().put("mirror", mirror));
+    }
+
     /** {@code deleteTarget}: a 204. */
     JsonNode deleteTarget(String id) throws CliFailure, InterruptedException {
         return client.delete(uri(targetPath(id)));

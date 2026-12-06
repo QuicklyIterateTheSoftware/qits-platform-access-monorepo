@@ -44,7 +44,7 @@ Commands:
 - `qits targets` lists qits-system's execution targets (connection, slots, login, quarantine),
   reads one in full, declares one or rotates its registration token (printing the install line
   once), updates its description, slot reservations or slots setting, works its slots total out
-  again (`recalculate`), lifts a quarantine, asks for a
+  again (`recalculate`), resets a node mirror cache (`reset-mirror`), lifts a quarantine, asks for a
   health check or a login check, deletes one, lists leases, and `qits targets sign-in` runs a
   harness's sign-in on the target through the API and waits for it to report signed in (without
   `--target`, it lists the targets that need one and starts nothing).
@@ -751,6 +751,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
         [--reserved-agent <n>] [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none] \
         [--node-memory-reserve <size>|none] [--slots <n>|none] [--description <text>]
     qits targets recalculate|greenlight|healthcheck|login-check|delete --target <name|id>
+    qits targets reset-mirror --target <name|id> --mirror git
     qits targets leases [--target <name|id>] [--type ci|workspace|desk|agent] [--state <state>]
     qits targets leases show <lease id>
     qits targets leases end <lease id> [--reason <text>]
@@ -2357,6 +2358,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
       [--description <text>]
     qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
+    qits targets reset-mirror --target <name|id>  POST /system/api/targets/{id}/node-mirror/reset
+      --mirror git                                  {mirror} (202; the runner applies it at its ack)
     qits targets greenlight|healthcheck|login-check
                                                    POST /system/api/targets/{id}/<verb> (no body)
     qits targets delete --target <name|id>        DELETE /system/api/targets/{id}
@@ -2372,8 +2375,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
 Declaring (`create`), rotating a registration token (`rotate-token`), updating and deleting need
-`qits:admin`, `qits:admin-agent`, `qits:desk-admin` or `qits:system`; `recalculate` takes the same or
-`qits:desk`; greenlight and
+`qits:admin`, `qits:admin-agent`, `qits:desk-admin` or `qits:system`; `recalculate` and `reset-mirror` take
+the same or `qits:desk`; greenlight and
 login-check need `qits:admin`, `qits:admin-agent` or `qits:desk-admin` only; `qits:agent` alone is refused
 with 403 by design wherever it is not named. `qits targets leases` (and `leases show`) reads every lease for
 `qits:admin`, `qits:admin-agent`, `qits:desk-admin` and `qits:agent`, and only the caller's own for

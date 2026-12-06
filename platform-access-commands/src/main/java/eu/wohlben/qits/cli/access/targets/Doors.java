@@ -31,6 +31,11 @@ final class Doors {
             + "alone is refused (HTTP 403) by design.";
 
     /**
+     * resetTargetNodeMirror (qits-3021): the roles patchTarget takes, as {@link #RECALCULATE} states
+     * them.
+     */
+    static final String RESET_MIRROR = RECALCULATE;
+    /**
      * greenlightTarget, requestTargetLoginCheck, createSignIn, getSignIn, postSignInCode,
      * deleteSignIn: qits:admin, qits:admin-agent or qits:desk-admin only.
      */
