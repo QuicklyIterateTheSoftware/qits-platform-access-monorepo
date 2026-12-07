@@ -121,8 +121,48 @@ final class Http {
         url);
   }
 
+  /** A POST of a file, streamed from disk: one blob to the blob store's upload door. */
+  Response postFile(String url, Path file, String contentType, Map<String, String> headers) {
+    if (!Files.isRegularFile(file)) {
+      throw CliException.policy("no such file: " + file);
+    }
+    HttpRequest.BodyPublisher body;
+    try {
+      body = HttpRequest.BodyPublishers.ofFile(file);
+    } catch (IOException e) {
+      throw CliException.transport("cannot read " + file + ": " + e.getMessage(), e);
+    }
+    return send(request(url, headers, contentType).POST(body).build(), url);
+  }
+
   Response get(String url) {
     return send(request(url, Map.of(), null).GET().build(), url);
+  }
+
+  /**
+   * A GET whose 200 body is streamed into {@code target} rather than held as text: a blob can be tens
+   * of megabytes and is bytes, not UTF-8. Any other status leaves {@code target} untouched and comes
+   * back with its body as text, for the refusal to quote; a 200 comes back with an empty body.
+   */
+  Response getToFile(String url, Path target) {
+    HttpRequest request = request(url, Map.of(), null).GET().build();
+    try {
+      HttpResponse<String> response =
+          client.send(
+              request,
+              info ->
+                  info.statusCode() == 200
+                      ? HttpResponse.BodySubscribers.mapping(
+                          HttpResponse.BodySubscribers.ofFile(target), written -> "")
+                      : HttpResponse.BodySubscribers.ofString(StandardCharsets.UTF_8));
+      return new Response(response.statusCode(), response.body(), headersOf(response));
+    } catch (IOException e) {
+      throw CliException.transport(
+          "GET " + url + " failed: " + e.getClass().getSimpleName() + ": " + e.getMessage(), e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw CliException.transport("GET " + url + " was interrupted", e);
+    }
   }
 
   Response head(String url) {
@@ -170,17 +210,7 @@ final class Http {
     try {
       HttpResponse<String> response =
           client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-      Map<String, String> headers = new LinkedHashMap<>();
-      response
-          .headers()
-          .map()
-          .forEach(
-              (name, values) -> {
-                if (!values.isEmpty()) {
-                  headers.put(name.toLowerCase(java.util.Locale.ROOT), values.get(0));
-                }
-              });
-      return new Response(response.statusCode(), response.body(), headers);
+      return new Response(response.statusCode(), response.body(), headersOf(response));
     } catch (IOException e) {
       throw CliException.transport(
           request.method() + " " + url + " failed: " + e.getClass().getSimpleName()
@@ -190,5 +220,19 @@ final class Http {
       Thread.currentThread().interrupt();
       throw CliException.transport(request.method() + " " + url + " was interrupted", e);
     }
+  }
+
+  private static Map<String, String> headersOf(HttpResponse<?> response) {
+    Map<String, String> headers = new LinkedHashMap<>();
+    response
+        .headers()
+        .map()
+        .forEach(
+            (name, values) -> {
+              if (!values.isEmpty()) {
+                headers.put(name.toLowerCase(java.util.Locale.ROOT), values.get(0));
+              }
+            });
+    return headers;
   }
 }

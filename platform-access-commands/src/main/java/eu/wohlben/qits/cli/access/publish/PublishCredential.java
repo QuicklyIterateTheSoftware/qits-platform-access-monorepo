@@ -57,9 +57,46 @@ public final class PublishCredential {
     private final Env env;
     private final Console console;
 
+    /** The command's own credential instead of the chain, for a read that is not a publish; null otherwise. */
+    private final Credential own;
+
+    /** How long one minted token is presented again; zero, the default, asks for every request. */
+    private final Duration reuse;
+
+    private String held;
+    private long heldUntil;
+
     PublishCredential(Env env, Console console) {
+        this(env, console, null, Duration.ZERO);
+    }
+
+    private PublishCredential(Env env, Console console, Credential own, Duration reuse) {
         this.env = env;
         this.console = console;
+        this.own = own;
+        this.reuse = reuse;
+    }
+
+    /**
+     * The command's own credential, the one every platform command calls with (the run's
+     * {@code QITS_TOKEN} in a CI step, a workspace's token, the session on a workstation), instead of
+     * the chain above. Only for a read the store grants to more than a CI run: {@code qits artifacts
+     * baselines pull} (qits-3013), which an agent and a person run as well as a CI step. Never for a
+     * write: only a CI run publishes, and its credential is the chain's.
+     */
+    static PublishCredential own(Credential credential, Env env, Console console) {
+        return new PublishCredential(env, console, credential, Duration.ZERO);
+    }
+
+    /**
+     * This credential, presenting one token for up to {@code window} rather than asking again for
+     * every request. For a command that makes thousands of small requests in a few minutes ({@code
+     * qits artifacts baselines push}, qits-3013): a token command run per request would be thousands
+     * of processes, and a window far below a token's lifetime keeps the reason for asking again —
+     * a step that runs for an hour — intact.
+     */
+    PublishCredential reusedFor(Duration window) {
+        return new PublishCredential(env, console, own, window);
     }
 
     /**
@@ -110,6 +147,37 @@ public final class PublishCredential {
 
     /** The token to present, or empty when this environment holds no credential at all. */
     Optional<String> bearer() {
+        if (reuse.isZero()) {
+            return fresh();
+        }
+        synchronized (this) {
+            long now = System.nanoTime();
+            if (held != null && now - heldUntil < 0) {
+                return Optional.of(held);
+            }
+            Optional<String> token = fresh();
+            held = token.orElse(null);
+            heldUntil = now + reuse.toNanos();
+            return token;
+        }
+    }
+
+    private Optional<String> fresh() {
+        if (own != null) {
+            try {
+                return Optional.of(own.bearer());
+            } catch (CliFailure refused) {
+                throw new CliException(refused.retryable() ? ExitCode.TRANSPORT : ExitCode.POLICY,
+                        refused.getMessage());
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw CliException.transport("interrupted while asking for a credential", interrupted);
+            }
+        }
+        return fromChain();
+    }
+
+    private Optional<String> fromChain() {
         String command = env.get(TOKEN_COMMAND);
         if (command != null) {
             String minted = fromCommand(command);

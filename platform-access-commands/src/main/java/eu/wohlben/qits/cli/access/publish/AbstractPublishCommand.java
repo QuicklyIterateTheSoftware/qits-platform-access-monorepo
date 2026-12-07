@@ -24,6 +24,9 @@ abstract class AbstractPublishCommand extends PlatformCommand {
 
     private PublishCredential credential;
 
+    /** The caller's own credential, made only when a command asks for it ({@link #httpAsCaller}). */
+    private java.util.function.Supplier<PublishCredential> caller;
+
     /**
      * Where the store and the mirror are, when the suite says so; null, as in every real run, means
      * composed from {@code QITS_DOMAIN}. Package-private and set only by the test harness's factory:
@@ -37,6 +40,7 @@ abstract class AbstractPublishCommand extends PlatformCommand {
         Env env = new Env(context.env());
         Console console = new Console(context.out(), context.err());
         credential = new PublishCredential(env, console);
+        caller = () -> PublishCredential.own(context.credential(), env, console);
         try {
             return run(env, console);
         } catch (CliException e) {
@@ -53,6 +57,26 @@ abstract class AbstractPublishCommand extends PlatformCommand {
      */
     protected final Http http() {
         return new Http(credential);
+    }
+
+    /**
+     * The same credentialled wire, presenting one minted token for up to {@code window}: for a
+     * command that makes thousands of requests in one run, where a token command per request would
+     * be thousands of processes ({@link PublishCredential#reusedFor}).
+     */
+    protected final Http http(java.time.Duration window) {
+        return new Http(credential.reusedFor(window));
+    }
+
+    /**
+     * The wire with the CALLER's credential, the one every platform command uses, rather than the
+     * publish chain. Only {@code qits artifacts baselines pull} asks for it (qits-3013): a read the
+     * store grants an agent, a person and a CI run alike, which runs on a workstation and in a
+     * workspace as well as in a step. It is the one way a command in this package may reach the
+     * session, and only by way of {@link CliContext#credential()}; a publish never does.
+     */
+    protected final Http httpAsCaller() {
+        return new Http(caller.get());
     }
 
     /** The store this command talks to: the platform's public hosts, from {@code QITS_DOMAIN}. */

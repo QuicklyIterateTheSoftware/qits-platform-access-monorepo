@@ -474,6 +474,7 @@ class McpToolCatalogTest {
                 "events", "events_query", "observe", "observe_query", "observe_sources", "observe_errors",
                 "observe_slow-spans", "observe_metrics", "observe_issues_list", "observe_issues_show", "help_skill", "help_guide", "agents_claude_hook_work-links",
                 "agents_claude_statusline_work-items", "artifacts_publish_exists", "artifacts_fetch_deployed-pacts",
+                "artifacts_baselines_pull",
                 "changelog_bump-message",
                 "workspaces_list", "workspaces_show", "workspaces_active-process", "workspaces_items",
                 "workspaces_history", "workspaces_log", "workspaces_agents_sign-in_status",

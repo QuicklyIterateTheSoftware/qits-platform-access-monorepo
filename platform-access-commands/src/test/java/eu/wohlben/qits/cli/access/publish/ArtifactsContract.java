@@ -31,8 +31,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * store doors (sboms, daemon binaries, docs bundles, content hashes, the hosted Maven repository
  * and npm registry), {@code qits update}'s daemon reads ({@link UpdateRows}), {@code qits
  * changelog bump-message}'s changelog read ({@link BumpMessageRows}) and {@code qits artifacts fetch
- * deployed-pacts}' pact jar ({@link FetchRows}) and {@code qits ui-builder}'s docs store reads ({@link
- * UiBuilderRows}), written to {@code
+ * deployed-pacts}' pact jar ({@link FetchRows}), {@code qits ui-builder}'s docs store reads ({@link
+ * UiBuilderRows}) and {@code qits artifacts baselines}' blob doors (qits-3013: pending until the provider
+ * names and records them), written to {@code
  * pacts/qits-platform-access-monorepo_qits-artifacts-service.json}.
  * <p>
  * <b>One row per (command, request).</b> A row runs the client method the command calls, over the
@@ -44,7 +45,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * The publish client sends no {@code PlatformClient} bearer, so these rows are held to the request
  * the pact names rather than to the stack ({@code Reached}).
  * <p>
- * Every row is recorded: the hosted Maven repository and npm registry doors, the 409s, the 404s of a
+ * Every row is recorded but {@code qits artifacts baselines}' ({@link #NO_BASELINE}, {@link #A_BASELINE}): the hosted Maven repository and npm registry doors, the 409s, the 404s of a
  * coordinate nothing published, and {@code qits update}'s reads, under the state names the provider
  * records them by. Not in this pact: {@code
  * MavenReactor}'s fall-through to Maven Central, which is qits-mirror's ({@code
@@ -75,6 +76,14 @@ public final class ArtifactsContract {
     static final String NO_MAVEN_JAR = "no maven jar published at the version";
     /** The content hashes of an npm package (the other recorded ones are a maven artifact's). */
     static final String AN_NPM_HASH = "a content hash recorded for an npm package";
+
+    /**
+     * The blob store's {@code ci-baselines} repository without the blob a row names (qits-3013): the
+     * HEAD and GET of {@code qits artifacts baselines} answer 404, the upload 201. Not recorded yet.
+     */
+    static final String NO_BASELINE = "a ci-baselines repository without the blob";
+    /** The same repository holding the blob a row names: HEAD and GET answer 200. Not recorded yet. */
+    static final String A_BASELINE = "a ci-baselines repository holding a blob";
 
     private static final CliPact BASE = CliPact.of("qits-artifacts-service", "qits-artifacts");
 
@@ -316,6 +325,59 @@ public final class ArtifactsContract {
         assertThat(ChangelogCommand.unpublished(http(), store(url), null, release, p.get("version"))).isEmpty();
     };
 
+    // --- qits artifacts baselines (qits-3013) ----------------------------------------------------
+
+    private static BaselineStore baselines(String url, Map<String, String> p) {
+        return new BaselineStore(http(), store(url), p.get("repository"));
+    }
+
+    /** Whether the blob is stored: a HEAD on the serve door, 200 or 404. */
+    private static CliRow.Call blobHeld(boolean held) {
+        return (url, recorded) -> {
+            Map<String, String> p = recorded.params();
+            assertThat(baselines(url, p).has("sha256:" + p.get("id"))).isEqualTo(held);
+        };
+    }
+
+    /** The upload of the recorded body, labelled as the state's params name it; the answer's id is checked. */
+    private static final CliRow.Call BLOB_UPLOAD = (url, recorded) -> {
+        Map<String, String> p = recorded.params();
+        Path file = file(recorded.binaryBody() != null ? recorded.binaryBody() : body(recorded));
+        baselines(url, p).upload(file, Sha256.ofFile(file), "image/png", p.get("repositoryName"), p.get("path"));
+    };
+
+    /** The download: the bytes into a file, or false on a 404. */
+    private static CliRow.Call blobServed(boolean served) {
+        return (url, recorded) -> {
+            Map<String, String> p = recorded.params();
+            Path target = Files.createTempFile("pact-blob-", ".bin");
+            target.toFile().deleteOnExit();
+            assertThat(baselines(url, p).download("sha256:" + p.get("id"), target)).isEqualTo(served);
+        };
+    }
+
+    private static final String BLOB = "/artifacts/api/repositories/{repository}/blobs/{id}";
+
+    private static List<CliRow> baselineRows() {
+        String push = "qits artifacts baselines push";
+        String pull = "qits artifacts baselines pull";
+        return List.of(
+                CliRow.of(push, NO_BASELINE, "headBlob", "BaselineStore#has", blobHeld(false))
+                        .request("HEAD " + BLOB),
+                CliRow.of(push, A_BASELINE, "headBlob", "BaselineStore#has", blobHeld(true))
+                        .request("HEAD " + BLOB),
+                CliRow.of(push, NO_BASELINE, "uploadBlob", "BaselineStore#upload", BLOB_UPLOAD)
+                        .consumes("id")
+                        .header("Content-Type", "image/png")
+                        .header(BaselineStore.META_PREFIX + BaselineStore.REPOSITORY_KEY, "{repositoryName}")
+                        .header(BaselineStore.META_PREFIX + BaselineStore.PATH_KEY, "{path}")
+                        .request("POST /artifacts/api/repositories/{repository}/blobs"),
+                CliRow.of(pull, A_BASELINE, "getBlob", "BaselineStore#download", blobServed(true))
+                        .request("GET " + BLOB),
+                CliRow.of(pull, NO_BASELINE, "getBlob", "BaselineStore#download", blobServed(false))
+                        .request("GET " + BLOB));
+    }
+
     // --- the table ------------------------------------------------------------------------------
 
     private static final String PUBLISH = "qits artifacts publish ";
@@ -335,11 +397,13 @@ public final class ArtifactsContract {
             .client(BumpMessageRows.CLIENT, BumpMessageRows.DOORS)
             .client(FetchRows.CLIENT, FetchRows.DOORS)
             .client(UiBuilderRows.CLIENT, UiBuilderRows.DOORS)
+            .client(BaselineStore.class, "has", "upload", "download")
             .rows(ROWS)
             .rows(UpdateRows.ROWS)
             .rows(BumpMessageRows.ROWS)
             .rows(FetchRows.ROWS)
-            .rows(UiBuilderRows.ROWS);
+            .rows(UiBuilderRows.ROWS)
+            .rows(baselineRows());
 
     private static List<CliRow> rows() {
         List<CliRow> rows = new ArrayList<>();

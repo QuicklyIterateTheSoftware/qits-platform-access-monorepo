@@ -342,7 +342,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                (DockerShim; install.sh writes the same), Docker's helper protocol
                (DockerCredentialCommand, qits-2082), and --install-daemon's systemd user unit
                (SessionDaemonUnit, systemctl behind a runner seam; qits-2108)
-    artifacts/ qits artifacts: the group, with publish (in publish/ below) and fetch. `fetch
+    artifacts/ qits artifacts: the group, with publish and baselines (both in publish/ below) and fetch. `fetch
                deployed-pacts` (qits-1765, Interaction.LOCAL: it writes files) asks qits-maintenance's
                MaintenanceApi.deployedPacts which pact package each deployed consumer version was
                built against and unpacks each jar's pacts/*_<provider>.json through PactJars (the
@@ -377,6 +377,16 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                ContentHashes), MavenPublisher (flatten + bundle + link over maven-model-builder's
                effective models, MavenReactor), NpmPublisher (the tarball and publish document),
                ContractPackager and ContractDocs, and Archives (the deterministic jar and tar.gz).
+               It also holds `qits artifacts baselines push|pull` (qits-3013), a sibling of `publish`
+               under `qits artifacts`, here because it speaks the same wire: BaselinesCommand and its
+               two leaves, Baselines (the walk, the globs, the one-line reference format, the
+               mirrored refs tree, eight-at-a-time parallelism) and BaselineStore (the blob store's
+               HEAD, POST and GET; the metadata keys git.repository.name and qits.path are its
+               constants). Its rows in ArtifactsContract (headBlob, uploadBlob, getBlob) are pending
+               until qits-artifacts names and records those doors. push presents the publish chain
+               with one token reused for a minute (PublishCredential.reusedFor); pull presents the
+               caller's own credential (AbstractPublishCommand.httpAsCaller), the one exception to
+               "never touches the session" below, because it runs in workspaces and on workstations.
     deployments/ qits deployments settings list|set|delete|preview, on qits-deployments' settings doors
                (DeploymentsApi; epic qits-765), and qits deployments database move|moves|move-status|abort
                (DatabaseCommand, qits-2175; abort qits-2243), on its database-move doors. Its rows are
@@ -589,7 +599,9 @@ Two packages sit outside `access/`, because neither is about one command:
 - **`qits artifacts publish` never touches `t.json`, `git.json` or their locks.** It runs in a CI
   step container with no person signed in, so its commands read only `CliContext.env()`, `.out()`
   and `.err()` — never `.sessionFile()` or `.tokens()`. If a change to `publish/` needs
-  either, that change belongs somewhere else.
+  either, that change belongs somewhere else. One exception, a read: `qits artifacts baselines
+  pull` builds its client with `httpAsCaller()`, which reaches the caller's credential only through
+  `CliContext.credential()` (qits-3013); no publish ever does.
 - **Every publish request carries a bearer.** Only a CI run may write to qits-artifacts, and its
   reads want one too, so `Http` puts an `Authorization` header on every PUT, GET and HEAD.
   `PublishCredential` is the one place that decides where the token comes from, in this order:
