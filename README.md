@@ -1581,6 +1581,23 @@ leaf has its own `--version`, so `-V` is not offered on it.
 
     qits deployments rollback --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-ci --version 2026.1120.90000 --reason "the newer version answers 500"
 
+### qits deployments redeploy
+
+`qits deployments redeploy --application <name> --environment <environment>` (qits-3185) POSTs
+`/deployments/api/applications/{applicationId}/redeploy` with no body: one application in one
+environment is deployed again at the version it is serving, so a setting changed with `qits deployments
+settings set` reaches it without a new release. No build: the deployer queues an ordinary deployment of
+that version, which renders the settings again, and only that application moves. With `--environment`
+the id is looked up in `GET /deployments/api/applications` by name and environment name; without it,
+`--application` is the id, `<environmentId>:<name>`. It prints `Redeploying <name>@<version> in
+<environment> (queued; replaces deployment <id>)`; `-o json` prints the service's answer (HTTP 202).
+`qits deployments settings preview` names this command on its last line whenever it shows a
+difference. A 404 means an id that names no environment or nothing ever deployed; a 409 a deployment
+or database move still in flight, nothing ACTIVE, or the deployer itself. Takes qits:admin,
+qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+    qits deployments redeploy --application qits-ci --environment dev
+
 ### qits deployments resolver-drift
 
 `qits deployments resolver-drift` (qits-3256) reads `GET /deployments/api/resolver-drift`: which

@@ -90,6 +90,40 @@
         "references": {
           "qits-call": {
             "app": "qits-network-access-service",
+            "operationId": "deletePrivateEdge"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits network-access delete-edge",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits network-access delete-edge: deletePrivateEdge",
+      "key": "dc59d07e",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a device peer behind a gateway that routes the overlay",
+          "params": {
+            "peerId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "path": "/network-access/api/private-edges/qits-gateway"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-network-access-service",
             "operationId": "revokePeer"
           },
           "qits-trigger": {

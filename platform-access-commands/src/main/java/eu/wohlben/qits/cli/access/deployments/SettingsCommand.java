@@ -258,7 +258,9 @@ public class SettingsCommand implements Runnable {
                     + "settings, against what the running deployment was given.",
                     "One line each: `+ KEY=value` added, `- KEY=value` removed, `~ KEY from -> to` changed, "
                             + "`= KEY=value` kept (with --include-extras), a secret's value as ********; then how many "
-                            + "are unchanged."},
+                            + "are unchanged.",
+                    "When anything differs, a last line names the command that applies it now, without a new "
+                            + "release: `qits deployments redeploy`."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits deployments settings preview --application qits-ci --environment dev",
                     "  qits deployments settings preview --application qits-ci --environment dev --include-extras",
@@ -302,7 +304,8 @@ public class SettingsCommand implements Runnable {
 
     /**
      * {@code + KEY=value}, {@code - KEY=value}, {@code ~ KEY from -> to}, {@code = KEY=value} for each
-     * kept one (only there when asked for), then the unchanged count.
+     * kept one (only there when asked for), then the unchanged count, and — when anything differs — the
+     * {@code qits deployments redeploy} command that applies it without a new release (qits-3185).
      */
     static void printPreview(PrintStream out, JsonNode preview) {
         for (JsonNode added : preview.path("added")) {
@@ -325,5 +328,11 @@ public class SettingsCommand implements Runnable {
         }
         int unchanged = preview.path("unchanged").asInt(0);
         out.println(unchanged + " unchanged.");
+        if (!preview.path("added").isEmpty() || !preview.path("removed").isEmpty()
+                || !preview.path("changed").isEmpty()) {
+            out.println("Apply it now with: qits deployments redeploy --application "
+                    + SafeText.line(text(preview, "application")) + " --environment "
+                    + SafeText.line(text(preview, "environment")));
+        }
     }
 }

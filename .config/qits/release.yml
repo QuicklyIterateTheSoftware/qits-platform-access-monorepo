@@ -89,6 +89,7 @@ contracts:
         getEvent: "landing show-project-event (ui); the qits CLI has no command for it yet"
         listEventNames: "landing show-event-names (ui); the qits CLI has no command for it yet"
       qits-githost-service: "the qits CLI calls no qits-githost-service door; landing pages: show-changed-image, show-project-loc"
+      qits-githost-goservice: "the qits CLI calls no qits-githost-goservice door; landing pages: show-changed-image, show-project-loc"
       qits-maintenance-service:
         getAdoptionByRelease: "landing show-adoption (ui); the qits CLI has no command for it yet"
         getRepository: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
