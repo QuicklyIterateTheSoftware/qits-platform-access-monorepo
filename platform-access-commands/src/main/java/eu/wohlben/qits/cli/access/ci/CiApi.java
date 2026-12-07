@@ -100,6 +100,25 @@ public final class CiApi {
                 submission);
     }
 
+    /**
+     * The screenshot record of a render with this key, for the calling run's repository and renderer
+     * image (ticket qits-3449): {@code {key, rendererImage, contentSha256, writers:[{runId, commitSha,
+     * recordedAt}], references:[{path, sha256, size}], files:[{path, content}]}}. HTTP 404 for none,
+     * 409 when its writers disagree. Only the run's own {@code ci-run} token, while the run runs.
+     */
+    public JsonNode screenshotRecord(String runId, String key) throws CliFailure, InterruptedException {
+        return client.get(uri("/ci/api/runs/" + segment(runId) + "/screenshot-records/" + segment(key)));
+    }
+
+    /**
+     * Records what a complete screenshot render produced under this key (ticket qits-3449). qits-ci
+     * adds the repository, commit and renderer image from the run itself.
+     */
+    public JsonNode putScreenshotRecord(String runId, String key, JsonNode body)
+            throws CliFailure, InterruptedException {
+        return client.put(uri("/ci/api/runs/" + segment(runId) + "/screenshot-records/" + segment(key)), body);
+    }
+
     private URI uri(String path) throws CliFailure {
         try {
             URI uri = URI.create(base + path);

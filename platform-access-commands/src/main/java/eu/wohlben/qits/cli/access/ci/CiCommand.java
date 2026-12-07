@@ -35,11 +35,12 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 
 @CommandLine.Command(name = "ci", mixinStandardHelpOptions = true, modelTransformer = CiCommand.StepCommands.class,
         subcommands = {CiCommand.RunsCommand.class, CiCommand.RunCommand.class, CiCommand.RetryCommand.class,
-                CiCommand.CancelCommand.class, ReportCommand.class},
+                CiCommand.CancelCommand.class, ReportCommand.class, ScreenshotRecordCommand.class},
         description = {"The builds of qits-ci: runs lists a repository's runs, run shows one run with its steps and "
                         + "their logs, retry runs a finished run again, cancel stops a queued or running one, and "
                         + "report shows a run's release reports (report submit is the CI step's side, which collects "
-                        + "and uploads them).",
+                        + "and uploads them). screenshot-record is a CI step's too: it lets a screenshot render run "
+                        + "once per change of sources.",
                 "A release request's gating runs build its backing branch release/<request id> and carry the "
                         + "request's id. Statuses: QUEUED and RUNNING (not finished), SUCCESS, FAILED (the code's "
                         + "verdict), and CANCELLED, TIMED_OUT, CONFIG_ERROR (the run's end, not a verdict on the code)."},
@@ -112,14 +113,24 @@ public class CiCommand implements Runnable {
             CommandLine report = ci.subcommands().get("report");
             CommandLine submit = report == null ? null : report.getSubcommands().get("submit");
             if (submit != null) {
-                CommandLine.Model.CommandSpec spec = submit.getCommandSpec();
-                for (CommandLine.Model.OptionSpec option : List.copyOf(spec.options())) {
-                    if (option.inherited()) {
-                        spec.remove(option);
-                    }
-                }
+                stripInherited(submit);
+            }
+            // qits ci screenshot-record and its commands (qits-3449): CI step commands too.
+            CommandLine records = ci.subcommands().get("screenshot-record");
+            if (records != null) {
+                stripInherited(records);
+                records.getSubcommands().values().forEach(StepCommands::stripInherited);
             }
             return ci;
+        }
+
+        private static void stripInherited(CommandLine command) {
+            CommandLine.Model.CommandSpec spec = command.getCommandSpec();
+            for (CommandLine.Model.OptionSpec option : List.copyOf(spec.options())) {
+                if (option.inherited()) {
+                    spec.remove(option);
+                }
+            }
         }
     }
 

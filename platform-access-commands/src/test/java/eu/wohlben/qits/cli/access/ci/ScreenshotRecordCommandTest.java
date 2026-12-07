@@ -1,0 +1,477 @@
+package eu.wohlben.qits.cli.access.ci;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import eu.wohlben.qits.cli.access.AccessCli;
+import eu.wohlben.qits.cli.access.FakePlatform;
+import eu.wohlben.qits.cli.access.daemon.Sleeper;
+import eu.wohlben.qits.cli.access.platform.CliContext;
+import eu.wohlben.qits.cli.access.platform.PlatformCommand;
+import eu.wohlben.qits.cli.access.report.Git;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import picocli.CommandLine;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * {@code qits ci screenshot-record} (ticket qits-3449) on real git checkouts: the key covers every
+ * source and the script but no output, restore writes exactly a verified record, and save records
+ * only a complete render.
+ */
+class ScreenshotRecordCommandTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String RUN = "01a25240-0000-7000-8000-000000000001";
+    private static final String TOKEN = "ci-run-token-of-this-run";
+    private static final String[] OUTPUTS = {"--output-glob", "**/__screenshots__/**", "--output-glob",
+            "**/testing/browser/freezes/**", "--output-glob", "**/testing/browser/routes.json", "--output-glob",
+            "**/testing/browser/renderer.txt"};
+    private static final String RUN_RECORD = "node_modules/.cache/@qits/angular/screenshot-references.json";
+
+    @TempDir
+    Path work;
+
+    private FakePlatform ci;
+    private Path repo;
+    private Path script;
+    private final Map<String, String> env = new HashMap<>();
+
+    record Result(int exit, String out, String err) {
+    }
+
+    @BeforeEach
+    void start() throws Exception {
+        ci = new FakePlatform();
+        env.put("QITS_CI_RUN_ID", RUN);
+        env.put("QITS_PUBLISH_TOKEN", TOKEN);
+        env.put("QITS_DOMAIN", "example.invalid");
+        script = work.resolve("script.sh");
+        Files.writeString(script, "npm run test:browser\n");
+        repo = work.resolve("repo");
+        Files.createDirectories(repo);
+        git(repo, "init", "-q", "-b", "main");
+        write(repo, ".gitignore", "/node_modules\n/src/**/__screenshots__/\n/src/testing/browser/freezes/\n");
+        write(repo, "package-lock.json", "{\"lockfileVersion\":3}\n");
+        write(repo, "src/app/chip.ts", "export const chip = 'px-1.5';\n");
+        write(repo, ".baselines/README.md", "# .baselines\n");
+        write(repo, "src/testing/browser/renderer.txt", "playwright=1.63.0\n");
+        write(repo, "src/testing/browser/routes.json", "{}\n");
+        render(repo, "chip-light", "light pixels");
+        render(repo, "chip-dark", "dark pixels");
+        git(repo, "add", "-A");
+        git(repo, "commit", "-q", "-m", "first");
+    }
+
+    @AfterEach
+    void stop() {
+        ci.close();
+    }
+
+    // --- key ------------------------------------------------------------------------------------------
+
+    @Test
+    void theKeyCoversTheSourcesAndTheScriptButNoOutput() throws Exception {
+        String first = key(repo).out().strip();
+        assertThat(first).matches("[0-9a-f]{64}");
+
+        // outputs only: references, the route ledger and the renderer record
+        render(repo, "chip-light", "other pixels");
+        write(repo, "src/testing/browser/routes.json", "{\"a\":[]}\n");
+        write(repo, "src/testing/browser/renderer.txt", "playwright=1.64.0\n");
+        git(repo, "commit", "-q", "-am", "outputs");
+        assertThat(key(repo).out().strip()).isEqualTo(first);
+
+        // a lockfile is a source
+        write(repo, "package-lock.json", "{\"lockfileVersion\":3,\"x\":1}\n");
+        git(repo, "commit", "-q", "-am", "lockfile");
+        String afterLock = key(repo).out().strip();
+        assertThat(afterLock).isNotEqualTo(first);
+
+        // so is .baselines' README, which is no output
+        write(repo, ".baselines/README.md", "# .baselines, changed\n");
+        git(repo, "commit", "-q", "-am", "readme");
+        String afterReadme = key(repo).out().strip();
+        assertThat(afterReadme).isNotEqualTo(afterLock);
+
+        // and the script
+        Files.writeString(script, "npm run test:browser -- --other\n");
+        assertThat(key(repo).out().strip()).isNotEqualTo(afterReadme);
+    }
+
+    @Test
+    void anotherCommitsKeyIsReadFromItsTreeAndAChangedSourceHasNone() throws Exception {
+        String head = git(repo, "rev-parse", "HEAD").text().strip();
+        String headKey = key(repo).out().strip();
+        write(repo, "src/app/chip.ts", "export const chip = 'px-2';\n");
+        git(repo, "commit", "-q", "-am", "chip");
+        assertThat(key(repo, "--rev", head).out().strip()).isEqualTo(headKey);
+
+        write(repo, "src/app/chip.ts", "export const chip = 'px-3';\n");
+        Result dirty = key(repo);
+        assertThat(dirty.exit()).isEqualTo(3);
+        assertThat(dirty.err()).contains("src/app/chip.ts");
+    }
+
+    // --- save -----------------------------------------------------------------------------------------
+
+    @Test
+    void aCompleteRenderIsRecordedWithItsReferencesAndFiles() throws Exception {
+        runRecord(repo, true);
+        String key = key(repo).out().strip();
+        String put = "/ci/api/runs/" + RUN + "/screenshot-records/" + key;
+        ci.answer("PUT", put, 200, """
+                {"key":"%s","commitSha":"abc","rendererImage":"r@sha256:1","runId":"%s","references":2,"files":2}
+                """.formatted(key, RUN));
+
+        Result result = save(repo);
+
+        assertThat(result.exit()).as(result.out() + result.err()).isZero();
+        assertThat(result.out()).startsWith("recorded: 2 references and 2 files for sources ");
+        FakePlatform.Request request = ci.requests("PUT", put).getFirst();
+        assertThat(request.authorization()).isEqualTo("Bearer " + TOKEN);
+        JsonNode body = JSON.readTree(request.body());
+        assertThat(body.path("references")).extracting(r -> r.path("path").asText()).containsExactly(
+                ".baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-dark.png.ref",
+                ".baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-light.png.ref");
+        assertThat(body.path("references").get(1).path("sha256").asText())
+                .isEqualTo(ScreenshotRecords.sha256("light pixels"));
+        assertThat(body.path("references").get(1).path("size").asLong()).isEqualTo(12);
+        assertThat(body.path("files")).extracting(f -> f.path("path").asText()).containsExactly(
+                "src/testing/browser/renderer.txt", "src/testing/browser/routes.json");
+    }
+
+    @Test
+    void aSkippedTestsReferenceWithoutItsFileIsNotRecorded() throws Exception {
+        runRecord(repo, true);
+        Files.delete(repo.resolve("src/app/__screenshots__/chip.browser.spec.ts/chip-dark.png"));
+
+        Result result = save(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).isEqualTo("not recorded: 1 reference(s) were not rendered by this run: "
+                + "src/app/__screenshots__/chip.browser.spec.ts/chip-dark.png is not there\n");
+        assertThat(ci.requests).isEmpty();
+    }
+
+    @Test
+    void aFileThatDiffersFromItsReferenceIsNotRecorded() throws Exception {
+        runRecord(repo, true);
+        Files.writeString(repo.resolve("src/app/__screenshots__/chip.browser.spec.ts/chip-dark.png"), "stale");
+
+        Result result = save(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).contains("chip-dark.png differs from its reference");
+        assertThat(ci.requests).isEmpty();
+    }
+
+    @Test
+    void aRunRecordWithAnIncompleteSpecOrNoneAtAllIsNotRecorded() throws Exception {
+        Result none = save(repo);
+        assertThat(none.exit()).isEqualTo(3);
+        assertThat(none.out()).startsWith("not recorded: the browser run left no readable run record at ");
+
+        runRecord(repo, false);
+        Result incomplete = save(repo);
+        assertThat(incomplete.exit()).isEqualTo(3);
+        assertThat(incomplete.out()).isEqualTo("not recorded: 1 spec(s) did not run completely (a test failed, "
+                + "skipped or was filtered): src/app/chip.browser.spec.ts\n");
+        assertThat(ci.requests).isEmpty();
+    }
+
+    @Test
+    void aChangedSourceIsNotRecorded() throws Exception {
+        runRecord(repo, true);
+        write(repo, "src/app/chip.ts", "export const chip = 'px-9';\n");
+
+        Result result = save(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).contains("differ from HEAD: src/app/chip.ts");
+        assertThat(ci.requests).isEmpty();
+    }
+
+    @Test
+    void aRefusedRecordFailsTheCommand() throws Exception {
+        runRecord(repo, true);
+        String key = key(repo).out().strip();
+        ci.answer("PUT", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 403,
+                "{\"message\":\"only a release request's QA run records screenshots\"}");
+
+        Result result = save(repo);
+
+        assertThat(result.exit()).isEqualTo(1);
+        assertThat(result.out()).startsWith("not recorded: qits-ci refused: ");
+    }
+
+    // --- restore --------------------------------------------------------------------------------------
+
+    @Test
+    void noRecordMeansRender() throws Exception {
+        String key = key(repo).out().strip();
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 404,
+                "{\"message\":\"no screenshot record for these sources and this renderer\"}");
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).startsWith("rendering: no screenshot record for sources ");
+        assertThat(ci.requests).singleElement()
+                .satisfies(r -> assertThat(r.authorization()).isEqualTo("Bearer " + TOKEN));
+    }
+
+    @Test
+    void disagreeingWritersMeanRender() throws Exception {
+        String key = key(repo).out().strip();
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 409,
+                "{\"message\":\"the screenshot records for this key disagree\"}");
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).startsWith("rendering: the screenshot record is not usable");
+    }
+
+    /**
+     * The flow of a release request: QA renders fold F1 and records it; the automation's commit on
+     * F1 changes only outputs; QA on that commit restores the record and its outputs are then the
+     * committed ones (passes), and a fold whose references are stale shows exactly those as changed.
+     */
+    @Test
+    void aRecordOfTheSameSourcesIsWrittenExactlyAndAStaleFoldShowsItsDifference() throws Exception {
+        // F1 renders: the chip changed, so one reference changes, one is new, one is gone
+        write(repo, "src/app/chip.ts", "export const chip = 'px-2';\n");
+        git(repo, "commit", "-q", "-am", "chip px-2");
+        String f1 = git(repo, "rev-parse", "HEAD").text().strip();
+        render(repo, "chip-light", "light pixels, wider");
+        render(repo, "chip-hover", "hover pixels");
+        Files.delete(repo.resolve(".baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-dark.png.ref"));
+        write(repo, "src/testing/browser/routes.json", "{\"chip\":[]}\n");
+        ScreenshotRecords.Outputs rendered = records(repo).collect();
+        String key = key(repo).out().strip();
+
+        // the fold as QA sees it again: back at F1's committed (stale) outputs
+        git(repo, "checkout", "-q", "--", ".");
+        git(repo, "clean", "-q", "-fd", ".baselines");
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200,
+                answer(key, rendered, List.of(f1)).toString());
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).as(result.out() + result.err()).isZero();
+        assertThat(result.out()).startsWith("not rendering: restored the screenshot record of run w-0 at " + f1);
+        assertThat(result.out()).endsWith("3 written, 1 deleted, 1 unchanged\n");
+        assertThat(git(repo, "status", "--porcelain").text()).isEqualTo("""
+                 D .baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-dark.png.ref
+                 M .baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-light.png.ref
+                 M src/testing/browser/routes.json
+                ?? .baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-hover.png.ref
+                """);
+
+        // the automation commits that: QA on the new commit restores the same record and is clean
+        git(repo, "add", "-A");
+        git(repo, "commit", "-q", "-m", "chore: update screenshot baselines");
+        Result again = restore(repo);
+        assertThat(again.exit()).isZero();
+        assertThat(again.out()).endsWith("0 written, 0 deleted, 4 unchanged\n");
+        assertThat(git(repo, "status", "--porcelain").text()).isEmpty();
+    }
+
+    @Test
+    void aWriterWithOtherSourcesIsNotTrusted() throws Exception {
+        String planted = git(repo, "rev-parse", "HEAD").text().strip();
+        write(repo, "src/app/chip.ts", "export const chip = 'px-2';\n");
+        git(repo, "commit", "-q", "-am", "chip px-2");
+        String key = key(repo).out().strip();
+        ScreenshotRecords.Outputs outputs = records(repo).collect();
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200,
+                answer(key, outputs, List.of(planted)).toString());
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).startsWith("rendering: no writer of the screenshot record could be shown to have "
+                + "these sources");
+        assertThat(result.out()).contains("run w-0 at " + planted + ": its sources are ");
+    }
+
+    @Test
+    void aWriterCommitThisCheckoutLacksIsFetchedAndChecked() throws Exception {
+        Path other = work.resolve("other");
+        git(work, "clone", "-q", repo.toString(), other.toString());
+        // the writer: a commit that changed outputs only, on the origin and not in this clone
+        render(repo, "chip-light", "rerendered");
+        git(repo, "commit", "-q", "-am", "outputs only");
+        String writer = git(repo, "rev-parse", "HEAD").text().strip();
+        String key = key(other).out().strip();
+        ScreenshotRecords.Outputs outputs = records(repo).collect();
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200,
+                answer(key, outputs, List.of(writer)).toString());
+        git(repo, "config", "uploadpack.allowAnySHA1InWant", "true");
+        env.put("QITS_CI_REPOSITORY_URL", repo.toUri().toString());
+
+        Result result = restore(other);
+
+        assertThat(result.exit()).as(result.out() + result.err()).isZero();
+        assertThat(result.out()).startsWith("not rendering: restored the screenshot record of run w-0 at " + writer);
+        assertThat(git(other, "status", "--porcelain").text()).isEqualTo(
+                " M .baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-light.png.ref\n");
+    }
+
+    @Test
+    void aRecordNamingAPathOutsideTheOutputsWritesNothing() throws Exception {
+        String head = git(repo, "rev-parse", "HEAD").text().strip();
+        String key = key(repo).out().strip();
+        ScreenshotRecords.Outputs outputs = records(repo).collect();
+        List<ScreenshotRecords.OutputFile> files = new ArrayList<>(outputs.files());
+        files.add(new ScreenshotRecords.OutputFile("src/app/chip.ts", "pwned".getBytes(StandardCharsets.UTF_8)));
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200,
+                answer(key, new ScreenshotRecords.Outputs(outputs.references(), files), List.of(head)).toString());
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).isEqualTo("rendering: the record names src/app/chip.ts, which is not an output of "
+                + "this render\n");
+        assertThat(git(repo, "status", "--porcelain").text()).isEmpty();
+    }
+
+    @Test
+    void aChangedSourceMeansRenderWithoutAsking() throws Exception {
+        write(repo, "src/app/chip.ts", "export const chip = 'px-9';\n");
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).startsWith("rendering: 1 tracked file(s) outside the outputs differ from HEAD");
+        assertThat(ci.requests).isEmpty();
+    }
+
+    @Test
+    void theGlobsReadAsGitReadsThem() throws Exception {
+        assertThat(ScreenshotRecords.globPattern("**/__screenshots__/**").matcher("__screenshots__/a.png").matches())
+                .isTrue();
+        assertThat(ScreenshotRecords.globPattern("**/__screenshots__/**").matcher(
+                ".baselines/src/a/__screenshots__/s.ts/a.png.ref").matches()).isTrue();
+        assertThat(ScreenshotRecords.globPattern("**/testing/browser/routes.json").matcher(
+                "src/testing/browser/routes.json").matches()).isTrue();
+        assertThat(ScreenshotRecords.globPattern("**/testing/browser/routes.json").matcher(
+                "src/testing/browser/routes.json.bak").matches()).isFalse();
+        assertThat(ScreenshotRecords.globPattern("**/testing/browser/freezes/**").matcher(
+                "src/testing/browser/freezes.ts").matches()).isFalse();
+    }
+
+    // --- fixtures -------------------------------------------------------------------------------------
+
+    /** A rendered screenshot and its reference, as a render followed by `baselines push` leaves them. */
+    private static void render(Path root, String name, String pixels) throws Exception {
+        String file = "src/app/__screenshots__/chip.browser.spec.ts/" + name + ".png";
+        write(root, file, pixels);
+        write(root, ".baselines/" + file + ".ref", "sha256:" + ScreenshotRecords.sha256(pixels) + " "
+                + pixels.getBytes(StandardCharsets.UTF_8).length + "\n");
+    }
+
+    private static void runRecord(Path root, boolean complete) throws Exception {
+        write(root, RUN_RECORD, """
+                {"version":1,"specs":{"src/app/chip.browser.spec.ts":{"sha256":"x","complete":%s,"references":[]}}}
+                """.formatted(complete));
+    }
+
+    private static ObjectNode answer(String key, ScreenshotRecords.Outputs outputs, List<String> writers) {
+        ObjectNode answer = ScreenshotRecords.body(outputs);
+        answer.put("key", key).put("rendererImage", "registry/qits/build-images/ci-slot@sha256:1")
+                .put("contentSha256", "c");
+        ArrayNode list = answer.putArray("writers");
+        for (int i = 0; i < writers.size(); i++) {
+            list.addObject().put("runId", "w-" + i).put("commitSha", writers.get(i))
+                    .put("recordedAt", "2026-12-07T21:00:00Z");
+        }
+        return answer;
+    }
+
+    private ScreenshotRecords records(Path root) throws Exception {
+        return new ScreenshotRecords(new Git(root), root, List.of("**/__screenshots__/**",
+                "**/testing/browser/freezes/**", "**/testing/browser/routes.json", "**/testing/browser/renderer.txt"),
+                ".baselines");
+    }
+
+    private static void write(Path root, String path, String text) throws Exception {
+        Path file = root.resolve(path);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, text);
+    }
+
+    private static Git.Result git(Path directory, String... arguments) throws Exception {
+        String[] all = new String[arguments.length + 4];
+        System.arraycopy(new String[] {"-c", "user.name=qits", "-c", "user.email=qits@example.invalid"}, 0, all, 0, 4);
+        System.arraycopy(arguments, 0, all, 4, arguments.length);
+        Git.Result result = new Git(directory).run(all);
+        assertThat(result.ok()).as("git " + String.join(" ", arguments) + ": " + result.err()).isTrue();
+        return result;
+    }
+
+    private Result key(Path root, String... more) {
+        return command(root, "key", more);
+    }
+
+    private Result restore(Path root) {
+        return command(root, "restore");
+    }
+
+    private Result save(Path root) {
+        return command(root, "save", "--run-record", RUN_RECORD);
+    }
+
+    private Result command(Path root, String name, String... more) {
+        List<String> args = new ArrayList<>(List.of("ci", "screenshot-record", name, "--root", root.toString(),
+                "--script", script.toString()));
+        args.addAll(List.of(OUTPUTS));
+        args.addAll(List.of(more));
+        return run(args.toArray(String[]::new));
+    }
+
+    private Result run(String... args) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        PrintStream outStream = new PrintStream(out, true, StandardCharsets.UTF_8);
+        PrintStream errStream = new PrintStream(err, true, StandardCharsets.UTF_8);
+        CliContext context = new CliContext(Map.copyOf(env), InputStream.nullInputStream(), outStream, errStream,
+                Clock.systemUTC(), Sleeper.real(), name -> null, stop -> { });
+        String origin = ci.url();
+        CommandLine cli = new CommandLine(new AccessCli(), new CommandLine.IFactory() {
+            @Override
+            public <K> K create(Class<K> type) throws Exception {
+                K made = CommandLine.defaultFactory().create(type);
+                if (made instanceof PlatformCommand command) {
+                    command.useContext(context);
+                }
+                if (made instanceof ScreenshotRecordCommand.Base base) {
+                    base.ciOrigin = origin;
+                }
+                return made;
+            }
+        });
+        cli.setOut(new PrintWriter(outStream, true, StandardCharsets.UTF_8));
+        cli.setErr(new PrintWriter(errStream, true, StandardCharsets.UTF_8));
+        int exit = cli.execute(args);
+        return new Result(exit, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
+    }
+}
