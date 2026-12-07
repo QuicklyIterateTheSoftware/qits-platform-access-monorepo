@@ -16,7 +16,8 @@ Commands:
   runs a finished run again, and stops a queued or running one. `qits ci report show` shows a run's release reports (which tests
   failed, and why; the line coverage of the tree and of the change; the pacts and provider states the
   change adds or removes; the entity diagram's tables and columns it changes); `qits ci report submit` is the
-  CI step's side that collects and uploads them.
+  CI step's side that collects and uploads them. `qits ci screenshot-record key|restore|save` lets the
+  screenshot-baselines script render once per change of sources (qits-3449).
 - `qits orchestrator processes|runs|start|run` lists qits-orchestrator's technical processes (gc,
   scan, sbom-check), a kind's runs, starts one (`--dry-run` where the kind offers it) and shows a
   run with its steps, or one step with its request and response.
@@ -746,6 +747,8 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits ci cancel <run id> [--reason <text>] [--project <project> --repository <repository>]
     qits ci report show <run id> [--kind <kind>] [--project <project> --repository <repository>]
     qits ci report submit --exit-code <n> [--root <dir>]          (in a CI step only)
+    qits ci screenshot-record key|restore|save --script <file> \
+        --output-glob <glob>... [--refs <dir>] [--root <dir>]     (in a CI step only)
     qits users invite
     qits users register --token <token> <username>
     qits users list
@@ -1387,6 +1390,23 @@ stale-outputs, an empty file IS reported, with nothing uncovered: the command wr
 run it completes, so empty is a clean pass. No variable or no file is not reported. qits-projects
 reads only the highlights, so their texts are fixed: `uncovered operations: <n>` first (`bad`, or
 `good` at 0), then `uncovered: <name>` (`bad`) for each of the first nine, ten in all at most.
+
+`screenshot-record` (qits-3449) is run by the screenshot-baselines script, in the automation and in
+QA's output check. `restore` computes the key of the checkout (sha256 of a format line, git's tree id of
+HEAD without the files matching `--output-glob`, and the sha256 of `--script`), asks qits-ci for the
+record of that key on the run's renderer image, checks that a commit that wrote it has the same sources
+tree (fetching it from `QITS_CI_REPOSITORY_URL` when missing), and then makes the outputs exactly the
+recorded ones: exit 0, nothing to render. Exit 3 means render, with the reason on stdout. `save`, after a
+complete render, sends the references and the other output files; it refuses (exit 3) when a reference
+has no rendered file with its hash and size, when `--run-record` marks a spec incomplete, or when tracked
+sources differ from HEAD. It sends its sources tree and script hash with the record; qits-ci checks
+that they make the key, and binds the record to the run's repository, commit, renderer image and
+script itself. Only a release request's screenshot-baselines automation records; qits-ci serves a
+record only to runs of the same release request, and only when the git host's diff of the writer's
+commit and the reading run's commit touches output paths only, and restore uses it only when the writer's commit, as
+qits-ci recorded it, has the same sources tree in this checkout too. A record writes
+only screenshot and freeze references under `--refs` and `testing/browser/routes.json` and
+`renderer.txt`; never a path through a symbolic link or under `.git*`, `node_modules` or `.config`.
 
 `report submit` is what the hook qits-ci composes after every QA step runs, whatever the step's
 script exited with (`--exit-code`). It reads the step's files (`**/target/surefire-reports`,

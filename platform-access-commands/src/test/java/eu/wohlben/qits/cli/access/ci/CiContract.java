@@ -44,6 +44,13 @@ public final class CiContract {
     static final String RUNS_BY_ID_START = "a repository with runs to find by the start of an id";
     /** listRuns with limit=30. */
     static final String RECENT_RUNS = "a repository with its 30 most recent runs";
+    /** qits-3449: the QA run of a release request, its repository holding a record for its key. */
+    static final String WITH_SCREENSHOT_RECORD = "a running release request QA run with a screenshot record";
+    /** qits-3449: the same run, no record for its key. */
+    static final String NO_SCREENSHOT_RECORD = "a running release request QA run with no screenshot record";
+    /** qits-3449: the screenshot-baselines automation of a release request, the only run that records. */
+    static final String AUTOMATION_NO_SCREENSHOT_RECORD =
+            "a running screenshot-baselines automation run with no screenshot record";
 
     private static final CliPact BASE = CliPact.of("qits-ci-service", "qits-ci");
 
@@ -187,6 +194,31 @@ public final class CiContract {
         ci.putReport(params.get("runId"), step, kind, CliRow.exampleBody(recorded));
     };
 
+    /** {@code screenshot-record restore}: the record's writers and its outputs, read back as restore reads them. */
+    private static final Call SCREENSHOT_RECORD = (ci, params, recorded) -> {
+        JsonNode record = ci.screenshotRecord(params.get("runId"), params.get("key"));
+        assertThat(record.path("key").asText()).isEqualTo(params.get("key"));
+        assertThat(record.path("sourcesTree").asText()).isNotBlank();
+        assertThat(record.path("scriptSha256").asText()).isNotBlank();
+        assertThat(record.path("writers")).isNotEmpty().allSatisfy(w -> {
+            assertThat(w.path("commitSha").asText()).isNotBlank();
+            assertThat(w.path("sourcesTree").asText()).isEqualTo(record.path("sourcesTree").asText());
+        });
+        ScreenshotRecords.Outputs outputs = ScreenshotRecords.outputs(record);
+        assertThat(outputs.references()).isNotEmpty();
+    };
+
+    /** {@code screenshot-record restore} with no record: a 404, and the script renders. */
+    private static final Call NO_RECORD = (ci, params, recorded) ->
+            assertThatThrownBy(() -> ci.screenshotRecord(params.get("runId"), params.get("key")))
+                    .isInstanceOfSatisfying(CliFailure.class, f -> assertThat(f.status()).isEqualTo(404));
+
+    /** {@code screenshot-record save}: the recorded body sent as it is; the answer names commit and renderer. */
+    private static final Call PUT_SCREENSHOT_RECORD = (ci, params, recorded) -> {
+        JsonNode answer = ci.putScreenshotRecord(params.get("runId"), params.get("key"), CliRow.exampleBody(recorded));
+        assertThat(answer.path("commitSha").asText()).isNotBlank();
+    };
+
     /** The changelog's gate highlights: each report's step, kind and highlights. */
     private static final Call GATE = (ci, params, recorded) ->
             assertThat(ci.gateReports(params.get("runId")).path("reports")).isNotEmpty().allSatisfy(r -> {
@@ -230,6 +262,21 @@ public final class CiContract {
                     .consumes("[].kindVersion", "[].stepIndex", "[].payload"),
             CliRow.of("qits ci report submit", RUNNING, "putRunStepReport", "CiApi#putReport", asTheRun(PUT_REPORT))
                     .header("Authorization", "{authorization}"),
+            CliRow.of("qits ci screenshot-record restore", WITH_SCREENSHOT_RECORD, "getRunScreenshotRecord",
+                            "CiApi#screenshotRecord", asTheRun(SCREENSHOT_RECORD))
+                    .header("Authorization", "{authorization}")
+                    .request("GET /ci/api/runs/{runId}/screenshot-records/{key}")
+                    .consumes("key", "rendererImage", "writers[].runId", "writers[].commitSha", "references[].path",
+                            "references[].sha256", "references[].size", "files[].path", "files[].content"),
+            CliRow.of("qits ci screenshot-record restore", NO_SCREENSHOT_RECORD, "getRunScreenshotRecord",
+                            "CiApi#screenshotRecord", asTheRun(NO_RECORD))
+                    .header("Authorization", "{authorization}")
+                    .request("GET /ci/api/runs/{runId}/screenshot-records/{key}"),
+            CliRow.of("qits ci screenshot-record save", AUTOMATION_NO_SCREENSHOT_RECORD, "putRunScreenshotRecord",
+                            "CiApi#putScreenshotRecord", asTheRun(PUT_SCREENSHOT_RECORD))
+                    .header("Authorization", "{authorization}")
+                    .request("PUT /ci/api/runs/{runId}/screenshot-records/{key}")
+                    .consumes("commitSha", "rendererImage"),
             row("qits artifacts publish changelog", GATE_REPORTS, "listRunGateReports", "gateReports", GATE)
                     .consumes("reports[].stepIndex", "reports[].kind", "reports[].highlights[].severity",
                             "reports[].highlights[].text"));
