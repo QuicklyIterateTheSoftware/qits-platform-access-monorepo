@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger;
                         + "labelled with --repository and the path) when the store does not hold those bytes, "
                         + "then its reference written. Then every reference whose path "
                         + "--include matches and whose file is gone is deleted, with the directories that leaves "
-                        + "empty. One line at the end: N files, C unchanged, U uploaded, S already stored, "
+                        + "empty, unless --keep-missing matches it too: then it stays. One line at the end: N files, C unchanged, U uploaded, S already stored, "
                         + "R references written, D references deleted. A second run right after changes nothing "
                         + "and sends no request."},
         footerHeading = "%nExamples:%n",
@@ -40,11 +40,17 @@ import java.util.concurrent.atomic.AtomicInteger;
                 "  qits artifacts baselines push --include '**/__screenshots__/**' "
                         + "--include 'src/testing/browser/freezes/**'",
                 "  qits artifacts baselines push --root web --refs .baselines --include '**/*.png' --verbose",
+                "  qits artifacts baselines push --include '**/__screenshots__/**' "
+                        + "--keep-missing '**/__screenshots__/**'",
                 "",
                 "- Only .png, .html, .json and .woff2 files are taken: any other file an include matches is "
                         + "refused, naming it, before anything is uploaded.",
                 "- .git, node_modules and the references' own directory are never walked. Symbolic links are "
                         + "skipped.",
+                "- --keep-missing is for a run that did not render every baseline and had none downloaded: a "
+                        + "test that skipped itself leaves its baseline's reference as it is. What such a run no "
+                        + "longer needs is deleted by the tool that knows it (qits-angular screenshots --prune "
+                        + "--refs), not by push.",
                 "- A failed upload fails the command and names the file; that file's reference is not written. "
                         + "The other files are still uploaded and referenced.",
                 "- A 502, 503 or 504, or a request that got no answer, is tried again after 1, 2, 4, 8, 15 and "
@@ -82,6 +88,12 @@ public class BaselinesPushCommand extends AbstractPublishCommand {
                     + "Repeat it for more; at least one.")
     List<String> includes = new ArrayList<>();
 
+    @CommandLine.Option(names = "--keep-missing", paramLabel = "<glob>",
+            description = "A glob of baseline paths, like --include, whose reference stays when its file is "
+                    + "not there. Repeat it for more. Default: none, so every reference whose file is gone is "
+                    + "deleted.")
+    List<String> keepMissing = new ArrayList<>();
+
     @CommandLine.Option(names = "--repository", paramLabel = "<name>",
             description = "The repository the baselines belong to, sent with each upload. Default: "
                     + "QITS_CI_REPO_NAME, else the git remote origin's name.")
@@ -103,6 +115,9 @@ public class BaselinesPushCommand extends AbstractPublishCommand {
         }
         Path refsDir = rootDir.resolve(refs);
         Baselines.Includes matching = Baselines.Includes.of(includes);
+        // A baseline the run did not render may still be wanted (qits-3418): with no download first,
+        // only the reference says it exists, and only the prune may decide it is gone.
+        Baselines.Includes kept = keepMissing.isEmpty() ? null : Baselines.Includes.of(keepMissing);
         List<String> files = Baselines.files(rootDir, refsDir).stream().filter(matching::matches).toList();
         refuseWhatTheStoreWouldNotTake(files);
         String source = repository == null ? repositoryOf(env, rootDir) : repository;
@@ -146,7 +161,8 @@ public class BaselinesPushCommand extends AbstractPublishCommand {
         int deleted = 0;
         for (Map.Entry<String, Path> reference : Baselines.references(refsDir).entrySet()) {
             String relative = reference.getKey();
-            if (matching.matches(relative) && !Files.exists(rootDir.resolve(relative))) {
+            if (matching.matches(relative) && !Files.exists(rootDir.resolve(relative))
+                    && (kept == null || !kept.matches(relative))) {
                 try {
                     Files.delete(reference.getValue());
                 } catch (IOException e) {

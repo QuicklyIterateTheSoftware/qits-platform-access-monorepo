@@ -193,6 +193,31 @@ class BaselinesTest {
   }
 
   @Test
+  void keepMissingKeepsTheReferenceOfAFileTheRunDidNotRenderAndSendsNoRequest() throws Exception {
+    write("src/app/__screenshots__/home.png", "png-bytes");
+    write("src/app/__screenshots__/skipped.png", "skipped");
+    write("src/testing/browser/freezes/home.html", "<html></html>");
+    write("src/testing/browser/freezes/gone.html", "<html>gone</html>");
+    assertThat(push().code()).isEqualTo(ExitCode.OK);
+    // A checkout: references only. The run renders all but the skipped test's screenshot and the
+    // freeze that no test writes any more.
+    Files.delete(root.resolve("src/app/__screenshots__/skipped.png"));
+    Files.delete(root.resolve("src/testing/browser/freezes/gone.html"));
+    int requests = store.requests().size();
+
+    Harness.Run run = cli.baselines("push", "--root", root.toString(), "--include", SCREENSHOTS,
+        "--include", FREEZES, "--keep-missing", SCREENSHOTS);
+
+    assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
+    assertThat(run.out().strip())
+        .isEqualTo("2 files, 2 unchanged, 0 uploaded, 0 already stored, 0 references written, "
+            + "1 references deleted");
+    assertThat(root.resolve(".baselines/src/app/__screenshots__/skipped.png.ref")).exists();
+    assertThat(root.resolve(".baselines/src/testing/browser/freezes/gone.html.ref")).doesNotExist();
+    assertThat(store.requests()).as("an unchanged run asks the store nothing (qits-3418)").hasSize(requests);
+  }
+
+  @Test
   void anExtensionTheStoreDoesNotTakeIsRefusedBeforeAnythingIsUploaded() throws Exception {
     write("src/app/__screenshots__/home.png", "png-bytes");
     write("src/app/__screenshots__/notes.txt", "text");
