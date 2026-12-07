@@ -534,6 +534,49 @@ On a terminal in-platform the same command paints, and its header says which hom
 
 with `login` and `git-login` dim and sorted last, the way a CI-only command already is.
 
+## The MCP service: direct ingress (qits-3260)
+
+`mcp.qits.<domain>` is served by the private edge today. With `qits-ingress-core` the service
+takes its callers itself, so the edge can leave. Two switches, one release each:
+
+| `deployments.yml` | What happens |
+| --- | --- |
+| no `tls` key | Plain HTTP on 8080 behind the edge, no gate. |
+| `tls: wildcard` (now) | The deployer hands over the platform certificate. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. The edge still owns the name and proxies to 8080 with a bearer, which the gate accepts. |
+| `tls: wildcard` and `ingress: direct` | The cutover: qits-dns points the name at the service. Nothing changes inside it. |
+
+**The gate** accepts a `qits-platform` JWT, a `qits_tok_` (as a bearer or a Basic password,
+introspected at idp with this service's own idp client), `Basic oauth2:<JWT>` and a Basic client id
+and secret. The routes always see `Authorization: Bearer <JWT>`, so `@RolesAllowed` judges as
+before. Without a credential only `/q/health/*` answers, and the paths below; anything else is
+401. If idp cannot be reached, the answer is 503. Inbound `X-Qits-*` headers are dropped unless the
+caller holds a `qits:system` JWT.
+
+**This is the MCP service, `platform-access-mcp-service`.** No anonymous path and no session path:
+it is not a page. **It needs its own idp client** (`resources: idp:client` in
+`.config/qits/deployments.yml`, new with this change): every caller sends a `qits_tok_`, and without
+the client the gate refuses each one.
+
+**What the native image resolves.** A native image reads `application.properties` (and
+`META-INF/microprofile-config.properties`) at ordinal 0; the JVM build at 250. A line there for one
+of the library's keys could hold in every test and not ship. `NativeConfigResolutionTest` resolves
+the configuration the way the native image does and fails on such a line.
+
+**Every caller, proven on 8080 and 443** (`ingress/IngressCallersTest`), in the credential form its
+code sends:
+
+| Caller | Credential | What the test does |
+| --- | --- | --- |
+| An agent container's MCP client (`qits-coding-agents`, the projects daemon's agent containers) through the private edge | the edge's JWT, made from the agent's `qits_tok_` | MCP `initialize` on `/mcp` answers 200 |
+| The same client, directly after the cutover | `Authorization: Bearer qits_tok_…` | introspected with this service's own idp client; `initialize` answers 200. A deleted token is 401. |
+| The deployer's probe | none | `/q/health/ready`; `/mcp` without a credential is 401 |
+
+The gate's idp calls are in the idp pact, made by the library's own `IdpCalls` in
+`IngressIdpPactTest`.
+
+**Revert:** delete `tls: wildcard`, or set `QITS_INGRESS_TLS_ENABLED=false` with `qits deployments
+settings set` and deploy again.
+
 ## qits login
 
     qits login [--idp-url <url>] [--no-browser]
