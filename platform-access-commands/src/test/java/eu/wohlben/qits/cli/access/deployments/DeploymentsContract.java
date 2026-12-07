@@ -246,7 +246,7 @@ public final class DeploymentsContract {
                 .isEqualTo(params.get("applicationId"));
     };
 
-    /** The redeploy queues the serving version again and names the ACTIVE deployment it replaces. */
+    /** The redeploy queues the serving version again and names the new deployment it queued. */
     private static final Call REDEPLOY = (api, params, recorded) -> {
         JsonNode answer = api.redeployApplication(params.get("applicationId"));
         // The answer's applicationId is not bound (the line never reads it): only REDEPLOYED reaches the mock.
@@ -255,7 +255,7 @@ public final class DeploymentsContract {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         RedeployCommand.printQueued(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer, null);
         assertThat(bytes.toString(StandardCharsets.UTF_8)).startsWith("Redeploying ")
-                .contains("replaces deployment " + answer.path("deploymentId").asText());
+                .contains("queued as deployment " + answer.path("deploymentId").asText());
     };
 
     /**

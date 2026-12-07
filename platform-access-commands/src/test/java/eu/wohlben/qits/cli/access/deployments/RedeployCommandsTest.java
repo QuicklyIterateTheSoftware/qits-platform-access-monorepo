@@ -33,7 +33,7 @@ class RedeployCommandsTest {
     private static final String ENV = "6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f";
     private static final String OTHER_ENV = "1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d";
     private static final String APP = ENV + ":qits-ci";
-    private static final String REPLACED = "0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d";
+    private static final String QUEUED_ID = "0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d";
     private static final String APPLICATIONS = "/deployments/api/applications";
     /** The path the fake matches; the client sends the colon as it is, as the provider records it. */
     private static final String REDEPLOY = APPLICATIONS + "/" + APP + "/redeploy";
@@ -42,7 +42,7 @@ class RedeployCommandsTest {
     private static final String QUEUED = """
             {"applicationId":"%s","applicationName":"qits-ci","environmentId":"%s",
              "deploymentId":"%s","version":"2026.1205.90000"}
-            """.formatted(APP, ENV, REPLACED);
+            """.formatted(APP, ENV, QUEUED_ID);
 
     @TempDir
     Path home;
@@ -98,7 +98,7 @@ class RedeployCommandsTest {
         FakePlatform.Request sent = platform.requests("POST", REDEPLOY).getFirst();
         assertThat(sent.body()).isNullOrEmpty();
         assertThat(r.out()).isEqualTo("Redeploying qits-ci@2026.1205.90000 in dev "
-                + "(queued; replaces deployment " + REPLACED + ")\n");
+                + "(queued as deployment " + QUEUED_ID + ")\n");
     }
 
     @Test
@@ -109,7 +109,7 @@ class RedeployCommandsTest {
         assertThat(platform.requests("GET", APPLICATIONS)).isEmpty();
         assertThat(platform.requests("POST", REDEPLOY)).hasSize(1);
         assertThat(r.out()).isEqualTo("Redeploying qits-ci@2026.1205.90000 in " + ENV
-                + " (queued; replaces deployment " + REPLACED + ")\n");
+                + " (queued as deployment " + QUEUED_ID + ")\n");
     }
 
     @Test

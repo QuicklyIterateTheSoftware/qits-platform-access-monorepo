@@ -29,7 +29,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "current settings: how a `qits deployments settings set` reaches a running application without a "
                 + "new release. No build: the deployer queues an ordinary deployment of that version, and only that "
                 + "application moves, never the rest of its release. It prints the version and the deployment it "
-                + "replaces.",
+                + "queued.",
                 "POST /deployments/api/applications/{applicationId}/redeploy (HTTP 202 {applicationId, "
                         + "applicationName, environmentId, deploymentId, version}). With --environment the id is "
                         + "looked up in GET /deployments/api/applications first."},
@@ -116,7 +116,7 @@ public class RedeployCommand extends PlatformCommand {
     }
 
     /**
-     * {@code Redeploying <name>@<version> in <environment> (queued; replaces deployment <id>)}: the
+     * {@code Redeploying <name>@<version> in <environment> (queued as deployment <id>)}: the
      * environment's name when it was given, else the id the answer carries.
      */
     static void printQueued(PrintStream out, JsonNode answer, String environment) {
@@ -124,6 +124,6 @@ public class RedeployCommand extends PlatformCommand {
         out.println("Redeploying " + SafeText.line(text(answer, "applicationName"))
                 + "@" + SafeText.line(text(answer, "version"))
                 + " in " + SafeText.line(where)
-                + " (queued; replaces deployment " + SafeText.line(text(answer, "deploymentId")) + ")");
+                + " (queued as deployment " + SafeText.line(text(answer, "deploymentId")) + ")");
     }
 }
