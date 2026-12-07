@@ -20,7 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <b>What {@code qits deployments settings} and {@code qits deployments database} ask
  * qits-deployments, and why</b> (epic qits-765, qits-1390; qits-2175): settings list, set, delete and
  * preview, database move, moves, move-status and abort (qits-2243), requests approve (qits-2268) and
- * decline (qits-2271), {@code qits deployments rollback} (qits-2779), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
+ * decline (qits-2271), {@code qits deployments rollback} (qits-2779), {@code qits deployments redeploy}
+ * and the application listing it resolves a name from (qits-3185), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
  * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-service.json}
  * once the provider records them.
  * <p>
@@ -54,6 +55,12 @@ public final class DeploymentsContract {
      * before, start-first at both (qits-2779). Its {@code applicationId} is {@code <environmentId>:<name>}.
      */
     static final String ROLLBACK_VERSION = "an application serving with a rollback version";
+
+    /**
+     * An application ACTIVE in a tier, its deployment request on record (qits-3185). Its {@code
+     * applicationId} is {@code <environmentId>:<name>}.
+     */
+    static final String RUNNING = "an application running in an environment";
 
     /** At least one repository's deployed version declares an outbound route (qits-2611). */
     static final String EGRESS_ONE_ROUTE = "an egress grant table with one route";
@@ -93,6 +100,12 @@ public final class DeploymentsContract {
     /** What {@code rollback}'s line reads of the queued rollback. */
     static final List<String> ROLLED_BACK = List.of("applicationName", "environmentId", "fromVersion", "toVersion",
             "deploymentId");
+
+    /** What {@code redeploy}'s line reads of the queued redeploy. */
+    static final List<String> REDEPLOYED = List.of("applicationName", "environmentId", "version", "deploymentId");
+
+    /** What {@code redeploy} reads of each listed application to find the id of a name in an environment. */
+    static final List<String> APPLICATION = List.of("id", "name", "environmentName");
 
     /** The settings table, and the mask that needs `secret`. */
     static final List<String> SETTING = List.of("application", "environment", "key", "value", "secret", "updatedBy");
@@ -135,7 +148,9 @@ public final class DeploymentsContract {
         JsonNode preview = api.previewSettings(params.get("application"), params.get("environment"), false);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         SettingsCommand.printPreview(new PrintStream(bytes, true, StandardCharsets.UTF_8), preview);
-        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("unchanged.");
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("unchanged.")
+                .contains("qits deployments redeploy --application " + preview.path("application").asText()
+                        + " --environment " + preview.path("environment").asText());
     };
 
     private static final Call MOVE_DATABASE = (api, params, recorded) -> {
@@ -217,6 +232,32 @@ public final class DeploymentsContract {
                 .contains("replaces deployment " + answer.path("deploymentId").asText());
     };
 
+    /** The listing carries the state's application, and its id resolves from its name and environment. */
+    private static final Call LIST_APPLICATIONS = (api, params, recorded) -> {
+        JsonNode answer = api.applications();
+        JsonNode entry = null;
+        for (JsonNode candidate : answer.path("applications")) {
+            if (params.get("applicationId").equals(candidate.path("id").asText())) {
+                entry = candidate;
+            }
+        }
+        assertThat(entry).as("the state's application is listed").isNotNull();
+        assertThat(RedeployCommand.idOf(answer, entry.path("name").asText(), entry.path("environmentName").asText()))
+                .isEqualTo(params.get("applicationId"));
+    };
+
+    /** The redeploy queues the serving version again and names the new deployment it queued. */
+    private static final Call REDEPLOY = (api, params, recorded) -> {
+        JsonNode answer = api.redeployApplication(params.get("applicationId"));
+        // The answer's applicationId is not bound (the line never reads it): only REDEPLOYED reaches the mock.
+        assertThat(answer.path("version").asText()).isNotBlank();
+        assertThat(params.get("applicationId")).endsWith(":" + answer.path("applicationName").asText());
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        RedeployCommand.printQueued(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer, null);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).startsWith("Redeploying ")
+                .contains("queued as deployment " + answer.path("deploymentId").asText());
+    };
+
     /**
      * The repository, route name, target and methods are each read; a route with no secret is still
      * read, and so is its principal (qits-2661: an application route's own, never falling back here,
@@ -258,7 +299,8 @@ public final class DeploymentsContract {
                     .consumes(BASE.held(SETTINGS_CHANGED, "previewSettings", List.of(
                             "added[].key", "added[].value", "added[].secret",
                             "removed[].key", "removed[].value", "removed[].secret",
-                            "changed[].key", "changed[].from", "changed[].to", "changed[].secret", "unchanged")))
+                            "changed[].key", "changed[].from", "changed[].to", "changed[].secret", "unchanged",
+                            "application", "environment")))
                     .request("GET /deployments/api/settings/preview/{application}/{environment}"),
             row("qits deployments database move", HOLDING_A_DATABASE, "moveDatabase", "moveDatabase", MOVE_DATABASE)
                     .consumes(BASE.held(HOLDING_A_DATABASE, "moveDatabase",
@@ -287,6 +329,15 @@ public final class DeploymentsContract {
             row("qits deployments rollback", ROLLBACK_VERSION, "rollbackApplication", "rollbackApplication", ROLLBACK)
                     .consumes(BASE.held(ROLLBACK_VERSION, "rollbackApplication", ROLLED_BACK))
                     .request("POST /deployments/api/applications/{applicationId}/rollback"),
+            row("qits deployments redeploy", RUNNING, "listApplications", "applications", LIST_APPLICATIONS)
+                    .consumes(BASE.held(RUNNING, "listApplications", APPLICATION.stream().map(p -> "applications[]." + p).toList()))
+                    // The listing carries every application, and one not deployed in any environment has
+                    // none: the provider answers null there, which idOf reads as no match.
+                    .orNull("applications[].environmentName")
+                    .request("GET /deployments/api/applications"),
+            row("qits deployments redeploy", RUNNING, "redeployApplication", "redeployApplication", REDEPLOY)
+                    .consumes(BASE.held(RUNNING, "redeployApplication", REDEPLOYED))
+                    .request("POST /deployments/api/applications/{applicationId}/redeploy"),
             // The operationId is the provider's own (docs/openapi.yml), getEgressGrants: qits-2661 found it
             // named listEgressGrants here, which no golden master ever matches, so the row never went live.
             row("qits egress grants list", EGRESS_ONE_ROUTE, "getEgressGrants", "egressGrants", LIST_EGRESS_GRANTS)
