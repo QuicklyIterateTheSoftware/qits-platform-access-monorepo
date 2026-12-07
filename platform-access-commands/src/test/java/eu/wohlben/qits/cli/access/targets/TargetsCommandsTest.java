@@ -717,6 +717,194 @@ class TargetsCommandsTest {
         assertThat(show.out()).containsPattern("git mirror\\s+no");
     }
 
+    // --- artifacts mirror (qits-3004) ---
+
+    @Test
+    void updateArtifactsMirrorOnSendsAnExplicitTrue() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "on");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("artifactsMirror").isBoolean()).isTrue();
+        assertThat(sent.path("artifactsMirror").asBoolean()).isTrue();
+        assertThat(sent.has("maximums")).isFalse();
+        assertThat(sent.has("reservations")).isFalse();
+    }
+
+    @Test
+    void updateArtifactsMirrorOffSendsAnExplicitFalse() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "off");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("artifactsMirror").isBoolean()).isTrue();
+        assertThat(sent.path("artifactsMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateArtifactsMirrorAcceptsTrueAndFalseCaseInsensitively() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result on = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "TRUE");
+        Result off = run("targets", "update", "--target", TARGET, "--artifacts-mirror", "False");
+
+        assertThat(on.exit()).as(on.err()).isZero();
+        assertThat(off.exit()).as(off.err()).isZero();
+        var sent = platform.requests("PATCH", "/system/api/targets/" + TARGET);
+        assertThat(JSON.readTree(sent.get(0).body()).path("artifactsMirror").asBoolean()).isTrue();
+        assertThat(JSON.readTree(sent.get(1).body()).path("artifactsMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateWithoutArtifactsMirrorOmitsIt() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("artifactsMirror")).isFalse();
+    }
+
+    @Test
+    void updateWithAnInvalidArtifactsMirrorIsAUsageErrorBeforeAnyRequest() {
+        for (String bad : new String[] {"yes", "1", "enabled", " "}) {
+            Result invalid = run("targets", "update", "--target", TARGET, "--artifacts-mirror", bad);
+
+            assertThat(invalid.exit()).as(bad).isEqualTo(2);
+            assertThat(invalid.err()).as(bad).contains("--artifacts-mirror").contains("on, off, true or false");
+        }
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void updateHelpNamesTheArtifactsMirrorOption() {
+        Result help = run("targets", "update", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--artifacts-mirror").contains("maven and npm").contains("qits-artifacts");
+    }
+
+    @Test
+    void showRendersArtifactsMirrorOnAndOff() {
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                target("PRESENT", null).replace("\"createdAt\"", "\"artifactsMirror\":true,\"createdAt\""));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("artifacts mirror\\s+yes");
+    }
+
+    @Test
+    void showRendersArtifactsMirrorAsNoWhenAnOlderServiceSendsNone() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("artifacts mirror\\s+no");
+    }
+
+    // --- image mirror (qits-3005) ---
+
+    @Test
+    void updateImageMirrorOnSendsAnExplicitTrue() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--image-mirror", "on");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("imageMirror").isBoolean()).isTrue();
+        assertThat(sent.path("imageMirror").asBoolean()).isTrue();
+        assertThat(sent.has("maximums")).isFalse();
+        assertThat(sent.has("reservations")).isFalse();
+    }
+
+    @Test
+    void updateImageMirrorOffSendsAnExplicitFalse() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--image-mirror", "off");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("imageMirror").isBoolean()).isTrue();
+        assertThat(sent.path("imageMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateImageMirrorAcceptsTrueAndFalseCaseInsensitively() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result on = run("targets", "update", "--target", TARGET, "--image-mirror", "TRUE");
+        Result off = run("targets", "update", "--target", TARGET, "--image-mirror", "False");
+
+        assertThat(on.exit()).as(on.err()).isZero();
+        assertThat(off.exit()).as(off.err()).isZero();
+        var sent = platform.requests("PATCH", "/system/api/targets/" + TARGET);
+        assertThat(JSON.readTree(sent.get(0).body()).path("imageMirror").asBoolean()).isTrue();
+        assertThat(JSON.readTree(sent.get(1).body()).path("imageMirror").asBoolean()).isFalse();
+    }
+
+    @Test
+    void updateWithoutImageMirrorOmitsIt() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("imageMirror")).isFalse();
+    }
+
+    @Test
+    void updateWithAnInvalidImageMirrorIsAUsageErrorBeforeAnyRequest() {
+        for (String bad : new String[] {"yes", "1", "enabled", " "}) {
+            Result invalid = run("targets", "update", "--target", TARGET, "--image-mirror", bad);
+
+            assertThat(invalid.exit()).as(bad).isEqualTo(2);
+            assertThat(invalid.err()).as(bad).contains("--image-mirror").contains("on, off, true or false");
+        }
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void updateHelpNamesTheImageMirrorOption() {
+        Result help = run("targets", "update", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--image-mirror").contains("container image").contains("registry");
+    }
+
+    @Test
+    void showRendersImageMirrorOnAndOff() {
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                target("PRESENT", null).replace("\"createdAt\"", "\"imageMirror\":true,\"createdAt\""));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("image mirror\\s+yes");
+    }
+
+    @Test
+    void showRendersImageMirrorAsNoWhenAnOlderServiceSendsNone() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("image mirror\\s+no");
+    }
+
     @Test
     void recalculatePostsTheDoorWithNoBodyAndPrintsTheTarget() throws Exception {
         platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");
@@ -766,6 +954,61 @@ class TargetsCommandsTest {
         Result json = run("targets", "reset-mirror", "--target", TARGET, "--mirror", "git", "-o", "json");
         assertThat(json.exit()).as(json.err()).isZero();
         assertThat(JSON.readTree(json.out()).path("mirrorResets").path("git").path("generation").asLong()).isEqualTo(3);
+    }
+
+    @Test
+    void resetMirrorArtifactsPostsTheArtifactsOption() throws Exception {
+        platform.answer("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset",
+                "{\"id\":\"" + TARGET + "\",\"name\":\"localhost\",\"artifactsMirror\":true,"
+                        + "\"mirrorResets\":{\"git\":{\"generation\":0,\"requestedAt\":null},"
+                        + "\"artifacts\":{\"generation\":2,\"requestedAt\":\"2026-12-07T08:00:00Z\"}}}");
+
+        Result reset = run("targets", "reset-mirror", "--target", TARGET, "--mirror", "Artifacts");
+
+        assertThat(reset.exit()).as(reset.err()).isZero();
+        var posted = platform.requests("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset");
+        assertThat(posted).hasSize(1);
+        assertThat(JSON.readTree(posted.getFirst().body()).path("mirror").asText()).isEqualTo("artifacts");
+        assertThat(reset.out()).contains("to reset its artifacts node mirror (generation 2).")
+                .contains("asynchronously");
+    }
+
+    @Test
+    void resetMirrorAcceptsImagesAsAMirror() throws Exception {
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");
+        platform.answer("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset",
+                "{\"id\":\"" + TARGET + "\",\"name\":\"localhost\",\"imageMirror\":false,"
+                        + "\"mirrorResets\":{\"images\":{\"generation\":1,\"requestedAt\":\"2026-12-06T20:00:00Z\"}}}");
+
+        Result reset = run("targets", "reset-mirror", "--target", "localhost", "--mirror", "images");
+
+        assertThat(reset.exit()).as(reset.err()).isZero();
+        var posted = platform.requests("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset");
+        assertThat(posted).hasSize(1);
+        assertThat(JSON.readTree(posted.getFirst().body()).path("mirror").asText()).isEqualTo("images");
+        assertThat(reset.out()).contains("Asked target localhost to reset its images node mirror (generation 1).")
+                .contains("asynchronously");
+    }
+
+    @Test
+    void resetMirrorHelpNamesTheArtifactsMirror() {
+        Result help = run("targets", "reset-mirror", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--mirror=git|artifacts").contains("--mirror artifacts deletes the node's artifacts cache")
+                .contains("fetch everything again").contains("git or artifacts");
+    }
+
+    @Test
+    void resetMirrorHelpNamesTheImageMirror() {
+        Result help = run("targets", "reset-mirror", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--mirror=git|artifacts|images")
+                .contains("--mirror images deletes the node's image cache")
+                .contains("fetch every base layer again").contains("or images (qits-3005)");
     }
 
     @Test

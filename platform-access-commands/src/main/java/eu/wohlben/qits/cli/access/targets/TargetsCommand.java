@@ -363,6 +363,56 @@ public class TargetsCommand implements Runnable {
     }
 
     /**
+     * The artifacts mirror option an update sends (qits-3004): {@code on} or {@code true} sends an
+     * explicit JSON {@code true}, {@code off} or {@code false} sends {@code false}, both
+     * case-insensitive; anything else is a usage error naming the option. Left out (null), the field
+     * is omitted and the target's option kept. Unlike {@link #putGitMirror}, turning it off does not
+     * clear what the mirror has already cached: {@code qits targets reset-mirror --mirror artifacts}
+     * is the door for that.
+     */
+    static void putArtifactsMirror(ObjectNode body, String given) throws CliFailure {
+        if (given == null) {
+            return;
+        }
+        String value = given.strip().toLowerCase(Locale.ROOT);
+        if (value.equals("on") || value.equals("true")) {
+            body.put("artifactsMirror", true);
+            return;
+        }
+        if (value.equals("off") || value.equals("false")) {
+            body.put("artifactsMirror", false);
+            return;
+        }
+        throw new CliFailure("--artifacts-mirror must be on, off, true or false, not '" + given.strip() + "'.",
+                CliFailure.USAGE);
+    }
+
+    /**
+     * The image mirror option an update sends (qits-3005): {@code on} or {@code true} sends an
+     * explicit JSON {@code true}, {@code off} or {@code false} sends {@code false}, both
+     * case-insensitive; anything else is a usage error naming the option. Left out (null), the field
+     * is omitted and the target's option kept. Unlike {@link #putGitMirror}, turning it off does not
+     * clear what the mirror has already cached: {@code qits targets reset-mirror --mirror images}
+     * is the door for that.
+     */
+    static void putImageMirror(ObjectNode body, String given) throws CliFailure {
+        if (given == null) {
+            return;
+        }
+        String value = given.strip().toLowerCase(Locale.ROOT);
+        if (value.equals("on") || value.equals("true")) {
+            body.put("imageMirror", true);
+            return;
+        }
+        if (value.equals("off") || value.equals("false")) {
+            body.put("imageMirror", false);
+            return;
+        }
+        throw new CliFailure("--image-mirror must be on, off, true or false, not '" + given.strip() + "'.",
+                CliFailure.USAGE);
+    }
+
+    /**
      * The slots total with where it comes from (qits-2940): {@code 3 (memory; setting -, by memory 3,
      * reported 6)}. The total is the smaller of the operator's setting and what the target's memory
      * holds, else what its runner reported. An older service sends no {@code slots} object: then the
@@ -433,6 +483,8 @@ public class TargetsCommand implements Runnable {
             rows.add(List.of("node memory reserve", Table.bytes(Long.parseLong(reserve))));
         }
         rows.add(List.of("git mirror", yesNo(target, "gitMirror")));
+        rows.add(List.of("artifacts mirror", yesNo(target, "artifactsMirror")));
+        rows.add(List.of("image mirror", yesNo(target, "imageMirror")));
         rows.add(List.of("created", Table.time(text(target, "createdAt"))));
         Table.print(out, "  ", null, rows);
     }
@@ -523,7 +575,7 @@ public class TargetsCommand implements Runnable {
                     + "and kimi, its login command for each (the docker run that signs its credential volume in), "
                     + "its quarantine, its newest connection, its node and kernel OOM kill counters with its "
                     + "last reported memory limit, the memory it holds back for the node's own processes, and "
-                    + "whether it keeps a node mirror.",
+                    + "whether it keeps a git mirror, an artifacts mirror and an image mirror.",
                     "GET /system/api/targets/{id}. " + Doors.READ},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets show --target localhost", "  qits targets show --target localhost -o json",
@@ -719,10 +771,15 @@ public class TargetsCommand implements Runnable {
                     + "the target's slots total: the total is the smaller of it and what the target's memory holds. "
                     + "`none` clears a maximum or the slots setting, and puts the node memory reserve back on the "
                     + "global one. --git-mirror turns the target's node mirror, a read-only git mirror its runner "
-                    + "runs beside the leases, on or off.",
+                    + "runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's "
+                    + "caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads "
+                    + "only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off "
+                    + "that same node mirror's caching of container image reads for builds on that node, in front "
+                    + "of the registry and the platform's own image mirror; it is reads only, since CI always "
+                    + "pushes a built image straight to the registry.",
                     "PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, "
                             + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, "
-                            + "gitMirror?}. " + Doors.WRITE},
+                            + "gitMirror?, artifactsMirror?, imageMirror?}. " + Doors.WRITE},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets update --target localhost --reserved-ci 2 --reserved-workspace 2 --reserved-desk 1",
                     "  qits targets update --target localhost --description 'The build machine under the desk'",
@@ -731,6 +788,8 @@ public class TargetsCommand implements Runnable {
                     "  qits targets update --target localhost --slots 4",
                     "  qits targets update --target localhost --slots none",
                     "  qits targets update --target localhost --git-mirror on",
+                    "  qits targets update --target localhost --artifacts-mirror on",
+                    "  qits targets update --target localhost --image-mirror on",
                     "",
                     "- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the "
                             + "target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below "
@@ -741,7 +800,11 @@ public class TargetsCommand implements Runnable {
                             + "works it out again at once.",
                     "- Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 "
                             + "IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service "
-                            + "commissions nothing. Turning it off gives the client back."},
+                            + "commissions nothing. Turning it off gives the client back.",
+                    "- Turning --artifacts-mirror off keeps what it has already cached: `qits targets "
+                            + "reset-mirror --mirror artifacts` deletes it.",
+                    "- Turning --image-mirror off keeps what it has already cached: `qits targets "
+                            + "reset-mirror --mirror images` deletes it."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class UpdateCommand extends PlatformCommand {
@@ -808,6 +871,22 @@ public class TargetsCommand implements Runnable {
                         + "gives it back. Left out, it is unchanged.")
         String gitMirror;
 
+        @CommandLine.Option(names = "--artifacts-mirror", paramLabel = "on|off",
+                description = "Whether this target's node mirror also caches maven and npm reads for builds, "
+                        + "workspaces and CI steps on that node (qits-3004): reads only, since publishing always "
+                        + "goes straight to qits-artifacts. `on` turns the cache on; `off` turns it off but keeps "
+                        + "what it has already cached (`qits targets reset-mirror --mirror artifacts` deletes it). "
+                        + "Left out, it is unchanged.")
+        String artifactsMirror;
+
+        @CommandLine.Option(names = "--image-mirror", paramLabel = "on|off",
+                description = "Whether this target's node mirror also caches container image reads for builds "
+                        + "on that node (qits-3005): reads only, since CI always pushes a built image straight "
+                        + "to the registry. `on` turns the cache on; `off` turns it off but keeps what it has "
+                        + "already cached (`qits targets reset-mirror --mirror images` deletes it). Left out, "
+                        + "it is unchanged.")
+        String imageMirror;
+
         @CommandLine.Option(names = "--description", paramLabel = "<text>", description = "Free text.")
         String description;
 
@@ -824,10 +903,12 @@ public class TargetsCommand implements Runnable {
             putNodeMemoryReserve(change, nodeMemoryReserve);
             putSlotsSetting(change, slots);
             putGitMirror(change, gitMirror);
+            putArtifactsMirror(change, artifactsMirror);
+            putImageMirror(change, imageMirror);
             if (change.isEmpty()) {
                 throw new CliFailure("Nothing to change: give --reserved-ci, --reserved-workspace, --reserved-desk, "
                         + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent, --node-memory-reserve, "
-                        + "--slots, --git-mirror or --description.",
+                        + "--slots, --git-mirror, --artifacts-mirror, --image-mirror or --description.",
                         CliFailure.USAGE);
             }
             JsonNode answer = targets.api(context).patchTarget(id, change);
@@ -886,18 +967,24 @@ public class TargetsCommand implements Runnable {
     // --- reset-mirror (qits-3021) ---
 
     @CommandLine.Command(name = "reset-mirror", mixinStandardHelpOptions = true,
-            description = {"Reset one of a target's node mirror caches: its runner drops the cache (the mirror's "
-                    + "container and its state volume) and, while that option is on, starts the mirror again from a "
-                    + "fresh clone. It is always available, whether the option is on or off and whether the target "
-                    + "is connected or not: the service records the reset and its runner applies it asynchronously, "
-                    + "at once when it is connected, else at its next ack. While the mirror rebuilds, leases read "
-                    + "from githost. Turning an option off keeps its cache; this is how to drop it.",
+            description = {"Reset one of a target's node mirror caches: its runner drops the cache (the git "
+                    + "mirror's container and its state volume, or the node's artifacts or image cache) and, while that "
+                    + "option is on, starts it again empty, git from a fresh clone. It is always available, whether the option is on or off "
+                    + "and whether the target is connected or not: the service records the reset and its runner applies it asynchronously, "
+                    + "at once when it is connected, else at its next ack. While the git mirror rebuilds, leases read "
+                    + "from githost. --mirror artifacts deletes the node's artifacts cache: the next builds there "
+                    + "fetch everything again from qits-artifacts and the upstream mirrors. --mirror images deletes "
+                    + "the node's image cache: the next builds there fetch every base layer again from the registry "
+                    + "and the platform's image mirror. Turning an option off "
+                    + "keeps its cache; this is how to drop it.",
                     "POST /system/api/targets/{id}/node-mirror/reset, {mirror} (HTTP 202, the target). "
                             + Doors.RESET_MIRROR},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets reset-mirror --target localhost --mirror git",
+                    "  qits targets reset-mirror --target localhost --mirror artifacts",
+                    "  qits targets reset-mirror --target localhost --mirror images",
                     "  qits targets reset-mirror --target localhost --mirror git -o json",
-                    "", "- --mirror takes git, the only node mirror there is a reset of for now; any other is "
+                    "", "- --mirror takes git or artifacts (qits-3004), or images (qits-3005); any other is "
                             + "refused: HTTP 400 UNKNOWN_MIRROR.",
                     "- `qits targets show -o json` reads mirrorResets.<mirror>.generation, the reset asked for; "
                             + "the runner's nodeMirror health check reports the one it applied."},
@@ -912,8 +999,10 @@ public class TargetsCommand implements Runnable {
                 description = "The target's name or id.")
         String target;
 
-        @CommandLine.Option(names = "--mirror", paramLabel = "git", required = true,
-                description = "The node mirror whose cache to reset: git.")
+        @CommandLine.Option(names = "--mirror", paramLabel = "git|artifacts|images", required = true,
+                description = "The node mirror whose cache to reset: git (its clones, cloned afresh), "
+                        + "artifacts (the node's artifacts cache; the next builds there fetch everything again) or "
+                        + "images (the node's image cache; the next builds there fetch every base layer again).")
         String mirror;
 
         @Override
