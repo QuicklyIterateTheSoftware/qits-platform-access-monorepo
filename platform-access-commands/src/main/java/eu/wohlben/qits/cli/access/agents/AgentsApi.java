@@ -7,11 +7,14 @@ import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 /**
  * qits-agents-service ({@code /agents/api}, epic qits-2520): the long-running agents it runs for a
- * project, read as JSON trees like the other services' answers. One door so far, {@link #me()}: who
- * the calling bearer is, when it is such an agent.
+ * project, read as JSON trees like the other services' answers. {@link #me()}: who the calling
+ * bearer is, when it is such an agent; {@link #requestMigration} and {@link #migration}: an agent's
+ * move to another execution target ({@code qits agents migrate}, qits-3212).
  */
 public final class AgentsApi {
 
@@ -36,6 +39,30 @@ public final class AgentsApi {
     public JsonNode me() throws CliFailure, InterruptedException {
         // No role hint on a refusal: the door answers every bearer, and 404 is its "not one of mine".
         return client.get(uri("/agents/api/me"), false);
+    }
+
+    /**
+     * {@code requestAgentMigration} (qits-3212): {@code POST /agents/api/projects/{project}/agents/{name}/migration}
+     * with {@code {targetId?, force?}} ({@code {}} for neither), a 202 with the move, REQUESTED. The
+     * project is its slug or id, as the service takes it. A 409's text starts with its code:
+     * AGENT_RETIRED, MIGRATION_IN_PROGRESS, ALREADY_THERE, AGENT_BUSY or AGENT_NOT_RUNNING.
+     */
+    public JsonNode requestMigration(String project, String name, JsonNode body)
+            throws CliFailure, InterruptedException {
+        return client.post(uri(migrationPath(project, name)), body);
+    }
+
+    /** {@code getAgentMigration} (qits-3212): the agent's newest move; HTTP 404 when it was never moved. */
+    public JsonNode migration(String project, String name) throws CliFailure, InterruptedException {
+        return client.get(uri(migrationPath(project, name)));
+    }
+
+    private static String migrationPath(String project, String name) {
+        return "/agents/api/projects/" + segment(project) + "/agents/" + segment(name) + "/migration";
+    }
+
+    private static String segment(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     private URI uri(String path) throws CliFailure {

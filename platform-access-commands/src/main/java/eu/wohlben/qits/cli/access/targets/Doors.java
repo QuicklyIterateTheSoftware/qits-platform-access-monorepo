@@ -74,6 +74,13 @@ final class Doors {
             + "answer and the service redacts inspect and listing JSON again. The runner only touches its own "
             + "target's containers and volumes.";
 
+    /**
+     * listWorkVolumes and purgeWorkVolumeAsOperator (qits-3212): qits:admin, qits:admin-agent or
+     * qits:desk-admin only; the owner's own purge (purgeWorkVolume) is qits:system's and not a command.
+     */
+    static final String WORK_VOLUMES = "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's "
+            + "token or the delivery desk's carries. qits:agent alone is refused (HTTP 403) by design.";
+
     private Doors() {
     }
 }

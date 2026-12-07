@@ -53,14 +53,16 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 TargetsCommand.GreenlightCommand.class,
                 TargetsCommand.HealthcheckCommand.class, TargetsCommand.LoginCheckCommand.class,
                 TargetsCommand.DeleteCommand.class, TargetsCommand.LeasesCommand.class,
-                TargetsCommand.SignInCommand.class, TargetDockerCommand.class},
+                TargetsCommand.SignInCommand.class, TargetDockerCommand.class,
+                TargetWorkVolumesCommand.class},
         description = {"The execution targets qits-system-runner runs on, and their leases: list them with their "
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
                 + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
                 + "slots setting, node mirror or description; work its slots total out again from its memory; "
                 + "reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a "
-                + "target or a slot type holds, show one or end one; sign a target in; and read or handle a "
-                + "target's own docker containers and volumes without a shell on it.",
+                + "target or a slot type holds, show one or end one; sign a target in; read or handle a "
+                + "target's own docker containers and volumes without a shell on it; and read or purge the "
+                + "volumes that hold a lease's state to one target.",
                 "A target is named by its name or its id (`qits targets list` shows both)."},
         footerHeading = "%nNotes:%n",
         footer = {"- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a "
@@ -71,6 +73,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "audited, or qits:system, which ends its own.",
                 "- `qits targets docker` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent and "
                         + "qits:system are refused (HTTP 403). Every call is audited; see its own help.",
+                "- `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent "
+                        + "alone is refused (HTTP 403). Every purge is audited.",
                 "- create and rotate-token print an install line that carries a one-time token: alone on stdout, "
                         + "shown once, and not served by the qits MCP server.",
                 "- --system-url and --output may come before or after the command."})
@@ -112,6 +116,15 @@ public class TargetsCommand implements Runnable {
 
     /** {@code --target}: a uuid as it is, else a name looked up in {@code listTargets}. */
     String targetId(CliContext context, String given) throws CliFailure, InterruptedException {
+        return targetId(context, systemUrl, given);
+    }
+
+    /**
+     * {@code --target} for a command outside this group ({@code qits agents migrate}, qits-3212): the
+     * same reading, with that command's own {@code --system-url}.
+     */
+    public static String targetId(CliContext context, String systemUrl, String given)
+            throws CliFailure, InterruptedException {
         String wanted = given == null ? "" : given.strip();
         if (wanted.isEmpty()) {
             throw new CliFailure("Name the target: its name or id (`qits targets list` shows it).", CliFailure.USAGE);
@@ -119,7 +132,9 @@ public class TargetsCommand implements Runnable {
         if (isUuid(wanted)) {
             return wanted;
         }
-        for (JsonNode target : api(context).targets()) {
+        TargetsApi api = new TargetsApi(new PlatformClient(context.credential()),
+                PlatformUrls.system(systemUrl, context.env(), context.idpUrl()));
+        for (JsonNode target : api.targets()) {
             if (wanted.equals(text(target, "name"))) {
                 return text(target, "id");
             }
