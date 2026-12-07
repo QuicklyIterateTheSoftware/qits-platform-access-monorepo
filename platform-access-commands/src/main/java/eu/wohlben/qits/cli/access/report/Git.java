@@ -41,7 +41,7 @@ public final class Git {
 
     /** Git did not run, or did not finish in time. */
     public static final class Failure extends Exception {
-        Failure(String message) {
+        public Failure(String message) {
             super(message);
         }
     }
@@ -63,6 +63,11 @@ public final class Git {
 
     /** Runs {@code git <arguments>} in the directory; stdout and stderr go to files, so neither can block it. */
     public Result run(String... arguments) throws Failure, InterruptedException {
+        return run(java.util.Map.of(), arguments);
+    }
+
+    /** {@link #run(String...)} with {@code env} added to the inherited environment (a scratch {@code GIT_INDEX_FILE}). */
+    public Result run(java.util.Map<String, String> env, String... arguments) throws Failure, InterruptedException {
         List<String> command = new ArrayList<>();
         command.add(executable);
         command.add("-c");
@@ -80,6 +85,7 @@ public final class Git {
                     .redirectError(err.toFile());
             builder.environment().put("GIT_TERMINAL_PROMPT", "0");
             builder.environment().put("LC_ALL", "C");
+            builder.environment().putAll(env);
             process = builder.start();
             if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
                 throw new Failure("`git " + arguments[0] + "` did not finish within " + timeout.toSeconds()

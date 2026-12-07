@@ -37,3 +37,18 @@ memory: 256m
 # private edge as first resolver, so the platform calls it makes by public name reach private apps
 # through the private edge and public ones through the public edge. Revert: delete this line.
 exposure: private
+
+# Direct ingress, release A (qits-3260): the deployer hands the service the platform certificate
+# (QITS_TLS_CERT_FILE, QITS_TLS_KEY_FILE, QITS_SERVED_HOSTS), and qits-ingress-core turns on TLS on
+# 443 and the gate on 8080 and 443. The edge still owns the name and proxies to 8080 with a bearer,
+# which the gate accepts. The cutover is a later release with `ingress: direct`. A swarm secret
+# never changes in a running task, so a renewed certificate takes a restart. Revert: delete these
+# two lines, or set QITS_INGRESS_TLS_ENABLED=false with `qits deployments settings set`.
+tls: wildcard
+certificate_reload: restart
+
+# idp:client (qits-3260): this application's own qits-idp service client, `<env>-qits-platform-access-
+# mcp-service`, which qits-idp gives qits:system. The deployer injects QITS_RESOURCE_IDP_CLIENT_ID and
+# _SECRET, and the gate introspects a caller's qits_tok_ with them. Every caller of this service is an
+# agent with a qits_tok_: without the client the gate refuses each one with 401.
+resources: idp:client

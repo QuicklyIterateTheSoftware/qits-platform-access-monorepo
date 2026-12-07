@@ -1,5 +1,6 @@
 package eu.wohlben.qits.cli.access.contracts;
 
+import eu.wohlben.qits.cli.access.idp.IdpGateContract;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import org.junit.jupiter.api.Test;
 
@@ -173,7 +174,10 @@ class ClientCallsGuardTest {
                     assertThat(contract.provider()).as(row.description()).isEqualTo("qits-idp-service");
                     assertThat(contract.recorded(row)).as("%s is recorded by the pinned idp", row.description())
                             .isTrue();
-                    framework.add(row.operationId());
+                    // The gate's calls (qits-3260) are the framework's too, but not the tenant's.
+                    if (!IdpGateContract.GATE.equals(row.interaction().trigger())) {
+                        framework.add(row.operationId());
+                    }
                 }
             }
         }

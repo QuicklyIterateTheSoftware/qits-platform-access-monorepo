@@ -659,7 +659,7 @@
  │   retry               Run a finished CI run again: the same commit, the same pipeline, the same │
  │   cancel              Stop a queued or running CI run, then show it.                            │
  │   report              Release reports: what a release request's QA run found, beside its verdic │
- │                                                                                                 │
+ │   screenshot-record   A screenshot render's outputs, recorded in qits-ci per sources and render │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -690,7 +690,7 @@
  │   retry               Run a finished CI run again: the same commit, the same pipeline, the same │
  │   cancel              Stop a queued or running CI run, then show it.                            │
  │   report              Release reports: what a release request's QA run found, beside its verdic │
- │                                                                                                 │
+ │   screenshot-record   A screenshot render's outputs, recorded in qits-ci per sources and render │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

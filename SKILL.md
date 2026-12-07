@@ -3501,7 +3501,7 @@ qits release-request --project qits --repository qits-ci-service dependencies --
 
 ## qits ci
 
-The builds of qits-ci: runs lists a repository's runs, run shows one run with its steps and their logs, retry runs a finished run again, cancel stops a queued or running one, and report shows a run's release reports (report submit is the CI step's side, which collects and uploads them).
+The builds of qits-ci: runs lists a repository's runs, run shows one run with its steps and their logs, retry runs a finished run again, cancel stops a queued or running one, and report shows a run's release reports (report submit is the CI step's side, which collects and uploads them). screenshot-record is a CI step's too: it lets a screenshot render run once per change of sources.
 
 A release request's gating runs build its backing branch release/<request id> and carry the request's id. Statuses: QUEUED and RUNNING (not finished), SUCCESS, FAILED (the code's verdict), and CANCELLED, TIMED_OUT, CONFIG_ERROR (the run's end, not a verdict on the code).
 
@@ -3762,6 +3762,117 @@ qits ci report show 5f2c0a9e-1b7d-4c2e-9a41-3d8e6f0b2c17 -o json
 - `0` Done, whatever the reports say, and also when the run has none.
 - `1` The platform refused (for example no such run, HTTP 404), or cannot be reached.
 - `2` Used wrongly (for example an id start that fits no run of the repository, or more than one), not signed in, or the session ended.
+
+## qits ci screenshot-record
+
+A screenshot render's outputs, recorded in qits-ci per sources and renderer image, so the same sources are rendered once. Run by the screenshot-baselines script in CI.
+
+key prints the key of the checkout. restore writes a recorded render's outputs into the checkout instead of rendering. save records what a complete render produced.
+
+### Notes
+
+- The outputs are the files matching --output-glob (git's :(glob) rules), tracked or untracked and not ignored: blob-store references (<refs>/<path>.ref) and plain files such as routes.json. Name only what the render writes: any other file, even under a screenshot directory, is a source and belongs in the key.
+- The key is sha256 of `qits screenshot record 1`, the git tree id of HEAD without the outputs, and the sha256 of --script. qits-ci adds the renderer image itself: a record is found only by a run on the same ci-slot image digest.
+- qits-ci records only a release request's screenshot-baselines automation, and serves a record only to runs of the same release request, when the git host shows that the writer's commit and this run's commit differ in output paths only.
+- restore uses a record only when qits-ci holds it for the same key, sources tree and script, and a commit that wrote it (qits-ci's record of the writing run, not the writer's word) has that sources tree in this checkout (fetched from QITS_CI_REPOSITORY_URL when missing).
+- A record writes only references of screenshots and freezes under --refs and the files testing/browser/routes.json and renderer.txt; never a path through a symbolic link, under .git*, node_modules or .config. At most 200000 references, 10 files of 4 MiB.
+- restore and save take the run from QITS_CI_RUN_ID, the address from QITS_DOMAIN and the bearer from QITS_PUBLISH_TOKEN_COMMAND or QITS_PUBLISH_TOKEN. qits-ci takes only the run's own ci-run token, while the run is running.
+
+## qits ci screenshot-record key
+
+Print the key of the checkout's sources and the kind script, then the sources tree and the script's sha256 on stderr.
+
+```
+qits ci screenshot-record key --output-glob <glob>... --script <file> [--refs <dir>] [--rev <commit>] [--root <dir>]
+```
+
+| Name | What it does |
+|---|---|
+| `--output-glob <glob>...` | Required. A glob of files the render writes, relative to --root, as git's :(glob) reads it. Once per glob. |
+| `--script <file>` | Required. The script that renders: its bytes are part of the key. |
+| `--refs <dir>` | Where the blob-store references are, relative to --root. Default: .baselines. |
+| `--rev <commit>` | Another commit's key; the worktree is then not looked at. Default: HEAD. |
+| `--root <dir>` | The checkout. Default: the working directory. |
+
+### Examples
+
+```
+qits ci screenshot-record key --script /tmp/qits-check-screenshot-baselines.sh \
+    --output-glob '.baselines/**/__screenshots__/**/*.ref' --output-glob '**/testing/browser/routes.json'
+```
+
+### Exit codes
+
+- `0` Printed.
+- `1` git failed.
+- `2` Used wrongly.
+- `3` Tracked files outside the outputs differ from HEAD, so the checkout has no key.
+
+## qits ci screenshot-record restore
+
+Write the outputs of a recorded render of these sources into the checkout, instead of rendering. The outputs are then exactly the record's: other output files are deleted.
+
+One line on stdout says which path the script takes: `not rendering: ...` (exit 0) or `rendering: ...` and why (exit 3).
+
+```
+qits ci screenshot-record restore --output-glob <glob>... --script <file> [--refs <dir>] [--root <dir>]
+```
+
+| Name | What it does |
+|---|---|
+| `--output-glob <glob>...` | Required. A glob of files the render writes, relative to --root, as git's :(glob) reads it. Once per glob. |
+| `--script <file>` | Required. The script that renders: its bytes are part of the key. |
+| `--refs <dir>` | Where the blob-store references are, relative to --root. Default: .baselines. |
+| `--root <dir>` | The checkout. Default: the working directory. |
+
+### Examples
+
+```
+qits ci screenshot-record restore --script "$0" \
+    --output-glob '.baselines/**/__screenshots__/**/*.ref' \
+    --output-glob '.baselines/**/testing/browser/freezes/**/*.ref' \
+    --output-glob '**/testing/browser/routes.json' \
+    --output-glob '**/testing/browser/renderer.txt'
+```
+
+### Exit codes
+
+- `0` Restored: render nothing.
+- `2` Used wrongly, or not in a CI step.
+- `3` No usable record (none, its writers disagree, none could be verified, qits-ci could not be asked, or tracked sources differ from HEAD): render. Nothing was written.
+- `4` The record was written in part and then failed: the checkout is not usable.
+
+## qits ci screenshot-record save
+
+Record what this render produced, after it passed. Refuses a render that was not complete: a reference without its rendered file (a test that skipped itself), a spec the run record does not mark complete, or tracked sources that differ from HEAD.
+
+One line on stdout: `recorded: ...` (exit 0) or `not recorded: ...` and why (exit 3).
+
+```
+qits ci screenshot-record save --output-glob <glob>... --run-record <file> --script <file> [--refs <dir>] [--root <dir>]
+```
+
+| Name | What it does |
+|---|---|
+| `--output-glob <glob>...` | Required. A glob of files the render writes, relative to --root, as git's :(glob) reads it. Once per glob. |
+| `--run-record <file>` | Required. @qits/angular's record of the browser run, written by this run: every spec in it must be complete (every test ran and passed). |
+| `--script <file>` | Required. The script that renders: its bytes are part of the key. |
+| `--refs <dir>` | Where the blob-store references are, relative to --root. Default: .baselines. |
+| `--root <dir>` | The checkout. Default: the working directory. |
+
+### Examples
+
+```
+qits ci screenshot-record save --script "$0" --output-glob '.baselines/**/__screenshots__/**/*.ref' \
+    --run-record node_modules/.cache/@qits/angular/screenshot-references.json
+```
+
+### Exit codes
+
+- `0` Recorded.
+- `1` qits-ci refused the record or could not be reached.
+- `2` Used wrongly, or not in a CI step.
+- `3` Not recorded: the render was not complete, or tracked sources differ from HEAD.
 
 ## qits database
 

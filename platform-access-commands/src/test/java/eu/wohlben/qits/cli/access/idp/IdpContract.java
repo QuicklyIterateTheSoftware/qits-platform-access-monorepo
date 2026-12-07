@@ -182,6 +182,8 @@ public final class IdpContract {
                 .consumes("issuer", "jwks_uri", "token_endpoint").exact("issuer"));
         rows.add(CliRow.framework(MCP_TENANT, SIGNING_KEY, "getJwks", JWKS)
                 .consumes("keys[].kid", "keys[].kty", "keys[].n", "keys[].e", "keys[].alg", "keys[].use"));
+        // The MCP service's gate (qits-3260), on a request that carries a credential.
+        rows.addAll(IdpGateContract.ROWS);
         return List.copyOf(rows);
     }
 
