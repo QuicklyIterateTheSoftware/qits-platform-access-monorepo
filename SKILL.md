@@ -4247,7 +4247,7 @@ qits deployments rollback --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qit
 
 ## qits deployments redeploy
 
-Deploy one application in one environment again at the version it is serving, with its current settings: how a `qits deployments settings set` reaches a running application without a new release. No build: the deployer queues an ordinary deployment of that version, and only that application moves, never the rest of its release. It prints the version and the deployment it replaces.
+Deploy one application in one environment again at the version it is serving, with its current settings: how a `qits deployments settings set` reaches a running application without a new release. No build: the deployer queues an ordinary deployment of that version, and only that application moves, never the rest of its release. It prints the version and the deployment it queued.
 
 POST /deployments/api/applications/{applicationId}/redeploy (HTTP 202 {applicationId, applicationName, environmentId, deploymentId, version}). With --environment the id is looked up in GET /deployments/api/applications first.
 

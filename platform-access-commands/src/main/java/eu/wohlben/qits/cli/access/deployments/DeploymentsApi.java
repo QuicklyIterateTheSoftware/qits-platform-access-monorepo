@@ -183,8 +183,8 @@ public final class DeploymentsApi {
     /**
      * {@code {applicationId, applicationName, environmentId, deploymentId, version}} (qits-3185,
      * 202): one application in one environment queued to be deployed again at {@code version}, the
-     * one it is serving, with its current settings; {@code deploymentId} is the ACTIVE deployment it
-     * replaces. No body. 400 for a malformed id; 404 when the id names no tier or nothing was
+     * one it is serving, with its current settings; {@code deploymentId} is the new deployment it
+     * queued (qits-deployments-service-rr-293). No body. 400 for a malformed id; 404 when the id names no tier or nothing was
      * deployed; 409 when a deployment or database move of it is in flight, nothing of it is ACTIVE,
      * no request is on record for its version, or it is the deployer itself. The door refuses
      * {@code qits:agent}, so the generic 403 hint is kept.

@@ -1587,7 +1587,7 @@ settings set` reaches it without a new release. No build: the deployer queues an
 that version, which renders the settings again, and only that application moves. With `--environment`
 the id is looked up in `GET /deployments/api/applications` by name and environment name; without it,
 `--application` is the id, `<environmentId>:<name>`. It prints `Redeploying <name>@<version> in
-<environment> (queued; replaces deployment <id>)`; `-o json` prints the service's answer (HTTP 202).
+<environment> (queued as deployment <id>)`; `-o json` prints the service's answer (HTTP 202).
 `qits deployments settings preview` names this command on its last line whenever it shows a
 difference. A 404 means an id that names no environment or nothing ever deployed; a 409 a deployment
 or database move still in flight, nothing ACTIVE, or the deployer itself. Takes qits:admin,
