@@ -856,7 +856,7 @@
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
  │ SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                               │
  │ toggles-smoke  false    0        1      -          -                                            │
- │                                                                                                 │
+ │ workspaces-go  false    0        1      -          -                                            │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -887,7 +887,7 @@
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
  │ SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                               │
  │ toggles-smoke  false    0        1      -          -                                            │
- │                                                                                                 │
+ │ workspaces-go  false    0        1      -          -                                            │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
