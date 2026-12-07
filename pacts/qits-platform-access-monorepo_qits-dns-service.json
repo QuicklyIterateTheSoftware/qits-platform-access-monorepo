@@ -101,6 +101,16 @@
               "name": "@",
               "source": "platform",
               "target": "edge"
+            },
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
             }
           ],
           "contentType": "application/json",
@@ -118,8 +128,8 @@
               "matchers": [
                 {
                   "match": "type",
-                  "max": 7,
-                  "min": 7
+                  "max": 8,
+                  "min": 8
                 }
               ]
             },
@@ -267,11 +277,23 @@
                   "values": [
                     "100.96.0.1"
                   ]
+                },
+                {
+                  "exposure": "private",
+                  "name": "ci.qits",
+                  "type": "A",
+                  "values": [
+                    "100.96.0.1"
+                  ]
                 }
               ],
               "delete": [
                 {
-                  "name": "retired.qits",
+                  "name": "public.qits",
+                  "type": "A"
+                },
+                {
+                  "name": "public.qits",
                   "type": "A"
                 }
               ]
@@ -302,8 +324,8 @@
               "matchers": [
                 {
                   "match": "type",
-                  "max": 6,
-                  "min": 6
+                  "max": 7,
+                  "min": 7
                 }
               ]
             },
@@ -354,8 +376,8 @@
               "matchers": [
                 {
                   "match": "type",
-                  "max": 1,
-                  "min": 1
+                  "max": 2,
+                  "min": 2
                 }
               ]
             },
