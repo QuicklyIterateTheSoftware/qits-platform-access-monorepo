@@ -35,6 +35,8 @@ import java.util.concurrent.atomic.AtomicInteger;
                 "  qits artifacts baselines pull --root web --include 'src/testing/browser/freezes/**'",
                 "",
                 "- It never deletes a file: a baseline that no reference names stays where it is.",
+                "- A 502, 503 or 504, or a request that got no answer, is tried again after 1, 2, 4, 8, 15 and "
+                        + "30 seconds before it fails the file: a short redeploy of the store does not fail the run.",
                 "- A reference that is malformed, that names a blob the store does not hold (404), or whose blob "
                         + "does not match it is reported by name; the others are still pulled, and the command "
                         + "then exits non-zero listing what failed.",

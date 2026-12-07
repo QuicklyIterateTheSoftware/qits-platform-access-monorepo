@@ -26,13 +26,15 @@ import java.util.concurrent.atomic.AtomicInteger;
 @CommandLine.Command(name = "push", mixinStandardHelpOptions = true,
         description = {"Upload the test baselines under --root that --include matches to the artifacts store, "
                 + "and write each one's reference, <refs>/<path>.ref.",
-                "For every matching file: its sha-256 and size; uploaded (to the store's ci-baselines repository, "
-                        + "labelled with --repository and the path) when the store does not hold those bytes; "
-                        + "then its reference, rewritten only when it changes. Then every reference whose path "
+                "For every matching file: its sha-256 and size; when its reference already names exactly "
+                        + "those, nothing more (the store is not asked: a reference is only written after the "
+                        + "store held the bytes); otherwise uploaded (to the store's ci-baselines repository, "
+                        + "labelled with --repository and the path) when the store does not hold those bytes, "
+                        + "then its reference written. Then every reference whose path "
                         + "--include matches and whose file is gone is deleted, with the directories that leaves "
-                        + "empty. One line at the end: N files, U uploaded, S already stored, R references "
-                        + "written, D references deleted. A second run right after changes nothing and uploads "
-                        + "nothing."},
+                        + "empty. One line at the end: N files, C unchanged, U uploaded, S already stored, "
+                        + "R references written, D references deleted. A second run right after changes nothing "
+                        + "and sends no request."},
         footerHeading = "%nExamples:%n",
         footer = {
                 "  qits artifacts baselines push --include '**/__screenshots__/**' "
@@ -45,6 +47,8 @@ import java.util.concurrent.atomic.AtomicInteger;
                         + "skipped.",
                 "- A failed upload fails the command and names the file; that file's reference is not written. "
                         + "The other files are still uploaded and referenced.",
+                "- A 502, 503 or 504, or a request that got no answer, is tried again after 1, 2, 4, 8, 15 and "
+                        + "30 seconds before it fails the file: a short redeploy of the store does not fail the run.",
                 "- Only a CI run may upload, so the token comes from QITS_PUBLISH_TOKEN_COMMAND, else "
                         + "QITS_PUBLISH_TOKEN, as for `qits artifacts publish`; one token is presented for up to a "
                         + "minute rather than minted per request.",
@@ -104,12 +108,23 @@ public class BaselinesPushCommand extends AbstractPublishCommand {
         String source = repository == null ? repositoryOf(env, rootDir) : repository;
         BaselineStore store = new BaselineStore(http(TOKEN_REUSE), store(env), storeRepository);
 
+        AtomicInteger unchanged = new AtomicInteger();
         AtomicInteger uploaded = new AtomicInteger();
         AtomicInteger stored = new AtomicInteger();
         AtomicInteger written = new AtomicInteger();
         List<Baselines.Failure> failures = Baselines.inParallel(files, relative -> {
             Path file = rootDir.resolve(relative);
             Baselines.Reference reference = Baselines.Reference.of(file);
+            Path referenceFile = refsDir.resolve(relative + Baselines.SUFFIX);
+            // The reference already names these bytes (qits-3360): it was written only after the
+            // store answered that it holds them, so it is the proof, and the store is not asked.
+            if (reference.equals(existing(referenceFile))) {
+                unchanged.incrementAndGet();
+                if (verbose) {
+                    console.info("unchanged " + relative);
+                }
+                return;
+            }
             if (store.has(reference.sha256())) {
                 stored.incrementAndGet();
                 if (verbose) {
@@ -123,7 +138,7 @@ public class BaselinesPushCommand extends AbstractPublishCommand {
                 }
             }
             // Only now: the store has answered that it holds these bytes.
-            if (Baselines.writeIfDifferent(refsDir.resolve(relative + Baselines.SUFFIX), reference.text())) {
+            if (Baselines.writeIfDifferent(referenceFile, reference.text())) {
                 written.incrementAndGet();
             }
         });
@@ -145,7 +160,8 @@ public class BaselinesPushCommand extends AbstractPublishCommand {
         }
         Baselines.pruneEmptyDirectories(refsDir);
 
-        console.answer(files.size() + " files, " + uploaded.get() + " uploaded, " + stored.get()
+        console.answer(files.size() + " files, " + unchanged.get() + " unchanged, " + uploaded.get() + " uploaded, "
+                + stored.get()
                 + " already stored, " + written.get() + " references written, " + deleted + " references deleted");
         if (!failures.isEmpty()) {
             report(console, failures);
@@ -153,6 +169,21 @@ public class BaselinesPushCommand extends AbstractPublishCommand {
                     + " files were not pushed and have no new reference: " + names(failures));
         }
         return ExitCode.OK;
+    }
+
+    /**
+     * The reference already at {@code referenceFile}, or null when there is none or it is not a
+     * well-formed reference (then the store is asked, as for a new file).
+     */
+    private static Baselines.Reference existing(Path referenceFile) {
+        if (!Files.isRegularFile(referenceFile)) {
+            return null;
+        }
+        try {
+            return Baselines.Reference.parse(Files.readString(referenceFile, StandardCharsets.UTF_8), "");
+        } catch (IOException | CliException unreadable) {
+            return null;
+        }
     }
 
     /**

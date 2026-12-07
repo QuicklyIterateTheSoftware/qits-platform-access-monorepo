@@ -3172,7 +3172,12 @@ refused, naming it, before anything is sent. For each file: its sha-256 and size
 two metadata headers the repository type requires, `X-Artifacts-Meta-git.repository.name` (the
 repository) and `X-Artifacts-Meta-qits.path` (the path relative to `--root`), and the answer's `id`
 checked against the hash; only then the reference, rewritten only when its text changes, so an
-unchanged one keeps its mtime and `git status` stays quiet. Then every reference whose path an
+unchanged one keeps its mtime and `git status` stays quiet. A file whose reference already names
+its sha-256 and size is counted `unchanged` and the store is not asked at all (qits-3360): a
+reference is only ever written after the store held the bytes, so it is the proof, and an unchanged
+run sends no request. Every request to the store is tried again after 1, 2, 4, 8, 15 and 30 seconds
+when the answer is 502, 503 or 504 or there is no answer at all, so a short redeploy of
+qits-artifacts or qits-idp does not fail a run that rendered for minutes; pull does the same. Then every reference whose path an
 include matches and whose file is gone is deleted, and the directories that leaves empty are
 removed. A failed upload fails the command (naming the file) and leaves that file without a new
 reference; the other files are still pushed. The repository is `--repository`, else
@@ -3181,7 +3186,7 @@ origin` under `--root` without `.git`; with none it refuses. The credential is t
 (`QITS_PUBLISH_TOKEN_COMMAND`, then `QITS_PUBLISH_TOKEN`), since only a CI run may upload; one minted
 token is presented for up to a minute rather than a token command run per request.
 
-    7731 files, 7731 uploaded, 0 already stored, 7731 references written, 0 references deleted
+    7731 files, 0 unchanged, 7731 uploaded, 0 already stored, 7731 references written, 0 references deleted
 
 **pull** reads every `*.ref` under `--refs` (only those whose path an include matches, when one is
 given). A file already at `<path>` with the referenced size and sha-256 is left alone; any other is

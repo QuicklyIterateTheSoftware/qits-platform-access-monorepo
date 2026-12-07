@@ -8236,7 +8236,7 @@ push (a CI step) uploads what the store lacks and writes the references; pull pu
 
 Upload the test baselines under --root that --include matches to the artifacts store, and write each one's reference, <refs>/<path>.ref.
 
-For every matching file: its sha-256 and size; uploaded (to the store's ci-baselines repository, labelled with --repository and the path) when the store does not hold those bytes; then its reference, rewritten only when it changes. Then every reference whose path --include matches and whose file is gone is deleted, with the directories that leaves empty. One line at the end: N files, U uploaded, S already stored, R references written, D references deleted. A second run right after changes nothing and uploads nothing.
+For every matching file: its sha-256 and size; when its reference already names exactly those, nothing more (the store is not asked: a reference is only written after the store held the bytes); otherwise uploaded (to the store's ci-baselines repository, labelled with --repository and the path) when the store does not hold those bytes, then its reference written. Then every reference whose path --include matches and whose file is gone is deleted, with the directories that leaves empty. One line at the end: N files, C unchanged, U uploaded, S already stored, R references written, D references deleted. A second run right after changes nothing and sends no request.
 
 ```
 qits artifacts baselines push --include <glob>... [--refs <dir>] [--repository <name>] [--root <dir>] [--store-repository <name>] [--verbose]
@@ -8261,6 +8261,7 @@ qits artifacts baselines push --root web --refs .baselines --include '**/*.png' 
 - Only .png, .html, .json and .woff2 files are taken: any other file an include matches is refused, naming it, before anything is uploaded.
 - .git, node_modules and the references' own directory are never walked. Symbolic links are skipped.
 - A failed upload fails the command and names the file; that file's reference is not written. The other files are still uploaded and referenced.
+- A 502, 503 or 504, or a request that got no answer, is tried again after 1, 2, 4, 8, 15 and 30 seconds before it fails the file: a short redeploy of the store does not fail the run.
 - Only a CI run may upload, so the token comes from QITS_PUBLISH_TOKEN_COMMAND, else QITS_PUBLISH_TOKEN, as for `qits artifacts publish`; one token is presented for up to a minute rather than minted per request.
 - --repository defaults to QITS_CI_REPO_NAME, which qits-ci sets in every step, else the name of the git remote origin under --root (the last path segment, without .git).
 
@@ -8296,6 +8297,7 @@ qits artifacts baselines pull --root web --include 'src/testing/browser/freezes/
 ```
 
 - It never deletes a file: a baseline that no reference names stays where it is.
+- A 502, 503 or 504, or a request that got no answer, is tried again after 1, 2, 4, 8, 15 and 30 seconds before it fails the file: a short redeploy of the store does not fail the run.
 - A reference that is malformed, that names a blob the store does not hold (404), or whose blob does not match it is reported by name; the others are still pulled, and the command then exits non-zero listing what failed.
 - Reads go out with the command's own credential, as every platform command's do: the run's QITS_TOKEN in a CI step, the workspace's token, or the session on a workstation.
 

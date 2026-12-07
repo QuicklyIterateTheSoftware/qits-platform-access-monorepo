@@ -8,10 +8,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,9 +35,12 @@ class BaselinesTest {
   private StubStore store;
   private final Map<String, String> blobs = new ConcurrentHashMap<>();
   private Harness cli;
+  private final List<Duration> retryDelays = BaselineStore.retryDelays;
 
   @BeforeEach
   void setUp() {
+    // The store's waits between tries, as many but none long (qits-3360).
+    BaselineStore.retryDelays = retryDelays.stream().map(d -> Duration.ofMillis(1)).toList();
     store = new StubStore();
     store.answer("HEAD", BLOBS + "/*", request ->
         StubStore.Reply.of(blobs.containsKey(idOf(request.path())) ? 200 : 404, ""));
@@ -56,6 +61,7 @@ class BaselinesTest {
 
   @AfterEach
   void tearDown() {
+    BaselineStore.retryDelays = retryDelays;
     store.close();
   }
 
@@ -73,7 +79,8 @@ class BaselinesTest {
 
     assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
     assertThat(run.out().strip())
-        .isEqualTo("3 files, 2 uploaded, 1 already stored, 3 references written, 0 references deleted");
+        .isEqualTo("3 files, 0 unchanged, 2 uploaded, 1 already stored, 3 references written, "
+            + "0 references deleted");
     assertThat(Files.readString(root.resolve(".baselines/src/app/__screenshots__/home.png.ref")))
         .isEqualTo("sha256:" + hex("png-bytes".getBytes(StandardCharsets.UTF_8)) + " 9\n");
     assertThat(root.resolve(".baselines/src/testing/browser/freezes/manifest.json.ref")).exists();
@@ -91,22 +98,79 @@ class BaselinesTest {
   }
 
   @Test
-  void aSecondPushRightAfterChangesNothingAndUploadsNothing() throws Exception {
+  void aSecondPushRightAfterChangesNothingAndSendsNoRequest() throws Exception {
     write("src/app/__screenshots__/home.png", "png-bytes");
     write("src/testing/browser/freezes/fonts/a.woff2", "font");
     assertThat(push().code()).isEqualTo(ExitCode.OK);
     Path reference = root.resolve(".baselines/src/app/__screenshots__/home.png.ref");
     FileTime before = FileTime.fromMillis(1_000_000_000L);
     Files.setLastModifiedTime(reference, before);
-    int posts = posts();
+    int requests = store.requests().size();
 
     Harness.Run again = push();
 
     assertThat(again.code()).isEqualTo(ExitCode.OK);
     assertThat(again.out().strip())
-        .isEqualTo("2 files, 0 uploaded, 2 already stored, 0 references written, 0 references deleted");
-    assertThat(posts()).isEqualTo(posts);
+        .isEqualTo("2 files, 2 unchanged, 0 uploaded, 0 already stored, 0 references written, "
+            + "0 references deleted");
+    assertThat(store.requests()).as("a reference already naming the bytes is the proof (qits-3360)")
+        .hasSize(requests);
     assertThat(Files.getLastModifiedTime(reference)).isEqualTo(before);
+  }
+
+  @Test
+  void pushAsksTheStoreOnlyForTheFilesWhoseReferenceNamesOtherBytes() throws Exception {
+    write("src/app/__screenshots__/same.png", "same");
+    write("src/app/__screenshots__/changed.png", "old");
+    assertThat(push().code()).isEqualTo(ExitCode.OK);
+    write("src/app/__screenshots__/changed.png", "new");
+    write("src/app/__screenshots__/added.png", "added");
+    // Not a reference at all: the store is asked, as for a new file.
+    write(".baselines/src/app/__screenshots__/garbled.png.ref", "not a reference\n");
+    write("src/app/__screenshots__/garbled.png", "garbled");
+    int requests = store.requests().size();
+
+    Harness.Run run = push();
+
+    assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
+    assertThat(run.out().strip())
+        .isEqualTo("4 files, 1 unchanged, 3 uploaded, 0 already stored, 3 references written, "
+            + "0 references deleted");
+    assertThat(store.requests().subList(requests, store.requests().size()))
+        .noneMatch(r -> r.path().endsWith(hex("same".getBytes(StandardCharsets.UTF_8))))
+        .noneMatch(r -> r.method().equals("POST") && r.bodyText().equals("same"));
+    assertThat(Files.readString(root.resolve(".baselines/src/app/__screenshots__/changed.png.ref")))
+        .startsWith("sha256:" + hex("new".getBytes(StandardCharsets.UTF_8)));
+    assertThat(Files.readString(root.resolve(".baselines/src/app/__screenshots__/garbled.png.ref")))
+        .startsWith("sha256:" + hex("garbled".getBytes(StandardCharsets.UTF_8)));
+  }
+
+  @Test
+  void pushWaitsOutAStoreThatIsBrieflyAway() throws Exception {
+    write("src/app/__screenshots__/home.png", "png-bytes");
+    AtomicInteger heads = new AtomicInteger();
+    store.answer("HEAD", BLOBS + "/*", request -> heads.incrementAndGet() <= 2
+        ? StubStore.Reply.of(503, "the identity provider could not be reached")
+        : StubStore.Reply.of(blobs.containsKey(idOf(request.path())) ? 200 : 404, ""));
+
+    Harness.Run run = push();
+
+    assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
+    assertThat(heads.get()).isEqualTo(3);
+    assertThat(root.resolve(".baselines/src/app/__screenshots__/home.png.ref")).exists();
+  }
+
+  @Test
+  void aRefusalIsNotTriedAgain() throws Exception {
+    write("src/app/__screenshots__/home.png", "png-bytes");
+    AtomicInteger heads = new AtomicInteger();
+    store.answer("HEAD", BLOBS + "/*", request -> {
+      heads.incrementAndGet();
+      return StubStore.Reply.of(403, "forbidden");
+    });
+
+    assertThat(push().code()).isEqualTo(ExitCode.POLICY);
+    assertThat(heads.get()).isEqualTo(1);
   }
 
   @Test
@@ -121,7 +185,8 @@ class BaselinesTest {
     Harness.Run run = push();
 
     assertThat(run.out().strip())
-        .isEqualTo("1 files, 0 uploaded, 1 already stored, 0 references written, 1 references deleted");
+        .isEqualTo("1 files, 1 unchanged, 0 uploaded, 0 already stored, 0 references written, "
+            + "1 references deleted");
     assertThat(root.resolve(".baselines/src/old")).doesNotExist();
     assertThat(root.resolve(".baselines/src/app/__screenshots__/home.png.ref")).exists();
     assertThat(root.resolve(".baselines/docs/other.png.ref")).exists();
@@ -155,11 +220,16 @@ class BaselinesTest {
   @Test
   void aStoreThatCannotAnswerAnUploadIsARetryableFailure() throws Exception {
     write("src/app/__screenshots__/home.png", "png-bytes");
-    store.answer("POST", BLOBS, request -> StubStore.Reply.of(503, "busy"));
+    AtomicInteger posts = new AtomicInteger();
+    store.answer("POST", BLOBS, request -> {
+      posts.incrementAndGet();
+      return StubStore.Reply.of(503, "busy");
+    });
 
     Harness.Run run = push();
 
     assertThat(run.code()).isEqualTo(ExitCode.TRANSPORT);
+    assertThat(posts.get()).as("the first try and one per wait").isEqualTo(BaselineStore.retryDelays.size() + 1);
     assertThat(root.resolve(".baselines/src/app/__screenshots__/home.png.ref")).doesNotExist();
   }
 
@@ -173,7 +243,7 @@ class BaselinesTest {
 
     Harness.Run run = push();
 
-    assertThat(run.out()).startsWith("1 files, 1 uploaded");
+    assertThat(run.out()).startsWith("1 files, 0 unchanged, 1 uploaded");
     assertThat(root.resolve(".baselines/web/__screenshots__/real.png.ref")).exists();
   }
 
@@ -314,6 +384,42 @@ class BaselinesTest {
     try (var leftovers = Files.list(root.resolve("src/__screenshots__"))) {
       assertThat(leftovers.map(p -> p.getFileName().toString())).containsExactly("fine.png");
     }
+  }
+
+  @Test
+  void pullWaitsOutAStoreThatIsBrieflyAway() throws Exception {
+    reference("src/app/__screenshots__/home.png", "png-bytes", true);
+    AtomicInteger gets = new AtomicInteger();
+    store.answer("GET", BLOBS + "/*", request -> gets.incrementAndGet() <= 2
+        ? StubStore.Reply.of(gets.get() == 1 ? 502 : 504, "bad gateway")
+        : StubStore.Reply.of(200, blobs.get(idOf(request.path()))));
+
+    Harness.Run run = pull();
+
+    assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
+    assertThat(gets.get()).isEqualTo(3);
+    assertThat(Files.readString(root.resolve("src/app/__screenshots__/home.png"))).isEqualTo("png-bytes");
+  }
+
+  @Test
+  void aRequestThatGotNoAnswerIsTriedAgainAndAFileThatCannotBeReadIsNot() {
+    AtomicInteger tries = new AtomicInteger();
+    Http.Response answered = BaselineStore.patiently(() -> {
+      if (tries.incrementAndGet() == 1) {
+        throw CliException.transport("HEAD https://registry.example/x failed: ConnectException: refused",
+            new java.net.ConnectException("refused"));
+      }
+      return new Http.Response(200, "", Map.of());
+    });
+    assertThat(answered.status()).isEqualTo(200);
+    assertThat(tries.get()).isEqualTo(2);
+
+    AtomicInteger reads = new AtomicInteger();
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> BaselineStore.patiently(() -> {
+      reads.incrementAndGet();
+      throw CliException.transport("cannot read home.png: gone", new IOException("gone"));
+    })).hasMessageContaining("cannot read");
+    assertThat(reads.get()).isEqualTo(1);
   }
 
   @Test
