@@ -196,6 +196,10 @@ public final class FakePlatformMain {
         platform.answer("GET", "/maintenance/api/artifacts/versions", golden("qits-maintenance-service",
                 "qits-maintenance", "an artifact released in several versions", "listArtifactVersions"));
         refuse("POST", "/maintenance/api/artifacts/ingest");
+        // qits userflows trace (qits-3317): the fake answers the whole recording whatever the query asks.
+        platform.answer("GET", "/maintenance/api/userflows/traces", golden("qits-maintenance-service",
+                "qits-maintenance", "a consumer whose ui interaction reaches two providers and an event",
+                "listUserflowTraces"));
     }
 
     /** qits-orchestrator (qits-2490): its processes, a finished scan run, and a start it refuses. */

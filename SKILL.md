@@ -3705,7 +3705,7 @@ qits ci report submit --exit-code 1 --root /workspace/checkout
 - coverage reads .qits-reports/jacoco.exec (JaCoCo 0.8.14's format) against every **/target/classes and against the classes the agent dumped to .qits-reports/jacoco-classes (a class Quarkus rewrote as it loaded it counts on its original's lines), and coverage/**/coverage-final.json or .qits-reports/coverage/**/coverage-final.json (istanbul's json, as vitest writes it), and .qits-reports/go-cover.out or .qits-reports/go-cover-*.out (go test -coverprofile, its files found through the tree's go.mod). With a baseline it fetches the baseline's tag (git fetch --depth=1 "$QITS_CI_REPOSITORY_URL" refs/tags/<version>) and measures the lines `git diff -U0 <version> HEAD` names; when git cannot, the diff coverage is left out, with one warning.
 - contracts reads pacts/*.json (the committed consumer pacts, Pact v2 to v4), .qits-reports/pact-verification/*.json (Pact-JVM's JSON verification report: the pacts the provider verified; a go-*.json there is a pact-go provider test's, in the same shape) and golden-masters/index.json (the provider states), and only in a step where test-results found a file, so a run reports its tree once.
 - entity-changes reads the generated docs/database/*.md (the files `qits database diagram` wrote; a hand-written file there is ignored), only in step 0, and compares them with the same files at the baseline's tag, fetched as for coverage. Without a baseline, or at a baseline from before the diagrams, every unit is CURRENT: the diagram is new.
-- screenshots reads the committed screenshot baselines (vitest browser mode's **/__screenshots__/<spec file>/<name>-<browser>-<platform>.png) from `git ls-tree` at HEAD and at the baseline's tag, fetched as for coverage, and lists the NEW, CHANGED and REMOVED ones by path and blob id, never their bytes, with the keys of **/testing/browser/renderer.txt that changed. Only in a step that rendered them: one on the renderer image (/etc/qits-renderer-provenance) or with @qits/angular's run record (node_modules/.cache/@qits/angular/screenshot-references.json); otherwise `screenshots: not reported (not rendered in this step)`, and `(no screenshot baselines)` when neither side holds one. QITS_CI_REPO_ID names the repository for the images. Without a baseline every image is NEW.
+- screenshots reads the committed screenshot baselines (vitest browser mode's **/__screenshots__/<spec file>/<name>-<browser>-<platform>.png, or its blob-store reference .baselines/<that path>.ref, which counts as the image) from `git ls-tree` at HEAD and at the baseline's tag, fetched as for coverage, and lists the NEW, CHANGED and REMOVED ones by path and blob id (a reference's sha256:<hex>), never their bytes, with the keys of **/testing/browser/renderer.txt that changed. Only in a step that rendered them: one on the renderer image (/etc/qits-renderer-provenance) or with @qits/angular's run record (node_modules/.cache/@qits/angular/screenshot-references.json); otherwise `screenshots: not reported (not rendered in this step)`, and `(no screenshot baselines)` when neither side holds one. QITS_CI_REPO_ID names the repository for the images. Without a baseline every image is NEW.
 - stale-outputs reads the file QITS_CI_STALE_OUTPUTS names (relative to --root), which qits-ci's output check writes: one line per stale check-outputs kind, `<kind>\t<regenerate command>`; a line without a tab is skipped with a warning. Without the variable, the file or a line in it, `stale-outputs: not reported (no stale outputs)`. Never compared with the baseline.
 - golden-master-coverage reads the file QITS_CI_UNCOVERED_OPERATIONS names (relative to --root), which `qits contracts coverage --out` writes: one line per uncovered operation, `<name>\t<METHOD>\t<path>`; a line that is not three fields is skipped with a warning. An empty file is a report with none uncovered. Its highlights are `uncovered operations: <n>`, then `uncovered: <name>` for the first nine. Without the variable or the file, `golden-master-coverage: not reported (no coverage check in this step)`. Never compared with the baseline.
 - The step's environment says which run and step: QITS_CI_RUN_ID, QITS_CI_STEP_INDEX, QITS_CI_SHA, QITS_CI_REPO_NAME and QITS_CI_PROJECT_ID, all required. qits-ci is https://ci.qits.$QITS_DOMAIN, and without QITS_DOMAIN the command refuses (exit 2); no variable and no option names another address.
@@ -4568,6 +4568,49 @@ qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name>
 ```
 qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream --version 2026.811.1
 ```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits userflows
+
+What a repository's UI sets off on the platform: trace shows, for each UI interaction, the calls it makes, the calls behind them and the domain event names they publish.
+
+### Notes
+
+- --output and --maintenance-url may come before or after the command.
+
+## qits userflows trace
+
+A trace is what one UI interaction of a repository sets off on the platform, as an indented tree: each call the interaction makes, the calls the provider makes in turn to answer it, and each domain event the provider publishes, with the calls that react to it. The calls and the reactions come from the consumer pacts deployed now, where each interaction names what triggered it (a UI interaction, a door being answered, an event); the event names come from each provider's golden masters, which record what every door publishes while it answers.
+
+```
+qits userflows trace --consumer <repository> [--interaction <slug>] [--maintenance-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--consumer <repository>` | Required. The repository whose UI interactions are traced, by name: qits-landing-app. |
+| `--interaction <slug>` | One UI interaction, by its slug: transition-work-status. Without it, all of them. |
+| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
+| `-o, --output table\|json` | table (the default): one indented tree per interaction. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits userflows trace --consumer qits-landing-app --interaction transition-work-status
+qits userflows trace --consumer qits-landing-app -o json
+```
+
+- A line is METHOD PROVIDER OPERATION. `calls` marks a call the provider above makes, `publishes` an event it publishes, and `->` a call that reacts to that event, with the reacting repository in brackets.
+- `events not recorded`: the provider's golden masters do not record what it publishes, so the trace cannot say whether it publishes anything.
+- `(cycle)`: the call or event is already on the path above and is not followed again.
+- `via <repository>`: a library makes the call on the service's behalf.
+- `unresolved: <reason>`: a pact or golden master could not be read and the trace stops there. Reasons that belong to no single call are listed after the trees.
+- Without --interaction every UI interaction of the repository is traced. A repository the platform does not know has none.
 
 ### Exit codes
 

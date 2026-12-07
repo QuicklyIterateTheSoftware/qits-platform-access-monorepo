@@ -20,6 +20,8 @@ Commands:
 - `qits orchestrator processes|runs|start|run` lists qits-orchestrator's technical processes (gc,
   scan, sbom-check), a kind's runs, starts one (`--dry-run` where the kind offers it) and shows a
   run with its steps, or one step with its request and response.
+- `qits userflows trace` shows what a repository's UI interactions set off on the platform: each
+  call, the calls behind it, the events it publishes and the calls reacting to them, as a tree.
 - `qits users invite|register|list|delete` manages the platform's users on the idp: an admin
   mints a register token, the new user spends it and gets a generated password, shown once.
 - `qits remembered-devices list|revoke` shows the browsers the idp remembers for you (the ones
@@ -1473,6 +1475,34 @@ with the reason.
     qits maintenance --project qits --repository qits-landing-app automations --request qits-landing-app-rr-7
     qits maintenance --project qits --repository qits-landing-app automation run --request qits-landing-app-rr-7 --kind screenshot-baselines
     qits maintenance bump 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+
+### qits userflows trace
+
+What a repository's UI interactions set off on the platform (qits-3317, epic qits-3178), from
+qits-maintenance's `GET /maintenance/api/userflows/traces?consumer=<repository>[&interaction=<slug>]`,
+which joins the consumer pacts deployed now (each interaction names what triggered it: a UI
+interaction, a door being answered, an event) with each provider's golden masters (which record the
+events every door publishes). `--consumer <repository>` is required; `--interaction <slug>` traces one
+interaction, without it every one. The table is one indented tree per interaction, its routes in
+brackets:
+
+    transition-work-status  (projects/:slug/work/:id)
+      POST qits-projects-service moveWorkStatus
+        publishes WorkStatusChanged
+          -> GET qits-ci-service getRun  [qits-workspaces-service reacts]  events not recorded
+        calls GET qits-githost-service getBranch  events not recorded  unresolved: <reason>
+
+`calls` is a call the provider above makes while it answers, `publishes` an event it publishes and
+`->` a call that reacts to that event. `events not recorded` marks a provider whose golden masters do
+not record events (so "none" cannot be said), `(cycle)` a call or event already on the path (not
+followed again), `via <repository>` a call a library makes on the service's behalf, and
+`unresolved: <reason>` a pact or golden master that could not be read. Reasons that belong to no one
+call come after the trees. `-o json` prints the door's answer. The address is `--maintenance-url`,
+else `QITS_MAINTENANCE_URL`, else the edge's `maintenance` host. The qits MCP server serves it as
+`userflows_trace`.
+
+    qits userflows trace --consumer qits-landing-app --interaction transition-work-status
+    qits userflows trace --consumer qits-landing-app -o json
 
 ### qits orchestrator
 

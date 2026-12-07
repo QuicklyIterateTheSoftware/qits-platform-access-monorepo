@@ -1190,6 +1190,351 @@
         "status": 200
       },
       "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
+            "operationId": "listUserflowTraces"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits userflows trace",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits userflows trace: listUserflowTraces",
+      "key": "b4f28082",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a consumer whose ui interaction reaches two providers and an event",
+          "params": {
+            "consumer": "qits-landing-app",
+            "interaction": "transition-work-status"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "consumer": {
+              "dataType": "RAW",
+              "expression": "${consumer}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/maintenance/api/userflows/traces",
+        "query": {
+          "consumer": [
+            "qits-landing-app"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "traces": [
+              {
+                "calls": [
+                  {
+                    "calls": [
+                      {
+                        "cycle": false,
+                        "eventsRecorded": true,
+                        "method": "POST",
+                        "operationId": "moveWorkStatus",
+                        "provider": "qits-projects-service",
+                        "unresolved": "the golden masters eu.wohlben.qits:qits-githost-golden-masters:2026.1201.2 could not be read: not a readable golden-masters jar: the body is not a zip"
+                      }
+                    ],
+                    "cycle": false,
+                    "eventsRecorded": false,
+                    "method": "GET",
+                    "operationId": "getRun",
+                    "provider": "qits-ci-service",
+                    "publishes": [
+                      {
+                        "cycle": false,
+                        "event": "EntityCommented",
+                        "reactions": [
+                          {
+                            "consumer": "qits-workspaces-service",
+                            "method": "GET",
+                            "operationId": "getRun",
+                            "provider": "qits-ci-service"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "interaction": "show-run",
+                "routes": [
+                  "projects/:slug/ci/runs/:id"
+                ]
+              }
+            ],
+            "unresolved": [
+              "the pact eu.wohlben.qits:qits-landing-app-pacts-qits-docs-service:2026.1201.1 could not be read: no such jar in the registry"
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.traces": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.traces[*].calls": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.traces[*].calls[*].calls": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.traces[*].calls[*].calls[*].cycle": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].calls[*].eventsRecorded": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].calls[*].method": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].calls[*].operationId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].calls[*].provider": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].calls[*].unresolved": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].cycle": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].eventsRecorded": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].method": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].operationId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].provider": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes[*].cycle": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes[*].event": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes[*].reactions": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes[*].reactions[*].consumer": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes[*].reactions[*].method": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes[*].reactions[*].operationId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].calls[*].publishes[*].reactions[*].provider": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].interaction": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.traces[*].routes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.traces[*].routes[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.unresolved": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.unresolved[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
     }
   ],
   "metadata": {

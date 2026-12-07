@@ -210,7 +210,10 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                against the same files at the baseline's tag, parsed back with the database/
                package's MermaidEntityDiagramFormat), the screenshots kind in screenshots/
                (ScreenshotsReportKind, fed by no parser: the committed baseline images at HEAD and
-               at the baseline's tag as `git ls-tree` path -> blob maps, never bytes; where they
+               at the baseline's tag as `git ls-tree` path -> blob maps, never bytes; a tracked
+               blob-store reference .baselines/<p>.ref (qits-3013, publish/Baselines' format) counts
+               as the image at <p>, its sha256:<hex> as the blob, an image against a reference
+               compared by sha-256 through one streamed `git cat-file --batch`; where they
                live is a ScreenshotConvention, one per storage convention, listed in
                ScreenshotConventions; VitestBrowserScreenshots is the one today), BaselineTag (the
                one shallow fetch of the baseline's tag, for every kind that reads the baseline's

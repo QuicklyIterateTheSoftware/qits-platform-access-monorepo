@@ -321,6 +321,14 @@ class McpToolCatalogTest {
         assertThat(properties(tool("toggles_set-rules"))).containsKeys("slug", "payload");
     }
 
+    /** qits-maintenance's trace door (qits-3317): `userflows_trace`, a read with the consumer required. */
+    @Test
+    void theUserflowsTraceIsServed() {
+        assertThat(properties(tool("userflows_trace"))).containsKeys("consumer", "interaction", "output")
+                .doesNotContainKey("maintenance-url");
+        assertThat(required(tool("userflows_trace"))).containsExactly("consumer");
+    }
+
     /** qits-orchestrator's processes and runs (qits-2490): the service decides who may start which kind. */
     @Test
     void theOrchestratorCommandsAreServed() {
@@ -474,7 +482,7 @@ class McpToolCatalogTest {
                 "projects_agent-capabilities", "projects_agent-sessions", "network-access_peers", "network-access_nodes",
                 "network-access_edge", "network-access_config",
                 "release-request_list", "release-request_dependencies", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
-                "maintenance_bump", "maintenance_sbom_versions", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
+                "maintenance_bump", "maintenance_sbom_versions", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",
                 "deployments_database_moves", "deployments_database_move-status", "deployments_resolver-drift",

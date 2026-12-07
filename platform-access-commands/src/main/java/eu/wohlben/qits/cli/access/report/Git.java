@@ -1,12 +1,17 @@
 package eu.wohlben.qits.cli.access.report;
 
+import java.io.BufferedInputStream;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -90,6 +95,128 @@ public final class Git {
             }
             delete(out);
             delete(err);
+        }
+    }
+
+    /** One object of {@link #catFileBatch}, read from the stream while it is open. */
+    @FunctionalInterface
+    public interface ObjectReader {
+        /**
+         * @param object the name asked for
+         * @param size   its size in bytes
+         * @param bytes  exactly its bytes; what the reader leaves unread is skipped
+         */
+        void read(String object, long size, InputStream bytes) throws IOException;
+    }
+
+    /**
+     * Each of {@code objects} through one {@code git cat-file --batch}, streamed to {@code reader} one
+     * object at a time and never held whole: a baseline tree is thousands of images, hundreds of
+     * megabytes. A name git does not have is skipped. Never longer than the timeout in all.
+     */
+    public void catFileBatch(Collection<String> objects, ObjectReader reader) throws Failure, InterruptedException {
+        if (objects.isEmpty()) {
+            return;
+        }
+        Path in = null;
+        Path err = null;
+        Process process = null;
+        try {
+            in = Files.createTempFile("qits-git-", ".in");
+            err = Files.createTempFile("qits-git-", ".err");
+            Files.write(in, (String.join("\n", objects) + "\n").getBytes(StandardCharsets.UTF_8));
+            ProcessBuilder builder = new ProcessBuilder(executable, "-c", "core.quotePath=false", "cat-file",
+                    "--batch").directory(directory.toFile())
+                    .redirectInput(in.toFile())
+                    .redirectError(err.toFile());
+            builder.environment().put("GIT_TERMINAL_PROMPT", "0");
+            builder.environment().put("LC_ALL", "C");
+            process = builder.start();
+            Process started = process;
+            CompletableFuture.delayedExecutor(timeout.toMillis(), TimeUnit.MILLISECONDS)
+                    .execute(started::destroyForcibly);
+            try (InputStream out = new BufferedInputStream(process.getInputStream())) {
+                String header;
+                while ((header = line(out)) != null) {
+                    String[] parts = header.split(" ");
+                    if (parts.length != 3) {
+                        continue; // "<name> missing"
+                    }
+                    long size = Long.parseLong(parts[2]);
+                    Bounded bytes = new Bounded(out, size);
+                    reader.read(parts[0], size, bytes);
+                    bytes.skipRest();
+                    out.read(); // the line feed after the contents
+                }
+            }
+            if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS) || started.exitValue() != 0) {
+                String said = Files.readString(err, StandardCharsets.UTF_8).strip();
+                throw new Failure("`git cat-file --batch` failed"
+                        + (said.isEmpty() ? " or did not finish within " + timeout.toSeconds() + " seconds"
+                        : ": " + said.lines().findFirst().orElse(said)));
+            }
+        } catch (IOException | NumberFormatException cannot) {
+            throw new Failure("`git cat-file --batch` could not be read: " + cannot.getMessage());
+        } finally {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
+            delete(in);
+            delete(err);
+        }
+    }
+
+    /** One LF-ended line, or null at the end of the stream. */
+    private static String line(InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream line = new java.io.ByteArrayOutputStream();
+        int b;
+        while ((b = in.read()) != -1 && b != '\n') {
+            line.write(b);
+        }
+        return b == -1 && line.size() == 0 ? null : line.toString(StandardCharsets.UTF_8);
+    }
+
+    /** At most {@code remaining} bytes of the batch stream: one object's contents. */
+    private static final class Bounded extends InputStream {
+        private final InputStream in;
+        private long remaining;
+
+        Bounded(InputStream in, long remaining) {
+            this.in = in;
+            this.remaining = remaining;
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (remaining <= 0) {
+                return -1;
+            }
+            int b = in.read();
+            if (b == -1) {
+                throw new EOFException("the object ended early");
+            }
+            remaining--;
+            return b;
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+            if (remaining <= 0) {
+                return -1;
+            }
+            int read = in.read(buffer, offset, (int) Math.min(length, remaining));
+            if (read == -1) {
+                throw new EOFException("the object ended early");
+            }
+            remaining -= read;
+            return read;
+        }
+
+        void skipRest() throws IOException {
+            byte[] buffer = new byte[8192];
+            while (read(buffer, 0, buffer.length) != -1) {
+                // drained
+            }
         }
     }
 

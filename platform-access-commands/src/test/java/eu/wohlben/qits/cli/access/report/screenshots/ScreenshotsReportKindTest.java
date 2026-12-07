@@ -1,6 +1,7 @@
 package eu.wohlben.qits.cli.access.report.screenshots;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import eu.wohlben.qits.cli.access.publish.Baselines;
 import eu.wohlben.qits.cli.access.report.Baseline;
 import eu.wohlben.qits.cli.access.report.BaselineTag;
 import eu.wohlben.qits.cli.access.report.ChangedLines;
@@ -19,7 +20,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -286,6 +290,125 @@ class ScreenshotsReportKindTest {
         assertThat(report.totals()).isEqualTo(new ScreenshotsReport.Totals(1001, 1001, 0, 0, 0));
     }
 
+    // --- blob-store references (qits-3013) ----------------------------------------------------
+
+    @Test
+    void movingTrackedImagesToReferencesChangesOnlyWhatChanged() throws Exception {
+        Path origin = init("to-references");
+        write(origin, A, "AAAAA");
+        write(origin, B, "BBBBB");
+        write(origin, C, "CCCCC");
+        write(origin, E, "EEEEE");
+        commit(origin, "baseline");
+        must(origin, "tag", "-a", "-m", "the release", BASELINE);
+        for (String path : List.of(A, B, C, E)) {
+            Files.delete(origin.resolve(path));
+        }
+        reference(origin, A, "AAAAA");            // the same bytes: unchanged
+        reference(origin, B, "BBBBBBBB");         // other bytes: changed
+        reference(origin, E, "EEEEF");            // other bytes of the same size: changed
+        reference(origin, A_MOVED, "CCCCC");      // C's bytes at another path: a move
+        reference(origin, D, "DDDDDD");           // new
+        commit(origin, "fold");
+        renderedHere(origin);
+
+        ScreenshotsReport report = kind().collect(step(origin, Optional.of(baseline()), null), List.of()).orElseThrow();
+
+        assertThat(warnings).isEmpty();
+        assertThat(report.totals()).isEqualTo(new ScreenshotsReport.Totals(5, 2, 2, 1, 1));
+        assertThat(report.entries()).extracting(ScreenshotsReport.Entry::status, ScreenshotsReport.Entry::path,
+                ScreenshotsReport.Entry::movedFrom, ScreenshotsReport.Entry::movedTo).containsExactly(
+                tuple("NEW", A_MOVED, C, null),
+                tuple("NEW", D, null, null),
+                tuple("CHANGED", B, null, null),
+                tuple("CHANGED", E, null, null),
+                tuple("REMOVED", C, null, A_MOVED));
+        ScreenshotsReport.Entry changed = report.entries().get(2);
+        assertThat(changed).isEqualTo(new ScreenshotsReport.Entry("CHANGED", B, "vitest-browser",
+                "src/app/b/b.browser.spec.ts", "two", "chromium", "linux", rev(origin, BASELINE + ":" + B),
+                sha256("BBBBBBBB"), 5L, 8L, null, null));
+        assertThat(report.entries().get(1).afterBlob()).isEqualTo(sha256("DDDDDD"));
+        assertThat(report.entries().get(1).afterBytes()).isEqualTo(6L);
+        assertThat(report.entries().get(4).beforeBlob()).as("the image's git blob, as before")
+                .isEqualTo(rev(origin, BASELINE + ":" + C));
+    }
+
+    @Test
+    void referencesOnBothSidesCompareByTheirDigests() throws Exception {
+        Path origin = init("references");
+        reference(origin, A, "AAAAA");
+        reference(origin, B, "BBBBB");
+        reference(origin, C, "CCCCC");
+        commit(origin, "baseline");
+        must(origin, "tag", BASELINE);
+        write(origin, ".baselines/README.md", "the store's references\n");
+        reference(origin, B, "BBBBBB");
+        Files.delete(origin.resolve(Baselines.DEFAULT_REFS + "/" + C + Baselines.SUFFIX));
+        reference(origin, D, "DDDDDD");
+        commit(origin, "fold");
+        renderedHere(origin);
+
+        ScreenshotsReport report = kind().collect(step(origin, Optional.of(baseline()), null), List.of()).orElseThrow();
+
+        assertThat(warnings).isEmpty();
+        assertThat(report.totals()).isEqualTo(new ScreenshotsReport.Totals(3, 1, 1, 1, 1));
+        assertThat(report.entries()).containsExactly(
+                new ScreenshotsReport.Entry("NEW", D, "vitest-browser", "src/app/d/d.browser.spec.ts", "four",
+                        "firefox", "darwin", null, sha256("DDDDDD"), null, 6L, null, null),
+                new ScreenshotsReport.Entry("CHANGED", B, "vitest-browser", "src/app/b/b.browser.spec.ts", "two",
+                        "chromium", "linux", sha256("BBBBB"), sha256("BBBBBB"), 5L, 6L, null, null),
+                new ScreenshotsReport.Entry("REMOVED", C, "vitest-browser", "src/app/c/c.browser.spec.ts", "three",
+                        "chromium", "linux", sha256("CCCCC"), null, 5L, null, null, null));
+    }
+
+    @Test
+    void referencesToAnythingButAConventionsImageAreNoScreenshots() throws Exception {
+        Path origin = init("other-references");
+        write(origin, A, "AAAAA");
+        write(origin, ".baselines/README.md", "the store's references\n");
+        write(origin, ".baselines/src/testing/browser/freezes/a.spec.ts/one.html.ref", "not even a reference");
+        write(origin, ".baselines/src/app/logo.png.ref", "not even a reference");
+        commit(origin, "fold");
+        renderedHere(origin);
+
+        ScreenshotsReport report = kind().collect(step(origin, Optional.empty(), null), List.of()).orElseThrow();
+
+        assertThat(warnings).as("never read, so never malformed").isEmpty();
+        assertThat(report.entries()).extracting(ScreenshotsReport.Entry::path, ScreenshotsReport.Entry::afterBlob)
+                .containsExactly(tuple(A, rev(origin, "HEAD:" + A)));
+    }
+
+    @Test
+    void aMalformedReferenceIsLeftOutWithOneWarning() throws Exception {
+        Path origin = init("malformed");
+        reference(origin, A, "AAAAA");
+        reference(origin, B, "BBBBB");
+        commit(origin, "baseline");
+        must(origin, "tag", BASELINE);
+        write(origin, Baselines.DEFAULT_REFS + "/" + A + Baselines.SUFFIX, "<<<<<<< HEAD\nsha256:abc 5\n");
+        write(origin, Baselines.DEFAULT_REFS + "/" + D + Baselines.SUFFIX, "sha256:" + "A".repeat(64) + " 5\n");
+        commit(origin, "fold");
+        renderedHere(origin);
+
+        ScreenshotsReport report = kind().collect(step(origin, Optional.of(baseline()), null), List.of()).orElseThrow();
+
+        assertThat(report.totals()).isEqualTo(new ScreenshotsReport.Totals(1, 0, 0, 1, 1));
+        assertThat(report.entries()).extracting(ScreenshotsReport.Entry::status, ScreenshotsReport.Entry::path)
+                .containsExactly(tuple("REMOVED", A));
+        assertThat(warnings).containsExactly("screenshots: 2 baseline references are not one "
+                + "'sha256:<64 lowercase hex> <size>' line, so left out: " + Baselines.DEFAULT_REFS + "/" + A
+                + Baselines.SUFFIX + " and others");
+    }
+
+    @Test
+    void theReferencePathIsTheImagePathUnderBaselines() {
+        assertThat(ScreenshotsReportKind.referenced(".baselines/" + A + ".ref")).isEqualTo(A);
+        assertThat(ScreenshotsReportKind.referenced(".baselines/.ref")).isNull();
+        assertThat(ScreenshotsReportKind.referenced("src/.baselines/" + A + ".ref")).isNull();
+        assertThat(ScreenshotsReportKind.referenced(".baselines/" + A)).isNull();
+        assertThat(ScreenshotsReportKind.referenced(A)).isNull();
+    }
+
     // --- parts -----------------------------------------------------------------------------------
 
     @Test
@@ -465,6 +588,21 @@ class ScreenshotsReportKindTest {
         Path file = repo.resolve(path);
         Files.createDirectories(file.getParent());
         Files.writeString(file, text);
+    }
+
+    /** The reference {@code qits artifacts baselines push} writes for an image of {@code bytes}; no image. */
+    private static void reference(Path repo, String image, String bytes) throws IOException {
+        write(repo, Baselines.DEFAULT_REFS + "/" + image + Baselines.SUFFIX,
+                sha256(bytes) + " " + bytes.getBytes(StandardCharsets.UTF_8).length + "\n");
+    }
+
+    private static String sha256(String bytes) {
+        try {
+            return "sha256:" + HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(bytes.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static void commit(Path repo, String message) throws Exception {
