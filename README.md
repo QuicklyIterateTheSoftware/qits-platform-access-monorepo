@@ -2356,7 +2356,7 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
       [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none]
       [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
-      [--artifacts-mirror on|off] [--description <text>]
+      [--artifacts-mirror on|off] [--image-mirror on|off] [--description <text>]
     qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
     qits targets reset-mirror --target <name|id>  POST /system/api/targets/{id}/node-mirror/reset
       --mirror git                                  {mirror} (202; the runner applies it at its ack)
@@ -2434,6 +2434,17 @@ option (exit 2) before any request. Left out, the field is omitted and the optio
 reset-mirror --mirror artifacts` is the door for that, once it exists. `qits targets show` prints
 the target's `artifactsMirror` as `artifacts mirror`, `yes` or `no`, defaulting to `no` for a
 service that sends no such field.
+
+`qits targets update --image-mirror on|off` (qits-3005) turns the same node mirror's caching of
+container image reads on or off: builds on that node read through it, in front of the registry and
+the platform's own image mirror, but CI always pushes a built image straight to the registry, never
+through the node mirror. `on` and `off` are sent as `imageMirror`, an explicit boolean; `true` and
+`false` are accepted too, both case-insensitively, and anything else is a usage error naming the
+option (exit 2) before any request. Left out, the field is omitted and the option kept. Unlike
+`--git-mirror`, turning it off does not clear what the mirror has already cached: `qits targets
+reset-mirror --mirror images` is the door for that, once it exists. `qits targets show` prints the
+target's `imageMirror` as `image mirror`, `yes` or `no`, defaulting to `no` for a service that sends
+no such field.
 
 **The slots total** (qits-2940). `slotsTotal` is the effective total placement grants against: the
 smaller of the operator's setting and what the target's memory holds, where either is known, else
