@@ -477,7 +477,7 @@ class McpToolCatalogTest {
                 "maintenance_bump", "maintenance_sbom_versions", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",
-                "deployments_database_moves", "deployments_database_move-status",
+                "deployments_database_moves", "deployments_database_move-status", "deployments_resolver-drift",
                 "egress_grants_list",
                 "agent-mcp_credentials_list",
                 "events", "events_query", "observe", "observe_query", "observe_sources", "observe_errors",

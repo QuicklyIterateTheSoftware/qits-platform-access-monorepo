@@ -1232,6 +1232,189 @@
         "references": {
           "qits-call": {
             "app": "qits-deployments-service",
+            "operationId": "getResolverDrift"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits deployments resolver-drift",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits deployments resolver-drift: getResolverDrift",
+      "key": "31975d01",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a private service whose resolvers drift"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/deployments/api/resolver-drift"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "checkedAt": "2026-01-01T00:00:00Z",
+            "resolverApplications": [
+              "qits-edge-overlay",
+              "qits-edge-overlay"
+            ],
+            "services": [
+              {
+                "application": "contract-drift",
+                "live": [
+                  "10.231.0.5",
+                  "10.231.0.5"
+                ],
+                "service": "dev-contract-drift",
+                "verdict": "rolling"
+              },
+              {
+                "application": "contract-drift",
+                "live": [
+                  "10.231.0.5",
+                  "10.231.0.5"
+                ],
+                "service": "dev-contract-drift",
+                "verdict": "rolling"
+              }
+            ],
+            "wanted": [
+              "10.231.0.9",
+              "10.231.0.9"
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.checkedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.resolverApplications": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 2,
+                  "min": 2
+                }
+              ]
+            },
+            "$.resolverApplications[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 2,
+                  "min": 2
+                }
+              ]
+            },
+            "$.services[*].application": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services[*].live": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 2,
+                  "min": 2
+                }
+              ]
+            },
+            "$.services[*].live[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services[*].service": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services[*].verdict": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.wanted": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 2,
+                  "min": 2
+                }
+              ]
+            },
+            "$.wanted[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-deployments-service",
             "operationId": "rollbackApplication"
           },
           "qits-trigger": {

@@ -1581,6 +1581,20 @@ leaf has its own `--version`, so `-V` is not offered on it.
 
     qits deployments rollback --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-ci --version 2026.1120.90000 --reason "the newer version answers 500"
 
+### qits deployments resolver-drift
+
+`qits deployments resolver-drift` (qits-3256) reads `GET /deployments/api/resolver-drift`: which
+private services resolve through other DNS servers than a deployment would hand them now. It prints
+when the report was made, the resolver applications the deployer prefers, the `--dns` list it hands
+out (and `why` it has none), then SERVICE, APPLICATION, LIVE (the service's own `--dns` list) and
+VERDICT per service, and one count per verdict: `match`, `rolling` (the next deployment moves the
+resolvers by a rolling update), `recreate`, `none` (no `--dns` at all), `unreadable` and `unknown`.
+`-o json` prints the answer. It changes nothing: a service gets new resolvers only with its own next
+deployment. A 503 means the deployer hands out no resolvers. Takes qits:admin, qits:admin-agent,
+qits:desk-admin, qits:desk or qits:agent; the qits MCP server serves it as a read.
+
+    qits deployments resolver-drift
+
 ### qits egress forward
 
 A local HTTP proxy address for a container's outbound traffic (epic qits-2525). It listens on

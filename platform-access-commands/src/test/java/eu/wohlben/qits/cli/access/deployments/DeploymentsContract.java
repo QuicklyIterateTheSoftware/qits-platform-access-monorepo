@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <b>What {@code qits deployments settings} and {@code qits deployments database} ask
  * qits-deployments, and why</b> (epic qits-765, qits-1390; qits-2175): settings list, set, delete and
  * preview, database move, moves, move-status and abort (qits-2243), requests approve (qits-2268) and
- * decline (qits-2271), {@code qits deployments rollback} (qits-2779), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
+ * decline (qits-2271), {@code qits deployments rollback} (qits-2779), {@code qits deployments resolver-drift} (qits-3256), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
  * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-service.json}
  * once the provider records them.
  * <p>
@@ -59,6 +59,8 @@ public final class DeploymentsContract {
     static final String EGRESS_ONE_ROUTE = "an egress grant table with one route";
     /** No deployed version declares a route, and none is refused. */
     static final String EGRESS_EMPTY = "an empty egress grant table";
+    /** One private service whose resolvers match and one whose next deployment rolls them (qits-3256). */
+    static final String RESOLVER_DRIFT = "a private service whose resolvers drift";
 
     private static final CliPact BASE = CliPact.of("qits-deployments-service", "qits-deployments");
 
@@ -245,6 +247,19 @@ public final class DeploymentsContract {
         assertThat(answer.path("refused")).isEmpty();
     };
 
+    /** The report as `resolver-drift` prints it: every service with its live list and verdict. */
+    private static final Call RESOLVER_DRIFT_READ = (api, params, recorded) -> {
+        JsonNode answer = api.resolverDrift();
+        assertThat(answer.path("wanted")).isNotEmpty();
+        assertThat(answer.path("services")).isNotEmpty().allSatisfy(service -> {
+            assertThat(service.path("service").asText()).isNotBlank();
+            assertThat(ResolverDriftCommand.VERDICTS).contains(service.path("verdict").asText());
+        });
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ResolverDriftCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("VERDICT");
+    };
+
     static final List<CliRow> ROWS = List.of(
             row("qits deployments settings list", WITH_SETTINGS, "listSettings", "settings", LIST)
                     .consumes(BASE.held(WITH_SETTINGS, "listSettings", SETTING.stream().map(p -> "settings[]." + p).toList()))
@@ -293,7 +308,13 @@ public final class DeploymentsContract {
                     .consumes(BASE.held(EGRESS_ONE_ROUTE, "getEgressGrants", GRANT.stream().map(p -> "routes[]." + p).toList()))
                     .request("GET /deployments/api/egress-grants"),
             row("qits egress grants list", EGRESS_EMPTY, "getEgressGrants", "egressGrants", LIST_EGRESS_GRANTS_EMPTY)
-                    .request("GET /deployments/api/egress-grants"));
+                    .request("GET /deployments/api/egress-grants"),
+            row("qits deployments resolver-drift", RESOLVER_DRIFT, "getResolverDrift", "resolverDrift",
+                    RESOLVER_DRIFT_READ)
+                    .consumes(BASE.held(RESOLVER_DRIFT, "getResolverDrift", List.of("checkedAt",
+                            "resolverApplications", "wanted", "services[].service", "services[].application",
+                            "services[].live", "services[].verdict")))
+                    .request("GET /deployments/api/resolver-drift"));
 
     public static final CliPact CONTRACT = BASE.client(DeploymentsApi.class).rows(ROWS);
 

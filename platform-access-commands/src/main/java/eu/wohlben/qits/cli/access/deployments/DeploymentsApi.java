@@ -169,6 +169,17 @@ public final class DeploymentsApi {
         return client.post(uri("/deployments/api/applications/" + applicationSegment(applicationId) + "/rollback"), body);
     }
 
+    /**
+     * {@code {checkedAt, resolverApplications, wanted, why, services:[{service, application, live,
+     * verdict}]}} (qits-3256): each private service's live {@code --dns} list against the one a
+     * deployment would hand it now, with what its next deployment does ({@code match}, {@code
+     * rolling}, {@code recreate}, {@code none}, {@code unreadable}, {@code unknown}). Read-only; 503
+     * when this runtime hands out no resolvers.
+     */
+    public JsonNode resolverDrift() throws CliFailure, InterruptedException {
+        return client.get(uri("/deployments/api/resolver-drift"));
+    }
+
     private static void putIfGiven(ObjectNode body, String name, String value) {
         if (value != null && !value.isBlank()) {
             body.put(name, value.strip());

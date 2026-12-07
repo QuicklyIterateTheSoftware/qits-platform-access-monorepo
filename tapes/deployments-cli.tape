@@ -2,7 +2,8 @@
 # JSON - a secret's value is never shown - and a write the platform refuses - deleting a setting,
 # which a qits:agent token may not do (403, exit 1). qits-deployments records no settings state in
 # its golden masters yet, so the answer is a fixture
-# (src/test/resources/tapes/deployment-settings.json).
+# (src/test/resources/tapes/deployment-settings.json). Last, the resolver drift report, from
+# qits-deployments' golden master of a private service whose resolvers drift (qits-3256).
 #
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
@@ -52,6 +53,16 @@ Type "qits deployments settings delete --application qits-ci --environment dev -
 Enter
 Wait /^\$$/
 Type "echo $?"
+Enter
+Wait /^\$$/
+Show
+Sleep 2s
+
+Hide
+Type "clear"
+Enter
+Wait /^\$$/
+Type "qits deployments resolver-drift"
 Enter
 Wait /^\$$/
 Show

@@ -3848,7 +3848,7 @@ qits contracts coverage --no-golden-masters
 
 ## qits deployments
 
-The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before.
+The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
 
 ## qits deployments settings
 
@@ -4236,6 +4236,39 @@ qits deployments rollback --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qit
 
 - HTTP 400: no version or reason, or a reason over 500 characters. HTTP 404: the id names no environment, or nothing was ever deployed for it. HTTP 409: the version never served there or is the one serving now (the answer names the versions that did serve), it updates stop-first or declares no deployment at that version, it is the deployer itself, a deployment or a database move of it is still in flight, or nothing of it is ACTIVE. HTTP 502: the git host could not be read. Each is exit 1, and nothing was queued.
 - Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits deployments resolver-drift
+
+Show which private services resolve through other DNS servers than a deployment would hand them now: the resolver applications the deployer prefers, the --dns list it hands out, and per service its live list and what its next deployment does. The last lines count the services per verdict.
+
+Verdicts: match (nothing to do), rolling (the next deployment moves the resolvers by a rolling update), recreate (the next deployment recreates the service), none (no --dns at all: a resolver such as qits-dns, or created while no resolver was found), unreadable (the inspect failed), unknown (no list to compare with; `why` says why).
+
+Sends GET /deployments/api/resolver-drift. A container gets its resolvers when it is created or updated, so a changed resolver setting reaches each service only with its own next deployment; this shows which still wait for it.
+
+```
+qits deployments resolver-drift [--deployments-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `-o, --output table\|json` | table (the default): the report, a table and a count per verdict. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments resolver-drift
+qits deployments resolver-drift -o json
+```
+
+- HTTP 503: this deployer hands out no resolvers (it does not run on swarm).
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
 
 ### Exit codes
 

@@ -394,6 +394,8 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                is rollbackApplication in `an application serving with a rollback version` (params
                applicationId and version), pending until a pinned qits-deployments-golden-masters records it;
                the leaf has its own --version, so it declares -h/--help instead of mixinStandardHelpOptions
+               qits deployments resolver-drift (ResolverDriftCommand, qits-3256) is getResolverDrift in `a
+               private service whose resolvers drift`, recorded since the pin reached 2026.1207.71513
     orchestrator/ qits orchestrator processes|runs|start|run (qits-2490), on qits-orchestrator's
                /orchestrator/api (OrchestratorApi): listProcesses, listProcessRuns, startProcessRun,
                getProcessRun (?bodies=false unless --bodies) and getProcessRunStep, exactly
