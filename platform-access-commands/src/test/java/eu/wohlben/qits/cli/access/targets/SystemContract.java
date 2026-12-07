@@ -61,7 +61,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <b>{@code qits targets update --artifacts-mirror}</b> (qits-3004) is recorded in {@link
  * #WITHOUT_ARTIFACTS_MIRROR}, the same way: pending until qits-maintenance bumps the pin past the
  * qits-system-service release that records a target's {@code artifactsMirror} option, at which point
- * this row goes live with no change here and the committed pact gains it.
+ * this row goes live with no change here and the committed pact gains it. {@code --image-mirror}
+ * (qits-3005) waits on the same pin, in {@link #WITHOUT_IMAGE_MIRROR}.
  */
 public final class SystemContract {
 
@@ -86,6 +87,8 @@ public final class SystemContract {
     static final String KEEPING_NODE_MIRROR = "a target keeping a node mirror";
     /** qits-3004's state: a target's artifacts mirror option. Pending until the pin reaches it. */
     static final String WITHOUT_ARTIFACTS_MIRROR = "a target without an artifacts mirror";
+    /** qits-3005's state: a target's image mirror option. Pending until the pin reaches it. */
+    static final String WITHOUT_IMAGE_MIRROR = "a target without an image mirror";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -277,6 +280,10 @@ public final class SystemContract {
                 .request("PATCH /system/api/targets/{targetId}"));
         rows.add(row("qits targets update", WITHOUT_ARTIFACTS_MIRROR, "patchTarget", "patchTarget",
                 prints(args("update", "--target", "{targetId}", "--artifacts-mirror", "on"), "Target "))
+                .consumes(UPDATED)
+                .request("PATCH /system/api/targets/{targetId}"));
+        rows.add(row("qits targets update", WITHOUT_IMAGE_MIRROR, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--image-mirror", "on"), "Target "))
                 .consumes(UPDATED)
                 .request("PATCH /system/api/targets/{targetId}"));
 
