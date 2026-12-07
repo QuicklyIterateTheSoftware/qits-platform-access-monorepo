@@ -56,7 +56,8 @@ class ClientCallsGuardTest {
     private static final Map<String, Set<String>> SENDS = Map.of(
             "eu/wohlben/qits/cli/access/platform/PlatformClient",
             Set.of("get", "post", "put", "patch", "delete", "head", "download", "openStream", "openSocket"),
-            "eu/wohlben/qits/cli/access/publish/Http", Set.of("get", "head", "putFile", "putText", "putBytes"),
+            "eu/wohlben/qits/cli/access/publish/Http",
+            Set.of("get", "getToFile", "head", "putFile", "putText", "putBytes", "postFile"),
             "java/net/http/HttpClient", Set.of("send", "sendAsync"),
             "java/net/http/WebSocket$Builder", Set.of("buildAsync"));
 

@@ -147,6 +147,9 @@ public record CliPact(
      *   <li>A member of a JSON request body the row does not send ({@link CliRow#sendsWithout}) is
      *       left out of the body, with any rule or generator of its own: the provider still records
      *       its request with a field it has deprecated, and the pact must not demand it.</li>
+     *   <li>A consumed answer path the row accepts null at ({@link CliRow#orNull}) gets its matchers
+     *       OR {@code null}: the recording holds a value there in every element, the provider does
+     *       not.</li>
      * </ul>
      */
     public V4Pact pact(List<CliRow> selected) {
@@ -156,7 +159,8 @@ public record CliPact(
             var op = masters.operation(row.state(), row.operationId());
             boolean jsonString = op.binaryBody() == null && op.body() != null && op.body().isTextual()
                     && op.contentType() != null && isJson(op.contentType()) && !parses(op.body().asText());
-            if (type == null && !jsonString && row.fieldsMatching().isEmpty() && row.unsent().isEmpty()) {
+            if (type == null && !jsonString && row.fieldsMatching().isEmpty() && row.unsent().isEmpty()
+                    && row.orNull().isEmpty()) {
                 continue;
             }
             for (var interaction : pact.getInteractions()) {
@@ -164,6 +168,7 @@ public record CliPact(
                         && http.getDescription().equals(row.description())
                         && http.getProviderStates().getFirst().getName().equals(row.state())) {
                     var request = http.getRequest();
+                    orNull(http.getResponse(), row.orNull());
                     if (!row.unsent().isEmpty()) {
                         withoutMembers(request, row.unsent());
                     }
@@ -195,6 +200,30 @@ public record CliPact(
             }
         }
         return pact;
+    }
+
+    /**
+     * {@code response}'s body rule at each of {@code paths} ({@code applications[].environmentName})
+     * widened to accept null as well, the way qits-pact-consumer writes a field the recording itself
+     * holds null somewhere: its own matchers OR {@code null}.
+     */
+    private static void orNull(au.com.dius.pact.core.model.HttpResponse response, List<String> paths) {
+        if (paths.isEmpty()) {
+            return;
+        }
+        var rules = response.getMatchingRules().addCategory("body").getMatchingRules();
+        for (String path : paths) {
+            String key = "$." + path.replace("[]", "[*]");
+            var existing = rules.get(key);
+            if (existing == null) {
+                throw new IllegalStateException("orNull " + path + ", but the pact binds no rule at " + key
+                        + ": consume it first");
+            }
+            List<au.com.dius.pact.core.model.matchingrules.MatchingRule> widened = new ArrayList<>(existing.getRules());
+            widened.add(au.com.dius.pact.core.model.matchingrules.NullMatcher.INSTANCE);
+            rules.put(key, new au.com.dius.pact.core.model.matchingrules.MatchingRuleGroup(widened,
+                    au.com.dius.pact.core.model.matchingrules.RuleLogic.OR, existing.getCascaded()));
+        }
     }
 
     /** {@code request}'s JSON body without the top-level members {@code names}, nor their rules and generators. */

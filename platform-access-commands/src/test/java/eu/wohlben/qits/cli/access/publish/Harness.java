@@ -60,6 +60,15 @@ final class Harness {
     }
 
     Run run(String... argv) {
+        return runFrom(new PublishCommand(), argv);
+    }
+
+    /** {@code qits artifacts baselines ...}, a sibling of the publish tree: argv without {@code artifacts baselines}. */
+    Run baselines(String... argv) {
+        return runFrom(new BaselinesCommand(), argv);
+    }
+
+    private Run runFrom(Object root, String... argv) {
         ByteArrayOutputStream outBuf = new ByteArrayOutputStream();
         ByteArrayOutputStream errBuf = new ByteArrayOutputStream();
         int code;
@@ -68,7 +77,7 @@ final class Harness {
             CliContext context = new CliContext(Map.copyOf(env), java.io.InputStream.nullInputStream(), out,
                     err, Clock.systemUTC(), Sleeper.real(), name -> null, runnable -> {
             });
-            CommandLine cli = new CommandLine(new PublishCommand(), new CommandLine.IFactory() {
+            CommandLine cli = new CommandLine(root, new CommandLine.IFactory() {
                 @Override
                 public <K> K create(Class<K> type) throws Exception {
                     K made = CommandLine.defaultFactory().create(type);

@@ -12,7 +12,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /**
  * qits-artifacts, as much of it as these tests need: a real HTTP server on an ephemeral port,
@@ -58,6 +60,7 @@ public final class StubStore implements AutoCloseable {
 
   private final HttpServer server;
   private final Map<String, Reply> replies = new LinkedHashMap<>();
+  private final Map<String, Function<Request, Reply>> responders = new ConcurrentHashMap<>();
   private final List<Request> requests = new CopyOnWriteArrayList<>();
 
   public StubStore() {
@@ -76,6 +79,16 @@ public final class StubStore implements AutoCloseable {
 
   public StubStore on(String method, String path, Reply reply) {
     replies.put(method + " " + path, reply);
+    return this;
+  }
+
+  /**
+   * A reply computed from the request, for a door whose answer depends on what was sent: the blob
+   * store's upload answers with the content id of the body it was given. A path ending in {@code /*}
+   * answers every path under it that has no exact reply of its own.
+   */
+  public StubStore answer(String method, String path, Function<Request, Reply> responder) {
+    responders.put(method + " " + path, responder);
     return this;
   }
 
@@ -106,9 +119,19 @@ public final class StubStore implements AutoCloseable {
             });
     String method = exchange.getRequestMethod();
     String path = exchange.getRequestURI().getRawPath();
-    requests.add(new Request(method, path, headers, body));
+    Request request = new Request(method, path, headers, body);
+    requests.add(request);
 
-    Reply reply =
+    Function<Request, Reply> responder = responders.get(method + " " + path);
+    if (responder == null) {
+      for (Map.Entry<String, Function<Request, Reply>> prefix : responders.entrySet()) {
+        String key = prefix.getKey();
+        if (key.endsWith("/*") && (method + " " + path).startsWith(key.substring(0, key.length() - 1))) {
+          responder = prefix.getValue();
+        }
+      }
+    }
+    Reply reply = responder != null ? responder.apply(request) :
         replies.getOrDefault(
             method + " " + path, Reply.of(404, "no such thing here: " + method + " " + path));
     byte[] answer = reply.body() == null ? new byte[0] : reply.body().getBytes(StandardCharsets.UTF_8);

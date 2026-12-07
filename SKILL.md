@@ -4247,7 +4247,7 @@ qits deployments rollback --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qit
 
 ## qits deployments redeploy
 
-Deploy one application in one environment again at the version it is serving, with its current settings: how a `qits deployments settings set` reaches a running application without a new release. No build: the deployer queues an ordinary deployment of that version, and only that application moves, never the rest of its release. It prints the version and the deployment it replaces.
+Deploy one application in one environment again at the version it is serving, with its current settings: how a `qits deployments settings set` reaches a running application without a new release. No build: the deployer queues an ordinary deployment of that version, and only that application moves, never the rest of its release. It prints the version and the deployment it queued.
 
 POST /deployments/api/applications/{applicationId}/redeploy (HTTP 202 {applicationId, applicationName, environmentId, deploymentId, version}). With --environment the id is looked up in GET /deployments/api/applications first.
 
@@ -7715,7 +7715,7 @@ qits network-access edge
 
 ## qits artifacts
 
-The platform's artifacts store. `qits artifacts publish` is a CI release step's publish client: a maven module, an npm package, a contract package, an sbom, a docs bundle or a daemon binary. `qits artifacts fetch` writes published artifacts to a local directory: the consumer pacts a provider's deployed consumers were built against.
+The platform's artifacts store. `qits artifacts publish` is a CI release step's publish client: a maven module, an npm package, a contract package, an sbom, a docs bundle or a daemon binary. `qits artifacts fetch` writes published artifacts to a local directory: the consumer pacts a provider's deployed consumers were built against. `qits artifacts baselines` keeps test baselines in the store instead of git: push uploads them from a CI step, pull puts them in place.
 
 ## qits artifacts publish
 
@@ -8219,6 +8219,91 @@ qits artifacts fetch deployed-pacts --provider qits-projects-service --out /tmp/
 - `0` Every named pact was written, or no consumer of the provider is deployed.
 - `1` qits-maintenance refused (503: qits-deployments cannot say what serves), a jar could not be downloaded, a jar holds no pacts/*_<provider>.json, or --out could not be written.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits artifacts baselines
+
+Test baselines kept in the artifacts store instead of git: screenshots and frozen pages a test run compares against. git keeps one reference per baseline, <refs>/<path>.ref, in a tree of its own that mirrors the baselines' paths (by default .baselines/), holding the file's sha-256 and size; the bytes live in the store's ci-baselines repository.
+
+push (a CI step) uploads what the store lacks and writes the references; pull puts the files the references name in place.
+
+### Notes
+
+- A reference is exactly one line: sha256:<64 lowercase hex> <size in bytes>.
+- --include is a glob relative to --root, with / between directories, read as Java's glob: * and ? stay inside one directory, ** crosses directories, {a,b} is either. **/x/** needs at least one directory before x, so it does not match x/ at the root itself.
+- The store is https://registry.qits.$QITS_DOMAIN; without QITS_DOMAIN both commands refuse.
+
+## qits artifacts baselines push
+
+Upload the test baselines under --root that --include matches to the artifacts store, and write each one's reference, <refs>/<path>.ref.
+
+For every matching file: its sha-256 and size; uploaded (to the store's ci-baselines repository, labelled with --repository and the path) when the store does not hold those bytes; then its reference, rewritten only when it changes. Then every reference whose path --include matches and whose file is gone is deleted, with the directories that leaves empty. One line at the end: N files, U uploaded, S already stored, R references written, D references deleted. A second run right after changes nothing and uploads nothing.
+
+```
+qits artifacts baselines push --include <glob>... [--refs <dir>] [--repository <name>] [--root <dir>] [--store-repository <name>] [--verbose]
+```
+
+| Name | What it does |
+|---|---|
+| `--include <glob>...` | Required. A glob of baseline paths relative to --root, such as '**/__screenshots__/**'. Repeat it for more; at least one. |
+| `--refs <dir>` | Where the references are written, relative to --root. Default: .baselines. |
+| `--repository <name>` | The repository the baselines belong to, sent with each upload. Default: QITS_CI_REPO_NAME, else the git remote origin's name. |
+| `--root <dir>` | The directory the baselines' paths are relative to. Default: the current directory. |
+| `--store-repository <name>` | The artifacts store's repository the bytes go to. Default: ci-baselines. |
+| `--verbose` | Also print one line per file. |
+
+### Examples
+
+```
+qits artifacts baselines push --include '**/__screenshots__/**' --include 'src/testing/browser/freezes/**'
+qits artifacts baselines push --root web --refs .baselines --include '**/*.png' --verbose
+```
+
+- Only .png, .html, .json and .woff2 files are taken: any other file an include matches is refused, naming it, before anything is uploaded.
+- .git, node_modules and the references' own directory are never walked. Symbolic links are skipped.
+- A failed upload fails the command and names the file; that file's reference is not written. The other files are still uploaded and referenced.
+- Only a CI run may upload, so the token comes from QITS_PUBLISH_TOKEN_COMMAND, else QITS_PUBLISH_TOKEN, as for `qits artifacts publish`; one token is presented for up to a minute rather than minted per request.
+- --repository defaults to QITS_CI_REPO_NAME, which qits-ci sets in every step, else the name of the git remote origin under --root (the last path segment, without .git).
+
+### Exit codes
+
+- `0` Every matching file is in the store and referenced.
+- `1` Refused, and re-running will not help: invalid arguments, a file of an extension the store does not take, no repository name, or a 4xx.
+- `2` Could not ask, or could not be answered: the store unreachable, an I/O failure, a 5xx, or QITS_DOMAIN not set. A step may retry a 2.
+
+## qits artifacts baselines pull
+
+Put the test baselines the references under <refs> name in place under --root, from the artifacts store.
+
+For every <refs>/<path>.ref (only those whose <path> --include matches, when it is given): a file at <path> with the referenced size and sha-256 is left as it is; otherwise the bytes are downloaded next to it, checked against the reference, and moved into place. One line at the end: N references, D downloaded, S already there.
+
+```
+qits artifacts baselines pull [--include <glob>...] [--refs <dir>] [--root <dir>] [--store-repository <name>] [--verbose]
+```
+
+| Name | What it does |
+|---|---|
+| `--include <glob>...` | Only the references whose baseline path, relative to --root, this glob matches. Repeat it for more. Default: every reference. |
+| `--refs <dir>` | Where the references are, relative to --root. Default: .baselines. |
+| `--root <dir>` | The directory the baselines' paths are relative to. Default: the current directory. |
+| `--store-repository <name>` | The artifacts store's repository the bytes are in. Default: ci-baselines. |
+| `--verbose` | Also print one line per file downloaded. |
+
+### Examples
+
+```
+qits artifacts baselines pull
+qits artifacts baselines pull --root web --include 'src/testing/browser/freezes/**'
+```
+
+- It never deletes a file: a baseline that no reference names stays where it is.
+- A reference that is malformed, that names a blob the store does not hold (404), or whose blob does not match it is reported by name; the others are still pulled, and the command then exits non-zero listing what failed.
+- Reads go out with the command's own credential, as every platform command's do: the run's QITS_TOKEN in a CI step, the workspace's token, or the session on a workstation.
+
+### Exit codes
+
+- `0` Every referenced file is in place.
+- `1` Refused, and re-running will not help: invalid arguments, a malformed reference, a blob the store does not hold or that does not match its reference, or a 4xx.
+- `2` Could not ask, or could not be answered: the store unreachable, an I/O failure, a 5xx, or QITS_DOMAIN not set. Retrying may help.
 
 ## qits changelog
 
