@@ -195,8 +195,12 @@ public final class CiContract {
     private static final Call SCREENSHOT_RECORD = (ci, params, recorded) -> {
         JsonNode record = ci.screenshotRecord(params.get("runId"), params.get("key"));
         assertThat(record.path("key").asText()).isEqualTo(params.get("key"));
-        assertThat(record.path("writers")).isNotEmpty()
-                .allSatisfy(w -> assertThat(w.path("commitSha").asText()).isNotBlank());
+        assertThat(record.path("sourcesTree").asText()).isNotBlank();
+        assertThat(record.path("scriptSha256").asText()).isNotBlank();
+        assertThat(record.path("writers")).isNotEmpty().allSatisfy(w -> {
+            assertThat(w.path("commitSha").asText()).isNotBlank();
+            assertThat(w.path("sourcesTree").asText()).isEqualTo(record.path("sourcesTree").asText());
+        });
         ScreenshotRecords.Outputs outputs = ScreenshotRecords.outputs(record);
         assertThat(outputs.references()).isNotEmpty();
     };

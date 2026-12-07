@@ -156,6 +156,10 @@ class ScreenshotRecordCommandTest {
         assertThat(body.path("references").get(1).path("size").asLong()).isEqualTo(12);
         assertThat(body.path("files")).extracting(f -> f.path("path").asText()).containsExactly(
                 "src/testing/browser/renderer.txt", "src/testing/browser/routes.json");
+        String[] parts = keyParts(repo);
+        assertThat(body.path("sourcesTree").asText()).isEqualTo(parts[0]);
+        assertThat(body.path("scriptSha256").asText()).isEqualTo(parts[1]);
+        assertThat(ScreenshotRecords.key(parts[0], parts[1])).isEqualTo(key);
     }
 
     @Test
@@ -354,6 +358,134 @@ class ScreenshotRecordCommandTest {
         assertThat(git(repo, "status", "--porcelain").text()).isEmpty();
     }
 
+    /**
+     * A branch build plants a record: qits-ci holds it under this checkout's key, and the planting
+     * run's commit (qits-ci's, not the planter's word) claims these sources but has others. Nothing
+     * is written and the script renders.
+     */
+    @Test
+    void aPlantedRecordWhoseWriterHasOtherSourcesMakesNobodySkipTheRender() throws Exception {
+        String planter = git(repo, "rev-parse", "HEAD").text().strip();
+        write(repo, "src/app/chip.ts", "export const chip = 'px-2';\n");
+        git(repo, "commit", "-q", "-am", "chip px-2: needs new screenshots");
+        String key = key(repo).out().strip();
+        // the planted outputs: the old, now stale, references
+        ScreenshotRecords.Outputs stale = records(repo).collect();
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200,
+                answer(key, stale, List.of(planter)).toString());
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).startsWith("rendering: no writer of the screenshot record could be shown");
+        assertThat(git(repo, "status", "--porcelain").text()).isEmpty();
+    }
+
+    @Test
+    void aWriterThatRecordedOtherSourcesIsNotTrusted() throws Exception {
+        String head = git(repo, "rev-parse", "HEAD").text().strip();
+        String key = key(repo).out().strip();
+        String[] parts = keyParts(repo);
+        ObjectNode answer = answer(key, records(repo).collect(), List.of(head));
+        ((ObjectNode) answer.path("writers").get(0)).put("sourcesTree", "f".repeat(40));
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200, answer.toString());
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).contains("it recorded other sources (" + "f".repeat(40) + ")");
+        assertThat(parts[0]).isNotEqualTo("f".repeat(40));
+    }
+
+    @Test
+    void aRecordOfOtherSourcesUnderThisKeyIsNotUsed() throws Exception {
+        String head = git(repo, "rev-parse", "HEAD").text().strip();
+        String key = key(repo).out().strip();
+        ObjectNode answer = answer(key, "e".repeat(40), keyParts(repo)[1], records(repo).collect(), List.of(head));
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200, answer.toString());
+
+        Result result = restore(repo);
+
+        assertThat(result.exit()).isEqualTo(3);
+        assertThat(result.out()).startsWith("rendering: qits-ci answered a record of other sources");
+    }
+
+    @Test
+    void aRecordIsRefusedForEveryPathOutsideTheAllowlistAndWritesNothing() throws Exception {
+        List<String> references = List.of(
+                "src/app/__screenshots__/x.png.ref",                       // outside .baselines
+                ".baselines/src/app/__screenshots__/x.png",                 // no .ref
+                ".baselines/src/app/chip.ts.ref",                            // no screenshot or freeze
+                ".baselines/.git/__screenshots__/x.png.ref",                 // .git segment
+                ".baselines/node_modules/__screenshots__/x.png.ref",         // node_modules
+                ".baselines/.config/__screenshots__/x.png.ref");             // .config
+        List<String> files = List.of(
+                "src/testing/browser/other.json",                           // not routes.json or renderer.txt
+                ".gitmodules",
+                "node_modules/testing/browser/routes.json",
+                ".config/testing/browser/routes.json",
+                ".git/testing/browser/routes.json");
+        String head = git(repo, "rev-parse", "HEAD").text().strip();
+        String key = key(repo).out().strip();
+        ScreenshotRecords.Outputs good = records(repo).collect();
+        for (String bad : references) {
+            List<ScreenshotRecords.Reference> refs = new ArrayList<>(good.references());
+            refs.add(new ScreenshotRecords.Reference(bad, "a".repeat(64), 1));
+            refused(key, new ScreenshotRecords.Outputs(refs, good.files()), head, bad);
+        }
+        for (String bad : files) {
+            List<ScreenshotRecords.OutputFile> list = new ArrayList<>(good.files());
+            list.add(new ScreenshotRecords.OutputFile(bad, "x".getBytes(StandardCharsets.UTF_8)));
+            refused(key, new ScreenshotRecords.Outputs(good.references(), list), head, bad);
+        }
+        List<ScreenshotRecords.OutputFile> eleven = new ArrayList<>();
+        for (int i = 0; i < 11; i++) {
+            eleven.add(new ScreenshotRecords.OutputFile("d" + i + "/testing/browser/routes.json", new byte[1]));
+        }
+        refused(key, new ScreenshotRecords.Outputs(good.references(), eleven), head, "11 files");
+        refused(key, new ScreenshotRecords.Outputs(good.references(), List.of(new ScreenshotRecords.OutputFile(
+                "src/testing/browser/routes.json", new byte[ScreenshotRecords.MAX_FILE_BYTES + 1]))), head,
+                "larger than");
+    }
+
+    @Test
+    void aRecordIsRefusedWhenASymbolicLinkWouldLeadItOutOfTheCheckout() throws Exception {
+        Path outside = Files.createDirectories(work.resolve("outside"));
+        Path dir = repo.resolve(".baselines/src/app/__screenshots__");
+        // the checkout's references moved behind a link to a directory outside it
+        Path moved = Files.createDirectories(work.resolve("moved"));
+        Files.move(dir, moved.resolve("__screenshots__"));
+        Files.createSymbolicLink(dir, outside);
+        String head = git(repo, "rev-parse", "HEAD").text().strip();
+        ScreenshotRecords.Outputs outputs = new ScreenshotRecords.Outputs(List.of(new ScreenshotRecords.Reference(
+                ".baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-light.png.ref", "a".repeat(64), 1)),
+                List.of());
+        String key = ScreenshotRecords.key(records(repo).sourcesTree("HEAD"), ScreenshotRecords.scriptSha256(script));
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200,
+                answer(key, records(repo).sourcesTree("HEAD"), ScreenshotRecords.scriptSha256(script), outputs,
+                        List.of(head)).toString());
+
+        Result result = restore(repo);
+
+        assertThat(result.out()).contains("goes through a symbolic link");
+        assertThat(result.exit()).isEqualTo(3);
+        try (var left = Files.list(outside)) {
+            assertThat(left).isEmpty();
+        }
+    }
+
+    private void refused(String key, ScreenshotRecords.Outputs outputs, String head, String named) throws Exception {
+        ci.answer("GET", "/ci/api/runs/" + RUN + "/screenshot-records/" + key, 200,
+                answer(key, outputs, List.of(head)).toString());
+        Result result = restore(repo);
+        assertThat(result.exit()).as(named + ": " + result.out()).isEqualTo(3);
+        assertThat(result.out()).as(named).startsWith("rendering: ");
+        assertThat(git(repo, "status", "--porcelain", "--ignored").text()).as(named)
+                .doesNotContain("x.png").doesNotContain("other.json").doesNotContain(".gitmodules")
+                .doesNotContain("d0/");
+        assertThat(git(repo, "status", "--porcelain").text()).as(named).isEmpty();
+    }
+
     @Test
     void aChangedSourceMeansRenderWithoutAsking() throws Exception {
         write(repo, "src/app/chip.ts", "export const chip = 'px-9';\n");
@@ -395,16 +527,29 @@ class ScreenshotRecordCommandTest {
                 """.formatted(complete));
     }
 
-    private static ObjectNode answer(String key, ScreenshotRecords.Outputs outputs, List<String> writers) {
-        ObjectNode answer = ScreenshotRecords.body(outputs);
+    /** qits-ci's answer: every writer claims the sources tree the key was made from. */
+    private ObjectNode answer(String key, ScreenshotRecords.Outputs outputs, List<String> writers) throws Exception {
+        String[] parts = keyParts(repo);
+        return answer(key, parts[0], parts[1], outputs, writers);
+    }
+
+    private static ObjectNode answer(String key, String sources, String scriptSha, ScreenshotRecords.Outputs outputs,
+                                     List<String> writers) {
+        ObjectNode answer = ScreenshotRecords.body(sources, scriptSha, outputs);
         answer.put("key", key).put("rendererImage", "registry/qits/build-images/ci-slot@sha256:1")
                 .put("contentSha256", "c");
         ArrayNode list = answer.putArray("writers");
         for (int i = 0; i < writers.size(); i++) {
-            list.addObject().put("runId", "w-" + i).put("commitSha", writers.get(i))
+            list.addObject().put("runId", "w-" + i).put("commitSha", writers.get(i)).put("sourcesTree", sources)
                     .put("recordedAt", "2026-12-07T21:00:00Z");
         }
         return answer;
+    }
+
+    /** The sources tree and script sha256 `key` prints on stderr. */
+    private String[] keyParts(Path root) {
+        String err = key(root).err();
+        return new String[] {err.replaceAll("(?s).*sources (\\S+).*", "$1"), err.replaceAll("(?s).*script (\\S+).*", "$1")};
     }
 
     private ScreenshotRecords records(Path root) throws Exception {

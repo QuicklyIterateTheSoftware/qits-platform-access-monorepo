@@ -46,6 +46,14 @@ final class ScreenshotRecords {
 
     static final String SUFFIX = ".ref";
 
+    /** The most references and files a record may hold, and the largest file. qits-ci refuses more too. */
+    static final int MAX_REFERENCES = 200_000;
+    static final int MAX_FILES = 10;
+    static final int MAX_FILE_BYTES = 4 * 1024 * 1024;
+
+    /** The only plain files a record may write: the render's route ledger and renderer record. */
+    private static final Pattern FILE = Pattern.compile("(?:[^/]+/)*testing/browser/(?:routes\\.json|renderer\\.txt)");
+
     private static final Pattern REFERENCE = Pattern.compile("sha256:([0-9a-f]{64}) (0|[1-9][0-9]{0,18})\n");
     private static final Pattern HEX64 = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}|[0-9a-f]{64}");
@@ -82,6 +90,7 @@ final class ScreenshotRecords {
     private final List<String> outputs;
     private final List<Pattern> matchers;
     private final String refs;
+    private final Pattern referencePath;
 
     ScreenshotRecords(Git git, Path root, List<String> outputs, String refs) throws Refused {
         if (outputs.isEmpty()) {
@@ -103,6 +112,9 @@ final class ScreenshotRecords {
         this.outputs = List.copyOf(outputs);
         this.matchers = List.copyOf(compiled);
         this.refs = dir;
+        // A reference a record may write: a screenshot's or a freeze's, under the refs directory.
+        this.referencePath = Pattern.compile(Pattern.quote(dir)
+                + "/(?:[^/]+/)*(?:__screenshots__/[^/].*|testing/browser/freezes/[^/].*)\\.ref");
     }
 
     // --- the key ------------------------------------------------------------------------------------
@@ -252,12 +264,16 @@ final class ScreenshotRecords {
      * differs and deletes every other output file. Everything is checked before the first write.
      */
     Applied apply(Outputs record) throws Git.Failure, InterruptedException, Refused, IOException {
+        if (record.references().size() > MAX_REFERENCES || record.files().size() > MAX_FILES) {
+            throw new Refused("the record holds " + record.references().size() + " references and "
+                    + record.files().size() + " files, more than " + MAX_REFERENCES + " and " + MAX_FILES);
+        }
         Map<String, byte[]> wanted = new TreeMap<>();
         for (Reference reference : record.references()) {
             check(reference.path());
-            if (!isReference(reference.path())) {
-                throw new Refused("the record's reference " + reference.path() + " is not a " + SUFFIX + " under "
-                        + refs + "/");
+            if (!referencePath.matcher(reference.path()).matches()) {
+                throw new Refused("the record's reference " + reference.path() + " is not a screenshot's or a "
+                        + "freeze's " + SUFFIX + " under " + refs + "/");
             }
             if (!HEX64.matcher(reference.sha256()).matches() || reference.size() < 0) {
                 throw new Refused("the record's reference " + reference.path() + " names no sha256 and size");
@@ -266,12 +282,26 @@ final class ScreenshotRecords {
         }
         for (OutputFile file : record.files()) {
             check(file.path());
-            if (isReference(file.path())) {
-                throw new Refused("the record's file " + file.path() + " is under " + refs + "/");
+            if (!FILE.matcher(file.path()).matches()) {
+                throw new Refused("the record's file " + file.path() + " is not a routes.json or renderer.txt "
+                        + "under testing/browser/");
+            }
+            if (file.content().length > MAX_FILE_BYTES) {
+                throw new Refused("the record's file " + file.path() + " is larger than " + MAX_FILE_BYTES
+                        + " bytes");
             }
             put(wanted, file.path(), file.content());
         }
         List<String> present = outputPaths();
+        Path real = root.toRealPath();
+        for (String path : wanted.keySet()) {
+            contained(real, path);
+        }
+        for (String path : present) {
+            if (!wanted.containsKey(path)) {
+                contained(real, path);
+            }
+        }
         int deleted = 0;
         for (String path : present) {
             if (!wanted.containsKey(path)) {
@@ -295,8 +325,9 @@ final class ScreenshotRecords {
     // --- the wire form ---------------------------------------------------------------------------------
 
     /** The body of {@code putRunScreenshotRecord}. */
-    static ObjectNode body(Outputs outputs) {
+    static ObjectNode body(String sourcesTree, String scriptSha256, Outputs outputs) {
         ObjectNode body = JsonNodeFactory.instance.objectNode();
+        body.put("sourcesTree", sourcesTree).put("scriptSha256", scriptSha256);
         ArrayNode references = body.putArray("references");
         for (Reference reference : outputs.references()) {
             references.addObject().put("path", reference.path()).put("sha256", reference.sha256())
@@ -345,6 +376,27 @@ final class ScreenshotRecords {
         return path.startsWith(refs + "/") && path.endsWith(SUFFIX) && path.length() > refs.length() + 1 + SUFFIX.length();
     }
 
+    /**
+     * Refuses a path that a symbolic link would lead out of the checkout, or onto another file: no
+     * directory on the way and not the file itself may be a link.
+     */
+    private void contained(Path real, String path) throws Refused, IOException {
+        Path at = real;
+        for (String segment : path.split("/")) {
+            at = at.resolve(segment);
+            if (Files.isSymbolicLink(at)) {
+                throw new Refused("the record's path " + path + " goes through a symbolic link (" + real.relativize(at)
+                        + ")");
+            }
+            if (!Files.exists(at, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                break;
+            }
+        }
+        if (!root.resolve(path).normalize().toAbsolutePath().startsWith(root.toAbsolutePath().normalize())) {
+            throw new Refused("the record's path " + path + " is outside the checkout");
+        }
+    }
+
     private void check(String path) throws Refused {
         if (!safe(path)) {
             throw new Refused("the record names an unsafe path: " + path);
@@ -369,13 +421,18 @@ final class ScreenshotRecords {
         }
     }
 
-    /** Relative, with / between directories, no empty, {@code .} or {@code ..} segment. */
+    /**
+     * Relative, with / between directories, no empty, {@code .} or {@code ..} segment, and nothing in
+     * git's own files ({@code .git*}), {@code node_modules} or {@code .config}.
+     */
     static boolean safe(String path) {
         if (path.isEmpty() || path.startsWith("/") || path.contains("\\") || path.indexOf('\0') >= 0) {
             return false;
         }
         for (String segment : path.split("/", -1)) {
-            if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) {
+            String lower = segment.toLowerCase(java.util.Locale.ROOT);
+            if (segment.isEmpty() || segment.equals(".") || segment.equals("..") || lower.startsWith(".git")
+                    || lower.equals("node_modules") || lower.equals(".config")) {
                 return false;
             }
         }

@@ -43,8 +43,13 @@ import java.util.Map;
                 "- The key is sha256 of `" + ScreenshotRecords.FORMAT + "`, the git tree id of HEAD without the "
                         + "outputs, and the sha256 of --script. qits-ci adds the renderer image itself: a "
                         + "record is found only by a run on the same ci-slot image digest.",
-                "- restore uses a record only when a commit that wrote it has the same sources tree in this "
-                        + "checkout (fetched from QITS_CI_REPOSITORY_URL when missing).",
+                "- qits-ci serves a record only to runs of the release request that wrote it.",
+                "- restore uses a record only when qits-ci holds it for the same key, sources tree and script, "
+                        + "and a commit that wrote it (qits-ci's record of the writing run, not the writer's word) has "
+                        + "that sources tree in this checkout (fetched from QITS_CI_REPOSITORY_URL when missing).",
+                "- A record writes only references of screenshots and freezes under --refs and the files "
+                        + "testing/browser/routes.json and renderer.txt; never a path through a symbolic link, "
+                        + "under .git*, node_modules or .config. At most 200000 references, 10 files of 4 MiB.",
                 "- restore and save take the run from QITS_CI_RUN_ID, the address from QITS_DOMAIN and the "
                         + "bearer from QITS_PUBLISH_TOKEN_COMMAND or QITS_PUBLISH_TOKEN. qits-ci takes only the "
                         + "run's own ci-run token, while the run is running."})
@@ -248,9 +253,11 @@ public class ScreenshotRecordCommand implements Runnable {
                 out.println("rendering: " + why + " (key " + key + "; qits-ci: " + oneLine(failed.getMessage()) + ")");
                 return NONE;
             }
-            if (!key.equals(record.path("key").asText())) {
-                out.println("rendering: qits-ci answered a record for another key (" + record.path("key").asText()
-                        + ", asked " + key + ")");
+            if (!key.equals(record.path("key").asText()) || !sources.equals(record.path("sourcesTree").asText())
+                    || !scriptSha.equals(record.path("scriptSha256").asText())) {
+                out.println("rendering: qits-ci answered a record of other sources or another script (key "
+                        + record.path("key").asText() + ", sources " + record.path("sourcesTree").asText()
+                        + "; asked key " + key + ", sources " + sources + ")");
                 return NONE;
             }
             String verified = null;
@@ -258,6 +265,11 @@ public class ScreenshotRecordCommand implements Runnable {
             for (JsonNode writer : record.path("writers")) {
                 String commit = writer.path("commitSha").asText();
                 String writerRun = writer.path("runId").asText();
+                if (!sources.equals(writer.path("sourcesTree").asText())) {
+                    unverified.add("run " + writerRun + " at " + commit + ": it recorded other sources ("
+                            + writer.path("sourcesTree").asText() + ")");
+                    continue;
+                }
                 try {
                     String reason = verify(records, context.env(), head, sources, commit);
                     if (reason == null) {
@@ -384,7 +396,7 @@ public class ScreenshotRecordCommand implements Runnable {
             String key = ScreenshotRecords.key(sources, scriptSha);
             JsonNode answer;
             try {
-                answer = ci.putScreenshotRecord(runId, key, ScreenshotRecords.body(outputs));
+                answer = ci.putScreenshotRecord(runId, key, ScreenshotRecords.body(sources, scriptSha, outputs));
             } catch (CliFailure failed) {
                 out.println("not recorded: qits-ci refused: " + oneLine(failed.getMessage()));
                 return CliFailure.FAILED;

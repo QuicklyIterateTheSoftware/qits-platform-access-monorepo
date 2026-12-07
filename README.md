@@ -1356,8 +1356,12 @@ tree (fetching it from `QITS_CI_REPOSITORY_URL` when missing), and then makes th
 recorded ones: exit 0, nothing to render. Exit 3 means render, with the reason on stdout. `save`, after a
 complete render, sends the references and the other output files; it refuses (exit 3) when a reference
 has no rendered file with its hash and size, when `--run-record` marks a spec incomplete, or when tracked
-sources differ from HEAD. qits-ci binds the record to the run's repository, commit and renderer image
-itself.
+sources differ from HEAD. It sends its sources tree and script hash with the record; qits-ci checks
+that they make the key, and binds the record to the run's repository, commit, renderer image and
+release request itself. qits-ci serves a record only to runs of the same release request, and restore
+uses it only when the writer's commit, as qits-ci recorded it, has the same sources tree. A record writes
+only screenshot and freeze references under `--refs` and `testing/browser/routes.json` and
+`renderer.txt`; never a path through a symbolic link or under `.git*`, `node_modules` or `.config`.
 
 `report submit` is what the hook qits-ci composes after every QA step runs, whatever the step's
 script exited with (`--exit-code`). It reads the step's files (`**/target/surefire-reports`,
