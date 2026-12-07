@@ -304,6 +304,15 @@ class McpToolCatalogTest {
         assertThat(properties(tool("service-clients_list"))).doesNotContainKey("idp-url");
     }
 
+    /** qits-dns (qits-3268): the two reads, and the override's set and clear as writes with their options. */
+    @Test
+    void theDnsCommandsAreServed() {
+        assertThat(properties(tool("dns_records"))).containsKey("application").doesNotContainKey("dns-url");
+        assertThat(properties(tool("dns_shadow"))).containsKey("check");
+        assertThat(properties(tool("dns_targets_set"))).containsKeys("application", "target", "reason", "environment");
+        assertThat(properties(tool("dns_targets_clear"))).containsKeys("application", "environment");
+    }
+
     /** qits-toggles (qits-2704): the reads, and set-rules taking its body as the payload. */
     @Test
     void theTogglesCommandsAreServed() {
@@ -466,7 +475,7 @@ class McpToolCatalogTest {
                 "network-access_edge", "network-access_config",
                 "release-request_list", "release-request_dependencies", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
                 "maintenance_bump", "maintenance_sbom_versions", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
-                "toggles_list", "toggles_show",
+                "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",
                 "deployments_database_moves", "deployments_database_move-status",
                 "egress_grants_list",

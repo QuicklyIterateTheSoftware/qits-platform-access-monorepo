@@ -59,6 +59,7 @@ contracts:
     qits-certificates-service: { packages: [maven] }
     qits-system-service: { packages: [maven] }
     qits-projects-daemon: { packages: [maven] }
+    qits-dns-service: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An
   # operation landing makes that the CLI does not must be listed here with a reason.

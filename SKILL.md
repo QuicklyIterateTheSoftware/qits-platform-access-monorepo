@@ -7003,6 +7003,152 @@ echo '{"version":3,"rules":[{"kind":"STATIC","value":true}]}' | qits toggles set
 - `1` The platform refused (HTTP 400, 403, 404 or 409, with the service's own sentence), or cannot be reached.
 - `2` Used wrongly (for example a body that is not a JSON object), not signed in, or the session ended.
 
+## qits dns
+
+The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, the shadow report of what it would change and where it differs from the edges, and the override of where a private name points.
+
+### Notes
+
+- The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. A private name's target is edge (the private edge's address) or service (the service's own address).
+- Reading takes qits:agent, qits:admin or qits:system. Overrides take qits:admin or qits:system.
+- qits-dns is a private app: on a workstation it answers through `qits network-access up`.
+- --output and --dns-url may come before or after the command.
+
+## qits dns records
+
+List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (edge or service) and where that came from (platform, deployment or override), and what it answers in the public zone, the tunnel view and the overlay view.
+
+Sends GET /dns/api/records.
+
+```
+qits dns records [--application <application>] [--dns-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--application <application>` | Only the names of this application, as its deployments.yml names it. The service answers every name; the filter is applied here, and not to the json form. |
+| `--dns-url <url>` | The dns service's base URL, without /dns. Default: QITS_DNS_URL, else the session's idp address with `idp` swapped for `dns`. |
+| `-o, --output table\|json` | table (the default): for people. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits dns records
+qits dns records --application qits-ci
+qits dns records -o json
+```
+
+- An answer is "A <address>[,...]", "CNAME <name>", or an rcode (SERVFAIL until the service has read its events once). A zone answer of - means nothing is written for the name.
+- HTTP 503: the service has not read its projection yet; try again shortly.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits dns shadow
+
+Show the shadow report: what the last zone pass wrote (write mode) or would write (shadow mode), and every name whose answer differs from the edges' (the overlay view against qits-edge-overlay, the tunnel view against qits-edge-private). An entry with EXPECTED is a known, accepted difference. The last line counts the differences and those not expected.
+
+The zone-writer cutover waits for a report with nothing that is not expected.
+
+Sends GET /dns/api/shadow.
+
+```
+qits dns shadow [--check] [--dns-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--check` | Exit with 3 when a difference is not expected, for a script or a gate. |
+| `--dns-url <url>` | The dns service's base URL, without /dns. Default: QITS_DNS_URL, else the session's idp address with `idp` swapped for `dns`. |
+| `-o, --output table\|json` | table (the default): for people. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits dns shadow
+qits dns shadow --check && echo ready for write mode
+qits dns shadow -o json
+```
+
+### Exit codes
+
+- `0` Done; with --check, every difference is expected.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+- `3` With --check: at least one difference is not expected. The report is printed as without it.
+
+## qits dns targets
+
+Override where an application's private names point, beating the target its deployment declares (ingress: direct is service, else edge). Break-glass and pilots: the override is stored in qits-dns and changes the answers within 5 seconds.
+
+## qits dns targets set
+
+Set the target of one application's private names: edge (the private edge's address) or service (the service's own address). Without --environment it holds in every environment.
+
+Sends PUT /dns/api/targets/{application} with {environment?, target, reason} (HTTP 204).
+
+```
+qits dns targets set --reason <text> --target edge|service [--dns-url <url>] [--environment <env>] [--output table|json] <application>
+```
+
+| Name | What it does |
+|---|---|
+| `<application>` | The application, as its deployments.yml names it (qits-ci). |
+| `--reason <text>` | Required. Why, stored with the override. |
+| `--target edge\|service` | Required. edge: the private edge's address. service: the service's own address. |
+| `--dns-url <url>` | The dns service's base URL, without /dns. Default: QITS_DNS_URL, else the session's idp address with `idp` swapped for `dns`. |
+| `--environment <env>` | The environment the override holds in. Default: every environment. |
+| `-o, --output table\|json` | table (the default): for people. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits dns targets set qits-ci --target service --reason "the private edge is down"
+qits dns targets set qits-ci --target edge --environment dev --reason "pilot over"
+```
+
+- HTTP 400: not an application name, a target other than edge or service, or no reason.
+- `qits dns records --application <name>` shows the new answers, SOURCE override.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits dns targets clear
+
+Clear an override: the application's deployment decides its target again. Without --environment it clears the every-environment override, not one set for a single environment.
+
+Sends DELETE /dns/api/targets/{application}[?environment=<env>] (HTTP 204, also when there was none).
+
+```
+qits dns targets clear [--dns-url <url>] [--environment <env>] [--output table|json] <application>
+```
+
+| Name | What it does |
+|---|---|
+| `<application>` | The application, as its deployments.yml names it (qits-ci). |
+| `--dns-url <url>` | The dns service's base URL, without /dns. Default: QITS_DNS_URL, else the session's idp address with `idp` swapped for `dns`. |
+| `--environment <env>` | The environment of the override. Default: the every-environment override. |
+| `-o, --output table\|json` | table (the default): for people. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits dns targets clear qits-ci
+qits dns targets clear qits-ci --environment dev
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
 ## qits certificate
 
 This workload's client certificate from qits-certificates (mTLS): issue one into a directory, or keep one there, renewed, for as long as this runs.

@@ -1,0 +1,508 @@
+{
+  "consumer": {
+    "name": "qits-platform-access-monorepo"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-dns-service",
+            "operationId": "listRecords"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits dns records",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits dns records: listRecords",
+      "key": "608edcad",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a platform with public and private names"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/dns/api/records"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
+            },
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
+            },
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
+            },
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
+            },
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
+            },
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
+            },
+            {
+              "answers": {
+                "overlay": "A 46.224.171.33",
+                "tunnel": "A 46.224.171.33"
+              },
+              "exposure": "public",
+              "name": "@",
+              "source": "platform",
+              "target": "edge"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 7,
+                  "min": 7
+                }
+              ]
+            },
+            "$[*].answers.overlay": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].answers.tunnel": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].exposure": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].source": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].target": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-dns-service",
+            "operationId": "getShadow"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits dns shadow",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits dns shadow: getShadow",
+      "key": "769cec69",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a platform with public and private names"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/dns/api/shadow"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "at": "2026-01-01T00:00:00Z",
+            "zone": {
+              "create": [
+                {
+                  "exposure": "private",
+                  "name": "ci.qits",
+                  "type": "A",
+                  "values": [
+                    "100.96.0.1"
+                  ]
+                },
+                {
+                  "exposure": "private",
+                  "name": "ci.qits",
+                  "type": "A",
+                  "values": [
+                    "100.96.0.1"
+                  ]
+                },
+                {
+                  "exposure": "private",
+                  "name": "ci.qits",
+                  "type": "A",
+                  "values": [
+                    "100.96.0.1"
+                  ]
+                },
+                {
+                  "exposure": "private",
+                  "name": "ci.qits",
+                  "type": "A",
+                  "values": [
+                    "100.96.0.1"
+                  ]
+                },
+                {
+                  "exposure": "private",
+                  "name": "ci.qits",
+                  "type": "A",
+                  "values": [
+                    "100.96.0.1"
+                  ]
+                },
+                {
+                  "exposure": "private",
+                  "name": "ci.qits",
+                  "type": "A",
+                  "values": [
+                    "100.96.0.1"
+                  ]
+                }
+              ],
+              "delete": [
+                {
+                  "name": "retired.qits",
+                  "type": "A"
+                }
+              ]
+            },
+            "zoneMode": "shadow"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.zone.create": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 6,
+                  "min": 6
+                }
+              ]
+            },
+            "$.zone.create[*].exposure": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.zone.create[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.zone.create[*].type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.zone.create[*].values": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.zone.create[*].values[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.zone.delete": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.zone.delete[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.zone.delete[*].type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.zoneMode": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-dns-service",
+            "operationId": "clearTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits dns targets clear",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits dns targets clear: clearTarget",
+      "key": "ace87784",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an application with a private host",
+          "params": {
+            "application": "qits-ci"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/dns/api/targets/${application}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/dns/api/targets/qits-ci"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-dns-service",
+            "operationId": "setTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits dns targets set",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits dns targets set: setTarget",
+      "key": "e4673ca4",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an application with a private host",
+          "params": {
+            "application": "qits-ci"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "reason": "the edge is down",
+            "target": "service"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/dns/api/targets/${application}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PUT",
+        "path": "/dns/api/targets/qits-ci"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    },
+    "plugins": []
+  },
+  "provider": {
+    "name": "qits-dns-service"
+  }
+}

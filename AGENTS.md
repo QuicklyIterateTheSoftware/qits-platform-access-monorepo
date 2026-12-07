@@ -15,6 +15,7 @@ qits-2490), `qits users` (the idp's users: invite, register, list,
 subjects, delete), `qits remembered-devices` (the signed-in person's remembered browsers at the idp: list,
 revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qits-2531),
 `qits toggles` (qits-toggles' declared feature toggles: list, show, set-rules; qits-2704),
+`qits dns` (qits-dns' records, shadow report and target overrides; qits-3268),
 `qits network-access` (this workstation onto the private edge through a
 Docker companion; epic qits-1977), `qits events` (the live event
 stream), `qits wait` (an agent's declared waits in qits-workspaces), `qits workspaces` (every action
@@ -428,6 +429,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                refusals (400, 403, 404, 409) included; a rule's userSubjects and afterInstant are not
                bound, because each is null on the rules of the other kinds and qits-pact-consumer
                cannot express that yet
+    dns/       qits dns records, shadow and targets set|clear (qits-3268, epic qits-3256), on qits-dns'
+               /dns/api (DnsApi: listRecords, getShadow, setTarget, clearTarget). `shadow --check` exits 3
+               when a zone change or an answer difference carries no `expected`. DnsContract's rows are
+               qits-dns-golden-masters' two states (first pin set by hand); a record's environment,
+               application and zone answer, and a change's expected, are null or absent in some elements,
+               so no row binds them
     certificate/ qits certificate issue and keep (qits-2761, epic qits-2626): this workload's client
                certificate from qits-certificates' POST /certificates/api/workload-certificates
                (CertificatesApi), for the principal of the caller's own bearer. WorkloadKey makes the
