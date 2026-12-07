@@ -4575,6 +4575,49 @@ qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-event
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
+## qits userflows
+
+What a repository's UI sets off on the platform: trace shows, for each UI interaction, the calls it makes, the calls behind them and the domain event names they publish.
+
+### Notes
+
+- --output and --maintenance-url may come before or after the command.
+
+## qits userflows trace
+
+A trace is what one UI interaction of a repository sets off on the platform, as an indented tree: each call the interaction makes, the calls the provider makes in turn to answer it, and each domain event the provider publishes, with the calls that react to it. The calls and the reactions come from the consumer pacts deployed now, where each interaction names what triggered it (a UI interaction, a door being answered, an event); the event names come from each provider's golden masters, which record what every door publishes while it answers.
+
+```
+qits userflows trace --consumer <repository> [--interaction <slug>] [--maintenance-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--consumer <repository>` | Required. The repository whose UI interactions are traced, by name: qits-landing-app. |
+| `--interaction <slug>` | One UI interaction, by its slug: transition-work-status. Without it, all of them. |
+| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
+| `-o, --output table\|json` | table (the default): one indented tree per interaction. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits userflows trace --consumer qits-landing-app --interaction transition-work-status
+qits userflows trace --consumer qits-landing-app -o json
+```
+
+- A line is METHOD PROVIDER OPERATION. `calls` marks a call the provider above makes, `publishes` an event it publishes, and `->` a call that reacts to that event, with the reacting repository in brackets.
+- `events not recorded`: the provider's golden masters do not record what it publishes, so the trace cannot say whether it publishes anything.
+- `(cycle)`: the call or event is already on the path above and is not followed again.
+- `via <repository>`: a library makes the call on the service's behalf.
+- `unresolved: <reason>`: a pact or golden master could not be read and the trace stops there. Reasons that belong to no single call are listed after the trees.
+- Without --interaction every UI interaction of the repository is traced. A repository the platform does not know has none.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
 ## qits orchestrator
 
 The technical processes of qits-orchestrator, such as garbage collection, the manifest scan and the SBOM check: list them with their steps, list one kind's past and current executions, start one (or a dry rehearsal where the kind offers it), and show one with its steps and what each step asked and was answered.

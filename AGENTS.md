@@ -11,7 +11,8 @@ qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits ci
 run's step logs, a retry, a cancel, a run's release reports), `qits database diagram` (a repository's entity
 diagram, generated from its compiled classes), `qits contracts coverage` (the OpenAPI operations no
 golden master records), `qits orchestrator` (qits-orchestrator's processes and their runs: processes, runs, start, run;
-qits-2490), `qits users` (the idp's users: invite, register, list,
+qits-2490), `qits userflows trace` (what a repository's UI interactions set off: calls, published events
+and reactions, from qits-maintenance's trace door; qits-3317), `qits users` (the idp's users: invite, register, list,
 subjects, delete), `qits remembered-devices` (the signed-in person's remembered browsers at the idp: list,
 revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qits-2531),
 `qits toggles` (qits-toggles' declared feature toggles: list, show, set-rules; qits-2704),
@@ -409,6 +410,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                live since the pin reached qits-deployments-golden-masters 2026.1207.31644
                qits deployments resolver-drift (ResolverDriftCommand, qits-3256) is getResolverDrift in `a
                private service whose resolvers drift`, recorded since the pin reached 2026.1207.71513
+    userflows/ qits userflows trace (qits-3317, epic qits-3178): qits-maintenance's trace door
+               through MaintenanceApi.userflowTraces, printed as one indented tree per UI
+               interaction (UserflowsCommand.printTraces). Its row is listUserflowTraces in
+               MaintenanceContract, state `a consumer whose ui interaction reaches two providers and
+               an event`, recorded from qits-maintenance-golden-masters 2026.1207.134310. Its help
+               names no other command group: the TUI's search matches descriptions
     orchestrator/ qits orchestrator processes|runs|start|run (qits-2490), on qits-orchestrator's
                /orchestrator/api (OrchestratorApi): listProcesses, listProcessRuns, startProcessRun,
                getProcessRun (?bodies=false unless --bodies) and getProcessRunStep, exactly

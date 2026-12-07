@@ -31,6 +31,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code qits maintenance sbom versions} and {@code sbom reread} (ticket qits-2490, {@link
  * SbomCommand}) are {@code listArtifactVersions} and {@code ingestArtifactSbom}: an artifact with
  * released versions, one with none, and a reread queued on a repository's manifests.
+ * <p>
+ * {@code qits userflows trace} (task qits-3317, epic qits-3178) is {@code listUserflowTraces}: a
+ * consumer whose UI interactions reach two providers and an event, a cycle and a golden master that
+ * could not be read among them, so the recording carries every marker the tree prints.
  */
 public final class MaintenanceContract {
 
@@ -49,6 +53,8 @@ public final class MaintenanceContract {
     static final String NO_RELEASED_ARTIFACTS = "no released artifacts";
     /** ingestArtifactSbom: {@code qits maintenance sbom reread}. */
     static final String MANIFESTS_PIN_ARTIFACTS = "manifests that pin artifacts";
+    /** listUserflowTraces: {@code qits userflows trace} (qits-3317, epic qits-3178). */
+    static final String A_UI_INTERACTION_TRACED = "a consumer whose ui interaction reaches two providers and an event";
 
     private static final CliPact BASE = CliPact.of("qits-maintenance-service", "qits-maintenance");
 
@@ -152,6 +158,35 @@ public final class MaintenanceContract {
                 body.path("version").asText()).path("id").asText()).isNotBlank();
     };
 
+    /**
+     * What {@code UserflowsCommand.printTraces} reads of a trace, two levels deep: the interaction and
+     * its routes, each call's line and markers, what it publishes and the calls reacting to that, and
+     * the calls it makes. Deeper levels are the same shape and read the same way.
+     */
+    static final List<String> TRACES = List.of("traces[].interaction", "traces[].routes",
+            "traces[].calls[].method", "traces[].calls[].provider", "traces[].calls[].operationId",
+            "traces[].calls[].eventsRecorded", "traces[].calls[].cycle",
+            "traces[].calls[].publishes[].event", "traces[].calls[].publishes[].cycle",
+            "traces[].calls[].publishes[].reactions[].consumer", "traces[].calls[].publishes[].reactions[].method",
+            "traces[].calls[].publishes[].reactions[].provider",
+            "traces[].calls[].publishes[].reactions[].operationId",
+            "traces[].calls[].calls[].method", "traces[].calls[].calls[].provider",
+            "traces[].calls[].calls[].operationId", "traces[].calls[].calls[].eventsRecorded",
+            "traces[].calls[].calls[].cycle", "traces[].calls[].calls[].unresolved", "unresolved");
+
+    /** {@code qits userflows trace --consumer <repository>}: the door's answer, printed as the tree. */
+    private static final Call USERFLOW_TRACES = (api, params, recorded) -> {
+        JsonNode answer = api.userflowTraces(params.get("consumer"), null);
+        assertThat(answer.path("traces")).isNotEmpty();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        eu.wohlben.qits.cli.access.userflows.UserflowsCommand.printTraces(
+                new PrintStream(bytes, true, StandardCharsets.UTF_8), answer, params.get("consumer"), null);
+        // The mock answers the pact's example, one element per array: the tree's lines, not every marker.
+        assertThat(bytes.toString(StandardCharsets.UTF_8))
+                .contains(answer.path("traces").get(0).path("interaction").asText())
+                .contains("publishes ").contains("calls ").contains("unresolved: ");
+    };
+
     static final List<CliRow> ROWS = List.of(
             row("qits maintenance automations", WITH_AUTOMATIONS, "listReleaseRequestAutomations", "automations",
                     automations(true)).consumes(AUTOMATIONS),
@@ -176,7 +211,12 @@ public final class MaintenanceContract {
                     .request("GET /maintenance/api/artifacts/versions"),
             row("qits maintenance sbom reread", MANIFESTS_PIN_ARTIFACTS, "ingestArtifactSbom", "ingestArtifactSbom",
                     REREAD_SBOM).consumes("id")
-                    .request("POST /maintenance/api/artifacts/ingest"));
+                    .request("POST /maintenance/api/artifacts/ingest"),
+            row("qits userflows trace", A_UI_INTERACTION_TRACED, "listUserflowTraces", "userflowTraces",
+                    USERFLOW_TRACES).consumes(TRACES)
+                    .anyLength("traces", "traces[].routes", "traces[].calls", "traces[].calls[].publishes",
+                            "traces[].calls[].publishes[].reactions", "traces[].calls[].calls", "unresolved")
+                    .request("GET /maintenance/api/userflows/traces"));
 
     public static final CliPact CONTRACT = BASE.client(MaintenanceApi.class).rows(ROWS);
 

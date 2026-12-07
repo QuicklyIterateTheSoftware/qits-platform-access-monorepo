@@ -87,6 +87,22 @@ public final class MaintenanceApi {
                 + URLEncoder.encode(provider.strip(), StandardCharsets.UTF_8)));
     }
 
+    /**
+     * {@code {consumer, traces:[{interaction, routes, calls:[call]}], unresolved:[reason]}}, where a call
+     * is {@code {consumer, provider, operationId, method, path, states, pactVersion, via, eventsRecorded,
+     * publishes:[{event, reactions:[call], cycle}], calls:[call], unresolved, cycle}}: what each UI
+     * interaction of {@code consumer} sets off, joined from the deployed pacts and the providers' golden
+     * masters (epic qits-3178). Every UI interaction without {@code interaction}; an empty list for an
+     * unknown consumer. HTTP 400 without a consumer, 503 when qits-deployments cannot say what serves.
+     */
+    public JsonNode userflowTraces(String consumer, String interaction) throws CliFailure, InterruptedException {
+        String query = "?consumer=" + URLEncoder.encode(consumer.strip(), StandardCharsets.UTF_8);
+        if (interaction != null && !interaction.isBlank()) {
+            query += "&interaction=" + URLEncoder.encode(interaction.strip(), StandardCharsets.UTF_8);
+        }
+        return client.get(uri("/maintenance/api/userflows/traces" + query));
+    }
+
     private URI uri(String path) throws CliFailure {
         try {
             URI uri = URI.create(base + path);
