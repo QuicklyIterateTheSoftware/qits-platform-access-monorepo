@@ -43,7 +43,9 @@ import java.util.Map;
                 "- The key is sha256 of `" + ScreenshotRecords.FORMAT + "`, the git tree id of HEAD without the "
                         + "outputs, and the sha256 of --script. qits-ci adds the renderer image itself: a "
                         + "record is found only by a run on the same ci-slot image digest.",
-                "- qits-ci serves a record only to runs of the release request that wrote it.",
+                "- qits-ci records only a release request's screenshot-baselines automation, and serves a record "
+                        + "only to runs of the same release request, when the git host shows that the writer's commit and "
+                        + "this run's commit differ in output paths only.",
                 "- restore uses a record only when qits-ci holds it for the same key, sources tree and script, "
                         + "and a commit that wrote it (qits-ci's record of the writing run, not the writer's word) has "
                         + "that sources tree in this checkout (fetched from QITS_CI_REPOSITORY_URL when missing).",

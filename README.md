@@ -1358,8 +1358,10 @@ complete render, sends the references and the other output files; it refuses (ex
 has no rendered file with its hash and size, when `--run-record` marks a spec incomplete, or when tracked
 sources differ from HEAD. It sends its sources tree and script hash with the record; qits-ci checks
 that they make the key, and binds the record to the run's repository, commit, renderer image and
-release request itself. qits-ci serves a record only to runs of the same release request, and restore
-uses it only when the writer's commit, as qits-ci recorded it, has the same sources tree. A record writes
+script itself. Only a release request's screenshot-baselines automation records; qits-ci serves a
+record only to runs of the same release request, and only when the git host's diff of the writer's
+commit and the reading run's commit touches output paths only, and restore uses it only when the writer's commit, as
+qits-ci recorded it, has the same sources tree in this checkout too. A record writes
 only screenshot and freeze references under `--refs` and `testing/browser/routes.json` and
 `renderer.txt`; never a path through a symbolic link or under `.git*`, `node_modules` or `.config`.
 

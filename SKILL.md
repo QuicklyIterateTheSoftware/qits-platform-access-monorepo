@@ -3773,7 +3773,7 @@ key prints the key of the checkout. restore writes a recorded render's outputs i
 
 - The outputs are the files matching --output-glob (git's :(glob) rules), tracked or untracked and not ignored: blob-store references (<refs>/<path>.ref) and plain files such as routes.json.
 - The key is sha256 of `qits screenshot record 1`, the git tree id of HEAD without the outputs, and the sha256 of --script. qits-ci adds the renderer image itself: a record is found only by a run on the same ci-slot image digest.
-- qits-ci serves a record only to runs of the release request that wrote it.
+- qits-ci records only a release request's screenshot-baselines automation, and serves a record only to runs of the same release request, when the git host shows that the writer's commit and this run's commit differ in output paths only.
 - restore uses a record only when qits-ci holds it for the same key, sources tree and script, and a commit that wrote it (qits-ci's record of the writing run, not the writer's word) has that sources tree in this checkout (fetched from QITS_CI_REPOSITORY_URL when missing).
 - A record writes only references of screenshots and freezes under --refs and the files testing/browser/routes.json and renderer.txt; never a path through a symbolic link, under .git*, node_modules or .config. At most 200000 references, 10 files of 4 MiB.
 - restore and save take the run from QITS_CI_RUN_ID, the address from QITS_DOMAIN and the bearer from QITS_PUBLISH_TOKEN_COMMAND or QITS_PUBLISH_TOKEN. qits-ci takes only the run's own ci-run token, while the run is running.
