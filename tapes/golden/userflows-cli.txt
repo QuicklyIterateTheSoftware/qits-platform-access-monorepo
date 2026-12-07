@@ -1,0 +1,654 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits userflows trace --consumer qits-landing-app --interaction transition-work-status
+show-run  (projects/:slug/ci/runs/:id)
+  GET qits-ci-service getRun  events not recorded
+    calls POST qits-projects-service moveWorkStatus
+      publishes WorkStatusChanged
+        -> GET qits-ci-service getRun  [qits-workspaces-service reacts]  events not recorded  (cycle
+)
+      calls GET qits-ci-service getRun  events not recorded  (cycle)
+      calls GET qits-githost-service getBranch  events not recorded  unresolved: the golden masters
+eu.wohlben.qits:qits-githost-golden-masters:2026.1201.2 could not be read: not a readable golden-mas
+ters jar: the body is not a zip
+
+show-work  (projects/:slug/work/:id)
+  GET qits-projects-service getWork
+
+transition-work-status  (projects/:slug/work/:id)
+  GET qits-ci-service listRuns  events not recorded
+  POST qits-projects-service moveWorkStatus
+    publishes EntityCommented
+    publishes WorkStatusChanged
+      -> GET qits-ci-service getRun  [qits-workspaces-service reacts]  events not recorded
+        calls POST qits-projects-service moveWorkStatus  (cycle)
+    calls GET qits-ci-service getRun  events not recorded
+      calls POST qits-projects-service moveWorkStatus  (cycle)
+    calls GET qits-githost-service getBranch  events not recorded  unresolved: the golden masters eu
+.wohlben.qits:qits-githost-golden-masters:2026.1201.2 could not be read: not a readable golden-maste
+rs jar: the body is not a zip
+
+unresolved: the pact eu.wohlben.qits:qits-landing-app-pacts-qits-docs-service:2026.1201.1 could not
+be read: no such jar in the registry
+────────────────────────────────────────────────────────────────────────────────
+$ qits userflows trace --consumer qits-landing-app --interaction transition-work-status
+show-run  (projects/:slug/ci/runs/:id)
+  GET qits-ci-service getRun  events not recorded
+    calls POST qits-projects-service moveWorkStatus
+      publishes WorkStatusChanged
+        -> GET qits-ci-service getRun  [qits-workspaces-service reacts]  events not recorded  (cycle
+)
+      calls GET qits-ci-service getRun  events not recorded  (cycle)
+      calls GET qits-githost-service getBranch  events not recorded  unresolved: the golden masters
+eu.wohlben.qits:qits-githost-golden-masters:2026.1201.2 could not be read: not a readable golden-mas
+ters jar: the body is not a zip
+
+show-work  (projects/:slug/work/:id)
+  GET qits-projects-service getWork
+
+transition-work-status  (projects/:slug/work/:id)
+  GET qits-ci-service listRuns  events not recorded
+  POST qits-projects-service moveWorkStatus
+    publishes EntityCommented
+    publishes WorkStatusChanged
+      -> GET qits-ci-service getRun  [qits-workspaces-service reacts]  events not recorded
+        calls POST qits-projects-service moveWorkStatus  (cycle)
+    calls GET qits-ci-service getRun  events not recorded
+      calls POST qits-projects-service moveWorkStatus  (cycle)
+    calls GET qits-githost-service getBranch  events not recorded  unresolved: the golden masters eu
+.wohlben.qits:qits-githost-golden-masters:2026.1201.2 could not be read: not a readable golden-maste
+rs jar: the body is not a zip
+
+unresolved: the pact eu.wohlben.qits:qits-landing-app-pacts-qits-docs-service:2026.1201.1 could not
+be read: no such jar in the registry
+────────────────────────────────────────────────────────────────────────────────
+$ qits userflows trace --consumer qits-landing-app -o json
+{
+  "consumer" : "qits-landing-app",
+  "traces" : [ {
+    "interaction" : "show-run",
+    "routes" : [ "projects/:slug/ci/runs/:id" ],
+    "calls" : [ {
+      "consumer" : "qits-landing-app",
+      "provider" : "qits-ci-service",
+      "operationId" : "getRun",
+      "method" : "GET",
+      "path" : "/ci/api/runs/run-1",
+      "states" : [ "a run" ],
+      "pactVersion" : "2026.1201.1",
+      "via" : null,
+      "eventsRecorded" : false,
+      "publishes" : [ ],
+      "calls" : [ {
+        "consumer" : "qits-ci-service",
+        "provider" : "qits-projects-service",
+        "operationId" : "moveWorkStatus",
+        "method" : "POST",
+        "path" : "/projects/api/work/qits-1/status",
+        "states" : [ "a refined ticket" ],
+        "pactVersion" : "2026.1201.1",
+        "via" : null,
+        "eventsRecorded" : true,
+        "publishes" : [ {
+          "event" : "WorkStatusChanged",
+          "reactions" : [ {
+────────────────────────────────────────────────────────────────────────────────
+$ qits userflows trace --consumer qits-landing-app -o json
+{
+  "consumer" : "qits-landing-app",
+  "traces" : [ {
+    "interaction" : "show-run",
+    "routes" : [ "projects/:slug/ci/runs/:id" ],
+    "calls" : [ {
+      "consumer" : "qits-landing-app",
+      "provider" : "qits-ci-service",
+      "operationId" : "getRun",
+      "method" : "GET",
+      "path" : "/ci/api/runs/run-1",
+      "states" : [ "a run" ],
+      "pactVersion" : "2026.1201.1",
+      "via" : null,
+      "eventsRecorded" : false,
+      "publishes" : [ ],
+      "calls" : [ {
+        "consumer" : "qits-ci-service",
+        "provider" : "qits-projects-service",
+        "operationId" : "moveWorkStatus",
+        "method" : "POST",
+        "path" : "/projects/api/work/qits-1/status",
+        "states" : [ "a refined ticket" ],
+        "pactVersion" : "2026.1201.1",
+        "via" : null,
+        "eventsRecorded" : true,
+        "publishes" : [ {
+          "event" : "WorkStatusChanged",
+          "reactions" : [ {
+────────────────────────────────────────────────────────────────────────────────
