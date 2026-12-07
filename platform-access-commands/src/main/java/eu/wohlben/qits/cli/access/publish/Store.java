@@ -222,6 +222,26 @@ public final class Store {
     return url.toString();
   }
 
+  /**
+   * {@code /artifacts/api/repositories/<repository>/blobs}: the blob store's upload door for one
+   * repository (qits-3013: {@code ci-baselines}).
+   */
+  String blobs(String repository) {
+    return origin() + "/artifacts/api/repositories/" + segment("--store-repository", repository) + "/blobs";
+  }
+
+  /**
+   * {@code /artifacts/api/repositories/<repository>/blobs/<hex>}: one blob, by its content id, the
+   * bare 64-character SHA-256 hex the store names a blob by (no {@code sha256:} prefix).
+   */
+  String blob(String repository, String sha256) {
+    String normalized = Sha256.normalize(sha256);
+    if (normalized == null) {
+      throw CliException.policy("'" + sha256 + "' is not a sha-256");
+    }
+    return blobs(repository) + "/" + normalized.substring("sha256:".length());
+  }
+
   /** One path segment: a coordinate character string with no slash in it. */
   private static String segment(String what, String value) {
     String checked = safe(what, value);

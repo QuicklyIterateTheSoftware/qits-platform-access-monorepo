@@ -37,9 +37,10 @@ import java.util.Objects;
  *     value, each with the regex: see {@link #fieldMatches}
  * @param unsent top-level members of a recorded JSON request body the command does not send: see
  *     {@link #sendsWithout}
+ * @param orNull consumed paths of the answer that may also be null: see {@link #orNull(String...)}
  */
 public record CliRow(GoldenInteraction interaction, String reaches, String request, Call call,
-        Map<String, String> fieldsMatching, java.util.List<String> unsent) {
+        Map<String, String> fieldsMatching, java.util.List<String> unsent, java.util.List<String> orNull) {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -50,12 +51,13 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     }
 
     public CliRow(GoldenInteraction interaction, String reaches, String request, Call call) {
-        this(interaction, reaches, request, call, Map.of(), java.util.List.of());
+        this(interaction, reaches, request, call, Map.of(), java.util.List.of(), java.util.List.of());
     }
 
     public CliRow {
         fieldsMatching = Map.copyOf(fieldsMatching);
         unsent = java.util.List.copyOf(unsent);
+        orNull = java.util.List.copyOf(orNull);
         Objects.requireNonNull(interaction, "interaction");
         Objects.requireNonNull(call, "call");
         if (reaches == null && "command".equals(interaction.trigger().kind())) {
@@ -89,37 +91,37 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
 
     /** The same row, reading {@code paths} of the answer: see {@link GoldenInteraction#consumes}. */
     public CliRow consumes(String... paths) {
-        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent);
+        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull);
     }
 
     /** {@link #consumes(String...)} over a list. */
     public CliRow consumes(java.util.List<String> paths) {
-        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent);
+        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull);
     }
 
     /** The same row, not pinning the length of the arrays at {@code patterns}. */
     public CliRow anyLength(String... patterns) {
-        return new CliRow(interaction.anyLength(patterns), reaches, request, call, fieldsMatching, unsent);
+        return new CliRow(interaction.anyLength(patterns), reaches, request, call, fieldsMatching, unsent, orNull);
     }
 
     /** The same row, binding the recorded values at {@code paths} exactly. */
     public CliRow exact(String... paths) {
-        return new CliRow(interaction.exact(paths), reaches, request, call, fieldsMatching, unsent);
+        return new CliRow(interaction.exact(paths), reaches, request, call, fieldsMatching, unsent, orNull);
     }
 
     /** The same row, sending {@code name: value}; a {@code {param}} in the value comes from the state. */
     public CliRow header(String name, String value) {
-        return new CliRow(interaction.header(name, value), reaches, request, call, fieldsMatching, unsent);
+        return new CliRow(interaction.header(name, value), reaches, request, call, fieldsMatching, unsent, orNull);
     }
 
     /** The same row, reading the response headers {@code names}. */
     public CliRow readsHeader(String... names) {
-        return new CliRow(interaction.readsHeader(names), reaches, request, call, fieldsMatching, unsent);
+        return new CliRow(interaction.readsHeader(names), reaches, request, call, fieldsMatching, unsent, orNull);
     }
 
     /** The same row, naming its door: {@code GET /ci/api/runs/{runId}}. Required while it is not recorded. */
     public CliRow request(String door) {
-        return new CliRow(interaction, reaches, door, call, fieldsMatching, unsent);
+        return new CliRow(interaction, reaches, door, call, fieldsMatching, unsent, orNull);
     }
 
     /**
@@ -131,7 +133,7 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow fieldMatches(String name, String regex) {
         java.util.LinkedHashMap<String, String> all = new java.util.LinkedHashMap<>(fieldsMatching);
         all.put(name, regex);
-        return new CliRow(interaction, reaches, request, call, all, unsent);
+        return new CliRow(interaction, reaches, request, call, all, unsent, orNull);
     }
 
     /**
@@ -143,7 +145,21 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow sendsWithout(String... names) {
         java.util.List<String> all = new java.util.ArrayList<>(unsent);
         all.addAll(java.util.List.of(names));
-        return new CliRow(interaction, reaches, request, call, fieldsMatching, all);
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, all, orNull);
+    }
+
+    /**
+     * The same row, accepting null at the consumed answer {@code paths} ({@code
+     * applications[].environmentName}) as well as the recorded type. For a field the recording
+     * holds in every element but the provider sends null in some: the state's own application is
+     * deployed in an environment, while the listing also carries every application that is not
+     * (qits-3185), so the provider's verification meets elements the recording never showed. The
+     * command must then read the null as absent, and the pact says so with a type-or-null matcher.
+     */
+    public CliRow orNull(String... paths) {
+        java.util.List<String> all = new java.util.ArrayList<>(orNull);
+        all.addAll(java.util.List.of(paths));
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, all);
     }
 
     /** {@link #exampleBody}, without the members {@link #sendsWithout} names: what the command sends. */
