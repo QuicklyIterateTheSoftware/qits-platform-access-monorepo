@@ -58,10 +58,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@link #WITHOUT_NODE_MIRROR} and, refused with 400 UNKNOWN_MIRROR, {@link #DECLARED}, from
  * qits-system-service 2026.1206.202456 on.
  * <p>
- * <b>{@code qits targets update --artifacts-mirror}</b> (qits-3004) is recorded in {@link
- * #WITHOUT_ARTIFACTS_MIRROR}, the same way: pending until qits-maintenance bumps the pin past the
- * qits-system-service release that records a target's {@code artifactsMirror} option, at which point
- * this row goes live with no change here and the committed pact gains it.
+ * <b>{@code qits targets update --artifacts-mirror}</b> and <b>{@code qits targets reset-mirror --mirror
+ * artifacts}</b> (qits-3004) are recorded in {@link #WITHOUT_ARTIFACTS_MIRROR} and {@link
+ * #KEEPING_ARTIFACTS_MIRROR}, from qits-system-service 2026.1207.4146 on; that release also moved the
+ * unknown-mirror refusal in {@link #DECLARED} from {@code artifacts}, which now has a reset, to {@code
+ * image}. Below that pin these rows wait as pending.
  */
 public final class SystemContract {
 
@@ -84,8 +85,9 @@ public final class SystemContract {
     static final String WITHOUT_NODE_MIRROR = "a target without a node mirror";
     /** qits-3021's other state: a target keeping a node mirror, whose cache a reset drops and clones afresh. */
     static final String KEEPING_NODE_MIRROR = "a target keeping a node mirror";
-    /** qits-3004's state: a target's artifacts mirror option. Pending until the pin reaches it. */
+    /** qits-3004's states: a target's artifacts mirror option, and the reset of its cache. */
     static final String WITHOUT_ARTIFACTS_MIRROR = "a target without an artifacts mirror";
+    static final String KEEPING_ARTIFACTS_MIRROR = "a target keeping an artifacts mirror";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -279,6 +281,10 @@ public final class SystemContract {
                 prints(args("update", "--target", "{targetId}", "--artifacts-mirror", "on"), "Target "))
                 .consumes(UPDATED)
                 .request("PATCH /system/api/targets/{targetId}"));
+        rows.add(row("qits targets update", KEEPING_ARTIFACTS_MIRROR, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--artifacts-mirror", "off"), "Target "))
+                .consumes(UPDATED)
+                .request("PATCH /system/api/targets/{targetId}"));
 
         // reset-mirror (qits-3021): with the option on or off, and an option there is no reset of
         rows.add(row("qits targets reset-mirror", KEEPING_NODE_MIRROR, "resetTargetNodeMirror",
@@ -290,9 +296,18 @@ public final class SystemContract {
                         "to reset its git node mirror (generation 1)"))
                 .consumes("mirrorResets.git.generation"));
         rows.add(row("qits targets reset-mirror", DECLARED, "resetTargetNodeMirror", "resetTargetNodeMirror",
-                refused(400, "There is no node mirror 'artifacts' to reset", "reset-mirror", "--target",
-                        "{targetId}", "--mirror", "artifacts"))
+                refused(400, "There is no node mirror 'image' to reset", "reset-mirror", "--target",
+                        "{targetId}", "--mirror", "image"))
                 .consumes("message"));
+        // reset-mirror --mirror artifacts (qits-3004): the artifacts cache, with its option on or off
+        rows.add(row("qits targets reset-mirror", KEEPING_ARTIFACTS_MIRROR, "resetTargetNodeMirror",
+                "resetTargetNodeMirror", prints(args("reset-mirror", "--target", "{targetId}", "--mirror",
+                        "artifacts"), "to reset its artifacts node mirror (generation 1)", "asynchronously"))
+                .consumes("mirrorResets.artifacts.generation"));
+        rows.add(row("qits targets reset-mirror", WITHOUT_ARTIFACTS_MIRROR, "resetTargetNodeMirror",
+                "resetTargetNodeMirror", prints(args("reset-mirror", "--target", "{targetId}", "--mirror",
+                        "artifacts"), "to reset its artifacts node mirror (generation 1)"))
+                .consumes("mirrorResets.artifacts.generation"));
 
         // greenlight, healthcheck, login-check, delete
         rows.add(row("qits targets greenlight", QUARANTINED, "greenlightTarget", "greenlightTarget",

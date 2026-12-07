@@ -863,6 +863,33 @@ class TargetsCommandsTest {
     }
 
     @Test
+    void resetMirrorArtifactsPostsTheArtifactsOption() throws Exception {
+        platform.answer("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset",
+                "{\"id\":\"" + TARGET + "\",\"name\":\"localhost\",\"artifactsMirror\":true,"
+                        + "\"mirrorResets\":{\"git\":{\"generation\":0,\"requestedAt\":null},"
+                        + "\"artifacts\":{\"generation\":2,\"requestedAt\":\"2026-12-07T08:00:00Z\"}}}");
+
+        Result reset = run("targets", "reset-mirror", "--target", TARGET, "--mirror", "Artifacts");
+
+        assertThat(reset.exit()).as(reset.err()).isZero();
+        var posted = platform.requests("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset");
+        assertThat(posted).hasSize(1);
+        assertThat(JSON.readTree(posted.getFirst().body()).path("mirror").asText()).isEqualTo("artifacts");
+        assertThat(reset.out()).contains("to reset its artifacts node mirror (generation 2).")
+                .contains("asynchronously");
+    }
+
+    @Test
+    void resetMirrorHelpNamesTheArtifactsMirror() {
+        Result help = run("targets", "reset-mirror", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("--mirror=git|artifacts").contains("--mirror artifacts deletes the node's artifacts cache")
+                .contains("fetch everything again").contains("git or artifacts");
+    }
+
+    @Test
     void resetMirrorNeedsTheMirrorAndItsHelpNamesTheDoor() {
         Result missing = run("targets", "reset-mirror", "--target", "localhost");
         assertThat(missing.exit()).isEqualTo(2);
