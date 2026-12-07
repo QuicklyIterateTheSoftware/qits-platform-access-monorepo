@@ -658,7 +658,7 @@
  │   database            An application's database, moved by qits-deployments to the other postgre │
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
  │   rollback            Put one application in one environment back on an earlier version that al │
- │                                                                                                 │
+ │   redeploy            Deploy one application in one environment again at the version it is serv │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -689,7 +689,7 @@
  │   database            An application's database, moved by qits-deployments to the other postgre │
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
  │   rollback            Put one application in one environment back on an earlier version that al │
- │                                                                                                 │
+ │   redeploy            Deploy one application in one environment again at the version it is serv │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -717,7 +717,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ deployments ──────────────────────────────────────────────────────────────────────── /settings  ┐
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
- │                                                                                                 │
+ │   redeploy            Deploy one application in one environment again at the version it is serv │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -748,7 +748,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ deployments ──────────────────────────────────────────────────────────────────────── /settings  ┐
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
- │                                                                                                 │
+ │   redeploy            Deploy one application in one environment again at the version it is serv │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

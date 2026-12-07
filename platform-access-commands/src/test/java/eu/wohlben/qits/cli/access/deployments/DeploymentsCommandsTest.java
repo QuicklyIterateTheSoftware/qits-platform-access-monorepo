@@ -210,12 +210,14 @@ class DeploymentsCommandsTest {
                 "- OLD_FLAG=off",
                 "~ WEBHOOK_URL https://a.example.org -> https://b.example.org",
                 "~ API_TOKEN ******** -> ********",
-                "3 unchanged.");
+                "3 unchanged.",
+                "Apply it now with: qits deployments redeploy --application qits-ci --environment dev");
         assertThat(platform.requests("GET", SETTINGS + "/preview/qits-ci/dev").getFirst().query()).isNull();
     }
 
     @Test
     void previewWithExtrasAsksForThemAndListsTheKeptOnes() {
+        // Nothing differs, so no redeploy line follows the count.
         platform.answer("GET", SETTINGS + "/preview/qits-ci/dev", """
                 {"application":"qits-ci","environment":"dev","added":[],"removed":[],"changed":[],
                  "kept":[{"key":"LEGACY_URL","value":"https://old.example.org","secret":false},
