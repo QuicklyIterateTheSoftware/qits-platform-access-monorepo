@@ -1,5 +1,6 @@
 # qits dns, in qits tui: the dns group, its records, and the run's answer
-# (qits-3268).
+# (qits-3268). The filter "dns" also keeps deployments, whose description names DNS servers,
+# and deployments comes first, so Down 1 moves the cursor to dns.
 
 Set Shell bash
 Set FontFamily "DejaVu Sans Mono"
@@ -31,6 +32,7 @@ Sleep 1s
 
 Hide
 Type "/dns "
+Down 1
 Wait+Screen /(?s)\/dns  ┐.*│ . dns *▸/
 Sleep 500ms
 Show
