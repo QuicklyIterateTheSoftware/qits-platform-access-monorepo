@@ -66,6 +66,7 @@ class RedeployCommandsTest {
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
         platform.answer("GET", APPLICATIONS, 200, """
                 {"applications":[
+                  {"id":"qits-ci","name":"qits-ci","environmentId":null,"environmentName":null},
                   {"id":"%s:qits-ci","name":"qits-ci","environmentId":"%s","environmentName":"staging"},
                   {"id":"%s","name":"qits-ci","environmentId":"%s","environmentName":"dev"},
                   {"id":"%s:qits-idp","name":"qits-idp","environmentId":"%s","environmentName":"dev"}]}
@@ -99,6 +100,15 @@ class RedeployCommandsTest {
         assertThat(sent.body()).isNullOrEmpty();
         assertThat(r.out()).isEqualTo("Redeploying qits-ci@2026.1205.90000 in dev "
                 + "(queued as deployment " + QUEUED_ID + ")\n");
+    }
+
+    @Test
+    void anApplicationDeployedInNoEnvironmentIsListedWithNullsAndSkipped() {
+        Result r = run("deployments", "redeploy", "--application", "qits-ci", "--environment", "prod");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("no application qits-ci in prod").doesNotContain("Exception");
+        assertThat(platform.requests("POST", REDEPLOY)).isEmpty();
     }
 
     @Test

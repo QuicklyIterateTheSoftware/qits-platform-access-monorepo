@@ -331,6 +331,9 @@ public final class DeploymentsContract {
                     .request("POST /deployments/api/applications/{applicationId}/rollback"),
             row("qits deployments redeploy", RUNNING, "listApplications", "applications", LIST_APPLICATIONS)
                     .consumes(BASE.held(RUNNING, "listApplications", APPLICATION.stream().map(p -> "applications[]." + p).toList()))
+                    // The listing carries every application, and one not deployed in any environment has
+                    // none: the provider answers null there, which idOf reads as no match.
+                    .orNull("applications[].environmentName")
                     .request("GET /deployments/api/applications"),
             row("qits deployments redeploy", RUNNING, "redeployApplication", "redeployApplication", REDEPLOY)
                     .consumes(BASE.held(RUNNING, "redeployApplication", REDEPLOYED))
