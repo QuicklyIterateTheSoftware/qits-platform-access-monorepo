@@ -166,10 +166,10 @@ release-request:
       # $QITS_DOMAIN into every step unconditionally, so a missing value is a configuration bug,
       # never a default to fall back on.
       qits_domain=${QITS_DOMAIN:?QITS_DOMAIN is not set}
-      export QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$qits_domain/mirror/maven/central"
+      export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$qits_domain/mirror/maven/central}"
       # The platform's own Maven, for qits-projects' golden masters jar, which the commands' consumer
       # pact test reads (the java-service archetype's QA step passes it the same way).
-      export QITS_MAVEN_REPOSITORY_URL="https://registry.qits.$qits_domain/artifacts/maven/maven"
+      export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$qits_domain/artifacts/maven/maven}"
       ./mvnw -B -ntp -s .qits-maven-settings.xml verify \
         -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL"
 
@@ -331,11 +331,11 @@ release:
       # this step leaves in target/. This step only has to build it. The QITS_MAVEN_* prefix
       # stays: `-am` still resolves the parent and junit off qits-maven's mirror of Central.
       qits_domain=${QITS_DOMAIN:?QITS_DOMAIN is not set}
-      QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$qits_domain/mirror/maven/central" \
+      QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$qits_domain/mirror/maven/central}" \
       QITS_MAVEN_AUTH_USR="${QITS_MAVEN_AUTH_USR-}" \
       QITS_MAVEN_AUTH_PSW="${QITS_MAVEN_AUTH_PSW-}" \
       ./mvnw -B -ntp -s .qits-maven-settings.xml -pl platform-access-cli-binary -am package -DskipTests
-      QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$qits_domain/mirror/maven/central" \
+      QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$qits_domain/mirror/maven/central}" \
       ./mvnw -B -ntp -s .qits-maven-settings.xml -pl platform-access-cli-binary -DskipTests \
         org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom \
         -DoutputFormat=json -DoutputName=sbom -DschemaVersion=1.6
