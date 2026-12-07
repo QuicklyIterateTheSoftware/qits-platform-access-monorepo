@@ -1,0 +1,778 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns records
+NAME           EXPOSURE  ENV  APPLICATION     TARGET   SOURCE      ZONE                    TUNNEL           OVERLAY
+@              public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+ci.qits        private   dev  qits-ci         edge     deployment  A 100.96.0.1            A 100.96.0.1     A 10.231.0.2
+idp.qits       public    dev  qits-idp        edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+mirror.qits    private   dev  qits-mirror     service  deployment  A 10.231.0.9            A 10.231.0.9     A 10.231.0.9
+node           public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+public.qits    public    dev  qits-public     edge     deployment  CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+qits           public    -    -               edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+registry.qits  public    dev  qits-artifacts  edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns records
+NAME           EXPOSURE  ENV  APPLICATION     TARGET   SOURCE      ZONE                    TUNNEL           OVERLAY
+@              public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+ci.qits        private   dev  qits-ci         edge     deployment  A 100.96.0.1            A 100.96.0.1     A 10.231.0.2
+idp.qits       public    dev  qits-idp        edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+mirror.qits    private   dev  qits-mirror     service  deployment  A 10.231.0.9            A 10.231.0.9     A 10.231.0.9
+node           public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+public.qits    public    dev  qits-public     edge     deployment  CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+qits           public    -    -               edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+registry.qits  public    dev  qits-artifacts  edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns shadow
+zone mode     shadow
+zone pass     2026-01-01 00:00:00 UTC
+answers read  -
+
+ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
+create  ci.qits        A      100.96.0.1        private   -
+create  mirror.qits    A      10.231.0.9        private   -
+create  idp.qits       CNAME  node.wohlben.eu.  public    -
+create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  registry.qits  CNAME  node.wohlben.eu.  public    -
+create  qits           CNAME  node.wohlben.eu.  public    -
+create  @              A      46.224.171.33     public    -
+delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  retired.qits   A      -                 -         -
+
+No answer differs from the edges'.
+
+zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+$
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns shadow
+zone mode     shadow
+zone pass     2026-01-01 00:00:00 UTC
+answers read  -
+
+ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
+create  ci.qits        A      100.96.0.1        private   -
+create  mirror.qits    A      10.231.0.9        private   -
+create  idp.qits       CNAME  node.wohlben.eu.  public    -
+create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  registry.qits  CNAME  node.wohlben.eu.  public    -
+create  qits           CNAME  node.wohlben.eu.  public    -
+create  @              A      46.224.171.33     public    -
+delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  retired.qits   A      -                 -         -
+
+No answer differs from the edges'.
+
+zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+$
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns shadow --check; echo exit $?
+zone mode     shadow
+zone pass     2026-01-01 00:00:00 UTC
+answers read  -
+
+ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
+create  ci.qits        A      100.96.0.1        private   -
+create  mirror.qits    A      10.231.0.9        private   -
+create  idp.qits       CNAME  node.wohlben.eu.  public    -
+create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  registry.qits  CNAME  node.wohlben.eu.  public    -
+create  qits           CNAME  node.wohlben.eu.  public    -
+create  @              A      46.224.171.33     public    -
+delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  retired.qits   A      -                 -         -
+
+No answer differs from the edges'.
+
+zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+exit 3
+$
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns shadow --check; echo exit $?
+zone mode     shadow
+zone pass     2026-01-01 00:00:00 UTC
+answers read  -
+
+ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
+create  ci.qits        A      100.96.0.1        private   -
+create  mirror.qits    A      10.231.0.9        private   -
+create  idp.qits       CNAME  node.wohlben.eu.  public    -
+create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  registry.qits  CNAME  node.wohlben.eu.  public    -
+create  qits           CNAME  node.wohlben.eu.  public    -
+create  @              A      46.224.171.33     public    -
+delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  retired.qits   A      -                 -         -
+
+No answer differs from the edges'.
+
+zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+exit 3
+$
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns targets set qits-ci --target service --reason "the edge is down"
+403 - this credential is qits:agent, which reads but does not write
+Your roles do not allow this (HTTP 403): PUT http://127.0.0.1:47080/dns/api/targets/qits-ci
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits dns targets set qits-ci --target service --reason "the edge is down"
+403 - this credential is qits:agent, which reads but does not write
+Your roles do not allow this (HTTP 403): PUT http://127.0.0.1:47080/dns/api/targets/qits-ci
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────

@@ -714,3 +714,65 @@ $
 
 
 ────────────────────────────────────────────────────────────────────────────────
+$ qits deployments resolver-drift
+checked     2026-01-01 00:00:00 UTC
+resolvers   qits-edge-overlay,qits-edge-private
+wanted      10.231.0.9,185.12.64.1
+
+SERVICE             APPLICATION     LIVE                    VERDICT
+dev-contract-drift  contract-drift  10.231.0.5,185.12.64.1  rolling
+dev-contract-match  contract-match  10.231.0.9,185.12.64.1  match
+
+match        1
+rolling      1
+recreate     0
+none         0
+unreadable   0
+unknown      0
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits deployments resolver-drift
+checked     2026-01-01 00:00:00 UTC
+resolvers   qits-edge-overlay,qits-edge-private
+wanted      10.231.0.9,185.12.64.1
+
+SERVICE             APPLICATION     LIVE                    VERDICT
+dev-contract-drift  contract-drift  10.231.0.5,185.12.64.1  rolling
+dev-contract-match  contract-match  10.231.0.9,185.12.64.1  match
+
+match        1
+rolling      1
+recreate     0
+none         0
+unreadable   0
+unknown      0
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
