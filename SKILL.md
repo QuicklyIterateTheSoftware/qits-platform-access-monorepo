@@ -6181,7 +6181,7 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; and read or handle a target's own docker containers and volumes without a shell on it.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
@@ -6190,6 +6190,7 @@ A target is named by its name or its id (`qits targets list` shows both).
 - Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, qits:admin-agent, qits:desk-admin or (for all but login-check) qits:system; qits:agent alone is refused (HTTP 403) by design. Each command's help names its door.
 - Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are audited, or qits:system, which ends its own.
 - `qits targets docker` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent and qits:system are refused (HTTP 403). Every call is audited; see its own help.
+- `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent alone is refused (HTTP 403). Every purge is audited.
 - create and rotate-token print an install line that carries a one-time token: alone on stdout, shown once, and not served by the qits MCP server.
 - --system-url and --output may come before or after the command.
 
@@ -7009,6 +7010,83 @@ qits targets docker audit --target localhost --limit 20
 ### Exit codes
 
 - `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets work-volumes
+
+The volumes that keep a piece of work's state on the target it ran on: read them, by owner and target, or purge one so that work is free to run on any target again.
+
+A lease whose work has a volume is placed on that volume's target only; a purge is how to undo that.
+
+### Notes
+
+- It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone is refused (HTTP 403) by design.
+
+## qits targets work-volumes list
+
+Every work volume, by owner then work key: its owner, work key, target (by name), volume name, and since when a purge is pending, if one is.
+
+GET /system/api/work-volumes?ownerApp=&targetId=. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone is refused (HTTP 403) by design.
+
+```
+qits targets work-volumes list [--output table|json] [--owner <app>] [--system-url <url>] [--target <name|id>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--owner <app>` | Only this owner's volumes: qits-workspaces, qits-projects or qits-agents. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+| `--target <name\|id>` | Only the volumes on this target: its name or id. |
+
+### Examples
+
+```
+qits targets work-volumes list
+qits targets work-volumes list --owner qits-agents
+qits targets work-volumes list --target localhost -o json
+```
+
+- The TARGET column names the target when `qits targets list` can read it, and shows its id otherwise.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets work-volumes purge
+
+Purge one work volume: it is marked, and the runner of its target removes it with the next state it is sent. The work it held is then free to run on any target.
+
+DELETE /system/api/work-volumes/{ownerApp}/{workKey} (HTTP 202, the volume). It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone is refused (HTTP 403) by design. Every call is audited (target_audit, WORK_VOLUME_PURGE), a refused one too.
+
+```
+qits targets work-volumes purge [--output table|json] [--system-url <url>] <ownerApp> <workKey>
+```
+
+| Name | What it does |
+|---|---|
+| `<ownerApp>` | The volume's owner: qits-workspaces, qits-projects or qits-agents. |
+| `<workKey>` | The volume's work key (`qits targets work-volumes list` shows it). |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets work-volumes purge qits-agents agent-00000000-0000-4000-8000-000000000003
+qits targets work-volumes purge qits-workspaces ws-17 -o json
+```
+
+- A purge is the un-pin: a lease whose work has a volume is placed on that volume's target only, and there is no other way to let it go elsewhere.
+- A QUEUED lease of that work does not block a purge: it waits, and is placed afresh once the volume is gone. HTTP 409 WORK_VOLUME_IN_USE while a lease of that work is GRANTED, RUNNING, EXITED, FAILED or ENDING. HTTP 404: that owner has no such volume.
+- A volume on an offline target stays marked until its runner reports again.
+
+### Exit codes
+
+- `0` The volume is marked for purge; it is printed.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
@@ -8395,13 +8473,16 @@ The platform's agents: list them, show one, prompt, interrupt, stop, restart or 
 
 An agent is named by its id (`qits agents list` shows it), or by --work <qits-123>: the one active agent working on that item; none, or several, is refused (exit 1).
 
+`qits agents migrate` is the exception: it moves a project's long-running agent (such as developer), named by --project and --name, on qits-agents-service's doors.
+
 `qits agents claude ...` is what Claude Code runs on this machine; a person does not run those.
 
 ### Notes
 
 - The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; yield also takes qits:agent for its own agent; discard and draft save|discard need qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.
 - chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed in now, so none of them takes the slot. qits:agent reaches only its own agent there.
-- --workspaces-url, --projects-url and --output are each verb's own: they come after the verb.
+- migrate needs qits:admin or qits:desk-admin; qits:agent alone is refused (HTTP 403) by design. Its --status is open to every reader.
+- --workspaces-url, --projects-url and --output are each verb's own: they come after the verb. migrate takes --agents-url and --system-url instead.
 
 ## qits agents list
 
@@ -8994,6 +9075,49 @@ qits agents draft discard 00000000-0000-4000-8000-0000000000a1
 
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits agents migrate
+
+Move a project's long-running agent (such as developer) to another execution target, or read how its newest move stands. Unlike the other verbs here, this is not a per-ticket agent: it is the agent qits-agents-service runs for the project.
+
+POST /agents/api/projects/{project}/agents/{name}/migration with {targetId?, force?} (HTTP 202, the move); with --status, GET on the same path. The move needs qits:admin or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403) by design. --status is open to every reader.
+
+Without --target the agent goes anywhere but where it runs now. --target takes a target's name or id, as `qits targets show` does.
+
+```
+qits agents migrate --name <agent> --project <project> [--agents-url <url>] [--force] [--output table|json] [--status] [--system-url <url>] [--target <name|id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--name <agent>` | Required. The agent's name in the project, such as developer. |
+| `--project <project>` | Required. The project: its slug or id. |
+| `--agents-url <url>` | qits-agents-service's base URL, without /agents. Default: QITS_AGENTS_URL, else derived from the idp address, like the other services. |
+| `--force` | Move it even while it is busy, not running, or holds work not yet pushed. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--status` | Read the agent's newest move instead of asking for one. |
+| `--system-url <url>` | qits-system-service's base URL, without /system, where --target by name is looked up. Default: QITS_SYSTEM_URL, else derived from the idp address. |
+| `--target <name\|id>` | The execution target to move it to: its name or id. Left out: anywhere but where it runs now. |
+
+### Examples
+
+```
+qits agents migrate --project qits --name developer
+qits agents migrate --project qits --name developer --target buildbox
+qits agents migrate --project qits --name developer --target buildbox --force
+qits agents migrate --project qits --name developer --status
+```
+
+- The move is asynchronous: it goes REQUESTED, PACKED, MOVING, RESTORING, then DONE, REFUSED or FAILED. Read where it stands with --status.
+- HTTP 409 names its code first: AGENT_RETIRED, MIGRATION_IN_PROGRESS, ALREADY_THERE, AGENT_BUSY or AGENT_NOT_RUNNING. --force skips the busy and not-running refusals, and the refusal over leftover work.
+- A REFUSED move lists what is at risk in its findings: read them with --status.
+- --status with no move yet says so and exits 1.
+
+### Exit codes
+
+- `0` The move was asked for, or (--status) read; it is printed.
+- `1` The platform refused (the message names the status and its code), cannot be reached, or (--status) the agent was never moved.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits agents claude

@@ -118,11 +118,11 @@
         <!-- qits-toggles' recordings, for `qits toggles` (qits-2704, epic qits-2542): the landing
              app's Toggles section's three doors. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
-        <qits.toggles-golden-masters.version>2026.1205.210652</qits.toggles-golden-masters.version>
+        <qits.toggles-golden-masters.version>2026.1207.155704</qits.toggles-golden-masters.version>
         <!-- qits-certificates' recordings, for `qits certificate` (qits-2761, epic qits-2626): the
              workload certificate door. Pinned by hand once, as a first adoption gets no maintenance
              bump; bumped by qits-maintenance like the others from here on. -->
-        <qits.certificates-golden-masters.version>2026.1206.220739</qits.certificates-golden-masters.version>
+        <qits.certificates-golden-masters.version>2026.1207.165839</qits.certificates-golden-masters.version>
         <!-- qits-dns' recordings, for `qits dns` (qits-3268, epic qits-3256): the records, the shadow
              report and the target override. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->

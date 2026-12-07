@@ -187,6 +187,29 @@ final class TargetsApi {
         return client.delete(uri(API + "/leases/" + segment(id) + (query.isEmpty() ? "" : "?" + query.getFirst())));
     }
 
+    // --- work volumes (qits-3212) ---
+
+    /**
+     * {@code listWorkVolumes}: every work volume, ordered by owner then work key, a bare array of
+     * {@code {ownerApp, workKey, targetId, volumeName, purgeRequestedAt}}; each filter is left out
+     * when it is null or blank. An operator's read: qits:admin, qits:admin-agent or qits:desk-admin.
+     */
+    JsonNode workVolumes(String ownerApp, String targetId) throws CliFailure, InterruptedException {
+        List<String> query = new ArrayList<>();
+        add(query, "ownerApp", ownerApp);
+        add(query, "targetId", targetId);
+        return client.get(uri(API + "/work-volumes" + (query.isEmpty() ? "" : "?" + String.join("&", query))));
+    }
+
+    /**
+     * {@code purgeWorkVolumeAsOperator}: any owner's work volume marked for purge, a 202 with the
+     * volume; 404 for no such volume, 409 WORK_VOLUME_IN_USE while a lease of that work is GRANTED,
+     * RUNNING, EXITED, FAILED or ENDING. Every call is a target_audit row (WORK_VOLUME_PURGE).
+     */
+    JsonNode purgeWorkVolume(String ownerApp, String workKey) throws CliFailure, InterruptedException {
+        return client.delete(uri(API + "/work-volumes/" + segment(ownerApp) + "/" + segment(workKey)));
+    }
+
     // --- docker (epic qits-1621, dossier "Docker over the runner socket") ---
 
     /** {@code listTargetContainers}: {@code docker ps -a} rows, labels redacted. */

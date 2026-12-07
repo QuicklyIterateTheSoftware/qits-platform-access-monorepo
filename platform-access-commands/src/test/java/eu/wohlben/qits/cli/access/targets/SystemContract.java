@@ -64,6 +64,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * unknown-mirror refusal in {@link #DECLARED} from {@code artifacts}, which now has a reset, to {@code
  * image}. Below that pin these rows wait as pending. {@code --image-mirror} (qits-3005) is recorded in
  * {@link #WITHOUT_IMAGE_MIRROR} the same way, on the same pin.
+ * <p>
+ * <b>{@code qits targets work-volumes list}</b> and <b>{@code purge}</b> (qits-3212) are recorded in
+ * {@link #UNUSED_AGENT_WORK_VOLUME} with the operator's bearer, so the rows send no header of their
+ * own. The list prints each target by its name, which it reads from {@code listTargets} after the
+ * list; the mock answers one request, so that row runs {@link TargetsApi#workVolumes} and the
+ * command's own table rows with no names, which print the target's id. Both wait as pending until
+ * {@code qits.system-golden-masters.version} reaches the qits-system-service release that records
+ * the state.
  */
 public final class SystemContract {
 
@@ -91,6 +99,8 @@ public final class SystemContract {
     static final String KEEPING_ARTIFACTS_MIRROR = "a target keeping an artifacts mirror";
     /** qits-3005's state: a target's image mirror option. Pending until the pin reaches it. */
     static final String WITHOUT_IMAGE_MIRROR = "a target without an image mirror";
+    /** qits-3212's state: an agent's work volume no lease holds. Pending until the pin reaches it. */
+    static final String UNUSED_AGENT_WORK_VOLUME = "an unused agent work volume";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -137,6 +147,10 @@ public final class SystemContract {
     static final List<String> LEASE = List.of("id", "slotType", "ownerApp", "ownerRef", "state", "detail",
             "resolvers", "resolversStale", "targetId", "projectId", "workKey", "priority", "exitCode", "oomKills",
             "memoryPeakBytes", "requestedAt", "grantedAt", "startedAt", "endedAt");
+
+    /** What {@code work-volumes list} and {@code purge} print of a work volume (qits-3212). */
+    static final List<String> WORK_VOLUME = List.of("ownerApp", "workKey", "targetId", "volumeName",
+            "purgeRequestedAt");
 
     /** What the sign-in loop reads of a sign-in view; {@code detail} only once it failed. */
     static final List<String> SIGN_IN = List.of("signInId", "state", "url", "userCode");
@@ -417,6 +431,23 @@ public final class SystemContract {
         rows.add(row("qits targets docker audit", LEASE_CONTAINER, "targetAudit", "targetAudit",
                 prints(args("docker", "audit", "--target", "{targetId}"), "an-operator", "DOCKER_LOGS"))
                 .consumes("[].at", "[].actor", "[].operation", "[].outcome", "[].detail").anyLength("$"));
+
+        // work volumes (qits-3212): the operator's list and purge
+        rows.add(apiRow("qits targets work-volumes list", UNUSED_AGENT_WORK_VOLUME, "listWorkVolumes", "workVolumes",
+                (api, params, recorded) -> {
+                    var answer = api.workVolumes(null, null);
+                    var printed = TargetWorkVolumesCommand.rows(answer, Map.of());
+                    assertThat(printed).hasSize(1);
+                    assertThat(printed.getFirst()).containsExactly(params.get("ownerApp"), params.get("workKey"),
+                            params.get("targetId"), answer.get(0).path("volumeName").asText(), "-");
+                })
+                .consumes(BASE.held(UNUSED_AGENT_WORK_VOLUME, "listWorkVolumes", each(WORK_VOLUME))).anyLength("$")
+                .request("GET /system/api/work-volumes"));
+        rows.add(row("qits targets work-volumes purge", UNUSED_AGENT_WORK_VOLUME, "purgeWorkVolumeAsOperator",
+                "purgeWorkVolume", prints(args("work-volumes", "purge", "{ownerApp}", "{workKey}"),
+                        "({ownerApp} {workKey}) on target {targetId} is marked for purge since "))
+                .consumes(BASE.held(UNUSED_AGENT_WORK_VOLUME, "purgeWorkVolumeAsOperator", WORK_VOLUME))
+                .request("DELETE /system/api/work-volumes/{ownerApp}/{workKey}"));
         return List.copyOf(rows);
     }
 
