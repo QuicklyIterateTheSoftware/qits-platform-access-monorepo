@@ -2720,6 +2720,8 @@ exit 0; `list` prints `{}`.
     qits network-access up [--name <label>] [--dry-run]
     qits network-access down [--revoke] [--dry-run]
     qits network-access status
+    qits network-access peers|nodes|edge|config
+    qits network-access delete-edge <application>
 
 Some apps answer only behind the platform's private edge. `qits network-access up` (epic
 qits-1977) runs the network-access companion in Docker: a userspace WireGuard tunnel to the edge
@@ -2778,6 +2780,15 @@ timed out, unresolvable; never an HTTP status) keeps its cause and adds `network
 through the private network; to join without it, see the network-access README "Joining by hand"`:
 the first `up` on a workstation, with no tunnel yet, joins by hand as qits-network-access-service's
 README says.
+
+**`delete-edge <application>` is the rollback of the gateway cutover** (qits-3259). It sends
+`DELETE /network-access/api/private-edges/{application}` (qits:admin or qits:system; 404 for no such
+row, 400 for no DNS label). Every WireGuard config and tunnel answer renders against the edge row
+that wins, qits-gateway's while it has one, else the newest announced; so `delete-edge
+qits-gateway` makes new configs carry the private edge's key, address and port again. A tunnel that
+is up keeps its config until it fetches a new one (`up` again, a node's next join), and an edge that
+announces itself again writes its row back, so stop the gateway first. Unlike up, down and status it
+runs in every home, and the MCP server serves it as a write.
 
 **Git follows for the git host alone, with no command of its own** (qits-2743, which moves
 qits-githost behind the private edge). Git knows nothing of `CompanionProxy`, so the CLI keeps one

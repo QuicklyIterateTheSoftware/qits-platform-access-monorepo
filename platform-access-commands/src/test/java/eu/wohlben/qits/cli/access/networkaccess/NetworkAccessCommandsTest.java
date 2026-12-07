@@ -1046,4 +1046,30 @@ class NetworkAccessCommandsTest {
         daemonProxy = null;
         assertThat(run("network-access", "down").out()).doesNotContain("Docker daemon");
     }
+
+    /** qits-3259: the rollback of the gateway cutover, one DELETE and nothing on this machine. */
+    @Test
+    void deleteEdgeDeletesTheRowAndRunsNoDocker() throws Exception {
+        String path = "/network-access/api/private-edges/qits-gateway";
+        platform.answer("DELETE", path, 204, "");
+
+        Result r = run("network-access", "delete-edge", "qits-gateway");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(platform.requests("DELETE", path)).hasSize(1);
+        assertThat(r.out()).startsWith("The private edge qits-gateway is deleted.");
+        assertThat(Files.exists(log)).isFalse();
+    }
+
+    @Test
+    void deleteEdgeOfNoRowIsExitOne() {
+        platform.answer("DELETE", "/network-access/api/private-edges/qits-none", 404,
+                "{\"message\":\"no private edge qits-none\"}");
+
+        Result r = run("network-access", "delete-edge", "qits-none");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("404");
+        assertThat(run("network-access", "delete-edge").exit()).isEqualTo(2);
+    }
 }

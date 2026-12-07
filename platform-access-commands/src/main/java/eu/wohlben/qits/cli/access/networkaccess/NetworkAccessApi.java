@@ -110,6 +110,18 @@ public final class NetworkAccessApi {
     }
 
     /**
+     * Deletes {@code application}'s private edge row (HTTP 204): configs and tunnel answers then
+     * render against the row that remains. 404 for no such row, 400 for no DNS label.
+     */
+    public JsonNode deletePrivateEdge(String application) throws CliFailure, InterruptedException {
+        try {
+            return client.delete(uri("/network-access/api/private-edges/" + segment(application)));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
+    /**
      * A device peer's WireGuard config as text, for wg-quick on Linux, with {@code <PRIVATE_KEY>} where
      * the device's own key goes: the service never holds it.
      */

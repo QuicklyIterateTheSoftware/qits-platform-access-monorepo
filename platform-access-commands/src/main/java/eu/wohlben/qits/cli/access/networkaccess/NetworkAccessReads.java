@@ -21,7 +21,8 @@ import java.util.List;
  * call that page makes has a command. Unlike up, down and status they touch nothing on this machine,
  * so they run in every home and the MCP service serves them ({@link Interaction#PLAIN} overrides the
  * group's LOCAL). Names, labels and the config text come from people, so they go through
- * {@link SafeText}.
+ * {@link SafeText}. {@code delete-edge} (qits-3259) is the one write here, and touches nothing on this
+ * machine either.
  */
 final class NetworkAccessReads {
 
@@ -192,6 +193,51 @@ final class NetworkAccessReads {
             NetworkAccessApi api = parent.api(context);
             String config = app ? api.peerAppConfig(peer.strip()) : api.peerConfig(peer.strip());
             config.lines().forEach(line -> context.out().println(SafeText.line(line)));
+            return 0;
+        }
+    }
+
+    @CommandLine.Command(name = "delete-edge", mixinStandardHelpOptions = true,
+            description = {"Delete one edge's row in qits-network-access: the rollback of the gateway cutover. "
+                    + "Every WireGuard config and tunnel answer is rendered against the edge row that wins: "
+                    + "qits-gateway's while it has one, else the newest announced. So after `delete-edge "
+                    + "qits-gateway` they carry the private edge's key, public address and port again.",
+                    "It changes no tunnel that is up: a device or node keeps the config it holds until it fetches "
+                            + "a new one (`qits network-access up` again, a node's next join, or a config downloaded "
+                            + "again). An edge that announces itself again writes its row back, so stop the gateway "
+                            + "first.",
+                    "Sends DELETE /network-access/api/private-edges/{application} (HTTP 204)."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits network-access delete-edge qits-gateway",
+                    "  qits network-access edge",
+                    "",
+                    "- The second line shows the edge configs render against now.",
+                    "- HTTP 404: no row for that application. HTTP 400: not a DNS label.",
+                    "- Takes qits:admin or qits:system."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE,
+                    "1:The platform refused (for example your roles, HTTP 403, or no such row, HTTP 404), or cannot be "
+                            + "reached.",
+                    "2:Used wrongly (for example no application), not signed in, or the session ended."})
+    @TuiCommand(interaction = Interaction.PLAIN)
+    public static class DeleteEdgeCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        NetworkAccessCommand parent;
+
+        @CommandLine.Parameters(index = "0", paramLabel = "<application>",
+                description = "The edge's application, as `edge` names it (qits-gateway).")
+        String application;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            if (application == null || application.isBlank()) {
+                throw new CliFailure("Name the edge: qits network-access delete-edge <application>.", CliFailure.USAGE);
+            }
+            String edge = application.strip();
+            parent.api(context).deletePrivateEdge(edge);
+            context.out().println("The private edge " + SafeText.line(edge) + " is deleted. New configs render "
+                    + "against the remaining edge: `qits network-access edge` shows it.");
             return 0;
         }
     }

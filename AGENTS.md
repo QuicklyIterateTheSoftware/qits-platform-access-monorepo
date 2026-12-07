@@ -418,7 +418,9 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                call before the old companion goes, and a call nothing answers adds
                NetworkAccessApi.UNREACHED to its cause),
                CompanionHealth (the loopback /healthz probe, NOT_A_CLIENT) and AccessState
-               (access.json). The companion is published on 127.0.0.1:47813 only, and
+               (access.json). delete-edge (qits-3259) is DELETE /private-edges/{application}, the rollback
+               of the gateway cutover: a write that runs in every home (Interaction.PLAIN); its row waits
+               for a pin recording deletePrivateEdge. The companion is published on 127.0.0.1:47813 only, and
                NetworkAccessCommandsTest holds that exact -p argument. platform/CompanionProxy is
                the ProxySelector every HttpClient here is built with; see the README
     toggles/   qits toggles list, show and set-rules (qits-2704, epic qits-2542): the landing app's

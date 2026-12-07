@@ -99,6 +99,11 @@ public final class NetworkAccessContract {
 
     private static final Call APP_CONFIG = (api, params, recorded) -> api.peerAppConfig(params.get("peerId"));
 
+    /** A device peer behind qits-gateway: the state whose delete removes the gateway's row (qits-3259). */
+    static final String GATEWAY = "a device peer behind a gateway that routes the overlay";
+
+    private static final Call DELETE_EDGE = (api, params, recorded) -> api.deletePrivateEdge("qits-gateway");
+
     static final List<CliRow> ROWS = List.of(
             row("qits network-access up", EDGE, "getCompanion", "companion", COMPANION)
                     .consumes(BASE.held(EDGE, "getCompanion", List.of("image", "version", "entrypoint", "user")))
@@ -128,7 +133,9 @@ public final class NetworkAccessContract {
                             "listenPort", "publicKey", "tunnelAddress", "tunnelCidr", "dnsAddress", "mtu", "domain",
                             "announcedAt"))),
             row("qits network-access config", DEVICE, "getPeerConfig", "peerConfig", CONFIG),
-            row("qits network-access config", DEVICE, "getPeerAppConfig", "peerAppConfig", APP_CONFIG));
+            row("qits network-access config", DEVICE, "getPeerAppConfig", "peerAppConfig", APP_CONFIG),
+            row("qits network-access delete-edge", GATEWAY, "deletePrivateEdge", "deletePrivateEdge", DELETE_EDGE)
+                    .request("DELETE /network-access/api/private-edges/{application}"));
 
     public static final CliPact CONTRACT = BASE.client(NetworkAccessApi.class).rows(ROWS);
 

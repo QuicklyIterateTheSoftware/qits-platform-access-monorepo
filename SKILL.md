@@ -7384,6 +7384,8 @@ A browser reaches the same tunnel through the companion's proxy auto-config file
 
 peers, nodes, edge and config read what the network-access page shows: the devices, the joined execution targets, the private edge, and a device's WireGuard config.
 
+delete-edge deletes one edge's row, the rollback of the gateway cutover.
+
 ### Notes
 
 - up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the private edge over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.
@@ -7608,6 +7610,40 @@ qits network-access config --peer 3f0c... --app
 - `0` Done.
 - `1` The platform refused (for example your roles or another person's device, HTTP 403, or no such peer, HTTP 404), or cannot be reached.
 - `2` Used wrongly (for example no --peer), not signed in, or the session ended.
+
+## qits network-access delete-edge
+
+Delete one edge's row in qits-network-access: the rollback of the gateway cutover. Every WireGuard config and tunnel answer is rendered against the edge row that wins: qits-gateway's while it has one, else the newest announced. So after `delete-edge qits-gateway` they carry the private edge's key, public address and port again.
+
+It changes no tunnel that is up: a device or node keeps the config it holds until it fetches a new one (`qits network-access up` again, a node's next join, or a config downloaded again). An edge that announces itself again writes its row back, so stop the gateway first.
+
+Sends DELETE /network-access/api/private-edges/{application} (HTTP 204).
+
+```
+qits network-access delete-edge [--network-access-url <url>] <application>
+```
+
+| Name | What it does |
+|---|---|
+| `<application>` | The edge's application, as `edge` names it (qits-gateway). |
+| `--network-access-url <url>` | The network-access service's base URL, without /network-access. Default: QITS_NETWORK_ACCESS_URL, else the session's idp address with `idp` swapped for `network-access`. |
+
+### Examples
+
+```
+qits network-access delete-edge qits-gateway
+qits network-access edge
+```
+
+- The second line shows the edge configs render against now.
+- HTTP 404: no row for that application. HTTP 400: not a DNS label.
+- Takes qits:admin or qits:system.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example your roles, HTTP 403, or no such row, HTTP 404), or cannot be reached.
+- `2` Used wrongly (for example no application), not signed in, or the session ended.
 
 ## qits artifacts
 

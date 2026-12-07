@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
         subcommands = {NetworkAccessCommand.UpCommand.class, NetworkAccessCommand.DownCommand.class,
                 NetworkAccessCommand.StatusCommand.class, NetworkAccessReads.PeersCommand.class,
                 NetworkAccessReads.NodesCommand.class, NetworkAccessReads.EdgeCommand.class,
-                NetworkAccessReads.ConfigCommand.class},
+                NetworkAccessReads.ConfigCommand.class, NetworkAccessReads.DeleteEdgeCommand.class},
         description = {"Reach the platform's private apps from this workstation: `up` runs the network-access "
                 + "companion in Docker, a WireGuard tunnel to the private edge with a proxy on 127.0.0.1:47813, "
                 + "and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -57,7 +57,8 @@ import java.util.regex.Pattern;
                 "A browser reaches the same tunnel through the companion's proxy auto-config file: set its "
                         + "proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
                 "peers, nodes, edge and config read what the network-access page shows: the devices, the joined "
-                        + "execution targets, the private edge, and a device's WireGuard config."},
+                        + "execution targets, the private edge, and a device's WireGuard config.",
+                "delete-edge deletes one edge's row, the rollback of the gateway cutover."},
         footerHeading = "%nNotes:%n",
         footer = {"- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or "
                 + "inside the platform they refuse, because host containers reach the private edge over the "
