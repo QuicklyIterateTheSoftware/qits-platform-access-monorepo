@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
@@ -35,17 +36,20 @@ import java.util.regex.Pattern;
  * <p><b>A reference is one line</b>, {@code sha256:<64 lowercase hex> <size in bytes>} and a line
  * feed, nothing else; it is read back strictly, so a hand-edited or merge-mangled one is a refusal
  * naming the file rather than a download of something else.
+ *
+ * <p>Public for the {@code screenshots} report kind, which reads the same references out of git
+ * ({@link #DEFAULT_REFS}, {@link #SUFFIX}, {@link Reference#read}); everything else stays here.
  */
-final class Baselines {
+public final class Baselines {
 
   /** How many requests run at once. A first push is thousands of files; one at a time takes an hour. */
   static final int PARALLELISM = 8;
 
   /** The references' directory, relative to the root, unless {@code --refs} names another. */
-  static final String DEFAULT_REFS = ".baselines";
+  public static final String DEFAULT_REFS = ".baselines";
 
   /** A reference file's suffix. */
-  static final String SUFFIX = ".ref";
+  public static final String SUFFIX = ".ref";
 
   /** Directories never walked, wherever they are: they hold no baseline anybody commits. */
   private static final Set<String> NEVER_WALKED = Set.of(".git", "node_modules");
@@ -62,7 +66,7 @@ final class Baselines {
   private Baselines() {}
 
   /** One reference: the content id and the size of the file it stands for. */
-  record Reference(String sha256, long size) {
+  public record Reference(String sha256, long size) {
 
     /** The file's whole text. */
     String text() {
@@ -83,6 +87,15 @@ final class Baselines {
         throw CliException.policy(what + " names a size no file has");
       }
       return new Reference("sha256:" + matcher.group(1), size);
+    }
+
+    /** {@code text} read as strictly as {@link #parse}; empty where that refuses it. */
+    public static Optional<Reference> read(String text) {
+      try {
+        return Optional.of(parse(text, "a reference"));
+      } catch (CliException malformed) {
+        return Optional.empty();
+      }
     }
 
     /** The reference of the file as it is on disk now. */

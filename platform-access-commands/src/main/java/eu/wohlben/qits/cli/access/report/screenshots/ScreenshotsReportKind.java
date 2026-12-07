@@ -1,5 +1,6 @@
 package eu.wohlben.qits.cli.access.report.screenshots;
 
+import eu.wohlben.qits.cli.access.publish.Baselines;
 import eu.wohlben.qits.cli.access.report.Baseline;
 import eu.wohlben.qits.cli.access.report.BaselineTag;
 import eu.wohlben.qits.cli.access.report.Git;
@@ -10,16 +11,23 @@ import eu.wohlben.qits.cli.access.report.StepContext;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -34,6 +42,13 @@ import java.util.function.Function;
  * <p>Fed by no parser: its input is the committed tree. Reported only in a step where some
  * {@link ScreenshotConvention} says it rendered, so a run reports its screenshots once and not once per
  * QA step; and only when either side holds a baseline image.
+ *
+ * <p>A repository that keeps its baselines in the blob store (qits-3013) tracks a reference instead
+ * of the image, {@code .baselines/<image path>.ref}: that reference is the screenshot at {@code <image
+ * path>}, with the reference's {@code sha256:<hex>} as its blob and the image's size as its size. When
+ * one side holds the image and the other its reference, the image's sha-256 is compared with the
+ * reference's, so moving a repository to references changes no screenshot. A reference that is not
+ * one well-formed line is left out, said once. A tree with no reference reads exactly as before.
  *
  * <p>Never fails on the baseline: without one, or when its tag cannot be had (said once by
  * {@link BaselineTag}) or read (said once here), every image at the fold is NEW and {@code baseline}
@@ -101,9 +116,16 @@ public final class ScreenshotsReportKind implements ReportKind<ScreenshotsReport
     record Blob(String sha, long size) {
     }
 
-    /** A baseline image on one side. */
-    private record Shot(String path, ScreenshotConvention convention, ScreenshotId id, Blob blob) {
+    /**
+     * A baseline image on one side: {@code blob} is the image's git blob, or, when {@code reference},
+     * the reference's {@code sha256:<hex>} and the size it names.
+     */
+    private record Shot(String path, ScreenshotConvention convention, ScreenshotId id, Blob blob,
+                        boolean reference) {
     }
+
+    /** Where a reference for {@code <image path>} sits: {@code .baselines/<image path>.ref}. */
+    static final String REFERENCES = Baselines.DEFAULT_REFS + "/";
 
     /** The baseline's side: its version, its commit, and its whole tree. */
     private record Side(String version, String commitSha, Map<String, Blob> tree) {
@@ -132,12 +154,21 @@ public final class ScreenshotsReportKind implements ReportKind<ScreenshotsReport
             Thread.currentThread().interrupt();
             throw new InterruptedIOException("interrupted while reading git");
         }
-        Map<String, Shot> after = shots(foldTree, rendering);
-        Map<String, Shot> before = base.map(side -> shots(side.tree(), rendering)).orElse(Map.of());
+        Map<String, Blob> baseTree = base.map(Side::tree).orElse(Map.of());
+        Map<String, Optional<Baselines.Reference>> references = references(git, foldTree, baseTree, rendering);
+        List<String> malformed = new ArrayList<>();
+        Map<String, Shot> after = shots(foldTree, rendering, references, malformed);
+        Map<String, Shot> before = shots(baseTree, rendering, references, malformed);
+        if (!malformed.isEmpty()) {
+            warnings.accept(ID + ": " + malformed.size() + " baseline reference" + (malformed.size() == 1 ? " is" : "s are")
+                    + " not one 'sha256:<64 lowercase hex> <size>' line, so left out: " + malformed.getFirst()
+                    + (malformed.size() == 1 ? "" : " and others"));
+        }
         if (after.isEmpty() && before.isEmpty()) {
             notReported = NO_BASELINES;
             return Optional.empty();
         }
+        Map<String, String> digests = digests(git, before, after);
 
         List<String> added = new ArrayList<>();
         List<String> changed = new ArrayList<>();
@@ -147,7 +178,7 @@ public final class ScreenshotsReportKind implements ReportKind<ScreenshotsReport
             Shot was = before.get(shot.getKey());
             if (was == null) {
                 added.add(shot.getKey());
-            } else if (!was.blob().sha().equals(shot.getValue().blob().sha())) {
+            } else if (!same(was, shot.getValue(), digests)) {
                 changed.add(shot.getKey());
             } else {
                 unchanged++;
@@ -162,12 +193,12 @@ public final class ScreenshotsReportKind implements ReportKind<ScreenshotsReport
         // Exact moves: a NEW blob equal to a REMOVED one, paired one to one, both in path order.
         Map<String, Deque<String>> removedByBlob = new HashMap<>();
         for (String path : removed) {
-            removedByBlob.computeIfAbsent(before.get(path).blob().sha(), sha -> new ArrayDeque<>()).add(path);
+            removedByBlob.computeIfAbsent(content(before.get(path), digests), sha -> new ArrayDeque<>()).add(path);
         }
         Map<String, String> movedFrom = new HashMap<>();
         Map<String, String> movedTo = new HashMap<>();
         for (String path : added) {
-            Deque<String> candidates = removedByBlob.get(after.get(path).blob().sha());
+            Deque<String> candidates = removedByBlob.get(content(after.get(path), digests));
             if (candidates != null && !candidates.isEmpty()) {
                 String from = candidates.poll();
                 movedFrom.put(path, from);
@@ -273,19 +304,156 @@ public final class ScreenshotsReportKind implements ReportKind<ScreenshotsReport
         return blobs;
     }
 
-    /** The blobs some rendering convention identifies, by path, sorted. */
-    private static Map<String, Shot> shots(Map<String, Blob> tree, List<ScreenshotConvention> rendering) {
+    /**
+     * The images some rendering convention identifies, by path, sorted: the tracked images, and the
+     * references under {@value #REFERENCES} to such an image, which stand in for it (a reference wins
+     * over an image tracked at the same path). A malformed reference is added to {@code malformed}.
+     */
+    private static Map<String, Shot> shots(Map<String, Blob> tree, List<ScreenshotConvention> rendering,
+                                           Map<String, Optional<Baselines.Reference>> references,
+                                           List<String> malformed) {
         Map<String, Shot> shots = new TreeMap<>();
         tree.forEach((path, blob) -> {
-            for (ScreenshotConvention convention : rendering) {
-                Optional<ScreenshotId> id = convention.identify(path);
-                if (id.isPresent()) {
-                    shots.put(path, new Shot(path, convention, id.get(), blob));
-                    break;
+            Optional<Identified> image = identify(path, rendering);
+            if (image.isPresent() && !shots.containsKey(path)) {
+                shots.put(path, new Shot(path, image.get().convention(), image.get().id(), blob, false));
+            }
+            String imagePath = referenced(path);
+            Optional<Identified> referenced = imagePath == null ? Optional.empty() : identify(imagePath, rendering);
+            if (referenced.isPresent()) {
+                Optional<Baselines.Reference> reference = references.getOrDefault(blob.sha(), Optional.empty());
+                if (reference.isEmpty()) {
+                    malformed.add(path);
+                } else {
+                    shots.put(imagePath, new Shot(imagePath, referenced.get().convention(), referenced.get().id(),
+                            new Blob(reference.get().sha256(), reference.get().size()), true));
                 }
             }
         });
         return shots;
+    }
+
+    private record Identified(ScreenshotConvention convention, ScreenshotId id) {
+    }
+
+    private static Optional<Identified> identify(String path, List<ScreenshotConvention> rendering) {
+        for (ScreenshotConvention convention : rendering) {
+            Optional<ScreenshotId> id = convention.identify(path);
+            if (id.isPresent()) {
+                return Optional.of(new Identified(convention, id.get()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The image path a reference's path names: {@code .baselines/<p>.ref} is {@code <p>}; else null. */
+    static String referenced(String path) {
+        if (!path.startsWith(REFERENCES) || !path.endsWith(Baselines.SUFFIX)
+                || path.length() <= REFERENCES.length() + Baselines.SUFFIX.length()) {
+            return null;
+        }
+        return path.substring(REFERENCES.length(), path.length() - Baselines.SUFFIX.length());
+    }
+
+    /**
+     * Every reference to an image some rendering convention identifies, on either side, read: its
+     * blob id → the reference, empty when malformed. No git at all when neither tree holds one.
+     */
+    private static Map<String, Optional<Baselines.Reference>> references(Git git, Map<String, Blob> foldTree,
+                                                                         Map<String, Blob> baseTree,
+                                                                         List<ScreenshotConvention> rendering)
+            throws IOException {
+        Set<String> blobs = new LinkedHashSet<>();
+        for (Map<String, Blob> tree : List.of(foldTree, baseTree)) {
+            tree.forEach((path, blob) -> {
+                String image = referenced(path);
+                if (image != null && identify(image, rendering).isPresent()) {
+                    blobs.add(blob.sha());
+                }
+            });
+        }
+        Map<String, Optional<Baselines.Reference>> read = new HashMap<>();
+        batch(git, blobs, (object, size, bytes) -> {
+            // a reference is one short line; anything longer is no reference, and is not read whole
+            byte[] text = bytes.readNBytes(200);
+            read.put(object, size > text.length ? Optional.empty()
+                    : Baselines.Reference.read(new String(text, StandardCharsets.UTF_8)));
+        });
+        return read;
+    }
+
+    /**
+     * The sha-256 ({@code sha256:<hex>}) of the image blobs a comparison with a reference needs: on a
+     * path both sides hold, one as an image and one as a reference of the same size; and, when either
+     * side holds a reference, every image only one side holds, so a move pairs across the two forms.
+     * Nothing, and no git, when neither side holds a reference.
+     */
+    private static Map<String, String> digests(Git git, Map<String, Shot> before, Map<String, Shot> after)
+            throws IOException {
+        boolean anyReference = before.values().stream().anyMatch(Shot::reference)
+                || after.values().stream().anyMatch(Shot::reference);
+        if (!anyReference) {
+            return Map.of();
+        }
+        Set<String> images = new LinkedHashSet<>();
+        for (Shot shot : before.values()) {
+            Shot other = after.get(shot.path());
+            if (!shot.reference() && (other == null
+                    || (other.reference() && other.blob().size() == shot.blob().size()))) {
+                images.add(shot.blob().sha());
+            }
+        }
+        for (Shot shot : after.values()) {
+            Shot other = before.get(shot.path());
+            if (!shot.reference() && (other == null
+                    || (other.reference() && other.blob().size() == shot.blob().size()))) {
+                images.add(shot.blob().sha());
+            }
+        }
+        Map<String, String> digests = new HashMap<>();
+        batch(git, images, (object, size, bytes) -> {
+            MessageDigest sha256;
+            try {
+                sha256 = MessageDigest.getInstance("SHA-256");
+            } catch (NoSuchAlgorithmException absent) {
+                throw new IOException(absent);
+            }
+            try (InputStream digesting = new DigestInputStream(bytes, sha256)) {
+                digesting.transferTo(java.io.OutputStream.nullOutputStream());
+            }
+            digests.put(object, "sha256:" + HexFormat.of().formatHex(sha256.digest()));
+        });
+        return digests;
+    }
+
+    private static void batch(Git git, Set<String> objects, Git.ObjectReader reader) throws IOException {
+        try {
+            git.catFileBatch(objects, reader);
+        } catch (Git.Failure failed) {
+            throw new IOException(failed.getMessage());
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("interrupted while reading git");
+        }
+    }
+
+    /**
+     * Whether two sides of one path show the same image: blob for blob in the same form; across the
+     * forms, the image's sha-256 against the reference's (an image blob git could not give is not).
+     */
+    private static boolean same(Shot was, Shot is, Map<String, String> digests) {
+        if (was.reference() == is.reference()) {
+            return was.blob().sha().equals(is.blob().sha());
+        }
+        Shot image = was.reference() ? is : was;
+        Shot reference = was.reference() ? was : is;
+        return image.blob().size() == reference.blob().size()
+                && reference.blob().sha().equals(digests.get(image.blob().sha()));
+    }
+
+    /** What a move is paired by: the blob, or an image's sha-256 where one was taken. */
+    private static String content(Shot shot, Map<String, String> digests) {
+        return shot.reference() ? shot.blob().sha() : digests.getOrDefault(shot.blob().sha(), shot.blob().sha());
     }
 
     // --- the renderer ----------------------------------------------------------------------------

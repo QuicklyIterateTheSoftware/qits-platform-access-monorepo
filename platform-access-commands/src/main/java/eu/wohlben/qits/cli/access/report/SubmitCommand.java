@@ -80,9 +80,10 @@ import java.util.function.Consumer;
                         + "files at the baseline's tag, fetched as for coverage. Without a baseline, or at a "
                         + "baseline from before the diagrams, every unit is CURRENT: the diagram is new.",
                 "- screenshots reads the committed screenshot baselines (vitest browser mode's "
-                        + "**/__screenshots__/<spec file>/<name>-<browser>-<platform>.png) from `git ls-tree` at HEAD "
+                        + "**/__screenshots__/<spec file>/<name>-<browser>-<platform>.png, or its blob-store "
+                        + "reference .baselines/<that path>.ref, which counts as the image) from `git ls-tree` at HEAD "
                         + "and at the baseline's tag, fetched as for coverage, and lists the NEW, CHANGED and "
-                        + "REMOVED ones by path and blob id, never their bytes, with the keys of "
+                        + "REMOVED ones by path and blob id (a reference's sha256:<hex>), never their bytes, with the keys of "
                         + "**/testing/browser/renderer.txt that changed. Only in a step that rendered them: one on "
                         + "the renderer image (/etc/qits-renderer-provenance) or with @qits/angular's run record "
                         + "(node_modules/.cache/@qits/angular/screenshot-references.json); otherwise `screenshots: "

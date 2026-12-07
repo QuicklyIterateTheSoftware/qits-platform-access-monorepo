@@ -10,6 +10,11 @@ import java.util.List;
  * baselines at the fold against those at the baseline's tag, as paths and blob ids. No image bytes:
  * the view reads those from qits-githost's raw door, by {@code repositoryId}, revision and path. Every
  * record here is written and read back by Jackson, hence the registrations.
+ * <p>
+ * A side that holds a blob-store reference ({@code .baselines/<path>.ref}, qits-3013) instead of the
+ * image has no image in git at {@code path}: its blob is the reference's {@code sha256:<hex>}, the
+ * image's id in qits-artifacts' {@code ci-baselines} store, and its bytes the size the reference
+ * names. The raw door has nothing to answer for that side.
  *
  * @param repositoryId the githost storage id ({@code QITS_CI_REPO_ID}); null when the step does not
  *                     say, and the view then lists paths without images
@@ -83,8 +88,8 @@ public record ScreenshotsReport(String repositoryId, String headSha, BaselineSid
      * @param status      {@code NEW}, {@code CHANGED} or {@code REMOVED}
      * @param path        from the repository's root
      * @param convention  the convention that identified it
-     * @param beforeBlob  the blob at the baseline; null for NEW
-     * @param afterBlob   the blob at the fold; null for REMOVED
+     * @param beforeBlob  the blob at the baseline, or a reference's {@code sha256:<hex>}; null for NEW
+     * @param afterBlob   the blob at the fold, or a reference's {@code sha256:<hex>}; null for REMOVED
      * @param movedFrom   on a NEW entry: the REMOVED path with the very same blob
      * @param movedTo     on a REMOVED entry: the NEW path with the very same blob
      */
