@@ -48,6 +48,9 @@ public final class CiContract {
     static final String WITH_SCREENSHOT_RECORD = "a running release request QA run with a screenshot record";
     /** qits-3449: the same run, no record for its key. */
     static final String NO_SCREENSHOT_RECORD = "a running release request QA run with no screenshot record";
+    /** qits-3449: the screenshot-baselines automation of a release request, the only run that records. */
+    static final String AUTOMATION_NO_SCREENSHOT_RECORD =
+            "a running screenshot-baselines automation run with no screenshot record";
 
     private static final CliPact BASE = CliPact.of("qits-ci-service", "qits-ci");
 
@@ -269,7 +272,7 @@ public final class CiContract {
                             "CiApi#screenshotRecord", asTheRun(NO_RECORD))
                     .header("Authorization", "{authorization}")
                     .request("GET /ci/api/runs/{runId}/screenshot-records/{key}"),
-            CliRow.of("qits ci screenshot-record save", NO_SCREENSHOT_RECORD, "putRunScreenshotRecord",
+            CliRow.of("qits ci screenshot-record save", AUTOMATION_NO_SCREENSHOT_RECORD, "putRunScreenshotRecord",
                             "CiApi#putScreenshotRecord", asTheRun(PUT_SCREENSHOT_RECORD))
                     .header("Authorization", "{authorization}")
                     .request("PUT /ci/api/runs/{runId}/screenshot-records/{key}")
