@@ -660,10 +660,10 @@
  │   rotate-token        Mint a new registration token and print the line that installs its runner │
  │   update              Change a target's description, slot reservations, slot maximums, node mem │
  │   recalculate         Work a target's slots total out again now, from its memory, the operator' │
+ │   reset-mirror        Reset one of a target's node mirror caches: its runner drops the cache (t │
  │   greenlight          Lift a target's quarantine. The service quarantines a target itself, afte │
  │   healthcheck         Ask a connected target for a health check now. The result arrives with a  │
  │   login-check         Ask a connected target to probe its credential volume's sign-in again. Th │
- │   delete              Decommission a target: retire its runner and give its credentials back.   │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits targets
@@ -691,10 +691,10 @@
  │   rotate-token        Mint a new registration token and print the line that installs its runner │
  │   update              Change a target's description, slot reservations, slot maximums, node mem │
  │   recalculate         Work a target's slots total out again now, from its memory, the operator' │
+ │   reset-mirror        Reset one of a target's node mirror caches: its runner drops the cache (t │
  │   greenlight          Lift a target's quarantine. The service quarantines a target itself, afte │
  │   healthcheck         Ask a connected target for a health check now. The result arrives with a  │
  │   login-check         Ask a connected target to probe its credential volume's sign-in again. Th │
- │   delete              Decommission a target: retire its runner and give its credentials back.   │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits targets

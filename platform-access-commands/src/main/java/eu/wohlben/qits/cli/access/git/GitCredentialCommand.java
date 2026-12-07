@@ -31,9 +31,8 @@ import java.util.Optional;
  * <p>
  * On a workstation the sign-in of {@code qits git-login} answers, from {@code git.json}. In the
  * token home — every agent container, a runner node, or an admin or editor workspace placed
- * directly on qits-containers — the workspace token answers, for any https host of the platform
- * itself, {@code <one label>.qits.<QITS_DOMAIN>} (qits-3220), and no other. A workstation's
- * sign-in for the git host answers those hosts too.
+ * directly on qits-containers — the workspace token answers the git host itself,
+ * {@code https://githost.qits.<QITS_DOMAIN>}, and no other.
  * <p>
  * In-platform mode ({@code QITS_PLATFORM} without {@code QITS_TOKEN}) answers nothing: no process
  * that sets it runs this command, so there is no credential here worth handing to Git, and a
@@ -47,8 +46,8 @@ import java.util.Optional;
                 "On a workstation `qits git-login` sets it up: get prints that sign-in's access token, "
                         + "refreshing it first when needed. store is ignored. erase drops the cached access token "
                         + "and keeps the sign-in.",
-                "With a workspace token (QITS_TOKEN) get answers any https host of the platform itself, "
-                        + "https://<one label>.qits.<QITS_DOMAIN>, with that token, and answers no other host; "
+                "With a workspace token (QITS_TOKEN) get answers the git host only, "
+                        + "https://githost.qits.<QITS_DOMAIN>, with that token, and answers no other host; "
                         + "store and erase do nothing and no file is written.",
                 "With QITS_PLATFORM set and no QITS_TOKEN it answers nothing: every action prints nothing, "
                         + "writes no file and exits 0, so Git asks its other helpers."},
@@ -59,8 +58,8 @@ import java.util.Optional;
                 "The example shows the workstation setup. Do not run `get` yourself: it prints a token on stdout, "
                         + "because that is Git's helper protocol."},
         exitCodeListHeading = HelpText.EXIT_CODES,
-        exitCodeList = {"0:Done. For a host without a sign-in, and with a workspace token for any host outside the "
-                + "platform's own, it prints nothing and Git asks its other helpers. A credential that cannot be "
+        exitCodeList = {"0:Done. For a host without a sign-in, and with a workspace token for any host but the "
+                + "git host, it prints nothing and Git asks its other helpers. A credential that cannot be "
                 + "had says why on stderr and still exits 0, so Git carries on.",
                 "1:The sign-in file cannot be read or written.",
                 "2:No action named."})
@@ -91,21 +90,18 @@ public class GitCredentialCommand extends PlatformCommand {
             // Nothing here is Git's to have, and git.json is a workstation's file, not this home's.
             return 0;
         }
-        GitCredentialFile file = GitCredentialFile.fromEnvironment(context.env());
-        GitAccess access = new GitAccess(file, context.clock());
+        GitAccess access = new GitAccess(GitCredentialFile.fromEnvironment(context.env()), context.clock());
         try {
-            // Every host of the platform answers to the git host's sign-in (qits-3220).
-            String signIn = signInFor(file, origin);
             switch (action) {
                 case "get" -> {
-                    Optional<String> token = access.accessToken(signIn, context.err());
+                    Optional<String> token = access.accessToken(origin, context.err());
                     if (token.isPresent()) {
                         context.out().print("username=oauth2\npassword=" + token.get() + "\n\n");
                         context.out().flush();
                         repairCompanionLine(context, origin);
                     }
                 }
-                case "erase" -> access.erase(signIn, request.get("password"));
+                case "erase" -> access.erase(origin, request.get("password"));
                 default -> {
                     // `store` and any action Git adds later: only `qits git-login` stores a sign-in.
                 }
@@ -114,19 +110,6 @@ public class GitCredentialCommand extends PlatformCommand {
             throw new CliFailure(e.getMessage(), CliFailure.FAILED);
         }
         return 0;
-    }
-
-    /**
-     * The stored sign-in whose git host is of the same platform as {@code origin} ({@link
-     * GitHosts#platformHost}), else {@code origin} itself.
-     */
-    static String signInFor(GitCredentialFile file, String origin) throws IOException {
-        for (String saved : file.read().keySet()) {
-            if (GitHosts.platformHost(saved, origin)) {
-                return saved;
-            }
-        }
-        return origin;
     }
 
     /**
@@ -152,10 +135,9 @@ public class GitCredentialCommand extends PlatformCommand {
     }
 
     /**
-     * The token home's answer: the workspace token, for the platform's own hosts of {@code
-     * QITS_DOMAIN} only ({@code <one label>.qits.<QITS_DOMAIN>}, {@link GitHosts#platformHost},
-     * qits-3220). The same global helper runs for every remote here too, so a domain that cannot be
-     * read answers nothing rather than any host, and the host is checked before the token is touched.
+     * The token home's answer: the workspace token, for the git host of {@code QITS_DOMAIN} only.
+     * The same global helper runs for every remote here too, so a domain that cannot be read answers
+     * nothing rather than any host, and the host is checked before the token is touched.
      */
     private int withToken(CliContext context, String origin) throws InterruptedException {
         String githost;
@@ -164,8 +146,7 @@ public class GitCredentialCommand extends PlatformCommand {
         } catch (CliFailure | IllegalArgumentException noDomain) {
             return 0;
         }
-        // Any host of the platform itself (qits-3220).
-        if (!"get".equals(action) || !(githost.equals(origin) || GitHosts.platformHost(githost, origin))) {
+        if (!"get".equals(action) || !githost.equals(origin)) {
             return 0;
         }
         try {

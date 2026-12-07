@@ -842,6 +842,39 @@ class TargetsCommandsTest {
     }
 
     @Test
+    void resetMirrorPostsTheOptionAndSaysTheRunnerAppliesItAsynchronously() throws Exception {
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");
+        platform.answer("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset",
+                "{\"id\":\"" + TARGET + "\",\"name\":\"localhost\",\"gitMirror\":false,"
+                        + "\"mirrorResets\":{\"git\":{\"generation\":3,\"requestedAt\":\"2026-12-06T20:00:00Z\"}}}");
+
+        Result reset = run("targets", "reset-mirror", "--target", "localhost", "--mirror", "git");
+
+        assertThat(reset.exit()).as(reset.err()).isZero();
+        var posted = platform.requests("POST", "/system/api/targets/" + TARGET + "/node-mirror/reset");
+        assertThat(posted).hasSize(1);
+        assertThat(JSON.readTree(posted.getFirst().body()).path("mirror").asText()).isEqualTo("git");
+        assertThat(reset.out()).contains("Asked target localhost to reset its git node mirror (generation 3).")
+                .contains("asynchronously");
+
+        Result json = run("targets", "reset-mirror", "--target", TARGET, "--mirror", "git", "-o", "json");
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out()).path("mirrorResets").path("git").path("generation").asLong()).isEqualTo(3);
+    }
+
+    @Test
+    void resetMirrorNeedsTheMirrorAndItsHelpNamesTheDoor() {
+        Result missing = run("targets", "reset-mirror", "--target", "localhost");
+        assertThat(missing.exit()).isEqualTo(2);
+
+        Result help = run("targets", "reset-mirror", "--help");
+        assertThat(help.exit()).as(help.err()).isZero();
+        String flat = help.out().replaceAll("\\s+", " ");
+        assertThat(flat).contains("POST /system/api/targets/{id}/node-mirror/reset").contains("qits:desk or qits:system")
+                .contains("asynchronously").contains("UNKNOWN_MIRROR");
+    }
+
+    @Test
     void createAndRotateTokenSlotsOnlySeedTheRunnersReport() {
         for (String command : new String[] {"create", "rotate-token"}) {
             Result help = run("targets", command, "--help");

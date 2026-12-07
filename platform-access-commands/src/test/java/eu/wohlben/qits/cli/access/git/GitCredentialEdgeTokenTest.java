@@ -72,24 +72,13 @@ class GitCredentialEdgeTokenTest {
     }
 
     /**
-     * qits-3220: any https host of the platform itself, exactly one label in front of
-     * qits.<QITS_DOMAIN>, is answered; nothing deeper, shallower or foreign is.
+     * qits-3300: the git host alone is answered; a sibling platform host, such as a service's own
+     * address, gets nothing even though it sits in front of the same {@code qits.<QITS_DOMAIN>}.
      */
-    @Test
-    void getAnswersEveryHostOfThePlatformAndNoOther() {
-        Result token = new Result(0, "username=oauth2\npassword=" + TOKEN + "\n\n", "");
-        Result nothing = new Result(0, "", "");
-        assertThat(credential("get", request("https", "githost-next.qits.wohlben.eu"))).isEqualTo(token);
-        assertThat(credential("get", request("https", "a.b.qits.wohlben.eu"))).isEqualTo(nothing);
-        assertThat(credential("get", request("https", "qits.wohlben.eu"))).isEqualTo(nothing);
-        assertThat(credential("get", request("https", "githost.qits.wohlben.eu.evil.com"))).isEqualTo(nothing);
-        assertThat(credential("get", request("https", "ci.qits.wohlben.eu:8443"))).isEqualTo(nothing);
-        assertThat(credential("get", request("http", "ci.qits.wohlben.eu"))).isEqualTo(nothing);
-    }
-
     @Test
     void noOtherHostIsAnswered() {
         Result nothing = new Result(0, "", "");
+        assertThat(credential("get", request("https", "ci.qits.wohlben.eu"))).isEqualTo(nothing);
         assertThat(credential("get", request("https", "github.com"))).isEqualTo(nothing);
         assertThat(credential("get", request("https", "githost.qits.example.org"))).isEqualTo(nothing);
         assertThat(credential("get", request("https", "githost.qits.wohlben.eu:8443"))).isEqualTo(nothing);

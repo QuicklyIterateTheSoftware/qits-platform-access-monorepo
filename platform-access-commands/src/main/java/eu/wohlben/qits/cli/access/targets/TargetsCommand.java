@@ -49,6 +49,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         subcommands = {TargetsCommand.ListCommand.class, TargetsCommand.ShowCommand.class,
                 TargetsCommand.CreateCommand.class, TargetsCommand.RotateTokenCommand.class,
                 TargetsCommand.UpdateCommand.class, TargetsCommand.RecalculateCommand.class,
+                TargetsCommand.ResetMirrorCommand.class,
                 TargetsCommand.GreenlightCommand.class,
                 TargetsCommand.HealthcheckCommand.class, TargetsCommand.LoginCheckCommand.class,
                 TargetsCommand.DeleteCommand.class, TargetsCommand.LeasesCommand.class,
@@ -57,13 +58,13 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
                 + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
                 + "slots setting, node mirror or description; work its slots total out again from its memory; "
-                + "lift a quarantine; ask for a health check or a login check; delete one; list the leases a "
+                + "reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a "
                 + "target or a slot type holds, show one or end one; sign a target in; and read or handle a "
                 + "target's own docker containers and volumes without a shell on it.",
                 "A target is named by its name or its id (`qits targets list` shows both)."},
         footerHeading = "%nNotes:%n",
         footer = {"- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a "
-                + "registration token, updating, recalculating, deleting and asking for a login check need qits:admin, "
+                + "registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, "
                 + "qits:admin-agent, qits:desk-admin or (for all but login-check) qits:system; qits:agent alone is "
                 + "refused (HTTP 403) by design. Each command's help names its door.",
                 "- Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are "
@@ -918,6 +919,59 @@ public class TargetsCommand implements Runnable {
                 return 0;
             }
             printTarget(context.out(), answer);
+            return 0;
+        }
+    }
+
+    // --- reset-mirror (qits-3021) ---
+
+    @CommandLine.Command(name = "reset-mirror", mixinStandardHelpOptions = true,
+            description = {"Reset one of a target's node mirror caches: its runner drops the cache (the mirror's "
+                    + "container and its state volume) and, while that option is on, starts the mirror again from a "
+                    + "fresh clone. It is always available, whether the option is on or off and whether the target "
+                    + "is connected or not: the service records the reset and its runner applies it asynchronously, "
+                    + "at once when it is connected, else at its next ack. While the mirror rebuilds, leases read "
+                    + "from githost. Turning an option off keeps its cache; this is how to drop it.",
+                    "POST /system/api/targets/{id}/node-mirror/reset, {mirror} (HTTP 202, the target). "
+                            + Doors.RESET_MIRROR},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits targets reset-mirror --target localhost --mirror git",
+                    "  qits targets reset-mirror --target localhost --mirror git -o json",
+                    "", "- --mirror takes git, the only node mirror there is a reset of for now; any other is "
+                            + "refused: HTTP 400 UNKNOWN_MIRROR.",
+                    "- `qits targets show -o json` reads mirrorResets.<mirror>.generation, the reset asked for; "
+                            + "the runner's nodeMirror health check reports the one it applied."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+    public static class ResetMirrorCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        TargetsCommand targets;
+
+        @CommandLine.Option(names = "--target", paramLabel = "<name|id>", required = true,
+                description = "The target's name or id.")
+        String target;
+
+        @CommandLine.Option(names = "--mirror", paramLabel = "git", required = true,
+                description = "The node mirror whose cache to reset: git.")
+        String mirror;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = targets.json();
+            String id = targets.targetId(context, target);
+            String option = mirror.strip().toLowerCase(Locale.ROOT);
+            JsonNode answer = targets.api(context).resetTargetNodeMirror(id, option);
+            if (json) {
+                Json.print(context.out(), answer);
+                return 0;
+            }
+            JsonNode generation = answer.path("mirrorResets").path(option).path("generation");
+            context.out().println("Asked target " + SafeText.line(target.strip()) + " to reset its "
+                    + SafeText.line(option) + " node mirror"
+                    + (generation.isNumber() ? " (generation " + generation.asLong() + ")" : "")
+                    + ". Its runner applies it asynchronously: at once when it is connected, else at its next "
+                    + "ack.");
             return 0;
         }
     }
