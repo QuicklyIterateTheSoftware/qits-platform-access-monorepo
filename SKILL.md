@@ -6232,10 +6232,10 @@ qits targets update --target <name|id> [--artifacts-mirror on|off] [--descriptio
 | Name | What it does |
 |---|---|
 | `--target <name\|id>` | Required. The target's name or id. |
-| `--artifacts-mirror on\|off` | Whether this target's node mirror also caches maven and npm reads for builds, workspaces and CI steps on that node (qits-3004): reads only, since publishing always goes straight to qits-artifacts. `on` turns the cache on; `off` turns it off but keeps what it has already cached (`qits targets reset-mirror --mirror artifacts` deletes it, once that command exists). Left out, it is unchanged. |
+| `--artifacts-mirror on\|off` | Whether this target's node mirror also caches maven and npm reads for builds, workspaces and CI steps on that node (qits-3004): reads only, since publishing always goes straight to qits-artifacts. `on` turns the cache on; `off` turns it off but keeps what it has already cached (`qits targets reset-mirror --mirror artifacts` deletes it). Left out, it is unchanged. |
 | `--description <text>` | Free text. |
 | `--git-mirror on\|off` | Whether this target keeps a node mirror (qits-3003): a read-only git mirror its runner runs beside the leases. `on` commissions the mirror's client at qits-idp; `off` gives it back. Left out, it is unchanged. |
-| `--image-mirror on\|off` | Whether this target's node mirror also caches container image reads for builds on that node (qits-3005): reads only, since CI always pushes a built image straight to the registry. `on` turns the cache on; `off` turns it off but keeps what it has already cached (`qits targets reset-mirror --mirror images` deletes it, once that command exists). Left out, it is unchanged. |
+| `--image-mirror on\|off` | Whether this target's node mirror also caches container image reads for builds on that node (qits-3005): reads only, since CI always pushes a built image straight to the registry. `on` turns the cache on; `off` turns it off but keeps what it has already cached (`qits targets reset-mirror --mirror images` deletes it). Left out, it is unchanged. |
 | `--max-agent <n>\|none` | Maximum slots this target ever runs for agent leases; `none` clears it, leaving no ceiling. |
 | `--max-ci <n>\|none` | Maximum slots this target ever runs for CI leases; `none` clears it, leaving no ceiling. |
 | `--max-desk <n>\|none` | Maximum slots this target ever runs for desk leases; `none` clears it, leaving no ceiling. |
@@ -6266,8 +6266,8 @@ qits targets update --target localhost --image-mirror on
 - A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size.
 - `qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.
 - Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service commissions nothing. Turning it off gives the client back.
-- Turning --artifacts-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror artifacts` deletes it, once that command exists.
-- Turning --image-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror images` deletes it, once that command exists.
+- Turning --artifacts-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror artifacts` deletes it.
+- Turning --image-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror images` deletes it.
 
 ### Exit codes
 
@@ -6308,17 +6308,17 @@ qits targets recalculate --target localhost -o json
 
 ## qits targets reset-mirror
 
-Reset one of a target's node mirror caches: its runner drops the cache (the mirror's container and its state volume) and, while that option is on, starts the mirror again from a fresh clone. It is always available, whether the option is on or off and whether the target is connected or not: the service records the reset and its runner applies it asynchronously, at once when it is connected, else at its next ack. While the mirror rebuilds, leases read from githost. Turning an option off keeps its cache; this is how to drop it.
+Reset one of a target's node mirror caches: its runner drops the cache (the git mirror's container and its state volume, or the node's artifacts or image cache) and, while that option is on, starts it again empty, git from a fresh clone. It is always available, whether the option is on or off and whether the target is connected or not: the service records the reset and its runner applies it asynchronously, at once when it is connected, else at its next ack. While the git mirror rebuilds, leases read from githost. --mirror artifacts deletes the node's artifacts cache: the next builds there fetch everything again from qits-artifacts and the upstream mirrors. --mirror images deletes the node's image cache: the next builds there fetch every base layer again from the registry and the platform's image mirror. Turning an option off keeps its cache; this is how to drop it.
 
 POST /system/api/targets/{id}/node-mirror/reset, {mirror} (HTTP 202, the target). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 ```
-qits targets reset-mirror --mirror git --target <name|id> [--output table|json] [--system-url <url>]
+qits targets reset-mirror --mirror git|artifacts|images --target <name|id> [--output table|json] [--system-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
-| `--mirror git` | Required. The node mirror whose cache to reset: git. |
+| `--mirror git\|artifacts\|images` | Required. The node mirror whose cache to reset: git (its clones, cloned afresh), artifacts (the node's artifacts cache; the next builds there fetch everything again) or images (the node's image cache; the next builds there fetch every base layer again). |
 | `--target <name\|id>` | Required. The target's name or id. |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
@@ -6327,10 +6327,12 @@ qits targets reset-mirror --mirror git --target <name|id> [--output table|json] 
 
 ```
 qits targets reset-mirror --target localhost --mirror git
+qits targets reset-mirror --target localhost --mirror artifacts
+qits targets reset-mirror --target localhost --mirror images
 qits targets reset-mirror --target localhost --mirror git -o json
 ```
 
-- --mirror takes git, the only node mirror there is a reset of for now; any other is refused: HTTP 400 UNKNOWN_MIRROR.
+- --mirror takes git or artifacts (qits-3004), or images (qits-3005); any other is refused: HTTP 400 UNKNOWN_MIRROR.
 - `qits targets show -o json` reads mirrorResets.<mirror>.generation, the reset asked for; the runner's nodeMirror health check reports the one it applied.
 
 ### Exit codes

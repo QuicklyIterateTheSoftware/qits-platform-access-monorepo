@@ -751,7 +751,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
         [--reserved-agent <n>] [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none] \
         [--node-memory-reserve <size>|none] [--slots <n>|none] [--description <text>]
     qits targets recalculate|greenlight|healthcheck|login-check|delete --target <name|id>
-    qits targets reset-mirror --target <name|id> --mirror git
+    qits targets reset-mirror --target <name|id> --mirror git|artifacts|images
     qits targets leases [--target <name|id>] [--type ci|workspace|desk|agent] [--state <state>]
     qits targets leases show <lease id>
     qits targets leases end <lease id> [--reason <text>]
@@ -2359,7 +2359,7 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--artifacts-mirror on|off] [--image-mirror on|off] [--description <text>]
     qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
     qits targets reset-mirror --target <name|id>  POST /system/api/targets/{id}/node-mirror/reset
-      --mirror git                                  {mirror} (202; the runner applies it at its ack)
+      --mirror git|artifacts|images                 {mirror} (202; the runner applies it at its ack)
     qits targets greenlight|healthcheck|login-check
                                                    POST /system/api/targets/{id}/<verb> (no body)
     qits targets delete --target <name|id>        DELETE /system/api/targets/{id}
@@ -2431,9 +2431,18 @@ through the node mirror. `on` and `off` are sent as `artifactsMirror`, an explic
 and `false` are accepted too, both case-insensitively, and anything else is a usage error naming the
 option (exit 2) before any request. Left out, the field is omitted and the option kept. Unlike
 `--git-mirror`, turning it off does not clear what the mirror has already cached: `qits targets
-reset-mirror --mirror artifacts` is the door for that, once it exists. `qits targets show` prints
-the target's `artifactsMirror` as `artifacts mirror`, `yes` or `no`, defaulting to `no` for a
-service that sends no such field.
+reset-mirror --mirror artifacts` is the door for that. `qits targets show` prints the target's
+`artifactsMirror` as `artifacts mirror`, `yes` or `no`, defaulting to `no` for a service that sends
+no such field.
+
+`qits targets reset-mirror --target <name|id> --mirror git|artifacts|images` (qits-3021; `artifacts`
+from qits-3004, `images` from qits-3005) is `POST /system/api/targets/{id}/node-mirror/reset` with
+`{mirror}`, sent lower-cased as given: `git` drops the git mirror's container and state volume and
+clones afresh, `artifacts` deletes the node's artifacts cache and `images` deletes the node's image
+cache, so the next builds there fetch everything (respectively every base layer) again. Any of them
+is asynchronous: the service answers 202 with the target, its `mirrorResets.<mirror>.generation`
+raised, and the runner applies it at once when connected, else at its next ack. Any other mirror is
+HTTP 400 `UNKNOWN_MIRROR`.
 
 `qits targets update --image-mirror on|off` (qits-3005) turns the same node mirror's caching of
 container image reads on or off: builds on that node read through it, in front of the registry and
@@ -2442,9 +2451,9 @@ through the node mirror. `on` and `off` are sent as `imageMirror`, an explicit b
 `false` are accepted too, both case-insensitively, and anything else is a usage error naming the
 option (exit 2) before any request. Left out, the field is omitted and the option kept. Unlike
 `--git-mirror`, turning it off does not clear what the mirror has already cached: `qits targets
-reset-mirror --mirror images` is the door for that, once it exists. `qits targets show` prints the
-target's `imageMirror` as `image mirror`, `yes` or `no`, defaulting to `no` for a service that sends
-no such field.
+reset-mirror --mirror images` is the door for that. `qits targets show` prints the target's
+`imageMirror` as `image mirror`, `yes` or `no`, defaulting to `no` for a service that sends no such
+field.
 
 **The slots total** (qits-2940). `slotsTotal` is the effective total placement grants against: the
 smaller of the operator's setting and what the target's memory holds, where either is known, else
