@@ -337,7 +337,11 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                the recorded target id; the sign-in loop's own doors are rows of TargetsApi, since no
                recorded state holds both a target to sign in and its sign-in. The logs doors bind
                their status only (text/plain), and recalculate waits as pending until a pinned
-               qits-system-golden-masters records `a target sized by its memory`
+               qits-system-golden-masters records `a target sized by its memory`.
+               `work-volumes list|purge` (TargetWorkVolumesCommand, qits-3212) are the operator's
+               listWorkVolumes and purgeWorkVolumeAsOperator; list names each target from listTargets
+               after its own read, so its row runs TargetsApi.workVolumes and the command's table rows
+               rather than the command. Both rows wait in `an unused agent work volume`
     git/       qits git-login and git-credential: the loopback callback, git.json, Git's helper
                protocol, the per-host Git setup
     registry/  qits registry-login and docker-credential: the npm and Maven blocks (ManagedBlocks,
@@ -490,7 +494,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                AgentsApi (epic qits-2520) is qits-agents-service's client, one door: GET /agents/api/me,
                which `qits work list --assigned-to-me` (and `--unassigned` without --project) asks who
                the caller is. Its row is AgentsContract (`a running agent calling as itself`); the
-               golden-masters pin `qits.agents-golden-masters.version` was a first adoption, set by hand
+               golden-masters pin `qits.agents-golden-masters.version` was a first adoption, set by hand.
+               `qits agents migrate` (MigrateCommand, qits-3212) is its first write: requestMigration
+               and, with --status, migration, on /agents/api/projects/{project}/agents/{name}/migration;
+               --target is resolved by targets/'s TargetsCommand.targetId(context, systemUrl, given).
+               Its rows (`a running agent to migrate`, `a running agent with a requested migration`)
+               are pending until the pin records them
                qits agents claude: what Claude Code runs. hook work-links (WorkLinks, the id matching;
                LinkProjects, the slug cache, refreshed by the same command's hidden --refresh started
                detached). The hook path never waits for the network and never fails: errors print nothing
