@@ -395,7 +395,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                the leaf has its own --version, so it declares -h/--help instead of mixinStandardHelpOptions.
                qits deployments redeploy (RedeployCommand, qits-3185) is listApplications and
                redeployApplication in `an application running in an environment` (param applicationId),
-               pending until a pinned qits-deployments-golden-masters records redeployApplication
+               live since the pin reached qits-deployments-golden-masters 2026.1207.31644
     orchestrator/ qits orchestrator processes|runs|start|run (qits-2490), on qits-orchestrator's
                /orchestrator/api (OrchestratorApi): listProcesses, listProcessRuns, startProcessRun,
                getProcessRun (?bodies=false unless --bodies) and getProcessRunStep, exactly
