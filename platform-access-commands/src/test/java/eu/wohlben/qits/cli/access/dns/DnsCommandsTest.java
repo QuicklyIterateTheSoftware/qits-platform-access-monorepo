@@ -208,11 +208,11 @@ class DnsCommandsTest {
     }
 
     @Test
-    void clearTargetDeletesTheOverride() {
+    void deleteTargetDeletesTheOverride() {
         platform.answer("DELETE", TARGET, 204, "");
 
-        Result every = run("dns", "targets", "clear", "qits-ci");
-        Result one = run("dns", "targets", "clear", "qits-ci", "--environment", "dev");
+        Result every = run("dns", "targets", "delete", "qits-ci");
+        Result one = run("dns", "targets", "delete", "qits-ci", "--environment", "dev");
 
         assertThat(every.exit()).as(every.err()).isZero();
         assertThat(one.exit()).as(one.err()).isZero();

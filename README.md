@@ -26,7 +26,7 @@ Commands:
   that sign back in without a password) and forgets one, ending every session it opened.
 - `qits toggles list|show|set-rules` shows the platform's feature toggles and replaces a toggle's
   ordered rules, as the landing app's Toggles section does; toggles are declared in code only.
-- `qits dns records|shadow|targets set|clear` shows every name qits-dns serves with its answers,
+- `qits dns records|shadow|targets set|delete` shows every name qits-dns serves with its answers,
   the shadow report (with `--check` for "nothing that is not expected"), and overrides where a
   private name points.
 - `qits service-clients list` shows the idp's service clients: one per platform service that
@@ -1758,7 +1758,7 @@ answer differs from the edges', each with its EXPECTED reason where it is a know
 one summary line: `zone: 7 changes (1 expected); answers: 0 differences (0 expected). 6 not
 expected.` `--check` exits 3 when anything is not expected, so a script can wait for the zone-writer
 cutover. `targets set <application> --target edge|service --reason <text> [--environment <env>]`
-(`PUT /dns/api/targets/{application}`) overrides the target its deployment declares; `targets clear
+(`PUT /dns/api/targets/{application}`) overrides the target its deployment declares; `targets delete
 <application> [--environment <env>]` (`DELETE`) removes the override. Reading takes `qits:agent`,
 `qits:admin` or `qits:system`; the override `qits:admin` or `qits:system`. qits-dns is a private
 app, so a workstation reaches it through `qits network-access up`. The address is `--dns-url`, else
@@ -1768,7 +1768,7 @@ the two target commands as writes.
     qits dns records
     qits dns shadow --check
     qits dns targets set qits-ci --target service --reason "the private edge is down"
-    qits dns targets clear qits-ci
+    qits dns targets delete qits-ci
 
 ### qits events
 

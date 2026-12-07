@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * DnsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-dns-service.json}.
  * <p>
  * The two reads in {@code a platform with public and private names}, and the override's set and
- * clear in {@code an application with a private host} (application qits-ci). A record's {@code
+ * delete in {@code an application with a private host} (application qits-ci). A record's {@code
  * environment}, {@code application} and zone answer are null on the platform's own names and a
  * value on the others, and the shadow report's {@code expected} is there only on a known
  * difference: qits-pact-consumer cannot bind a field that is null or absent in some elements, so
@@ -89,7 +89,7 @@ public final class DnsContract {
                     .request("GET /dns/api/shadow"),
             row("qits dns targets set", PRIVATE_HOST, "setTarget", "setTarget", SET)
                     .request("PUT /dns/api/targets/{application}"),
-            row("qits dns targets clear", PRIVATE_HOST, "clearTarget", "clearTarget", CLEAR)
+            row("qits dns targets delete", PRIVATE_HOST, "clearTarget", "clearTarget", CLEAR)
                     .request("DELETE /dns/api/targets/{application}"));
 
     public static final CliPact CONTRACT = BASE.client(DnsApi.class).rows(ROWS);

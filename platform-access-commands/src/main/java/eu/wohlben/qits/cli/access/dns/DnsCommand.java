@@ -22,7 +22,7 @@ import java.util.Locale;
 /**
  * {@code qits dns} (qits-3268, epic qits-3256): qits-dns, the service that owns every platform DNS
  * record. {@code records} and {@code shadow} read what it serves and what it would change; {@code
- * targets set|clear} is the break-glass override of a private name's target. Every value the
+ * targets set|delete} is the break-glass override of a private name's target. Every value the
  * service answers comes from deployments, so it goes through {@link SafeText} before it is printed.
  */
 @CommandLine.Command(name = "dns", mixinStandardHelpOptions = true,
@@ -283,7 +283,7 @@ public class DnsCommand implements Runnable {
     }
 
     @CommandLine.Command(name = "targets", mixinStandardHelpOptions = true,
-            subcommands = {SetTargetCommand.class, ClearTargetCommand.class},
+            subcommands = {SetTargetCommand.class, DeleteTargetCommand.class},
             description = {"Override where an application's private names point, beating the target its "
                     + "deployment declares (ingress: direct is service, else edge). Break-glass and pilots: the "
                     + "override is stored in qits-dns and changes the answers within 5 seconds."})
@@ -349,17 +349,17 @@ public class DnsCommand implements Runnable {
         }
     }
 
-    @CommandLine.Command(name = "clear", mixinStandardHelpOptions = true,
-            description = {"Clear an override: the application's deployment decides its target again. Without "
-                    + "--environment it clears the every-environment override, not one set for a single environment.",
+    @CommandLine.Command(name = "delete", mixinStandardHelpOptions = true,
+            description = {"Delete an override: the application's deployment decides its target again. Without "
+                    + "--environment it deletes the every-environment override, not one set for a single environment.",
                     "Sends DELETE /dns/api/targets/{application}[?environment=<env>] (HTTP 204, also when there "
                             + "was none)."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits dns targets clear qits-ci",
-                    "  qits dns targets clear qits-ci --environment dev"},
+            footer = {"  qits dns targets delete qits-ci",
+                    "  qits dns targets delete qits-ci --environment dev"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
-    public static class ClearTargetCommand extends PlatformCommand {
+    public static class DeleteTargetCommand extends PlatformCommand {
 
         @CommandLine.ParentCommand
         TargetsCommand targets;
@@ -375,7 +375,7 @@ public class DnsCommand implements Runnable {
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             DnsCommand parent = (DnsCommand) targets.spec.parent().userObject();
-            String app = required(application, "Name the application: qits dns targets clear <application>.");
+            String app = required(application, "Name the application: qits dns targets delete <application>.");
             String env = environment == null || environment.isBlank() ? null : environment.strip();
             parent.api(context).clearTarget(app, env);
             context.out().println("No override for " + SafeText.line(app)

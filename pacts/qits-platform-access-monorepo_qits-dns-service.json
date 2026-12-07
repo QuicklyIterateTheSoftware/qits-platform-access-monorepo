@@ -409,13 +409,13 @@
           },
           "qits-trigger": {
             "app": "qits-platform-access-monorepo",
-            "command": "qits dns targets clear",
+            "command": "qits dns targets delete",
             "kind": "command"
           }
         }
       },
-      "description": "qits dns targets clear: clearTarget",
-      "key": "ace87784",
+      "description": "qits dns targets delete: clearTarget",
+      "key": "77944ae6",
       "pending": false,
       "providerStates": [
         {

@@ -431,7 +431,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                refusals (400, 403, 404, 409) included; a rule's userSubjects and afterInstant are not
                bound, because each is null on the rules of the other kinds and qits-pact-consumer
                cannot express that yet
-    dns/       qits dns records, shadow and targets set|clear (qits-3268, epic qits-3256), on qits-dns'
+    dns/       qits dns records, shadow and targets set|delete (qits-3268, epic qits-3256), on qits-dns'
                /dns/api (DnsApi: listRecords, getShadow, setTarget, clearTarget). `shadow --check` exits 3
                when a zone change or an answer difference carries no `expected`. DnsContract's rows are
                qits-dns-golden-masters' two states (first pin set by hand); a record's environment,

@@ -304,13 +304,13 @@ class McpToolCatalogTest {
         assertThat(properties(tool("service-clients_list"))).doesNotContainKey("idp-url");
     }
 
-    /** qits-dns (qits-3268): the two reads, and the override's set and clear as writes with their options. */
+    /** qits-dns (qits-3268): the two reads, and the override's set and delete as writes with their options. */
     @Test
     void theDnsCommandsAreServed() {
         assertThat(properties(tool("dns_records"))).containsKey("application").doesNotContainKey("dns-url");
         assertThat(properties(tool("dns_shadow"))).containsKey("check");
         assertThat(properties(tool("dns_targets_set"))).containsKeys("application", "target", "reason", "environment");
-        assertThat(properties(tool("dns_targets_clear"))).containsKeys("application", "environment");
+        assertThat(properties(tool("dns_targets_delete"))).containsKeys("application", "environment");
     }
 
     /** qits-toggles (qits-2704): the reads, and set-rules taking its body as the payload. */

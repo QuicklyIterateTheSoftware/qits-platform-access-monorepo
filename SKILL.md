@@ -7119,14 +7119,14 @@ qits dns targets set qits-ci --target edge --environment dev --reason "pilot ove
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
-## qits dns targets clear
+## qits dns targets delete
 
-Clear an override: the application's deployment decides its target again. Without --environment it clears the every-environment override, not one set for a single environment.
+Delete an override: the application's deployment decides its target again. Without --environment it deletes the every-environment override, not one set for a single environment.
 
 Sends DELETE /dns/api/targets/{application}[?environment=<env>] (HTTP 204, also when there was none).
 
 ```
-qits dns targets clear [--dns-url <url>] [--environment <env>] [--output table|json] <application>
+qits dns targets delete [--dns-url <url>] [--environment <env>] [--output table|json] <application>
 ```
 
 | Name | What it does |
@@ -7139,8 +7139,8 @@ qits dns targets clear [--dns-url <url>] [--environment <env>] [--output table|j
 ### Examples
 
 ```
-qits dns targets clear qits-ci
-qits dns targets clear qits-ci --environment dev
+qits dns targets delete qits-ci
+qits dns targets delete qits-ci --environment dev
 ```
 
 ### Exit codes
