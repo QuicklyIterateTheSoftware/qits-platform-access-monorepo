@@ -39,7 +39,9 @@ import java.util.Map;
                         + "checkout instead of rendering. save records what a complete render produced."},
         footerHeading = "%nNotes:%n",
         footer = {"- The outputs are the files matching --output-glob (git's :(glob) rules), tracked or untracked and "
-                + "not ignored: blob-store references (<refs>/<path>.ref) and plain files such as routes.json.",
+                + "not ignored: blob-store references (<refs>/<path>.ref) and plain files such as routes.json. "
+                + "Name only what the render writes: any other file, even under a screenshot directory, is a "
+                + "source and belongs in the key.",
                 "- The key is sha256 of `" + ScreenshotRecords.FORMAT + "`, the git tree id of HEAD without the "
                         + "outputs, and the sha256 of --script. qits-ci adds the renderer image itself: a "
                         + "record is found only by a run on the same ci-slot image digest.",
@@ -166,7 +168,8 @@ public class ScreenshotRecordCommand implements Runnable {
                     + "and the script's sha256 on stderr.",
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits ci screenshot-record key --script /tmp/qits-check-screenshot-baselines.sh \\",
-                    "      --output-glob '**/__screenshots__/**' --output-glob '**/testing/browser/routes.json'"},
+                    "      --output-glob '.baselines/**/__screenshots__/**/*.ref' "
+                            + "--output-glob '**/testing/browser/routes.json'"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:Printed.", "1:git failed.", "2:Used wrongly.",
                     "3:Tracked files outside the outputs differ from HEAD, so the checkout has no key."})
@@ -209,7 +212,8 @@ public class ScreenshotRecordCommand implements Runnable {
                             + "`rendering: ...` and why (exit 3)."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits ci screenshot-record restore --script \"$0\" \\",
-                    "      --output-glob '**/__screenshots__/**' --output-glob '**/testing/browser/freezes/**' \\",
+                    "      --output-glob '.baselines/**/__screenshots__/**/*.ref' \\",
+                    "      --output-glob '.baselines/**/testing/browser/freezes/**/*.ref' \\",
                     "      --output-glob '**/testing/browser/routes.json' \\",
                     "      --output-glob '**/testing/browser/renderer.txt'"},
             exitCodeListHeading = HelpText.EXIT_CODES,
@@ -342,7 +346,8 @@ public class ScreenshotRecordCommand implements Runnable {
                     + "run record does not mark complete, or tracked sources that differ from HEAD.",
                     "One line on stdout: `recorded: ...` (exit 0) or `not recorded: ...` and why (exit 3)."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits ci screenshot-record save --script \"$0\" --output-glob '**/__screenshots__/**' \\",
+            footer = {"  qits ci screenshot-record save --script \"$0\" "
+                    + "--output-glob '.baselines/**/__screenshots__/**/*.ref' \\",
                     "      --run-record node_modules/.cache/@qits/angular/screenshot-references.json"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:Recorded.",

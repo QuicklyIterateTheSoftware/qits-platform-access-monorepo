@@ -41,9 +41,13 @@ class ScreenshotRecordCommandTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String RUN = "01a25240-0000-7000-8000-000000000001";
     private static final String TOKEN = "ci-run-token-of-this-run";
-    private static final String[] OUTPUTS = {"--output-glob", "**/__screenshots__/**", "--output-glob",
-            "**/testing/browser/freezes/**", "--output-glob", "**/testing/browser/routes.json", "--output-glob",
-            "**/testing/browser/renderer.txt"};
+    /** The outputs as the kind passes them: only what the render and its push write. */
+    private static final List<String> GLOBS = List.of(".baselines/**/__screenshots__/**/*.ref",
+            ".baselines/**/testing/browser/freezes/**/*.ref", "**/testing/browser/routes.json",
+            "**/testing/browser/renderer.txt");
+
+    private static final String[] OUTPUTS = GLOBS.stream().flatMap(g -> java.util.stream.Stream.of("--output-glob", g))
+            .toArray(String[]::new);
     private static final String RUN_RECORD = "node_modules/.cache/@qits/angular/screenshot-references.json";
 
     @TempDir
@@ -114,6 +118,34 @@ class ScreenshotRecordCommandTest {
         // and the script
         Files.writeString(script, "npm run test:browser -- --other\n");
         assertThat(key(repo).out().strip()).isNotEqualTo(afterReadme);
+    }
+
+    /**
+     * Only what the kind writes is an output: a reference under .baselines and the two files. Any
+     * other file under a screenshot or freeze directory is a source and changes the key; a freeze's
+     * reference does not.
+     */
+    @Test
+    void anythingButTheKindsOwnFilesIsASource() throws Exception {
+        String before = key(repo).out().strip();
+        write(repo, ".baselines/src/testing/browser/freezes/src/app/chip.browser.spec.ts/chip.html.ref",
+                "sha256:" + "a".repeat(64) + " 12\n");
+        git(repo, "add", ".baselines");
+        git(repo, "commit", "-q", "-m", "a freeze's reference");
+        assertThat(key(repo).out().strip()).as("a freeze reference is an output").isEqualTo(before);
+
+        String last = before;
+        for (String source : List.of("src/app/__screenshots__/evil.ts", "src/app/__screenshots__/run.sh",
+                "src/app/__screenshots__/chip.browser.spec.ts/tracked.png", ".baselines/src/app/__screenshots__/run.sh",
+                ".baselines/src/app/__screenshots__/chip.browser.spec.ts/chip-light.png",
+                "src/testing/browser/freezes/manifest.json", ".baselines/src/testing/browser/freezes/loader.js")) {
+            write(repo, source, "echo " + source + "\n");
+            git(repo, "add", "-f", source);
+            git(repo, "commit", "-q", "-m", source);
+            String now = key(repo).out().strip();
+            assertThat(now).as(source + " is a source").isNotEqualTo(last);
+            last = now;
+        }
     }
 
     @Test
@@ -509,6 +541,13 @@ class ScreenshotRecordCommandTest {
                 "src/testing/browser/routes.json.bak").matches()).isFalse();
         assertThat(ScreenshotRecords.globPattern("**/testing/browser/freezes/**").matcher(
                 "src/testing/browser/freezes.ts").matches()).isFalse();
+        java.util.regex.Pattern refs = ScreenshotRecords.globPattern(".baselines/**/__screenshots__/**/*.ref");
+        assertThat(refs.matcher(".baselines/src/a/__screenshots__/s.ts/a.png.ref").matches()).isTrue();
+        assertThat(refs.matcher(".baselines/__screenshots__/a.png.ref").matches()).isTrue();
+        assertThat(refs.matcher(".baselines/src/a/__screenshots__/s.ts/run.sh").matches()).isFalse();
+        assertThat(refs.matcher("src/a/__screenshots__/s.ts/a.png.ref").matches()).isFalse();
+        assertThat(ScreenshotRecords.globPattern(".baselines/**/testing/browser/freezes/**/*.ref").matcher(
+                ".baselines/src/testing/browser/freezes/src/a/s.ts/x.html.ref").matches()).isTrue();
     }
 
     // --- fixtures -------------------------------------------------------------------------------------
@@ -553,9 +592,7 @@ class ScreenshotRecordCommandTest {
     }
 
     private ScreenshotRecords records(Path root) throws Exception {
-        return new ScreenshotRecords(new Git(root), root, List.of("**/__screenshots__/**",
-                "**/testing/browser/freezes/**", "**/testing/browser/routes.json", "**/testing/browser/renderer.txt"),
-                ".baselines");
+        return new ScreenshotRecords(new Git(root), root, GLOBS, ".baselines");
     }
 
     private static void write(Path root, String path, String text) throws Exception {

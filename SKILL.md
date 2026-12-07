@@ -3771,7 +3771,7 @@ key prints the key of the checkout. restore writes a recorded render's outputs i
 
 ### Notes
 
-- The outputs are the files matching --output-glob (git's :(glob) rules), tracked or untracked and not ignored: blob-store references (<refs>/<path>.ref) and plain files such as routes.json.
+- The outputs are the files matching --output-glob (git's :(glob) rules), tracked or untracked and not ignored: blob-store references (<refs>/<path>.ref) and plain files such as routes.json. Name only what the render writes: any other file, even under a screenshot directory, is a source and belongs in the key.
 - The key is sha256 of `qits screenshot record 1`, the git tree id of HEAD without the outputs, and the sha256 of --script. qits-ci adds the renderer image itself: a record is found only by a run on the same ci-slot image digest.
 - qits-ci records only a release request's screenshot-baselines automation, and serves a record only to runs of the same release request, when the git host shows that the writer's commit and this run's commit differ in output paths only.
 - restore uses a record only when qits-ci holds it for the same key, sources tree and script, and a commit that wrote it (qits-ci's record of the writing run, not the writer's word) has that sources tree in this checkout (fetched from QITS_CI_REPOSITORY_URL when missing).
@@ -3798,7 +3798,7 @@ qits ci screenshot-record key --output-glob <glob>... --script <file> [--refs <d
 
 ```
 qits ci screenshot-record key --script /tmp/qits-check-screenshot-baselines.sh \
-    --output-glob '**/__screenshots__/**' --output-glob '**/testing/browser/routes.json'
+    --output-glob '.baselines/**/__screenshots__/**/*.ref' --output-glob '**/testing/browser/routes.json'
 ```
 
 ### Exit codes
@@ -3829,7 +3829,8 @@ qits ci screenshot-record restore --output-glob <glob>... --script <file> [--ref
 
 ```
 qits ci screenshot-record restore --script "$0" \
-    --output-glob '**/__screenshots__/**' --output-glob '**/testing/browser/freezes/**' \
+    --output-glob '.baselines/**/__screenshots__/**/*.ref' \
+    --output-glob '.baselines/**/testing/browser/freezes/**/*.ref' \
     --output-glob '**/testing/browser/routes.json' \
     --output-glob '**/testing/browser/renderer.txt'
 ```
@@ -3862,7 +3863,7 @@ qits ci screenshot-record save --output-glob <glob>... --run-record <file> --scr
 ### Examples
 
 ```
-qits ci screenshot-record save --script "$0" --output-glob '**/__screenshots__/**' \
+qits ci screenshot-record save --script "$0" --output-glob '.baselines/**/__screenshots__/**/*.ref' \
     --run-record node_modules/.cache/@qits/angular/screenshot-references.json
 ```
 
