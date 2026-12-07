@@ -19,12 +19,15 @@ import picocli.CommandLine;
                 AgentCommands.StopCommand.class, AgentCommands.RestartCommand.class, AgentCommands.YieldCommand.class,
                 AgentCommands.SessionsCommand.class, AgentCommands.TranscriptCommand.class,
                 AgentCommands.ChatCommand.class, AgentCommands.AttachCommand.class, AgentCommands.FilesCommand.class,
-                AgentCommands.DiscardCommand.class, AgentCommands.DraftCommand.class, AgentsCommand.ClaudeCommand.class},
+                AgentCommands.DiscardCommand.class, AgentCommands.DraftCommand.class, MigrateCommand.class,
+                AgentsCommand.ClaudeCommand.class},
         description = {"The platform's agents: list them, show one, prompt, interrupt, stop, restart or yield it, "
                         + "read its sessions, its chat and its worktree, attach to its terminal, keep its prompt "
                         + "draft, and discard it. Each on qits-workspaces' agent doors.",
                 "An agent is named by its id (`qits agents list` shows it), or by --work <qits-123>: the one active "
                         + "agent working on that item; none, or several, is refused (exit 1).",
+                "`qits agents migrate` is the exception: it moves a project's long-running agent (such as "
+                        + "developer), named by --project and --name, on qits-agents-service's doors.",
                 "`qits agents claude ...` is what Claude Code runs on this machine; a person does not run those."},
         footerHeading = "%nNotes:%n",
         footer = {"- The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart "
@@ -33,7 +36,10 @@ import picocli.CommandLine;
                 + "qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.",
                 "- chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed "
                         + "in now, so none of them takes the slot. qits:agent reaches only its own agent there.",
-                "- --workspaces-url, --projects-url and --output are each verb's own: they come after the verb."})
+                "- migrate needs qits:admin or qits:desk-admin; qits:agent alone is refused (HTTP 403) by design. "
+                        + "Its --status is open to every reader.",
+                "- --workspaces-url, --projects-url and --output are each verb's own: they come after the verb. "
+                        + "migrate takes --agents-url and --system-url instead."})
 public class AgentsCommand implements Runnable {
 
     @CommandLine.Spec

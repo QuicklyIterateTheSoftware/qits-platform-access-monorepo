@@ -748,6 +748,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits agents attach <agent> | --work <work>
     qits agents files list|read|detect <agent> [--path <dir>] | --work <work>
     qits agents draft show|save|discard <agent> | --work <work>
+    qits agents migrate --project <slug|id> --name <agent> [--target <name|id>] [--force] | --status
     qits targets list | show --target <name|id>
     qits targets create --name <name> [--description <text>] [--reserved-ci <n>] [--reserved-workspace <n>] \
         [--reserved-desk <n>] [--reserved-agent <n>]
@@ -763,6 +764,8 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits targets sign-in --target <name|id> [--harness claude|kimi] [--timeout <duration>]
       [--sign-in <id>] [--code <code>]
     qits targets sign-in [--harness claude|kimi]
+    qits targets work-volumes list [--owner <app>] [--target <name|id>]
+    qits targets work-volumes purge <ownerApp> <workKey>
 
 They call the platform through its edge over HTTPS, with the access token from `qits login` as a
 bearer. The options of `projects`, `repositories`, `work` and `release-request` may come before or
@@ -2460,6 +2463,10 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--harness claude|kimi] [--timeout <duration>]  {harness}, then GET …/sign-ins/{id} every 2s
       [--sign-in <id>] [--code <code>]                until it ends, then GET the target every 2s
     qits targets sign-in [--harness claude|kimi]  GET  /system/api/targets, and nothing else
+    qits targets work-volumes list                GET  /system/api/work-volumes?ownerApp=&targetId=
+      [--owner <app>] [--target <name|id>]          (then GET /system/api/targets for the names)
+    qits targets work-volumes purge <ownerApp> <workKey>
+                                                   DELETE /system/api/work-volumes/{ownerApp}/{workKey}
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
 Declaring (`create`), rotating a registration token (`rotate-token`), updating and deleting need
@@ -2470,8 +2477,23 @@ with 403 by design wherever it is not named. `qits targets leases` (and `leases 
 `qits:admin`, `qits:admin-agent`, `qits:desk-admin` and `qits:agent`, and only the caller's own for
 `qits:system`. `qits targets leases end` takes `qits:admin`, `qits:admin-agent` or `qits:desk-admin`, which
 end any lease and are audited (`target_audit`, `LEASE_END`), or `qits:system`, which ends only its own; a
-lease already ENDING that an operator ends goes ENDED at once (epic qits-1621). Each command's help names its door and
-roles.
+lease already ENDING that an operator ends goes ENDED at once (epic qits-1621). `qits targets work-volumes
+list` and `purge` (qits-3212) need `qits:admin`, `qits:admin-agent` or `qits:desk-admin`; `qits:agent` alone
+is refused with 403 by design. Each command's help names its door and roles.
+
+**Work volumes** (qits-3212). A work volume keeps a piece of work's state (an agent's, a workspace's,
+a desk's) on the target its lease ran on, and a lease whose work has one is placed on that volume's
+target only. `qits targets work-volumes list` prints each with its owner, work key, target (by name
+when `listTargets` can be read, else its id), volume name and, when a purge is pending, since when;
+`list` is a pure read, so it is an MCP tool marked as one. `qits targets work-volumes purge <ownerApp>
+<workKey>` marks one for purge: the target's runner removes it with the next estate it is sent, and
+every call, a refused one too, is a `target_audit` row (`WORK_VOLUME_PURGE`). A purge is the un-pin;
+there is no re-pin. A QUEUED lease of that work does not block it: it waits and is placed afresh
+once the volume is gone. HTTP 409 `WORK_VOLUME_IN_USE` while a lease of that work is GRANTED,
+RUNNING, EXITED, FAILED or ENDING; HTTP 404 when that owner has no such volume. A volume on an
+offline target stays marked until its runner reports again. Its rows (`SystemContract`, state `an
+unused agent work volume`) wait as pending until `qits.system-golden-masters.version` reaches the
+qits-system-service release that records it.
 
 `qits targets create` declares a target (`{name, description?, reservations?: {ci, workspace, desk,
 agent}, slots?}`; a reservation left out is not sent, and with none given `reservations` is left out) and
@@ -2927,6 +2949,11 @@ agent harness runs on this machine (`qits agents claude …`, below).
                                                        detection
     qits agents discard <agent> [--force]         POST /workspaces/api/agents/{id}/discard {"force":…}
     qits agents draft show|save|discard <agent>   GET|PUT|DELETE /workspaces/api/agents/{id}/prompt-draft
+    qits agents migrate --project <slug|id> --name <agent> [--target <name|id>] [--force]
+                                                  POST /agents/api/projects/{project}/agents/{name}/migration
+                                                       {targetId?, force?}
+    qits agents migrate --project <slug|id> --name <agent> --status
+                                                  GET  /agents/api/projects/{project}/agents/{name}/migration
 
 **Naming the agent.** Every verb but `list` takes `<agent>`, the agent's id, **or** `--work
 <qits-123|uuid>`, never both. `--work` looks a qualified id up in the projects service, then asks
@@ -2960,6 +2987,26 @@ verb.
 
 The consumer pact holds the JSON API's doors (`WorkspacesContract`); the agent proxy is forwarded raw
 to the daemon and, like the container proxy, is no row of qits-workspaces' contract.
+
+**`qits agents migrate`** (qits-3212) is the one verb that is not about qits-workspaces' per-ticket
+agents: it moves a project's long-running agent (such as `developer`), which qits-agents-service runs,
+to another execution target. The agent is named by `--project` (the slug or id, put on the path as
+given, since the service takes either) and `--name`. `--target` takes a target's name or id and is
+resolved as `qits targets show` resolves it (`listTargets` on qits-system, `--system-url`); left
+out, the agent goes anywhere but where it runs now. The body carries only what is given:
+`{"targetId": "<uuid>"}`, `{"force": true}`, both, or `{}`. The answer (HTTP 202) is the move, printed
+one labelled line per field that is set, each finding on a line of its own; `-o json` prints it as
+it came. The move is asynchronous: REQUESTED, PACKED, MOVING, RESTORING, then DONE, REFUSED or FAILED;
+`--status` reads the newest move (and with none yet prints `No migration of <name> yet.`, exit 1). A
+refusal is HTTP 409 with its code first, printed as the service words it, exit 1: AGENT_RETIRED,
+MIGRATION_IN_PROGRESS, ALREADY_THERE, AGENT_BUSY, AGENT_NOT_RUNNING. `--force` skips the busy and
+not-running refusals and the refusal over leftover work; a REFUSED move lists what is at risk in its
+findings. The move needs `qits:admin` or `qits:desk-admin`; an agent with `qits:agent` alone is
+refused (403) by design, and `--status` is open to every reader. It takes `--agents-url` and
+`--system-url`, not the other verbs' URLs, and stays a write for the MCP catalog (one command, two
+modes). Its rows are `AgentsContract`'s, in `a running agent to migrate` and `a running agent with a
+requested migration`, pending until `qits.agents-golden-masters.version` reaches the
+qits-agents-service release that records them.
 
 `qits agents claude …` is what an agent harness runs on this machine: `qits agents <harness> …`.
 Claude Code is the one harness today. It alone is `Interaction.LOCAL`, so the MCP service does not
