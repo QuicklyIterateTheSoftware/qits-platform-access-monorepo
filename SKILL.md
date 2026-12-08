@@ -6292,13 +6292,13 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
 ### Notes
 
-- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, qits:admin-agent, qits:desk-admin or (for all but login-check) qits:system; qits:agent alone is refused (HTTP 403) by design. Each command's help names its door.
+- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or (for all but login-check) qits:system; qits:agent alone is refused (HTTP 403) by design. Each command's help names its door.
 - Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are audited, or qits:system, which ends its own.
 - `qits targets docker` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent and qits:system are refused (HTTP 403). Every call is audited; see its own help.
 - `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent alone is refused (HTTP 403). Every purge is audited.
@@ -6309,7 +6309,9 @@ A target is named by its name or its id (`qits targets list` shows both).
 
 Every target, by name: connected or not, version, slots, login and quarantine. Slots show ci, workspace, desk and agent as used over reserved (with a maximum where set), then all used over the target's slot total. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is a limit: a type never runs more leases than its maximum.
 
-GET /system/api/targets. Any credential may call it, qits:agent included.
+Release memory is the memory a target offers to release work, in MB: what its release leases take over what it offers (4000/8000 MB), or - when it offers none. When a target offers some, the list also says how many release leases wait for it, if any.
+
+GET /system/api/targets; when a target offers release memory, then GET /system/api/targets/capacity?slotType=RELEASE. Any credential may call it, qits:agent included.
 
 ```
 qits targets list [--output table|json] [--system-url <url>]
@@ -6327,6 +6329,8 @@ qits targets list
 qits targets list -o json
 ```
 
+- -o json prints the targets as the service sends them, releaseMemory included, and reads nothing else.
+
 ### Exit codes
 
 - `0` Done.
@@ -6335,9 +6339,9 @@ qits targets list -o json
 
 ## qits targets show
 
-One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection, its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, and whether it keeps a git mirror, an artifacts mirror and an image mirror.
+One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection, its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror.
 
-GET /system/api/targets/{id}. Any credential may call it, qits:agent included.
+GET /system/api/targets/{id}; when the target offers release memory, then GET /system/api/targets/capacity?slotType=RELEASE. Any credential may call it, qits:agent included.
 
 ```
 qits targets show --target <name|id> [--output table|json] [--system-url <url>]
@@ -6357,6 +6361,8 @@ qits targets show --target localhost -o json
 ```
 
 - loginCommand and kimiLoginCommand are null until a login state has arrived on the target's current connection: `qits targets sign-in` names that.
+- A queued release lease waits for release memory on any target, not on one: the release queue is the same on every target.
+- -o json prints the target as the service sends it and reads nothing else.
 
 ### Exit codes
 
@@ -6368,7 +6374,7 @@ qits targets show --target localhost -o json
 
 Declare a target and print the line that installs its runner, with a one-time registration token in it.
 
-POST /system/api/targets with {name, description?, reservations?: {ci, workspace, desk, agent}, slots?} (HTTP 201 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+POST /system/api/targets with {name, description?, reservations?: {ci, workspace, desk, agent}, slots?} (HTTP 201 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 THE INSTALL LINE IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. Run it on the target's own machine. Lost, `qits targets rotate-token` makes a new one.
 
@@ -6409,7 +6415,7 @@ qits targets create --name buildbox --description 'The build machine under the d
 
 Mint a new registration token and print the line that installs its runner with it. On a target whose runner has not registered yet, this is the first token's replacement; on a REGISTERED target, running the new line reinstalls its runner under the same target (its id is kept) and the old runner's client is decommissioned once the new one registers.
 
-POST /system/api/targets/{id}/registration-token with an optional {slots?} (HTTP 200 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+POST /system/api/targets/{id}/registration-token with an optional {slots?} (HTTP 200 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 THE INSTALL LINE IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. Run it on the target's own machine.
 
@@ -6444,12 +6450,12 @@ qits targets rotate-token --target buildbox --slots 8
 
 ## qits targets update
 
-Change a target's description, slot reservations, slot maximums, node memory reserve, slots setting or node mirror. Only what is given is sent; a reservation, maximum, reserve, setting or mirror option left out keeps its value. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. The slots setting is the operator's ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds. `none` clears a maximum or the slots setting, and puts the node memory reserve back on the global one. --git-mirror turns the target's node mirror, a read-only git mirror its runner runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off that same node mirror's caching of container image reads for builds on that node, in front of the registry and the platform's own image mirror; it is reads only, since CI always pushes a built image straight to the registry.
+Change a target's description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror or release memory. Only what is given is sent; a reservation, maximum, reserve, setting, mirror option or release memory left out keeps its value. --release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. The slots setting is the operator's ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds. `none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory. --git-mirror turns the target's node mirror, a read-only git mirror its runner runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off that same node mirror's caching of container image reads for builds on that node, in front of the registry and the platform's own image mirror; it is reads only, since CI always pushes a built image straight to the registry.
 
-PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, gitMirror?, artifactsMirror?, imageMirror?}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?}. It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 ```
-qits targets update --target <name|id> [--artifacts-mirror on|off] [--description <text>] [--git-mirror on|off] [--image-mirror on|off] [--max-agent <n>|none] [--max-ci <n>|none] [--max-desk <n>|none] [--max-workspace <n>|none] [--node-memory-reserve <size>|none] [--output table|json] [--reserved-agent <n>] [--reserved-ci <n>] [--reserved-desk <n>] [--reserved-workspace <n>] [--slots <n>|none] [--system-url <url>]
+qits targets update --target <name|id> [--artifacts-mirror on|off] [--description <text>] [--git-mirror on|off] [--image-mirror on|off] [--max-agent <n>|none] [--max-ci <n>|none] [--max-desk <n>|none] [--max-workspace <n>|none] [--node-memory-reserve <size>|none] [--output table|json] [--release-memory <MB>|none] [--reserved-agent <n>] [--reserved-ci <n>] [--reserved-desk <n>] [--reserved-workspace <n>] [--slots <n>|none] [--system-url <url>]
 ```
 
 | Name | What it does |
@@ -6465,6 +6471,7 @@ qits targets update --target <name|id> [--artifacts-mirror on|off] [--descriptio
 | `--max-workspace <n>\|none` | Maximum slots this target ever runs for workspace leases; `none` clears it, leaving no ceiling. |
 | `--node-memory-reserve <size>\|none` | Memory the placement holds back on this target for the node's own processes, instead of the global reserve (2g): for a node that also runs the platform's own services, such as the platform host. A docker size (10g, 512m; b, k, m or g, binary multiples) or a number of bytes; `none` puts it back on the global reserve. |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--release-memory <MB>\|none` | The memory this target offers to release work, in MB (qits-3371): 8000 is about 8 GB. At most the target's memory less its node memory reserve. `none` or 0 offers none. Left out, it is unchanged. |
 | `--reserved-agent <n>` | Slots reserved for long-running agents. |
 | `--reserved-ci <n>` | Slots reserved for CI. |
 | `--reserved-desk <n>` | Slots reserved for the desk. |
@@ -6484,9 +6491,12 @@ qits targets update --target localhost --slots none
 qits targets update --target localhost --git-mirror on
 qits targets update --target localhost --artifacts-mirror on
 qits targets update --target localhost --image-mirror on
+qits targets update --target localhost --release-memory 8000
+qits targets update --target localhost --release-memory none
 ```
 
-- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size.
+- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size. HTTP 400 RELEASE_MEMORY_EXCEEDS_MEMORY: the release memory is above the target's memory less its node memory reserve; the message names the most it can offer.
+- --release-memory none sends an explicit null; 0 is sent as 0. The service reads both as "offers none".
 - `qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.
 - Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service commissions nothing. Turning it off gives the client back.
 - Turning --artifacts-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror artifacts` deletes it.
@@ -6656,7 +6666,7 @@ qits targets login-check --target localhost
 
 Decommission a target: retire its runner and give its credentials back.
 
-DELETE /system/api/targets/{id}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+DELETE /system/api/targets/{id}. It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 ```
 qits targets delete --target <name|id> [--output table|json] [--system-url <url>]
@@ -6684,12 +6694,12 @@ qits targets delete --target localhost
 
 ## qits targets leases
 
-Leases, oldest first: filter by target, slot type (ci, workspace, desk or agent) or state. show reads one lease; end ends one.
+Leases, oldest first: filter by target, slot type (ci, workspace, desk, agent or release) or state. Each lease shows its work key and, for a release lease, the MB of release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end ends one.
 
 GET /system/api/leases?targetId=&slotType=&state=. qits:admin, qits:admin-agent, qits:desk-admin and qits:agent read every lease; qits:system reads only its own.
 
 ```
-qits targets leases [--output table|json] [--state <state>] [--system-url <url>] [--target <name|id>] [--type ci|workspace|desk|agent]
+qits targets leases [--output table|json] [--state <state>] [--system-url <url>] [--target <name|id>] [--type ci|workspace|desk|agent|release]
 ```
 
 | Name | What it does |
@@ -6698,7 +6708,7 @@ qits targets leases [--output table|json] [--state <state>] [--system-url <url>]
 | `--state <state>` | Only this state: QUEUED, GRANTED, RUNNING, EXITED, FAILED, ENDING or ENDED. |
 | `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
 | `--target <name\|id>` | Only this target's leases. |
-| `--type ci\|workspace\|desk\|agent` | Only this slot type. |
+| `--type ci\|workspace\|desk\|agent\|release` | Only this slot type. |
 
 ### Examples
 
@@ -6706,6 +6716,8 @@ qits targets leases [--output table|json] [--state <state>] [--system-url <url>]
 qits targets leases
 qits targets leases --target localhost
 qits targets leases --type workspace --state RUNNING
+qits targets leases --type release
+qits targets leases --type release --state QUEUED
 qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001
 qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001 --reason 'stuck in ENDING'
 ```

@@ -72,6 +72,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  * command's own table rows with no names, which print the target's id. Both wait as pending until
  * {@code qits.system-golden-masters.version} reaches the qits-system-service release that records
  * the state.
+ * <p>
+ * <b>Release memory</b> (qits-3532). {@code qits targets leases} and {@code leases show} print a
+ * release lease's work key and MB in {@link #RUNNING_RELEASE_LEASE} and {@link #QUEUED_RELEASE_LEASE}.
+ * {@code list} and {@code show} read {@code getTargetCapacity?slotType=RELEASE} for the release queue
+ * only when a target offers release memory, and no pinned recording holds such a target in {@code
+ * listTargets}, {@code getTarget} or a {@code patchTarget} with {@code releaseMemory}: the capacity
+ * read is a row of {@link TargetsApi} itself, and the target's {@code releaseMemory} is bound only as
+ * the null the recorded targets carry. {@code update --release-memory} has no row until qits-system
+ * records such a patch.
  */
 public final class SystemContract {
 
@@ -101,6 +110,9 @@ public final class SystemContract {
     static final String WITHOUT_IMAGE_MIRROR = "a target without an image mirror";
     /** qits-3212's state: an agent's work volume no lease holds. Pending until the pin reaches it. */
     static final String UNUSED_AGENT_WORK_VOLUME = "an unused agent work volume";
+    /** qits-3371's states: a release lease, running on a target or queued for release memory. */
+    static final String RUNNING_RELEASE_LEASE = "a running release lease";
+    static final String QUEUED_RELEASE_LEASE = "a queued release lease";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -113,7 +125,7 @@ public final class SystemContract {
 
     /** One line of {@code qits targets list}. */
     static final List<String> TARGET_LINE = concat(List.of("name", "connected", "runnerVersion"), SLOTS,
-            List.of("login.claude", "login.kimi", "quarantined"));
+            List.of("releaseMemory", "login.claude", "login.kimi", "quarantined"));
 
     /**
      * {@code TargetsCommand.printTarget}, what {@code show} and {@code recalculate} print. {@code
@@ -127,7 +139,7 @@ public final class SystemContract {
                     "login.claude", "login.kimi", "loginCommand", "kimiLoginCommand", "quarantined",
                     "quarantineReason", "registered", "registeredAt", "lastSeenAt", "lastHealthCheckAt",
                     "lastHealthCheckOk", "memory.nodeOomKills", "memory.kernelOomKills", "memory.reportedAt",
-                    "memory.nodeMemoryReserveBytes", "createdAt"));
+                    "memory.nodeMemoryReserveBytes", "releaseMemory", "createdAt"));
 
     /** {@code qits targets update}'s one line: the name, the slots and the description. */
     static final List<String> UPDATED = concat(List.of("name", "description"), SLOTS);
@@ -136,8 +148,9 @@ public final class SystemContract {
     static final List<String> INSTALL_LINE = List.of("target.name", "target.id", "installLine");
 
     /** One line of {@code qits targets leases}. */
-    static final List<String> LEASE_LINE = List.of("[].id", "[].slotType", "[].ownerApp", "[].ownerRef", "[].state",
-            "[].detail", "[].resolvers", "[].resolversStale", "[].requestedAt");
+    static final List<String> LEASE_LINE = List.of("[].id", "[].slotType", "[].ownerApp", "[].ownerRef",
+            "[].workKey", "[].state", "[].releaseMemory", "[].detail", "[].resolvers", "[].resolversStale",
+            "[].requestedAt");
 
     /**
      * {@code LeasesCommand.printLease}, what {@code leases show} and {@code leases end} print. {@code
@@ -145,7 +158,8 @@ public final class SystemContract {
      * holds.
      */
     static final List<String> LEASE = List.of("id", "slotType", "ownerApp", "ownerRef", "state", "detail",
-            "resolvers", "resolversStale", "targetId", "projectId", "workKey", "priority", "exitCode", "oomKills",
+            "resolvers", "resolversStale", "targetId", "projectId", "workKey", "releaseMemory", "priority", "exitCode",
+            "oomKills",
             "memoryPeakBytes", "requestedAt", "grantedAt", "startedAt", "endedAt");
 
     /** What {@code work-volumes list} and {@code purge} print of a work volume (qits-3212). */
@@ -400,6 +414,28 @@ public final class SystemContract {
                 prints(args("leases", "end", "{leaseId}"), "Lease {leaseId} is "))
                 .consumes(BASE.held(RUNNING_LEASE, "endLease", LEASE))
                 .header("Authorization", "{authorization}"));
+
+        // release memory (qits-3532): a release lease's work key and MB, running and queued, and the
+        // queue of release leases list and show print when a target offers release memory. No pinned
+        // recording holds a target that offers it, so list and show reach the capacity read alone.
+        rows.add(row("qits targets leases", RUNNING_RELEASE_LEASE, "listLeases", "leases",
+                prints(args("leases"), "{leaseId}", "{workKey}", "RUNNING", "4000 MB"))
+                .consumes(LEASE_LINE).anyLength("$")
+                .header("Authorization", "{authorization}"));
+        rows.add(row("qits targets leases", QUEUED_RELEASE_LEASE, "listLeases", "leases",
+                prints(args("leases"), "{leaseId}", "{workKey}", "QUEUED", "4000 MB"))
+                .consumes(LEASE_LINE).anyLength("$")
+                .header("Authorization", "{authorization}"));
+        rows.add(row("qits targets leases show", RUNNING_RELEASE_LEASE, "getLease", "getLease",
+                prints(args("leases", "show", "{leaseId}"), "{workKey}", "release memory", "4000 MB"))
+                .consumes(BASE.held(RUNNING_RELEASE_LEASE, "getLease", LEASE))
+                .header("Authorization", "{authorization}"));
+        for (String command : List.of("qits targets list", "qits targets show")) {
+            rows.add(apiRow(command, RUNNING_RELEASE_LEASE, "getTargetCapacity", "releaseCapacity",
+                    (api, params, recorded) -> assertThat(TargetsCommand.queuedReleaseLeases(api)).isZero())
+                    .consumes("queued")
+                    .header("Authorization", "{authorization}"));
+        }
 
         // docker
         rows.add(row("qits targets docker ps", LEASE_CONTAINER, "listTargetContainers", "containers",

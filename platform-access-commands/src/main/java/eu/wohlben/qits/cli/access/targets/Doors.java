@@ -16,11 +16,11 @@ final class Doors {
 
     /**
      * createTarget, rotateTargetRegistrationToken, patchTarget, deleteTarget: qits:admin,
-     * qits:admin-agent, qits:desk-admin (epic qits-1621) or qits:system.
+     * qits:admin-agent, qits:desk-admin (epic qits-1621), qits:desk or qits:system.
      */
-    static final String WRITE = "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a "
-            + "person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP "
-            + "403) by design.";
+    static final String WRITE = "It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, "
+            + "which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused "
+            + "(HTTP 403) by design.";
 
     /**
      * recalculateTargetSlots (qits-2940): qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or
