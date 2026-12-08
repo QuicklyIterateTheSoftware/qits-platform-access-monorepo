@@ -139,6 +139,11 @@ contracts:
         setReleaseSourcePriority: "landing set-release-source-priority (ui); the qits CLI has no command for it yet"
         startAgent: "landing open-desk-agent (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
+      qits-release-service:
+        getReleaseRequest: "landing show-shadow-release (ui); the qits CLI has no command for it yet (qits-3367)"
+        getReleaseRequestStepLog: "landing show-shadow-release-step-log (ui); the qits CLI has no command for it yet (qits-3367)"
+        getShadowSummary: "landing show-shadow-run (ui); the qits CLI has no command for it yet (qits-3367)"
+        listShadowPairs: "landing show-shadow-release (ui); the qits CLI has no command for it yet (qits-3367)"
       qits-system-service:
         closeTerminal: "landing terminate-system-terminal (ui); the qits CLI has no command for it yet"
         getContainerLogs: "landing show-swarm-node-container-logs (ui); the qits CLI has no command for it yet"

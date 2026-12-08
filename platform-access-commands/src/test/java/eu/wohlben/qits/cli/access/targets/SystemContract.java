@@ -403,11 +403,11 @@ public final class SystemContract {
                 prints(args("leases", "--target", "{targetId}"), "ID", "qits-ci/run-1", "RUNNING"))
                 .consumes(LEASE_LINE).anyLength("$"));
         rows.add(row("qits targets leases", RUNNING_LEASE, "listLeases", "leases",
-                prints(args("leases"), "{leaseId}", "qits-workspaces/17", "RUNNING"))
+                prints(args("leases"), "{leaseId}", "/{ownerRef}", "{workKey}", "RUNNING"))
                 .consumes(LEASE_LINE).anyLength("$")
                 .header("Authorization", "{authorization}"));
         rows.add(row("qits targets leases show", RUNNING_LEASE, "getLease", "getLease",
-                prints(args("leases", "show", "{leaseId}"), "{leaseId}", "qits-workspaces/17", "ws-17"))
+                prints(args("leases", "show", "{leaseId}"), "{leaseId}", "/{ownerRef}", "{workKey}"))
                 .consumes(BASE.held(RUNNING_LEASE, "getLease", LEASE))
                 .header("Authorization", "{authorization}"));
         rows.add(row("qits targets leases end", RUNNING_LEASE, "endLease", "endLease",
