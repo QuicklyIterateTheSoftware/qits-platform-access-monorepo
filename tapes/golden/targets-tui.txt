@@ -854,8 +854,8 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits targets list
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)   LOGIN          │
- │ lab   yes        frozen-token-1  ci 1/2, ws 1/2, desk 0/1, agent 0/0, total 2/6  claude:PRESENT │
+ │ NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)   RELEASE MEMORY │
+ │ lab   yes        frozen-token-1  ci 1/2, ws 1/2, desk 0/1, agent 0/0, total 2/6  -              │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -885,8 +885,8 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits targets list
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)   LOGIN          │
- │ lab   yes        frozen-token-1  ci 1/2, ws 1/2, desk 0/1, agent 0/0, total 2/6  claude:PRESENT │
+ │ NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)   RELEASE MEMORY │
+ │ lab   yes        frozen-token-1  ci 1/2, ws 1/2, desk 0/1, agent 0/0, total 2/6  -              │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

@@ -782,9 +782,9 @@
  │   --limit             (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --project           (any)                                                                     │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -813,9 +813,9 @@
  │   --limit             (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --project           (any)                                                                     │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1030,9 +1030,9 @@
  │   --limit             (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1061,9 +1061,9 @@
  │   --limit             (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1092,9 +1092,9 @@
  │   --limit             (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1123,9 +1123,9 @@
  │   --limit             (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
