@@ -266,7 +266,8 @@ public final class CiContract {
                             "CiApi#screenshotRecord", asTheRun(SCREENSHOT_RECORD))
                     .header("Authorization", "{authorization}")
                     .request("GET /ci/api/runs/{runId}/screenshot-records/{key}")
-                    .consumes("key", "rendererImage", "writers[].runId", "writers[].commitSha", "references[].path",
+                    .consumes("key", "sourcesTree", "scriptSha256", "rendererImage", "writers[].runId",
+                            "writers[].commitSha", "writers[].sourcesTree", "references[].path",
                             "references[].sha256", "references[].size", "files[].path", "files[].content"),
             CliRow.of("qits ci screenshot-record restore", NO_SCREENSHOT_RECORD, "getRunScreenshotRecord",
                             "CiApi#screenshotRecord", asTheRun(NO_RECORD))
