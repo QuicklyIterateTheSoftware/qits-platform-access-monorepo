@@ -52,7 +52,7 @@ public final class WorkspacesContract {
     static final String MIDDLE_OF_A_TURN = "an agent in the middle of a turn";
     static final String ARCHIVED_SESSION = "a resolved workspace slot with an archived agent session";
 
-    private static final CliPact BASE = CliPact.of("qits-workspaces-service", "qits-workspaces");
+    private static final CliPact BASE = CliPact.of("qits-workspaces-goservice", "qits-workspaces");
 
     /** A slot as the list's row and {@code printSlot} read it. */
     static final List<String> SLOT = List.of("id", "workspaceId", "runtimeStatus", "runtimeError", "placement",

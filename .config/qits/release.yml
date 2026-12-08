@@ -43,7 +43,7 @@ contracts:
   application: qits-platform-access-monorepo
   pacts:
     qits-projects-service: { packages: [maven] }
-    qits-workspaces-service: { packages: [maven] }
+    qits-workspaces-goservice: { packages: [maven] }
     qits-workspace-daemon: { packages: [maven] }
     qits-artifacts-service: { packages: [maven] }
     qits-ci-service: { packages: [maven] }
@@ -149,6 +149,8 @@ contracts:
         listFiles: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
         readFile: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
       qits-workspaces-service:
+        getAgentActiveProcess: "the qits CLI has no command for getAgentActiveProcess yet: nothing in epic qits-1667 asked for one"
+      qits-workspaces-goservice:
         getAgentActiveProcess: "the qits CLI has no command for getAgentActiveProcess yet: nothing in epic qits-1667 asked for one"
 
 # THE daemon ARCHETYPE'S OWN HEADER NAMES THIS REPOSITORY AS THE ONE THAT RIDES ITS OWN RECIPES, and
