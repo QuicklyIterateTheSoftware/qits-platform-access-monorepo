@@ -76,6 +76,15 @@ final class TargetsApi {
     }
 
     /**
+     * {@code getTargetCapacity?slotType=RELEASE} (qits-3371): {@code {slotType, held, queued, grantable,
+     * targets[]}}. For RELEASE, held and grantable are MB of release memory; queued counts the QUEUED
+     * release leases, which wait for memory on any target and name none.
+     */
+    JsonNode releaseCapacity() throws CliFailure, InterruptedException {
+        return client.get(uri(API + "/targets/capacity?slotType=RELEASE"));
+    }
+
+    /**
      * {@code patchTarget}: only the fields {@code change} carries. {@code maximums} (epic qits-1813)
      * is a hard ceiling per slot type, as opposed to {@code reservations}' floor: a key left out
      * keeps its value, an explicit JSON {@code null} clears it (no ceiling), and {@code 0} is a real
@@ -83,7 +92,10 @@ final class TargetsApi {
      * reservation. HTTP 400 {@code SLOTS_EXCEED_MEMORY} (qits-2581): the target's reported memory can
      * never hold them; the message names the limit and is printed as given. {@code slots}
      * (qits-2940) is the operator's ceiling on the slots total, 0..1024, with the same three forms as a
-     * maximum: left out keeps it, {@code null} clears it, a number sets it.
+     * maximum: left out keeps it, {@code null} clears it, a number sets it. {@code releaseMemory}
+     * (qits-3371) is the MB the target offers to RELEASE leases: left out keeps it, {@code null} or
+     * {@code 0} offers none; HTTP 400 {@code RELEASE_MEMORY_EXCEEDS_MEMORY} above the target's memory
+     * less its node memory reserve.
      */
     JsonNode patchTarget(String id, JsonNode change) throws CliFailure, InterruptedException {
         return client.patch(uri(targetPath(id)), change, "application/json");
