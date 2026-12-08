@@ -2522,6 +2522,430 @@
         "references": {
           "qits-call": {
             "app": "qits-ci-service",
+            "operationId": "getRunScreenshotRecord"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits ci screenshot-record restore",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits ci screenshot-record restore: getRunScreenshotRecord",
+      "key": "f6e493bb",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running release request QA run with a screenshot record",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-ci-run",
+            "key": "811f406e31a11b443a31faeed151ac2163ea0fc77a2868f1a9c8d46ccd8ff7e8",
+            "repositoryId": "00000000-0000-4000-8000-000000000001",
+            "runId": "00000000-0000-4000-8000-000000000002",
+            "writerRunId": "00000000-0000-4000-8000-000000000003"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "dataType": "RAW",
+            "expression": "/ci/api/runs/${runId}/screenshot-records/${key}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-ci-run"
+          ]
+        },
+        "method": "GET",
+        "path": "/ci/api/runs/00000000-0000-4000-8000-000000000002/screenshot-records/811f406e31a11b443a31faeed151ac2163ea0fc77a2868f1a9c8d46ccd8ff7e8"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "files": [
+              {
+                "content": "eyJyb3V0ZXMiOlsiLyJdfQ==",
+                "path": "src/testing/browser/routes.json"
+              }
+            ],
+            "key": "811f406e31a11b443a31faeed151ac2163ea0fc77a2868f1a9c8d46ccd8ff7e8",
+            "references": [
+              {
+                "path": ".baselines/src/app/home/__screenshots__/home.spec.ts/home-desktop.png.ref",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "size": 48213
+              },
+              {
+                "path": ".baselines/src/app/home/__screenshots__/home.spec.ts/home-desktop.png.ref",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "size": 48213
+              }
+            ],
+            "rendererImage": "registry.qits.example.test/qits/build-images/ci-slot@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "scriptSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sourcesTree": "cccccccccccccccccccccccccccccccccccccccc",
+            "writers": [
+              {
+                "commitSha": "0000000000000000000000000000000000000002",
+                "runId": "00000000-0000-4000-8000-000000000003",
+                "sourcesTree": "cccccccccccccccccccccccccccccccccccccccc"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.files": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.files[*].content": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.files[*].path": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.key": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.references": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 2,
+                  "min": 2
+                }
+              ]
+            },
+            "$.references[*].path": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.references[*].sha256": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.references[*].size": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.rendererImage": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.scriptSha256": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.sourcesTree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.writers": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.writers[*].commitSha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.writers[*].runId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.writers[*].sourcesTree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-ci-service",
+            "operationId": "getRunScreenshotRecord"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits ci screenshot-record restore",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits ci screenshot-record restore: getRunScreenshotRecord",
+      "key": "e6c8329",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running release request QA run with no screenshot record",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-ci-run",
+            "key": "811f406e31a11b443a31faeed151ac2163ea0fc77a2868f1a9c8d46ccd8ff7e8",
+            "repositoryId": "00000000-0000-4000-8000-000000000001",
+            "runId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "dataType": "RAW",
+            "expression": "/ci/api/runs/${runId}/screenshot-records/${key}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-ci-run"
+          ]
+        },
+        "method": "GET",
+        "path": "/ci/api/runs/00000000-0000-4000-8000-000000000002/screenshot-records/811f406e31a11b443a31faeed151ac2163ea0fc77a2868f1a9c8d46ccd8ff7e8"
+      },
+      "response": {
+        "status": 404
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-ci-service",
+            "operationId": "putRunScreenshotRecord"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits ci screenshot-record save",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits ci screenshot-record save: putRunScreenshotRecord",
+      "key": "def8d52b",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running screenshot-baselines automation run with no screenshot record",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-ci-run",
+            "key": "811f406e31a11b443a31faeed151ac2163ea0fc77a2868f1a9c8d46ccd8ff7e8",
+            "repositoryId": "00000000-0000-4000-8000-000000000001",
+            "runId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "files": [
+              {
+                "content": "eyJyb3V0ZXMiOlsiLyJdfQ==",
+                "path": "src/testing/browser/routes.json"
+              }
+            ],
+            "references": [
+              {
+                "path": ".baselines/src/app/home/__screenshots__/home.spec.ts/home-desktop.png.ref",
+                "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+                "size": 48213
+              },
+              {
+                "path": ".baselines/src/app/home/__screenshots__/home.spec.ts/home-mobile.png.ref",
+                "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+                "size": 20117
+              }
+            ],
+            "scriptSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "sourcesTree": "cccccccccccccccccccccccccccccccccccccccc"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "dataType": "RAW",
+            "expression": "/ci/api/runs/${runId}/screenshot-records/${key}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-ci-run"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PUT",
+        "path": "/ci/api/runs/00000000-0000-4000-8000-000000000002/screenshot-records/811f406e31a11b443a31faeed151ac2163ea0fc77a2868f1a9c8d46ccd8ff7e8"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "commitSha": "0000000000000000000000000000000000000002",
+            "rendererImage": "registry.qits.example.test/qits/build-images/ci-slot@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.commitSha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rendererImage": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-ci-service",
             "operationId": "listRuns"
           },
           "qits-trigger": {
