@@ -1694,6 +1694,23 @@ qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
 
     qits deployments redeploy --application qits-ci --environment dev
 
+### qits deployments retire
+
+`qits deployments retire --application <name> --environment <environment>` (qits-3261) POSTs
+`/deployments/api/applications/{applicationId}/retire` with no body: one application in one
+environment that nothing replaces is removed. The deployer removes its swarm service, its catalogue
+row, its settings and its idp client (unless a setting still names that client), and marks its
+deployments `DECOMMISSIONED`. It keeps its databases and volumes. A rollback does not undo it: only a
+new release of its repository deploys the application again, and its settings are gone. The deployer
+does the work after it answers (HTTP 202); calling it again finishes what was left. The id is found
+the way `redeploy` finds it. It prints `Retiring <name> in <environment> (queued; removes service
+<service>, was <status>)`; `-o json` prints the service's answer. The door takes no reason: the
+deployer stamps the rows with who asked. A 404 means nothing was ever deployed for it or its
+environment is gone; a 409 a deployment still in flight, or the deployer itself. Takes qits:admin,
+qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+    qits deployments retire --application qits-edge-overlay --environment dev
+
 ### qits deployments resolver-drift
 
 `qits deployments resolver-drift` (qits-3256) reads `GET /deployments/api/resolver-drift`: which

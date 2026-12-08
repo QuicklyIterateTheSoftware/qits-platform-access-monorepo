@@ -3959,7 +3959,7 @@ qits contracts coverage --no-golden-masters
 
 ## qits deployments
 
-The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
+The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
 
 ## qits deployments settings
 
@@ -4381,6 +4381,40 @@ qits deployments redeploy --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qit
 ```
 
 - HTTP 400: not an application id. HTTP 404: the id names no environment, or nothing was ever deployed for it. HTTP 409: a deployment or a database move of it is still in flight, nothing of it is ACTIVE, or it is the deployer itself. Each is exit 1, and nothing was queued.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits deployments retire
+
+Remove one application in one environment that nothing replaces. The deployer removes its swarm service, its catalogue row, its settings and its idp client (unless a setting still names that client), and marks its deployments DECOMMISSIONED. It keeps its databases and volumes. A rollback does not undo it: only a new release of its repository deploys the application again, and its settings are gone. It prints the service it removes.
+
+POST /deployments/api/applications/{applicationId}/retire (HTTP 202 {applicationId, applicationName, environmentId, serviceName, deploymentId, previousStatus}). The deployer does the work after it answers; `qits deployments` listings show the result. With --environment the id is looked up in GET /deployments/api/applications first.
+
+```
+qits deployments retire --application <application> [--deployments-url <url>] [--environment <environment>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--application <application>` | Required. The application, as qits-deployments names it (qits-edge-overlay) together with --environment, or its id alone, <environmentId>:<name>. |
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `--environment <environment>` | The environment's name: dev. Leave it out when --application is the id. |
+| `-o, --output table\|json` | table (the default): one line. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments retire --application qits-edge-overlay --environment dev
+qits deployments retire --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay
+```
+
+- Calling it again on a retired application finishes what was left.
+- HTTP 400: not an application id. HTTP 404: nothing was ever deployed for it, or its environment is gone. HTTP 409: a deployment of it is still in flight, or it is the deployer itself. Each is exit 1, and nothing was queued.
 - Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
 
 ### Exit codes
