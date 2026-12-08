@@ -52,11 +52,16 @@ public final class NetworkAccessApi {
         }
     }
 
-    /** The new DEVICE peer, owned by the caller (201). 409 for a key or a name already ACTIVE. */
-    public JsonNode createPeer(String name, String publicKey) throws CliFailure, InterruptedException {
+    /**
+     * The new DEVICE peer, owned by the caller (201), kept by {@code management} ({@code CLI} for the
+     * companion). 409 for a key or a name already ACTIVE.
+     */
+    public JsonNode createPeer(String name, String publicKey, String management)
+            throws CliFailure, InterruptedException {
         ObjectNode body = JsonNodeFactory.instance.objectNode();
         body.put("name", name);
         body.put("publicKey", publicKey);
+        body.put("management", management);
         try {
             return client.post(uri("/network-access/api/peers"), body);
         } catch (CliFailure failed) {
@@ -68,6 +73,18 @@ public final class NetworkAccessApi {
     public JsonNode peerTunnel(String peerId) throws CliFailure, InterruptedException {
         try {
             return client.get(uri("/network-access/api/peers/" + segment(peerId) + "/tunnel"));
+        } catch (CliFailure failed) {
+            throw unreached(failed);
+        }
+    }
+
+    /**
+     * The caller's device, now a CLI connection (qits-3503); idempotent. 403 for another person's
+     * device, 409 for a node or a revoked peer.
+     */
+    public JsonNode claimPeer(String peerId) throws CliFailure, InterruptedException {
+        try {
+            return client.post(uri("/network-access/api/peers/" + segment(peerId) + "/claim"));
         } catch (CliFailure failed) {
             throw unreached(failed);
         }

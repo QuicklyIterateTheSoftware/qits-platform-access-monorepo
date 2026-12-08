@@ -2,6 +2,8 @@ package eu.wohlben.qits.cli.access.networkaccess;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
@@ -64,8 +66,12 @@ final class NetworkAccessReads {
     }
 
     @CommandLine.Command(name = "peers", mixinStandardHelpOptions = true,
-            description = {"List the network's peers you may see: devices and joined nodes, with their tunnel "
-                    + "address, owner and status.",
+            description = {"List the network's peers you may see in three lists, by who keeps each one's config "
+                    + "current: platform managed (joined nodes, kept by their runner), CLI connections (kept by "
+                    + "the qits CLI on that machine) and managed by hand (a config a person downloaded). Each row "
+                    + "says whether the peer's config is current; only a peer managed by hand asks a person to "
+                    + "download it again.",
+                    "-o json prints the same three lists as {platform, cli, manual}.",
                     "Sends GET /network-access/api/peers."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits network-access peers", "  qits network-access peers -o json"},
@@ -74,24 +80,68 @@ final class NetworkAccessReads {
     @TuiCommand(interaction = Interaction.PLAIN, effect = Effect.READ)
     public static class PeersCommand extends Read {
 
+        /** The three lists, in the order they print: management, JSON key, heading. */
+        static final List<List<String>> LISTS = List.of(
+                List.of("PLATFORM", "platform", "Platform managed (nodes; their runner keeps the config current)"),
+                List.of("CLI", "cli", "CLI connections (the qits CLI keeps the config current)"),
+                List.of("MANUAL", "manual", "Managed by hand (download the config again when it is not current)"));
+
         @Override
         void print(CliContext context, NetworkAccessApi api, boolean json) throws CliFailure, InterruptedException {
             JsonNode answer = api.peers();
             if (json) {
-                printJson(context, answer);
+                ObjectNode lists = SafeText.JSON.createObjectNode();
+                for (List<String> list : LISTS) {
+                    ArrayNode peers = lists.putArray(list.get(1));
+                    answer.forEach(p -> {
+                        if (list.get(0).equals(NetworkAccessCommand.management(p))) {
+                            peers.add(p);
+                        }
+                    });
+                }
+                printJson(context, lists);
                 return;
             }
-            List<List<String>> rows = new ArrayList<>();
-            for (JsonNode p : answer) {
-                rows.add(List.of(Table.cell(text(p, "name"), 40), Table.cell(text(p, "kind"), 10),
-                        Table.cell(text(p, "tunnelIp"), 20), Table.cell(text(p, "ownerUserId"), 40),
-                        Table.cell(text(p, "status"), 10), Table.cell(text(p, "id"), 40)));
+            boolean first = true;
+            for (List<String> list : LISTS) {
+                List<List<String>> rows = new ArrayList<>();
+                for (JsonNode p : answer) {
+                    if (list.get(0).equals(NetworkAccessCommand.management(p))) {
+                        rows.add(List.of(Table.cell(text(p, "name"), 40), Table.cell(text(p, "tunnelIp"), 20),
+                                Table.cell(text(p, "ownerUserId"), 40), Table.cell(text(p, "status"), 10),
+                                config(p, list.get(0)), Table.cell(text(p, "id"), 40)));
+                    }
+                }
+                if (!first) {
+                    context.out().println();
+                }
+                first = false;
+                context.out().println(list.get(2));
+                if (rows.isEmpty()) {
+                    context.out().println("  none");
+                } else {
+                    Table.print(context.out(), "", List.of("NAME", "TUNNEL IP", "OWNER", "STATUS", "CONFIG", "ID"),
+                            rows);
+                }
             }
-            if (rows.isEmpty()) {
-                context.out().println("No peers.");
-                return;
+        }
+
+        /**
+         * Whether the peer's config is current, and who acts when it is not: only a peer managed by
+         * hand asks a person to download it again. A revoked peer needs nothing.
+         */
+        static String config(JsonNode peer, String management) {
+            if (!"ACTIVE".equals(peer.path("status").asText("ACTIVE"))) {
+                return "-";
             }
-            Table.print(context.out(), "", List.of("NAME", "KIND", "TUNNEL IP", "OWNER", "STATUS", "ID"), rows);
+            if (!peer.has("configCurrent") || peer.path("configCurrent").asBoolean(true)) {
+                return "current";
+            }
+            return switch (management) {
+                case "PLATFORM" -> "not current: its runner updates it";
+                case "CLI" -> "not current: the CLI on that machine updates it at its next up or status";
+                default -> "not current: download it again";
+            };
         }
     }
 

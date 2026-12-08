@@ -26,11 +26,13 @@ import java.util.Optional;
  * @param proxy   the companion's address, {@code http://127.0.0.1:47813}; null after {@code down}
  * @param image   the image the companion runs from
  * @param version that image's tag
+ * @param cli     the qits CLI version that last set the companion up (qits-3503); null when unknown
+ *                or written by an older CLI
  */
 @RegisterForReflection
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record AccessState(String peerId, String proxy, String image, String version) {
+public record AccessState(String peerId, String proxy, String image, String version, String cli) {
 
     public static final String FILE_NAME = "access.json";
 

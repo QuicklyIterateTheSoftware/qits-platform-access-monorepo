@@ -2865,7 +2865,7 @@ exit 0; `list` prints `{}`.
 
     qits network-access up [--name <label>] [--dry-run]
     qits network-access down [--revoke] [--dry-run]
-    qits network-access status
+    qits network-access status [--no-refresh]
     qits network-access peers|nodes|edge|config
     qits network-access delete-edge <application>
 
@@ -2874,13 +2874,14 @@ qits-1977) runs the network-access companion in Docker: a userspace WireGuard tu
 with an HTTP CONNECT proxy in front, from the image `GET /network-access/api/companion` names
 (`image`, `version`, and the `entrypoint` and `user` every `docker run` of it takes). It makes the
 companion's key in the volume `qits-network-access-companion` (the private key never leaves it),
-registers the public key as a device peer of the signed-in person (`POST /peers`, qits:admin; a
-later `up` keeps a peer that is still ACTIVE with that key), pipes `GET /peers/{id}/tunnel` to the
+registers the public key as a CLI connection of the signed-in person (`POST /peers` with
+`management: CLI`, qits:admin; a later `up` keeps a peer that is still ACTIVE with that key, and
+marks it a CLI connection with `POST /peers/{id}/claim` when an older CLI registered it), pipes `GET /peers/{id}/tunnel` to the
 companion's `configure`, and starts it as `qits-network-access-companion` with `--restart
 unless-stopped`, **published on `127.0.0.1:47813` only**: its proxy is unauthenticated, so it must
 never be reachable from another machine. After `/healthz` answers 200 (it waits 20 s) it writes
-`$XDG_CONFIG_HOME/qits/access.json` (`peerId`, `proxy`, `image`, `version`; no secret). Running
-`up` again upgrades the companion. Docker always runs as a subprocess with an argv list, through
+`$XDG_CONFIG_HOME/qits/access.json` (`peerId`, `proxy`, `image`, `version`, and `cli`, the qits
+version that ran `up`; no secret). Running `up` again upgrades the companion. Docker always runs as a subprocess with an argv list, through
 qits-containers-driver (qits-2213), which renders and belts every argv and runs each call under a
 deadline (10 min for the image's download or pull, 60 s for every other call).
 
@@ -2975,7 +2976,14 @@ warning. See "npm, Maven and Docker registries on this workstation".
   network-access answers only through one. `down --revoke` revokes it (`POST
   /peers/{id}/revoke`), removes the volume and deletes access.json.
 - `status` prints the peer, the container state (`docker inspect`) and the `/healthz` answer;
-  exit 0 only when healthy.
+  exit 0 only when healthy. While healthy it also asks network-access whether the companion is
+  current (qits-3503): the peer's `configCurrent` (the edge routes networks its config lacks), the
+  image `GET /companion` names against access.json's, and the qits version that ran `up` against
+  this one. When one differs it prints why and that the tunnel restarts, then does what `up` does;
+  `--no-refresh` only reports (exit 1). It also claims an older device as a CLI connection.
+- `peers` prints three lists, never one: platform managed (nodes), CLI connections and managed by
+  hand, each row with its config state. Only a row managed by hand says to download the config
+  again; `-o json` prints `{platform, cli, manual}`.
 - Exit 3 means Docker is missing or not running, or the registry refused the pull (`unauthorized`,
   `denied`, `authentication required`, `credentials required`, 401): run `qits registry-login
   --configure` so Docker gets its login from the qits session, then `up` again. A fetch through the

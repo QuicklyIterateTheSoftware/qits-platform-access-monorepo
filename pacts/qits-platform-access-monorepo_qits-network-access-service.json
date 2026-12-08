@@ -492,8 +492,10 @@
         "body": {
           "content": [
             {
+              "configCurrent": true,
               "id": "00000000-0000-4000-8000-000000000001",
               "kind": "DEVICE",
+              "management": "MANUAL",
               "name": "laptop",
               "ownerUserId": "operator",
               "status": "ACTIVE",
@@ -520,6 +522,14 @@
                 }
               ]
             },
+            "$[*].configCurrent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$[*].id": {
               "combine": "AND",
               "matchers": [
@@ -530,6 +540,14 @@
               ]
             },
             "$[*].kind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].management": {
               "combine": "AND",
               "matchers": [
                 {
@@ -591,6 +609,137 @@
         "references": {
           "qits-call": {
             "app": "qits-network-access-service",
+            "operationId": "claimPeer"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits network-access up",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits network-access up: claimPeer",
+      "key": "e15886cc",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a device peer behind an announced private edge",
+          "params": {
+            "peerId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/network-access/api/peers/${peerId}/claim",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/network-access/api/peers/00000000-0000-4000-8000-000000000001/claim"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "configCurrent": true,
+            "id": "00000000-0000-4000-8000-000000000001",
+            "management": "CLI",
+            "name": "laptop",
+            "publicKey": "AAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=",
+            "status": "ACTIVE",
+            "tunnelIp": "100.96.0.10"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.configCurrent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.management": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.publicKey": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.status": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.tunnelIp": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-network-access-service",
             "operationId": "createPeer"
           },
           "qits-trigger": {
@@ -601,11 +750,11 @@
         }
       },
       "description": "qits network-access up: createPeer",
-      "key": "1c91fe25",
+      "key": "2cf7628c",
       "pending": false,
       "providerStates": [
         {
-          "name": "an announced private edge",
+          "name": "a workstation to connect behind an announced private edge",
           "params": {
             "publicKey": "AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc="
           }
@@ -614,7 +763,8 @@
       "request": {
         "body": {
           "content": {
-            "name": "laptop",
+            "management": "CLI",
+            "name": "workstation",
             "publicKey": "AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc="
           },
           "contentType": "application/json",
@@ -631,8 +781,10 @@
       "response": {
         "body": {
           "content": {
+            "configCurrent": true,
             "id": "00000000-0000-4000-8000-000000000001",
-            "name": "laptop",
+            "management": "CLI",
+            "name": "workstation",
             "publicKey": "AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=",
             "status": "ACTIVE",
             "tunnelIp": "100.96.0.10"
@@ -647,12 +799,28 @@
         },
         "matchingRules": {
           "body": {
+            "$.configCurrent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.id": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "regex",
                   "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.management": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             },
@@ -840,7 +1008,9 @@
       "response": {
         "body": {
           "content": {
+            "configCurrent": true,
             "id": "00000000-0000-4000-8000-000000000001",
+            "management": "MANUAL",
             "name": "laptop",
             "publicKey": "AAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=",
             "status": "ACTIVE",
@@ -856,12 +1026,28 @@
         },
         "matchingRules": {
           "body": {
+            "$.configCurrent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.id": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "regex",
                   "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.management": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             },

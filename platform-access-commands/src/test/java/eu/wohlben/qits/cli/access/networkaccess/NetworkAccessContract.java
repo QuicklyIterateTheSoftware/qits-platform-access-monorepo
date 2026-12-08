@@ -16,7 +16,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * <b>What {@code qits network-access} asks qits-network-access, and why</b> (epic qits-1977): the
  * companion's image for {@code up}, the saved peer it may keep, the device it registers, the tunnel
- * it hands the companion, and {@code down --revoke}'s revoke, through {@link NetworkAccessApi},
+ * it hands the companion, the claim of an older device as a CLI connection (qits-3503), and {@code
+ * down --revoke}'s revoke, through {@link NetworkAccessApi},
  * written to {@code pacts/qits-platform-access-monorepo_qits-network-access-service.json}.
  * <p>
  * The tunnel answer is piped to the companion's {@code configure} whole, so its row reads every
@@ -29,11 +30,17 @@ public final class NetworkAccessContract {
     static final String EDGE = "an announced private edge";
     /** A DEVICE peer of the operator, with its tunnel behind that edge. */
     static final String DEVICE = "a device peer behind an announced private edge";
+    /** The same edge, where `up` registers its companion as a CLI connection (qits-3503). */
+    static final String WORKSTATION = "a workstation to connect behind an announced private edge";
 
     private static final CliPact BASE = CliPact.of("qits-network-access-service", "qits-network-access");
 
-    /** What `up` reads of a peer: whether to keep it, and what to print. */
-    static final List<String> PEER = List.of("id", "name", "publicKey", "tunnelIp", "status");
+    /**
+     * What `up` and `status` read of a peer: whether to keep it, whether to claim it, whether its
+     * config is current, and what to print.
+     */
+    static final List<String> PEER = List.of("id", "name", "publicKey", "tunnelIp", "status", "management",
+            "configCurrent");
 
     @FunctionalInterface
     interface Call {
@@ -62,9 +69,16 @@ public final class NetworkAccessContract {
 
     private static final Call CREATE = (api, params, recorded) -> {
         JsonNode sent = CliRow.exampleBody(recorded);
-        JsonNode peer = api.createPeer(sent.path("name").asText(), sent.path("publicKey").asText());
+        assertThat(sent.path("management").asText()).isEqualTo(NetworkAccessCommand.CLI);
+        JsonNode peer = api.createPeer(sent.path("name").asText(), sent.path("publicKey").asText(),
+                NetworkAccessCommand.CLI);
         assertThat(peer.path("id").asText()).isNotBlank();
+        assertThat(peer.path("management").asText()).isEqualTo(NetworkAccessCommand.CLI);
     };
+
+    private static final Call CLAIM = (api, params, recorded) ->
+            assertThat(api.claimPeer(params.get("peerId")).path("management").asText())
+                    .isEqualTo(NetworkAccessCommand.CLI);
 
     private static final Call TUNNEL = (api, params, recorded) -> {
         JsonNode tunnel = api.peerTunnel(params.get("peerId"));
@@ -111,9 +125,12 @@ public final class NetworkAccessContract {
             row("qits network-access up", DEVICE, "getPeer", "peer", PEER_READ)
                     .consumes(BASE.held(DEVICE, "getPeer", PEER))
                     .request("GET /network-access/api/peers/{peerId}"),
-            row("qits network-access up", EDGE, "createPeer", "createPeer", CREATE)
-                    .consumes(BASE.held(EDGE, "createPeer", PEER))
+            row("qits network-access up", WORKSTATION, "createPeer", "createPeer", CREATE)
+                    .consumes(BASE.held(WORKSTATION, "createPeer", PEER))
                     .request("POST /network-access/api/peers"),
+            row("qits network-access up", DEVICE, "claimPeer", "claimPeer", CLAIM)
+                    .consumes(BASE.held(DEVICE, "claimPeer", PEER))
+                    .request("POST /network-access/api/peers/{peerId}/claim"),
             row("qits network-access up", DEVICE, "getPeerTunnel", "peerTunnel", TUNNEL)
                     .consumes(BASE.held(DEVICE, "getPeerTunnel", List.of("peerId", "tunnelIp",
                             "edge.publicKey", "edge.publicAddress", "edge.listenPort", "edge.dnsAddress",
@@ -123,8 +140,8 @@ public final class NetworkAccessContract {
                     .consumes(BASE.held(DEVICE, "revokePeer", List.of("status")))
                     .request("POST /network-access/api/peers/{peerId}/revoke"),
             row("qits network-access peers", DEVICE, "getPeers", "peers", PEERS)
-                    .consumes(BASE.held(DEVICE, "getPeers", List.of("[].id", "[].kind", "[].name", "[].tunnelIp",
-                            "[].ownerUserId", "[].status"))),
+                    .consumes(BASE.held(DEVICE, "getPeers", List.of("[].id", "[].kind", "[].management",
+                            "[].name", "[].tunnelIp", "[].ownerUserId", "[].status", "[].configCurrent"))),
             row("qits network-access nodes", NODE, "getNodes", "nodes", NODES)
                     .consumes(BASE.held(NODE, "getNodes", List.of("[].targetId", "[].name", "[].lastJoinedAt",
                             "[].peer.tunnelIp"))),

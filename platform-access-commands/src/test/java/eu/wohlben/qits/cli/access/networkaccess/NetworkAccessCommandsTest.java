@@ -68,8 +68,10 @@ class NetworkAccessCommandsTest {
             {"image":"registry.qits.wohlben.eu/qits/qits-network-access","version":"2026.1110.191501",
              "entrypoint":"/work/companion/qits-access-companion","user":"65532:65532"}""";
     private static final String PEER = """
-            {"id":"%s","kind":"DEVICE","name":"laptop","publicKey":"%s","tunnelIp":"100.96.0.10",
-             "status":"ACTIVE"}""".formatted(PEER_ID, KEY);
+            {"id":"%s","kind":"DEVICE","management":"CLI","name":"laptop","publicKey":"%s",
+             "tunnelIp":"100.96.0.10","status":"ACTIVE","configCurrent":true}""".formatted(PEER_ID, KEY);
+    /** This CLI's version in every test, as access.json records it. */
+    private static final String CLI_VERSION = "2026.1208.100000";
     private static final String TUNNEL = """
             {"peerId":"%s","tunnelIp":"100.96.0.10","edge":{"publicKey":"AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=",
              "publicAddress":"46.224.171.33","listenPort":47812,"dnsAddress":"100.96.0.1",
@@ -173,6 +175,7 @@ class NetworkAccessCommandsTest {
         NetworkAccessCommand.UpCommand.LINK_MTU = (host, port) -> new LinkMtu.Measurement.Measured("eth0", 1380);
         // Never the fake docker on PATH: its argv log is what the other tests assert on.
         NetworkAccessCommand.DownCommand.DOCKER_INFO = (environment, format) -> Optional.ofNullable(daemonProxy);
+        NetworkAccessCommand.CLI_VERSION = () -> Optional.of(CLI_VERSION);
     }
 
     @AfterEach
@@ -182,6 +185,7 @@ class NetworkAccessCommandsTest {
         NetworkAccessCommand.UpCommand.REGISTRY = CompanionImage.COMPANION;
         CompanionImage.SCRATCH = null;
         NetworkAccessCommand.DownCommand.DOCKER_INFO = DockerDaemonProxy.Info.REAL;
+        NetworkAccessCommand.CLI_VERSION = eu.wohlben.qits.cli.access.update.QitsVersion::current;
         platform.close();
         idp.close();
     }
@@ -240,11 +244,11 @@ class NetworkAccessCommandsTest {
         assertThat(JSON.readTree(stdin.toFile())).isEqualTo(JSON.readTree(TUNNEL));
         FakePlatform.Request created = platform.requests("POST", "/network-access/api/peers").getFirst();
         assertThat(JSON.readTree(created.body())).isEqualTo(JSON.readTree(
-                "{\"name\":\"laptop\",\"publicKey\":\"" + KEY + "\"}"));
+                "{\"name\":\"laptop\",\"publicKey\":\"" + KEY + "\",\"management\":\"CLI\"}"));
         assertThat(created.authorization()).startsWith("Bearer " + FakeIdp.SECRET);
         assertThat(accessJson()).isEqualTo(JSON.readTree("""
                 {"peerId":"%s","proxy":"%s","image":"registry.qits.wohlben.eu/qits/qits-network-access",
-                 "version":"2026.1110.191501"}""".formatted(PEER_ID, platform.url())));
+                 "version":"2026.1110.191501","cli":"%s"}""".formatted(PEER_ID, platform.url(), CLI_VERSION)));
         assertThat(Files.getPosixFilePermissions(home.resolve(".config/qits/access.json")))
                 .isEqualTo(PosixFilePermissions.fromString("rw-------"));
         assertThat(result.out()).contains("peer " + PEER_ID + " (laptop), tunnel IP 100.96.0.10")
@@ -816,12 +820,15 @@ class NetworkAccessCommandsTest {
         assertThat(before.out()).contains("not set up");
 
         assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+        platform.answer("GET", "/network-access/api/peers/" + PEER_ID, PEER);
         Files.delete(log);
         Result up = run("network-access", "status");
         assertThat(up.exit()).as(up.out() + up.err()).isZero();
         assertThat(up.out()).contains("peer       " + PEER_ID).contains("container  running")
                 .contains("health     HTTP 200")
-                .contains("browsers: set the proxy auto-config URL to " + platform.url() + "/proxy.pac");
+                .contains("browsers: set the proxy auto-config URL to " + platform.url() + "/proxy.pac")
+                .contains("managed    CLI connection").contains("config     current")
+                .contains("the companion is current");
         assertThat(dockerCalls()).containsExactly(
                 List.of("inspect", "-f", "{{.State.Status}}", "qits-network-access-companion"));
 
@@ -1048,6 +1055,173 @@ class NetworkAccessCommandsTest {
     }
 
     /** qits-3259: the rollback of the gateway cutover, one DELETE and nothing on this machine. */
+    // qits-3503: the CLI keeps its own connection current, and peers lists by management.
+
+    private static final String MANUAL_PEER = PEER.replace("\"CLI\"", "\"MANUAL\"");
+
+    @Test
+    void aSecondUpClaimsADeviceAnOlderCliRegistered() throws Exception {
+        assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+        platform.answer("GET", "/network-access/api/peers/" + PEER_ID, MANUAL_PEER);
+        platform.answer("POST", "/network-access/api/peers/" + PEER_ID + "/claim", PEER);
+
+        Result again = run("network-access", "up", "--name", "laptop");
+
+        assertThat(again.exit()).as(again.err()).isZero();
+        assertThat(platform.requests("POST", "/network-access/api/peers")).hasSize(1);
+        assertThat(platform.requests("POST", "/network-access/api/peers/" + PEER_ID + "/claim")).hasSize(1);
+        assertThat(again.out()).contains("peer " + PEER_ID + " is now a CLI connection");
+    }
+
+    @Test
+    void aRefusedClaimIsAWarningAndUpStillConnects() throws Exception {
+        assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+        platform.answer("GET", "/network-access/api/peers/" + PEER_ID, MANUAL_PEER);
+        platform.answer("POST", "/network-access/api/peers/" + PEER_ID + "/claim", 403, "{}");
+
+        Result again = run("network-access", "up", "--name", "laptop");
+
+        assertThat(again.exit()).as(again.err()).isZero();
+        assertThat(again.err()).contains("warning: could not mark peer " + PEER_ID + " as a CLI connection");
+        assertThat(again.out()).contains("platform calls now go through the companion");
+    }
+
+    /** Up, then the status calls only: the docker log and the requests start empty. */
+    private void upThenForget(String peer) throws Exception {
+        assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+        platform.answer("GET", "/network-access/api/peers/" + PEER_ID, peer);
+        Files.delete(log);
+    }
+
+    private static final List<String> REFRESH = List.of("configure", "rm", "run");
+
+    /** The docker verbs a refresh runs after inspect: configure, rm and the detached run. */
+    private List<String> refreshed() throws Exception {
+        return dockerCalls().stream().filter(argv -> argv.getFirst().equals("rm")
+                || argv.getFirst().equals("run") && (argv.getLast().equals("configure") || argv.getLast().equals("run")))
+                .map(argv -> argv.getFirst().equals("rm") ? "rm" : argv.getLast()).toList();
+    }
+
+    @Test
+    void statusBringsAConfigThatIsNotCurrentCurrentAndSaysTheTunnelRestarts() throws Exception {
+        upThenForget(PEER.replace("\"configCurrent\":true", "\"configCurrent\":false"));
+        int tunnels = platform.requests("GET", "/network-access/api/peers/" + PEER_ID + "/tunnel").size();
+
+        Result status = run("network-access", "status");
+
+        assertThat(status.exit()).as(status.out() + status.err()).isZero();
+        assertThat(status.out()).contains("config     not current")
+                .contains("not current: the private network changed since the companion got its config")
+                .contains("bringing the companion current, as `up` does: the tunnel restarts for a few seconds")
+                .contains("platform calls now go through the companion");
+        assertThat(refreshed()).isEqualTo(REFRESH);
+        assertThat(platform.requests("GET", "/network-access/api/peers/" + PEER_ID + "/tunnel"))
+                .hasSize(tunnels + 1);
+        assertThat(platform.requests("POST", "/network-access/api/peers")).hasSize(1);
+    }
+
+    @Test
+    void statusNoRefreshOnlyReports() throws Exception {
+        upThenForget(PEER.replace("\"configCurrent\":true", "\"configCurrent\":false"));
+
+        Result status = run("network-access", "status", "--no-refresh");
+
+        assertThat(status.exit()).isEqualTo(1);
+        assertThat(status.out()).contains("not current: the private network changed")
+                .doesNotContain("bringing the companion current");
+        assertThat(refreshed()).isEmpty();
+    }
+
+    @Test
+    void statusBringsTheCompanionOntoTheImageThePlatformNamesNow() throws Exception {
+        upThenForget(PEER);
+        platform.answer("GET", "/network-access/api/companion", COMPANION.replace("2026.1110.191501", "2026.1208.1"));
+        env.put("FAKE_DOCKER_IMAGE_PRESENT", "yes");
+
+        Result status = run("network-access", "status");
+
+        assertThat(status.exit()).as(status.out() + status.err()).isZero();
+        assertThat(status.out()).contains("not current: the platform names the companion "
+                + "registry.qits.wohlben.eu/qits/qits-network-access:2026.1208.1");
+        assertThat(refreshed()).isEqualTo(REFRESH);
+        assertThat(accessJson().path("version").asText()).isEqualTo("2026.1208.1");
+    }
+
+    @Test
+    void statusBringsTheCompanionCurrentAfterTheCliWasUpgraded() throws Exception {
+        upThenForget(PEER);
+        NetworkAccessCommand.CLI_VERSION = () -> Optional.of("2026.1209.1");
+        env.put("FAKE_DOCKER_IMAGE_PRESENT", "yes");
+
+        Result status = run("network-access", "status");
+
+        assertThat(status.exit()).as(status.out() + status.err()).isZero();
+        assertThat(status.out()).contains("not current: the companion was set up by qits " + CLI_VERSION
+                + ", this is qits 2026.1209.1");
+        assertThat(refreshed()).isEqualTo(REFRESH);
+        assertThat(accessJson().path("cli").asText()).isEqualTo("2026.1209.1");
+    }
+
+    @Test
+    void statusClaimsAnOlderDeviceWithoutRestartingTheTunnel() throws Exception {
+        upThenForget(MANUAL_PEER);
+        platform.answer("POST", "/network-access/api/peers/" + PEER_ID + "/claim", PEER);
+
+        Result status = run("network-access", "status");
+
+        assertThat(status.exit()).as(status.out() + status.err()).isZero();
+        assertThat(status.out()).contains("is now a CLI connection").contains("managed    CLI connection")
+                .contains("the companion is current");
+        assertThat(refreshed()).isEmpty();
+    }
+
+    @Test
+    void peersPrintsThreeListsAndOnlyAPeerManagedByHandAsksForADownload() {
+        platform.answer("GET", "/network-access/api/peers", """
+                [{"id":"p1","kind":"DEVICE","management":"MANUAL","name":"phone","tunnelIp":"100.96.0.13",
+                  "ownerUserId":"anna","status":"ACTIVE","configCurrent":false},
+                 {"id":"p2","kind":"DEVICE","management":"CLI","name":"laptop","tunnelIp":"100.96.0.12",
+                  "ownerUserId":"anna","status":"ACTIVE","configCurrent":false},
+                 {"id":"p3","kind":"NODE","management":"PLATFORM","name":"node-a","tunnelIp":"100.96.0.11",
+                  "status":"ACTIVE","configCurrent":true},
+                 {"id":"p4","kind":"DEVICE","name":"tablet","tunnelIp":"100.96.0.14","ownerUserId":"anna",
+                  "status":"ACTIVE"}]""");
+
+        Result table = run("network-access", "peers");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        String out = table.out();
+        int platformAt = out.indexOf("Platform managed");
+        int cliAt = out.indexOf("CLI connections");
+        int manualAt = out.indexOf("Managed by hand");
+        assertThat(platformAt).isNotNegative().isLessThan(cliAt);
+        assertThat(cliAt).isLessThan(manualAt);
+        assertThat(out.substring(platformAt, cliAt)).contains("node-a").contains("current")
+                .doesNotContain("laptop").doesNotContain("phone");
+        assertThat(out.substring(cliAt, manualAt)).contains("laptop")
+                .contains("not current: the CLI on that machine updates it").doesNotContain("download");
+        // An older service names no management: a DEVICE is then managed by hand.
+        assertThat(out.substring(manualAt)).contains("phone").contains("tablet")
+                .contains("not current: download it again");
+        assertThat(out.split("download it again", -1)).hasSize(2);
+    }
+
+    @Test
+    void peersJsonIsTheThreeListsToo() throws Exception {
+        platform.answer("GET", "/network-access/api/peers", """
+                [{"id":"p2","kind":"DEVICE","management":"CLI","name":"laptop","status":"ACTIVE"},
+                 {"id":"p3","kind":"NODE","management":"PLATFORM","name":"node-a","status":"ACTIVE"}]""");
+
+        Result json = run("network-access", "peers", "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        JsonNode lists = JSON.readTree(json.out());
+        assertThat(lists.path("platform").findValuesAsText("id")).containsExactly("p3");
+        assertThat(lists.path("cli").findValuesAsText("id")).containsExactly("p2");
+        assertThat(lists.path("manual").isArray()).isTrue();
+        assertThat(lists.path("manual")).isEmpty();
+    }
+
     @Test
     void deleteEdgeDeletesTheRowAndRunsNoDocker() throws Exception {
         String path = "/network-access/api/private-edges/qits-gateway";

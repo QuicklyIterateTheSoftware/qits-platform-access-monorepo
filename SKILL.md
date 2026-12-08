@@ -7682,7 +7682,7 @@ The companion's state is the Docker volume qits-network-access-companion (its pr
 
 A browser reaches the same tunnel through the companion's proxy auto-config file: set its proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.
 
-peers, nodes, edge and config read what the network-access page shows: the devices, the joined execution targets, the private edge, and a device's WireGuard config.
+peers, nodes, edge and config read what the network-access page shows: the peers in three lists (platform managed, CLI connections, managed by hand), the joined execution targets, the private edge, and a device's WireGuard config.
 
 delete-edge deletes one edge's row, the rollback of the gateway cutover.
 
@@ -7696,9 +7696,9 @@ delete-edge deletes one edge's row, the rollback of the gateway cutover.
 
 ## qits network-access up
 
-Run the network-access companion and send this workstation's platform calls, and a browser's, through it. Gets the image the platform names, makes the companion's key, registers it as a device of yours (once: a later `up` reuses it), hands it its tunnel and starts it, published on 127.0.0.1:47813 only.
+Run the network-access companion and send this workstation's platform calls, and a browser's, through it. Gets the image the platform names, makes the companion's key, registers it as a CLI connection of yours (once: a later `up` reuses it), hands it its tunnel and starts it, published on 127.0.0.1:47813 only.
 
-Running it again is how the companion is upgraded to the image the platform names now.
+Running it again, or `status`, brings the companion onto the current config and the image the platform names now. A device this CLI registered before peers carried how they are managed is marked a CLI connection on the way.
 
 The image comes the first way that works: an image already in Docker is used as it is; else, while a companion is running, this command fetches the image through it and hands it to `docker load`, since the Docker daemon itself never goes through the companion; else `docker pull`.
 
@@ -7778,29 +7778,38 @@ qits network-access down --revoke --dry-run
 
 Show the device from access.json, the companion container's state and its health check.
 
+While the companion is healthy, it also asks network-access whether the companion is current: its config (the networks the private edge routes), its image, and the CLI that set it up. When one is not, it brings the companion current as `up` does, and says so first: the tunnel restarts for a few seconds. --no-refresh only reports.
+
+It also marks the device as a CLI connection when it is not one yet, so the network-access page never asks you to download its config.
+
 ```
-qits network-access status [--network-access-url <url>]
+qits network-access status [--network-access-url <url>] [--no-refresh]
 ```
 
 | Name | What it does |
 |---|---|
 | `--network-access-url <url>` | The network-access service's base URL, without /network-access. Default: QITS_NETWORK_ACCESS_URL, else the session's idp address with `idp` swapped for `network-access`. |
+| `--no-refresh` | Only report whether the companion is current; never restart it. |
 
 ### Examples
 
 ```
 qits network-access status
+qits network-access status --no-refresh
 ```
 
 ### Exit codes
 
-- `0` The companion is up and healthy.
-- `1` It is down, not set up, or not healthy.
+- `0` The companion is up, healthy and current (or was brought current).
+- `1` It is down, not set up, not healthy, or (with --no-refresh) not current.
 - `2` Used wrongly, or not on a workstation.
+- `3` It had to be brought current, and Docker is missing or not running.
 
 ## qits network-access peers
 
-List the network's peers you may see: devices and joined nodes, with their tunnel address, owner and status.
+List the network's peers you may see in three lists, by who keeps each one's config current: platform managed (joined nodes, kept by their runner), CLI connections (kept by the qits CLI on that machine) and managed by hand (a config a person downloaded). Each row says whether the peer's config is current; only a peer managed by hand asks a person to download it again.
+
+-o json prints the same three lists as {platform, cli, manual}.
 
 Sends GET /network-access/api/peers.
 

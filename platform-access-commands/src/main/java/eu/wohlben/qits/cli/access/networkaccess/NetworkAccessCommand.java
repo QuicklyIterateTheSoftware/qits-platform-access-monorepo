@@ -14,6 +14,7 @@ import eu.wohlben.qits.cli.access.platform.PlatformCommand;
 import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 import eu.wohlben.qits.cli.access.registry.RegistryLogins;
 import eu.wohlben.qits.cli.access.registry.RegistryState;
+import eu.wohlben.qits.cli.access.update.QitsVersion;
 import eu.wohlben.qits.cli.session.Mode;
 import eu.wohlben.qits.cli.tui.api.Interaction;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
@@ -33,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
@@ -56,8 +58,9 @@ import java.util.regex.Pattern;
                         + "never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).",
                 "A browser reaches the same tunnel through the companion's proxy auto-config file: set its "
                         + "proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
-                "peers, nodes, edge and config read what the network-access page shows: the devices, the joined "
-                        + "execution targets, the private edge, and a device's WireGuard config.",
+                "peers, nodes, edge and config read what the network-access page shows: the peers in three "
+                        + "lists (platform managed, CLI connections, managed by hand), the joined execution "
+                        + "targets, the private edge, and a device's WireGuard config.",
                 "delete-edge deletes one edge's row, the rollback of the gateway cutover."},
         footerHeading = "%nNotes:%n",
         footer = {"- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or "
@@ -111,6 +114,12 @@ public class NetworkAccessCommand implements Runnable {
             Pattern.compile("(?i)unauthorized|denied|authentication required|credentials required|\\b401\\b"
                     + "|no basic auth credentials");
     private static final ObjectMapper JSON = new ObjectMapper();
+
+    /** The management of a peer this CLI keeps (qits-3503): it brings the companion onto each new config. */
+    static final String CLI = "CLI";
+
+    /** This CLI's version, written to access.json by `up`; a test names its own. */
+    static Supplier<Optional<String>> CLI_VERSION = QitsVersion::current;
 
     @CommandLine.Option(names = "--network-access-url", paramLabel = "<url>", scope = CommandLine.ScopeType.INHERIT,
             description = "The network-access service's base URL, without /network-access. Default: "
@@ -266,6 +275,54 @@ public class NetworkAccessCommand implements Runnable {
         }
     }
 
+    /** The docker runs of one companion, rendered through the driver's belts before any of them runs. */
+    record Runs(List<String> volumeCreate, List<String> keygen, List<String> configure, List<String> rm,
+            List<String> start) {
+        static Runs of(String bin, Companion companion) throws CliFailure {
+            String ref = companion.reference();
+            return new Runs(DockerArgv.volumeCreate(bin, VOLUME),
+                    companionRun(bin, HostRunSpec.removed(ref), companion, "keygen"),
+                    companionRun(bin, HostRunSpec.removed(ref).interactive(), companion, "configure"),
+                    DockerArgv.rm(bin, CONTAINER),
+                    companionRun(bin, HostRunSpec.detached(CONTAINER, ref).restart("unless-stopped")
+                            .publish(PUBLISH), companion, "run"));
+        }
+    }
+
+    /**
+     * Who keeps {@code peer}'s config current: its {@code management}, or for a service older than
+     * qits-3503, PLATFORM for a NODE and MANUAL for anything else.
+     */
+    static String management(JsonNode peer) {
+        String management = peer.path("management").asText("");
+        if (!management.isBlank()) {
+            return management;
+        }
+        return "NODE".equals(peer.path("kind").asText()) ? "PLATFORM" : "MANUAL";
+    }
+
+    /**
+     * {@code peer}, claimed as a CLI connection when it is not one yet (qits-3503): a device this CLI
+     * registered before peers carried their management. A refusal is one warning: the tunnel works
+     * either way, and the next run tries again.
+     */
+    static JsonNode claimed(CliContext context, NetworkAccessApi api, JsonNode peer) throws InterruptedException {
+        if (CLI.equals(management(peer))) {
+            return peer;
+        }
+        String peerId = peer.path("id").asText("");
+        try {
+            JsonNode claimed = api.claimPeer(peerId);
+            context.out().println("peer " + SafeText.line(peerId) + " is now a CLI connection: this CLI keeps "
+                    + "its config current");
+            return claimed;
+        } catch (CliFailure refused) {
+            context.err().println("warning: could not mark peer " + SafeText.line(peerId) + " as a CLI connection: "
+                    + SafeText.line(String.valueOf(refused.getMessage())) + "; the next run tries again");
+            return peer;
+        }
+    }
+
     /** What GET /companion answers. */
     record Companion(String image, String version, String entrypoint, String user) {
         String reference() {
@@ -322,9 +379,11 @@ public class NetworkAccessCommand implements Runnable {
     @CommandLine.Command(name = "up", mixinStandardHelpOptions = true,
             description = {"Run the network-access companion and send this workstation's platform calls, and a "
                     + "browser's, through it. Gets the image the platform names, makes the companion's key, "
-                    + "registers it as a device of yours (once: a later `up` reuses it), hands it its tunnel and "
-                    + "starts it, published on 127.0.0.1:47813 only.",
-                    "Running it again is how the companion is upgraded to the image the platform names now.",
+                    + "registers it as a CLI connection of yours (once: a later `up` reuses it), hands it its tunnel "
+                    + "and starts it, published on 127.0.0.1:47813 only.",
+                    "Running it again, or `status`, brings the companion onto the current config and the image "
+                            + "the platform names now. A device this CLI registered before peers carried how they "
+                            + "are managed is marked a CLI connection on the way.",
                     "The image comes the first way that works: an image already in Docker is used as it is; else, "
                             + "while a companion is running, this command fetches the image through it and hands "
                             + "it to `docker load`, since the Docker daemon itself never goes through the "
@@ -390,57 +449,67 @@ public class NetworkAccessCommand implements Runnable {
                 throw new CliFailure("--name must be a DNS label: lower-case letters, digits and inner dashes, "
                         + "at most 63.", CliFailure.USAGE);
             }
-            Docker docker = null;
-            if (!dryRun) {
-                docker = Docker.of(context.env());
-                Docker.Result version = docker.run(DockerArgv.version(docker.bin(), null), null, DOCKER_WITHIN);
-                if (!version.ok()) {
-                    throw new CliFailure("Docker does not answer (`docker version`: " + version.said()
-                            + "): install or start Docker.", Docker.NOT_READY);
-                }
-            }
-            String bin = docker == null ? Docker.binOrName(context.env()) : docker.bin();
-
-            NetworkAccessApi api = parent.api(context);
-            Companion companion = Companion.of(api.companion());
-            // Rendered before anything runs, so a companion the belts refuse is refused before a pull,
-            // and a dry run refuses it exactly as `up` would.
-            String ref = companion.reference();
-            List<String> keygen = companionRun(bin, HostRunSpec.removed(ref), companion, "keygen");
-            List<String> configure = companionRun(bin, HostRunSpec.removed(ref).interactive(), companion,
-                    "configure");
-            List<String> start = companionRun(bin, HostRunSpec.detached(CONTAINER, ref)
-                    .restart("unless-stopped").publish(PUBLISH), companion, "run");
-            List<String> volumeCreate = DockerArgv.volumeCreate(bin, VOLUME);
-            List<String> rm = DockerArgv.rm(bin, CONTAINER);
             if (dryRun) {
+                String bin = Docker.binOrName(context.env());
+                Companion companion = Companion.of(parent.api(context).companion());
+                // Rendered as `up` renders them, so a companion the belts refuse is refused here too.
+                Runs runs = Runs.of(bin, companion);
+                String ref = companion.reference();
                 context.out().println("dry run: nothing ran; up would run these docker commands, in order, and "
                         + "register the device " + device + " between keygen and configure:");
                 context.out().println("# if " + ref + " is absent: fetch it through the companion at "
                         + dryRunCompanion(context) + " and docker load it, else docker pull " + ref);
-                List.of(volumeCreate, keygen, configure, rm, start)
+                List.of(runs.volumeCreate(), runs.keygen(), runs.configure(), runs.rm(), runs.start())
                         .forEach(argv -> context.out().println(Docker.line(argv)));
                 context.out().println("up also passes -e QITS_COMPANION_LINK_MTU=<MTU of the host interface "
                         + "toward the edge> to the run container");
                 return 0;
             }
+            Docker docker = dockerReady(context);
+            NetworkAccessApi api = parent.api(context);
+            return connect(context, parent, docker, api, Companion.of(api.companion()), device);
+        }
 
+        /** Docker on PATH and answering, or a failure that says to install or start it. */
+        static Docker dockerReady(CliContext context) throws CliFailure, InterruptedException {
+            Docker docker = Docker.of(context.env());
+            Docker.Result version = docker.run(DockerArgv.version(docker.bin(), null), null, DOCKER_WITHIN);
+            if (!version.ok()) {
+                throw new CliFailure("Docker does not answer (`docker version`: " + version.said()
+                        + "): install or start Docker.", Docker.NOT_READY);
+            }
+            return docker;
+        }
+
+        /**
+         * What {@code up} does after its checks, and what {@code status} does to bring a companion
+         * current (qits-3503): gets the image, keeps the saved peer (claiming it as a CLI connection
+         * when it is not one yet) or registers a new one as a CLI connection, hands the companion the
+         * current tunnel and starts it again.
+         */
+        static int connect(CliContext context, NetworkAccessCommand parent, Docker docker, NetworkAccessApi api,
+                Companion companion, String device) throws CliFailure, InterruptedException {
+            // Rendered before anything runs, so a companion the belts refuse is refused before a pull.
+            Runs runs = Runs.of(docker.bin(), companion);
+            String ref = companion.reference();
             // Before any call that may replace the companion: the image may come through it.
             obtain(context, docker, companion);
-            must(docker, volumeCreate);
-            Docker.Result key = must(docker, keygen);
+            must(docker, runs.volumeCreate());
+            Docker.Result key = must(docker, runs.keygen());
             String publicKey = lastLine(key.out());
             if (!PUBLIC_KEY.matcher(publicKey).matches()) {
-                throw new CliFailure("`" + Docker.line(keygen) + "` printed no public key.", CliFailure.FAILED);
+                throw new CliFailure("`" + Docker.line(runs.keygen()) + "` printed no public key.", CliFailure.FAILED);
             }
 
             Path directory = directory(context);
             Optional<AccessState> saved = state(context);
             JsonNode peer = saved.map(AccessState::peerId).isPresent()
                     ? kept(api, saved.get().peerId(), publicKey) : null;
-            if (peer == null) {
+            if (peer != null) {
+                peer = claimed(context, api, peer);
+            } else {
                 try {
-                    peer = api.createPeer(device, publicKey);
+                    peer = api.createPeer(device, publicKey, CLI);
                 } catch (CliFailure refused) {
                     if (refused.status() == 409) {
                         throw new CliFailure(refused.getMessage() + System.lineSeparator()
@@ -463,18 +532,18 @@ public class NetworkAccessCommand implements Runnable {
             } catch (IOException impossible) {
                 throw new CliFailure("cannot write the tunnel answer", CliFailure.FAILED);
             }
-            Docker.Result configured = docker.run(configure, tunnelJson, DOCKER_WITHIN);
+            Docker.Result configured = docker.run(runs.configure(), tunnelJson, DOCKER_WITHIN);
             if (!configured.ok()) {
-                throw failed(configure, configured);
+                throw failed(runs.configure(), configured);
             }
 
             // Every network-access call is made by now: they may have gone through the very
             // companion this removes. Absent is fine: the first `up` has nothing to remove.
-            docker.run(rm, null, DOCKER_WITHIN);
+            docker.run(runs.rm(), null, DOCKER_WITHIN);
             // Rebuilt rather than reused: the MTU is only known now, after the tunnel answered, and
             // only the detached run takes it — never keygen or configure.
-            List<String> toStart = linkMtu.isEmpty() ? start
-                    : companionRun(bin, HostRunSpec.detached(CONTAINER, ref).restart("unless-stopped")
+            List<String> toStart = linkMtu.isEmpty() ? runs.start()
+                    : companionRun(docker.bin(), HostRunSpec.detached(CONTAINER, ref).restart("unless-stopped")
                             .publish(PUBLISH).env("QITS_COMPANION_LINK_MTU", Integer.toString(linkMtu.get())),
                             companion, "run");
             must(docker, toStart);
@@ -482,8 +551,8 @@ public class NetworkAccessCommand implements Runnable {
             String address = address(context);
             boolean healthy = awaitHealthy(context, address);
             try {
-                new AccessState(peerId, healthy ? address : null, companion.image(), companion.version())
-                        .write(directory);
+                new AccessState(peerId, healthy ? address : null, companion.image(), companion.version(),
+                        CLI_VERSION.get().orElse(null)).write(directory);
             } catch (IOException e) {
                 throw new CliFailure("Cannot write " + directory.resolve(AccessState.FILE_NAME) + ": "
                         + e.getMessage(), CliFailure.FAILED);
@@ -709,7 +778,7 @@ public class NetworkAccessCommand implements Runnable {
                     AccessState.delete(directory);
                 } else if (saved.isPresent()) {
                     AccessState s = saved.get();
-                    new AccessState(s.peerId(), null, s.image(), s.version()).write(directory);
+                    new AccessState(s.peerId(), null, s.image(), s.version(), s.cli()).write(directory);
                 }
             } catch (IOException e) {
                 throw new CliFailure("Cannot update " + directory.resolve(AccessState.FILE_NAME) + ": "
@@ -728,17 +797,28 @@ public class NetworkAccessCommand implements Runnable {
     }
 
     @CommandLine.Command(name = "status", mixinStandardHelpOptions = true,
-            description = "Show the device from access.json, the companion container's state and its health check.",
+            description = {"Show the device from access.json, the companion container's state and its health check.",
+                    "While the companion is healthy, it also asks network-access whether the companion is current: "
+                            + "its config (the networks the private edge routes), its image, and the CLI that set "
+                            + "it up. When one is not, it brings the companion current as `up` does, and says so "
+                            + "first: the tunnel restarts for a few seconds. --no-refresh only reports.",
+                    "It also marks the device as a CLI connection when it is not one yet, so the network-access "
+                            + "page never asks you to download its config."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits network-access status"},
+            footer = {"  qits network-access status", "  qits network-access status --no-refresh"},
             exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {"0:The companion is up and healthy.",
-                    "1:It is down, not set up, or not healthy.",
-                    "2:Used wrongly, or not on a workstation."})
+            exitCodeList = {"0:The companion is up, healthy and current (or was brought current).",
+                    "1:It is down, not set up, not healthy, or (with --no-refresh) not current.",
+                    "2:Used wrongly, or not on a workstation.",
+                    "3:It had to be brought current, and Docker is missing or not running."})
     public static class StatusCommand extends PlatformCommand {
 
         @CommandLine.ParentCommand
         NetworkAccessCommand parent;
+
+        @CommandLine.Option(names = "--no-refresh",
+                description = "Only report whether the companion is current; never restart it.")
+        boolean noRefresh;
 
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
@@ -769,8 +849,92 @@ public class NetworkAccessCommand implements Runnable {
             Optional<CompanionHealth.Answer> health = CompanionHealth.ask(state.proxy());
             context.out().println("health     " + health.map(a -> "HTTP " + a.status() + " "
                     + SafeText.line(a.body().strip())).orElse("no answer"));
-            return health.isPresent() && health.get().healthy() ? 0 : CliFailure.FAILED;
+            if (health.isEmpty() || !health.get().healthy()) {
+                return CliFailure.FAILED;
+            }
+            return current(context, state);
         }
+
+        /**
+         * Whether the healthy companion is current (qits-3503), and when it is not, brings it current
+         * as {@code up} does — unless {@code --no-refresh}. A network-access that does not answer is a
+         * warning: the tunnel itself is healthy.
+         */
+        private int current(CliContext context, AccessState state) throws CliFailure, InterruptedException {
+            NetworkAccessApi api = parent.api(context);
+            Companion served;
+            JsonNode peer;
+            try {
+                served = Companion.of(api.companion());
+                peer = peerOrNull(api, state.peerId());
+            } catch (CliFailure unanswered) {
+                context.err().println("warning: could not ask network-access whether the companion is current: "
+                        + SafeText.line(String.valueOf(unanswered.getMessage())));
+                return 0;
+            }
+            List<String> stale = new ArrayList<>();
+            if (peer == null || !"ACTIVE".equals(peer.path("status").asText())) {
+                stale.add("the peer is revoked or gone: a new one is registered");
+            } else {
+                peer = claimed(context, api, peer);
+                context.out().println("managed    " + managementLabel(management(peer)));
+                boolean configCurrent = !peer.has("configCurrent") || peer.path("configCurrent").asBoolean(true);
+                context.out().println("config     " + (configCurrent ? "current" : "not current"));
+                if (!configCurrent) {
+                    stale.add("the private network changed since the companion got its config");
+                }
+            }
+            if (!served.image().equals(state.image()) || !served.version().equals(state.version())) {
+                stale.add("the platform names the companion " + SafeText.line(served.reference()));
+            }
+            Optional<String> cli = CLI_VERSION.get();
+            if (cli.isPresent() && !cli.get().equals(state.cli())) {
+                stale.add("the companion was set up by " + (state.cli() == null ? "an older qits"
+                        : "qits " + SafeText.line(state.cli())) + ", this is qits " + cli.get());
+            }
+            if (stale.isEmpty()) {
+                context.out().println("the companion is current");
+                return 0;
+            }
+            stale.forEach(reason -> context.out().println("not current: " + reason));
+            if (noRefresh) {
+                context.out().println("run `qits network-access status` or `qits network-access up` to bring it current");
+                return CliFailure.FAILED;
+            }
+            context.out().println("bringing the companion current, as `up` does: the tunnel restarts for a few "
+                    + "seconds");
+            Docker docker = UpCommand.dockerReady(context);
+            String device = peer == null ? defaultName() : SafeText.line(peer.path("name").asText(defaultName()));
+            if (!LABEL.matcher(device).matches()) {
+                device = defaultName();
+            }
+            return UpCommand.connect(context, parent, docker, api, served, device);
+        }
+    }
+
+    /** The peer, or null when network-access has no such peer (404). */
+    private static JsonNode peerOrNull(NetworkAccessApi api, String peerId) throws CliFailure, InterruptedException {
+        if (peerId == null || peerId.isBlank()) {
+            return null;
+        }
+        try {
+            return api.peer(peerId);
+        } catch (CliFailure refused) {
+            if (refused.status() == 404) {
+                return null;
+            }
+            throw refused;
+        }
+    }
+
+    /** A management as people read it. */
+    static String managementLabel(String management) {
+        return switch (management) {
+            case "PLATFORM" -> "platform managed";
+            case CLI -> "CLI connection";
+            case "MANUAL" -> "managed by hand";
+            default -> SafeText.line(management);
+        };
     }
 
     /** The whole {@code argv}, under {@link #DOCKER_WITHIN}; a non-zero exit fails the command. */
