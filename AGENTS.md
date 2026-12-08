@@ -6,7 +6,7 @@ The `qits` command: access to the qits platform from a Linux or WSL workstation.
 command-mode CLI with picocli, built as a GraalVM native binary. Its commands: `qits login`
 (browser sign-in, session stored in `$XDG_CONFIG_HOME/qits/t.json`), `qits session-daemon` (keeps
 that session fresh), `qits projects|repositories|work|ideas|pitches|release-request` (the projects service;
-`work` is every work item, of every archetype), `qits ui-builder` (the UI builder page's reads of
+`work` is every work item, of every archetype; the repository reads are the githost's, qits-3387), `qits ui-builder` (the UI builder page's reads of
 qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits ci runs|run|retry|cancel|report` (qits-ci's runs, a
 run's step logs, a retry, a cancel, a run's release reports), `qits database diagram` (a repository's entity
 diagram, generated from its compiled classes), `qits contracts coverage` (the OpenAPI operations no
@@ -190,6 +190,11 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                terminal/'s TerminalAttach; without --repository it is the list's
                wrapper.repositoryId, as the page's Backups panel picks it, and a clean close is
                followed by the panel's project-wide backup-sync and one re-read 3 s later
+               The repository reads (the list, --all, every lookup of --repository, branches,
+               commits, commit-changes, commit-diff, commit-subjects) go to the githost through
+               ProjectsApi#githost (githost/GithostApi, qits-3387), addressed by githost/GithostOption
+               (--githost-url, QITS_GITHOST_URL); the writes, and remote-login's re-read of the
+               backups (ProjectsApi#backupStates), stay on qits-projects until qits-3388
                `repositories backup reset` (RepositoriesCommand.BackupCommand, qits-1885) is POST
                /projects/api/repositories/{id}/backup-reset with {reason}: a person's or the
                project's desk's door, which words its own 403, so it posts with no role hint
@@ -516,6 +521,10 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                Main runs before every command: workstation only, QITS_AUTO_UPDATE, the hourly gate in
                update.json (UpdateState), the commands that never start a check, and the detached
                `qits update --background` (agents/Detached). Ordering is publish/VersionOrder
+    githost/   GithostApi: qits-githost-goservice's repository reads (/githost/api), the one
+               client the repository commands, the TUI and qits worktree read repositories with
+               (qits-3387); GithostOption is the --githost-url mixin. The githost answers every
+               write 409 githost-follows until qits-3388, so it has none
     help/      qits help skill (hidden): the commands' help arranged as SKILL.md
     complete/  the five platform sources behind the TUI's dropdowns (projects, repositories,
                release requests, runs, versions), over the credential the commands use
@@ -752,12 +761,12 @@ every contract with a recorded row has its committed file and its line in `relea
 `contracts.pacts`, which publishes each file; each provider verifies its own.
 
 The qits-projects table (`projects/ProjectsContract`) is the `/work` doors by qualified id (epic
-qits-965), the project and repository lookups of every command that names one, and the doors
+qits-965), the project lookups of every command that names one, and the doors
 outside `/work`: the release request's commits for `qits artifacts publish changelog`
 (`listReleaseRequestCommits`, state `a released release request`); the repository's requests of
 every state, where a command finds a request by its logical id (`listRepositoryReleaseRequests` with
-`state=all`, state `a repository with a release not merged to main`; qits-1158); the git reads of
-`qits repositories` (branches, commits, commit changes and diff, commit subjects); a refinement's
+`state=all`, state `a repository with a release not merged to main`; qits-1158); the repository
+writes, and `remote-login`'s re-read of the backups (`listProjectRepositories`), until qits-3388; a refinement's
 designs for `qits work design` (state `a ticket with a design`; qits-1174); the idea doors of `qits ideas`
 (epic qits-888: list, get, create, patch, archive, unarchive in `a project with ideas`, create also
 in `a project with no work`; pending until the pin reaches qits-projects-service 2026.1030.185452); the idea doors of `qits ideas`
@@ -788,6 +797,13 @@ to take and hold` and in `work a long-running agent holds`, pending until the pi
 qits-projects-service 2026.1124.202345. A path the recorder froze
 under both `ids` and `strings` (`qualityGates[*].checks[*].runId`) holds a whole UUID in some
 elements only, so no row consumes it: qits-pact-consumer would match it as a UUID.
+
+The qits-githost table (`githost/GithostContract`, qits-3387) is the repository reads that moved
+from qits-projects: every lookup of `--repository` (`listProjectRepositoryRecords`), `qits
+repositories list` with a project and with `--all` (`listRepositoryRecords`), remote-login's wrapper,
+the TUI's dropdown, and the history (branches, commits, commit changes and diff, commit subjects), in
+the githost's own states `a project with a wrapper repository` and `a repository with a branch off
+main`, from the `qits-githost-golden-masters` jar (`qits.githost-golden-masters.version`).
 
 The qits-workspaces table (`workspaces/WorkspacesContract`) has the `qits agents` rows of epic
 qits-1667; the deprecated `qits workspaces agents` rows they replaced went with the aliases

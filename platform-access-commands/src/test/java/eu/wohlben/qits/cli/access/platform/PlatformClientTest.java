@@ -41,6 +41,16 @@ class PlatformClientTest {
         assertThat(PlatformClient.serviceMessage("{\"title\":\"Bad Request\"}")).isEqualTo("Bad Request");
         assertThat(PlatformClient.serviceMessage("{\"reason\":\"the front desk is not running\"}"))
                 .isEqualTo("the front desk is not running");
+        // qits-githost-goservice (qits-3387): {error, detail}, or {error} alone; the idp's description still wins.
+        assertThat(PlatformClient.serviceMessage("{\"error\":\"still-declared\",\"detail\":\"the wrapper declares it\"}"))
+                .isEqualTo("still-declared: the wrapper declares it");
+        assertThat(PlatformClient.serviceMessage("{\"error\":\"no-such-repository\"}")).isEqualTo("no-such-repository");
+        assertThat(PlatformClient.serviceMessage("{\"error\":\"invalid_grant\",\"error_description\":\"spent\","
+                + "\"detail\":\"ignored\"}")).isEqualTo("invalid_grant: spent");
+        assertThat(PlatformClient.serviceMessage("{\"message\":\"m\",\"error\":\"e\",\"detail\":\"d\"}"))
+                .as("a message is still the whole answer").isEqualTo("m");
+        assertThat(PlatformClient.serviceMessage("{\"title\":\"Bad Request\",\"detail\":\"d\"}"))
+                .as("a problem answer prints as before").isEqualTo("Bad Request");
         assertThat(PlatformClient.serviceMessage("<html>gateway</html>")).isEmpty();
         assertThat(PlatformClient.serviceMessage("")).isEmpty();
     }

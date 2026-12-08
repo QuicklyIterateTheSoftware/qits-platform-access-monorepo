@@ -44,6 +44,23 @@ class PlatformUrlsTest {
                 .isEqualTo("http://githost.prod.localhost:8080");
     }
 
+    /** qits-3387: the githost's APIs, beside Git's own address, which keeps its flag and variable. */
+    @Test
+    void theGithostApisComeFromTheIdpOrTheirOwnFlagAndVariable() throws Exception {
+        assertThat(PlatformUrls.githost(null, Map.of(), IDP)).isEqualTo("https://githost.qits.wohlben.eu");
+        Map<String, String> env = Map.of("QITS_GITHOST_URL", "http://githost.example:8080/",
+                "QITS_GIT_HOST_URL", "http://git-only.example");
+        assertThat(PlatformUrls.githost(null, env, IDP)).isEqualTo("http://githost.example:8080");
+        assertThat(PlatformUrls.githost("http://flag.example", env, IDP)).isEqualTo("http://flag.example");
+        assertThat(PlatformUrls.gitHost(null, env, IDP)).as("Git's address is untouched").isEqualTo("http://git-only.example");
+        assertThat(PlatformUrls.githost(null, Map.of(Mode.OVERRIDE, "true", "QITS_DOMAIN", "wohlben.eu"), null))
+                .as("in-platform, from QITS_DOMAIN").isEqualTo("https://githost.qits.wohlben.eu");
+        assertThat(PlatformUrls.githost(null, Map.of(Mode.OVERRIDE, "true", "QITS_DOMAIN", "wohlben.eu",
+                "QITS_URL_GITHOST", "http://told:8080"), null)).isEqualTo("http://told:8080");
+        assertThatThrownBy(() -> PlatformUrls.githost(null, Map.of(), "http://127.0.0.1:4000/idp"))
+                .hasMessageContaining("--githost-url").hasMessageContaining("QITS_GITHOST_URL");
+    }
+
     /**
      * Inside, events is the public vhost of {@code QITS_DOMAIN} like every service (qits-1436) — no
      * wire alias — and everything a person can say about its address still comes first, because the

@@ -3,6 +3,8 @@ package eu.wohlben.qits.cli.access.projects;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import eu.wohlben.qits.cli.tui.api.Effect;
 import com.fasterxml.jackson.databind.JsonNode;
+import eu.wohlben.qits.cli.access.githost.GithostApi;
+import eu.wohlben.qits.cli.access.githost.GithostOption;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
@@ -32,6 +34,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "Release requests take a repository's id or name as --repository.",
                 "branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git "
                         + "history; each takes the repository as --repository <id or name>.",
+                "list, the history reads and every lookup of --repository ask the githost (qits-githost-goservice), "
+                        + "which follows the projects service's rows and may be up to a minute behind it. The writes "
+                        + "(create, delete, reconcile, archive, unarchive, backup reset, remote-login) still go to "
+                        + "the projects service.",
                 "archive and unarchive ask for repository.archived in the repository's "
                         + ".config/qits/repository.yml, released through its own release request.",
                 "remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for "
@@ -47,6 +53,9 @@ public class RepositoriesCommand implements Runnable {
     @CommandLine.Mixin
     ProjectsOptions options;
 
+    @CommandLine.Mixin
+    GithostOption githost;
+
     @Completes(ProjectSource.class)
     @CommandLine.Option(names = "--project", paramLabel = "<project>", scope = CommandLine.ScopeType.INHERIT,
             description = "The project: its id, slug or name.")
@@ -60,6 +69,11 @@ public class RepositoriesCommand implements Runnable {
         throw new CommandLine.ParameterException(spec.commandLine(), "Name a command.");
     }
 
+    /** The projects service, with the githost where repositories are looked up. */
+    ProjectsApi api(CliContext context) throws CliFailure, InterruptedException {
+        return ProjectsApi.connect(context, options.projectsUrl, githost.githostUrl);
+    }
+
     static String required(String value, String message) throws CliFailure {
         if (value == null || value.isBlank()) {
             throw new CliFailure(message, CliFailure.USAGE);
@@ -71,10 +85,12 @@ public class RepositoriesCommand implements Runnable {
 
     @CommandLine.Command(name = "list", mixinStandardHelpOptions = true,
             description = {"List the project's repositories: name, archetype, component and id. --project may come "
-                    + "before or after list.",
+                    + "before or after list. Reads GET /githost/api/projects/{id}/repositories.",
                     "With --all instead of --project it lists every project's repositories, as the platform's "
                             + "Repositories page does: name, archetype, whether its wrapper declares it, project id "
-                            + "and id (GET /projects/api/repositories)."},
+                            + "and id (GET /githost/api/repository-records).",
+                    "The githost follows the projects service's rows: a repository made a moment ago shows up "
+                            + "within about a minute."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits list", "  qits repositories list --project qits -o json",
                     "  qits repositories list --all"},
@@ -96,7 +112,7 @@ public class RepositoriesCommand implements Runnable {
                 if (parent.project != null && !parent.project.isBlank()) {
                     throw new CliFailure("Name a project or --all, not both.", CliFailure.USAGE);
                 }
-                JsonNode answer = ProjectsApi.connect(context, parent.options.projectsUrl).allRepositories();
+                JsonNode answer = GithostApi.connect(context, parent.githost.githostUrl).repositoryRecords();
                 if (json) {
                     ProjectsApi.printJson(context.out(), answer);
                     return 0;
@@ -115,9 +131,9 @@ public class RepositoriesCommand implements Runnable {
                 return 0;
             }
             String wanted = required(parent.project, NAME_THE_PROJECT);
-            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            ProjectsApi api = parent.api(context);
             JsonNode project = api.project(wanted);
-            JsonNode answer = api.repositories(text(project, "id"));
+            JsonNode answer = api.githost().projectRepositories(text(project, "id"));
             if (json) {
                 ProjectsApi.printJson(context.out(), answer);
                 return 0;
@@ -202,7 +218,7 @@ public class RepositoriesCommand implements Runnable {
             String wanted = required(parent.project, NAME_THE_PROJECT);
             String repository = required(name, "Name the repository to create: `qits repositories --project "
                     + "<project> create <name>`.");
-            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            ProjectsApi api = parent.api(context);
             JsonNode project = api.project(wanted);
             JsonNode answer;
             try {
@@ -286,7 +302,7 @@ public class RepositoriesCommand implements Runnable {
             boolean json = json(parent.options.output);
             String wantedProject = required(parent.project, NAME_THE_PROJECT);
             String wantedRepository = required(repository, "Name the repository: --repository <id or name>.");
-            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            ProjectsApi api = parent.api(context);
             JsonNode repo = api.repository(api.project(wantedProject), wantedRepository);
             JsonNode answer = api.deleteRepository(text(repo, "id"));
             if (json) {
@@ -318,7 +334,7 @@ public class RepositoriesCommand implements Runnable {
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.options.output);
             String wanted = required(parent.project, NAME_THE_PROJECT);
-            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            ProjectsApi api = parent.api(context);
             JsonNode answer = api.reconcileRepositories(text(api.project(wanted), "id"));
             if (json) {
                 ProjectsApi.printJson(context.out(), answer);
@@ -361,7 +377,7 @@ public class RepositoriesCommand implements Runnable {
             boolean json = json(parent.options.output);
             String wantedProject = required(parent.project, NAME_THE_PROJECT);
             String wantedRepository = required(repository, "Name the repository: --repository <id or name>.");
-            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            ProjectsApi api = parent.api(context);
             JsonNode repo = api.repository(api.project(wantedProject), wantedRepository);
             JsonNode answer = call(api, text(repo, "id"));
             if (json) {
@@ -541,7 +557,7 @@ public class RepositoriesCommand implements Runnable {
                 String wantedProject = required(parent.project, NAME_THE_PROJECT);
                 String wantedRepository = required(repository, "Name the repository: --repository <id or name>.");
                 String why = required(reason, "Say why the twin's main may be replaced: --reason <text>.");
-                ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+                ProjectsApi api = parent.api(context);
                 JsonNode repo = api.repository(api.project(wantedProject), wantedRepository);
                 JsonNode answer = api.backupReset(text(repo, "id"), why);
                 if (json) {

@@ -132,6 +132,12 @@
              qits-projects' container proxy. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
         <qits.projects-daemon-golden-masters.version>2026.1129.204100</qits.projects-daemon-golden-masters.version>
+        <!-- qits-githost-goservice's recordings, for the repository reads that moved there from
+             qits-projects (qits-3387): a project's repositories, every repository, and a
+             repository's branches, commits, changes, diff and commit subjects. Pinned by hand once,
+             as a first adoption gets no maintenance bump; bumped by qits-maintenance like the
+             others from here on. -->
+        <qits.githost-golden-masters.version>2026.1208.101250</qits.githost-golden-masters.version>
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->
@@ -254,6 +260,11 @@
                 <groupId>eu.wohlben.qits</groupId>
                 <artifactId>qits-dns-golden-masters</artifactId>
                 <version>${qits.dns-golden-masters.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>eu.wohlben.qits</groupId>
+                <artifactId>qits-githost-golden-masters</artifactId>
+                <version>${qits.githost-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>eu.wohlben.qits</groupId>

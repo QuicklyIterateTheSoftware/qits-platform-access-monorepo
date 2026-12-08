@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import eu.wohlben.qits.cli.access.githost.GithostOption;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
@@ -108,6 +109,9 @@ public class ReleaseRequestCommand implements Runnable {
     @CommandLine.Mixin
     ProjectsOptions options;
 
+    @CommandLine.Mixin
+    GithostOption githost;
+
     @Completes(ProjectSource.class)
     @CommandLine.Option(names = "--project", paramLabel = "<project>", scope = CommandLine.ScopeType.INHERIT,
             description = "The project: its id, slug or name.")
@@ -144,7 +148,7 @@ public class ReleaseRequestCommand implements Runnable {
      */
     private InProject inProject(CliContext context) throws CliFailure, InterruptedException {
         String wantedProject = RepositoriesCommand.required(project, RepositoriesCommand.NAME_THE_PROJECT);
-        ProjectsApi api = ProjectsApi.connect(context, options.projectsUrl);
+        ProjectsApi api = ProjectsApi.connect(context, options.projectsUrl, githost.githostUrl);
         JsonNode found = api.project(wantedProject);
         return new InProject(api, found, ProjectsApi.projectLabel(found));
     }

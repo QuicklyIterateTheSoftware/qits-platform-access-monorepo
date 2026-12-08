@@ -101,8 +101,8 @@ public final class ToolRunner {
     public static Map<String, String> environment(Function<String, String> config) {
         Map<String, String> env = new TreeMap<>();
         env.put(Mode.OVERRIDE, "true");
-        for (String name : List.of("QITS_ENV", "QITS_DOMAIN", "QITS_PROJECTS_URL", "QITS_CI_URL", "QITS_EVENTS_URL",
-                "QITS_OBSERVABILITY_URL", "QITS_WORKSPACES_URL")) {
+        for (String name : List.of("QITS_ENV", "QITS_DOMAIN", "QITS_PROJECTS_URL", "QITS_GITHOST_URL", "QITS_CI_URL",
+                "QITS_EVENTS_URL", "QITS_OBSERVABILITY_URL", "QITS_WORKSPACES_URL")) {
             String value = config.apply(name);
             if (value != null && !value.isBlank()) {
                 env.put(name, value.strip());

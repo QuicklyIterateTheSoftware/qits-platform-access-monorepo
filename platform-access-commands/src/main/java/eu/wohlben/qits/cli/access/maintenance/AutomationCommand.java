@@ -88,7 +88,8 @@ public class AutomationCommand implements Runnable {
                     "Name the repository: --repository <id or name>.");
             String wantedRequest = MaintenanceCommand.required(request, "Name the release request: --request <id>.");
             String wantedKind = MaintenanceCommand.required(kind, "Name the kind: --kind <kind>.");
-            ProjectsApi projects = ProjectsApi.connect(context, maintenance.projectsUrl);
+            ProjectsApi projects = ProjectsApi.connect(context, maintenance.projectsUrl,
+                    maintenance.githost.githostUrl);
             JsonNode foundProject = projects.project(wantedProject);
             JsonNode repo = projects.repository(foundProject, wantedRepository);
             JsonNode found = MaintenanceCommand.request(projects, text(repo, "id"), text(repo, "name"), wantedRequest);

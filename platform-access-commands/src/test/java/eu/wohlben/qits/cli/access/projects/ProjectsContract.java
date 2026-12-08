@@ -34,10 +34,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * qualified id (epic qits-965): the CLI never resolves one to a UUID.
  * <p>
  * <b>Every command that names a project or a repository looks it up first</b>, by id, slug or
- * name, so each of those commands has a row for the project list and one for the repository list
- * ({@link #PROJECT_SCOPED}, {@link #REPOSITORY_SCOPED}). The repository lookup is asserted on the
- * entries rather than through {@link ProjectsApi#repository}: the mock answers every entry in the
- * first one's shape, so a lookup by name would find the one name twice.
+ * name, so each of those commands has a row for the project list ({@link #PROJECT_SCOPED}). The
+ * repository list of {@link #REPOSITORY_SCOPED} is the githost's since qits-3387, with the other
+ * repository reads (the list, the history reads): {@code githost/GithostContract}'s rows. The
+ * repository writes stay here until the cutover (qits-3388).
  * <p>
  * <b>Each state is one the provider records</b>, picked for the call. A command that reads an item
  * before it writes it appears once per call. {@code qits work details}' read of the items an item
@@ -90,7 +90,6 @@ public final class ProjectsContract {
     static final String A_PROJECT = "a project exists";
     static final String ONE_REPOSITORY = "a project with one repository";
     static final String REPOSITORIES_IN_COMPONENTS = "a project with repositories in components";
-    static final String THREE_REPOSITORIES = "a project with 3 repositories";
     static final String TO_CREATE_A_REPOSITORY_IN = "a project to create a repository in";
     static final String A_BRANCH_TO_RELEASE = "a repository with a branch to release";
     static final String OPEN_TO_ANOTHER_BRANCH = "a release request open to another branch";
@@ -294,8 +293,6 @@ public final class ProjectsContract {
     static final List<String> DELIVERY = List.of("entries[].project.delivery.enabled",
             "entries[].project.delivery.startRefined", "entries[].project.delivery.approves");
 
-    /** Every lookup of a repository by id or name. */
-    static final List<String> REPOSITORY = List.of("entries[].repository.id", "entries[].repository.name");
 
     /**
      * What {@code qits projects desk triggers} reads of each message: what the table prints,
@@ -506,37 +503,9 @@ public final class ProjectsContract {
     private static final Call FIND_PROJECT = (api, params, recorded) ->
             assertThat(ProjectsApi.text(api.project(params.get("projectId")), "id")).isEqualTo(params.get("projectId"));
 
-    private static final Call FIND_REPOSITORY = (api, params, recorded) -> {
-        List<JsonNode> repositories = ProjectsApi.entries(api.repositories(params.get("projectId")), "repository");
-        assertThat(repositories).hasSize(recorded(recorded, "entries")).allSatisfy(r -> {
-            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
-        });
-    };
-
-    /** {@code qits repositories list}: name, archetype, component and id. */
-    private static final Call REPOSITORIES = (api, params, recorded) -> {
-        List<JsonNode> repositories = ProjectsApi.entries(api.repositories(params.get("projectId")), "repository");
-        assertThat(repositories).hasSize(recorded(recorded, "entries")).allSatisfy(r -> {
-            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "archetype")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
-        });
-    };
-
-    /** {@code qits tui}'s repository dropdown: each repository's name and archetype. */
-    private static final Call REPOSITORY_CHOICES = (api, params, recorded) ->
-            assertThat(ProjectsApi.entries(api.repositories(params.get("projectId")), "repository")).isNotEmpty()
-                    .allSatisfy(r -> assertThat(ProjectsApi.text(r, "archetype")).isNotBlank());
-
-    /** {@code qits repositories remote-login} without --repository signs in through the wrapper's repository. */
-    private static final Call WRAPPER_REPOSITORY = (api, params, recorded) ->
-            assertThat(ProjectsApi.text(api.repositories(params.get("projectId")).path("wrapper"), "repositoryId"))
-                    .isNotBlank();
-
     /** After the sign-in, the backups as they now stand: each repository with a backup remote and its last backup. */
     private static final Call BACKUPS = (api, params, recorded) -> {
-        List<JsonNode> repositories = ProjectsApi.entries(api.repositories(params.get("projectId")), "repository");
+        List<JsonNode> repositories = ProjectsApi.entries(api.backupStates(params.get("projectId")), "repository");
         assertThat(repositories).anySatisfy(r -> {
             assertThat(ProjectsApi.text(r, "backupUrl")).isNotBlank();
             assertThat(ProjectsApi.text(r.path("lastBackup"), "outcome")).isNotBlank();
@@ -1384,16 +1353,6 @@ public final class ProjectsContract {
                 assertThat(h.path("authenticated").isBoolean()).isTrue();
             });
 
-    private static final Call ALL_REPOSITORIES = (api, params, recorded) -> {
-        JsonNode all = api.allRepositories().path("repositories");
-        assertThat(all.size()).isEqualTo(recorded(recorded, "repositories"));
-        all.forEach(r -> {
-            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
-            assertThat(r.path("declared").isBoolean()).isTrue();
-        });
-    };
-
     private static final Call DELETE_REPOSITORY = (api, params, recorded) ->
             assertThat(api.deleteRepository(params.get("repositoryId")).path("success").asBoolean()).isTrue();
 
@@ -1404,44 +1363,6 @@ public final class ProjectsContract {
                         assertThat(ProjectsApi.text(e, "outcome")).isNotBlank();
                         assertThat(ProjectsApi.text(e, "path")).isNotBlank();
                     });
-
-    /** {@code qits repositories branches}: the table reads each branch's name, parent, ahead, behind and cleanup. */
-    private static final Call BRANCHES = (api, params, recorded) -> {
-        JsonNode branches = api.branches(params.get("repositoryId")).path("branches");
-        assertThat(branches.size()).isEqualTo(recorded(recorded, "branches"));
-        assertThat(branches).isNotEmpty().allSatisfy(b -> {
-            assertThat(ProjectsApi.text(b, "name")).isNotBlank();
-            assertThat(b.path("canCleanup").isBoolean()).isTrue();
-        });
-    };
-
-    /** {@code qits repositories commits}: hash, date, author, files and subject of each commit. */
-    private static final Call COMMITS = (api, params, recorded) -> {
-        String branch = query(recorded, "branch");
-        JsonNode answer = api.commits(params.get("repositoryId"), branch);
-        assertThat(ProjectsApi.text(answer, "branch")).isEqualTo(branch);
-        assertThat(answer.path("commits")).isNotEmpty().allSatisfy(c -> {
-            assertThat(ProjectsApi.text(c, "shortHash")).isNotBlank();
-            assertThat(ProjectsApi.text(c, "date")).isNotBlank();
-            assertThat(ProjectsApi.text(c, "author")).isNotBlank();
-            assertThat(ProjectsApi.text(c, "message")).isNotBlank();
-            assertThat(c.path("files").isArray()).isTrue();
-        });
-    };
-
-    /** {@code qits repositories commit-subjects}: the branch, the counts and the commits that do not comply. */
-    private static final Call COMMIT_SUBJECTS = (api, params, recorded) -> {
-        JsonNode answer = api.commitSubjects(params.get("repositoryId"), null, null);
-        assertThat(ProjectsApi.text(answer, "branch")).isNotBlank();
-        for (String count : List.of("total", "nonComplying")) {
-            assertThat(answer.path("counts").path(count).isNumber()).as(count).isTrue();
-        }
-        assertThat(answer.path("nonComplying")).isNotEmpty().allSatisfy(c -> {
-            assertThat(ProjectsApi.text(c, "shortHash")).isNotBlank();
-            assertThat(ProjectsApi.text(c, "authorName")).isNotBlank();
-            assertThat(ProjectsApi.text(c, "subject")).isNotBlank();
-        });
-    };
 
     /** {@code qits repositories archive}: outcome, whether it is now archived, branch, request and detail. */
     private static final Call ARCHIVE_REPOSITORY = (api, params, recorded) -> {
@@ -1470,22 +1391,6 @@ public final class ProjectsContract {
     /** `design` asks the item for its refinement first; an item with none answers null. */
     private static final Call NO_REFINEMENT = (api, params, recorded) ->
             assertThat(api.workRefinement(params.get("qualifiedId")).path("refinement").isNull()).isTrue();
-
-    private static final Call COMMIT_CHANGES = (api, params, recorded) -> {
-        JsonNode files = api.commitChanges(params.get("repositoryId"), segmentAfter(recorded, "/commits/"), null)
-                .path("files");
-        assertThat(files).isNotEmpty().allSatisfy(f -> {
-            assertThat(ProjectsApi.text(f, "path")).isNotBlank();
-            assertThat(ProjectsApi.text(f, "changeType")).isNotBlank();
-        });
-    };
-
-    private static final Call COMMIT_DIFF = (api, params, recorded) -> {
-        String path = query(recorded, "path");
-        JsonNode diff = api.commitDiff(params.get("repositoryId"), segmentAfter(recorded, "/commits/"), path, null);
-        assertThat(ProjectsApi.text(diff, "path")).isEqualTo(path);
-        assertThat(ProjectsApi.text(diff, "diff")).isNotBlank();
-    };
 
     /** {@code qits release-request list} without a repository: the table reads these of each request. */
     private static final Call PROJECT_RELEASE_REQUESTS = (api, params, recorded) -> {
@@ -1586,8 +1491,8 @@ public final class ProjectsContract {
             "qits ci retry", "qits ci report show", "qits maintenance automations", "qits maintenance automation run",
             "qits workspaces list", "qits tui", "qits wait branch");
 
-    /** Of those, every command that then looks a repository up by its id or name. */
-    static final List<String> REPOSITORY_SCOPED = PROJECT_SCOPED.stream()
+    /** Of those, every command that then looks a repository up by its id or name, on the githost (qits-3387). */
+    public static final List<String> REPOSITORY_SCOPED = PROJECT_SCOPED.stream()
             .filter(c -> !c.equals("qits repositories list") && !c.equals("qits repositories create")
                     && !c.equals("qits release-request approve") && !c.equals("qits release-request decline")
                     && !c.equals("qits wait branch") && !c.equals("qits repositories reconcile")
@@ -1613,8 +1518,11 @@ public final class ProjectsContract {
                     + " commands read a request body's schema from: no operation of the provider, so no recording")
             .excluded("ProjectsApi#remoteLoginSocket", "the backup-remote sign-in terminal, a WebSocket")
             .excluded("ProjectsApi#client", "the client the doors are called with, handed to the sign-in socket")
-            .excluded("ProjectsApi#repository", "a lookup over repositories(), whose rows assert the entries: the mock"
-                    + " answers every entry alike, so a lookup by name would find it twice")
+            .excluded("ProjectsApi#repository", "a lookup over the githost's projectRepositories(), whose rows"
+                    + " (GithostContract) assert the entries: the mock answers every entry alike, so a lookup by name"
+                    + " would find it twice")
+            .excluded("ProjectsApi#githost", "the githost client the repository reads go through (qits-3387), whose"
+                    + " doors are GithostContract's rows")
             .rows(ROWS)
             .rows(AgentMcpContract.ROWS);
 
@@ -1668,8 +1576,6 @@ public final class ProjectsContract {
                         List.of("commandId", "sessionId", "state", "text", "at")))
                 .request("GET /projects/api/projects/{projectId}/agents/{name}/last-answer"));
 
-        REPOSITORY_SCOPED.forEach(c -> rows.add(row(c, ONE_REPOSITORY, "listProjectRepositories", "repositories",
-                FIND_REPOSITORY).consumes(REPOSITORY)));
 
         // qits wait branch (qits-1723): pending until the pinned golden masters carry the deliveries.
         rows.add(row("qits wait branch", BRANCH_RELEASED, BRANCH_DELIVERIES_OPERATION, "branchDeliveries",
@@ -1691,35 +1597,17 @@ public final class ProjectsContract {
                 .request("GET /projects/api/guide/variants"));
 
         // qits repositories
-        rows.add(row("qits repositories list", REPOSITORIES_IN_COMPONENTS, "listProjectRepositories", "repositories",
-                REPOSITORIES).consumes(held(REPOSITORIES_IN_COMPONENTS, "listProjectRepositories",
-                List.of("entries[].repository.name", "entries[].repository.archetype", "entries[].repository.component",
-                        "entries[].repository.id"))));
         rows.add(row("qits repositories create", TO_CREATE_A_REPOSITORY_IN, "createProjectRepository",
                 "createRepository", CREATE_REPOSITORY).consumes("repository.name", "repository.archetype",
                 "repository.component", "repository.id", "wrapperPath"));
-        rows.add(row("qits repositories remote-login", THREE_REPOSITORIES, "listProjectRepositories",
-                "repositories", WRAPPER_REPOSITORY).consumes("wrapper.repositoryId"));
         rows.add(row("qits repositories remote-login", REPOSITORIES_IN_COMPONENTS, "backupSyncProject",
                 "backupSyncProject", BACKUP_SYNC).consumes("scheduled"));
+        // The backups right after the sign-in stay on qits-projects until qits-3388: the githost follows
+        // lastBackup up to a minute late.
         rows.add(row("qits repositories remote-login", REPOSITORIES_IN_COMPONENTS, "listProjectRepositories",
-                "repositories", BACKUPS).consumes("entries[].repository.name", "entries[].repository.backupUrl",
+                "backupStates", BACKUPS).consumes("entries[].repository.name", "entries[].repository.backupUrl",
                 "entries[].repository.lastBackup.outcome", "entries[].repository.lastBackup.at",
                 "entries[].repository.lastBackup.detail"));
-        rows.add(row("qits repositories branches", AWAITING_REQUEST, "listRepositoryBranches", "branches", BRANCHES)
-                .consumes("branches[].name", "branches[].parent", "branches[].ahead", "branches[].behind",
-                        "branches[].canCleanup"));
-        rows.add(row("qits repositories commits", AWAITING_REQUEST, "listBranchCommits", "commits", COMMITS)
-                .consumes("branch", "commits[].shortHash", "commits[].date", "commits[].author", "commits[].message",
-                        "commits[].files"));
-        rows.add(row("qits repositories commit-changes", AWAITING_REQUEST, "listCommitChanges", "commitChanges",
-                COMMIT_CHANGES).consumes(held(AWAITING_REQUEST, "listCommitChanges",
-                List.of("files[].path", "files[].oldPath", "files[].changeType"))));
-        rows.add(row("qits repositories commit-diff", AWAITING_REQUEST, "getCommitFileDiff", "commitDiff",
-                COMMIT_DIFF).consumes("path", "changeType", "diff"));
-        rows.add(row("qits repositories commit-subjects", AWAITING_REQUEST, "measureCommitSubjects", "commitSubjects",
-                COMMIT_SUBJECTS).consumes("branch", "counts.total", "counts.nonComplying",
-                "nonComplying[].shortHash", "nonComplying[].authorName", "nonComplying[].subject"));
         rows.add(row("qits repositories archive", ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, "archiveRepository",
                 ARCHIVE_REPOSITORY)
                 .consumes(held(ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, ARCHIVE_ANSWER))
@@ -1831,8 +1719,6 @@ public final class ProjectsContract {
                 .consumes(held(DEPENDENCY_BUMP, "listReleaseRequestDependencyChanges", DEPENDENCY_CHANGES_FIELDS)));
 
         // qits tui: the dropdowns
-        rows.add(row("qits tui", REPOSITORIES_IN_COMPONENTS, "listProjectRepositories", "repositories",
-                REPOSITORY_CHOICES).consumes("entries[].repository.name", "entries[].repository.archetype"));
         rows.add(row("qits tui", AWAITING_REQUEST, "listRepositoryReleaseRequests", "releaseRequests", OPEN_REQUESTS)
                 .consumes(held(AWAITING_REQUEST, "listRepositoryReleaseRequests", concat(List.of("requests[].id",
                         "requests[].qualifiedId", "requests[].state"), ITEMS)))
@@ -1998,9 +1884,6 @@ public final class ProjectsContract {
                 "agentCapabilities", CAPABILITIES).consumes(held(HARNESS_CAPABILITIES, "getAgentCapabilities",
                 prefixed("harnesses[].", List.of("harness", "harnessVersion", "models", "authenticated",
                         "reportedBy", "reportedAt")))));
-        rows.add(row("qits repositories list", THREE_REPOSITORIES, "listRepositories", "allRepositories",
-                ALL_REPOSITORIES).consumes(prefixed("repositories[].", List.of("id", "projectId", "name",
-                "archetype", "declared"))));
         rows.add(row("qits repositories delete", A_REPOSITORY, "deleteRepository", "deleteRepository",
                 DELETE_REPOSITORY).consumes("success"));
         rows.add(row("qits repositories reconcile", ONE_REPOSITORY, "reconcileProjectRepositories",

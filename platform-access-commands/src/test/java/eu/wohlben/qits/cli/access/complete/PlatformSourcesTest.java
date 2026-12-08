@@ -54,6 +54,7 @@ class PlatformSourcesTest {
         SessionFile store = new SessionFile(home.resolve("qits"));
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_PROJECTS_URL", platform.url());
+        env.put("QITS_GITHOST_URL", platform.url());
         env.put("QITS_CI_URL", platform.url());
         store.write(new Session(idp.url(), TokenClient.CLIENT_ID, "access", T0.plus(Duration.ofMinutes(10)),
                 "refresh", T0.plus(Duration.ofDays(1))));
@@ -66,7 +67,7 @@ class PlatformSourcesTest {
         platform.answer("GET", "/projects/api/projects", """
                 {"entries":[{"project":{"id":"%s","name":"qits platform","slug":"qits","description":null,"dns":null}}]}
                 """.formatted(QITS));
-        platform.answer("GET", "/projects/api/projects/" + QITS + "/repositories", """
+        platform.answer("GET", "/githost/api/projects/" + QITS + "/repositories", """
                 {"entries":[{"repository":{"id":"%s","name":"qits-ci-service","archetype":"QUARKUS_SERVICE",
                   "component":"qits-ci","projectId":"%s"},"declared":true}]}
                 """.formatted(CI, QITS));

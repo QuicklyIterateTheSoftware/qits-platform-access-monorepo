@@ -60,6 +60,10 @@ contracts:
     qits-system-service: { packages: [maven] }
     qits-projects-daemon: { packages: [maven] }
     qits-dns-service: { packages: [maven] }
+    # The repository reads that moved from qits-projects (qits-3387): every --repository lookup,
+    # `qits repositories list` and the history reads (branches, commits, commit-changes, commit-diff,
+    # commit-subjects), written by githost/GithostConsumerPactTest.
+    qits-githost-goservice: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An
   # operation landing makes that the CLI does not must be listed here with a reason.
@@ -89,7 +93,14 @@ contracts:
         getEvent: "landing show-project-event (ui); the qits CLI has no command for it yet"
         listEventNames: "landing show-event-names (ui); the qits CLI has no command for it yet"
       qits-githost-service: "the qits CLI calls no qits-githost-service door; landing pages: show-changed-image, show-project-loc"
-      qits-githost-goservice: "the qits CLI calls no qits-githost-goservice door; landing pages: show-changed-image, show-project-loc"
+      qits-githost-goservice:
+        getRaw: "landing show-changed-image (ui); the qits CLI has no command for it yet"
+        getRepository: "landing show-repository-branches (ui); the qits CLI has no command for it yet"
+        getRepositoryFile: "landing show-repository-file (ui); the qits CLI has no command for it yet"
+        getRepositoryTree: "landing show-repository-tree (ui); the qits CLI has no command for it yet"
+        listLoc: "landing show-project-loc (ui); the qits CLI has no command for it yet"
+        listRepositories: "landing show-stored-repositories (ui); the qits CLI has no command for it yet"
+        listTags: "landing show-repository-tags (ui); the qits CLI has no command for it yet"
       qits-maintenance-service:
         getAdoptionByRelease: "landing show-adoption (ui); the qits CLI has no command for it yet"
         getRepository: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
@@ -108,7 +119,11 @@ contracts:
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
       qits-projects-service:
+        getCommitFileDiff: "landing show-commit-changes reads it from qits-projects; `qits repositories commit-diff` reads the githost's (qits-3387)"
         getProject: "landing open-project (ui); the qits CLI has no command for it yet"
+        listBranchCommits: "landing show-branch-commits reads it from qits-projects; `qits repositories commits` reads the githost's (qits-3387)"
+        listCommitChanges: "landing show-commit-changes reads it from qits-projects; `qits repositories commit-changes` reads the githost's (qits-3387)"
+        listRepositories: "landing show-platform-repositories reads it from qits-projects; `qits repositories list --all` reads the githost's (qits-3387)"
         getReleaseRequest: "landing show-release-request (ui); the qits CLI has no command for it yet"
         getReleaseRequestApprovalEligibility: "landing show-release-request (ui); the qits CLI has no command for it yet"
         getReleaseRequestArtifacts: "landing show-release-request (ui); the qits CLI has no command for it yet"

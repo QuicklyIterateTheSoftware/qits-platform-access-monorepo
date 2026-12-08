@@ -3,6 +3,7 @@ package eu.wohlben.qits.cli.access.workspaces;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.wohlben.qits.cli.access.githost.GithostOption;
 import eu.wohlben.qits.cli.access.events.SseParser;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
@@ -70,7 +71,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "- `qits workspaces attach` is the agent's Terminal tab: it attaches this terminal to a command's "
                         + "terminal on the slot's daemon. The live chat socket stays the landing app's: the CLI reads "
                         + "the chat's transcript and sends prompts.",
-                "- --workspaces-url, --projects-url and --output may come before or after the command."})
+                "- --workspaces-url, --projects-url, --githost-url and --output may come before or after the command."})
 public class WorkspacesCommand implements Runnable, WorkspacesAccess {
 
     private static final Pattern UUID =
@@ -85,6 +86,9 @@ public class WorkspacesCommand implements Runnable, WorkspacesAccess {
             description = "The projects service's base URL, without /projects, where a work item's qualified id "
                     + "(qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address.")
     String projectsUrl;
+
+    @CommandLine.Mixin
+    GithostOption githost;
 
     @CommandLine.Option(names = {"-o", "--output"}, paramLabel = "table|json", scope = CommandLine.ScopeType.INHERIT,
             description = "table (the default): for a person. json: the service's answer, pretty-printed, with "
@@ -191,7 +195,7 @@ public class WorkspacesCommand implements Runnable, WorkspacesAccess {
             throw new CliFailure("Name the project too: --project <id, slug or name>, since --repository '"
                     + wanted + "' is not its uuid.", CliFailure.USAGE);
         }
-        ProjectsApi api = ProjectsApi.connect(context, projectsUrl);
+        ProjectsApi api = ProjectsApi.connect(context, projectsUrl, githost.githostUrl);
         JsonNode found = api.project(wantedProject);
         JsonNode repo = api.repository(found, wanted);
         return text(repo, "id");

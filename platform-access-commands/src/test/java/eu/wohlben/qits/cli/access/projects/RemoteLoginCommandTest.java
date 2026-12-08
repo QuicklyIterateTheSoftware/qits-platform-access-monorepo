@@ -67,6 +67,7 @@ class RemoteLoginCommandTest {
         time = new FakeTime(T0);
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_PROJECTS_URL", server.url());
+        env.put("QITS_GITHOST_URL", server.url());
         new SessionFile(home.resolve("qits")).write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0",
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
     }
@@ -149,8 +150,10 @@ class RemoteLoginCommandTest {
         assertThat(signedIn.exit()).as(signedIn.err()).isZero();
         assertThat(server.upgrades).extracting(FakeSocketServer.Upgrade::path).containsExactly(
                 "/projects/api/projects",
-                "/projects/api/projects/" + PROJECT_ID + "/repositories",
-                "/projects/api/projects/" + PROJECT_ID + "/repositories",
+                // The wrapper and the lookup are the githost's (qits-3387); the backups right after the
+                // sign-in are qits-projects' own, which the githost follows up to a minute late.
+                "/githost/api/projects/" + PROJECT_ID + "/repositories",
+                "/githost/api/projects/" + PROJECT_ID + "/repositories",
                 socket(WRAPPER_ID),
                 "/projects/api/projects/" + PROJECT_ID + "/repositories/backup-sync",
                 "/projects/api/projects/" + PROJECT_ID + "/repositories");

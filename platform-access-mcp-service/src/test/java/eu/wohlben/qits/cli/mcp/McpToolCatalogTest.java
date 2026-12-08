@@ -682,9 +682,30 @@ class McpToolCatalogTest {
     private ToolRunner runner() {
         Map<String, String> config = Map.of("QITS_ENV", "dev", "QITS_PROJECTS_URL", platform.url(),
                 "QITS_EVENTS_URL", platform.url(), "QITS_OBSERVABILITY_URL", platform.url(),
-                "QITS_CI_URL", platform.url());
+                "QITS_CI_URL", platform.url(), "QITS_GITHOST_URL", platform.url());
         return new ToolRunner(factory -> new CommandLine(new AccessCli(), factory),
                 ToolRunner.environment(config::get), Clock.systemUTC());
+    }
+
+    /** qits-3387: a repository read is the githost's, as the caller, at the address the service was given. */
+    @Test
+    void aRepositoryReadAsksTheGithostAsTheCaller() throws Exception {
+        platform.answer("GET", "/projects/api/projects", """
+                {"entries":[{"project":{"id":"%s","name":"qits platform","slug":"qits","description":"d","dns":null}}]}
+                """.formatted(QITS));
+        platform.answer("GET", "/githost/api/projects/" + QITS + "/repositories", """
+                {"repositories":[],"entries":[{"repository":{"id":"r1","name":"qits-ci-service","archetype":"SERVICE"},
+                 "declared":true}],"wrapper":null}
+                """);
+
+        ToolRunner.Result result = runner().run(tool("repositories_list"), Map.of("project", "qits"),
+                new RequestCredential(AGENT));
+
+        assertThat(result.error()).as(result.text()).isFalse();
+        assertThat(result.text()).contains("qits-ci-service");
+        assertThat(platform.requests("GET", "/githost/api/projects/" + QITS + "/repositories")).singleElement()
+                .satisfies(sent -> assertThat(sent.authorization()).isEqualTo("Bearer " + AGENT));
+        assertThat(platform.requests("GET", "/projects/api/projects/" + QITS + "/repositories")).isEmpty();
     }
 
     @Test
@@ -816,10 +837,10 @@ class McpToolCatalogTest {
     void theCommandsSeeTheServicesEnvironmentAndNothingElse() {
         Map<String, String> env = ToolRunner.environment(Map.of("QITS_ENV", "prod", "QITS_TOKEN", "x",
                 "HOME", "/root", "QITS_OBSERVABILITY_URL", "http://prod-qits-observability:8080",
-                "QITS_DOMAIN", "wohlben.eu",
+                "QITS_DOMAIN", "wohlben.eu", "QITS_GITHOST_URL", "https://githost.qits.wohlben.eu",
                 "QITS_AGENT_ID", "0a0b0c0d-0000-4000-8000-000000000009")::get);
         assertThat(env).containsExactlyInAnyOrderEntriesOf(Map.of("QITS_PLATFORM", "true", "QITS_ENV", "prod",
-                "QITS_DOMAIN", "wohlben.eu",
+                "QITS_DOMAIN", "wohlben.eu", "QITS_GITHOST_URL", "https://githost.qits.wohlben.eu",
                 "QITS_OBSERVABILITY_URL", "http://prod-qits-observability:8080"));
     }
 

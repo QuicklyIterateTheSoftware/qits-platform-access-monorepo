@@ -7,9 +7,12 @@ Commands:
 
 - `qits login` signs you in through the browser and stores the session.
 - `qits session-daemon` keeps that session fresh for as long as it runs.
-- `qits projects list`, `qits repositories … list`,
+- `qits projects list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
   and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies` read from and ask the projects service;
+  `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects`, and every
+  lookup of a repository by name, read the githost, which follows the projects service's repositories
+  up to a minute late (qits-3387); repository writes stay on the projects service until qits-3388;
   `qits repositories remote-login` attaches this terminal to a repository's backup-remote sign-in, and
   `qits repositories backup reset` makes a backup twin whose main holds unrelated history ours.
 - `qits ci runs|run|retry|cancel` lists a repository's CI runs, shows a run with its steps and their logs,
@@ -835,9 +838,12 @@ A service lives at `<app>.qits.<domain>`. The commands take the session's idp ad
 its first label: `https://idp.qits.<QITS_DOMAIN>/idp` gives `https://projects.qits.<QITS_DOMAIN>`,
 `https://ci.qits.<QITS_DOMAIN>`, `https://events.qits.<QITS_DOMAIN>` and
 `https://observability.qits.<QITS_DOMAIN>`. To name the address yourself (a base URL, without
-`/projects`, `/ci`, `/events` or `/observability`):
+`/projects`, `/githost`, `/ci`, `/events` or `/observability`):
 
 - projects: `--projects-url`, else `QITS_PROJECTS_URL`
+- githost (the repository list and history, and every lookup of a repository by name; qits-3387):
+  `--githost-url`, else `QITS_GITHOST_URL`. Git's own address (`qits git-credential`, `qits
+  git-login`) is separate: `--git-host`, else `QITS_GIT_HOST_URL`.
 - ci: `--ci-url`, else `QITS_CI_URL`
 - events: `--events-url`, else `QITS_EVENTS_URL`
 - observability: `--observability-url`, else `QITS_OBSERVABILITY_URL`. The stream is a WebSocket,
@@ -878,6 +884,12 @@ Columns: slug, name, id.
 `--project` is the project's id, slug or name. The command lists the projects and finds the one
 that matches; a value that matches none, or more than one, stops with a message. Columns: name,
 archetype, component, id.
+
+The list is the githost's (`GET /githost/api/projects/{id}/repositories`; with `--all`, `GET
+/githost/api/repository-records`), and so is every lookup of `--repository` by name. The githost
+follows the projects service's rows, so a repository made a moment ago may take up to a minute to
+show. `commits`, `commit-changes` and `commit-diff` print one line on stderr when the githost cut the
+answer: more than 1000 commits, more than 2000 files, or a diff over 1 MiB.
 
 ### qits repositories --project \<project\> create \<name\> [--component \<component\>] [--archetype \<archetype\>]
 
@@ -929,7 +941,8 @@ project pushes with, so one sign-in clears every `AUTH_REQUIRED`. The door takes
   closed) it does what the panel does: a close says the terminal ended, not that the sign-in worked,
   so it asks for every backup of the project to run again (`POST
   /projects/api/projects/{id}/repositories/backup-sync`, which answers how many were scheduled),
-  waits 3 s, reads the repositories once more and prints each one's last backup. The pushes run in
+  waits 3 s, reads the repositories once more from the projects service (the githost would be up to
+  a minute behind; this read moves with qits-3388) and prints each one's last backup. The pushes run in
   the background, so a row may still read as before; `qits repositories list -o json` asks again.
   Nothing follows a detach or a stop.
 - It is `Interaction.TERMINAL`, so the MCP service does not serve it.

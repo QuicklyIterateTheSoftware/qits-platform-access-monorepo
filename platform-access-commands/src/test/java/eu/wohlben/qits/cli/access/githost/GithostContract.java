@@ -1,0 +1,233 @@
+package eu.wohlben.qits.cli.access.githost;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import eu.wohlben.qits.cli.access.contracts.CliPact;
+import eu.wohlben.qits.cli.access.contracts.CliRow;
+import eu.wohlben.qits.cli.access.contracts.Reached;
+import eu.wohlben.qits.cli.access.platform.PlatformClient;
+import eu.wohlben.qits.cli.access.projects.ProjectsApi;
+import eu.wohlben.qits.cli.access.projects.ProjectsContract;
+import eu.wohlben.qits.pact.consumer.GoldenMasters.Operation;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * <b>What the commands ask qits-githost-goservice, and why</b> (qits-3387, epic qits-3368), through
+ * {@link GithostApi}, written to {@code pacts/qits-platform-access-monorepo_qits-githost-goservice.json}.
+ * <p>
+ * The repository reads moved here from qits-projects: every lookup of {@code --repository} by id or
+ * name ({@link ProjectsContract#REPOSITORY_SCOPED}), {@code qits repositories list} with a project
+ * and with {@code --all}, {@code remote-login}'s project repository, the TUI's repository dropdown,
+ * and the history reads (branches, commits, commit-changes, commit-diff, commit-subjects). The
+ * writes stay on qits-projects until the cutover (qits-3388).
+ * <p>
+ * The states are the githost's own: {@code a project with a wrapper repository} for the lists (every
+ * repository there has a name and an archetype), {@code a repository with a branch off main} for the
+ * history. A field null in some elements (a component, the main branch's parent) is read where it
+ * is and bound only where the recording holds it ({@code held}). The lookup is asserted on the
+ * entries rather than through {@link ProjectsApi#repository}, as in {@link ProjectsContract}.
+ */
+public final class GithostContract {
+
+    static final String WRAPPER = "a project with a wrapper repository";
+    static final String BRANCH_OFF_MAIN = "a repository with a branch off main";
+
+    private static final CliPact BASE = CliPact.of("qits-githost-goservice", "qits-githost");
+
+    @FunctionalInterface
+    interface Call {
+        void run(GithostApi api, Map<String, String> params, Operation recorded) throws Exception;
+    }
+
+    private static CliRow.Call api(Call call) {
+        return (url, recorded) -> call.run(new GithostApi(new PlatformClient(Reached.CREDENTIAL), url),
+                recorded.params(), recorded);
+    }
+
+    private static int recorded(Operation op, String array) {
+        return BASE.masters().json(op.state(), op.operationId()).path(array).size();
+    }
+
+    private static String query(Operation recorded, String name) {
+        return recorded.example(recorded.query().get(name).getFirst());
+    }
+
+    /** The literal segment after {@code marker} in the recorded path: a commit hash. */
+    private static String segmentAfter(Operation recorded, String marker) {
+        String path = recorded.examplePath();
+        String rest = path.substring(path.indexOf(marker) + marker.length());
+        int end = rest.indexOf('/');
+        return end < 0 ? rest : rest.substring(0, end);
+    }
+
+    /** The lookup every repository-scoped command makes: each entry's id and name. */
+    private static final Call FIND_REPOSITORY = (api, params, recorded) -> {
+        List<JsonNode> repositories = ProjectsApi.entries(api.projectRepositories(params.get("projectId")),
+                "repository");
+        assertThat(repositories).hasSize(recorded(recorded, "entries")).allSatisfy(r -> {
+            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
+        });
+    };
+
+    /** {@code qits repositories list}: name, archetype, component and id. */
+    private static final Call REPOSITORIES = (api, params, recorded) -> {
+        List<JsonNode> repositories = ProjectsApi.entries(api.projectRepositories(params.get("projectId")),
+                "repository");
+        assertThat(repositories).hasSize(recorded(recorded, "entries")).allSatisfy(r -> {
+            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "archetype")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
+        });
+    };
+
+    /** {@code qits tui}: the lookup, and the repository dropdown's name and archetype of each. */
+    private static final Call REPOSITORY_CHOICES = (api, params, recorded) -> {
+        FIND_REPOSITORY.run(api, params, recorded);
+        assertThat(ProjectsApi.entries(api.projectRepositories(params.get("projectId")), "repository"))
+                .isNotEmpty().allSatisfy(r -> assertThat(ProjectsApi.text(r, "archetype")).isNotBlank());
+    };
+
+    /**
+     * {@code qits repositories remote-login}: the lookup, and without --repository the sign-in through
+     * the wrapper's repository.
+     */
+    private static final Call WRAPPER_REPOSITORY = (api, params, recorded) -> {
+        FIND_REPOSITORY.run(api, params, recorded);
+        assertThat(ProjectsApi.text(api.projectRepositories(params.get("projectId")).path("wrapper"),
+                "repositoryId")).isEqualTo(params.get("wrapperRepositoryId"));
+    };
+
+    /** The two commands whose one row binds the lookup together with what else they read of the list. */
+    private static final List<String> READ_MORE = List.of("qits repositories remote-login", "qits tui");
+
+    /** {@code qits repositories list --all}: every row with its project and whether its wrapper declares it. */
+    private static final Call ALL_REPOSITORIES = (api, params, recorded) -> {
+        JsonNode all = api.repositoryRecords().path("repositories");
+        assertThat(all.size()).isEqualTo(recorded(recorded, "repositories"));
+        all.forEach(r -> {
+            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
+            assertThat(r.path("declared").isBoolean()).isTrue();
+        });
+    };
+
+    /** {@code qits repositories branches}: each branch's name and whether it can be cleaned up. */
+    private static final Call BRANCHES = (api, params, recorded) -> {
+        JsonNode branches = api.branches(params.get("repositoryId")).path("branches");
+        assertThat(branches.size()).isEqualTo(recorded(recorded, "branches"));
+        assertThat(branches).isNotEmpty().allSatisfy(b -> {
+            assertThat(ProjectsApi.text(b, "name")).isNotBlank();
+            assertThat(b.path("canCleanup").isBoolean()).isTrue();
+        });
+    };
+
+    /** {@code qits repositories commits}: hash, date, author, files and subject of each commit, and the cut. */
+    private static final Call COMMITS = (api, params, recorded) -> {
+        String branch = query(recorded, "branch");
+        JsonNode answer = api.commits(params.get("repositoryId"), branch);
+        assertThat(ProjectsApi.text(answer, "branch")).isEqualTo(branch);
+        assertThat(answer.path("truncated").isBoolean()).isTrue();
+        assertThat(answer.path("commits")).isNotEmpty().allSatisfy(c -> {
+            assertThat(ProjectsApi.text(c, "shortHash")).isNotBlank();
+            assertThat(ProjectsApi.text(c, "date")).isNotBlank();
+            assertThat(ProjectsApi.text(c, "author")).isNotBlank();
+            assertThat(ProjectsApi.text(c, "message")).isNotBlank();
+            assertThat(c.path("files").isArray()).isTrue();
+        });
+    };
+
+    /** {@code qits repositories commit-changes}: each file's path and change type, and the cut. */
+    private static final Call COMMIT_CHANGES = (api, params, recorded) -> {
+        JsonNode answer = api.commitChanges(params.get("repositoryId"), segmentAfter(recorded, "/commits/"), null);
+        assertThat(answer.path("truncated").isBoolean()).isTrue();
+        assertThat(answer.path("total").isNumber()).isTrue();
+        assertThat(answer.path("files")).isNotEmpty().allSatisfy(f -> {
+            assertThat(ProjectsApi.text(f, "path")).isNotBlank();
+            assertThat(ProjectsApi.text(f, "changeType")).isNotBlank();
+        });
+    };
+
+    /** {@code qits repositories commit-diff}: the file, its change and its diff, and the cut. */
+    private static final Call COMMIT_DIFF = (api, params, recorded) -> {
+        String path = query(recorded, "path");
+        JsonNode diff = api.commitDiff(params.get("repositoryId"), segmentAfter(recorded, "/commits/"), path, null);
+        assertThat(ProjectsApi.text(diff, "path")).isEqualTo(path);
+        assertThat(ProjectsApi.text(diff, "diff")).isNotBlank();
+        assertThat(diff.path("truncated").isBoolean()).isTrue();
+    };
+
+    /** {@code qits repositories commit-subjects --branch}: the branch, the counts and the commits that do not comply. */
+    private static final Call COMMIT_SUBJECTS = (api, params, recorded) -> {
+        JsonNode answer = api.commitSubjects(params.get("repositoryId"), query(recorded, "branch"), null);
+        assertThat(ProjectsApi.text(answer, "branch")).isNotBlank();
+        for (String count : List.of("total", "nonComplying")) {
+            assertThat(answer.path("counts").path(count).isNumber()).as(count).isTrue();
+        }
+        assertThat(answer.path("nonComplying")).isNotEmpty().allSatisfy(c -> {
+            assertThat(ProjectsApi.text(c, "shortHash")).isNotBlank();
+            assertThat(ProjectsApi.text(c, "authorName")).isNotBlank();
+            assertThat(ProjectsApi.text(c, "subject")).isNotBlank();
+        });
+    };
+
+    static final List<CliRow> ROWS = rows();
+
+    public static final CliPact CONTRACT = BASE.client(GithostApi.class).rows(ROWS);
+
+    private static List<CliRow> rows() {
+        List<CliRow> rows = new ArrayList<>();
+        ProjectsContract.REPOSITORY_SCOPED.stream().filter(c -> !READ_MORE.contains(c)).forEach(c -> rows.add(
+                row(c, WRAPPER, "listProjectRepositoryRecords", "projectRepositories", FIND_REPOSITORY)
+                        .consumes("entries[].repository.id", "entries[].repository.name")));
+        rows.add(row("qits repositories list", WRAPPER, "listProjectRepositoryRecords", "projectRepositories",
+                REPOSITORIES).consumes(held(WRAPPER, "listProjectRepositoryRecords",
+                List.of("entries[].repository.name", "entries[].repository.archetype",
+                        "entries[].repository.component", "entries[].repository.id"))));
+        rows.add(row("qits repositories list", WRAPPER, "listRepositoryRecords", "repositoryRecords",
+                ALL_REPOSITORIES).consumes(prefixed("repositories[].", List.of("id", "projectId", "name",
+                "archetype", "declared"))));
+        rows.add(row("qits repositories remote-login", WRAPPER, "listProjectRepositoryRecords",
+                "projectRepositories", WRAPPER_REPOSITORY).consumes("entries[].repository.id",
+                "entries[].repository.name", "wrapper.repositoryId"));
+        rows.add(row("qits tui", WRAPPER, "listProjectRepositoryRecords", "projectRepositories",
+                REPOSITORY_CHOICES).consumes("entries[].repository.id", "entries[].repository.name",
+                "entries[].repository.archetype"));
+
+        rows.add(row("qits repositories branches", BRANCH_OFF_MAIN, "listRepositoryBranches", "branches", BRANCHES)
+                .consumes(held(BRANCH_OFF_MAIN, "listRepositoryBranches", prefixed("branches[].",
+                        List.of("name", "parent", "ahead", "behind", "canCleanup")))));
+        rows.add(row("qits repositories commits", BRANCH_OFF_MAIN, "listBranchCommits", "commits", COMMITS)
+                .consumes("branch", "truncated", "commits[].shortHash", "commits[].date", "commits[].author",
+                        "commits[].message", "commits[].files"));
+        rows.add(row("qits repositories commit-changes", BRANCH_OFF_MAIN, "listCommitChanges", "commitChanges",
+                COMMIT_CHANGES).consumes(held(BRANCH_OFF_MAIN, "listCommitChanges",
+                List.of("truncated", "total", "files[].path", "files[].oldPath", "files[].changeType"))));
+        rows.add(row("qits repositories commit-diff", BRANCH_OFF_MAIN, "getCommitFileDiff", "commitDiff",
+                COMMIT_DIFF).consumes("path", "changeType", "diff", "truncated"));
+        rows.add(row("qits repositories commit-subjects", BRANCH_OFF_MAIN, "measureCommitSubjects",
+                "commitSubjects", COMMIT_SUBJECTS).consumes("branch", "counts.total", "counts.nonComplying",
+                "nonComplying[].shortHash", "nonComplying[].authorName", "nonComplying[].subject"));
+        return List.copyOf(rows);
+    }
+
+    private static CliRow row(String command, String state, String operationId, String method, Call call) {
+        return CliRow.of(command, state, operationId, "GithostApi#" + method, api(call));
+    }
+
+    private static List<String> prefixed(String prefix, List<String> paths) {
+        return paths.stream().map(p -> prefix + p).toList();
+    }
+
+    /** The paths the recording holds: the command reads the others only where the service sends them. */
+    private static List<String> held(String state, String operationId, List<String> paths) {
+        return BASE.held(state, operationId, paths);
+    }
+
+    private GithostContract() {
+    }
+}

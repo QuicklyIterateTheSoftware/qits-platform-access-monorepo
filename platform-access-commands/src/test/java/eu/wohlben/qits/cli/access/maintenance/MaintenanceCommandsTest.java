@@ -61,13 +61,14 @@ class MaintenanceCommandsTest {
         time = new FakeTime(T0);
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_PROJECTS_URL", platform.url());
+        env.put("QITS_GITHOST_URL", platform.url());
         env.put("QITS_MAINTENANCE_URL", platform.url());
         new SessionFile(home.resolve("qits")).write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0",
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
         platform.answer("GET", "/projects/api/projects", """
                 {"entries":[{"project":{"id":"%s","name":"qits platform","slug":"qits"}}]}
                 """.formatted(QITS));
-        platform.answer("GET", "/projects/api/projects/" + QITS + "/repositories", """
+        platform.answer("GET", "/githost/api/projects/" + QITS + "/repositories", """
                 {"entries":[{"repository":{"id":"%s","name":"qits-landing-app","archetype":"APP"},"declared":true}]}
                 """.formatted(LANDING));
         platform.answer("GET", "/projects/api/repositories/" + LANDING + "/release-requests", """

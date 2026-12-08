@@ -102,6 +102,16 @@ public final class PlatformUrls {
         return resolve("mirror", "--mirror-url", "QITS_MIRROR_URL", flag, env, idpUrl);
     }
 
+    /**
+     * qits-githost-goservice's APIs under {@code /githost/api}: the repository rows and the history
+     * reads (branches, commits, a commit's files and diff, commit subjects), which moved there from
+     * qits-projects (qits-3387). The same host as {@link #gitHost}, which keeps its own flag and
+     * variable for Git's sign-in.
+     */
+    public static String githost(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
+        return resolve("githost", "--githost-url", "QITS_GITHOST_URL", flag, env, idpUrl);
+    }
+
     /** The git host's origin, which Git pushes to through the edge. */
     public static String gitHost(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
         return resolve("githost", "--git-host", "QITS_GIT_HOST_URL", flag, env, idpUrl);
