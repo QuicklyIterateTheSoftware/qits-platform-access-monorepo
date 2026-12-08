@@ -786,8 +786,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs
@@ -817,8 +817,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs
@@ -1034,8 +1034,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs --project contract-00000001
@@ -1065,8 +1065,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs --project contract-00000001
@@ -1282,8 +1282,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs --project contract-00000001 --repository contract-service
@@ -1313,8 +1313,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs --project contract-00000001 --repository contract-service
@@ -1344,8 +1344,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs --project contract-00000001 --repository contract-service
@@ -1375,8 +1375,8 @@
  │   --release-request   (any)                                                                     │
  │   --ci-url            (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits ci runs --project contract-00000001 --repository contract-service

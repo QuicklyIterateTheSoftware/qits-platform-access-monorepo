@@ -1158,7 +1158,7 @@ class TargetsCommandsTest {
 
         assertThat(leases.exit()).as(leases.err()).isZero();
         assertThat(leases.out()).contains("RESOLVERS");
-        assertThat(leases.out()).containsPattern("RUNNING\\s+-\\s+node-tunnel !\\s+\\S");
+        assertThat(leases.out()).containsPattern("RUNNING\\s+-\\s+-\\s+node-tunnel !\\s+\\S");
     }
 
     @Test
@@ -1174,8 +1174,8 @@ class TargetsCommandsTest {
         Result leases = run("targets", "leases");
 
         assertThat(leases.exit()).as(leases.err()).isZero();
-        assertThat(leases.out()).containsPattern("qits-workspaces/42\\s+RUNNING\\s+-\\s+default\\s+\\S");
-        assertThat(leases.out()).containsPattern("qits-ci/7\\s+RUNNING\\s+-\\s+-\\s+\\S");
+        assertThat(leases.out()).containsPattern("qits-workspaces/42\\s+-\\s+RUNNING\\s+-\\s+-\\s+default\\s+\\S");
+        assertThat(leases.out()).containsPattern("qits-ci/7\\s+-\\s+RUNNING\\s+-\\s+-\\s+-\\s+\\S");
     }
 
     // --- leases show and end (qits-1644) ---
@@ -2022,5 +2022,396 @@ class TargetsCommandsTest {
         assertThat(help.exit()).as(help.err()).isZero();
         String text = help.out().replaceAll("\\s+", " ");
         assertThat(text).contains("qits:desk-admin").contains("target_audit").contains("redacts");
+    }
+
+    // --- release memory (qits-3532) ---
+
+    private static final String CAPACITY = "/system/api/targets/capacity";
+
+    /** The target with {@code "releaseMemory": <json>}; the plain {@link #target} sends no such field. */
+    private static String targetWithReleaseMemory(String json) {
+        String plain = target("PRESENT", null);
+        String end = "\"createdAt\":\"2026-10-20T00:00:00Z\"}";
+        assertThat(plain).contains(end);
+        return plain.replace(end, "\"createdAt\":\"2026-10-20T00:00:00Z\",\"releaseMemory\":" + json + "}");
+    }
+
+    private static final String HALF_LEASED = "{\"total\":8000,\"used\":4000,\"free\":4000}";
+
+    private static String capacity(int queued) {
+        return """
+                {"slotType":"RELEASE","held":4000,"queued":%d,"grantable":4000,
+                 "targets":[{"id":"%s","name":"localhost","held":4000,"grantable":4000,"detail":null}]}
+                """.formatted(queued, TARGET);
+    }
+
+    @Test
+    void listShowsADashForATargetThatOffersNoReleaseMemoryAndReadsNoQueue() {
+        platform.answer("GET", "/system/api/targets", "[" + targetWithReleaseMemory("null") + ","
+                + target("PRESENT", null).replace("\"name\":\"localhost\"", "\"name\":\"older\"") + "]");
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).contains("RELEASE MEMORY (leased/offered)");
+        assertThat(table.out()).containsPattern("localhost\\s+yes\\s+2026.1023.1\\s+ci 1/2, ws 0/2, desk 0/1, "
+                + "agent 0/0, total 1/6\\s+-\\s+claude:PRESENT");
+        assertThat(table.out()).containsPattern("older\\s+yes\\s+2026.1023.1\\s+ci 1/2, ws 0/2, desk 0/1, "
+                + "agent 0/0, total 1/6\\s+-\\s+claude:PRESENT");
+        assertThat(table.out()).doesNotContain("queue");
+        assertThat(platform.requests("GET", CAPACITY)).isEmpty();
+    }
+
+    @Test
+    void listShowsLeasedOverOfferedAndNoQueueLineWhileNothingWaits() {
+        platform.answer("GET", "/system/api/targets", "[" + targetWithReleaseMemory(HALF_LEASED) + "]");
+        platform.answer("GET", CAPACITY, capacity(0));
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).containsPattern("total 1/6\\s+4000/8000 MB\\s+claude:PRESENT");
+        assertThat(table.out()).doesNotContain("queue");
+        assertThat(platform.requests("GET", CAPACITY).getFirst().query()).isEqualTo("slotType=RELEASE");
+    }
+
+    @Test
+    void listNamesTheQueuedReleaseLeases() {
+        platform.answer("GET", "/system/api/targets", "[" + targetWithReleaseMemory(
+                "{\"total\":8000,\"used\":8000,\"free\":0}") + "]");
+        platform.answer("GET", CAPACITY, capacity(2));
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).contains("8000/8000 MB");
+        assertThat(table.out()).endsWith("\n2 release leases wait in the queue for release memory.\n");
+    }
+
+    @Test
+    void listSaysOneQueuedReleaseLeaseInTheSingular() {
+        platform.answer("GET", "/system/api/targets", "[" + targetWithReleaseMemory(HALF_LEASED) + "]");
+        platform.answer("GET", CAPACITY, capacity(1));
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).contains("1 release lease waits in the queue for release memory.");
+    }
+
+    @Test
+    void listFailsWhenTheQueueReadIsRefused() {
+        platform.answer("GET", "/system/api/targets", "[" + targetWithReleaseMemory(HALF_LEASED) + "]");
+        platform.answer("GET", CAPACITY, 403, "{\"message\":\"Not Allowed\"}");
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).isEqualTo(1);
+        assertThat(table.err()).contains("403");
+    }
+
+    @Test
+    void listJsonIsTheServicesAnswerWithReleaseMemoryAndReadsNoQueue() throws Exception {
+        String answer = "[" + targetWithReleaseMemory(HALF_LEASED) + "]";
+        platform.answer("GET", "/system/api/targets", answer);
+
+        Result json = run("targets", "list", "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out())).isEqualTo(JSON.readTree(answer));
+        assertThat(platform.requests("GET", CAPACITY)).isEmpty();
+    }
+
+    @Test
+    void showPrintsOfferedLeasedFreeAndTheQueue() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, targetWithReleaseMemory(HALF_LEASED));
+        platform.answer("GET", CAPACITY, capacity(3));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("release memory\\s+offered 8000 MB, leased 4000 MB, free 4000 MB");
+        assertThat(show.out()).containsPattern(
+                "release queue\\s+3 release leases wait for release memory on any target");
+    }
+
+    @Test
+    void showSaysAnEmptyQueue() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, targetWithReleaseMemory(HALF_LEASED));
+        platform.answer("GET", CAPACITY, capacity(0));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("release queue\\s+empty");
+    }
+
+    @Test
+    void showSaysNoneForATargetThatOffersNoneAndReadsNoQueue() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, targetWithReleaseMemory("null"));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("release memory\\s+none");
+        assertThat(show.out()).doesNotContain("release queue");
+        assertThat(platform.requests("GET", CAPACITY)).isEmpty();
+    }
+
+    @Test
+    void showLeavesReleaseMemoryOutWhenAnOlderServiceSendsNone() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).doesNotContain("release");
+        assertThat(platform.requests("GET", CAPACITY)).isEmpty();
+    }
+
+    @Test
+    void showJsonIsTheServicesAnswerAndReadsNoQueue() throws Exception {
+        String answer = targetWithReleaseMemory(HALF_LEASED);
+        platform.answer("GET", "/system/api/targets/" + TARGET, answer);
+
+        Result json = run("targets", "show", "--target", TARGET, "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out())).isEqualTo(JSON.readTree(answer));
+        assertThat(platform.requests("GET", CAPACITY)).isEmpty();
+    }
+
+    @Test
+    void recalculatePrintsReleaseMemoryWithoutReadingTheQueue() {
+        platform.answer("POST", "/system/api/targets/" + TARGET + "/slots/recalculate",
+                targetWithReleaseMemory(HALF_LEASED));
+
+        Result recalculated = run("targets", "recalculate", "--target", TARGET);
+
+        assertThat(recalculated.exit()).as(recalculated.err()).isZero();
+        assertThat(recalculated.out()).containsPattern("release memory\\s+offered 8000 MB");
+        assertThat(recalculated.out()).doesNotContain("release queue");
+        assertThat(platform.requests("GET", CAPACITY)).isEmpty();
+    }
+
+    @Test
+    void updateSendsTheReleaseMemoryAndPrintsIt() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET,
+                targetWithReleaseMemory("{\"total\":8000,\"used\":0,\"free\":8000}"));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--release-memory", " 8000 ");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent).isEqualTo(JSON.readTree("{\"releaseMemory\":8000}"));
+        assertThat(updated.out()).contains("Target localhost: ")
+                .contains("Release memory: offered 8000 MB, leased 0 MB, free 8000 MB.");
+    }
+
+    @Test
+    void updateReleaseMemoryNoneSendsAnExplicitNullAndSaysNone() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, targetWithReleaseMemory("null"));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--release-memory", "NONE");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("releaseMemory")).isTrue();
+        assertThat(sent.path("releaseMemory").isNull()).isTrue();
+        assertThat(updated.out()).contains("Release memory: none.");
+    }
+
+    @Test
+    void updateReleaseMemoryZeroIsSentAsZero() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, targetWithReleaseMemory("null"));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--release-memory", "0");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("releaseMemory").isInt()).isTrue();
+        assertThat(sent.path("releaseMemory").asInt()).isZero();
+    }
+
+    @Test
+    void updateWithoutReleaseMemoryOmitsItAndPrintsNoReleaseLine() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, targetWithReleaseMemory(HALF_LEASED));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--slots", "4");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.has("releaseMemory")).isFalse();
+        assertThat(updated.out()).doesNotContain("Release memory");
+    }
+
+    @Test
+    void updateReleaseMemoryAgainstAnOlderServicePrintsNoReleaseLine() {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--release-memory", "8000");
+
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        assertThat(updated.out()).contains("Target localhost: ").doesNotContain("Release memory");
+    }
+
+    @Test
+    void updateReleaseMemoryJsonIsTheServicesAnswer() throws Exception {
+        String answer = targetWithReleaseMemory("{\"total\":8000,\"used\":0,\"free\":8000}");
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, answer);
+
+        Result json = run("targets", "update", "--target", TARGET, "--release-memory", "8000", "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out())).isEqualTo(JSON.readTree(answer));
+    }
+
+    @Test
+    void anInvalidReleaseMemoryIsAUsageErrorBeforeAnyRequest() {
+        for (String invalid : new String[] {"-1", "8g", "1.5", "", "99999999999"}) {
+            Result refused = run("targets", "update", "--target", TARGET, "--release-memory", invalid);
+
+            assertThat(refused.exit()).as(invalid).isEqualTo(2);
+            assertThat(refused.err()).as(invalid).contains("--release-memory must be a whole number of MB, 0 or more, "
+                    + "or `none`, not '" + invalid + "'.");
+        }
+        assertThat(platform.requests("PATCH", "/system/api/targets/" + TARGET)).isEmpty();
+    }
+
+    @Test
+    void updateReleaseMemoryRefusedByTheServicePrintsItsMessageAndExitsOne() {
+        String message = "Target localhost holds at most 27000 MB of release memory (its memory less its node "
+                + "memory reserve), not 64000";
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, 400,
+                "{\"code\":\"RELEASE_MEMORY_EXCEEDS_MEMORY\",\"message\":\"" + message + "\"}");
+
+        Result refused = run("targets", "update", "--target", TARGET, "--release-memory", "64000");
+
+        assertThat(refused.exit()).isEqualTo(1);
+        assertThat(refused.err()).contains("400").contains(message);
+        assertThat(refused.out()).isEmpty();
+    }
+
+    @Test
+    void updateReleaseMemoryRefusedForAnAgentSaysSo() {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, 403, "{\"message\":\"Not Allowed\"}");
+
+        Result refused = run("targets", "update", "--target", TARGET, "--release-memory", "8000");
+
+        assertThat(refused.exit()).isEqualTo(1);
+        assertThat(refused.err()).contains("403");
+    }
+
+    @Test
+    void updateHelpNamesTheReleaseMemoryItsRefusalAndTheRoles() {
+        Result help = run("targets", "update", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        // picocli may break a line after a role's colon: "qits: desk".
+        String text = help.out().replaceAll("\\s+", " ").replace("qits: ", "qits:");
+        assertThat(text).contains("--release-memory=<MB>|none").contains("RELEASE_MEMORY_EXCEEDS_MEMORY")
+                .contains("releaseMemory?").contains("qits:desk-admin, qits:desk or qits:system");
+    }
+
+    @Test
+    void theNothingToChangeMessageNamesReleaseMemory() {
+        Result nothing = run("targets", "update", "--target", TARGET);
+
+        assertThat(nothing.exit()).isEqualTo(2);
+        assertThat(nothing.err()).contains("--release-memory");
+    }
+
+    @Test
+    void listAndShowHelpNameTheQueueRead() {
+        for (String command : new String[] {"list", "show"}) {
+            Result help = run("targets", command, "--help");
+
+            assertThat(help.exit()).as(help.err()).isZero();
+            assertThat(help.out().replaceAll("\\s+", " ")).as(command)
+                    .contains("/system/api/targets/capacity?slotType=RELEASE");
+        }
+    }
+
+    private static final String RELEASE_LEASE = "00000000-0000-4000-8000-000000000050";
+
+    private static String releaseLease(String state, String targetId) {
+        return """
+                {"id":"%s","slotType":"RELEASE","ownerApp":"qits-release","ownerRef":"rr-7-build","projectId":null,
+                 "workKey":"rel-qits-rr-7","targetId":%s,"priority":0,"state":"%s","detail":null,
+                 "requestedAt":"2026-10-23T09:00:00Z","grantedAt":null,"startedAt":null,"endedAt":null,
+                 "resolvers":[],"resolversStale":false,"releaseMemory":4000}
+                """.formatted(RELEASE_LEASE, quoted(targetId), state);
+    }
+
+    @Test
+    void leasesShowAReleaseLeasesWorkKeyMemoryAndState() {
+        platform.answer("GET", "/system/api/leases", "[" + releaseLease("RUNNING", TARGET) + ","
+                + releaseLease("QUEUED", null).replace(RELEASE_LEASE, "00000000-0000-4000-8000-000000000051")
+                + "," + lease("RUNNING", null) + "]");
+
+        Result leases = run("targets", "leases");
+
+        assertThat(leases.exit()).as(leases.err()).isZero();
+        assertThat(leases.out()).containsPattern("WORK\\s+STATE\\s+RELEASE MEMORY\\s+DETAIL");
+        assertThat(leases.out()).containsPattern(RELEASE_LEASE
+                + "\\s+RELEASE\\s+qits-release/rr-7-build\\s+rel-qits-rr-7\\s+RUNNING\\s+4000 MB\\s+-");
+        assertThat(leases.out()).containsPattern("rel-qits-rr-7\\s+QUEUED\\s+4000 MB");
+        assertThat(leases.out()).containsPattern("qits-ci/run-7\\s+-\\s+RUNNING\\s+-\\s+-");
+    }
+
+    @Test
+    void leasesTakeReleaseAsASlotType() {
+        platform.answer("GET", "/system/api/leases", "[" + releaseLease("QUEUED", null) + "]");
+
+        Result leases = run("targets", "leases", "--type", "release", "--state", "QUEUED");
+
+        assertThat(leases.exit()).as(leases.err()).isZero();
+        assertThat(leases.out()).contains("rel-qits-rr-7").contains("QUEUED");
+        assertThat(platform.requests("GET", "/system/api/leases").getFirst().query())
+                .isEqualTo("slotType=release&state=QUEUED");
+    }
+
+    @Test
+    void leasesShowZeroMegabytesForACheckoutStep() {
+        platform.answer("GET", "/system/api/leases",
+                "[" + releaseLease("RUNNING", TARGET).replace("\"releaseMemory\":4000", "\"releaseMemory\":0") + "]");
+
+        Result leases = run("targets", "leases");
+
+        assertThat(leases.exit()).as(leases.err()).isZero();
+        assertThat(leases.out()).containsPattern("RUNNING\\s+0 MB");
+    }
+
+    @Test
+    void leasesJsonIsTheServicesAnswer() throws Exception {
+        String answer = "[" + releaseLease("RUNNING", TARGET) + "]";
+        platform.answer("GET", "/system/api/leases", answer);
+
+        Result json = run("targets", "leases", "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out())).isEqualTo(JSON.readTree(answer));
+    }
+
+    @Test
+    void leaseShowPrintsTheReleaseMemoryOfAReleaseLeaseOnly() {
+        platform.answer("GET", "/system/api/leases/" + RELEASE_LEASE, releaseLease("RUNNING", TARGET));
+        platform.answer("GET", "/system/api/leases/" + LEASE, lease("RUNNING", null));
+
+        Result release = run("targets", "leases", "show", RELEASE_LEASE);
+        Result ci = run("targets", "leases", "show", LEASE);
+
+        assertThat(release.exit()).as(release.err()).isZero();
+        assertThat(release.out()).containsPattern("work\\s+rel-qits-rr-7").containsPattern("release memory\\s+4000 MB");
+        assertThat(ci.exit()).as(ci.err()).isZero();
+        assertThat(ci.out()).doesNotContain("release memory");
+    }
+
+    @Test
+    void leasesHelpNamesReleaseAsASlotType() {
+        Result help = run("targets", "leases", "--help");
+
+        assertThat(help.exit()).as(help.err()).isZero();
+        assertThat(help.out()).contains("ci|workspace|desk|agent|release").contains("--type release");
     }
 }

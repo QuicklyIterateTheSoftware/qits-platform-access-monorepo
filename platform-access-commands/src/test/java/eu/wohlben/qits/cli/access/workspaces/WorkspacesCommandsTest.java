@@ -59,6 +59,7 @@ class WorkspacesCommandsTest {
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_WORKSPACES_URL", platform.url());
         env.put("QITS_PROJECTS_URL", platform.url());
+        env.put("QITS_GITHOST_URL", platform.url());
         new SessionFile(home.resolve("qits")).write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0",
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
     }
@@ -105,7 +106,7 @@ class WorkspacesCommandsTest {
         platform.answer("GET", "/projects/api/projects", """
                 {"entries":[{"project":{"id":"11111111-1111-4111-8111-111111111111","slug":"qits","name":"qits"}}]}
                 """);
-        platform.answer("GET", "/projects/api/projects/11111111-1111-4111-8111-111111111111/repositories", """
+        platform.answer("GET", "/githost/api/projects/11111111-1111-4111-8111-111111111111/repositories", """
                 {"entries":[{"repository":{"id":"%s","name":"qits-qits"}}]}
                 """.formatted(REPOSITORY));
         platform.answer("GET", "/workspaces/api/workspaces", "{\"entries\":[]}");

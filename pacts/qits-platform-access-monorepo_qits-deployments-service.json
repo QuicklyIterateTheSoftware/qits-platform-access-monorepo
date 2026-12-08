@@ -1627,6 +1627,217 @@
         "references": {
           "qits-call": {
             "app": "qits-deployments-service",
+            "operationId": "listApplications"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits deployments retire",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits deployments retire: listApplications",
+      "key": "7f6b20ee",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an application running in an environment",
+          "params": {
+            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
+            "applicationName": "contract-app-00000001",
+            "environmentId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/deployments/api/applications"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "applications": [
+              {
+                "environmentName": "contract-00000001",
+                "id": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
+                "name": "contract-app-00000001"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.applications": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.applications[*].environmentName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.applications[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.applications[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-deployments-service",
+            "operationId": "retireApplication"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits deployments retire",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits deployments retire: retireApplication",
+      "key": "fddfc262",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an application running in an environment",
+          "params": {
+            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
+            "applicationName": "contract-app-00000001",
+            "environmentId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/deployments/api/applications/${applicationId}/retire",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/deployments/api/applications/00000000-0000-4000-8000-000000000001:contract-app-00000001/retire"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "applicationName": "contract-app-00000001",
+            "environmentId": "00000000-0000-4000-8000-000000000001",
+            "previousStatus": "ACTIVE",
+            "serviceName": "contract-00000001-contract-app-00000001"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.applicationName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.environmentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.previousStatus": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.serviceName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 202
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-deployments-service",
             "operationId": "rollbackApplication"
           },
           "qits-trigger": {

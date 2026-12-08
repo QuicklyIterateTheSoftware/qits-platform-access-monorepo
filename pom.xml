@@ -49,7 +49,7 @@
          commands jar the program is built from. -->
     <groupId>eu.wohlben</groupId>
     <artifactId>qits</artifactId>
-    <version>2026.1208.112442</version>
+    <version>2026.1208.201609</version>
     <packaging>pom</packaging>
     <name>qits-platform-access-cli</name>
 
@@ -87,7 +87,7 @@
              this repository the way every pin does — as a qits-maintenance bump on this property,
              gated here, where a changed answer the CLI cannot read goes red before it ships. Do not
              hand-edit it to chase a release. -->
-        <qits.projects-golden-masters.version>2026.1207.232039</qits.projects-golden-masters.version>
+        <qits.projects-golden-masters.version>2026.1208.165518</qits.projects-golden-masters.version>
         <!-- The other providers' golden masters, one per service the commands call (ticket
              qits-1149): each pact under pacts/ is written from its provider's recordings. Bumped by
              qits-maintenance like the one above. -->
@@ -95,22 +95,22 @@
         <qits.workspace-daemon-golden-masters.version>2026.1111.190934</qits.workspace-daemon-golden-masters.version>
         <qits.artifacts-golden-masters.version>2026.1207.63116</qits.artifacts-golden-masters.version>
         <qits.ci-golden-masters.version>2026.1207.230502</qits.ci-golden-masters.version>
-        <qits.idp-golden-masters.version>2026.1202.215958</qits.idp-golden-masters.version>
+        <qits.idp-golden-masters.version>2026.1208.153828</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1201.102620</qits.events-golden-masters.version>
         <qits.maintenance-golden-masters.version>2026.1207.134310</qits.maintenance-golden-masters.version>
         <!-- qits-orchestrator's recordings, for `qits orchestrator` (qits-2490). Bumped by qits-maintenance
              like the others. -->
-        <qits.orchestrator-golden-masters.version>2026.1126.220230</qits.orchestrator-golden-masters.version>
+        <qits.orchestrator-golden-masters.version>2026.1208.140956</qits.orchestrator-golden-masters.version>
         <qits.observability-golden-masters.version>2026.1126.34016</qits.observability-golden-masters.version>
         <!-- qits-system's recordings, for `qits targets`' consumer pact (SystemContract, qits-2942)
              and the targets the VHS tapes' fake platform answers with (FakePlatformMain, epic
              qits-881). Bumped by qits-maintenance like the others. -->
-        <qits.system-golden-masters.version>2026.1208.61603</qits.system-golden-masters.version>
-        <qits.deployments-golden-masters.version>2026.1207.132712</qits.deployments-golden-masters.version>
+        <qits.system-golden-masters.version>2026.1208.144409</qits.system-golden-masters.version>
+        <qits.deployments-golden-masters.version>2026.1208.124713</qits.deployments-golden-masters.version>
         <!-- qits-network-access's recordings, for `qits network-access` (epic qits-1977). The first pin
              is 2026.1110.191501, whose getCompanion answers the entrypoint and user the CLI runs the
              companion with. Bumped by qits-maintenance like the others. -->
-        <qits.network-access-golden-masters.version>2026.1207.60848</qits.network-access-golden-masters.version>
+        <qits.network-access-golden-masters.version>2026.1208.104105</qits.network-access-golden-masters.version>
         <!-- qits-agents' recordings, for the GET /agents/api/me of `qits work list` (epic
              qits-2520). Pinned by hand once, as a first adoption gets no maintenance bump; bumped by
              qits-maintenance like the others from here on. -->
@@ -118,7 +118,7 @@
         <!-- qits-toggles' recordings, for `qits toggles` (qits-2704, epic qits-2542): the landing
              app's Toggles section's three doors. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
-        <qits.toggles-golden-masters.version>2026.1207.155704</qits.toggles-golden-masters.version>
+        <qits.toggles-golden-masters.version>2026.1208.131621</qits.toggles-golden-masters.version>
         <!-- qits-certificates' recordings, for `qits certificate` (qits-2761, epic qits-2626): the
              workload certificate door. Pinned by hand once, as a first adoption gets no maintenance
              bump; bumped by qits-maintenance like the others from here on. -->
@@ -132,6 +132,12 @@
              qits-projects' container proxy. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
         <qits.projects-daemon-golden-masters.version>2026.1129.204100</qits.projects-daemon-golden-masters.version>
+        <!-- qits-githost-goservice's recordings, for the repository reads that moved there from
+             qits-projects (qits-3387): a project's repositories, every repository, and a
+             repository's branches, commits, changes, diff and commit subjects. Pinned by hand once,
+             as a first adoption gets no maintenance bump; bumped by qits-maintenance like the
+             others from here on. -->
+        <qits.githost-golden-masters.version>2026.1208.101250</qits.githost-golden-masters.version>
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->
@@ -254,6 +260,11 @@
                 <groupId>eu.wohlben.qits</groupId>
                 <artifactId>qits-dns-golden-masters</artifactId>
                 <version>${qits.dns-golden-masters.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>eu.wohlben.qits</groupId>
+                <artifactId>qits-githost-golden-masters</artifactId>
+                <version>${qits.githost-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>eu.wohlben.qits</groupId>

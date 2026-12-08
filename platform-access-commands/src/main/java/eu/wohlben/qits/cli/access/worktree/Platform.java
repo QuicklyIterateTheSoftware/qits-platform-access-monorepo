@@ -71,7 +71,8 @@ final class Platform {
     Map<String, String> repositories() throws CliFailure, InterruptedException {
         if (repositories == null) {
             repositories = new LinkedHashMap<>();
-            for (JsonNode repository : ProjectsApi.entries(api.repositories(projectId), "repository")) {
+            JsonNode answer = api.githost().projectRepositories(projectId);
+            for (JsonNode repository : ProjectsApi.entries(answer, "repository")) {
                 repositories.put(text(repository, "id"), text(repository, "name"));
             }
         }
@@ -126,11 +127,11 @@ final class Platform {
     Set<String> held(String repoId, String branch, JsonNode delivery) throws CliFailure, InterruptedException {
         Set<String> held = new LinkedHashSet<>();
         boolean there = false;
-        for (JsonNode known : api.branches(repoId).path("branches")) {
+        for (JsonNode known : api.githost().branches(repoId).path("branches")) {
             there |= branch.equals(text(known, "name"));
         }
         if (there) {
-            for (JsonNode commit : api.commits(repoId, branch).path("commits")) {
+            for (JsonNode commit : api.githost().commits(repoId, branch).path("commits")) {
                 held.add(text(commit, "hash"));
             }
         }

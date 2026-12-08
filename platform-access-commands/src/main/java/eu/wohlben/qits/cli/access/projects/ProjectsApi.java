@@ -3,6 +3,7 @@ package eu.wohlben.qits.cli.access.projects;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import eu.wohlben.qits.cli.access.githost.GithostApi;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
@@ -22,6 +23,11 @@ import java.util.stream.Collectors;
  * The qits-projects REST API ({@code /projects/api}), read as JSON trees. A tree and not records:
  * the services add fields and grow their word lists, and a tree needs no reflection in the native
  * binary.
+ * <p>
+ * <b>The repository reads are the githost's</b> (qits-3387): a project's repositories, every
+ * repository, and a repository's branches and commits are {@link GithostApi}'s, reached through
+ * {@link #githost()}. {@link #repository} looks a repository up there. The repository writes stay
+ * here until the cutover (qits-3388), because the githost answers every write 409 until then.
  */
 public final class ProjectsApi {
 
@@ -35,16 +41,51 @@ public final class ProjectsApi {
 
     private final PlatformClient client;
     private final String base;
+    private final GithostAddress githostAddress;
+    private GithostApi githost;
 
+    /** Where the githost is, worked out only when a repository is first read. */
+    @FunctionalInterface
+    public interface GithostAddress {
+        GithostApi open() throws CliFailure, InterruptedException;
+    }
+
+    /** A client of qits-projects alone: {@link #githost()} refuses, so nothing here reads a repository. */
     public ProjectsApi(PlatformClient client, String base) {
+        this(client, base, () -> {
+            throw new IllegalStateException("this projects client was made without a githost address");
+        });
+    }
+
+    public ProjectsApi(PlatformClient client, String base, GithostAddress githost) {
         this.client = client;
         this.base = base;
+        this.githostAddress = githost;
     }
 
     /** Takes this home's credential (refreshing a session if it is due) and finds the service. */
     public static ProjectsApi connect(CliContext context, String projectsUrl) throws CliFailure, InterruptedException {
-        return new ProjectsApi(new PlatformClient(context.credential()),
-                PlatformUrls.projects(projectsUrl, context.env(), context.idpUrl()));
+        return connect(context, projectsUrl, null);
+    }
+
+    /**
+     * The same, with the githost at {@code --githost-url} (null for the default), for a command that
+     * looks a repository up. The githost's address is worked out on the first repository read, so
+     * a command that reads none never needs one.
+     */
+    public static ProjectsApi connect(CliContext context, String projectsUrl, String githostUrl)
+            throws CliFailure, InterruptedException {
+        PlatformClient client = new PlatformClient(context.credential());
+        return new ProjectsApi(client, PlatformUrls.projects(projectsUrl, context.env(), context.idpUrl()),
+                () -> new GithostApi(client, PlatformUrls.githost(githostUrl, context.env(), context.idpUrl())));
+    }
+
+    /** The githost, where the repository rows and their history are read (qits-3387); the same credential. */
+    public GithostApi githost() throws CliFailure, InterruptedException {
+        if (githost == null) {
+            githost = githostAddress.open();
+        }
+        return githost;
     }
 
     /** {@code {"entries":[{"project":{…}}]}}. */
@@ -52,8 +93,14 @@ public final class ProjectsApi {
         return client.get(uri("/projects/api/projects"));
     }
 
-    /** {@code {"entries":[{"repository":{…},"declared":…}],"wrapper":{…}}}. */
-    public JsonNode repositories(String projectId) throws CliFailure, InterruptedException {
+    /**
+     * {@code {"entries":[{"repository":{…},"declared":…}],"wrapper":{…}}}, as qits-projects holds it:
+     * only {@code qits repositories remote-login}'s read of the backups right after it asked them to
+     * run again. qits-projects writes {@code lastBackup} and the githost follows it up to a minute
+     * late, so this one read stays here. It moves to the githost with the cutover (qits-3388); every
+     * other repository read is {@link GithostApi#projectRepositories}.
+     */
+    public JsonNode backupStates(String projectId) throws CliFailure, InterruptedException {
         return client.get(uri("/projects/api/projects/" + segment(projectId) + "/repositories"));
     }
 
@@ -69,6 +116,8 @@ public final class ProjectsApi {
      * undeclared as that.
      * <p>
      * A null component lets the wrapper's own layout decide where the entry is mounted.
+     * <p>
+     * A write, so it stays on qits-projects; it moves to the githost with the cutover (qits-3388).
      */
     public JsonNode createRepository(String projectId, String name, String component, String archetype)
             throws CliFailure, InterruptedException {
@@ -83,14 +132,10 @@ public final class ProjectsApi {
         return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories"), body);
     }
 
-    /** {@code {"repositories":[{id, projectId, name, mainBranch, archetype, declared}]}}: every project's. */
-    public JsonNode allRepositories() throws CliFailure, InterruptedException {
-        return client.get(uri("/projects/api/repositories"));
-    }
-
     /**
      * {@code {"success":true}}: the repository's row and its bare repository on the git host are gone.
-     * The service deletes only a repository the project's wrapper no longer declares.
+     * The service deletes only a repository the project's wrapper no longer declares. Stays on
+     * qits-projects until the cutover (qits-3388).
      */
     public JsonNode deleteRepository(String repoId) throws CliFailure, InterruptedException {
         return client.delete(uri(repositoryPath(repoId)));
@@ -99,7 +144,7 @@ public final class ProjectsApi {
     /**
      * {@code {projectId, wrapperRepositoryId, branch, entries:[{path, name, repositoryId, archetype,
      * component, outcome, warning}]}}: the project's repository rows brought in line with what its
-     * wrapper declares on main.
+     * wrapper declares on main. Stays on qits-projects until the cutover (qits-3388).
      */
     public JsonNode reconcileRepositories(String projectId) throws CliFailure, InterruptedException {
         return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories/reconcile"));
@@ -790,44 +835,6 @@ public final class ProjectsApi {
         return refinementPath(refinementId) + "/designs";
     }
 
-    // --- repository reads ---
-
-    /** {@code {"branches":[{name, parent, ahead, behind, canCleanup}]}}. */
-    public JsonNode branches(String repoId) throws CliFailure, InterruptedException {
-        return client.get(uri(repositoryPath(repoId) + "/branches"));
-    }
-
-    /** {@code {branch, parent, commits:[…]}}: the commits on the branch that are not on its parent. */
-    public JsonNode commits(String repoId, String branch) throws CliFailure, InterruptedException {
-        List<String> query = new ArrayList<>();
-        addQuery(query, "branch", branch);
-        return client.get(uri(repositoryPath(repoId) + "/commits" + query(query)));
-    }
-
-    /** {@code {commit, parent, files:[{path, oldPath, changeType}]}}. A null parent is the first parent. */
-    public JsonNode commitChanges(String repoId, String hash, String parent) throws CliFailure, InterruptedException {
-        List<String> query = new ArrayList<>();
-        addQuery(query, "parent", parent);
-        return client.get(uri(repositoryPath(repoId) + "/commits/" + segment(hash) + "/changes" + query(query)));
-    }
-
-    /** {@code {path, changeType, diff}}: one file's unified diff. */
-    public JsonNode commitDiff(String repoId, String hash, String path, String parent)
-            throws CliFailure, InterruptedException {
-        List<String> query = new ArrayList<>();
-        addQuery(query, "path", path);
-        addQuery(query, "parent", parent);
-        return client.get(uri(repositoryPath(repoId) + "/commits/" + segment(hash) + "/diff" + query(query)));
-    }
-
-    /** {@code {branch, limit, counts, nonComplying:[…], qualifiedIds}}. */
-    public JsonNode commitSubjects(String repoId, String branch, Integer limit) throws CliFailure, InterruptedException {
-        List<String> query = new ArrayList<>();
-        addQuery(query, "branch", branch);
-        addQuery(query, "limit", limit == null ? null : limit.toString());
-        return client.get(uri(repositoryPath(repoId) + "/commit-subjects" + query(query)));
-    }
-
     // --- archiving a repository (qits-1784) ---
 
     /**
@@ -836,7 +843,8 @@ public final class ProjectsApi {
      * .config/qits/repository.yml}, as a commit on {@code archive/<name>} released through the
      * repository's release request — never a push to main. 202 {@code outcome: "requested"} when
      * the edit was committed and the branch asked for; 200 {@code outcome: "unchanged"} when main
-     * already says so and nothing was opened.
+     * already says so and nothing was opened. Stays on qits-projects until the cutover (qits-3388):
+     * the githost cannot ask for a release request before it.
      */
     public JsonNode archiveRepository(String repoId) throws CliFailure, InterruptedException {
         return client.post(uri(repositoryPath(repoId) + "/archive"));
@@ -844,7 +852,8 @@ public final class ProjectsApi {
 
     /**
      * {@link #archiveRepository}'s mirror: asks for {@code repository.archived} to be removed from
-     * the file, on {@code unarchive/<name>}, the same two outcomes.
+     * the file, on {@code unarchive/<name>}, the same two outcomes. Stays on qits-projects until the
+     * cutover (qits-3388).
      */
     public JsonNode unarchiveRepository(String repoId) throws CliFailure, InterruptedException {
         return client.post(uri(repositoryPath(repoId) + "/unarchive"));
@@ -973,7 +982,8 @@ public final class ProjectsApi {
     /**
      * {@code {"projectId", "scheduled"}}: every repository of the project that has a backup remote,
      * queued for a push to it (202). The pushes run after the answer, so it says how many, never how
-     * they went; each outcome lands on its repository's {@code lastBackup}.
+     * they went; each outcome lands on its repository's {@code lastBackup}. Stays on qits-projects
+     * until the cutover (qits-3388).
      */
     public JsonNode backupSyncProject(String projectId) throws CliFailure, InterruptedException {
         return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories/backup-sync"));
@@ -989,7 +999,7 @@ public final class ProjectsApi {
      * <p>
      * The door decides who may act itself (a verified person, or the project's own delivery desk)
      * and words its own 403, so the client's generic "reads but does not write" hint stays off, as
-     * for {@link #approveReleaseRequest}.
+     * for {@link #approveReleaseRequest}. Stays on qits-projects until the cutover (qits-3388).
      */
     public JsonNode backupReset(String repoId, String reason) throws CliFailure, InterruptedException {
         ObjectNode body = JSON.createObjectNode();
@@ -1000,7 +1010,8 @@ public final class ProjectsApi {
     /**
      * The repository's backup-remote sign-in terminal, {@code WS
      * /projects/api/repositories/{id}/remote-login}: {@code ws} for an http base and {@code wss} for
-     * https, as the workspaces terminal socket is derived.
+     * https, as the workspaces terminal socket is derived. Stays on qits-projects until the cutover
+     * (qits-3388).
      */
     public URI remoteLoginSocket(String repoId) throws CliFailure {
         URI http = uri(repositoryPath(repoId) + "/remote-login");
@@ -1094,16 +1105,20 @@ public final class ProjectsApi {
         return matches.getFirst();
     }
 
-    /** The repository of {@code project} whose id or name is {@code wanted}. */
+    /**
+     * The repository of {@code project} whose id or name is {@code wanted}, from the githost's list
+     * of the project's repositories (qits-3387).
+     */
     public JsonNode repository(JsonNode project, String wanted) throws CliFailure, InterruptedException {
-        List<JsonNode> all = entries(repositories(text(project, "id")), "repository");
+        List<JsonNode> all = entries(githost().projectRepositories(text(project, "id")), "repository");
         List<JsonNode> matches = all.stream()
                 .filter(r -> wanted.equals(text(r, "id")) || wanted.equals(text(r, "name")))
                 .toList();
         String label = projectLabel(project);
         if (matches.isEmpty()) {
             throw new CliFailure("Project " + label + " has no repository with the id or name '" + wanted
-                    + "'. `qits repositories --project " + label + " list` shows them.", CliFailure.USAGE);
+                    + "'. `qits repositories --project " + label + " list` shows them. The githost lists a "
+                    + "repository up to a minute after it is made.", CliFailure.USAGE);
         }
         if (matches.size() > 1) {
             throw new CliFailure("'" + wanted + "' names more than one repository of project " + label + ": "

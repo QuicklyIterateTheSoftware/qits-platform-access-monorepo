@@ -659,8 +659,8 @@
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
  │   rollback            Put one application in one environment back on an earlier version that al │
  │   redeploy            Deploy one application in one environment again at the version it is serv │
+ │   retire              Remove one application in one environment that nothing replaces. The depl │
  │   resolver-drift      Show which private services resolve through other DNS servers than a depl │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -690,8 +690,8 @@
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
  │   rollback            Put one application in one environment back on an earlier version that al │
  │   redeploy            Deploy one application in one environment again at the version it is serv │
+ │   retire              Remove one application in one environment that nothing replaces. The depl │
  │   resolver-drift      Show which private services resolve through other DNS servers than a depl │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -718,7 +718,7 @@
  ┌ deployments ──────────────────────────────────────────────────────────────────────── /settings  ┐
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
  │   redeploy            Deploy one application in one environment again at the version it is serv │
- │                                                                                                 │
+ │   retire              Remove one application in one environment that nothing replaces. The depl │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -749,7 +749,7 @@
  ┌ deployments ──────────────────────────────────────────────────────────────────────── /settings  ┐
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
  │   redeploy            Deploy one application in one environment again at the version it is serv │
- │                                                                                                 │
+ │   retire              Remove one application in one environment that nothing replaces. The depl │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

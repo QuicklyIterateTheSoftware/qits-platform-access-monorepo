@@ -24,7 +24,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 
 /**
  * {@code qits repositories remote-login}: this terminal attached to a repository's backup-remote
- * sign-in on qits-projects, {@code WS /projects/api/repositories/{id}/remote-login}, the projects
+ * sign-in on qits-projects (it moves to the githost with the cutover, qits-3388), {@code WS /projects/api/repositories/{id}/remote-login}, the projects
  * page's "Sign in to backup remote" pane. The server runs an interactive {@code git push} whose
  * prompt fills the shared credential store the backups push with; the socket speaks the workspace
  * terminal's wire, so the attachment is {@link TerminalAttach}'s.
@@ -52,7 +52,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "push is already running), it asks for every backup of the project to run again (POST "
                         + "/projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each "
                         + "repository's last backup. The pushes run in the background, so a result still says "
-                        + "AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`.",
+                        + "AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`, "
+                        + "which reads the githost and may be up to a minute behind.",
                 "With stdin not a terminal it only streams what the terminal prints: nothing is typed.",
                 "WS /projects/api/repositories/{id}/remote-login. Needs qits:admin or qits:admin-agent; "
                         + "qits:agent alone is refused, and so is qits:desk-admin: the socket runs an interactive "
@@ -95,7 +96,7 @@ public class RemoteLoginCommand extends PlatformCommand {
                     + "remote-login` in a terminal.", CliFailure.USAGE);
         }
         String wanted = RepositoriesCommand.required(parent.project, RepositoriesCommand.NAME_THE_PROJECT);
-        ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+        ProjectsApi api = parent.api(context);
         JsonNode project = api.project(wanted);
         JsonNode repo = repository == null || repository.isBlank()
                 ? projectRepository(api, project)
@@ -125,7 +126,7 @@ public class RemoteLoginCommand extends PlatformCommand {
 
     /** The project's {@code wrapper.repositoryId}, the repository the backup panel signs in through. */
     private static JsonNode projectRepository(ProjectsApi api, JsonNode project) throws CliFailure, InterruptedException {
-        String id = text(api.repositories(text(project, "id")).path("wrapper"), "repositoryId");
+        String id = text(api.githost().projectRepositories(text(project, "id")).path("wrapper"), "repositoryId");
         String label = ProjectsApi.projectLabel(project);
         if (id.isEmpty()) {
             throw new CliFailure("Project " + label + " has no project repository. Name the repository to sign in "
@@ -149,7 +150,9 @@ public class RemoteLoginCommand extends PlatformCommand {
                 + "backups say that.");
         context.sleeper().sleep(REFRESH_DELAY);
         List<List<String>> rows = new ArrayList<>();
-        for (JsonNode r : ProjectsApi.entries(api.repositories(projectId), "repository")) {
+        // qits-projects' own rows, not the githost's: the githost follows lastBackup up to a minute late,
+        // and this read is 3 s after the ask. It moves to the githost with the cutover (qits-3388).
+        for (JsonNode r : ProjectsApi.entries(api.backupStates(projectId), "repository")) {
             if (text(r, "backupUrl").isEmpty()) {
                 continue;
             }
@@ -164,7 +167,8 @@ public class RemoteLoginCommand extends PlatformCommand {
             Table.print(context.out(), "", List.of("REPOSITORY", "LAST BACKUP", "AT", "DETAIL"), rows);
         }
         context.out().println("The pushes run in the background, so a backup may still read as before. Ask again "
-                + "with `qits repositories --project " + label + " list -o json` (each repository's lastBackup).");
+                + "with `qits repositories --project " + label + " list -o json` (each repository's lastBackup); "
+                + "the list may be up to a minute behind.");
         return 0;
     }
 }

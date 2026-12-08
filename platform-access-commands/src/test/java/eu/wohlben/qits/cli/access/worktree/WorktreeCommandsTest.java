@@ -59,6 +59,7 @@ class WorktreeCommandsTest {
         env.put("QITS_TOKEN", "SECRET-agent-token");
         env.put("QITS_DOMAIN", "wohlben.eu");
         env.put("QITS_PROJECTS_URL", platform.url());
+        env.put("QITS_GITHOST_URL", platform.url());
         env.put("QITS_AGENTS_URL", platform.url());
         env.put("HOME", scratch.resolve("home").toString());
         env.put("GIT_CONFIG_GLOBAL", scratch.resolve("gitconfig").toString());
@@ -91,7 +92,7 @@ class WorktreeCommandsTest {
 
         platform.answer("GET", "/agents/api/me",
                 "{\"project\":\"qits\",\"projectId\":\"" + PROJECT + "\",\"name\":\"developer\",\"generation\":2}");
-        platform.answer("GET", "/projects/api/projects/" + PROJECT + "/repositories", """
+        platform.answer("GET", "/githost/api/projects/" + PROJECT + "/repositories", """
                 {"entries":[{"repository":{"id":"%s","name":"qits-qits"}},
                             {"repository":{"id":"%s","name":"%s"}}]}
                 """.formatted(WRAPPER_ID, SERVICE_ID, SERVICE));
@@ -100,7 +101,7 @@ class WorktreeCommandsTest {
                 ticket("TICKET", "IMPLEMENTING", "developer"), Map.of()));
         deliveries("");
         for (String id : List.of(WRAPPER_ID, SERVICE_ID)) {
-            platform.answer("GET", "/projects/api/repositories/" + id + "/branches",
+            platform.answer("GET", "/githost/api/repositories/" + id + "/branches",
                     "{\"branches\":[{\"name\":\"main\"}]}");
         }
     }
@@ -287,15 +288,15 @@ class WorktreeCommandsTest {
         commit(service, "Service.java", "pushed");
         String head = git(service, "rev-parse", "HEAD");
         item("TICKET", "DROPPED", "developer");
-        platform.answer("GET", "/projects/api/repositories/" + SERVICE_ID + "/branches",
+        platform.answer("GET", "/githost/api/repositories/" + SERVICE_ID + "/branches",
                 "{\"branches\":[{\"name\":\"main\"},{\"name\":\"" + BRANCH + "\"}]}");
-        platform.answer("GET", "/projects/api/repositories/" + SERVICE_ID + "/commits",
+        platform.answer("GET", "/githost/api/repositories/" + SERVICE_ID + "/commits",
                 "{\"commits\":[{\"hash\":\"" + head + "\"}]}");
 
         Result r = run("worktree", "finish", "qits-7");
 
         assertThat(r.exit()).as(r.err()).isZero();
-        assertThat(platform.requests("GET", "/projects/api/repositories/" + SERVICE_ID + "/commits").getFirst().query())
+        assertThat(platform.requests("GET", "/githost/api/repositories/" + SERVICE_ID + "/commits").getFirst().query())
                 .isEqualTo("branch=ticket%2Fqits-7");
         assertThat(root.resolve("qits-7")).doesNotExist();
     }

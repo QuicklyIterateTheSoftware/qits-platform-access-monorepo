@@ -130,9 +130,17 @@ public final class FakePlatformMain {
         refuse("POST", "/projects/api/projects/" + PROJECT + "/front-desk/prompt");
     }
 
+    /**
+     * The repository list is the githost's since qits-3387, and the githost follows qits-projects'
+     * rows: it answers the same entries. The githost's own recording names another project and other
+     * ids, which every other answer here (the release requests, the runs) would no longer match, so the
+     * githost's path answers qits-projects' recording. qits-projects' path still answers it for
+     * `remote-login`'s backups read.
+     */
     private void repositories() {
-        platform.answer("GET", "/projects/api/projects/" + PROJECT + "/repositories",
-                projects("a project with 3 repositories", "listProjectRepositories"));
+        String repositories = projects("a project with 3 repositories", "listProjectRepositories");
+        platform.answer("GET", "/githost/api/projects/" + PROJECT + "/repositories", repositories);
+        platform.answer("GET", "/projects/api/projects/" + PROJECT + "/repositories", repositories);
         refuse("POST", "/projects/api/projects/" + PROJECT + "/repositories");
     }
 
@@ -257,14 +265,14 @@ public final class FakePlatformMain {
     // --- qits-workspaces ----------------------------------------------------------------------------
 
     private void workspaces() {
-        platform.answer("GET", "/workspaces/api/workspaces", golden("qits-workspaces-service", "qits-workspaces",
+        platform.answer("GET", "/workspaces/api/workspaces", golden("qits-workspaces-goservice", "qits-workspaces",
                 "a project with workspace slots hosting agents", "listWorkspaces"));
         refuse("POST", "/workspaces/api/workspaces/1/stop-container");
     }
 
     private void waits() {
         String waits = "/workspaces/api/agents/" + AGENT + "/waits";
-        platform.answer("GET", waits, golden("qits-workspaces-service", "qits-workspaces",
+        platform.answer("GET", waits, golden("qits-workspaces-goservice", "qits-workspaces",
                 "an agent with an open wait", "listAgentWaits"));
         refuse("POST", waits);
     }

@@ -58,7 +58,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         description = {"The execution targets qits-system-runner runs on, and their leases: list them with their "
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
                 + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
-                + "slots setting, node mirror or description; work its slots total out again from its memory; "
+                + "slots setting, node mirror, release memory or description; work its slots total out again from its memory; "
                 + "reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a "
                 + "target or a slot type holds, show one or end one; sign a target in; read or handle a "
                 + "target's own docker containers and volumes without a shell on it; and read or purge the "
@@ -67,7 +67,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         footerHeading = "%nNotes:%n",
         footer = {"- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a "
                 + "registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, "
-                + "qits:admin-agent, qits:desk-admin or (for all but login-check) qits:system; qits:agent alone is "
+                + "qits:admin-agent, qits:desk-admin, qits:desk or (for all but login-check) qits:system; qits:agent alone is "
                 + "refused (HTTP 403) by design. Each command's help names its door.",
                 "- Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are "
                         + "audited, or qits:system, which ends its own.",
@@ -450,6 +450,86 @@ public class TargetsCommand implements Runnable {
         return value.isNumber() ? String.valueOf(value.asInt()) : "-";
     }
 
+    // --- release memory (qits-3532) ---
+
+    /** What {@link #releaseMemory} shows. */
+    static final String RELEASE_LEGEND = "leased/offered";
+
+    /** Whether the target offers release memory: its {@code releaseMemory} is an object, not null or absent. */
+    static boolean offersReleaseMemory(JsonNode target) {
+        return target.path("releaseMemory").isObject();
+    }
+
+    /**
+     * The list column (qits-3532): {@code 4000/8000 MB}, the MB its RELEASE leases take over the MB
+     * the target offers; {@code -} when it offers none, or an older service sends no field.
+     */
+    static String releaseMemory(JsonNode target) {
+        if (!offersReleaseMemory(target)) {
+            return "-";
+        }
+        JsonNode release = target.path("releaseMemory");
+        return release.path("used").asInt(0) + "/" + release.path("total").asInt(0) + " MB";
+    }
+
+    /**
+     * The {@code release memory} row: {@code offered 8000 MB, leased 4000 MB, free 4000 MB}; {@code
+     * none} when the target offers none; null (the row is left out) when an older service sends no
+     * such field.
+     */
+    static String releaseMemoryRow(JsonNode target) {
+        JsonNode release = target.path("releaseMemory");
+        if (release.isMissingNode()) {
+            return null;
+        }
+        if (!release.isObject()) {
+            return "none";
+        }
+        return "offered " + release.path("total").asInt(0) + " MB, leased " + release.path("used").asInt(0)
+                + " MB, free " + release.path("free").asInt(0) + " MB";
+    }
+
+    /**
+     * The QUEUED release leases (qits-3532), from {@code getTargetCapacity?slotType=RELEASE}: they wait
+     * for release memory on any target, so the count is the same for every target.
+     */
+    static int queuedReleaseLeases(TargetsApi api) throws CliFailure, InterruptedException {
+        JsonNode capacity = api.releaseCapacity();
+        return capacity == null ? 0 : capacity.path("queued").asInt(0);
+    }
+
+    /** {@code 1 release lease waits} or {@code 3 release leases wait}. */
+    static String queuedLine(int queued) {
+        return queued == 1 ? "1 release lease waits" : queued + " release leases wait";
+    }
+
+    /**
+     * The release memory an update sends (qits-3532), in MB: {@code none} (case-insensitive) sends an
+     * explicit JSON {@code null}, which offers none; a whole number of 0 or more sends it, and 0 offers
+     * none too, as the service reads it; anything else is a usage error. Left out (null), the field is
+     * omitted and the target's release memory kept.
+     */
+    static void putReleaseMemory(ObjectNode body, String given) throws CliFailure {
+        if (given == null) {
+            return;
+        }
+        String value = given.strip();
+        if (value.equalsIgnoreCase("none")) {
+            body.putNull("releaseMemory");
+            return;
+        }
+        try {
+            int mb = Integer.parseInt(value);
+            if (mb < 0) {
+                throw new NumberFormatException(value);
+            }
+            body.put("releaseMemory", mb);
+        } catch (NumberFormatException notANumber) {
+            throw new CliFailure("--release-memory must be a whole number of MB, 0 or more, or `none`, not '"
+                    + value + "'.", CliFailure.USAGE);
+        }
+    }
+
     /** {@code claude:<state> kimi:<state>}, as the list column. */
     static String login(JsonNode target) {
         return "claude:" + loginValue(target, "claude") + " kimi:" + loginValue(target, "kimi");
@@ -461,8 +541,16 @@ public class TargetsCommand implements Runnable {
         return value.isTextual() ? value.asText() : "-";
     }
 
-    /** A target's fields, for a person; the strip `show` prints. */
+    /** A target's fields, for a person; the strip `recalculate` prints. */
     static void printTarget(PrintStream out, JsonNode target) {
+        printTarget(out, target, null);
+    }
+
+    /**
+     * A target's fields, for a person; the strip `show` prints. {@code queued} is the count of QUEUED
+     * release leases, printed under the release memory; null leaves that row out.
+     */
+    static void printTarget(PrintStream out, JsonNode target, Integer queued) {
         List<List<String>> rows = new ArrayList<>();
         rows.add(List.of("id", cell(target, "id", 60)));
         rows.add(List.of("name", cell(target, "name", 60)));
@@ -496,6 +584,14 @@ public class TargetsCommand implements Runnable {
         String reserve = text(target.path("memory"), "nodeMemoryReserveBytes");
         if (!reserve.isEmpty()) {
             rows.add(List.of("node memory reserve", Table.bytes(Long.parseLong(reserve))));
+        }
+        String release = releaseMemoryRow(target);
+        if (release != null) {
+            rows.add(List.of("release memory", release));
+        }
+        if (queued != null) {
+            rows.add(List.of("release queue", queued == 0 ? "empty"
+                    : queuedLine(queued) + " for release memory on any target"));
         }
         rows.add(List.of("git mirror", yesNo(target, "gitMirror")));
         rows.add(List.of("artifacts mirror", yesNo(target, "artifactsMirror")));
@@ -547,9 +643,15 @@ public class TargetsCommand implements Runnable {
                     + "used over the target's slot total. A reservation is a floor, not a limit: a type may use "
                     + "more while shared slots are free. A maximum is a limit: a type never runs more leases than "
                     + "its maximum.",
-                    "GET /system/api/targets. " + Doors.READ},
+                    "Release memory is the memory a target offers to release work, in MB: what its release "
+                            + "leases take over what it offers (4000/8000 MB), or - when it offers none. When a "
+                            + "target offers some, the list also says how many release leases wait for it, if any.",
+                    "GET /system/api/targets; when a target offers release memory, then GET "
+                            + "/system/api/targets/capacity?slotType=RELEASE. " + Doors.READ},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits targets list", "  qits targets list -o json"},
+            footer = {"  qits targets list", "  qits targets list -o json",
+                    "", "- -o json prints the targets as the service sends them, releaseMemory included, and "
+                            + "reads nothing else."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class ListCommand extends PlatformCommand {
@@ -566,17 +668,26 @@ public class TargetsCommand implements Runnable {
                 return 0;
             }
             List<List<String>> rows = new ArrayList<>();
+            boolean releaseOffered = false;
             for (JsonNode target : answer) {
                 rows.add(List.of(cell(target, "name", 30), yesNo(target, "connected"), cell(target, "runnerVersion", 20),
-                        slots(target), login(target), yesNo(target, "quarantined")));
+                        slots(target), releaseMemory(target), login(target), yesNo(target, "quarantined")));
+                releaseOffered |= offersReleaseMemory(target);
             }
             if (rows.isEmpty()) {
                 context.out().println("No targets.");
                 return 0;
             }
-            Table.print(context.out(), "", List.of("NAME", "CONNECTED", "VERSION", "SLOTS (" + SLOTS_LEGEND + ")", "LOGIN",
-                    "QUARANTINED"),
+            Table.print(context.out(), "", List.of("NAME", "CONNECTED", "VERSION", "SLOTS (" + SLOTS_LEGEND + ")",
+                    "RELEASE MEMORY (" + RELEASE_LEGEND + ")", "LOGIN", "QUARANTINED"),
                     rows);
+            if (releaseOffered) {
+                int queued = queuedReleaseLeases(targets.api(context));
+                if (queued > 0) {
+                    context.out().println();
+                    context.out().println(queuedLine(queued) + " in the queue for release memory.");
+                }
+            }
             return 0;
         }
     }
@@ -589,13 +700,18 @@ public class TargetsCommand implements Runnable {
                     + "and all three figures, its login state for claude "
                     + "and kimi, its login command for each (the docker run that signs its credential volume in), "
                     + "its quarantine, its newest connection, its node and kernel OOM kill counters with its "
-                    + "last reported memory limit, the memory it holds back for the node's own processes, and "
+                    + "last reported memory limit, the memory it holds back for the node's own processes, its "
+                    + "release memory (offered, leased and free MB) and the release leases that wait for it, and "
                     + "whether it keeps a git mirror, an artifacts mirror and an image mirror.",
-                    "GET /system/api/targets/{id}. " + Doors.READ},
+                    "GET /system/api/targets/{id}; when the target offers release memory, then GET "
+                            + "/system/api/targets/capacity?slotType=RELEASE. " + Doors.READ},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets show --target localhost", "  qits targets show --target localhost -o json",
                     "", "- loginCommand and kimiLoginCommand are null until a login state has arrived on the "
-                            + "target's current connection: `qits targets sign-in` names that."},
+                            + "target's current connection: `qits targets sign-in` names that.",
+                    "- A queued release lease waits for release memory on any target, not on one: the release "
+                            + "queue is the same on every target.",
+                    "- -o json prints the target as the service sends it and reads nothing else."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class ShowCommand extends PlatformCommand {
@@ -616,7 +732,8 @@ public class TargetsCommand implements Runnable {
                 Json.print(context.out(), answer);
                 return 0;
             }
-            printTarget(context.out(), answer);
+            Integer queued = offersReleaseMemory(answer) ? queuedReleaseLeases(targets.api(context)) : null;
+            printTarget(context.out(), answer, queued);
             return 0;
         }
     }
@@ -779,13 +896,15 @@ public class TargetsCommand implements Runnable {
 
     @CommandLine.Command(name = "update", mixinStandardHelpOptions = true,
             description = {"Change a target's description, slot reservations, slot maximums, node memory reserve, "
-                    + "slots setting or node mirror. Only what is given is sent; a reservation, maximum, reserve, "
-                    + "setting or mirror option left out keeps its value. A reservation is a floor, not a limit: a "
+                    + "slots setting, node mirror or release memory. Only what is given is sent; a reservation, "
+                    + "maximum, reserve, setting, mirror option or release memory left out keeps its value. "
+                    + "--release-memory is the memory, in MB, the target offers to release work; the memory of "
+                    + "every other lease there is that much smaller. A reservation is a floor, not a limit: a "
                     + "type may use more while shared slots are free. A maximum is the limit: a type never runs "
                     + "more leases than its maximum on that target. The slots setting is the operator's ceiling on "
                     + "the target's slots total: the total is the smaller of it and what the target's memory holds. "
-                    + "`none` clears a maximum or the slots setting, and puts the node memory reserve back on the "
-                    + "global one. --git-mirror turns the target's node mirror, a read-only git mirror its runner "
+                    + "`none` clears a maximum or the slots setting, puts the node memory reserve back on the "
+                    + "global one, and stops offering release memory. --git-mirror turns the target's node mirror, a read-only git mirror its runner "
                     + "runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's "
                     + "caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads "
                     + "only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off "
@@ -794,7 +913,7 @@ public class TargetsCommand implements Runnable {
                     + "pushes a built image straight to the registry.",
                     "PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, "
                             + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, "
-                            + "gitMirror?, artifactsMirror?, imageMirror?}. " + Doors.WRITE},
+                            + "gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?}. " + Doors.WRITE},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets update --target localhost --reserved-ci 2 --reserved-workspace 2 --reserved-desk 1",
                     "  qits targets update --target localhost --description 'The build machine under the desk'",
@@ -805,12 +924,18 @@ public class TargetsCommand implements Runnable {
                     "  qits targets update --target localhost --git-mirror on",
                     "  qits targets update --target localhost --artifacts-mirror on",
                     "  qits targets update --target localhost --image-mirror on",
+                    "  qits targets update --target localhost --release-memory 8000",
+                    "  qits targets update --target localhost --release-memory none",
                     "",
                     "- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the "
                             + "target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below "
                             + "that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory "
                             + "can never hold the maximum or the reservations; the message names the limit. HTTP 400 on "
-                            + "--node-memory-reserve: the service could not read the size.",
+                            + "--node-memory-reserve: the service could not read the size. HTTP 400 "
+                            + "RELEASE_MEMORY_EXCEEDS_MEMORY: the release memory is above the target's memory less its "
+                            + "node memory reserve; the message names the most it can offer.",
+                    "- --release-memory none sends an explicit null; 0 is sent as 0. The service reads both as "
+                            + "\"offers none\".",
                     "- `qits targets show` prints the slots total with where it comes from; `qits targets recalculate` "
                             + "works it out again at once.",
                     "- Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 "
@@ -902,6 +1027,12 @@ public class TargetsCommand implements Runnable {
                         + "it is unchanged.")
         String imageMirror;
 
+        @CommandLine.Option(names = "--release-memory", paramLabel = "<MB>|none",
+                description = "The memory this target offers to release work, in MB (qits-3371): 8000 is "
+                        + "about 8 GB. At most the target's memory less its node memory reserve. `none` or 0 "
+                        + "offers none. Left out, it is unchanged.")
+        String releaseMemory;
+
         @CommandLine.Option(names = "--description", paramLabel = "<text>", description = "Free text.")
         String description;
 
@@ -920,10 +1051,11 @@ public class TargetsCommand implements Runnable {
             putGitMirror(change, gitMirror);
             putArtifactsMirror(change, artifactsMirror);
             putImageMirror(change, imageMirror);
+            putReleaseMemory(change, releaseMemory);
             if (change.isEmpty()) {
                 throw new CliFailure("Nothing to change: give --reserved-ci, --reserved-workspace, --reserved-desk, "
                         + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent, --node-memory-reserve, "
-                        + "--slots, --git-mirror, --artifacts-mirror, --image-mirror or --description.",
+                        + "--slots, --git-mirror, --artifacts-mirror, --image-mirror, --release-memory or --description.",
                         CliFailure.USAGE);
             }
             JsonNode answer = targets.api(context).patchTarget(id, change);
@@ -934,6 +1066,10 @@ public class TargetsCommand implements Runnable {
             context.out().println("Target " + SafeText.line(text(answer, "name")) + ": " + slots(answer)
                     + " (" + SLOTS_LEGEND + "), "
                     + cell(answer, "description", 100) + ".");
+            String release = change.has("releaseMemory") ? releaseMemoryRow(answer) : null;
+            if (release != null) {
+                context.out().println("Release memory: " + release + ".");
+            }
             return 0;
         }
     }
@@ -1172,12 +1308,16 @@ public class TargetsCommand implements Runnable {
     @CommandLine.Command(name = "leases", mixinStandardHelpOptions = true,
             subcommands = {TargetsCommand.LeasesCommand.ShowLeaseCommand.class,
                     TargetsCommand.LeasesCommand.EndLeaseCommand.class},
-            description = {"Leases, oldest first: filter by target, slot type (ci, workspace, desk or agent) or "
-                    + "state. show reads one lease; end ends one.",
+            description = {"Leases, oldest first: filter by target, slot type (ci, workspace, desk, agent or "
+                    + "release) or state. Each lease shows its work key and, for a release lease, the MB of "
+                    + "release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end "
+                    + "ends one.",
                     "GET /system/api/leases?targetId=&slotType=&state=. " + Doors.LEASES},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets leases", "  qits targets leases --target localhost",
                     "  qits targets leases --type workspace --state RUNNING",
+                    "  qits targets leases --type release",
+                    "  qits targets leases --type release --state QUEUED",
                     "  qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001",
                     "  qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001 --reason 'stuck in ENDING'"},
             exitCodeListHeading = HelpText.EXIT_CODES,
@@ -1190,7 +1330,7 @@ public class TargetsCommand implements Runnable {
         @CommandLine.Option(names = "--target", paramLabel = "<name|id>", description = "Only this target's leases.")
         String target;
 
-        @CommandLine.Option(names = "--type", paramLabel = "ci|workspace|desk|agent",
+        @CommandLine.Option(names = "--type", paramLabel = "ci|workspace|desk|agent|release",
                 description = "Only this slot type.")
         String type;
 
@@ -1210,16 +1350,28 @@ public class TargetsCommand implements Runnable {
             List<List<String>> rows = new ArrayList<>();
             for (JsonNode lease : answer) {
                 rows.add(List.of(cell(lease, "id", 36), cell(lease, "slotType", 10),
-                        cell(lease, "ownerApp", 16) + "/" + cell(lease, "ownerRef", 30), cell(lease, "state", 10),
-                        cell(lease, "detail", 60), resolversCell(lease), Table.time(text(lease, "requestedAt"))));
+                        cell(lease, "ownerApp", 16) + "/" + cell(lease, "ownerRef", 30), cell(lease, "workKey", 40),
+                        cell(lease, "state", 10), releaseMemoryCell(lease), cell(lease, "detail", 60),
+                        resolversCell(lease), Table.time(text(lease, "requestedAt"))));
             }
             if (rows.isEmpty()) {
                 context.out().println("No leases.");
                 return 0;
             }
             Table.print(context.out(), "",
-                    List.of("ID", "TYPE", "OWNER", "STATE", "DETAIL", "RESOLVERS", "REQUESTED"), rows);
+                    List.of("ID", "TYPE", "OWNER", "WORK", "STATE", "RELEASE MEMORY", "DETAIL", "RESOLVERS", "REQUESTED"),
+                    rows);
             return 0;
+        }
+
+        /**
+         * A lease's release memory (qits-3532): {@code 4000 MB} for a release lease, {@code 0 MB} for its
+         * checkout or dependency step, which takes none; {@code -} on every other type, whose {@code
+         * releaseMemory} is null, and for an older service that sends no field.
+         */
+        static String releaseMemoryCell(JsonNode lease) {
+            JsonNode mb = lease.path("releaseMemory");
+            return mb.isNumber() ? mb.asInt() + " MB" : "-";
         }
 
         /** A lease's fields, for a person; what {@code show} and {@code end} print. */
@@ -1240,6 +1392,9 @@ public class TargetsCommand implements Runnable {
             rows.add(List.of("target", cell(lease, "targetId", 60)));
             rows.add(List.of("project", cell(lease, "projectId", 60)));
             rows.add(List.of("work", cell(lease, "workKey", 120)));
+            if (lease.path("releaseMemory").isNumber()) {
+                rows.add(List.of("release memory", releaseMemoryCell(lease)));
+            }
             rows.add(List.of("priority", cell(lease, "priority", 10)));
             rows.add(List.of("exit code", cell(lease, "exitCode", 10)));
             rows.add(List.of("oom kills", oomKills(lease)));

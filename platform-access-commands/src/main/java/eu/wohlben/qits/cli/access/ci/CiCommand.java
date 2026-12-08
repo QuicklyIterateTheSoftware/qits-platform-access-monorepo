@@ -6,6 +6,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import eu.wohlben.qits.cli.access.githost.GithostApi;
+import eu.wohlben.qits.cli.access.githost.GithostOption;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
@@ -81,9 +83,12 @@ public class CiCommand implements Runnable {
     String ciUrl;
 
     @CommandLine.Option(names = "--projects-url", paramLabel = "<url>", scope = CommandLine.ScopeType.INHERIT,
-            description = "The projects service's base URL, without /projects, where --project and --repository "
-                    + "are looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url.")
+            description = "The projects service's base URL, without /projects, where --project is looked up. "
+                    + "Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url.")
     String projectsUrl;
+
+    @CommandLine.Mixin
+    GithostOption githost;
 
     @CommandLine.Option(names = {"-o", "--output"}, paramLabel = "table|json", scope = CommandLine.ScopeType.INHERIT,
             description = "table (the default): aligned columns. json: the service's answer, pretty-printed, with "
@@ -177,6 +182,9 @@ public class CiCommand implements Runnable {
         if (!blank(projectsUrl)) {
             given.add("--projects-url");
         }
+        if (!blank(githost.githostUrl)) {
+            given.add("--githost-url");
+        }
         return given;
     }
 
@@ -197,10 +205,12 @@ public class CiCommand implements Runnable {
         return new Apis(client, idpUrl, new CiApi(client, PlatformUrls.ci(ciUrl, context.env(), idpUrl)));
     }
 
-    /** The repository --project and --repository name, found in the projects service. */
+    /** The repository --project and --repository name: the project in the projects service, the repository on the githost. */
     private Repository repository(CliContext context, Apis apis) throws CliFailure, InterruptedException {
         ProjectsApi projects = new ProjectsApi(apis.client(),
-                PlatformUrls.projects(projectsUrl, context.env(), apis.idpUrl()));
+                PlatformUrls.projects(projectsUrl, context.env(), apis.idpUrl()),
+                () -> new GithostApi(apis.client(), PlatformUrls.githost(githost.githostUrl, context.env(),
+                        apis.idpUrl())));
         JsonNode found = projects.project(project.strip());
         JsonNode repo = projects.repository(found, repository.strip());
         return new Repository(ProjectsApi.projectLabel(found), text(repo, "id"), text(repo, "name"));

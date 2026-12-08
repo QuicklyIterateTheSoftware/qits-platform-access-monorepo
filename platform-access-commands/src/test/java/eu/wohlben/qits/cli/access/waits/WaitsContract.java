@@ -45,7 +45,7 @@ public final class WaitsContract {
     /** A project's long-running agent's list and cancel (epic qits-2520). */
     static final String PROJECT_AGENT_OPEN_WAIT = "a project agent with an open wait";
 
-    private static final CliPact MASTERS = CliPact.of("qits-workspaces-service", "qits-workspaces");
+    private static final CliPact MASTERS = CliPact.of("qits-workspaces-goservice", "qits-workspaces");
 
     /**
      * One wait as {@code printWait} prints it, but for {@code selection.when}: its groups are arrays

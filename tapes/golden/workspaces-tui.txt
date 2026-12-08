@@ -782,8 +782,8 @@
  │ * --repository                                                                                  │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -813,8 +813,8 @@
  │ * --repository                                                                                  │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1030,8 +1030,8 @@
  │ * --repository                                                                                  │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1061,8 +1061,8 @@
  │ * --repository                                                                                  │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1278,8 +1278,8 @@
  │ * --repository        contract-service                                                          │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1309,8 +1309,8 @@
  │ * --repository        contract-service                                                          │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1340,8 +1340,8 @@
  │ * --repository        contract-service                                                          │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1371,8 +1371,8 @@
  │ * --repository        contract-service                                                          │
  │   --workspaces-url    (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

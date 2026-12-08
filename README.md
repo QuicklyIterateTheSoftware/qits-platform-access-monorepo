@@ -7,9 +7,12 @@ Commands:
 
 - `qits login` signs you in through the browser and stores the session.
 - `qits session-daemon` keeps that session fresh for as long as it runs.
-- `qits projects list`, `qits repositories … list`,
+- `qits projects list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
   and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies` read from and ask the projects service;
+  `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects`, and every
+  lookup of a repository by name, read the githost, which follows the projects service's repositories
+  up to a minute late (qits-3387); repository writes stay on the projects service until qits-3388;
   `qits repositories remote-login` attaches this terminal to a repository's backup-remote sign-in, and
   `qits repositories backup reset` makes a backup twin whose main holds unrelated history ours.
 - `qits ci runs|run|retry|cancel` lists a repository's CI runs, shows a run with its steps and their logs,
@@ -49,7 +52,7 @@ Commands:
   on are `qits targets`.
 - `qits targets` lists qits-system's execution targets (connection, slots, login, quarantine),
   reads one in full, declares one or rotates its registration token (printing the install line
-  once), updates its description, slot reservations or slots setting, works its slots total out
+  once), updates its description, slot reservations, slots setting or release memory, works its slots total out
   again (`recalculate`), resets a node mirror cache (`reset-mirror`), lifts a quarantine, asks for a
   health check or a login check, deletes one, lists leases, and `qits targets sign-in` runs a
   harness's sign-in on the target through the API and waits for it to report signed in (without
@@ -58,6 +61,8 @@ Commands:
   holds slots for one type and is not a limit: `ws 5/1` is valid while shared slots are free. The
   total is the target's effective slot count (qits-2940): the smaller of the operator's setting and
   what its memory holds, else what its runner reported; `show` names which. It reads `reservations`.
+  Its release memory column is what the target's release leases take over what it offers
+  (`4000/8000 MB`), or `-` when it offers none.
 - `qits git-login` signs this workstation in for Git pushes to the platform's git host, and
   `qits git-credential` is the Git credential helper that uses that sign-in — and, inside the
   platform, the workspace token or the credential the process was handed instead.
@@ -801,10 +806,11 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits targets rotate-token --target <name|id>
     qits targets update --target <name|id> [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] \
         [--reserved-agent <n>] [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none] \
-        [--node-memory-reserve <size>|none] [--slots <n>|none] [--description <text>]
+        [--node-memory-reserve <size>|none] [--slots <n>|none] [--release-memory <MB>|none] \
+        [--description <text>]
     qits targets recalculate|greenlight|healthcheck|login-check|delete --target <name|id>
     qits targets reset-mirror --target <name|id> --mirror git|artifacts|images
-    qits targets leases [--target <name|id>] [--type ci|workspace|desk|agent] [--state <state>]
+    qits targets leases [--target <name|id>] [--type ci|workspace|desk|agent|release] [--state <state>]
     qits targets leases show <lease id>
     qits targets leases end <lease id> [--reason <text>]
     qits targets sign-in --target <name|id> [--harness claude|kimi] [--timeout <duration>]
@@ -835,9 +841,12 @@ A service lives at `<app>.qits.<domain>`. The commands take the session's idp ad
 its first label: `https://idp.qits.<QITS_DOMAIN>/idp` gives `https://projects.qits.<QITS_DOMAIN>`,
 `https://ci.qits.<QITS_DOMAIN>`, `https://events.qits.<QITS_DOMAIN>` and
 `https://observability.qits.<QITS_DOMAIN>`. To name the address yourself (a base URL, without
-`/projects`, `/ci`, `/events` or `/observability`):
+`/projects`, `/githost`, `/ci`, `/events` or `/observability`):
 
 - projects: `--projects-url`, else `QITS_PROJECTS_URL`
+- githost (the repository list and history, and every lookup of a repository by name; qits-3387):
+  `--githost-url`, else `QITS_GITHOST_URL`. Git's own address (`qits git-credential`, `qits
+  git-login`) is separate: `--git-host`, else `QITS_GIT_HOST_URL`.
 - ci: `--ci-url`, else `QITS_CI_URL`
 - events: `--events-url`, else `QITS_EVENTS_URL`
 - observability: `--observability-url`, else `QITS_OBSERVABILITY_URL`. The stream is a WebSocket,
@@ -878,6 +887,12 @@ Columns: slug, name, id.
 `--project` is the project's id, slug or name. The command lists the projects and finds the one
 that matches; a value that matches none, or more than one, stops with a message. Columns: name,
 archetype, component, id.
+
+The list is the githost's (`GET /githost/api/projects/{id}/repositories`; with `--all`, `GET
+/githost/api/repository-records`), and so is every lookup of `--repository` by name. The githost
+follows the projects service's rows, so a repository made a moment ago may take up to a minute to
+show. `commits`, `commit-changes` and `commit-diff` print one line on stderr when the githost cut the
+answer: more than 1000 commits, more than 2000 files, or a diff over 1 MiB.
 
 ### qits repositories --project \<project\> create \<name\> [--component \<component\>] [--archetype \<archetype\>]
 
@@ -929,7 +944,8 @@ project pushes with, so one sign-in clears every `AUTH_REQUIRED`. The door takes
   closed) it does what the panel does: a close says the terminal ended, not that the sign-in worked,
   so it asks for every backup of the project to run again (`POST
   /projects/api/projects/{id}/repositories/backup-sync`, which answers how many were scheduled),
-  waits 3 s, reads the repositories once more and prints each one's last backup. The pushes run in
+  waits 3 s, reads the repositories once more from the projects service (the githost would be up to
+  a minute behind; this read moves with qits-3388) and prints each one's last backup. The pushes run in
   the background, so a row may still read as before; `qits repositories list -o json` asks again.
   Nothing follows a detach or a stop.
 - It is `Interaction.TERMINAL`, so the MCP service does not serve it.
@@ -1693,6 +1709,23 @@ or database move still in flight, nothing ACTIVE, or the deployer itself. Takes 
 qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
 
     qits deployments redeploy --application qits-ci --environment dev
+
+### qits deployments retire
+
+`qits deployments retire --application <name> --environment <environment>` (qits-3261) POSTs
+`/deployments/api/applications/{applicationId}/retire` with no body: one application in one
+environment that nothing replaces is removed. The deployer removes its swarm service, its catalogue
+row, its settings and its idp client (unless a setting still names that client), and marks its
+deployments `DECOMMISSIONED`. It keeps its databases and volumes. A rollback does not undo it: only a
+new release of its repository deploys the application again, and its settings are gone. The deployer
+does the work after it answers (HTTP 202); calling it again finishes what was left. The id is found
+the way `redeploy` finds it. It prints `Retiring <name> in <environment> (queued; removes service
+<service>, was <status>)`; `-o json` prints the service's answer. The door takes no reason: the
+deployer stamps the rows with who asked. A 404 means nothing was ever deployed for it or its
+environment is gone; a 409 a deployment still in flight, or the deployer itself. Takes qits:admin,
+qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+    qits deployments retire --application qits-edge-overlay --environment dev
 
 ### qits deployments resolver-drift
 
@@ -2499,8 +2532,11 @@ command per door. This replaces the per-slot-type runner groups the old placemen
 `qits workspaces runners` (retired by qits-1534). A target is named by its name or its id (`qits
 targets list` shows both); `--target` resolves a name by reading `listTargets`.
 
-    qits targets list                             GET  /system/api/targets
-    qits targets show --target <name|id>          GET  /system/api/targets/{id}
+    qits targets list                             GET  /system/api/targets (then GET
+                                                    /system/api/targets/capacity?slotType=RELEASE
+                                                    when a target offers release memory)
+    qits targets show --target <name|id>          GET  /system/api/targets/{id} (then the same
+                                                    capacity read when it offers release memory)
     qits targets create --name <name>             POST /system/api/targets
       [--description <text>] [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>]
       [--reserved-agent <n>] [--slots <n>]
@@ -2510,7 +2546,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
       [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none]
       [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
-      [--artifacts-mirror on|off] [--image-mirror on|off] [--description <text>]
+      [--artifacts-mirror on|off] [--image-mirror on|off] [--release-memory <MB>|none]
+      [--description <text>]
     qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
     qits targets reset-mirror --target <name|id>  POST /system/api/targets/{id}/node-mirror/reset
       --mirror git|artifacts|images                 {mirror} (202; the runner applies it at its ack)
@@ -2518,7 +2555,7 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
                                                    POST /system/api/targets/{id}/<verb> (no body)
     qits targets delete --target <name|id>        DELETE /system/api/targets/{id}
     qits targets leases [--target <name|id>]      GET  /system/api/leases?targetId=&slotType=&state=
-      [--type ci|workspace|desk|agent] [--state <state>]
+      [--type ci|workspace|desk|agent|release] [--state <state>]
     qits targets leases show <lease id>           GET  /system/api/leases/{id}
     qits targets leases end <lease id>            DELETE /system/api/leases/{id}?reason=
       [--reason <text>]
@@ -2532,9 +2569,9 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
                                                    DELETE /system/api/work-volumes/{ownerApp}/{workKey}
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
-Declaring (`create`), rotating a registration token (`rotate-token`), updating and deleting need
-`qits:admin`, `qits:admin-agent`, `qits:desk-admin` or `qits:system`; `recalculate` and `reset-mirror` take
-the same or `qits:desk`; greenlight and
+Declaring (`create`), rotating a registration token (`rotate-token`), updating, deleting, `recalculate`
+and `reset-mirror` need `qits:admin`, `qits:admin-agent`, `qits:desk-admin`, `qits:desk` or `qits:system`;
+greenlight and
 login-check need `qits:admin`, `qits:admin-agent` or `qits:desk-admin` only; `qits:agent` alone is refused
 with 403 by design wherever it is not named. `qits targets leases` (and `leases show`) reads every lease for
 `qits:admin`, `qits:admin-agent`, `qits:desk-admin` and `qits:agent`, and only the caller's own for
@@ -2641,6 +2678,27 @@ total with its source and the three figures from the target's `slots` object (`s
 (it does so itself on a hello, a memory report that moved, a patch and every boot) and answers the
 target, printed as `show` prints it; `qits:admin`, `qits:admin-agent`, `qits:desk-admin`,
 `qits:desk` or `qits:system`.
+
+**Release memory** (qits-3532). A target may offer memory to release work, in MB (qits-3371): a
+release lease takes as many MB as its step declares, and the memory of every other lease on that
+target is that much smaller. `qits targets update --release-memory <MB>` sets it, sent as
+`releaseMemory` (a whole number, 0 or more, checked before any request; 8000 is about 8 GB);
+`--release-memory none` sends an explicit `null` and `0` is sent as `0`, both of which the service
+reads as "offers none"; left out, the field is not sent. Above the target's memory less its node
+memory reserve is HTTP 400 `RELEASE_MEMORY_EXCEEDS_MEMORY`, and the message names the most it can
+offer. After the change the command prints the release memory as `show` does. `qits targets list`
+shows a `RELEASE MEMORY (leased/offered)` column (`4000/8000 MB`, `-` when the target offers none),
+and `qits targets show` a `release memory` row (`offered 8000 MB, leased 4000 MB, free 4000 MB`, or
+`none`; left out for a service that sends no such field). A QUEUED release lease waits for memory on
+any target, so the queue is one count for all of them: when a target offers release memory, `list`
+and `show` read `GET /system/api/targets/capacity?slotType=RELEASE` and print its `queued` (`list`
+only when some lease waits; `show` as a `release queue` row). `-o json` prints the service's answer
+as it is and reads nothing else. `qits targets leases` shows each lease's work key (`WORK`; a release
+lease's is `rel-…-rr-<n>`) and, for a release lease, the MB it takes (`RELEASE MEMORY`; a QUEUED one
+waits for them), and `--type release` filters on the slot type; `leases show` adds a `release
+memory` row for a release lease. The capacity read is a row of the contract on its own
+(`SystemContract`, state `a running release lease`); no pinned recording holds a target that offers
+release memory, so `--release-memory` has no row until qits-system records such a patch.
 
 `qits targets sign-in` runs the harness's own sign-in on the target (the system runner there runs
 it in its credential volume and relays the URL and code over its socket) through the API, for

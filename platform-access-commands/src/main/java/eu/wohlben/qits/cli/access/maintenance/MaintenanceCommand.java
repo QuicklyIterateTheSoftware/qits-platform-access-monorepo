@@ -3,6 +3,7 @@ package eu.wohlben.qits.cli.access.maintenance;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import eu.wohlben.qits.cli.tui.api.Effect;
 import com.fasterxml.jackson.databind.JsonNode;
+import eu.wohlben.qits.cli.access.githost.GithostOption;
 import eu.wohlben.qits.cli.access.complete.ProjectSource;
 import eu.wohlben.qits.cli.access.complete.ReleaseRequestSource;
 import eu.wohlben.qits.cli.access.complete.RepositorySource;
@@ -51,9 +52,12 @@ public class MaintenanceCommand implements Runnable {
     String maintenanceUrl;
 
     @CommandLine.Option(names = "--projects-url", paramLabel = "<url>", scope = CommandLine.ScopeType.INHERIT,
-            description = "The projects service's base URL, without /projects, where --project, --repository and "
-                    + "--request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url.")
+            description = "The projects service's base URL, without /projects, where --project and --request are "
+                    + "looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url.")
     String projectsUrl;
+
+    @CommandLine.Mixin
+    GithostOption githost;
 
     @CommandLine.Option(names = {"-o", "--output"}, paramLabel = "table|json", scope = CommandLine.ScopeType.INHERIT,
             description = "table (the default): one line per field. json: the service's answer, pretty-printed.")
@@ -152,7 +156,7 @@ public class MaintenanceCommand implements Runnable {
             String wantedProject = required(parent.project, "Name the project: --project <id, slug or name>.");
             String wantedRepository = required(parent.repository, "Name the repository: --repository <id or name>.");
             String wantedRequest = required(request, "Name the release request: --request <id>.");
-            ProjectsApi projects = ProjectsApi.connect(context, parent.projectsUrl);
+            ProjectsApi projects = ProjectsApi.connect(context, parent.projectsUrl, parent.githost.githostUrl);
             JsonNode foundProject = projects.project(wantedProject);
             JsonNode repo = projects.repository(foundProject, wantedRepository);
             String requestId = text(request(projects, text(repo, "id"), text(repo, "name"), wantedRequest), "id");

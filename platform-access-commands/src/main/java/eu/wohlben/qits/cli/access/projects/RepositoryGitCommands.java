@@ -4,6 +4,7 @@ import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import eu.wohlben.qits.cli.tui.api.Effect;
 import com.fasterxml.jackson.databind.JsonNode;
 import eu.wohlben.qits.cli.access.complete.RepositorySource;
+import eu.wohlben.qits.cli.access.githost.GithostApi;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
@@ -25,6 +26,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
  * {@code --project}, as the release-request commands do. Commit messages and paths are written by
  * people and agents, so a table shows them through {@link SafeText}, and the JSON form goes through
  * {@link SafeJson}.
+ * <p>
+ * All of them read the githost (qits-3387), which answers what qits-projects answered plus {@code
+ * truncated} where it cuts a list or a diff; a cut is one line on stderr, below the output.
  */
 final class RepositoryGitCommands {
 
@@ -42,17 +46,17 @@ final class RepositoryGitCommands {
                 description = "The repository (required): its id or name.")
         String repository;
 
-        /** The service, and the repository's id. */
-        record Target(ProjectsApi api, String repoId) {
+        /** The githost, and the repository's id. */
+        record Target(GithostApi api, String repoId) {
         }
 
         Target target(CliContext context) throws CliFailure, InterruptedException {
             String wantedProject = RepositoriesCommand.required(parent.project, RepositoriesCommand.NAME_THE_PROJECT);
             String wantedRepository = RepositoriesCommand.required(repository,
                     "Name the repository: --repository <id or name>.");
-            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            ProjectsApi api = parent.api(context);
             JsonNode repo = api.repository(api.project(wantedProject), wantedRepository);
-            return new Target(api, text(repo, "id"));
+            return new Target(api.githost(), text(repo, "id"));
         }
 
         boolean json() throws CliFailure {
@@ -67,7 +71,8 @@ final class RepositoryGitCommands {
     @CommandLine.Command(name = "branches", mixinStandardHelpOptions = true,
             description = {"List a repository's branches: each with its parent, how far it is ahead of and behind "
                     + "that parent, and whether it can be cleaned up (fully merged, nothing depends on it).",
-                    "Reads GET /projects/api/repositories/{id}/branches."},
+                    "Reads GET /githost/api/repositories/{id}/branches. CLEANUP shows - for every branch until "
+                            + "the githost asks qits-workspaces what holds a branch."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits branches --repository qits-ci-service"},
             exitCodeListHeading = HelpText.EXIT_CODES,
@@ -101,9 +106,10 @@ final class RepositoryGitCommands {
     @CommandLine.Command(name = "commits", mixinStandardHelpOptions = true,
             description = {"List the commits on a branch that are not on its parent, newest first, each with the "
                     + "files it changed.",
-                    "Reads GET /projects/api/repositories/{id}/commits?branch=<branch>. The table shows hash, date, "
+                    "Reads GET /githost/api/repositories/{id}/commits?branch=<branch>. The table shows hash, date, "
                             + "author, file count and subject; -o json adds the full message, the files and the "
-                            + "parents."},
+                            + "parents. The githost sends at most 1000 commits, and says so on stderr when it cut the "
+                            + "list."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits commits --repository qits-ci-service --branch ticket/x"},
             exitCodeListHeading = HelpText.EXIT_CODES,
@@ -121,8 +127,11 @@ final class RepositoryGitCommands {
             String wanted = RepositoriesCommand.required(branch, "Name the branch: --branch <name>.");
             Target t = target(context);
             JsonNode answer = t.api().commits(t.repoId(), wanted);
+            String cut = "The githost cut the list at " + answer.path("commits").size()
+                    + " commits: older commits of the branch are not shown.";
             if (json) {
                 SafeJson.print(context.out(), answer);
+                GithostApi.truncation(context.err(), answer, cut);
                 return 0;
             }
             List<List<String>> rows = new ArrayList<>();
@@ -135,6 +144,7 @@ final class RepositoryGitCommands {
                 return 0;
             }
             Table.print(context.out(), "", List.of("COMMIT", "DATE", "AUTHOR", "FILES", "SUBJECT"), rows);
+            GithostApi.truncation(context.err(), answer, cut);
             return 0;
         }
     }
@@ -142,8 +152,9 @@ final class RepositoryGitCommands {
     @CommandLine.Command(name = "commit-changes", mixinStandardHelpOptions = true,
             description = {"List the files one commit changed against its first parent, or against --parent: "
                     + "path, old path for a rename, and change type.",
-                    "Reads GET /projects/api/repositories/{id}/commits/{hash}/changes. Use commit-diff for one "
-                            + "file's diff."},
+                    "Reads GET /githost/api/repositories/{id}/commits/{hash}/changes. Use commit-diff for one "
+                            + "file's diff. The githost sends at most 2000 files, and says so on stderr when it cut "
+                            + "the list."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits commit-changes --repository qits-ci-service --commit 1a2b3c4"},
             exitCodeListHeading = HelpText.EXIT_CODES,
@@ -165,8 +176,11 @@ final class RepositoryGitCommands {
             String hash = RepositoriesCommand.required(commit, "Name the commit: --commit <hash>.");
             Target t = target(context);
             JsonNode answer = t.api().commitChanges(t.repoId(), hash, parentCommit);
+            String cut = "The githost cut the list at " + answer.path("files").size() + " of "
+                    + answer.path("total").asInt() + " files.";
             if (json) {
                 SafeJson.print(context.out(), answer);
+                GithostApi.truncation(context.err(), answer, cut);
                 return 0;
             }
             List<List<String>> rows = new ArrayList<>();
@@ -179,6 +193,7 @@ final class RepositoryGitCommands {
                 return 0;
             }
             Table.print(context.out(), "", List.of("CHANGE", "PATH", "OLD PATH"), rows);
+            GithostApi.truncation(context.err(), answer, cut);
             return 0;
         }
     }
@@ -186,7 +201,8 @@ final class RepositoryGitCommands {
     @CommandLine.Command(name = "commit-diff", mixinStandardHelpOptions = true,
             description = {"Print the unified diff of one file in one commit, against the same base as "
                     + "commit-changes. A binary file or a pure rename has an empty diff.",
-                    "Reads GET /projects/api/repositories/{id}/commits/{hash}/diff?path=<path>."},
+                    "Reads GET /githost/api/repositories/{id}/commits/{hash}/diff?path=<path>. A diff over 1 MiB "
+                            + "comes without its text, and a line on stderr says so."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits commit-diff --repository qits-ci-service --commit 1a2b3c4 "
                     + "--path README.md"},
@@ -214,12 +230,15 @@ final class RepositoryGitCommands {
             String file = RepositoriesCommand.required(path, "Name the file: --path <path>.");
             Target t = target(context);
             JsonNode answer = t.api().commitDiff(t.repoId(), hash, file, parentCommit);
+            String cut = "The diff is over 1 MiB, so the githost sent no text.";
             if (json) {
                 SafeJson.print(context.out(), answer);
+                GithostApi.truncation(context.err(), answer, cut);
                 return 0;
             }
             context.out().println(SafeText.line(text(answer, "changeType")) + " " + SafeText.line(text(answer, "path")));
             WorkEntities.lines(context.out(), "", text(answer, "diff"));
+            GithostApi.truncation(context.err(), answer, cut);
             return 0;
         }
     }
@@ -233,7 +252,7 @@ final class RepositoryGitCommands {
                             + "feat(qits-1337): add the export). qits-githost refuses a new commit that fits none "
                             + "of them, on every repository; a commit made before the rule took effect may still "
                             + "show as non-complying.",
-                    "Reads GET /projects/api/repositories/{id}/commit-subjects."},
+                    "Reads GET /githost/api/repositories/{id}/commit-subjects."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits commit-subjects --repository qits-ci-service",
                     "  qits repositories --project qits commit-subjects --repository qits-ci-service --branch ticket/x "

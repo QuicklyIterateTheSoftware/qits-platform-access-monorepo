@@ -743,6 +743,8 @@ The repositories of one project: list shows them, create stands a new one up, de
 
 branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git history; each takes the repository as --repository <id or name>.
 
+list, the history reads and every lookup of --repository ask the githost (qits-githost-goservice), which follows the projects service's rows and may be up to a minute behind it. The writes (create, delete, reconcile, archive, unarchive, backup reset, remote-login) still go to the projects service.
+
 archive and unarchive ask for repository.archived in the repository's .config/qits/repository.yml, released through its own release request.
 
 remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for the credentials the project's backups push with.
@@ -753,17 +755,20 @@ A repository's name says the role it plays to a reader, but it decides nothing (
 
 ## qits repositories list
 
-List the project's repositories: name, archetype, component and id. --project may come before or after list.
+List the project's repositories: name, archetype, component and id. --project may come before or after list. Reads GET /githost/api/projects/{id}/repositories.
 
-With --all instead of --project it lists every project's repositories, as the platform's Repositories page does: name, archetype, whether its wrapper declares it, project id and id (GET /projects/api/repositories).
+With --all instead of --project it lists every project's repositories, as the platform's Repositories page does: name, archetype, whether its wrapper declares it, project id and id (GET /githost/api/repository-records).
+
+The githost follows the projects service's rows: a repository made a moment ago shows up within about a minute.
 
 ```
-qits repositories list [--all] [--output table|json] [--project <project>] [--projects-url <url>]
+qits repositories list [--all] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--all` | Every project's repositories, not one project's. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -791,7 +796,7 @@ The NAME says what kind of component it is to a reader; it decides nothing. Stat
 --component places the wrapper entry at components/<component>/<name>. Without it the wrapper's own layout decides.
 
 ```
-qits repositories create [--archetype <archetype>] [--component <component>] [--output table|json] [--project <project>] [--projects-url <url>] <name>
+qits repositories create [--archetype <archetype>] [--component <component>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] <name>
 ```
 
 | Name | What it does |
@@ -799,6 +804,7 @@ qits repositories create [--archetype <archetype>] [--component <component>] [--
 | `<name>` | The repository's name. Its role suffix tells a reader what kind of component it is, but decides nothing: state the kind with --archetype. It is also what ../<name>.git resolves to. |
 | `--archetype <archetype>` | The kind of component this is: SERVICE, DAEMON, LIBRARY, FRONTEND, APP, CLI or IMAGE, any case. Default: none: the repository has no archetype until this, or its .config/qits/repository.yml, declares one. |
 | `--component <component>` | The technical component to mount the entry under: components/<component>/<name>. Default: the wrapper's own layout decides. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -828,11 +834,12 @@ Delete a repository the project's wrapper no longer declares, as the Repositorie
 Sends DELETE /projects/api/repositories/{id}. To retire a repository the wrapper still declares, remove its entry from the wrapper first, or archive it instead.
 
 ```
-qits repositories delete [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories delete [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -859,11 +866,12 @@ Bring the project's repository rows in line with what its wrapper declares on ma
 Sends POST /projects/api/projects/{id}/repositories/reconcile and prints each wrapper entry with what was done to it.
 
 ```
-qits repositories reconcile [--output table|json] [--project <project>] [--projects-url <url>]
+qits repositories reconcile [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -892,11 +900,12 @@ qits-maintenance stops bumping an archived repository's dependencies unless its 
 POST /projects/api/repositories/{id}/archive.
 
 ```
-qits repositories archive [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories archive [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -925,11 +934,12 @@ Reads the file at main first: when it does not say archived: true nothing is ope
 POST /projects/api/repositories/{id}/unarchive.
 
 ```
-qits repositories unarchive [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories unarchive [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -953,14 +963,15 @@ qits repositories --project qits unarchive --repository qits-ci-service
 
 List a repository's branches: each with its parent, how far it is ahead of and behind that parent, and whether it can be cleaned up (fully merged, nothing depends on it).
 
-Reads GET /projects/api/repositories/{id}/branches.
+Reads GET /githost/api/repositories/{id}/branches. CLEANUP shows - for every branch until the githost asks qits-workspaces what holds a branch.
 
 ```
-qits repositories branches [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories branches [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -982,15 +993,16 @@ qits repositories --project qits branches --repository qits-ci-service
 
 List the commits on a branch that are not on its parent, newest first, each with the files it changed.
 
-Reads GET /projects/api/repositories/{id}/commits?branch=<branch>. The table shows hash, date, author, file count and subject; -o json adds the full message, the files and the parents.
+Reads GET /githost/api/repositories/{id}/commits?branch=<branch>. The table shows hash, date, author, file count and subject; -o json adds the full message, the files and the parents. The githost sends at most 1000 commits, and says so on stderr when it cut the list.
 
 ```
-qits repositories commits [--branch <branch>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories commits [--branch <branch>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--branch <branch>` | The branch whose commits to list (required). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -1012,15 +1024,16 @@ qits repositories --project qits commits --repository qits-ci-service --branch t
 
 List the files one commit changed against its first parent, or against --parent: path, old path for a rename, and change type.
 
-Reads GET /projects/api/repositories/{id}/commits/{hash}/changes. Use commit-diff for one file's diff.
+Reads GET /githost/api/repositories/{id}/commits/{hash}/changes. Use commit-diff for one file's diff. The githost sends at most 2000 files, and says so on stderr when it cut the list.
 
 ```
-qits repositories commit-changes [--commit <hash>] [--output table|json] [--parent <hash>] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories commit-changes [--commit <hash>] [--githost-url <url>] [--output table|json] [--parent <hash>] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--commit <hash>` | The commit (required): its full or short hash. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--parent <hash>` | The commit to compare against. Default: the commit's first parent. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -1043,15 +1056,16 @@ qits repositories --project qits commit-changes --repository qits-ci-service --c
 
 Print the unified diff of one file in one commit, against the same base as commit-changes. A binary file or a pure rename has an empty diff.
 
-Reads GET /projects/api/repositories/{id}/commits/{hash}/diff?path=<path>.
+Reads GET /githost/api/repositories/{id}/commits/{hash}/diff?path=<path>. A diff over 1 MiB comes without its text, and a line on stderr says so.
 
 ```
-qits repositories commit-diff [--commit <hash>] [--output table|json] [--parent <hash>] [--path <path>] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories commit-diff [--commit <hash>] [--githost-url <url>] [--output table|json] [--parent <hash>] [--path <path>] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--commit <hash>` | The commit (required): its full or short hash. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--parent <hash>` | The commit to compare against. Default: the commit's first parent. |
 | `--path <path>` | The file (required): its path in the repository. |
@@ -1077,15 +1091,16 @@ Count how many of a branch's newest commits fit one of qits-githost's accepted c
 
 The variants: MERGE (any merge commit), BUMP (bump(<group>): N dependencies), RELEASE (release(<version>): ...), PLATFORM (chore(platform): ...), and SUBJECT (term(<project>-<n>[, <project>-<n>]): message, for example feat(qits-1337): add the export). qits-githost refuses a new commit that fits none of them, on every repository; a commit made before the rule took effect may still show as non-complying.
 
-Reads GET /projects/api/repositories/{id}/commit-subjects.
+Reads GET /githost/api/repositories/{id}/commit-subjects.
 
 ```
-qits repositories commit-subjects [--branch <branch>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories commit-subjects [--branch <branch>] [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--branch <branch>` | The branch to read. Default: the repository's main branch. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--limit <n>` | How many of the newest commits to read. Default 100, at most 1000. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -1113,18 +1128,19 @@ Without --repository it is the project repository (the one whose .gitmodules nam
 
 Ctrl-] detaches; the sign-in waits about a minute for you to attach again (run the same command), and the server replays what the terminal held. Every other key goes to git. A dropped connection attaches again after 0.5, 1, 2, 4 and 4 s.
 
-When the sign-in ends (git exits, or the server refuses in the terminal, for example because a push is already running), it asks for every backup of the project to run again (POST /projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each repository's last backup. The pushes run in the background, so a result still says AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`.
+When the sign-in ends (git exits, or the server refuses in the terminal, for example because a push is already running), it asks for every backup of the project to run again (POST /projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each repository's last backup. The pushes run in the background, so a result still says AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`, which reads the githost and may be up to a minute behind.
 
 With stdin not a terminal it only streams what the terminal prints: nothing is typed.
 
 WS /projects/api/repositories/{id}/remote-login. Needs qits:admin or qits:admin-agent; qits:agent alone is refused, and so is qits:desk-admin: the socket runs an interactive push to the forge, and the delivery desk never pushes (epic qits-1621).
 
 ```
-qits repositories remote-login [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories remote-login [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -1161,11 +1177,12 @@ The reset is recorded with who decided it and --reason.
 POST /projects/api/repositories/{id}/backup-reset.
 
 ```
-qits repositories backup reset [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>]
+qits repositories backup reset [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -3050,11 +3067,12 @@ With --repository it shows that repository's open requests only. Open means ever
 The FREEZE column is the soft feature freeze: counted branches of the threshold in force (1/3), 3/3 frozen once the request takes no more new branches, off when the threshold is 0, and queued for the request that waits behind a frozen one. A dash means the platform sent no freeze.
 
 ```
-qits release-request list [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--state <STATE|all>]
+qits release-request list [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--state <STATE|all>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--limit <n>` | Show at most this many requests, the most recent first. Default: all that came back. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3086,12 +3104,13 @@ The platform puts the branch where it belongs: in the repository's active reques
 The soft feature freeze: an active request is frozen once it holds as many counted branches as the threshold. Counted are branches that name a work item (epics, tasks, tickets of any type, bug fixes included); main, maintenance/* and release/* never count. The threshold is the repository's .config/qits/release-requests.yml feature_freeze, else the project's .config/qits/project.yml release_requests.feature_freeze, else 3; 0 turns the freeze off.
 
 ```
-qits release-request create --branch <branch> [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request create --branch <branch> [--githost-url <url>] [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--branch <branch>` | Required. The branch to release. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--priority <priority>` | LOWEST, LOW, MEDIUM, HIGH, HIGHER or BLOCKING. Default: the platform's (MEDIUM). |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3127,13 +3146,14 @@ The platform folds the request again with the branch and, if that makes a new co
 Naming the request is how a branch gets past the soft feature freeze: a frozen request takes any branch you join to it by name, and the request marks that source as an explicit join. `create` would have queued it behind the frozen request instead.
 
 ```
-qits release-request join --branch <branch> --request <id> [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request join --branch <branch> --request <id> [--githost-url <url>] [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--branch <branch>` | Required. The branch to add. |
 | `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--priority <priority>` | LOWEST, LOW, MEDIUM, HIGH, HIGHER or BLOCKING. Default: MEDIUM for a new branch; a branch already on the request keeps its priority. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3169,7 +3189,7 @@ This replaces force-pushing the branch back to main, withdrawing every other bra
 The first line printed says where the branch went; the request that now holds it follows. -o json prints both requests (from, to).
 
 ```
-qits release-request move --branch <branch> --reason <text> --request <id> [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request move --branch <branch> --reason <text> --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -3177,6 +3197,7 @@ qits release-request move --branch <branch> --reason <text> --request <id> [--ou
 | `--branch <branch>` | Required. The branch to move. |
 | `--reason <text>` | Required. Why it moves, in a sentence: both requests list it, and the branch's owner reads it. |
 | `--request <id>` | Required. The request the branch is on: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -3205,12 +3226,13 @@ Withdraw an open release request, so it does not ship.
 WITHDRAWN is final: the request is not built or released again, and its branches are free. The next `create` for one of them opens a new request. It prints the request that came back.
 
 ```
-qits release-request withdraw --request <id> [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>]
+qits release-request withdraw --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -3241,12 +3263,13 @@ Approve the fold a release request is on, so it may release once its gates are g
 The approval is for one fold, the request's merged sha. A push that folds the request again leaves it behind, and the new fold needs an approval of its own. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, before the decision and again after, then the request that came back.
 
 ```
-qits release-request approve --request <id> [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--sha <merged sha>]
+qits release-request approve --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--sha <merged sha>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-221), in any case, or its whole uuid. It is found in the project, so --repository is not needed. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--note <text>` | Why, in a sentence, for the record. A decline's note becomes the request's detail, the first thing whoever answers the decline reads. Default: none. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3278,12 +3301,13 @@ Decline the fold a release request is on, so it does not release.
 The request goes REJECTED and comes back by itself when one of its branches gets a new push, which makes a new fold to judge. It is not withdraw: WITHDRAWN is final. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, before the decision and again after, then the request that came back.
 
 ```
-qits release-request decline --request <id> [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--sha <merged sha>]
+qits release-request decline --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--sha <merged sha>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-221), in any case, or its whole uuid. It is found in the project, so --repository is not needed. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--note <text>` | Why, in a sentence, for the record. A decline's note becomes the request's detail, the first thing whoever answers the decline reads. Default: none. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3315,12 +3339,13 @@ Generate one release output again on an open release request: the entity diagram
 QA checks the entity diagram, the screenshot baselines and a CLI's tapes and fails when they are stale; it does not regenerate them. This command asks for the run. The automation commits the output to maintenance/automations/<kind>/<request id>, the request folds again with it, and QA then runs again. It prints the automation job's id, which is not a CI run.
 
 ```
-qits release-request regenerate --kind <kind> [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
+qits release-request regenerate --kind <kind> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--kind <kind>` | Required. What to generate: entity-diagram, entity-exposure, screenshot-baselines, cli-tapes, dependency-bump, estate-pins, golden-recordings-maven or golden-recordings-npm. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -3354,13 +3379,14 @@ The gate holds a fold while an open request upstream of this one, in another rep
 Only a person's own CLI sign-in counts for this decision. An agent, a workspace credential or a service client is refused (HTTP 403), in the door's own words.
 
 ```
-qits release-request override --request <id> --upstream <id> [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request override --request <id> --upstream <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--request <id>` | Required. The held request: its id as list shows it (qits-ci-frontend-rr-12), its uuid, or the start of the uuid. |
 | `--upstream <id>` | Required. The upstream request the gate is waiting for: its id (qits-ci-service-rr-7), in any case, or its whole uuid. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--note <text>` | Why, in a sentence, for the record. Default: none. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3393,13 +3419,14 @@ QA and PUBLISH re-fire that phase's CI run. DEPLOY redeploys the request's alrea
 The request's own state does not change here: the result of the rerun arrives later, on the event bus, the same way the first run did. This command only asks for it and prints the request as it stands now, which still shows the previous run's outcome.
 
 ```
-qits release-request rerun --phase <phase> --request <id> [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request rerun --phase <phase> --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--phase <phase>` | Required. The phase to rerun: QA, PUBLISH or DEPLOY, in any case. |
 | `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -3434,11 +3461,12 @@ A held request is tagged and published as ever when it releases, but its deploym
 The first line says whether the deploy is now held; the request follows, its `deploy hold` row naming who switched it last, when, and why.
 
 ```
-qits release-request hold-deploy [--off] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>] [--request <id>]
+qits release-request hold-deploy [--githost-url <url>] [--off] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>] [--request <id>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--off` | Release the hold instead: the request deploys as soon as it releases. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3475,11 +3503,12 @@ Without --request it takes the repository's one open request.
 A dependency tracked by its own repository, but with no release of it recorded between the fold's commits, prints one row with a dash for version, release request and tickets. A version whose ticket thread has not been read yet prints (unread) instead of its tickets.
 
 ```
-qits release-request dependencies [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
+qits release-request dependencies [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -3519,17 +3548,18 @@ List a repository's CI runs, newest first.
 Columns: the run's id (its first 8 characters, enough for `run` and `retry` with --project and --repository), status, branch, commit, the release request, when it was created, and how long it took (so far, while it runs).
 
 ```
-qits ci runs [--branch <branch>] [--ci-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-request <id>] [--repository <repository>] [--status <STATUS>]
+qits ci runs [--branch <branch>] [--ci-url <url>] [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-request <id>] [--repository <repository>] [--status <STATUS>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--branch <branch>` | Only the runs of this branch: main, release/<request id>, or a version for a release run. |
 | `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--limit <n>` | At most this many runs, the newest. Default: 20. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --repository are looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
 | `--release-request <id>` | Only the runs of this release request: its id (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
 | `--repository <repository>` | The repository: its id or name. |
 | `--status <STATUS>` | Only the runs in this status: QUEUED, RUNNING, SUCCESS, FAILED, CANCELLED, TIMED_OUT or CONFIG_ERROR. |
@@ -3560,17 +3590,18 @@ Show one CI run: what it built, its status, and its steps with their exit codes.
 Without --logs, a failed step's last lines are shown too, enough to see why it failed. --logs prints every step's whole output instead, the first step first. The service keeps the end of each step's output. A running step shows what it has printed so far. Terminal control characters are taken out.
 
 ```
-qits ci run [--ci-url <url>] [--logs] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
+qits ci run [--ci-url <url>] [--githost-url <url>] [--logs] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
 ```
 
 | Name | What it does |
 |---|---|
 | `<run id>` | The run: its id, or its start when --project and --repository name its repository. |
 | `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--logs` | Also print each step's output, with terminal control characters taken out. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --repository are looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3598,16 +3629,17 @@ Run a finished CI run again: the same commit, the same pipeline, the same releas
 For a red run that was the platform's fault, not the code's: a flaked container, a registry that was down, a step that ran out of time on a busy host. The new run is queued; the command prints its id and how to follow it. Its verdict counts for the release request like the first run's would have. A release-request automation's run (a dependency bump, golden recordings, the entity diagram, screenshot baselines, cli-tapes, estate pins) is refused instead (HTTP 409): re-run it with `qits release-request regenerate --kind <kind>`.
 
 ```
-qits ci retry [--ci-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
+qits ci retry [--ci-url <url>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
 ```
 
 | Name | What it does |
 |---|---|
 | `<run id>` | The run to retry: its id, or its start when --project and --repository name its repository. |
 | `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --repository are looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3636,16 +3668,17 @@ A queued run is cancelled at once and never starts. A running one is asked to st
 Sends POST /ci/api/runs/{runId}/cancel with {reason} (HTTP 202), then GET /ci/api/runs/{runId}.
 
 ```
-qits ci cancel [--ci-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>] <run id>
+qits ci cancel [--ci-url <url>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>] <run id>
 ```
 
 | Name | What it does |
 |---|---|
 | `<run id>` | The run to cancel: its id, or its start when --project and --repository name its repository. |
 | `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --repository are looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
 | `--reason <text>` | Why it is cancelled, kept on the run. |
 | `--repository <repository>` | The repository: its id or name. |
 
@@ -3728,17 +3761,18 @@ Show a CI run's release reports: each kind, its version, the step that submitted
 --kind also prints that kind's whole report as JSON: for test-results, the totals, the suites, and each failing test with its file, class, name, shape and message; for coverage, the total, the baseline's total, the changed lines' coverage with the uncovered ones, and a line per file; for contracts, the pacts by role (CONSUMER, PROVIDER) and pair with their interactions, and the provider states with their operations; for entity-changes, each diagram's unit with its status, the tables, columns and relations that changed, and its Mermaid text before and after; for screenshots, the payload: the githost repository id, the fold's and the baseline's commits, the totals, the renderer record's changed keys, and each NEW, CHANGED or REMOVED baseline image with its path, spec, name, browser, blob ids, sizes and any exact move; for stale-outputs, each stale check-outputs kind with the command that regenerates it; for golden-master-coverage, each uncovered operation with its name, method and path.
 
 ```
-qits ci report show [--ci-url <url>] [--kind <kind>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
+qits ci report show [--ci-url <url>] [--githost-url <url>] [--kind <kind>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
 ```
 
 | Name | What it does |
 |---|---|
 | `<run id>` | The run: its id, or its start when --project and --repository name its repository. |
 | `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--kind <kind>` | Only this kind of report (test-results, coverage, contracts, entity-changes, screenshots, stale-outputs, golden-master-coverage), and print the whole of it. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --repository are looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3959,7 +3993,7 @@ qits contracts coverage --no-golden-masters
 
 ## qits deployments
 
-The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
+The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
 
 ## qits deployments settings
 
@@ -4389,6 +4423,40 @@ qits deployments redeploy --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qit
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
+## qits deployments retire
+
+Remove one application in one environment that nothing replaces. The deployer removes its swarm service, its catalogue row, its settings and its idp client (unless a setting still names that client), and marks its deployments DECOMMISSIONED. It keeps its databases and volumes. A rollback does not undo it: only a new release of its repository deploys the application again, and its settings are gone. It prints the service it removes.
+
+POST /deployments/api/applications/{applicationId}/retire (HTTP 202 {applicationId, applicationName, environmentId, serviceName, deploymentId, previousStatus}). The deployer does the work after it answers; `qits deployments` listings show the result. With --environment the id is looked up in GET /deployments/api/applications first.
+
+```
+qits deployments retire --application <application> [--deployments-url <url>] [--environment <environment>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--application <application>` | Required. The application, as qits-deployments names it (qits-edge-overlay) together with --environment, or its id alone, <environmentId>:<name>. |
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `--environment <environment>` | The environment's name: dev. Leave it out when --application is the id. |
+| `-o, --output table\|json` | table (the default): one line. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments retire --application qits-edge-overlay --environment dev
+qits deployments retire --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay
+```
+
+- Calling it again on a retired application finishes what was left.
+- HTTP 400: not an application id. HTTP 404: nothing was ever deployed for it, or its environment is gone. HTTP 409: a deployment of it is still in flight, or it is the deployer itself. Each is exit 1, and nothing was queued.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
 ## qits deployments resolver-drift
 
 Show which private services resolve through other DNS servers than a deployment would hand them now: the resolver applications the deployer prefers, the --dns list it hands out, and per service its live list and what its next deployment does. The last lines count the services per verdict.
@@ -4515,17 +4583,18 @@ List a release request's release-request automations and their state: the regene
 The request holds until every automation that applies to the repository is fresh for its merged commit. --fold reads an older fold; without it, the request's newest one.
 
 ```
-qits maintenance automations --request <id> [--fold <sha>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits maintenance automations --request <id> [--fold <sha>] [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--request <id>` | Required. The release request: its id as `qits release-request list` shows it (qits-landing-app-rr-7), its uuid, or the start of the uuid. |
 | `--fold <sha>` | The fold to read; without it, the request's newest. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project, --repository and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -4553,17 +4622,18 @@ Re-run one release-request automation on a release request's current fold.
 It skips carry-over and applicability, so a repository's first screenshot references come from here. The kind's own precondition still refuses the run with a sentence (no `test:browser` script, for example). It prints the job's id; `qits maintenance bump <id>` shows how it went.
 
 ```
-qits maintenance automation run --kind <kind> --request <id> [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--work-item <id>]
+qits maintenance automation run --kind <kind> --request <id> [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--work-item <id>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--kind <kind>` | Required. The automation's kind, as `qits maintenance automations --request <id>` names it. |
 | `--request <id>` | Required. The release request: its id as `qits release-request list` shows it (qits-landing-app-rr-7), its uuid, or the start of the uuid. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project, --repository and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 | `--work-item <id>` | The work item the commit names, for example qits-112. |
 
@@ -4590,16 +4660,17 @@ qits maintenance --project qits --repository qits-platform-access-monorepo autom
 Show one qits-maintenance job: its mode, status, the sentence about how it went, and the commit it left.
 
 ```
-qits maintenance bump [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <id>
+qits maintenance bump [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <id>
 ```
 
 | Name | What it does |
 |---|---|
 | `<id>` | The job's id, as the request printed it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project, --repository and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -4625,17 +4696,18 @@ One artifact's released versions and whether qits-maintenance has read each one'
 List one artifact's released versions, newest first, and whether qits-maintenance has read each one's SBOM.
 
 ```
-qits maintenance sbom versions --ecosystem <maven|npm|docker|daemon> --name <name> [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits maintenance sbom versions --ecosystem <maven|npm|docker|daemon> --name <name> [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--ecosystem <maven\|npm\|docker\|daemon>` | Required. The package ecosystem. |
 | `--name <name>` | Required. The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project, --repository and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -4660,7 +4732,7 @@ Queue a fresh read of one released version's SBOM.
 The read happens asynchronously: this only queues it and prints the job's id. Run `qits maintenance sbom versions` again, once it has had time to run, to see the result.
 
 ```
-qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name> --version <version> [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name> --version <version> [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -4668,10 +4740,11 @@ qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name>
 | `--ecosystem <maven\|npm\|docker\|daemon>` | Required. The package ecosystem. |
 | `--name <name>` | Required. The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream). |
 | `--version <version>` | Required. The released version to read again. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project, --repository and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -5804,7 +5877,7 @@ A slot is a workspace row, named by its number (`qits workspaces list` shows it)
 - Reads are open to every credential, qits:agent included. Writes on the JSON API need qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project); qits:agent alone is refused (HTTP 403) by design. Each command's help names its door.
 - A container's sign-in and plugins (agents sign-in, agents plugins) come from the slot's daemon, through qits-workspaces' container proxy, which checks the caller: a person, qits:system, qits:admin or qits:admin-agent may reach any slot, qits:agent only its own workspace's. qits:desk-admin is judged as qits:agent there: the slot is a shell that can push.
 - `qits workspaces attach` is the agent's Terminal tab: it attaches this terminal to a command's terminal on the slot's daemon. The live chat socket stays the landing app's: the CLI reads the chat's transcript and sends prompts.
-- --workspaces-url, --projects-url and --output may come before or after the command.
+- --workspaces-url, --projects-url, --githost-url and --output may come before or after the command.
 
 ## qits workspaces list
 
@@ -5813,12 +5886,13 @@ The ACTIVE workspace slots of one repository, named by --repository: each with i
 GET /workspaces/api/workspaces?repositoryId=. Any credential may read it, qits:agent included.
 
 ```
-qits workspaces list --repository <repository> [--output table|json] [--project <project>] [--projects-url <url>] [--workspaces-url <url>]
+qits workspaces list --repository <repository> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--workspaces-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--repository <repository>` | Required. The wrapper repository whose slots to list: its uuid (as `qits repositories list -o json` shows it), or, with --project, its id or name. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--project <project>` | The project: its id, slug or name. Needed only when --repository names the repository rather than giving its uuid. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
@@ -5844,12 +5918,13 @@ One workspace slot: its container (and its error), placement and daemon, then th
 GET /workspaces/api/workspaces/{id}, then GET /workspaces/api/workspaces/{id}/agents. With -o json, only the first answer, as it always was; the agents' own JSON is `qits agents list --workspace <n> -o json`. A service too old to list a slot's agents (HTTP 404) leaves them out. Any credential may read it, qits:agent included.
 
 ```
-qits workspaces show [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
+qits workspaces show [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
 ```
 
 | Name | What it does |
 |---|---|
 | `<workspace>` | The slot's number. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -5874,12 +5949,13 @@ The technical process starting a slot's container, if one is live. Its log is `q
 GET /workspaces/api/workspaces/{id}/active-process. Any credential may read it, qits:agent included.
 
 ```
-qits workspaces active-process [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
+qits workspaces active-process [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
 ```
 
 | Name | What it does |
 |---|---|
 | `<workspace>` | The slot's number. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -5903,12 +5979,13 @@ Bring a slot's container up, or join the start already running. Start on a slot'
 POST /workspaces/api/workspaces/{id}/ensure-container, no body. It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design: an agent keeps every read and loses the writes.
 
 ```
-qits workspaces start [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
+qits workspaces start [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
 ```
 
 | Name | What it does |
 |---|---|
 | `<workspace>` | The slot's number. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -5934,12 +6011,13 @@ Stop a slot's container. Stop on a slot's page.
 POST /workspaces/api/workspaces/{id}/stop-container, no body. It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design: an agent keeps every read and loses the writes.
 
 ```
-qits workspaces stop [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
+qits workspaces stop [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
 ```
 
 | Name | What it does |
 |---|---|
 | `<workspace>` | The slot's number. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -5965,12 +6043,13 @@ Replace a slot's container with a new one. Recreate on a slot's page.
 POST /workspaces/api/workspaces/{id}/recreate-container, no body. It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design: an agent keeps every read and loses the writes.
 
 ```
-qits workspaces recreate [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
+qits workspaces recreate [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <workspace>
 ```
 
 | Name | What it does |
 |---|---|
 | `<workspace>` | The slot's number. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -5998,12 +6077,13 @@ Each connection replays what the process logged so far, then streams. With -o js
 GET /workspaces/api/technical-processes/{id}/events (Server-Sent Events). Any credential may read it, qits:agent included.
 
 ```
-qits workspaces log [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <process>
+qits workspaces log [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <process>
 ```
 
 | Name | What it does |
 |---|---|
 | `<process>` | The technical process's id. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -6035,13 +6115,14 @@ With stdin not a terminal (a pipe, a script, `qits tui`) it only streams what th
 WS /workspaces/container/{slot}/terminal/commands/{commandId}. It goes through qits-workspaces' container proxy to the slot's daemon. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's. qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push.
 
 ```
-qits workspaces attach --workspace <n> [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <command>
+qits workspaces attach --workspace <n> [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <command>
 ```
 
 | Name | What it does |
 |---|---|
 | `<command>` | The command's id. |
 | `--workspace <n>` | Required. The slot whose daemon runs the command: its number, as `qits workspaces list` shows it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -6069,11 +6150,12 @@ The work items that have an ACTIVE workspace: the Workspace links on the work pa
 GET /workspaces/api/work/workspaces. Any credential may read it, qits:agent included.
 
 ```
-qits workspaces items [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
+qits workspaces items [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -6097,12 +6179,13 @@ One work item's workspaces in every state, newest first: state, branch, opened a
 GET /workspaces/api/work/{workRef}/workspaces. Any credential may read it, qits:agent included.
 
 ```
-qits workspaces history [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <work>
+qits workspaces history [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <work>
 ```
 
 | Name | What it does |
 |---|---|
 | `<work>` | The work item: its qualified id (qits-123) or its id. The service takes either. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -6136,13 +6219,14 @@ Rewrite rough notes into a prompt, in the slot's container: Refine in the prompt
 POST /workspaces/container/{slot}/prompt-refinements with {transcript, preamble?}. It goes through qits-workspaces' container proxy to the slot's daemon. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's. qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push.
 
 ```
-qits workspaces agents refine --workspace <n> [--output table|json] [--preamble <text>] [--projects-url <url>] [--workspaces-url <url>] <notes>
+qits workspaces agents refine --workspace <n> [--githost-url <url>] [--output table|json] [--preamble <text>] [--projects-url <url>] [--workspaces-url <url>] <notes>
 ```
 
 | Name | What it does |
 |---|---|
 | `<notes>` | The rough notes. |
 | `--workspace <n>` | Required. The slot: its number, as `qits workspaces list` shows it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--preamble <text>` | What the prompt is about, which the rewrite keeps in front. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
@@ -6171,12 +6255,13 @@ Each harness of the slot's daemon, whether it is signed in, and the daemon's hin
 GET /workspaces/container/{slot}/agents/available. It goes through qits-workspaces' container proxy to the slot's daemon. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's. qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push.
 
 ```
-qits workspaces agents sign-in status --workspace <n> [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
+qits workspaces agents sign-in status --workspace <n> [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--workspace <n>` | Required. The slot: its number, as `qits workspaces list` shows it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -6200,13 +6285,14 @@ Start a harness's sign-in in the slot's container: Open the sign-in terminal. It
 POST /workspaces/container/{slot}/agents/sign-in with {agentType} for --harness, else {}; the answer's command.id is the terminal's command. It goes through qits-workspaces' container proxy to the slot's daemon. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's. qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push.
 
 ```
-qits workspaces agents sign-in open --workspace <n> [--attach] [--harness CLAUDE|KIMI] [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
+qits workspaces agents sign-in open --workspace <n> [--attach] [--githost-url <url>] [--harness CLAUDE|KIMI] [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--workspace <n>` | Required. The slot: its number, as `qits workspaces list` shows it. |
 | `--attach` | Attach to the sign-in terminal once it is open, until it ends or Ctrl-] detaches. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--harness CLAUDE\|KIMI` | The harness to sign in. Default: the daemon's. |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
@@ -6238,12 +6324,13 @@ The plugins installed, each marketplace-qualified, and whether it is switched on
 GET /workspaces/container/{slot}/agent-plugins. It goes through qits-workspaces' container proxy to the slot's daemon. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's. qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push.
 
 ```
-qits workspaces agents plugins list --workspace <n> [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
+qits workspaces agents plugins list --workspace <n> [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--workspace <n>` | Required. The slot: its number, as `qits workspaces list` shows it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -6267,13 +6354,14 @@ Install a plugin on the shared agent home: Install on a plugin not installed yet
 POST /workspaces/container/{slot}/agent-plugins/{pluginId}/install with {}. It goes through qits-workspaces' container proxy to the slot's daemon. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's. qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push.
 
 ```
-qits workspaces agents plugins install --workspace <n> [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <plugin>
+qits workspaces agents plugins install --workspace <n> [--githost-url <url>] [--output table|json] [--projects-url <url>] [--workspaces-url <url>] <plugin>
 ```
 
 | Name | What it does |
 |---|---|
 | `<plugin>` | The plugin's id, as the catalogue names it. |
 | `--workspace <n>` | Required. The slot: its number, as `qits workspaces list` shows it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
@@ -6292,13 +6380,13 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
 ### Notes
 
-- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, qits:admin-agent, qits:desk-admin or (for all but login-check) qits:system; qits:agent alone is refused (HTTP 403) by design. Each command's help names its door.
+- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or (for all but login-check) qits:system; qits:agent alone is refused (HTTP 403) by design. Each command's help names its door.
 - Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are audited, or qits:system, which ends its own.
 - `qits targets docker` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent and qits:system are refused (HTTP 403). Every call is audited; see its own help.
 - `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent alone is refused (HTTP 403). Every purge is audited.
@@ -6309,7 +6397,9 @@ A target is named by its name or its id (`qits targets list` shows both).
 
 Every target, by name: connected or not, version, slots, login and quarantine. Slots show ci, workspace, desk and agent as used over reserved (with a maximum where set), then all used over the target's slot total. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is a limit: a type never runs more leases than its maximum.
 
-GET /system/api/targets. Any credential may call it, qits:agent included.
+Release memory is the memory a target offers to release work, in MB: what its release leases take over what it offers (4000/8000 MB), or - when it offers none. When a target offers some, the list also says how many release leases wait for it, if any.
+
+GET /system/api/targets; when a target offers release memory, then GET /system/api/targets/capacity?slotType=RELEASE. Any credential may call it, qits:agent included.
 
 ```
 qits targets list [--output table|json] [--system-url <url>]
@@ -6327,6 +6417,8 @@ qits targets list
 qits targets list -o json
 ```
 
+- -o json prints the targets as the service sends them, releaseMemory included, and reads nothing else.
+
 ### Exit codes
 
 - `0` Done.
@@ -6335,9 +6427,9 @@ qits targets list -o json
 
 ## qits targets show
 
-One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection, its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, and whether it keeps a git mirror, an artifacts mirror and an image mirror.
+One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection, its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror.
 
-GET /system/api/targets/{id}. Any credential may call it, qits:agent included.
+GET /system/api/targets/{id}; when the target offers release memory, then GET /system/api/targets/capacity?slotType=RELEASE. Any credential may call it, qits:agent included.
 
 ```
 qits targets show --target <name|id> [--output table|json] [--system-url <url>]
@@ -6357,6 +6449,8 @@ qits targets show --target localhost -o json
 ```
 
 - loginCommand and kimiLoginCommand are null until a login state has arrived on the target's current connection: `qits targets sign-in` names that.
+- A queued release lease waits for release memory on any target, not on one: the release queue is the same on every target.
+- -o json prints the target as the service sends it and reads nothing else.
 
 ### Exit codes
 
@@ -6368,7 +6462,7 @@ qits targets show --target localhost -o json
 
 Declare a target and print the line that installs its runner, with a one-time registration token in it.
 
-POST /system/api/targets with {name, description?, reservations?: {ci, workspace, desk, agent}, slots?} (HTTP 201 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+POST /system/api/targets with {name, description?, reservations?: {ci, workspace, desk, agent}, slots?} (HTTP 201 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 THE INSTALL LINE IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. Run it on the target's own machine. Lost, `qits targets rotate-token` makes a new one.
 
@@ -6409,7 +6503,7 @@ qits targets create --name buildbox --description 'The build machine under the d
 
 Mint a new registration token and print the line that installs its runner with it. On a target whose runner has not registered yet, this is the first token's replacement; on a REGISTERED target, running the new line reinstalls its runner under the same target (its id is kept) and the old runner's client is decommissioned once the new one registers.
 
-POST /system/api/targets/{id}/registration-token with an optional {slots?} (HTTP 200 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+POST /system/api/targets/{id}/registration-token with an optional {slots?} (HTTP 200 {target, registrationToken, installLine}). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 THE INSTALL LINE IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. Run it on the target's own machine.
 
@@ -6444,12 +6538,12 @@ qits targets rotate-token --target buildbox --slots 8
 
 ## qits targets update
 
-Change a target's description, slot reservations, slot maximums, node memory reserve, slots setting or node mirror. Only what is given is sent; a reservation, maximum, reserve, setting or mirror option left out keeps its value. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. The slots setting is the operator's ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds. `none` clears a maximum or the slots setting, and puts the node memory reserve back on the global one. --git-mirror turns the target's node mirror, a read-only git mirror its runner runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off that same node mirror's caching of container image reads for builds on that node, in front of the registry and the platform's own image mirror; it is reads only, since CI always pushes a built image straight to the registry.
+Change a target's description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror or release memory. Only what is given is sent; a reservation, maximum, reserve, setting, mirror option or release memory left out keeps its value. --release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. The slots setting is the operator's ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds. `none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory. --git-mirror turns the target's node mirror, a read-only git mirror its runner runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off that same node mirror's caching of container image reads for builds on that node, in front of the registry and the platform's own image mirror; it is reads only, since CI always pushes a built image straight to the registry.
 
-PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, gitMirror?, artifactsMirror?, imageMirror?}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?}. It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 ```
-qits targets update --target <name|id> [--artifacts-mirror on|off] [--description <text>] [--git-mirror on|off] [--image-mirror on|off] [--max-agent <n>|none] [--max-ci <n>|none] [--max-desk <n>|none] [--max-workspace <n>|none] [--node-memory-reserve <size>|none] [--output table|json] [--reserved-agent <n>] [--reserved-ci <n>] [--reserved-desk <n>] [--reserved-workspace <n>] [--slots <n>|none] [--system-url <url>]
+qits targets update --target <name|id> [--artifacts-mirror on|off] [--description <text>] [--git-mirror on|off] [--image-mirror on|off] [--max-agent <n>|none] [--max-ci <n>|none] [--max-desk <n>|none] [--max-workspace <n>|none] [--node-memory-reserve <size>|none] [--output table|json] [--release-memory <MB>|none] [--reserved-agent <n>] [--reserved-ci <n>] [--reserved-desk <n>] [--reserved-workspace <n>] [--slots <n>|none] [--system-url <url>]
 ```
 
 | Name | What it does |
@@ -6465,6 +6559,7 @@ qits targets update --target <name|id> [--artifacts-mirror on|off] [--descriptio
 | `--max-workspace <n>\|none` | Maximum slots this target ever runs for workspace leases; `none` clears it, leaving no ceiling. |
 | `--node-memory-reserve <size>\|none` | Memory the placement holds back on this target for the node's own processes, instead of the global reserve (2g): for a node that also runs the platform's own services, such as the platform host. A docker size (10g, 512m; b, k, m or g, binary multiples) or a number of bytes; `none` puts it back on the global reserve. |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--release-memory <MB>\|none` | The memory this target offers to release work, in MB (qits-3371): 8000 is about 8 GB. At most the target's memory less its node memory reserve. `none` or 0 offers none. Left out, it is unchanged. |
 | `--reserved-agent <n>` | Slots reserved for long-running agents. |
 | `--reserved-ci <n>` | Slots reserved for CI. |
 | `--reserved-desk <n>` | Slots reserved for the desk. |
@@ -6484,9 +6579,12 @@ qits targets update --target localhost --slots none
 qits targets update --target localhost --git-mirror on
 qits targets update --target localhost --artifacts-mirror on
 qits targets update --target localhost --image-mirror on
+qits targets update --target localhost --release-memory 8000
+qits targets update --target localhost --release-memory none
 ```
 
-- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size.
+- A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size. HTTP 400 RELEASE_MEMORY_EXCEEDS_MEMORY: the release memory is above the target's memory less its node memory reserve; the message names the most it can offer.
+- --release-memory none sends an explicit null; 0 is sent as 0. The service reads both as "offers none".
 - `qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.
 - Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service commissions nothing. Turning it off gives the client back.
 - Turning --artifacts-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror artifacts` deletes it.
@@ -6656,7 +6754,7 @@ qits targets login-check --target localhost
 
 Decommission a target: retire its runner and give its credentials back.
 
-DELETE /system/api/targets/{id}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+DELETE /system/api/targets/{id}. It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 ```
 qits targets delete --target <name|id> [--output table|json] [--system-url <url>]
@@ -6684,12 +6782,12 @@ qits targets delete --target localhost
 
 ## qits targets leases
 
-Leases, oldest first: filter by target, slot type (ci, workspace, desk or agent) or state. show reads one lease; end ends one.
+Leases, oldest first: filter by target, slot type (ci, workspace, desk, agent or release) or state. Each lease shows its work key and, for a release lease, the MB of release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end ends one.
 
 GET /system/api/leases?targetId=&slotType=&state=. qits:admin, qits:admin-agent, qits:desk-admin and qits:agent read every lease; qits:system reads only its own.
 
 ```
-qits targets leases [--output table|json] [--state <state>] [--system-url <url>] [--target <name|id>] [--type ci|workspace|desk|agent]
+qits targets leases [--output table|json] [--state <state>] [--system-url <url>] [--target <name|id>] [--type ci|workspace|desk|agent|release]
 ```
 
 | Name | What it does |
@@ -6698,7 +6796,7 @@ qits targets leases [--output table|json] [--state <state>] [--system-url <url>]
 | `--state <state>` | Only this state: QUEUED, GRANTED, RUNNING, EXITED, FAILED, ENDING or ENDED. |
 | `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
 | `--target <name\|id>` | Only this target's leases. |
-| `--type ci\|workspace\|desk\|agent` | Only this slot type. |
+| `--type ci\|workspace\|desk\|agent\|release` | Only this slot type. |
 
 ### Examples
 
@@ -6706,6 +6804,8 @@ qits targets leases [--output table|json] [--state <state>] [--system-url <url>]
 qits targets leases
 qits targets leases --target localhost
 qits targets leases --type workspace --state RUNNING
+qits targets leases --type release
+qits targets leases --type release --state QUEUED
 qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001
 qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001 --reason 'stuck in ENDING'
 ```

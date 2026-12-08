@@ -505,7 +505,7 @@ public final class PlatformClient {
     /**
      * The service's own words: {@code message} (what qits services answer), {@code errors[].message},
      * a validation answer's {@code violations[].message}, the idp's {@code error} and
-     * {@code error_description}, or {@code reason}. A body that is not JSON (an HTML page
+     * {@code error_description} (the githost's {@code error} and {@code detail}), or {@code reason}. A body that is not JSON (an HTML page
      * from a proxy) gives nothing; it is not quoted.
      */
     static String serviceMessage(String body) {
@@ -533,9 +533,14 @@ public final class PlatformClient {
         }
         if (messages.isEmpty() && (node.path("error").isTextual() || node.path("error_description").isTextual())) {
             // The idp's shape: {"error":"invalid_request","error_description":"…"}. Neither holds a
-            // credential; the idp writes the description for a person.
+            // credential; the idp writes the description for a person. qits-githost-goservice answers
+            // {"error":"still-declared","detail":"…"} (qits-3387): its detail is the sentence, so it
+            // takes the description's place when there is no description.
             String error = node.path("error").asText("");
             String description = node.path("error_description").asText("");
+            if (description.isEmpty() && node.path("detail").isTextual()) {
+                description = node.path("detail").asText("").strip();
+            }
             messages.add(error.isEmpty() ? description : description.isEmpty() ? error : error + ": " + description);
         }
         if (messages.isEmpty() && node.path("reason").isTextual()) {

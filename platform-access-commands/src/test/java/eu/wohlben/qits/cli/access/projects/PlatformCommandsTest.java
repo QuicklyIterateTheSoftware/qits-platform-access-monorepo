@@ -38,6 +38,7 @@ class PlatformCommandsTest {
 
     private static final Instant T0 = Instant.parse("2026-09-12T10:00:00Z");
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String NL = System.lineSeparator();
     private static final String QITS = "8f1c2d3e-0000-4000-8000-000000000001";
     private static final String DEMO = "8f1c2d3e-0000-4000-8000-000000000002";
     private static final String CI = "0a0b0c0d-0000-4000-8000-00000000000a";
@@ -45,6 +46,8 @@ class PlatformCommandsTest {
     private static final String DOCS_APP = "0a0b0c0d-0000-4000-8000-00000000000c";
     private static final String REQUESTS = "/projects/api/repositories/" + CI + "/release-requests";
     private static final String REPOSITORIES = "/projects/api/projects/" + QITS + "/repositories";
+    /** The repository list every lookup reads: the githost's since qits-3387. */
+    private static final String GITHOST_REPOSITORIES = "/githost/api/projects/" + QITS + "/repositories";
     private static final String PROJECT_REQUESTS = "/projects/api/projects/" + QITS + "/release-requests";
 
     @TempDir
@@ -69,6 +72,7 @@ class PlatformCommandsTest {
         store = new SessionFile(home.resolve("qits"));
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_PROJECTS_URL", platform.url());
+        env.put("QITS_GITHOST_URL", platform.url());
         seed(Duration.ofMinutes(10));
 
         platform.answer("GET", "/projects/api/projects", """
@@ -76,7 +80,7 @@ class PlatformCommandsTest {
                   {"project":{"id":"%s","name":"qits platform","slug":"qits","description":"d","dns":null}},
                   {"project":{"id":"%s","name":"Demo","slug":"demo","description":null,"dns":null}}]}
                 """.formatted(QITS, DEMO));
-        platform.answer("GET", "/projects/api/projects/" + QITS + "/repositories", """
+        platform.answer("GET", GITHOST_REPOSITORIES, """
                 {"entries":[
                   {"repository":{"id":"%s","name":"qits-ci-service","archetype":"QUARKUS_SERVICE","component":"qits-ci","projectId":"%s"},"declared":true},
                   {"repository":{"id":"%s","name":"qits-ci-frontend","archetype":"ANGULAR_FRONTEND","component":"qits-ci","projectId":"%s"},"declared":true}],
@@ -200,7 +204,8 @@ class PlatformCommandsTest {
                     "qits-ci-service   QUARKUS_SERVICE   qits-ci    " + CI,
                     "qits-ci-frontend  ANGULAR_FRONTEND  qits-ci    " + CI_FRONTEND);
         }
-        assertThat(platform.requests("GET", "/projects/api/projects/" + QITS + "/repositories")).hasSize(3);
+        assertThat(platform.requests("GET", GITHOST_REPOSITORIES)).hasSize(3);
+        assertThat(platform.requests("GET", REPOSITORIES)).as("qits-projects is not asked").isEmpty();
     }
 
     @Test
@@ -591,7 +596,7 @@ class PlatformCommandsTest {
                 .contains("77777777  qits-ci-service   FINALIZED").contains("2026.910.1");
         assertThat(platform.requests("GET", PROJECT_REQUESTS).getFirst().query()).isNull();
         assertThat(platform.requests("GET", REQUESTS)).isEmpty();
-        assertThat(platform.requests("GET", REPOSITORIES)).isEmpty();
+        assertThat(platform.requests("GET", GITHOST_REPOSITORIES)).isEmpty();
     }
 
     @Test
@@ -1577,7 +1582,7 @@ class PlatformCommandsTest {
 
         assertThat(r.exit()).as(r.err()).isZero();
         assertThat(platform.requests("GET", PROJECT_REQUESTS + "/" + DECIDED)).hasSize(1);
-        assertThat(platform.requests("GET", REPOSITORIES)).as("no repository is looked up").isEmpty();
+        assertThat(platform.requests("GET", GITHOST_REPOSITORIES)).as("no repository is looked up").isEmpty();
         assertThat(JSON.readTree(platform.requests("POST", decisionOf("approve")).getFirst().body()))
                 .isEqualTo(JSON.readTree("{\"mergedSha\":\"" + FOLD + "\"}"));
         assertThat(r.out()).startsWith("Approved " + DECIDED + " at " + FOLD + ".\nRelease request " + DECIDED + "\n")
@@ -2855,7 +2860,7 @@ class PlatformCommandsTest {
 
     // --- repository git reads ---
 
-    private static final String REPO = "/projects/api/repositories/" + CI;
+    private static final String REPO = "/githost/api/repositories/" + CI;
 
     @Test
     void branchesAndCommitsResolveTheRepositoryByNameAndPassTheBranch() {
@@ -2917,5 +2922,153 @@ class PlatformCommandsTest {
 
         assertThat(r.exit()).isEqualTo(2);
         assertThat(r.err()).contains("--repository");
+    }
+
+    // --- the githost (qits-3387) ---
+
+    @Test
+    void everyProjectsRepositoriesAreTheGithostsRecords() {
+        platform.answer("GET", "/githost/api/repository-records", """
+                {"repositories":[{"id":"%s","projectId":"%s","name":"qits-ci-service","archetype":"SERVICE",
+                  "declared":true},
+                 {"id":"%s","projectId":"%s","name":"qits-docs-app","archetype":null,"declared":false}]}
+                """.formatted(CI, QITS, DOCS_APP, QITS));
+
+        Result table = run("repositories", "list", "--all");
+        Result json = run("repositories", "list", "--all", "-o", "json");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out().lines().toList()).containsExactly(
+                "NAME             ARCHETYPE  DECLARED  PROJECT                               ID",
+                "qits-ci-service  SERVICE    yes       " + QITS + "  " + CI,
+                "qits-docs-app    -          no        " + QITS + "  " + DOCS_APP);
+        assertThat(json.out()).contains("\"declared\" : false");
+        assertThat(platform.requests("GET", "/githost/api/repository-records")).hasSize(2);
+        assertThat(platform.requests("GET", "/projects/api/repositories")).isEmpty();
+        assertThat(platform.requests("GET", "/projects/api/projects")).as("--all needs no project").isEmpty();
+    }
+
+    @Test
+    void noRecordsAndNoRepositoriesAreSaid() {
+        platform.answer("GET", "/githost/api/repository-records", "{\"repositories\":[]}");
+        platform.answer("GET", GITHOST_REPOSITORIES, "{\"repositories\":[],\"entries\":[],\"wrapper\":null}");
+
+        assertThat(run("repositories", "list", "--all").out()).isEqualTo("There are no repositories." + NL);
+        assertThat(run("repositories", "--project", "qits", "list").out())
+                .isEqualTo("Project qits has no repositories." + NL);
+    }
+
+    @Test
+    void aRepositoryTheGithostDoesNotListYetSaysItMayLag() {
+        Result r = run("repositories", "--project", "qits", "branches", "--repository", "qits-new-service");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(r.err()).contains("Project qits has no repository with the id or name 'qits-new-service'")
+                .contains("The githost lists a repository up to a minute after it is made.");
+    }
+
+    @Test
+    void aRepositoryTheGithostDoesNotHoldIsItsOwn404() {
+        platform.answer("GET", REPO + "/branches", 404, "{\"error\":\"no-such-repository\"}");
+
+        Result r = run("repositories", "--project", "qits", "branches", "--repository", "qits-ci-service");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("GET " + platform.url() + REPO + "/branches answered HTTP 404: no-such-repository");
+    }
+
+    @Test
+    void theGithostsDetailIsPartOfTheMessage() {
+        platform.answer("GET", REPO + "/commits", 400, "{\"error\":\"bad-request\",\"detail\":\"branch is required\"}");
+
+        Result r = run("repositories", "--project", "qits", "commits", "--repository", "qits-ci-service",
+                "--branch", "x");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("answered HTTP 400: bad-request: branch is required");
+    }
+
+    @Test
+    void aGithostThatDoesNotAnswerIsSaidSo() {
+        env.put("QITS_GITHOST_URL", "http://127.0.0.1:1");
+
+        Result r = run("repositories", "--project", "qits", "list");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("Cannot reach http://127.0.0.1:1/githost/api/projects/" + QITS + "/repositories");
+    }
+
+    @Test
+    void theGithostUrlFlagBeatsTheVariable() {
+        env.put("QITS_GITHOST_URL", "http://127.0.0.1:1");
+
+        Result list = run("repositories", "--project", "qits", "list", "--githost-url", platform.url());
+        Result request = run("release-request", "--githost-url", platform.url(), "--project", "qits", "list",
+                "--repository", "qits-ci-service");
+
+        assertThat(list.exit()).as(list.err()).isZero();
+        assertThat(list.out()).contains("qits-ci-service");
+        assertThat(request.exit()).as(request.err()).isZero();
+        assertThat(request.out()).contains("PENDING");
+    }
+
+    @Test
+    void aCutListOrDiffIsSaidOnStderr() {
+        platform.answer("GET", REPO + "/commits", """
+                {"branch":"main","parent":null,"truncated":true,"commits":[{"hash":"abc","shortHash":"abc1234",
+                  "author":"wohlben","date":"2026-10-10","message":"feat(qits-1): one","files":[]}]}
+                """);
+        platform.answer("GET", REPO + "/commits/abc/changes", """
+                {"commit":"abc","truncated":true,"total":2500,"files":[{"path":"README.md","changeType":"MODIFIED"}]}
+                """);
+        platform.answer("GET", REPO + "/commits/abc/diff", """
+                {"path":"big.json","changeType":"MODIFIED","diff":"","truncated":true}
+                """);
+
+        Result commits = run("repositories", "--project", "qits", "commits", "--repository", CI, "--branch", "main");
+        Result commitsJson = run("repositories", "--project", "qits", "commits", "--repository", CI, "--branch", "main",
+                "-o", "json");
+        Result changes = run("repositories", "--project", "qits", "commit-changes", "--repository", CI,
+                "--commit", "abc");
+        Result changesJson = run("repositories", "--project", "qits", "commit-changes", "--repository", CI,
+                "--commit", "abc", "-o", "json");
+        Result diff = run("repositories", "--project", "qits", "commit-diff", "--repository", CI, "--commit", "abc",
+                "--path", "big.json");
+        Result diffJson = run("repositories", "--project", "qits", "commit-diff", "--repository", CI, "--commit", "abc",
+                "--path", "big.json", "-o", "json");
+
+        String cutCommits = "The githost cut the list at 1 commits: older commits of the branch are not shown.";
+        assertThat(commits.exit()).isZero();
+        assertThat(commits.out()).contains("abc1234").doesNotContain(cutCommits);
+        assertThat(commits.err()).isEqualTo(cutCommits + NL);
+        assertThat(commitsJson.err()).isEqualTo(cutCommits + NL);
+        assertThat(commitsJson.out()).contains("\"truncated\" : true");
+        String cutFiles = "The githost cut the list at 1 of 2500 files.";
+        assertThat(changes.err()).isEqualTo(cutFiles + NL);
+        assertThat(changesJson.err()).isEqualTo(cutFiles + NL);
+        String cutDiff = "The diff is over 1 MiB, so the githost sent no text.";
+        assertThat(diff.out()).startsWith("MODIFIED big.json");
+        assertThat(diff.err()).isEqualTo(cutDiff + NL);
+        assertThat(diffJson.err()).isEqualTo(cutDiff + NL);
+    }
+
+    @Test
+    void anUncutAnswerSaysNothingMore() {
+        platform.answer("GET", REPO + "/commits", """
+                {"branch":"main","truncated":false,"commits":[]}
+                """);
+        platform.answer("GET", REPO + "/branches", "{\"branches\":[]}");
+        platform.answer("GET", REPO + "/commits/abc/changes", "{\"commit\":\"abc\",\"truncated\":false,\"files\":[]}");
+
+        Result commits = run("repositories", "--project", "qits", "commits", "--repository", CI, "--branch", "main");
+        Result branches = run("repositories", "--project", "qits", "branches", "--repository", CI);
+        Result changes = run("repositories", "--project", "qits", "commit-changes", "--repository", CI,
+                "--commit", "abc");
+
+        assertThat(commits.out()).isEqualTo("The branch has no commits of its own." + NL);
+        assertThat(commits.err()).isEmpty();
+        assertThat(branches.out()).isEqualTo("The repository has no branches." + NL);
+        assertThat(changes.out()).isEqualTo("The commit changed no files." + NL);
+        assertThat(changes.err()).isEmpty();
     }
 }

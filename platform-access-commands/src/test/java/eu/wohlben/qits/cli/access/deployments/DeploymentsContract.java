@@ -107,6 +107,9 @@ public final class DeploymentsContract {
     /** What {@code redeploy}'s line reads of the queued redeploy. */
     static final List<String> REDEPLOYED = List.of("applicationName", "environmentId", "version", "deploymentId");
 
+    /** What {@code retire}'s line reads of the queued retirement. */
+    static final List<String> RETIRED = List.of("applicationName", "environmentId", "serviceName", "previousStatus");
+
     /** What {@code redeploy} reads of each listed application to find the id of a name in an environment. */
     static final List<String> APPLICATION = List.of("id", "name", "environmentName");
 
@@ -261,6 +264,16 @@ public final class DeploymentsContract {
                 .contains("queued as deployment " + answer.path("deploymentId").asText());
     };
 
+    /** The retirement names the application and the swarm service it removes. */
+    private static final Call RETIRE = (api, params, recorded) -> {
+        JsonNode answer = api.retireApplication(params.get("applicationId"));
+        assertThat(answer.path("serviceName").asText()).isNotBlank();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        RetireCommand.printQueued(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer, null);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).startsWith("Retiring ")
+                .contains("removes service " + answer.path("serviceName").asText());
+    };
+
     /**
      * The repository, route name, target and methods are each read; a route with no secret is still
      * read, and so is its principal (qits-2661: an application route's own, never falling back here,
@@ -354,6 +367,14 @@ public final class DeploymentsContract {
             row("qits deployments redeploy", RUNNING, "redeployApplication", "redeployApplication", REDEPLOY)
                     .consumes(BASE.held(RUNNING, "redeployApplication", REDEPLOYED))
                     .request("POST /deployments/api/applications/{applicationId}/redeploy"),
+            row("qits deployments retire", RUNNING, "listApplications", "applications", LIST_APPLICATIONS)
+                    .consumes(BASE.held(RUNNING, "listApplications", APPLICATION.stream().map(p -> "applications[]." + p).toList()))
+                    // As for redeploy: an application in no environment has a null environmentName.
+                    .orNull("applications[].environmentName")
+                    .request("GET /deployments/api/applications"),
+            row("qits deployments retire", RUNNING, "retireApplication", "retireApplication", RETIRE)
+                    .consumes(BASE.held(RUNNING, "retireApplication", RETIRED))
+                    .request("POST /deployments/api/applications/{applicationId}/retire"),
             // The operationId is the provider's own (docs/openapi.yml), getEgressGrants: qits-2661 found it
             // named listEgressGrants here, which no golden master ever matches, so the row never went live.
             row("qits egress grants list", EGRESS_ONE_ROUTE, "getEgressGrants", "egressGrants", LIST_EGRESS_GRANTS)

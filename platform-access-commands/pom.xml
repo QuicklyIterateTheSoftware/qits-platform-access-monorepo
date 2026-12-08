@@ -7,7 +7,7 @@
     <parent>
         <groupId>eu.wohlben</groupId>
         <artifactId>qits</artifactId>
-        <version>2026.1208.112442</version>
+        <version>2026.1208.201609</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -233,6 +233,11 @@
         <dependency>
             <groupId>eu.wohlben.qits</groupId>
             <artifactId>qits-dns-golden-masters</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>eu.wohlben.qits</groupId>
+            <artifactId>qits-githost-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

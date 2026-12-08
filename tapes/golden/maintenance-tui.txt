@@ -784,8 +784,8 @@
  │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
@@ -815,8 +815,8 @@
  │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
@@ -1032,8 +1032,8 @@
  │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
@@ -1063,8 +1063,8 @@
  │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
@@ -1280,8 +1280,8 @@
  │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
@@ -1311,8 +1311,8 @@
  │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
@@ -1528,8 +1528,8 @@
  │ * --request           contract-service-rr-1                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -1559,8 +1559,8 @@
  │ * --request           contract-service-rr-1                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -1590,8 +1590,8 @@
  │ * --request           contract-service-rr-1                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -1621,8 +1621,8 @@
  │ * --request           contract-service-rr-1                                                     │
  │   --maintenance-url   (any)                                                                     │
  │   --projects-url      (any)                                                                     │
+ │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
