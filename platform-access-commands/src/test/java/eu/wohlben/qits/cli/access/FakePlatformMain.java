@@ -265,14 +265,14 @@ public final class FakePlatformMain {
     // --- qits-workspaces ----------------------------------------------------------------------------
 
     private void workspaces() {
-        platform.answer("GET", "/workspaces/api/workspaces", golden("qits-workspaces-service", "qits-workspaces",
+        platform.answer("GET", "/workspaces/api/workspaces", golden("qits-workspaces-goservice", "qits-workspaces",
                 "a project with workspace slots hosting agents", "listWorkspaces"));
         refuse("POST", "/workspaces/api/workspaces/1/stop-container");
     }
 
     private void waits() {
         String waits = "/workspaces/api/agents/" + AGENT + "/waits";
-        platform.answer("GET", waits, golden("qits-workspaces-service", "qits-workspaces",
+        platform.answer("GET", waits, golden("qits-workspaces-goservice", "qits-workspaces",
                 "an agent with an open wait", "listAgentWaits"));
         refuse("POST", waits);
     }
