@@ -19,7 +19,8 @@ import java.nio.charset.StandardCharsets;
  * qits-2271), one application's rollback ({@code
  * /deployments/api/applications/{applicationId}/rollback}, qits-2779), one application's redeploy at its
  * serving version and the application listing it is resolved from ({@code
- * /deployments/api/applications}, qits-3185), and the egress grants every deployed repository declares ({@code
+ * /deployments/api/applications}, qits-3185), one application's retirement ({@code
+ * /deployments/api/applications/{applicationId}/retire}, qits-3261), and the egress grants every deployed repository declares ({@code
  * /deployments/api/egress-grants}, qits-2611).
  * <p>
  * A secret's {@code value} is null in every answer: the service never sends one back.
@@ -191,6 +192,17 @@ public final class DeploymentsApi {
      */
     public JsonNode redeployApplication(String applicationId) throws CliFailure, InterruptedException {
         return client.post(uri("/deployments/api/applications/" + applicationSegment(applicationId) + "/redeploy"));
+    }
+
+    /**
+     * {@code {applicationId, applicationName, environmentId, serviceName, deploymentId, previousStatus}}
+     * (qits-3261, 202): one application in one environment queued to be removed: its swarm service,
+     * catalogue row, settings and idp client go, its databases and volumes stay. No body. 400 for a
+     * malformed id; 404 when nothing was ever deployed for it or its tier is gone; 409 while a
+     * deployment of it is in flight, or when it is the deployer itself.
+     */
+    public JsonNode retireApplication(String applicationId) throws CliFailure, InterruptedException {
+        return client.post(uri("/deployments/api/applications/" + applicationSegment(applicationId) + "/retire"));
     }
 
     /**
