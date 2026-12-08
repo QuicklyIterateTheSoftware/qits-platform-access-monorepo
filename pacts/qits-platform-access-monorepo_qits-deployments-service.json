@@ -1684,10 +1684,13 @@
               ]
             },
             "$.applications[*].environmentName": {
-              "combine": "AND",
+              "combine": "OR",
               "matchers": [
                 {
                   "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             },

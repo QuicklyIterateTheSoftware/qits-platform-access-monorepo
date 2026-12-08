@@ -369,6 +369,8 @@ public final class DeploymentsContract {
                     .request("POST /deployments/api/applications/{applicationId}/redeploy"),
             row("qits deployments retire", RUNNING, "listApplications", "applications", LIST_APPLICATIONS)
                     .consumes(BASE.held(RUNNING, "listApplications", APPLICATION.stream().map(p -> "applications[]." + p).toList()))
+                    // As for redeploy: an application in no environment has a null environmentName.
+                    .orNull("applications[].environmentName")
                     .request("GET /deployments/api/applications"),
             row("qits deployments retire", RUNNING, "retireApplication", "retireApplication", RETIRE)
                     .consumes(BASE.held(RUNNING, "retireApplication", RETIRED))
