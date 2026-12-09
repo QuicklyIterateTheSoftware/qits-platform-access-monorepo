@@ -153,7 +153,7 @@
         <!-- qits-ingress-core (qits-3260): TLS on 443 from the deployer's certificate, and the gate
              that takes over the private edge's credential checks. Off until the deployer hands
              over the certificate (tls: wildcard), decided at run time. -->
-        <qits.ingress-core.version>2026.1207.153532</qits.ingress-core.version>
+        <qits.ingress-core.version>2026.1209.120236</qits.ingress-core.version>
         <!-- qits-certificates-client (qits-3258): the public certificate held in memory, fetched
              from qits-certificates and served per handshake, so a new one needs no restart. -->
         <qits.certificates-client.version>2026.1209.93027</qits.certificates-client.version>
