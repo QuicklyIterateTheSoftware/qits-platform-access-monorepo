@@ -83,6 +83,14 @@ public final class PlatformUrls {
         return resolve("dns", "--dns-url", "QITS_DNS_URL", flag, env, idpUrl);
     }
 
+    /**
+     * qits-release, the release service of epic qits-3367: its release requests, their standing
+     * checkouts and step logs, and the shadow run's comparison, under {@code /release/api} (qits-3548).
+     */
+    public static String release(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
+        return resolve("release", "--release-url", "QITS_RELEASE_URL", flag, env, idpUrl);
+    }
+
     /** qits-network-access: the peers and the companion under {@code /network-access/api} (epic qits-1977). */
     public static String networkAccess(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
         return resolve("network-access", "--network-access-url", "QITS_NETWORK_ACCESS_URL", flag, env, idpUrl);

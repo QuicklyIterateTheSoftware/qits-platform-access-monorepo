@@ -1,0 +1,31 @@
+{
+  "pairs": [
+    {
+      "repoId": "00000000-0000-4000-8000-000000000002",
+      "repoName": "contract-suite-app",
+      "projectId": "contract",
+      "openedAt": "2026-12-08T16:50:00Z",
+      "java": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "qualifiedId": "contract-suite-app-rr-1",
+        "state": "RELEASED",
+        "foldSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+        "verdict": "GREEN",
+        "verdictAt": "2026-12-08T16:58:20Z",
+        "secondsToVerdict": 500
+      },
+      "release": {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "qualifiedId": "csa-rr-1",
+        "state": "READY",
+        "foldSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+        "verdict": "GREEN",
+        "verdictAt": "2026-12-08T16:58:20Z",
+        "secondsToVerdict": 310,
+        "buildState": "GREEN"
+      },
+      "same": true,
+      "detail": null
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "formatVersion": 1,
+  "provider": "qits-release",
+  "states": [
+    {
+      "name": "a mirrored release request with a green build",
+      "slug": "a-mirrored-release-request-with-a-green-build",
+      "params": {
+        "repoId": "00000000-0000-4000-8000-000000000002",
+        "requestId": "00000000-0000-4000-8000-000000000011",
+        "javaRequestId": "00000000-0000-4000-8000-000000000003"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listShadowPairs",
+          "method": "GET",
+          "path": "/release/api/shadow/requests",
+          "status": 200,
+          "file": "a-mirrored-release-request-with-a-green-build/listShadowPairs.json",
+          "frozen": {
+            "ids": [
+              "$.pairs[*].repoId",
+              "$.pairs[*].java.id",
+              "$.pairs[*].release.id"
+            ],
+            "instants": [
+              "$.pairs[*].openedAt",
+              "$.pairs[*].java.verdictAt",
+              "$.pairs[*].release.verdictAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getReleaseRequest",
+          "method": "GET",
+          "path": "/release/api/repositories/{repoId}/release-requests/{requestId}",
+          "status": 200,
+          "file": "a-mirrored-release-request-with-a-green-build/getReleaseRequest.json",
+          "frozen": {
+            "ids": [
+              "$.request.id",
+              "$.request.repoId",
+              "$.request.projectId",
+              "$.checkout.volume.targetId",
+              "$.checkout.steps[*].targetId",
+              "$.checkout.steps[*].leaseId"
+            ],
+            "instants": [
+              "$.request.createdAt",
+              "$.request.updatedAt",
+              "$.request.buildVerdict.updatedAt",
+              "$.checkout.volume.updatedAt",
+              "$.checkout.worktrees[*].updatedAt",
+              "$.checkout.steps[*].createdAt",
+              "$.checkout.steps[*].startedAt",
+              "$.checkout.steps[*].finishedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getShadowSummary",
+          "method": "GET",
+          "path": "/release/api/shadow/summary",
+          "status": 200,
+          "file": "a-mirrored-release-request-with-a-green-build/getShadowSummary.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a mirrored release request whose build failed",
+      "slug": "a-mirrored-release-request-whose-build-failed",
+      "params": {
+        "repoId": "00000000-0000-4000-8000-000000000002",
+        "requestId": "00000000-0000-4000-8000-000000000011",
+        "javaRequestId": "00000000-0000-4000-8000-000000000003",
+        "stepRunId": "104"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listShadowPairs",
+          "method": "GET",
+          "path": "/release/api/shadow/requests",
+          "query": {
+            "repoId": "{repoId}"
+          },
+          "status": 200,
+          "file": "a-mirrored-release-request-whose-build-failed/listShadowPairs.json",
+          "frozen": {
+            "ids": [
+              "$.pairs[*].repoId",
+              "$.pairs[*].java.id",
+              "$.pairs[*].release.id"
+            ],
+            "instants": [
+              "$.pairs[*].openedAt",
+              "$.pairs[*].java.verdictAt",
+              "$.pairs[*].release.verdictAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getReleaseRequestStepLog",
+          "method": "GET",
+          "path": "/release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/log",
+          "status": 200,
+          "file": "a-mirrored-release-request-whose-build-failed/getReleaseRequestStepLog.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    }
+  ]
+}

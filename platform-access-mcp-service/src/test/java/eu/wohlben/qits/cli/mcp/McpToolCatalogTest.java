@@ -304,6 +304,16 @@ class McpToolCatalogTest {
         assertThat(properties(tool("service-clients_list"))).doesNotContainKey("idp-url");
     }
 
+    /** qits-release (qits-3548): the shadow run's four reads, with their options and no address. */
+    @Test
+    void theReleaseShadowReadsAreServed() {
+        assertThat(properties(tool("release-request_shadow_list"))).containsKeys("limit", "project", "repository")
+                .doesNotContainKey("release-url");
+        assertThat(properties(tool("release-request_shadow_summary"))).containsKey("output");
+        assertThat(properties(tool("release-request_shadow_show"))).containsKeys("request", "project", "repository");
+        assertThat(properties(tool("release-request_shadow_step-log"))).containsKeys("request", "step", "after");
+    }
+
     /** qits-dns (qits-3268): the two reads, and the override's set and delete as writes with their options. */
     @Test
     void theDnsCommandsAreServed() {
@@ -481,7 +491,8 @@ class McpToolCatalogTest {
                 "work_refinement_prompt_show", "work_refinement_images_list", "projects_refinements",
                 "projects_agent-capabilities", "projects_agent-sessions", "network-access_peers", "network-access_nodes",
                 "network-access_edge", "network-access_config",
-                "release-request_list", "release-request_dependencies", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
+                "release-request_list", "release-request_dependencies", "release-request_shadow_list",
+                "release-request_shadow_summary", "release-request_shadow_show", "release-request_shadow_step-log", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
                 "maintenance_bump", "maintenance_sbom_versions", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",

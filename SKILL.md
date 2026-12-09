@@ -3037,7 +3037,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. shadow reads the shadow run of qits-release, the new release service: its pairs, their sum, one of its requests with its standing checkout, and a step's log.
 
 A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).
 
@@ -3527,6 +3527,152 @@ qits release-request --project qits --repository qits-ci-service dependencies --
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
+## qits release-request shadow
+
+The shadow run of qits-release, the new release service (epic qits-3367): it opens a request of its own for every release request of this flow, builds the same fold on a standing checkout, and stops before the tag. list compares each pair (the verdict of each side and the seconds to it), summary sums them, show is one qits-release request with its volume, target, worktrees, steps and verdict, and step-log is a page of one step's log.
+
+A qits-release request is named <short slug>-rr-<n> (csa-rr-1); list shows it beside this flow's request. show and step-log take either name, or the qits-release request's uuid.
+
+### Notes
+
+- Nothing here changes anything: the shadow run never tags, publishes, deploys or merges.
+- list and summary take no --project; list --repository and show and step-log need --project and --repository, which may come before or after the command.
+
+## qits release-request shadow list
+
+List the shadow run's pairs, newest first: each release request of this flow beside the qits-release request that mirrors it, the verdict of each side on its fold (GREEN or RED) and the seconds from the fold to it, qits-release's build state (WAITING, RUNNING, GREEN, RED, BLOCKED or SUPERSEDED), and SAME: yes when both verdicts agree, NO when they differ, a dash while either is missing. DETAIL says why a mirror is not whole.
+
+Without --repository it lists the whole run's pairs; with it, that repository's (and --project is needed to find it).
+
+```
+qits release-request shadow list [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--limit <n>` | At most this many pairs, from 1 to 1000. Default: the service's, 100. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request shadow list
+qits release-request shadow list --limit 20 -o json
+qits release-request --project qits --repository qits-ci-service shadow list
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits release-request shadow summary
+
+The shadow run in sum, over every pair: how many pairs there are, how many have both verdicts, how many of those agree and differ, how many qits-release decided first, and the median and mean seconds to verdict of each flow.
+
+```
+qits release-request shadow summary [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request shadow summary
+qits release-request shadow summary -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits release-request shadow show
+
+Show one qits-release request: its state, the fold it is on and the build verdict of that fold, its newest release, its quality gates, and its standing checkout: the volume and the target it is held on, one worktree per source and the fold's, and every step run, newest first, with its state, the release memory it leases, the target it runs on and its exit.
+
+MOVE is a worktree's generation: each new push or fold moves it, and a step belongs to the move it ran for. EXIT says OOM when the kernel stopped the step.
+
+```
+qits release-request shadow show --request <request> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--request <request>` | Required. The qits-release request: its name (qcis-rr-3), the name of the request it mirrors (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request --project qits --repository qits-ci-service shadow show --request qits-ci-service-rr-12
+qits release-request --project qits --repository qits-ci-service shadow show --request qcis-rr-3
+qits release-request --project qits --repository qits-ci-service shadow show --request qcis-rr-3 -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits release-request shadow step-log
+
+Print one page of a step run's log: the lines after --after (from the start without it), at most 1 MiB, each led by its RFC 3339 time, every bearer redacted.
+
+While the step's lease has a container the page comes from qits-system, and when more is there the last line says so and names the --after of the next page. A step still waiting for its lease prints nothing. Once the container is gone a failed step prints the tail kept when it failed (at most 64 KiB), and any other step nothing.
+
+`show` lists the step runs: STEP is the id --step takes.
+
+```
+qits release-request shadow step-log --request <request> --step <step run id> [--after <instant>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--request <request>` | Required. The qits-release request, as `show` takes it. |
+| `--step <step run id>` | Required. The step run: its id, the STEP column of `show`. |
+| `--after <instant>` | Only the lines after this RFC 3339 instant: the next page's, as the last page named it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request --project qits --repository qits-ci-service shadow step-log --request qcis-rr-3 --step 104
+qits release-request --project qits --repository qits-ci-service shadow step-log --request qcis-rr-3 --step 104 --after 2026-12-08T16:55:40Z
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits ci
 

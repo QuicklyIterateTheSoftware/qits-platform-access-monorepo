@@ -17,6 +17,7 @@ subjects, delete), `qits remembered-devices` (the signed-in person's remembered 
 revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qits-2531),
 `qits toggles` (qits-toggles' declared feature toggles: list, show, set-rules; qits-2704),
 `qits dns` (qits-dns' records, shadow report and target overrides; qits-3268),
+`qits release-request shadow` (qits-release's shadow run: list, summary, show, step-log; qits-3548),
 `qits network-access` (this workstation onto the private edge through a
 Docker companion; epic qits-1977), `qits events` (the live event
 stream), `qits wait` (an agent's declared waits in qits-workspaces), `qits workspaces` (every action
@@ -222,6 +223,14 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                and `unmetNeeds` (WorkEntities.needs, needsCell, needLine). Campaigns, their members
                and progress, milestones and dependsOn are gone (qits-1905). The word is "needs",
                never "waiting": that is an agent's wait
+               `qits release-request shadow` (ReleaseShadowCommand, qits-3548) is qits-release-service's
+               four reads on /release/api (ReleaseApi: request, stepLog, shadowPairs, shadowSummary),
+               addressed by --release-url (QITS_RELEASE_URL). show and step-log find a request by its
+               name in the repository's pairs, the same read `list` makes, so no other door is needed.
+               ReleaseContract's rows are bound to a STAND-IN for qits-release's golden masters
+               (src/test/resources/golden-masters-stand-in/qits-release/, GoldenMasters.at) with
+               qits-landing-app's state names, since the service records none yet; swap it for the
+               pinned jar once it does
     ci/        qits ci: runs, run (with the step logs), retry and cancel, on qits-ci's run API
     report/    qits ci report: release reports. The framework (ReportKind, ReportParser,
                StepContext, Highlight, TestCaseLocator, ChangedLines), the one registry of kinds

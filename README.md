@@ -1337,6 +1337,28 @@ A red gating build that was the platform's fault and not the code's (a flaked co
 that was down) is retried with `qits ci retry`, not with a new request and not with `withdraw`.
 `withdraw` is only for a request that must not ship.
 
+#### qits release-request shadow
+
+The shadow run of qits-release, the new release service (epic qits-3367, qits-3548): while its toggle
+is off it opens a request of its own (`<short slug>-rr-<n>`, such as `csa-rr-1`) for every request of
+the flow above, builds the same fold on a standing checkout and stops before the tag. Four reads, the
+same the landing app's shadow pages make; nothing here changes anything.
+
+- `list` is the pairs, newest first: each request beside its mirror, the verdict of each side and the
+  seconds to it, the mirror's build state, and whether the verdicts agree. Without `--repository` it is
+  the whole run and needs no `--project`; `--limit` (1 to 1000) caps it.
+- `summary` is the run in sum: the counts, and the median and mean seconds to verdict of each flow.
+- `show --request <ref>` is one qits-release request: its state, fold, build verdict, newest release and
+  quality gates, then its standing checkout: the volume and the target it is held on, the worktrees and
+  every step run with its memory, target and exit. `<ref>` is the mirror's name, the name of the request
+  it mirrors, or the mirror's uuid; a name is found among the repository's newest 100 pairs.
+- `step-log --request <ref> --step <id>` is one page of a step's log (`--after <instant>` for the next
+  page, which the last line names when there is more).
+
+The address is `--release-url`, else `QITS_RELEASE_URL`, else the `release` vhost. The pact
+(`pacts/qits-platform-access-monorepo_qits-release-service.json`) is written against a stand-in for
+qits-release's golden masters, since the service records none yet (`ReleaseContract`).
+
 ### qits ci
 
 The builds of qits-ci. `--project` and `--repository` are as for `release-request`, and may come
