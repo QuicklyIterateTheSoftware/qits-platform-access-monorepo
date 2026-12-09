@@ -287,11 +287,13 @@ class InteractionClassesTest {
         // The live streams run on their own and hold their query; `artifacts publish npm` publishes
         // and keeps its npm subcommands (epic qits-620); `wait` declares a wait bare and holds its
         // presets, list and cancel (qits-1153); `targets leases` lists bare and holds show and end
-        // (qits-1621); every other parent only leads.
+        // (qits-1621); `release-request comments` lists bare and holds create, update, resolve and
+        // unresolve (qits-3639); every other parent only leads.
         List<String> runnableParents = new ArrayList<>();
         collectRunnableParents(qits, "", runnableParents);
         assertThat(runnableParents).containsExactlyInAnyOrder(
-                "events", "observe", "wait", "artifacts publish npm", "targets leases");
+                "events", "observe", "wait", "artifacts publish npm", "targets leases",
+                "release-request comments");
         assertThat(qits.child("events").child("query").interaction()).isEqualTo(Interaction.PLAIN);
         assertThat(qits.child("observe").child("query").interaction()).isEqualTo(Interaction.PLAIN);
     }
