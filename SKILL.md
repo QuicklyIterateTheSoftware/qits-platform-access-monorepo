@@ -3993,7 +3993,7 @@ qits contracts coverage --no-golden-masters
 
 ## qits deployments
 
-The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
+The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
 
 ## qits deployments settings
 
@@ -4450,6 +4450,74 @@ qits deployments retire --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-
 - Calling it again on a retired application finishes what was left.
 - HTTP 400: not an application id. HTTP 404: nothing was ever deployed for it, or its environment is gone. HTTP 409: a deployment of it is still in flight, or it is the deployer itself. Each is exit 1, and nothing was queued.
 - Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits deployments decommission
+
+Retire what is left of one application in one environment and DELETE FOR GOOD the packages its repositories published: images, maven, npm and the other artifacts in qits-artifacts. Nothing restores them. The deployer marks its deployments DECOMMISSIONED and purges the artifacts of every repository its release ledger knows, plus each --repository. It prints what it deleted.
+
+POST /deployments/api/applications/{applicationId}/decommission with {"repositories": [...]} (HTTP 200 {applicationId, applicationName, environmentId, currentDeploymentId, previousStatus, decommissionedIds, removedArtifacts}). With --environment the id is looked up in GET /deployments/api/applications first; after `retire` that listing no longer has the application, so give its id. `qits deployments decommissions` shows every run.
+
+```
+qits deployments decommission --application <application> [--deployments-url <url>] [--environment <environment>] [--output table|json] [--repository <repository>...]
+```
+
+| Name | What it does |
+|---|---|
+| `--application <application>` | Required. The application, as qits-deployments names it (qits-edge-overlay) together with --environment, or its id alone, <environmentId>:<name>. |
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `--environment <environment>` | The environment's name: dev. Leave it out when --application is the id. |
+| `-o, --output table\|json` | table (the default): one line and the deleted artifacts. json: the service's answer, pretty-printed. |
+| `--repository <repository>...` | A repository whose published artifacts are the application's too, by name. Repeat it for more. The repositories the release ledger knows are purged without it. |
+
+### Examples
+
+```
+qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay --repository qits-edge-overlay-service
+qits deployments decommission --application qits-edge-overlay --environment dev
+```
+
+- The deleted packages are gone for good. Run it only for an application nothing will deploy again.
+- Calling it again retries a purge that failed; it deletes nothing a first run already deleted.
+- HTTP 400: not an application id, or not a repository name. HTTP 404: nothing was ever deployed for it. HTTP 409: it is still deployed, or a deployment of it is in flight. HTTP 502: retired, but qits-artifacts could not purge; call it again. Each is exit 1.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits deployments decommissions
+
+List every decommission run of one application in one environment, oldest first: who ran it, the repositories it purged, and the artifacts it deleted, or why the purge failed.
+
+GET /deployments/api/applications/{applicationId}/decommissions (HTTP 200 {decommissions: [{id, applicationName, environmentId, actor, decommissionedAt, repositories, purgeOutcome, removed, failureDetail}]}). With --environment the id is looked up in GET /deployments/api/applications first; after `retire` that listing no longer has the application, so give its id.
+
+```
+qits deployments decommissions --application <application> [--deployments-url <url>] [--environment <environment>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--application <application>` | Required. The application, as qits-deployments names it (qits-edge-overlay) together with --environment, or its id alone, <environmentId>:<name>. |
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `--environment <environment>` | The environment's name: dev. Leave it out when --application is the id. |
+| `-o, --output table\|json` | table (the default): one row per run. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay
+```
+
+- An application with no run on record lists none. HTTP 400: not an application id.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
 
 ### Exit codes
 

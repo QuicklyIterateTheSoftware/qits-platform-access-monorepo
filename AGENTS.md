@@ -422,6 +422,11 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                live since the pin reached qits-deployments-golden-masters 2026.1207.31644
                qits deployments retire (RetireCommand, qits-3261) is listApplications and retireApplication
                in the same state, live at the pin 2026.1207.132712; the door takes no body, so no --reason
+               qits deployments decommission and decommissions (DecommissionCommand, DecommissionsCommand,
+               qits-3529) are listApplications in `an application running in an environment`,
+               decommissionApplication in `an application whose only deployment failed` (recorded body {},
+               so the row sends no --repository), and listDecommissions in `an application decommissioned
+               with its artifacts purged`, live at the pin 2026.1208.124713
                qits deployments resolver-drift (ResolverDriftCommand, qits-3256) is getResolverDrift in `a
                private service whose resolvers drift`, recorded since the pin reached 2026.1207.71513
     userflows/ qits userflows trace (qits-3317, epic qits-3178): qits-maintenance's trace door

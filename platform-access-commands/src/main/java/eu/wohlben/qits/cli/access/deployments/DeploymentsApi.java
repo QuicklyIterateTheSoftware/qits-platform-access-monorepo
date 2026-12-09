@@ -20,7 +20,8 @@ import java.nio.charset.StandardCharsets;
  * /deployments/api/applications/{applicationId}/rollback}, qits-2779), one application's redeploy at its
  * serving version and the application listing it is resolved from ({@code
  * /deployments/api/applications}, qits-3185), one application's retirement ({@code
- * /deployments/api/applications/{applicationId}/retire}, qits-3261), and the egress grants every deployed repository declares ({@code
+ * /deployments/api/applications/{applicationId}/retire}, qits-3261), its decommission and their history
+ * ({@code .../decommission}, {@code .../decommissions}, qits-3529), and the egress grants every deployed repository declares ({@code
  * /deployments/api/egress-grants}, qits-2611).
  * <p>
  * A secret's {@code value} is null in every answer: the service never sends one back.
@@ -203,6 +204,38 @@ public final class DeploymentsApi {
      */
     public JsonNode retireApplication(String applicationId) throws CliFailure, InterruptedException {
         return client.post(uri("/deployments/api/applications/" + applicationSegment(applicationId) + "/retire"));
+    }
+
+    /**
+     * {@code {applicationId, applicationName, environmentId, currentDeploymentId, previousStatus,
+     * decommissionedIds, removedArtifacts:[{type, repository, name, versions}]}} (qits-3529, 200):
+     * what is left of one application in one environment retired, and the artifacts it published
+     * deleted for good. The deployer adds every repository its release ledger knows to the ones
+     * given. The body is {@code {"repositories": [...]}}, or {@code {}} when none is given. 400 for
+     * a malformed id or a repository that is not a repository name; 404 when nothing was ever
+     * deployed for it; 409 while it is still deployed or the deploy worker has work for it; 502 when
+     * it was retired but qits-artifacts could not purge (calling again retries).
+     */
+    public JsonNode decommissionApplication(String applicationId, java.util.List<String> repositories)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JsonNodeFactory.instance.objectNode();
+        if (repositories != null && !repositories.isEmpty()) {
+            var names = body.putArray("repositories");
+            repositories.forEach(name -> names.add(name.strip()));
+        }
+        return client.post(uri("/deployments/api/applications/" + applicationSegment(applicationId) + "/decommission"),
+                body);
+    }
+
+    /**
+     * {@code {decommissions:[{id, applicationName, environmentId, actor, decommissionedAt,
+     * repositories, purgeOutcome, removed, failureDetail}]}} (qits-3529): every decommission run of
+     * one application in one environment, oldest first. {@code removed} is null when the purge
+     * FAILED ({@code failureDetail} says why) and an empty list when nothing was left. An id with no
+     * runs is an empty list; 400 for a malformed id. Read-only.
+     */
+    public JsonNode decommissions(String applicationId) throws CliFailure, InterruptedException {
+        return client.get(uri("/deployments/api/applications/" + applicationSegment(applicationId) + "/decommissions"));
     }
 
     /**

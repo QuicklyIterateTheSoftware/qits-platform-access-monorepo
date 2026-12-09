@@ -22,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * preview, database move, moves, move-status and abort (qits-2243), requests approve (qits-2268) and
  * decline (qits-2271), {@code qits deployments rollback} (qits-2779), {@code qits deployments redeploy}
  * and the application listing it resolves a name from (qits-3185), {@code qits deployments
- * resolver-drift} (qits-3256), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
+ * decommission} and {@code decommissions} (qits-3529), {@code qits deployments resolver-drift}
+ * (qits-3256), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
  * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-service.json}
  * once the provider records them.
  * <p>
@@ -62,6 +63,12 @@ public final class DeploymentsContract {
      * applicationId} is {@code <environmentId>:<name>}.
      */
     static final String RUNNING = "an application running in an environment";
+
+    /** An application whose only deployment FAILED: nothing runs, so a decommission settles it (qits-3529). */
+    static final String ONLY_DEPLOYMENT_FAILED = "an application whose only deployment failed";
+
+    /** An application decommissioned once, its purge PURGED with one image removed (qits-3529). */
+    static final String DECOMMISSIONED = "an application decommissioned with its artifacts purged";
 
     /** At least one repository's deployed version declares an outbound route (qits-2611). */
     static final String EGRESS_ONE_ROUTE = "an egress grant table with one route";
@@ -109,6 +116,15 @@ public final class DeploymentsContract {
 
     /** What {@code retire}'s line reads of the queued retirement. */
     static final List<String> RETIRED = List.of("applicationName", "environmentId", "serviceName", "previousStatus");
+
+    /** What {@code decommission} prints of the answer: its line and each deleted artifact. */
+    static final List<String> DECOMMISSIONED_LINE = List.of("applicationName", "environmentId", "previousStatus",
+            "removedArtifacts[].type", "removedArtifacts[].repository", "removedArtifacts[].name",
+            "removedArtifacts[].versions");
+
+    /** What {@code decommissions} prints of each run. */
+    static final List<String> DECOMMISSION_RUN = List.of("decommissionedAt", "actor", "purgeOutcome", "repositories",
+            "removed[].type", "removed[].name", "removed[].versions");
 
     /** What {@code redeploy} reads of each listed application to find the id of a name in an environment. */
     static final List<String> APPLICATION = List.of("id", "name", "environmentName");
@@ -275,6 +291,29 @@ public final class DeploymentsContract {
     };
 
     /**
+     * The decommission sends {@code {}}, the recorded body: the command with no --repository. It
+     * names the application and lists what it deleted.
+     */
+    private static final Call DECOMMISSION = (api, params, recorded) -> {
+        JsonNode answer = api.decommissionApplication(params.get("applicationId"), List.of());
+        assertThat(answer.path("removedArtifacts")).isNotEmpty();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DecommissionCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer, null);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).startsWith("Decommissioned " + params.get("applicationName"))
+                .contains("Deleted for good:").contains("VERSIONS");
+    };
+
+    /** The history: one PURGED run, read as a row with what it removed. */
+    private static final Call DECOMMISSIONS = (api, params, recorded) -> {
+        JsonNode answer = api.decommissions(params.get("applicationId"));
+        assertThat(answer.path("decommissions")).isNotEmpty()
+                .allSatisfy(run -> assertThat(run.path("purgeOutcome").asText()).isNotBlank());
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DecommissionsCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("OUTCOME").contains("PURGED");
+    };
+
+    /**
      * The repository, route name, target and methods are each read; a route with no secret is still
      * read, and so is its principal (qits-2661: an application route's own, never falling back here,
      * since the provider always sends one).
@@ -375,6 +414,22 @@ public final class DeploymentsContract {
             row("qits deployments retire", RUNNING, "retireApplication", "retireApplication", RETIRE)
                     .consumes(BASE.held(RUNNING, "retireApplication", RETIRED))
                     .request("POST /deployments/api/applications/{applicationId}/retire"),
+            row("qits deployments decommission", RUNNING, "listApplications", "applications", LIST_APPLICATIONS)
+                    .consumes(BASE.held(RUNNING, "listApplications", APPLICATION.stream().map(p -> "applications[]." + p).toList()))
+                    .orNull("applications[].environmentName")
+                    .request("GET /deployments/api/applications"),
+            row("qits deployments decommission", ONLY_DEPLOYMENT_FAILED, "decommissionApplication",
+                    "decommissionApplication", DECOMMISSION)
+                    .consumes(BASE.held(ONLY_DEPLOYMENT_FAILED, "decommissionApplication", DECOMMISSIONED_LINE))
+                    .request("POST /deployments/api/applications/{applicationId}/decommission"),
+            row("qits deployments decommissions", RUNNING, "listApplications", "applications", LIST_APPLICATIONS)
+                    .consumes(BASE.held(RUNNING, "listApplications", APPLICATION.stream().map(p -> "applications[]." + p).toList()))
+                    .orNull("applications[].environmentName")
+                    .request("GET /deployments/api/applications"),
+            row("qits deployments decommissions", DECOMMISSIONED, "listDecommissions", "decommissions", DECOMMISSIONS)
+                    .consumes(BASE.held(DECOMMISSIONED, "listDecommissions",
+                            DECOMMISSION_RUN.stream().map(p -> "decommissions[]." + p).toList()))
+                    .request("GET /deployments/api/applications/{applicationId}/decommissions"),
             // The operationId is the provider's own (docs/openapi.yml), getEgressGrants: qits-2661 found it
             // named listEgressGrants here, which no golden master ever matches, so the row never went live.
             row("qits egress grants list", EGRESS_ONE_ROUTE, "getEgressGrants", "egressGrants", LIST_EGRESS_GRANTS)
