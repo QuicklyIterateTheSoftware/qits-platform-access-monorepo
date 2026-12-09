@@ -4185,7 +4185,7 @@ qits contracts coverage --no-golden-masters
 
 ## qits deployments
 
-The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now.
+The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now; `resolver-drift align` moves the ones a rolling update can move.
 
 ## qits deployments settings
 
@@ -4723,16 +4723,7 @@ Show which private services resolve through other DNS servers than a deployment 
 
 Verdicts: match (nothing to do), rolling (the next deployment moves the resolvers by a rolling update), recreate (the next deployment recreates the service), none (no --dns at all: a resolver such as qits-dns, or created while no resolver was found), unreadable (the inspect failed), unknown (no list to compare with; `why` says why).
 
-Sends GET /deployments/api/resolver-drift. A container gets its resolvers when it is created or updated, so a changed resolver setting reaches each service only with its own next deployment; this shows which still wait for it.
-
-```
-qits deployments resolver-drift [--deployments-url <url>] [--output table|json]
-```
-
-| Name | What it does |
-|---|---|
-| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
-| `-o, --output table\|json` | table (the default): the report, a table and a count per verdict. json: the service's answer, pretty-printed. |
+Sends GET /deployments/api/resolver-drift. A container gets its resolvers when it is created or updated, so a changed resolver setting reaches each service only with its own next deployment; this shows which still wait for it. `align` moves the rolling ones now.
 
 ### Examples
 
@@ -4743,6 +4734,37 @@ qits deployments resolver-drift -o json
 
 - HTTP 503: this deployer hands out no resolvers (it does not run on swarm).
 - Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits deployments resolver-drift align
+
+Move every private service the drift report marks rolling onto the wanted resolver list now, by a rolling update, instead of waiting for each one's next deployment. Services with another verdict are left as they are: a recreate still waits for its own deployment.
+
+Sends POST /deployments/api/resolver-drift/align (HTTP 202). The move is queued on the deploy worker, so the answer is the report as it stood before the move, printed like `qits deployments resolver-drift`: the services marked rolling are the ones it moves. Run `qits deployments resolver-drift` again later to see them match.
+
+```
+qits deployments resolver-drift align [--deployments-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `-o, --output table\|json` | table (the default): the report, a table and a count per verdict. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments resolver-drift align
+qits deployments resolver-drift align -o json
+```
+
+- HTTP 503: this deployer hands out no resolvers (it does not run on swarm); nothing was queued.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system; qits:agent is refused.
 
 ### Exit codes
 

@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * decline (qits-2271), {@code qits deployments rollback} (qits-2779), {@code qits deployments redeploy}
  * and the application listing it resolves a name from (qits-3185), {@code qits deployments
  * decommission} and {@code decommissions} (qits-3529), {@code qits deployments resolver-drift}
- * (qits-3256), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
+ * (qits-3256) and its {@code align} (qits-3508), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
  * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-service.json}
  * once the provider records them.
  * <p>
@@ -354,6 +354,22 @@ public final class DeploymentsContract {
         assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("VERDICT");
     };
 
+    /**
+     * The alignment answers the report before the move (202), printed as `resolver-drift` prints it;
+     * the recording holds a service it moves (rolling) and one it leaves (match).
+     */
+    private static final Call RESOLVER_ALIGN = (api, params, recorded) -> {
+        JsonNode answer = api.alignResolvers();
+        assertThat(answer.path("wanted")).isNotEmpty();
+        assertThat(answer.path("services")).isNotEmpty().allSatisfy(service -> {
+            assertThat(service.path("service").asText()).isNotBlank();
+            assertThat(ResolverDriftCommand.VERDICTS).contains(service.path("verdict").asText());
+        });
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ResolverDriftCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("VERDICT");
+    };
+
     static final List<CliRow> ROWS = List.of(
             row("qits deployments settings list", WITH_SETTINGS, "listSettings", "settings", LIST)
                     .consumes(BASE.held(WITH_SETTINGS, "listSettings", SETTING.stream().map(p -> "settings[]." + p).toList()))
@@ -442,7 +458,13 @@ public final class DeploymentsContract {
                     .consumes(BASE.held(RESOLVER_DRIFT, "getResolverDrift", List.of("checkedAt",
                             "resolverApplications", "wanted", "services[].service", "services[].application",
                             "services[].live", "services[].verdict")))
-                    .request("GET /deployments/api/resolver-drift"));
+                    .request("GET /deployments/api/resolver-drift"),
+            row("qits deployments resolver-drift align", RESOLVER_DRIFT, "alignResolvers", "alignResolvers",
+                    RESOLVER_ALIGN)
+                    .consumes(BASE.held(RESOLVER_DRIFT, "alignResolvers", List.of("checkedAt",
+                            "resolverApplications", "wanted", "services[].service", "services[].application",
+                            "services[].live", "services[].verdict")))
+                    .request("POST /deployments/api/resolver-drift/align"));
 
     public static final CliPact CONTRACT = BASE.client(DeploymentsApi.class).rows(ROWS);
 

@@ -249,6 +249,16 @@ public final class DeploymentsApi {
         return client.get(uri("/deployments/api/resolver-drift"));
     }
 
+    /**
+     * {@code POST /deployments/api/resolver-drift/align} (qits-3270, qits-3508): queues a rolling
+     * update for every private service the drift report marks {@code rolling}, onto the wanted
+     * resolver list. Answers 202 with the report as it stood before the move, the shape {@link
+     * #resolverDrift()} reads; 503 when this runtime hands out no resolvers.
+     */
+    public JsonNode alignResolvers() throws CliFailure, InterruptedException {
+        return client.post(uri("/deployments/api/resolver-drift/align"));
+    }
+
     private static void putIfGiven(ObjectNode body, String name, String value) {
         if (value != null && !value.isBlank()) {
             body.put(name, value.strip());
