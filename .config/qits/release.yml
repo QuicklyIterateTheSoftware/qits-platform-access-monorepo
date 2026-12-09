@@ -143,6 +143,7 @@ contracts:
         getReleaseRequest: "landing show-shadow-release (ui); the qits CLI has no command for it yet (qits-3367)"
         getReleaseRequestStepLog: "landing show-shadow-release-step-log (ui); the qits CLI has no command for it yet (qits-3367)"
         getShadowSummary: "landing show-shadow-run (ui); the qits CLI has no command for it yet (qits-3367)"
+        listProjectReleaseRequests: "landing show-component-facts (ui, qits-3653); the qits CLI has no command for it yet (qits-3367)"
         listShadowPairs: "landing show-shadow-release (ui); the qits CLI has no command for it yet (qits-3367)"
       qits-system-service:
         closeTerminal: "landing terminate-system-terminal (ui); the qits CLI has no command for it yet"

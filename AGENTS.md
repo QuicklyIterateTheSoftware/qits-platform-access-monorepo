@@ -812,6 +812,17 @@ the TUI's dropdown, and the history (branches, commits, commit changes and diff,
 the githost's own states `a project with a wrapper repository` and `a repository with a branch off
 main`, from the `qits-githost-golden-masters` jar (`qits.githost-golden-masters.version`).
 
+The qits-release-service table (`release/ReleaseContract`, qits-3639) is `qits release-request
+comments` and its create, update, resolve and unresolve, through `release/ReleaseApi`
+(`/release/api` on the `release` host, `--release-url` / `QITS_RELEASE_URL`): the request lookup on
+qits-release itself (`listRepositoryReleaseRequests` with --repository, `getProjectReleaseRequest`
+without) and the thread doors `listReleaseRequestThreads`, `startReleaseRequestThread`,
+`addReleaseRequestThreadComment`, `editReleaseRequestThreadComment` and
+`setReleaseRequestThreadResolved`, in the states `a release request with an unread review thread`,
+`a release request with an open review thread` and `a release request with a resolved review
+thread`. qits-release publishes no golden masters yet, so every row is pending and no pact file is
+committed until a `qits-release-golden-masters` pin records them.
+
 The qits-workspaces table (`workspaces/WorkspacesContract`) has the `qits agents` rows of epic
 qits-1667; the deprecated `qits workspaces agents` rows they replaced went with the aliases
 (qits-1749). `getAgent` (`show`) is pinned and live; prompt, interrupt, stop, restart, yield,

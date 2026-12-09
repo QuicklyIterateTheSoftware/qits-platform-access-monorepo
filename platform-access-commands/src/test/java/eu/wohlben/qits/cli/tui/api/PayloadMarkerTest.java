@@ -41,6 +41,7 @@ class PayloadMarkerTest {
         assertThat(reads.entrySet().stream().filter(Map.Entry::getValue).map(Map.Entry::getKey)).containsExactlyInAnyOrder(
                 "work create", "work update", "work transition", "work status",
                 "work comment create", "work comment update", "work dossier put", "work design put",
+                "release-request comments create", "release-request comments update",
                 "ideas create", "ideas update", "ideas spawn", "pitches create", "pitches add-version",
                 "toggles set-rules", "work replace", "work refinement prompt save", "work refinement images add",
                 "work refinement images replace");

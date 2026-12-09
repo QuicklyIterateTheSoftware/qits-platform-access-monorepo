@@ -43,7 +43,7 @@ public final class Store {
   static final String MIRROR_HOST = "mirror";
 
   /** qits-artifacts' hosted npm repository, the one {@code @qits/*} is published to. */
-  static final String NPM_HOSTED_PATH = "/artifacts/npm/npm";
+  public static final String NPM_HOSTED_PATH = "/artifacts/npm/npm";
 
   /** qits-artifacts' hosted maven repository. */
   public static final String MAVEN_HOSTED_PATH = "/artifacts/maven/maven";
