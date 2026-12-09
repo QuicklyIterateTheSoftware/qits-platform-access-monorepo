@@ -137,7 +137,7 @@
              repository's branches, commits, changes, diff and commit subjects. Pinned by hand once,
              as a first adoption gets no maintenance bump; bumped by qits-maintenance like the
              others from here on. -->
-        <qits.githost-golden-masters.version>2026.1208.101250</qits.githost-golden-masters.version>
+        <qits.githost-golden-masters.version>2026.1209.223215</qits.githost-golden-masters.version>
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->
