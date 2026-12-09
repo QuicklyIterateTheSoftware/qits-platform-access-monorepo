@@ -481,7 +481,7 @@ class McpToolCatalogTest {
                 "work_refinement_prompt_show", "work_refinement_images_list", "projects_refinements",
                 "projects_agent-capabilities", "projects_agent-sessions", "network-access_peers", "network-access_nodes",
                 "network-access_edge", "network-access_config",
-                "release-request_list", "release-request_dependencies", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
+                "release-request_list", "release-request_dependencies", "release-request_comments", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
                 "maintenance_bump", "maintenance_sbom_versions", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",
@@ -515,7 +515,8 @@ class McpToolCatalogTest {
             }
         });
         assertThat(marked).containsExactlyInAnyOrder("work_create", "work_update", "work_transition", "work_status",
-                "work_comment_create", "work_comment_update", "work_dossier_put", "work_design_put",
+                "work_comment_create", "work_comment_update", "release-request_comments_create",
+                "release-request_comments_update", "work_dossier_put", "work_design_put",
                 "ideas_create", "ideas_update", "ideas_spawn", "pitches_create",
                 "pitches_add-version", "toggles_set-rules", "work_replace", "work_refinement_prompt_save",
                 "work_refinement_images_add", "work_refinement_images_replace");

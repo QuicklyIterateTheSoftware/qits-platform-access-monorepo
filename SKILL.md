@@ -3037,7 +3037,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them.
 
 A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).
 
@@ -3527,6 +3527,198 @@ qits release-request --project qits --repository qits-ci-service dependencies --
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
+## qits release-request comments
+
+A release request's review threads: comments on the request, each thread either on the request as a whole or anchored to lines of one file. An unresolved thread holds the request's approval back (HTTP 409 THREADS_UNRESOLVED on approve).
+
+Bare, it lists the threads that have comments you have not read yet, with those comments; --include-read lists every thread with every comment. Listing marks every comment it shows as read for you, so the next bare call shows only what is new since. create starts a thread or replies to one, update edits your own comment, resolve and unresolve close and reopen a thread.
+
+Each thread prints its id, whether it is open or resolved, and its anchor (path:start-end, with (outdated) when the lines have changed since), then each comment's author, time, an (edited) mark when it was edited, and its body. -o json prints the service's answer.
+
+```
+qits release-request comments [--githost-url <url>] [--include-read] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--include-read` | List every thread with every comment, read or not. Default: only the threads with comments you have not read, and only those comments. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), in any case, or its uuid (with --repository also the start of the uuid). Default, with --repository: the repository's one open request. |
+
+### Examples
+
+```
+qits release-request --project qits comments --request qits-ci-service-rr-12
+qits release-request --project qits --repository qits-ci-service comments --include-read
+```
+
+- Listing is not a pure read: every comment it shows is marked read for you, at the revision it shows. An edit makes the comment unread again.
+- Without --repository, --request is needed; with --repository and no --request it takes the repository's one open request.
+- The threads live on qits-release (https://release.qits.<QITS_DOMAIN>/release/api).
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example neither --repository nor --request, no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
+## qits release-request comments create
+
+Start a review thread on a release request, or reply to one with --thread.
+
+Reads the payload, a JSON object such as {"body":"..."}, on stdin and sends it to POST /release/api/repositories/{repoId}/release-requests/{requestId}/threads (a new thread) or to .../threads/{threadId}/comments (a reply). The body is Markdown, and an @name in it tells that principal. You are its author.
+
+--anchor ties a new thread to lines of a file in the request's change; it adds {"anchor":{"path","lineStart","lineEnd"}} to the payload. Without it the thread is on the request as a whole.
+
+With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema from the service's OpenAPI document (/release/q/openapi) with the required fields named, and exits with 0.
+
+```
+qits release-request comments create [--anchor <path:start[:end]>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>] [--thread <thread>]
+```
+
+| Name | What it does |
+|---|---|
+| `--anchor <path:start[:end]>` | Anchor the new thread to these lines of a file: path:line or path:start:end. Only without --thread. Default: the request as a whole. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), in any case, or its uuid (with --repository also the start of the uuid). Default, with --repository: the repository's one open request. |
+| `--thread <thread>` | Reply to this thread (its id) instead of starting a new one. |
+
+### Examples
+
+```
+echo '{"body":"Why is the timeout 30s here?"}' | qits release-request --project qits comments create --request qits-ci-service-rr-12 --anchor src/main/App.java:40:44
+echo '{"body":"Fixed in the next push."}' | qits release-request --project qits comments create --request qits-ci-service-rr-12 --thread 0193a1b2-0000-7000-8000-000000000001
+qits release-request comments create </dev/null
+```
+
+- The last one prints the schema: nothing is sent.
+- --anchor is path:line or path:start:end, lines counted from 1; it only starts a thread, so it cannot go with --thread.
+- -o json prints the service's answer; the table names the thread and the comment.
+
+### Exit codes
+
+- `0` The thread is started or the reply filed, or nothing was put in and the schema is printed.
+- `1` The platform refused (for example your roles, HTTP 403, a request or thread it does not know, HTTP 404, or a payload it does not take, HTTP 400), cannot be reached, or its OpenAPI document does not describe the payload.
+- `2` Used wrongly (for example a payload that is not a JSON object, --anchor with --thread, or an anchor that is not path:start[:end]), not signed in, or the session ended.
+
+## qits release-request comments update
+
+Edit one of your comments in a release request's review thread.
+
+Reads the payload, a JSON object such as {"body":"..."}, on stdin and sends it unchanged to PATCH /release/api/repositories/{repoId}/release-requests/{requestId}/threads/{threadId}/comments/{commentId}. Only the comment's author may edit it; anybody else gets HTTP 403. The edit counts as a new revision, which the others see as unread.
+
+With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema from the service's OpenAPI document (/release/q/openapi) with the required fields named, and exits with 0.
+
+```
+qits release-request comments update [--comment <comment>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>] [--thread <thread>]
+```
+
+| Name | What it does |
+|---|---|
+| `--comment <comment>` | The comment to edit (required unless nothing is put in): its id. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), in any case, or its uuid (with --repository also the start of the uuid). Default, with --repository: the repository's one open request. |
+| `--thread <thread>` | The thread the comment is in (required unless nothing is put in): its id. |
+
+### Examples
+
+```
+echo '{"body":"Why is the timeout 60s here?"}' | qits release-request --project qits comments update --request qits-ci-service-rr-12 --thread 0193a1b2-0000-7000-8000-000000000001 --comment 0193a1b2-0000-7000-8000-000000000002
+```
+
+- --thread and --comment are the full ids, as `comments --include-read -o json` shows them.
+
+### Exit codes
+
+- `0` The comment is edited, or nothing was put in and the schema is printed.
+- `1` The platform refused (for example not your comment, HTTP 403, a thread or comment it does not know, HTTP 404, or a payload it does not take, HTTP 400), cannot be reached, or its OpenAPI document does not describe the payload.
+- `2` Used wrongly (for example a payload that is not a JSON object, or no --thread or --comment), not signed in, or the session ended.
+
+## qits release-request comments resolve
+
+Resolve a review thread of a release request, so it no longer holds the approval back.
+
+Sends PUT /release/api/repositories/{repoId}/release-requests/{requestId}/threads/{threadId}/resolved with {"resolved":true} and prints the thread that comes back.
+
+```
+qits release-request comments resolve --thread <thread> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--thread <thread>` | Required. The thread: its id. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), in any case, or its uuid (with --repository also the start of the uuid). Default, with --repository: the repository's one open request. |
+
+### Examples
+
+```
+qits release-request --project qits comments resolve --request qits-ci-service-rr-12 --thread 0193a1b2-0000-7000-8000-000000000001
+```
+
+- A person, the request's project desk, or whoever started the thread may resolve it; anybody else gets HTTP 403.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits release-request comments unresolve
+
+Reopen a resolved review thread of a release request; it holds the approval back again.
+
+Sends PUT /release/api/repositories/{repoId}/release-requests/{requestId}/threads/{threadId}/resolved with {"resolved":false} and prints the thread that comes back.
+
+```
+qits release-request comments unresolve --thread <thread> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--thread <thread>` | Required. The thread: its id. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), in any case, or its uuid (with --repository also the start of the uuid). Default, with --repository: the repository's one open request. |
+
+### Examples
+
+```
+qits release-request --project qits comments unresolve --request qits-ci-service-rr-12 --thread 0193a1b2-0000-7000-8000-000000000001
+```
+
+- A person, the request's project desk, or whoever started the thread may reopen it; anybody else gets HTTP 403.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits ci
 

@@ -1,0 +1,137 @@
+package eu.wohlben.qits.cli.access.release;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import eu.wohlben.qits.cli.access.platform.CliContext;
+import eu.wohlben.qits.cli.access.platform.CliFailure;
+import eu.wohlben.qits.cli.access.platform.PlatformClient;
+import eu.wohlben.qits.cli.access.platform.PlatformUrls;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * The doors of qits-release-service ({@code /release/api}, application {@code qits-release}) the
+ * commands call, read as JSON trees like every platform answer: a repository's release requests and
+ * one request found in its project, which is how {@code --request} is found, and a request's review
+ * threads (qits-3639): list them, start one, reply, edit a comment, resolve and reopen.
+ * <p>
+ * A thread's comments are written by people and agents, so whoever prints them puts every value
+ * through {@code SafeText}.
+ */
+public final class ReleaseApi {
+
+    /** The service's OpenAPI document, which a payload command reads a request body's schema from. */
+    public static final String OPENAPI = "/release/q/openapi";
+
+    /** The repository's requests, under which every request door sits. */
+    public static final String REQUESTS = "/release/api/repositories/{repoId}/release-requests";
+
+    /** One request's review threads. */
+    public static final String THREADS = REQUESTS + "/{requestId}/threads";
+
+    /** One thread's comments: a reply is POSTed here. */
+    public static final String THREAD_COMMENTS = THREADS + "/{threadId}/comments";
+
+    /** One comment: an edit is PATCHed here. */
+    public static final String THREAD_COMMENT = THREAD_COMMENTS + "/{commentId}";
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final PlatformClient client;
+    private final String base;
+
+    public ReleaseApi(PlatformClient client, String base) {
+        this.client = client;
+        this.base = base;
+    }
+
+    /** This home's credential, and the service's address from {@code --release-url} or the defaults. */
+    public static ReleaseApi connect(CliContext context, String releaseUrl) throws CliFailure, InterruptedException {
+        return new ReleaseApi(new PlatformClient(context.credential()),
+                PlatformUrls.release(releaseUrl, context.env(), context.idpUrl()));
+    }
+
+    /**
+     * {@code {"requests":[…]}}: the repository's requests, each with its {@code id}, {@code
+     * qualifiedId} and {@code state}. Without a state the open ones; {@code all} for every state.
+     */
+    public JsonNode releaseRequests(String repoId, String state) throws CliFailure, InterruptedException {
+        String query = state == null || state.isBlank() ? ""
+                : "?state=" + URLEncoder.encode(state.strip(), StandardCharsets.UTF_8);
+        return client.get(uri("/release/api/repositories/" + segment(repoId) + "/release-requests" + query));
+    }
+
+    /**
+     * {@code {"request":{…}}}: the project's request that {@code ref} names, its uuid or its
+     * qualified id ({@code qits-ci-service-rr-12}). Another project's request is a 404.
+     */
+    public JsonNode projectReleaseRequest(String projectId, String ref) throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/projects/" + segment(projectId) + "/release-requests/" + segment(ref)));
+    }
+
+    /**
+     * {@code {"threads":[…]}}: the request's review threads, each with its comments. Without
+     * {@code includeRead} only the comments the caller has not read yet, and only the threads that
+     * have one. The service marks every comment it lists read for the caller.
+     */
+    public JsonNode threads(String repoId, String requestId, boolean includeRead)
+            throws CliFailure, InterruptedException {
+        return client.get(uri(threadsPath(repoId, requestId) + "?includeRead=" + includeRead));
+    }
+
+    /** The thread the payload ({@code {body, anchor?}}) starts, sent as it is. */
+    public JsonNode startThread(String repoId, String requestId, JsonNode payload)
+            throws CliFailure, InterruptedException {
+        return client.post(uri(threadsPath(repoId, requestId)), payload);
+    }
+
+    /** The reply the payload ({@code {body}}) adds to the thread, sent as it is. */
+    public JsonNode addThreadComment(String repoId, String requestId, String threadId, JsonNode payload)
+            throws CliFailure, InterruptedException {
+        return client.post(uri(threadsPath(repoId, requestId) + "/" + segment(threadId) + "/comments"), payload);
+    }
+
+    /** The comment with the payload's ({@code {body}}) text: only its author may edit it. */
+    public JsonNode editThreadComment(String repoId, String requestId, String threadId, String commentId,
+            JsonNode payload) throws CliFailure, InterruptedException {
+        return client.patch(uri(threadsPath(repoId, requestId) + "/" + segment(threadId) + "/comments/"
+                + segment(commentId)), payload, "application/json");
+    }
+
+    /** The thread, resolved or reopened: {@code {"resolved": …}}. */
+    public JsonNode setThreadResolved(String repoId, String requestId, String threadId, boolean resolved)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("resolved", resolved);
+        return client.put(uri(threadsPath(repoId, requestId) + "/" + segment(threadId) + "/resolved"), body);
+    }
+
+    /** The OpenAPI document the running service serves, as JSON. */
+    public JsonNode openApi() throws CliFailure, InterruptedException {
+        return client.get(uri(OPENAPI + "?format=json"));
+    }
+
+    private static String threadsPath(String repoId, String requestId) {
+        return "/release/api/repositories/" + segment(repoId) + "/release-requests/" + segment(requestId)
+                + "/threads";
+    }
+
+    private URI uri(String path) throws CliFailure {
+        try {
+            URI uri = URI.create(base + path);
+            if (uri.getScheme() == null || uri.getHost() == null) {
+                throw new IllegalArgumentException("no scheme or host");
+            }
+            return uri;
+        } catch (IllegalArgumentException e) {
+            throw new CliFailure("'" + base + "' is not a usable release service address.", CliFailure.USAGE);
+        }
+    }
+
+    private static String segment(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+}

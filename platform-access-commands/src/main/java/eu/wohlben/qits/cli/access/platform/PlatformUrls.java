@@ -78,6 +78,14 @@ public final class PlatformUrls {
         return resolve("system", "--system-url", "QITS_SYSTEM_URL", flag, env, idpUrl);
     }
 
+    /**
+     * qits-release-service: the release requests' review threads under {@code /release/api}
+     * (qits-3639), on the host {@code release}: {@code https://release.qits.<QITS_DOMAIN>}.
+     */
+    public static String release(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
+        return resolve("release", "--release-url", "QITS_RELEASE_URL", flag, env, idpUrl);
+    }
+
     /** qits-dns: the records, the shadow report and the target overrides under {@code /dns/api} (qits-3268). */
     public static String dns(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
         return resolve("dns", "--dns-url", "QITS_DNS_URL", flag, env, idpUrl);
