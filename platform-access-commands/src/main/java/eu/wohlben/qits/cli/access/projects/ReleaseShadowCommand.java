@@ -5,10 +5,9 @@ import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
-import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.platform.PlatformCommand;
-import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 import eu.wohlben.qits.cli.access.platform.Table;
+import eu.wohlben.qits.cli.access.release.ReleaseApi;
 import eu.wohlben.qits.cli.tui.api.Effect;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import picocli.CommandLine;
@@ -69,8 +68,7 @@ public class ReleaseShadowCommand implements Runnable {
     }
 
     ReleaseApi api(CliContext context) throws CliFailure, InterruptedException {
-        return new ReleaseApi(new PlatformClient(context.credential()),
-                PlatformUrls.release(releaseUrl, context.env(), context.idpUrl()));
+        return ReleaseApi.connect(context, releaseUrl);
     }
 
     String output() {
@@ -143,7 +141,7 @@ public class ReleaseShadowCommand implements Runnable {
      * The pairs: the repository, the Java request and its verdict and time, the qits-release request with
      * its build state, verdict and time, whether the verdicts agree, and why a mirror is not whole.
      */
-    static void printPairs(PrintStream out, JsonNode pairs) {
+    public static void printPairs(PrintStream out, JsonNode pairs) {
         List<List<String>> rows = new ArrayList<>();
         pairs.forEach(p -> {
             JsonNode java = p.path("java");
@@ -168,7 +166,7 @@ public class ReleaseShadowCommand implements Runnable {
     }
 
     /** The sum: the counts, then each side's median and mean seconds to verdict. */
-    static void printSummary(PrintStream out, JsonNode summary) {
+    public static void printSummary(PrintStream out, JsonNode summary) {
         field(out, "pairs", text(summary, "pairs"));
         field(out, "bothVerdicts", text(summary, "bothVerdicts"));
         field(out, "sameVerdict", text(summary, "sameVerdict"));
@@ -189,7 +187,7 @@ public class ReleaseShadowCommand implements Runnable {
      * its standing checkout: the volume and the target it is held on, the worktrees, and every step run,
      * newest first.
      */
-    static void printRequest(PrintStream out, JsonNode answer) {
+    public static void printRequest(PrintStream out, JsonNode answer) {
         JsonNode request = answer.path("request");
         JsonNode checkout = answer.path("checkout");
         field(out, "request", ReleaseRequestRefs.name(request));
@@ -446,7 +444,7 @@ public class ReleaseShadowCommand implements Runnable {
     }
 
     /** The page's lines, each made safe for the terminal; then where the next page starts, when there is more. */
-    static void printLog(PrintStream out, JsonNode page) {
+    public static void printLog(PrintStream out, JsonNode page) {
         String text = text(page, "text");
         text.lines().forEach(line -> out.println(SafeText.line(line)));
         if (page.path("truncated").asBoolean(false)) {

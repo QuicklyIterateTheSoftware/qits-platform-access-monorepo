@@ -83,16 +83,25 @@ public final class WorkPayload {
      */
     static void printSchema(CliContext context, ProjectsApi api, boolean json, String method, String path,
             List<String> mediaTypes) throws CliFailure, InterruptedException {
-        JsonNode document;
+        printSchema(context, api::openApi, ProjectsApi.OPENAPI, "projects service", json, method, path, mediaTypes);
+    }
+
+    /**
+     * The same, from any service's OpenAPI document: {@code document} reads it, {@code documentPath}
+     * and {@code service} name it in a refusal ({@code /release/q/openapi}, {@code release service}).
+     */
+    static void printSchema(CliContext context, Fetch document, String documentPath, String service, boolean json,
+            String method, String path, List<String> mediaTypes) throws CliFailure, InterruptedException {
+        JsonNode read;
         try {
-            document = api.openApi();
+            read = document.get();
         } catch (CliFailure refused) {
             throw new CliFailure("Nothing was sent. The payload's schema comes from the service's OpenAPI document ("
-                    + ProjectsApi.OPENAPI + "), which could not be read: " + refused.getMessage(), refused.exitCode());
+                    + documentPath + "), which could not be read: " + refused.getMessage(), refused.exitCode());
         }
-        Found found = requestSchema(document, method, path, mediaTypes);
+        Found found = requestSchema(read, method, path, mediaTypes);
         if (found == null) {
-            throw new CliFailure("Nothing was sent. The projects service's OpenAPI document (" + ProjectsApi.OPENAPI
+            throw new CliFailure("Nothing was sent. The " + service + "'s OpenAPI document (" + documentPath
                     + ") describes no request body for " + method + " " + path
                     + ": the service that serves this door may not be deployed yet.", CliFailure.FAILED);
         }

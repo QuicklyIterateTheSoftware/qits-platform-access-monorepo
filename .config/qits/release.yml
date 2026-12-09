@@ -64,10 +64,12 @@ contracts:
     # `qits repositories list` and the history reads (branches, commits, commit-changes, commit-diff,
     # commit-subjects), written by githost/GithostConsumerPactTest.
     qits-githost-goservice: { packages: [maven] }
-    # qits-3548: `qits release-request shadow`, the shadow run's four reads. The provider publishes no
-    # golden masters yet and declares no provider side, so ReleaseContract builds the pact from a
-    # stand-in (src/test/resources/golden-masters-stand-in/qits-release/) with qits-landing-app's state
-    # names; nothing verifies it until the service records those states.
+    # qits-3548: `qits release-request shadow`, the shadow run's four reads, written by
+    # release/ReleaseConsumerPactTest. The provider publishes no golden masters yet and declares no
+    # provider side (qits-3669), so release/ReleaseContract builds the pact from a stand-in
+    # (src/test/resources/golden-masters-stand-in/qits-release/) with qits-landing-app's state names.
+    # Its qits-3639 thread rows (`comments`) stay pending, out of the file, until the provider records
+    # their states; nothing verifies the file until the service records the shadow states.
     qits-release-service: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An

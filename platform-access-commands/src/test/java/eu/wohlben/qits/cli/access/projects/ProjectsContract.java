@@ -1487,7 +1487,10 @@ public final class ProjectsContract {
             "qits release-request list", "qits release-request create", "qits release-request join",
             "qits release-request move", "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
             "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
-            "qits release-request approve", "qits release-request decline", "qits ci runs", "qits ci run",
+            "qits release-request approve", "qits release-request decline",
+            "qits release-request comments", "qits release-request comments create",
+            "qits release-request comments update", "qits release-request comments resolve",
+            "qits release-request comments unresolve", "qits ci runs", "qits ci run",
             "qits ci retry", "qits ci report show", "qits maintenance automations", "qits maintenance automation run",
             "qits workspaces list", "qits tui", "qits wait branch");
 

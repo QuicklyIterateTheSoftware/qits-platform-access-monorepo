@@ -20,10 +20,15 @@ import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import picocli.CommandLine;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -36,7 +41,15 @@ import java.util.function.Supplier;
                 "--configure sets it up: it asks the platform which npm registries there are, writes the blocks, "
                         + "and records the setup in $XDG_CONFIG_HOME/qits/registries.json. From then on "
                         + "`qits session-daemon` writes each new token into the blocks, and refreshes at least "
-                        + "5 minutes before expiry. Without --configure it writes the current token once.",
+                        + "5 minutes before expiry. Without --configure it writes the current token once into the "
+                        + "recorded files.",
+                "A one-off login: --npmrc, --maven-settings, --go-env, --netrc and --docker-config without "
+                        + "--configure write the current token once into the files they name, and only those, and "
+                        + "record nothing, so `qits session-daemon` never renews them. Use this form for scratch "
+                        + "files, such as a private login for one build. --configure refuses a path inside a "
+                        + "temporary directory ($TMPDIR, /tmp, the JVM's java.io.tmpdir): it would make the daemon "
+                        + "renew the scratch files instead of the real ones. When --configure records other files "
+                        + "than the recorded setup, it names each one it replaces.",
                 "For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the "
                         + "file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,"
                         + "https://mirror.qits.<domain>/mirror/go/golang,off (the platform's own modules, then the "
@@ -72,6 +85,7 @@ import java.util.function.Supplier;
                 "  qits registry-login --configure --remove-stale",
                 "  qits registry-login",
                 "  qits registry-login --configure --install-daemon --dry-run",
+                "  qits registry-login --maven-settings /tmp/build/settings.xml --npmrc /tmp/build/npmrc",
                 "",
                 "- --dry-run writes nothing. It prints a unified diff per file, or \"No changes\". Every secret "
                         + "shows as <token>, and lines outside the blocks show only when they change.",
@@ -108,34 +122,37 @@ public class RegistryLoginCommand extends PlatformCommand {
     boolean dryRun;
 
     @CommandLine.Option(names = "--npmrc", paramLabel = "<file>",
-            description = "With --configure: the npm user config. Default: NPM_CONFIG_USERCONFIG, else ~/.npmrc.")
+            description = "The npm user config. Default with --configure: NPM_CONFIG_USERCONFIG, else ~/.npmrc. "
+                    + "Without --configure: a one-off login into this file.")
     Path npmrc;
 
     @CommandLine.Option(names = "--maven-settings", paramLabel = "<file>",
-            description = "With --configure: the Maven user settings. Default: ~/.m2/settings.xml.")
+            description = "The Maven user settings. Default with --configure: ~/.m2/settings.xml. Without "
+                    + "--configure: a one-off login into this file.")
     Path mavenSettings;
 
     @CommandLine.Option(names = "--go-env", paramLabel = "<file>",
-            description = "With --configure: the go env file. Default: GOENV, else $XDG_CONFIG_HOME/go/env, else "
-                    + "~/.config/go/env.")
+            description = "The go env file. Default with --configure: GOENV, else $XDG_CONFIG_HOME/go/env, else "
+                    + "~/.config/go/env. Without --configure: a one-off login into this file.")
     Path goEnv;
 
     @CommandLine.Option(names = "--netrc", paramLabel = "<file>",
-            description = "With --configure: the netrc go reads the token from. Default: NETRC, else ~/.netrc.")
+            description = "The netrc go reads the token from. Default with --configure: NETRC, else ~/.netrc. "
+                    + "Without --configure: a one-off login into this file.")
     Path netrc;
 
     @CommandLine.Option(names = "--docker-config", paramLabel = "<file>",
-            description = "With --configure: the Docker client config. Default: $DOCKER_CONFIG/config.json, "
-                    + "else ~/.docker/config.json.")
+            description = "The Docker client config. Default with --configure: $DOCKER_CONFIG/config.json, "
+                    + "else ~/.docker/config.json. Without --configure: a one-off login into this file.")
     Path dockerConfig;
 
     @CommandLine.Option(names = "--artifacts-url", paramLabel = "<url>",
-            description = "With --configure: qits-artifacts. Default: QITS_ARTIFACTS_URL, else "
+            description = "With --configure or a one-off login: qits-artifacts. Default: QITS_ARTIFACTS_URL, else "
                     + "https://registry.qits.<domain of the session's idp>.")
     String artifactsUrl;
 
     @CommandLine.Option(names = "--mirror-url", paramLabel = "<url>",
-            description = "With --configure: qits-mirror. Default: QITS_MIRROR_URL, else "
+            description = "With --configure or a one-off login: qits-mirror. Default: QITS_MIRROR_URL, else "
                     + "https://mirror.qits.<domain of the session's idp>.")
     String mirrorUrl;
 
@@ -156,29 +173,40 @@ public class RegistryLoginCommand extends PlatformCommand {
     /** Asks the Docker daemon what it is, for the proxy advice; a test hands its own. */
     DockerDaemonProxy.Info dockerInfo = DockerDaemonProxy.Info.REAL;
 
+    /** The temporary directories --configure refuses to record a file in; a test hands its own. */
+    Function<Map<String, String>, List<Path>> temporaryDirectories = RegistryLoginCommand::temporaryDirectories;
+
     @Override
     protected int execute(CliContext context) throws CliFailure, InterruptedException {
         if (context.mode() != Mode.WORKSTATION) {
             throw new CliFailure("qits registry-login is for a workstation. Inside the platform the container "
                     + "has its own registry setup.", CliFailure.USAGE);
         }
-        if (!configure && (npmrc != null || mavenSettings != null || goEnv != null || netrc != null
-                || dockerConfig != null || artifactsUrl != null || mirrorUrl != null)) {
-            throw new CliFailure("--npmrc, --maven-settings, --go-env, --netrc, --docker-config, --artifacts-url "
-                    + "and --mirror-url need --configure.", CliFailure.USAGE);
+        Map<String, Path> named = namedPaths();
+        boolean oneOff = !configure && !named.isEmpty();
+        if (!configure && !oneOff && (artifactsUrl != null || mirrorUrl != null)) {
+            throw new CliFailure("--artifacts-url and --mirror-url need --configure, or a file to log in once "
+                    + "(--npmrc, --maven-settings, --go-env, --netrc, --docker-config).", CliFailure.USAGE);
         }
         if (!configure && installDaemon) {
             throw new CliFailure("--install-daemon needs --configure.", CliFailure.USAGE);
+        }
+        if (configure) {
+            refuseTemporary(named, temporaryDirectories.apply(context.env()));
         }
         RegistryLogins logins = new RegistryLogins(context.sessionFile().directory());
 
         Optional<RegistryState> saved;
         try {
-            saved = configure ? Optional.empty() : logins.state();
+            saved = oneOff ? Optional.empty() : logins.state();
         } catch (IOException e) {
-            throw new CliFailure(e.getMessage(), CliFailure.FAILED);
+            if (!configure) {
+                throw new CliFailure(e.getMessage(), CliFailure.FAILED);
+            }
+            // --configure writes a new one; there is nothing in the old one to replace.
+            saved = Optional.empty();
         }
-        if (!configure && saved.isEmpty()) {
+        if (!configure && !oneOff && saved.isEmpty()) {
             throw new CliFailure("Registry logins are not set up — run `qits registry-login --configure`.",
                     CliFailure.USAGE);
         }
@@ -194,31 +222,47 @@ public class RegistryLoginCommand extends PlatformCommand {
         Path unit = SessionDaemonUnit.path(context.env());
         boolean unitExists = SessionDaemonUnit.exists(unit);
         // Asked only without a unit file, where the answer decides what to install or what to advise.
-        boolean systemd = !unitExists && (installDaemon || !running) && SessionDaemonUnit.systemd(systemctl);
+        boolean systemd = !oneOff && !unitExists && (installDaemon || !running)
+                && SessionDaemonUnit.systemd(systemctl);
         try {
             DockerConfig.Plan docker = null;
             Optional<DockerShim.Plan> shim = Optional.empty();
-            if (configure) {
+            if (configure || oneOff) {
                 Map<String, String> env = context.env();
                 String idp = session.idpUrl();
                 String artifacts = PlatformUrls.artifacts(artifactsUrl, env, idp);
                 String mirror = PlatformUrls.mirror(mirrorUrl, env, idp);
                 RegistryDiscovery.Found found = RegistryDiscovery.find(new PlatformClient(context.credential()),
                         artifacts, mirror, context.err());
-                Path dockerFile = path(dockerConfig, DockerConfig.defaultPath(env));
-                GoSetup go = goSetup(context, env, idp, artifacts, mirror);
-                state = new RegistryState(path(npmrc, defaultNpmrc(env)).toString(),
-                        path(mavenSettings, home(env).resolve(".m2").resolve("settings.xml")).toString(),
-                        found.npm(), found.mavenUrl(), dockerFile.toString(),
-                        go == null ? null : go.goEnv().toString(), go == null ? null : go.netrc().toString(),
-                        go == null ? null : go.goProxy(), go == null ? null : go.noSumDb());
-                // Read before any file is written, so a Docker config that cannot be read changes nothing.
-                dockerHost = DockerConfig.host(artifacts);
-                docker = DockerConfig.plan(dockerFile, dockerHost, removeStale);
-                self = binary.get();
-                if (self.isPresent()) {
-                    shim = Optional.of(DockerShim.plan(self.get()));
+                Path dockerFile = oneOff && dockerConfig == null ? null
+                        : path(dockerConfig, DockerConfig.defaultPath(env));
+                GoSetup go = oneOff && goEnv == null && netrc == null ? null
+                        : goSetup(context, env, idp, artifacts, mirror);
+                if (oneOff) {
+                    // Only the files named: the rest stay as the recorded setup has them.
+                    state = new RegistryState(npmrc == null ? null : path(npmrc, null).toString(),
+                            mavenSettings == null ? null : path(mavenSettings, null).toString(),
+                            found.npm(), found.mavenUrl(), dockerFile == null ? null : dockerFile.toString(),
+                            go == null || goEnv == null ? null : go.goEnv().toString(),
+                            go == null || netrc == null ? null : go.netrc().toString(),
+                            go == null ? null : go.goProxy(), go == null ? null : go.noSumDb());
                 } else {
+                    state = new RegistryState(path(npmrc, defaultNpmrc(env)).toString(),
+                            path(mavenSettings, home(env).resolve(".m2").resolve("settings.xml")).toString(),
+                            found.npm(), found.mavenUrl(), dockerFile.toString(),
+                            go == null ? null : go.goEnv().toString(), go == null ? null : go.netrc().toString(),
+                            go == null ? null : go.goProxy(), go == null ? null : go.noSumDb());
+                }
+                // A one-off login without --docker-config leaves Docker and its helper alone.
+                if (dockerFile != null) {
+                    // Read before any file is written, so a Docker config that cannot be read changes nothing.
+                    dockerHost = DockerConfig.host(artifacts);
+                    docker = DockerConfig.plan(dockerFile, dockerHost, removeStale);
+                    self = binary.get();
+                }
+                if (dockerFile != null && self.isPresent()) {
+                    shim = Optional.of(DockerShim.plan(self.get()));
+                } else if (dockerFile != null) {
                     context.err().println("Warning: this is not the qits binary, so " + DockerShim.NAME
                             + " was not written. Docker needs it on PATH: run `qits registry-login --configure` "
                             + "with the installed qits binary, or run install.sh again.");
@@ -249,7 +293,14 @@ public class RegistryLoginCommand extends PlatformCommand {
                     }
                 }
                 context.out().print(diffs.isEmpty() ? "No changes\n" : diffs.toString());
-                warnWithoutDaemon(context, running, state, session, unitExists, systemd);
+                if (configure) {
+                    replaced(saved, state).forEach(line -> context.out().println("Would replace " + line));
+                }
+                if (oneOff) {
+                    oneOffNote(context, state, session);
+                } else {
+                    warnWithoutDaemon(context, running, state, session, unitExists, systemd);
+                }
                 return 0;
             }
             if (docker != null) {
@@ -261,6 +312,7 @@ public class RegistryLoginCommand extends PlatformCommand {
             }
             if (configure) {
                 logins.saveState(state);
+                replaced(saved, state).forEach(line -> context.out().println("Replaced " + line));
             }
             for (RegistryLogins.FileChange change : changes) {
                 context.out().println((change.changed() ? "Updated " : "Up to date: ") + change.path());
@@ -290,16 +342,21 @@ public class RegistryLoginCommand extends PlatformCommand {
         } catch (IOException e) {
             throw new CliFailure("Cannot update the registry logins: " + e.getMessage(), CliFailure.FAILED);
         }
-        context.out().println("npm registries: " + String.join(", ", state.npmRegistries()));
-        context.out().println("Maven: " + state.mavenUrl());
-        if (state.go()) {
+        if (state.npmrc() != null) {
+            context.out().println("npm registries: " + String.join(", ", state.npmRegistries()));
+        }
+        if (state.mavenSettings() != null) {
+            context.out().println("Maven: " + state.mavenUrl());
+        }
+        boolean go = state.goProxy() != null && (state.goEnv() != null || state.netrc() != null);
+        if (go) {
             context.out().println("Go: GOPROXY=" + state.goProxy() + ", GONOSUMDB=" + state.goNoSumDb()
-                    + "; the token for go in " + state.netrc());
+                    + (state.netrc() == null ? "" : "; the token for go in " + state.netrc()));
         }
         Optional<String> proxy = logins.proxy();
         context.out().println(proxy.map(p -> "Proxy: " + p + " (the network-access companion)")
                 .orElse("Proxy: none (no network-access companion)"));
-        if (state.go() && proxy.isPresent()) {
+        if (go && proxy.isPresent()) {
             context.out().println("Go reads no proxy from a file. While the companion runs, run go with "
                     + "HTTPS_PROXY=" + proxy.get() + " and NO_PROXY=" + ManagedBlocks.NPM_NO_PROXY + ".");
         }
@@ -310,10 +367,126 @@ public class RegistryLoginCommand extends PlatformCommand {
                         .forEach(context.out()::println);
             }
         }
+        if (oneOff) {
+            oneOffNote(context, state, session);
+            return 0;
+        }
         warnWithoutDaemon(context, running, state, session, unitExists, systemd);
         context.out().println("The token is good until " + Times.local(session.accessExpiresAt()) + "."
                 + (running ? " `qits session-daemon` is running and renews it." : ""));
         return 0;
+    }
+
+    /** The path options given, by option name, in the order the help lists them. */
+    private Map<String, Path> namedPaths() {
+        Map<String, Path> named = new LinkedHashMap<>();
+        if (npmrc != null) {
+            named.put("--npmrc", npmrc);
+        }
+        if (mavenSettings != null) {
+            named.put("--maven-settings", mavenSettings);
+        }
+        if (goEnv != null) {
+            named.put("--go-env", goEnv);
+        }
+        if (netrc != null) {
+            named.put("--netrc", netrc);
+        }
+        if (dockerConfig != null) {
+            named.put("--docker-config", dockerConfig);
+        }
+        return named;
+    }
+
+    /**
+     * --configure records its files for the daemon to renew for good, so a scratch file there leaves the
+     * real ones stale once the token rotates (qits-3660). A scratch file wants the one-off form.
+     */
+    static void refuseTemporary(Map<String, Path> named, List<Path> temporary) throws CliFailure {
+        for (Map.Entry<String, Path> option : named.entrySet()) {
+            Optional<Path> root = temporaryRoot(option.getValue(), temporary);
+            if (root.isPresent()) {
+                throw new CliFailure("--configure records " + option.getKey() + " " + option.getValue()
+                        + " for `qits session-daemon` to renew, and it is inside the temporary directory "
+                        + root.get() + ". For a one-off login into scratch files, drop --configure: the path "
+                        + "options then write the token once and record nothing.", CliFailure.USAGE);
+            }
+        }
+    }
+
+    /** $TMPDIR, /tmp and the JVM's java.io.tmpdir, each once. */
+    static List<Path> temporaryDirectories(Map<String, String> env) {
+        LinkedHashSet<Path> directories = new LinkedHashSet<>();
+        for (String candidate : new String[]{env.get("TMPDIR"), "/tmp", System.getProperty("java.io.tmpdir")}) {
+            if (candidate != null && !candidate.isBlank() && Path.of(candidate.strip()).isAbsolute()) {
+                directories.add(Path.of(candidate.strip()).normalize());
+            }
+        }
+        return List.copyOf(directories);
+    }
+
+    /** The temporary directory the file is inside, with symbolic links on either side followed. */
+    static Optional<Path> temporaryRoot(Path file, List<Path> temporary) {
+        Path absolute = file.toAbsolutePath().normalize();
+        Path real = real(absolute);
+        for (Path directory : temporary) {
+            Path realDirectory = real(directory);
+            if (absolute.startsWith(directory) || real.startsWith(realDirectory) || absolute.startsWith(realDirectory)
+                    || real.startsWith(directory)) {
+                return Optional.of(directory);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The path with the links of its longest existing part resolved; the path itself when none can be. */
+    private static Path real(Path path) {
+        Path existing = path;
+        while (existing != null && !Files.exists(existing)) {
+            existing = existing.getParent();
+        }
+        if (existing == null) {
+            return path;
+        }
+        try {
+            return existing.toRealPath().resolve(existing.relativize(path));
+        } catch (IOException unreadable) {
+            return path;
+        }
+    }
+
+    /** One line per recorded file the new setup names differently: "the npm user config a with b". */
+    static List<String> replaced(Optional<RegistryState> saved, RegistryState now) {
+        if (saved.isEmpty()) {
+            return List.of();
+        }
+        RegistryState before = saved.get();
+        List<String> lines = new ArrayList<>();
+        replaced(lines, "npm user config", before.npmrc(), now.npmrc());
+        replaced(lines, "Maven settings", before.mavenSettings(), now.mavenSettings());
+        replaced(lines, "go env file", before.goEnv(), now.goEnv());
+        replaced(lines, "netrc", before.netrc(), now.netrc());
+        replaced(lines, "Docker config", before.dockerConfig(), now.dockerConfig());
+        return lines;
+    }
+
+    private static void replaced(List<String> lines, String what, String before, String now) {
+        if (before != null && now != null && !before.equals(now)) {
+            lines.add("the recorded " + what + " " + before + " with " + now + ".");
+        }
+    }
+
+    /** A one-off login is never renewed: say when it stops working, and that nothing was recorded. */
+    private static void oneOffNote(CliContext context, RegistryState state, Session session) {
+        List<String> files = new ArrayList<>();
+        for (String file : new String[]{state.npmrc(), state.mavenSettings(), state.netrc()}) {
+            if (file != null) {
+                files.add(file);
+            }
+        }
+        context.out().println("One-off login: nothing recorded, and `qits session-daemon` does not renew it."
+                + (files.isEmpty() ? "" : " The token in " + String.join(" and ", files) + " stops working at "
+                + Times.local(session.accessExpiresAt()) + "; run this again for a new one."));
     }
 
     /**

@@ -78,17 +78,19 @@ public final class PlatformUrls {
         return resolve("system", "--system-url", "QITS_SYSTEM_URL", flag, env, idpUrl);
     }
 
-    /** qits-dns: the records, the shadow report and the target overrides under {@code /dns/api} (qits-3268). */
-    public static String dns(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
-        return resolve("dns", "--dns-url", "QITS_DNS_URL", flag, env, idpUrl);
-    }
-
     /**
-     * qits-release, the release service of epic qits-3367: its release requests, their standing
-     * checkouts and step logs, and the shadow run's comparison, under {@code /release/api} (qits-3548).
+     * qits-release-service, under {@code /release/api} on the host {@code release}: {@code
+     * https://release.qits.<QITS_DOMAIN>}. The release requests' review threads (qits-3639), and the
+     * requests themselves with their standing checkouts, step logs and the shadow run's comparison
+     * (qits-3548, epic qits-3367).
      */
     public static String release(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
         return resolve("release", "--release-url", "QITS_RELEASE_URL", flag, env, idpUrl);
+    }
+
+    /** qits-dns: the records, the shadow report and the target overrides under {@code /dns/api} (qits-3268). */
+    public static String dns(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
+        return resolve("dns", "--dns-url", "QITS_DNS_URL", flag, env, idpUrl);
     }
 
     /** qits-network-access: the peers and the companion under {@code /network-access/api} (epic qits-1977). */

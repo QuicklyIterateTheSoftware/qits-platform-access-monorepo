@@ -35,7 +35,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.ApproveCommand.class, ReleaseRequestCommand.DeclineCommand.class,
                 ReleaseRequestCommand.RegenerateCommand.class, ReleaseRequestCommand.OverrideCommand.class,
                 ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class,
-                ReleaseRequestCommand.DependenciesCommand.class, ReleaseShadowCommand.class},
+                ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommentsCommand.class,
+                ReleaseShadowCommand.class},
         description = {"Release requests: the one way to release a repository. list shows them (of the whole project, "
                         + "or of one repository), create "
                         + "asks for a branch to be released, join adds a branch to an open request, move "
@@ -47,9 +48,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "redeploys the already-released version, and hold-deploy holds the request's deploy "
                         + "for a person's approval once it releases. dependencies shows the dependency bumps a "
                         + "fold carries: every version between the old one and the new one, each with the "
-                        + "release request that shipped it and the tickets it names. shadow reads the shadow run "
-                        + "of qits-release, the new release service: its pairs, their sum, one of its requests "
-                        + "with its standing checkout, and a step's log.",
+                        + "release request that shipped it and the tickets it names. comments lists a request's "
+                        + "review threads and writes to them. shadow reads the shadow run of qits-release, the new "
+                        + "release service: its pairs, their sum, one of its requests with its standing checkout, "
+                        + "and a step's log.",
                 "A request folds main and its branches into one commit, and the builds of that commit are its gate. "
                         + "States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its "
                         + "remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build "
@@ -148,14 +150,14 @@ public class ReleaseRequestCommand implements Runnable {
      * repository, and all that list, approve and decline need: the project's doors take no
      * repository.
      */
-    private InProject inProject(CliContext context) throws CliFailure, InterruptedException {
+    InProject inProject(CliContext context) throws CliFailure, InterruptedException {
         String wantedProject = RepositoriesCommand.required(project, RepositoriesCommand.NAME_THE_PROJECT);
         ProjectsApi api = ProjectsApi.connect(context, options.projectsUrl, githost.githostUrl);
         JsonNode found = api.project(wantedProject);
         return new InProject(api, found, ProjectsApi.projectLabel(found));
     }
 
-    private record InProject(ProjectsApi api, JsonNode project, String label) {
+    record InProject(ProjectsApi api, JsonNode project, String label) {
     }
 
     /**
@@ -171,18 +173,26 @@ public class ReleaseRequestCommand implements Runnable {
 
     /** The repository's one request that is still open; anything else needs --request. */
     private static JsonNode onlyOpen(Target target) throws CliFailure, InterruptedException {
+        return onlyOpen(target.api().releaseRequests(target.repoId(), null).path("requests"), target.repoName());
+    }
+
+    /**
+     * The one request of {@code requests} that is still open; anything else needs --request. The
+     * requests are the repository's, from whichever service answered them.
+     */
+    static JsonNode onlyOpen(JsonNode requests, String repoName) throws CliFailure {
         List<JsonNode> open = new ArrayList<>();
-        target.api().releaseRequests(target.repoId(), null).path("requests").forEach(r -> {
+        requests.forEach(r -> {
             if (!CLOSED.contains(text(r, "state").toUpperCase(Locale.ROOT))) {
                 open.add(r);
             }
         });
         if (open.isEmpty()) {
-            throw new CliFailure("Repository " + target.repoName() + " has no open release request. "
+            throw new CliFailure("Repository " + repoName + " has no open release request. "
                     + "Name one with --request.", CliFailure.USAGE);
         }
         if (open.size() > 1) {
-            throw new CliFailure("Repository " + target.repoName() + " has more than one open release request: "
+            throw new CliFailure("Repository " + repoName + " has more than one open release request: "
                     + open.stream().map(r -> ReleaseRequestRefs.label(r) + " (" + text(r, "state") + ")")
                             .collect(Collectors.joining(", "))
                     + ". Name one with --request.", CliFailure.USAGE);

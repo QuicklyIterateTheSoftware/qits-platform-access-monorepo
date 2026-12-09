@@ -7,6 +7,7 @@ import eu.wohlben.qits.cli.access.FakeTime;
 import eu.wohlben.qits.cli.access.TestCli;
 import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.platform.CliContext;
+import eu.wohlben.qits.cli.access.release.ReleaseContract;
 import eu.wohlben.qits.cli.access.session.Session;
 import eu.wohlben.qits.cli.access.session.SessionFile;
 import org.junit.jupiter.api.AfterEach;
