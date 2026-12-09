@@ -3447,25 +3447,44 @@ What reads the changelogs every release publishes (`qits artifacts publish chang
 one `<ecosystem><TAB><name>` line per change the step applied, and N is their count; `--body` is the
 step's own body (`- maven g:a 1 -> 2 (pom.xml)` lines), printed as it is with its trailing newlines
 trimmed to one. The step's `QITS_EVENT_PAYLOAD` lists the requested changes in `changes[]`, each with
-an optional `changelog: {repository, versions: [...]}`. For every applied change that has one, each
-version's changelog is read from
-`https://registry.qits.$QITS_DOMAIN/artifacts/docs/docs/@changelog/<repository>/-/<version>/CHANGELOG.md`;
-a version two coordinates name is read once. The output:
+an optional `changelog: {repository, versions: [...]}`: every release of the upstream repository after
+the old pin. An artifact published only when its content changed (a pact package, golden masters) sits
+unchanged through most of them, so for a `maven` or `npm` change only the releases that PUBLISHED a
+version of the coordinate are quoted (qits-3431). The coordinate's listing in qits-artifacts names them
+(`/artifacts/maven/maven/<group path>/<artifact>/maven-metadata.xml`, or the packument at
+`/artifacts/npm/npm/<package>`), and each listed version from `from` (exclusive) to `to` is carried by
+the first release of the range at or after it: its own, unless its publish never stored a changelog.
+The other releases bring nothing in: no changelog, no commits, no tickets. A coordinate with no listing
+(404), or another ecosystem (a `gitlink` pins the repository itself), counts every release of the
+range. Each quoted version's changelog is read from
+`https://registry.qits.$QITS_DOMAIN/artifacts/docs/docs/@changelog/<repository>/-/<version>/CHANGELOG.md`,
+once however many artifacts quote it. The output:
 
     chore(qits-9, qits-10): bump(<group>): <N> dependencies
 
     <body>
 
-    ## <repository>
-    # <version>
-    <that version's CHANGELOG.md>
+    ## maven eu.wohlben.qits:qits-maintenance-service-pacts-qits-deployments-service 2026.1018.165353 -> 2026.1128.191745
+    consumer pact package: what qits-maintenance-service expects of qits-deployments-service, published by qits-maintenance-service and pinned by that provider
+    published by 2 of the 60 qits-maintenance-service releases in the range; the other 58 are not quoted
+    - qits-maintenance-service 2026.1019.73752 (qits-maintenance-service-rr-134): `qits-9`
+    - qits-maintenance-service 2026.1128.191745 (qits-maintenance-service-rr-301): `qits-10`
 
-    # <version>
+    # qits-maintenance-service 2026.1019.73752
+    <that version's CHANGELOG.md, its commit list reduced to a count>
+
+    # qits-maintenance-service 2026.1128.191745
     <...>
 
-Repositories are sorted by name, versions in version order (numerically, dot segment by dot
-segment). The scope is every ticket the changelogs' `associated tickets:` lines name, sorted by
+One provenance section per applied change with a range, in the payload's order: the coordinate and its
+`from -> to`, what it is (read from its name: `<consumer>-pacts-<provider>` a consumer pact package,
+`<app>-golden-masters` golden masters, a gitlink a submodule), how many releases of the range published
+it, and one line per quoted release with its release request and the tickets it brings in. The
+changelogs follow, repositories sorted by name, versions in version order (numerically, dot segment by
+dot segment); each one's `## Commits` section is reduced to `<n> commits, not quoted.`, because the
+commit lists, the long scopes of their own bump commits above all, are what made a message run to
+megabytes. The scope is every ticket the quoted changelogs' `associated tickets:` lines name, sorted by
 project and then number; with none the subject is plain `bump(<group>): <N> dependencies`, and with no
 changelog to read the message is the subject and the body alone. A changelog that is not published
 (404) or whose last line is not `associated tickets: ...` is exit `1`; a store that cannot be reached
-or answers 5xx is `2`, which a step may retry.
+or answers 5xx, for a changelog or a listing, is `2`, which a step may retry.

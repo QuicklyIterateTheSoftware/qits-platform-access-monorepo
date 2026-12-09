@@ -8725,9 +8725,11 @@ Release changelogs, as the docs store keeps them (@changelog/<repository>, one C
 
 ## qits changelog bump-message
 
-Print the commit message of a dependency-bump step: `bump(<group>): <N> dependencies`, the step's body, and the changelogs of every version the applied changes upgrade to, with the tickets those changelogs name in the subject's scope.
+Print the commit message of a dependency-bump step: `bump(<group>): <N> dependencies`, the step's body, a provenance section per bumped artifact, and the changelogs of the upstream releases that published it, with the tickets those changelogs name in the subject's scope.
 
-N is the number of lines in --applied. The changelogs come from the docs store (@changelog/<repository> at each version, CHANGELOG.md), for the changes in QITS_EVENT_PAYLOAD's changes[] that carry `changelog: {repository, versions}` and are listed in --applied; repositories by name, versions in version order. With no changelog to read the message is the subject and the body alone.
+N is the number of lines in --applied. The ranges are QITS_EVENT_PAYLOAD's changes[] that carry `changelog: {repository, versions}` and are listed in --applied. For a maven or npm change only the releases of the range that published a version of the coordinate are quoted, as its listing in qits-artifacts names them (maven-metadata.xml, the npm packument); a published version whose own changelog is missing is carried by the next one of the range. Any other change, or a coordinate with no listing, counts every release of the range.
+
+Each provenance section names the artifact, its from -> to, what it is (a consumer pact package, golden masters, a submodule), how many releases of the range published it, and per quoted release its version, release request and tickets. The changelogs come from the docs store (@changelog/<repository> at each version, CHANGELOG.md), each once. With no changelog to read the message is the subject and the body alone.
 
 ```
 qits changelog bump-message [--applied <file>] [--body <file>] [--group <group>]
@@ -8746,7 +8748,7 @@ qits changelog bump-message --group targeted --applied applied.tsv --body body.t
 ```
 
 - --applied holds one `<ecosystem><TAB><name>` line per change the step applied; --body the step's own lines (`- maven g:a 1 -> 2 (pom.xml)`), printed as they are.
-- With tickets the subject is `chore(qits-9, qits-10): bump(<group>): <N> dependencies`, the ids sorted by project and number.
+- With tickets the subject is `chore(qits-9, qits-10): bump(<group>): <N> dependencies`, the ids sorted by project and number: only those of the quoted releases.
 - The store is https://registry.qits.$QITS_DOMAIN; the bearer comes from QITS_PUBLISH_TOKEN_COMMAND or QITS_PUBLISH_TOKEN, as for `qits artifacts publish`.
 
 ### Exit codes

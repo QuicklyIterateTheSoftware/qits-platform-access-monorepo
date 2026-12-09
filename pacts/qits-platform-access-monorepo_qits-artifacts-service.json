@@ -4481,6 +4481,290 @@
         "references": {
           "qits-call": {
             "app": "qits-artifacts-service",
+            "operationId": "getMavenMetadata"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits changelog bump-message",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits changelog bump-message: getMavenMetadata",
+      "key": "5a2bd6db",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a maven artifact published at a version",
+          "params": {
+            "artifact": "contract-maven",
+            "groupPath": "eu/wohlben/qits",
+            "name": "eu.wohlben.qits:contract-maven",
+            "type": "maven",
+            "version": "2100.1.0"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/artifacts/maven/maven/${groupPath}/${artifact}/maven-metadata.xml",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/artifacts/maven/maven/eu/wohlben/qits/contract-maven/maven-metadata.xml"
+      },
+      "response": {
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-artifacts-service",
+            "operationId": "getMavenMetadata"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits changelog bump-message",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits changelog bump-message: getMavenMetadata",
+      "key": "7f8f8557",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "no maven artifact published at the version",
+          "params": {
+            "artifact": "contract-absent",
+            "groupPath": "eu/wohlben/qits",
+            "name": "eu.wohlben.qits:contract-absent",
+            "type": "maven",
+            "version": "2100.1.0"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/artifacts/maven/maven/${groupPath}/${artifact}/maven-metadata.xml",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/artifacts/maven/maven/eu/wohlben/qits/contract-absent/maven-metadata.xml"
+      },
+      "response": {
+        "status": 404
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-artifacts-service",
+            "operationId": "getNpmPackument"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits changelog bump-message",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits changelog bump-message: getNpmPackument",
+      "key": "58f80095",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an npm package published at a version",
+          "params": {
+            "name": "contract-package",
+            "package": "contract-package",
+            "tag": "main",
+            "tarball": "contract-package-2100.1.0.tgz",
+            "version": "2100.1.0"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/artifacts/npm/npm/${package}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/artifacts/npm/npm/contract-package"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "versions": {
+              "2100.1.0": {
+                "_id": "contract-package@2100.1.0",
+                "description": "a contract package",
+                "dist": {
+                  "integrity": "sha512-nLg9gmADv09Ex/pGJNEuVqAD4kxOnnPbJQ5SaoXj6W9OwVvux9HxNxEV/FiTC3QFdMFmrZ8OdUyDEbP1V23mMA==",
+                  "shasum": "0be49e285beabad5e2e218d1b358c2736fbe229b",
+                  "tarball": ""
+                },
+                "license": "MIT",
+                "name": "contract-package",
+                "version": "2100.1.0"
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.versions['2100.1.0']._id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.versions['2100.1.0'].description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.versions['2100.1.0'].dist.integrity": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.versions['2100.1.0'].dist.shasum": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.versions['2100.1.0'].dist.tarball": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.versions['2100.1.0'].license": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.versions['2100.1.0'].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.versions['2100.1.0'].version": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-artifacts-service",
+            "operationId": "getNpmPackument"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits changelog bump-message",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits changelog bump-message: getNpmPackument",
+      "key": "4c5e9ace",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "no npm package with the given name",
+          "params": {
+            "name": "contract-absent-package",
+            "package": "contract-absent-package",
+            "tag": "main",
+            "tarball": "contract-absent-package-2100.1.0.tgz",
+            "version": "2100.1.0"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/artifacts/npm/npm/${package}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/artifacts/npm/npm/contract-absent-package"
+      },
+      "response": {
+        "status": 404
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-artifacts-service",
             "operationId": "getDocsFile"
           },
           "qits-trigger": {
