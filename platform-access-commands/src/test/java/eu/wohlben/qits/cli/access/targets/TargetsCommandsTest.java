@@ -10,6 +10,7 @@ import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.session.Session;
 import eu.wohlben.qits.cli.access.session.SessionFile;
+import eu.wohlben.qits.cli.access.session.Times;
 import eu.wohlben.qits.cli.tui.api.Interaction;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import org.junit.jupiter.api.AfterEach;
@@ -27,6 +28,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -169,6 +171,89 @@ class TargetsCommandsTest {
         assertThat(show.exit()).as(show.err()).isZero();
         assertThat(JSON.readTree(show.out()).path("name").asText()).isEqualTo("localhost");
         assertThat(platform.requests("GET", "/system/api/targets")).isEmpty();
+    }
+
+    /** The target with {@code fields} (qits-3630's connection state) in place of {@code connected}'s. */
+    private static String withConnection(boolean connected, String fields) {
+        return target("PRESENT", null).replace("\"connected\":true,",
+                "\"connected\":" + connected + "," + fields + ",");
+    }
+
+    private static final String UPGRADING = """
+            "connectionState":"UPGRADING","upgradingFrom":"2026.1209.102714","upgradingTo":"2026.1209.105353",
+            "upgradingSince":"2026-12-09T12:50:38Z\"""";
+
+    @Test
+    void theConnectedColumnSaysYesUpgradingOrNo() {
+        platform.answer("GET", "/system/api/targets", "["
+                + withConnection(true, "\"connectionState\":\"CONNECTED\"").replace("localhost", "up") + ","
+                + withConnection(false, UPGRADING).replace("localhost", "draining") + ","
+                + withConnection(false, "\"connectionState\":\"DISCONNECTED\"").replace("localhost", "gone")
+                + "]");
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).containsPattern("up\\s+yes\\s+2026.1023.1")
+                .containsPattern("draining\\s+upgrading\\s+2026.1023.1")
+                .containsPattern("gone\\s+no\\s+2026.1023.1");
+    }
+
+    @Test
+    void withoutAConnectionStateTheColumnReadsConnected() {
+        platform.answer("GET", "/system/api/targets", "["
+                + withConnection(true, "\"upgradingFrom\":null").replace("localhost", "up") + ","
+                + withConnection(false, "\"upgradingFrom\":null").replace("localhost", "gone") + "]");
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).containsPattern("up\\s+yes\\s+2026.1023.1")
+                .containsPattern("gone\\s+no\\s+2026.1023.1");
+    }
+
+    @Test
+    void showSaysWhichVersionsAnUpgradingRunnerMovesBetween() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, withConnection(false, UPGRADING));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("connected\\s+upgrading from 2026.1209.102714 to 2026.1209.105353 since "
+                + Pattern.quote(Times.local(Instant.parse("2026-12-09T12:50:38Z"))) + " \\(finishes its leases first\\)");
+    }
+
+    @Test
+    void showLeavesOutTheTimeAnUpgradeDoesNotName() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, withConnection(false,
+                UPGRADING.replace("\"upgradingSince\":\"2026-12-09T12:50:38Z\"", "\"upgradingSince\":null")));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern(
+                "connected\\s+upgrading from 2026.1209.102714 to 2026.1209.105353 \\(finishes its leases first\\)");
+    }
+
+    @Test
+    void showSaysYesOrNoSinceTheNewestConnectionOtherwise() {
+        String since = Pattern.quote(Times.local(Instant.parse("2026-10-23T08:00:00Z")));
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                withConnection(false, "\"connectionState\":\"DISCONNECTED\""));
+        Result gone = run("targets", "show", "--target", TARGET);
+        assertThat(gone.exit()).as(gone.err()).isZero();
+        assertThat(gone.out()).containsPattern("connected\\s+no since " + since);
+
+        platform.answer("GET", "/system/api/targets/" + TARGET,
+                withConnection(true, "\"connectionState\":\"CONNECTED\""));
+        Result up = run("targets", "show", "--target", TARGET);
+        assertThat(up.exit()).as(up.err()).isZero();
+        assertThat(up.out()).containsPattern("connected\\s+yes since " + since);
+
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+        Result older = run("targets", "show", "--target", TARGET);
+        assertThat(older.exit()).as(older.err()).isZero();
+        assertThat(older.out()).containsPattern("connected\\s+yes since " + since);
     }
 
     @Test

@@ -6395,7 +6395,7 @@ A target is named by its name or its id (`qits targets list` shows both).
 
 ## qits targets list
 
-Every target, by name: connected or not, version, slots, login and quarantine. Slots show ci, workspace, desk and agent as used over reserved (with a maximum where set), then all used over the target's slot total. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is a limit: a type never runs more leases than its maximum.
+Every target, by name: connected (yes, no, or upgrading: its runner takes no new leases, finishes its running ones, then restarts at the new version), version, slots, login and quarantine. Slots show ci, workspace, desk and agent as used over reserved (with a maximum where set), then all used over the target's slot total. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is a limit: a type never runs more leases than its maximum.
 
 Release memory is the memory a target offers to release work, in MB: what its release leases take over what it offers (4000/8000 MB), or - when it offers none. When a target offers some, the list also says how many release leases wait for it, if any.
 
@@ -6427,7 +6427,7 @@ qits targets list -o json
 
 ## qits targets show
 
-One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection, its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror.
+One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection (or, while its runner upgrades, from which version to which and since when), its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror.
 
 GET /system/api/targets/{id}; when the target offers release memory, then GET /system/api/targets/capacity?slotType=RELEASE. Any credential may call it, qits:agent included.
 
