@@ -14,7 +14,7 @@ A workspace is the token home: on a runner node, or an admin or editor workspace
 - Sign in once with `qits login`, and keep `qits session-daemon` running so the session stays fresh.
 - Release only through a release request: `qits release-request create`, or `join` to add a branch to an open one. A push releases nothing.
 - Push only branches under refs/heads/external/, after `qits git-login`. Git gets the token from `qits git-credential`. The git host is a private app: on a workstation Git reaches it through the companion `qits network-access up` runs.
-- On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits registry-login --configure`: npm, Maven and Go a token kept fresh by `qits session-daemon` (Go's GOPROXY and GONOSUMDB in its go env file, the token in ~/.netrc), Docker its helper `qits docker-credential`. Do not write registry tokens by hand.
+- On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits registry-login --configure`: npm, Maven and Go a token kept fresh by `qits session-daemon` (Go's GOPROXY and GONOSUMDB in its go env file, the token in ~/.netrc), Docker its helper `qits docker-credential`. Do not write registry tokens by hand. For scratch files, such as a private login for one build, drop --configure: `qits registry-login --maven-settings <file>` (or --npmrc, --netrc, --go-env, --docker-config) writes the token once into those files and records nothing. --configure with scratch paths would leave the real files stale.
 - In a CI step, Go is published and reported like npm and Maven: `qits artifacts publish go --name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as v0.YYYYMMDD.HMMSS, and `qits ci report submit` reads .qits-reports/go-*.xml (gotestsum's JUnit XML), .qits-reports/go-cover.out and .qits-reports/pact-verification/go-<provider>.json (a pact-go provider test's verification).
 - qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, and `qits docker-credential get`, which Docker runs. Two commands print a secret meant for one person: `qits users invite` (a register token) and `qits users register` (the new password, once).
 - To wait for something on the platform, declare it with `qits wait` and end your turn: you get a new turn when it happens. Never poll for it in a background loop.
@@ -7758,7 +7758,9 @@ The example shows the workstation setup. Do not run `get` yourself: it prints a 
 
 Give npm, Maven, Go and Docker on this workstation a login for the platform's registries: the access token of `qits login`, in a block of ~/.npmrc, two of ~/.m2/settings.xml and one of ~/.netrc that the CLI owns, and for Docker a credential helper that hands it the same token.
 
---configure sets it up: it asks the platform which npm registries there are, writes the blocks, and records the setup in $XDG_CONFIG_HOME/qits/registries.json. From then on `qits session-daemon` writes each new token into the blocks, and refreshes at least 5 minutes before expiry. Without --configure it writes the current token once.
+--configure sets it up: it asks the platform which npm registries there are, writes the blocks, and records the setup in $XDG_CONFIG_HOME/qits/registries.json. From then on `qits session-daemon` writes each new token into the blocks, and refreshes at least 5 minutes before expiry. Without --configure it writes the current token once into the recorded files.
+
+A one-off login: --npmrc, --maven-settings, --go-env, --netrc and --docker-config without --configure write the current token once into the files they name, and only those, and record nothing, so `qits session-daemon` never renews them. Use this form for scratch files, such as a private login for one build. --configure refuses a path inside a temporary directory ($TMPDIR, /tmp, the JVM's java.io.tmpdir): it would make the daemon renew the scratch files instead of the real ones. When --configure records other files than the recorded setup, it names each one it replaces.
 
 For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,https://mirror.qits.<domain>/mirror/go/golang,off (the platform's own modules, then the mirror's cache of proxy.golang.org), GONOSUMDB=qits.<domain> (the platform's module prefix, which the public checksum database does not know) and GOAUTH=netrc. The token goes to $NETRC, else ~/.netrc, as `machine <host> login oauth2 password <token>` for both hosts. The module prefix comes from the platform's own address (https://qits.<domain>, or QITS_URL_LANDING); when that cannot be told, Go is left out, with a warning.
 
@@ -7778,16 +7780,16 @@ qits registry-login [--artifacts-url <url>] [--configure] [--docker-config <file
 
 | Name | What it does |
 |---|---|
-| `--artifacts-url <url>` | With --configure: qits-artifacts. Default: QITS_ARTIFACTS_URL, else https://registry.qits.<domain of the session's idp>. |
+| `--artifacts-url <url>` | With --configure or a one-off login: qits-artifacts. Default: QITS_ARTIFACTS_URL, else https://registry.qits.<domain of the session's idp>. |
 | `--configure` | Set up the blocks (again), with the registries the platform lists now. |
-| `--docker-config <file>` | With --configure: the Docker client config. Default: $DOCKER_CONFIG/config.json, else ~/.docker/config.json. |
+| `--docker-config <file>` | The Docker client config. Default with --configure: $DOCKER_CONFIG/config.json, else ~/.docker/config.json. Without --configure: a one-off login into this file. |
 | `--dry-run` | Write nothing; print the changes as a redacted unified diff. |
-| `--go-env <file>` | With --configure: the go env file. Default: GOENV, else $XDG_CONFIG_HOME/go/env, else ~/.config/go/env. |
+| `--go-env <file>` | The go env file. Default with --configure: GOENV, else $XDG_CONFIG_HOME/go/env, else ~/.config/go/env. Without --configure: a one-off login into this file. |
 | `--install-daemon` | With --configure: install and start `qits session-daemon` as a systemd user service, unless its unit file exists. |
-| `--maven-settings <file>` | With --configure: the Maven user settings. Default: ~/.m2/settings.xml. |
-| `--mirror-url <url>` | With --configure: qits-mirror. Default: QITS_MIRROR_URL, else https://mirror.qits.<domain of the session's idp>. |
-| `--netrc <file>` | With --configure: the netrc go reads the token from. Default: NETRC, else ~/.netrc. |
-| `--npmrc <file>` | With --configure: the npm user config. Default: NPM_CONFIG_USERCONFIG, else ~/.npmrc. |
+| `--maven-settings <file>` | The Maven user settings. Default with --configure: ~/.m2/settings.xml. Without --configure: a one-off login into this file. |
+| `--mirror-url <url>` | With --configure or a one-off login: qits-mirror. Default: QITS_MIRROR_URL, else https://mirror.qits.<domain of the session's idp>. |
+| `--netrc <file>` | The netrc go reads the token from. Default with --configure: NETRC, else ~/.netrc. Without --configure: a one-off login into this file. |
+| `--npmrc <file>` | The npm user config. Default with --configure: NPM_CONFIG_USERCONFIG, else ~/.npmrc. Without --configure: a one-off login into this file. |
 | `--remove-stale` | Also drop *.dev.localhost registries and duplicates of the blocks' entries, and with --configure the Docker config's auths logins for those and the platform's registry. |
 
 ### Examples
@@ -7797,6 +7799,7 @@ qits registry-login --configure --remove-stale --dry-run
 qits registry-login --configure --remove-stale
 qits registry-login
 qits registry-login --configure --install-daemon --dry-run
+qits registry-login --maven-settings /tmp/build/settings.xml --npmrc /tmp/build/npmrc
 ```
 
 - --dry-run writes nothing. It prints a unified diff per file, or "No changes". Every secret shows as <token>, and lines outside the blocks show only when they change.

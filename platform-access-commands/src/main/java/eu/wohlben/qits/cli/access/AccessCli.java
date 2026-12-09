@@ -98,7 +98,11 @@ import picocli.CommandLine;
                 "- On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits "
                         + "registry-login --configure`: npm, Maven and Go a token kept fresh by `qits session-daemon` "
                         + "(Go's GOPROXY and GONOSUMDB in its go env file, the token in ~/.netrc), Docker its "
-                        + "helper `qits docker-credential`. Do not write registry tokens by hand.",
+                        + "helper `qits docker-credential`. Do not write registry tokens by hand. For scratch files, "
+                        + "such as a private login for one build, drop --configure: `qits registry-login "
+                        + "--maven-settings <file>` (or --npmrc, --netrc, --go-env, --docker-config) writes the "
+                        + "token once into those files and records nothing. --configure with scratch paths would "
+                        + "leave the real files stale.",
                 "- In a CI step, Go is published and reported like npm and Maven: `qits artifacts publish go "
                         + "--name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as "
                         + "v0.YYYYMMDD.HMMSS, and `qits ci report submit` reads .qits-reports/go-*.xml (gotestsum's "

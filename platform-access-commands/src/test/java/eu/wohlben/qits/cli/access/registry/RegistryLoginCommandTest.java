@@ -96,6 +96,12 @@ class RegistryLoginCommandTest {
     /** Every format the command asked docker info for; no test reaches a real docker. */
     private final List<String> dockerAsked = new ArrayList<>();
 
+    /**
+     * The temporary directories --configure refuses. None by default: every test's home is under the
+     * real /tmp, and the tests that prove the refusal name their own.
+     */
+    private List<Path> temporary = List.of();
+
     private Result run(String... args) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();
@@ -121,6 +127,8 @@ class RegistryLoginCommandTest {
                         }
                         return new SessionDaemonUnit.Ran(systemctlExit, systemctlExit == 0 ? "" : "Failed to connect");
                     };
+                    List<Path> scratch = temporary;
+                    login.temporaryDirectories = environment -> scratch;
                     Optional<String> os = dockerOs;
                     login.dockerInfo = (environment, format) -> {
                         dockerAsked.add(format);
@@ -238,9 +246,217 @@ class RegistryLoginCommandTest {
         assertThat(home.resolve(".npmrc")).doesNotExist();
     }
 
+    // ---------------------------------------------------------------- a one-off login (qits-3660)
+
+    private Path registries() {
+        return home.resolve(".config/qits/registries.json");
+    }
+
     @Test
-    void pathFlagsNeedConfigure() {
-        assertThat(run("registry-login", "--npmrc", "/tmp/x").exit()).isEqualTo(2);
+    void urlFlagsNeedConfigureOrAFile() {
+        Result result = run("registry-login", "--artifacts-url", platform.url());
+
+        assertThat(result.exit()).isEqualTo(2);
+        assertThat(result.err()).contains("--artifacts-url and --mirror-url need --configure");
+    }
+
+    @Test
+    void pathFlagsWithoutConfigureWriteOnlyThoseFilesAndRecordNothing() throws Exception {
+        Path npmrc = home.resolve("scratch/npmrc");
+        Path settings = home.resolve("scratch/settings.xml");
+
+        Result result = run("registry-login", "--npmrc", npmrc.toString(), "--maven-settings", settings.toString());
+
+        assertThat(result.exit()).isZero();
+        assertThat(Files.readString(npmrc)).contains(key() + "/artifacts/npm/npm/:_authToken=" + FakeIdp.SECRET);
+        assertThat(Files.readString(settings)).contains("Bearer " + FakeIdp.SECRET);
+        assertThat(registries()).doesNotExist();
+        assertThat(home.resolve(".npmrc")).doesNotExist();
+        assertThat(home.resolve(".m2")).doesNotExist();
+        assertThat(dockerConfig()).doesNotExist();
+        assertThat(result.out()).contains("Updated " + npmrc).contains("Updated " + settings)
+                .contains("One-off login: nothing recorded, and `qits session-daemon` does not renew it. The token in "
+                        + npmrc + " and " + settings + " stops working at "
+                        + Times.local(T0.plus(Duration.ofMinutes(10))) + "; run this again for a new one.")
+                .doesNotContain("Docker:").doesNotContain("The token is good until");
+        // A one-off is never renewed, so there is no daemon to advise on, and systemd is not asked.
+        assertThat(result.err()).doesNotContain("session-daemon");
+        assertThat(systemctl).isEmpty();
+    }
+
+    @Test
+    void aOneOffLeavesTheRecordedSetupAsItIs() throws Exception {
+        run("registry-login", "--configure");
+        byte[] recorded = Files.readAllBytes(registries());
+        String npmrcBefore = Files.readString(home.resolve(".npmrc"));
+
+        Path scratch = home.resolve("scratch/settings.xml");
+        Result result = run("registry-login", "--maven-settings", scratch.toString());
+
+        assertThat(result.exit()).isZero();
+        assertThat(Files.readString(scratch)).contains("Bearer " + FakeIdp.SECRET);
+        assertThat(Files.readAllBytes(registries())).isEqualTo(recorded);
+        assertThat(Files.readString(home.resolve(".npmrc"))).isEqualTo(npmrcBefore);
+        assertThat(result.out()).doesNotContain(home.resolve(".npmrc").toString()).doesNotContain("Replaced");
+        // A plain run afterwards still renews the recorded files, never the scratch one.
+        Files.writeString(scratch, Files.readString(scratch).replace(FakeIdp.SECRET + "access-0", FakeIdp.SECRET + "old"));
+        assertThat(run("registry-login").out()).doesNotContain(scratch.toString());
+        assertThat(Files.readString(scratch)).contains(FakeIdp.SECRET + "old");
+    }
+
+    @Test
+    void aOneOffDryRunWritesNothing() {
+        Path npmrc = home.resolve("scratch/npmrc");
+
+        Result result = run("registry-login", "--npmrc", npmrc.toString(), "--dry-run");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).contains("+++ " + npmrc).contains("One-off login: nothing recorded");
+        assertThat(npmrc).doesNotExist();
+        assertThat(registries()).doesNotExist();
+    }
+
+    @Test
+    void aOneOffGoLoginWritesTheNamedGoFilesOnly() throws Exception {
+        env.put("QITS_URL_LANDING", "https://qits.example.test");
+        Path netrc = home.resolve("scratch/netrc");
+
+        Result netrcOnly = run("registry-login", "--netrc", netrc.toString());
+
+        assertThat(netrcOnly.exit()).isZero();
+        assertThat(Files.readString(netrc)).contains("login oauth2 password " + FakeIdp.SECRET);
+        assertThat(home.resolve(".config/go/env")).doesNotExist();
+        assertThat(home.resolve(".npmrc")).doesNotExist();
+        assertThat(netrcOnly.out()).contains("; the token for go in " + netrc).doesNotContain("npm registries")
+                .doesNotContain("Maven:");
+
+        Path goEnv = home.resolve("scratch/goenv");
+        Result both = run("registry-login", "--go-env", goEnv.toString(), "--netrc", netrc.toString());
+
+        assertThat(both.exit()).isZero();
+        assertThat(Files.readString(goEnv)).contains("GONOSUMDB=qits.example.test");
+        assertThat(registries()).doesNotExist();
+
+        Path goEnvOnly = home.resolve("scratch/goenv-only");
+        Result envOnly = run("registry-login", "--go-env", goEnvOnly.toString());
+        assertThat(envOnly.exit()).isZero();
+        assertThat(goEnvOnly).exists();
+        assertThat(envOnly.out()).contains("Go: GOPROXY=").doesNotContain("the token for go in")
+                .contains("One-off login: nothing recorded, and `qits session-daemon` does not renew it.\n");
+    }
+
+    @Test
+    void aOneOffDockerLoginWritesTheNamedConfig() throws Exception {
+        Path docker = home.resolve("scratch/docker.json");
+
+        Result result = run("registry-login", "--docker-config", docker.toString());
+
+        assertThat(result.exit()).isZero();
+        assertThat(Files.readString(docker)).contains("\"" + registryHost() + "\": \"qits\"");
+        assertThat(dockerConfig()).doesNotExist();
+        assertThat(home.resolve(".npmrc")).doesNotExist();
+        assertThat(registries()).doesNotExist();
+        assertThat(result.out()).contains("Docker: " + registryHost());
+    }
+
+    @Test
+    void configureRefusesAPathInsideATemporaryDirectory() throws Exception {
+        Path scratch = home.resolve("scratch");
+        temporary = List.of(scratch);
+
+        for (String option : List.of("--npmrc", "--maven-settings", "--go-env", "--netrc", "--docker-config")) {
+            Result result = run("registry-login", "--configure", option, scratch.resolve("file").toString());
+
+            assertThat(result.exit()).as(option).isEqualTo(2);
+            assertThat(result.err()).contains("--configure records " + option + " " + scratch.resolve("file"))
+                    .contains("inside the temporary directory " + scratch)
+                    .contains("drop --configure: the path options then write the token once and record nothing");
+        }
+        assertThat(scratch).doesNotExist();
+        assertThat(registries()).doesNotExist();
+        assertThat(home.resolve(".npmrc")).doesNotExist();
+
+        // The same file without --configure is the one-off form, and is written.
+        assertThat(run("registry-login", "--npmrc", scratch.resolve("npmrc").toString()).exit()).isZero();
+        assertThat(scratch.resolve("npmrc")).exists();
+        // And --configure outside it is fine.
+        assertThat(run("registry-login", "--configure", "--npmrc", home.resolve("npmrc").toString()).exit()).isZero();
+    }
+
+    @Test
+    void theTemporaryDirectoriesAreTmpdirTmpAndTheJvms() {
+        assertThat(RegistryLoginCommand.temporaryDirectories(Map.of("TMPDIR", "/scratch/me/")))
+                .contains(Path.of("/scratch/me"), Path.of("/tmp"),
+                        Path.of(System.getProperty("java.io.tmpdir")).normalize())
+                .doesNotHaveDuplicates();
+        assertThat(RegistryLoginCommand.temporaryDirectories(Map.of("TMPDIR", "relative")))
+                .doesNotContain(Path.of("relative"));
+        assertThat(RegistryLoginCommand.temporaryDirectories(Map.of())).contains(Path.of("/tmp"));
+    }
+
+    @Test
+    void aTemporaryDirectoryIsFoundThroughSymbolicLinks() throws Exception {
+        Path scratch = Files.createDirectories(home.resolve("real-tmp"));
+        Path link = Files.createSymbolicLink(home.resolve("tmp-link"), scratch);
+        Path elsewhere = Files.createDirectories(home.resolve("elsewhere"));
+
+        assertThat(RegistryLoginCommand.temporaryRoot(link.resolve("a/settings.xml"), List.of(scratch)))
+                .contains(scratch);
+        assertThat(RegistryLoginCommand.temporaryRoot(scratch.resolve("netrc"), List.of(link))).contains(link);
+        assertThat(RegistryLoginCommand.temporaryRoot(elsewhere.resolve("netrc"), List.of(scratch))).isEmpty();
+        assertThat(RegistryLoginCommand.temporaryRoot(home.resolve("real-tmp-not/x"), List.of(scratch))).isEmpty();
+        assertThat(RegistryLoginCommand.temporaryRoot(Path.of("/nowhere/at/all"), List.of(Path.of("/also/none"))))
+                .isEmpty();
+    }
+
+    @Test
+    void configureNamesTheRecordedPathsItReplaces() throws Exception {
+        run("registry-login", "--configure");
+        Path other = home.resolve("other/npmrc");
+
+        Result dry = run("registry-login", "--configure", "--npmrc", other.toString(), "--dry-run");
+        assertThat(dry.out()).contains("Would replace the recorded npm user config " + home.resolve(".npmrc")
+                + " with " + other + ".");
+
+        Result moved = run("registry-login", "--configure", "--npmrc", other.toString());
+        assertThat(moved.exit()).isZero();
+        assertThat(moved.out()).contains("Replaced the recorded npm user config " + home.resolve(".npmrc")
+                + " with " + other + ".").doesNotContain("Maven settings");
+
+        // Going back to the defaults names the file it drops, the repair after a wrong --configure.
+        Result back = run("registry-login", "--configure");
+        assertThat(back.out()).contains("Replaced the recorded npm user config " + other + " with "
+                + home.resolve(".npmrc") + ".");
+        // The same setup again replaces nothing.
+        assertThat(run("registry-login", "--configure").out()).doesNotContain("Replaced");
+    }
+
+    @Test
+    void configureNamesEveryKindOfFileItReplaces() {
+        env.put("QITS_URL_LANDING", "https://qits.example.test");
+        run("registry-login", "--configure");
+
+        Result result = run("registry-login", "--configure", "--maven-settings", home.resolve("m.xml").toString(),
+                "--go-env", home.resolve("goenv").toString(), "--netrc", home.resolve("netrc").toString(),
+                "--docker-config", home.resolve("docker.json").toString());
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).contains("Replaced the recorded Maven settings ")
+                .contains("Replaced the recorded go env file ").contains("Replaced the recorded netrc ")
+                .contains("Replaced the recorded Docker config ").doesNotContain("npm user config");
+    }
+
+    @Test
+    void configureWritesOverARecordedSetupItCannotRead() throws Exception {
+        Files.createDirectories(registries().getParent());
+        Files.writeString(registries(), "not json");
+
+        assertThat(run("registry-login").exit()).isEqualTo(1);
+        Result result = run("registry-login", "--configure");
+
+        assertThat(result.exit()).isZero();
+        assertThat(result.out()).doesNotContain("Replaced");
+        assertThat(Files.readString(registries())).contains("npmrc");
     }
 
     // ---------------------------------------------------------------- Go
@@ -588,14 +804,6 @@ class RegistryLoginCommandTest {
         assertThat(result.exit()).isZero();
         assertThat(result.out()).contains("Updated " + home.resolve(".npmrc")).doesNotContain("Docker");
         assertThat(dockerConfig()).doesNotExist();
-    }
-
-    @Test
-    void dockerConfigNeedsConfigure() {
-        Result result = run("registry-login", "--docker-config", "/tmp/x");
-
-        assertThat(result.exit()).isEqualTo(2);
-        assertThat(result.err()).contains("--docker-config");
     }
 
     // ---------------------------------------------------------------- the session daemon

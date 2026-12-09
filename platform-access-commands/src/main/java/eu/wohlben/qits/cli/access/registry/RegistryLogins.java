@@ -81,38 +81,46 @@ public final class RegistryLogins implements SessionListener {
 
     /**
      * Writes the npm and Maven files, and the go env file and netrc when Go is set up, or with
-     * {@code dryRun} only says what would change.
+     * {@code dryRun} only says what would change. A file the state does not name (null) is left out:
+     * a one-off login names only the files it was given.
      */
     public List<FileChange> apply(RegistryState state, String token, boolean removeStale, boolean dryRun)
             throws IOException, InterruptedException {
         try (ExclusiveLock ignored = lock()) {
             String proxy = proxy().orElse(null);
-            Path npmrc = Path.of(state.npmrc());
-            Path settings = Path.of(state.mavenSettings());
-            String npmBefore = read(npmrc);
-            String mavenBefore = read(settings);
-            ManagedBlocks.Result npm = ManagedBlocks.npmrc(npmBefore, state.npmRegistries(), token, proxy,
-                    removeStale);
-            ManagedBlocks.Result maven;
-            try {
-                maven = ManagedBlocks.mavenSettings(mavenBefore, state.mavenUrl(), token, proxy, removeStale);
-            } catch (IllegalArgumentException notSettings) {
-                throw new IOException(settings + " is not a Maven settings file: " + notSettings.getMessage());
-            }
             List<FileChange> changes = new ArrayList<>();
-            changes.add(change(npmrc, npmBefore, npm, ManagedBlocks::maskNpmrc, dryRun));
-            changes.add(change(settings, mavenBefore, maven, ManagedBlocks::maskSettings, dryRun));
-            if (state.go()) {
-                Path goEnv = Path.of(state.goEnv());
-                Path netrc = Path.of(state.netrc());
-                String goBefore = read(goEnv);
-                String netrcBefore = read(netrc);
-                changes.add(change(goEnv, goBefore,
-                        ManagedBlocks.goEnv(goBefore, state.goProxy(), state.goNoSumDb(), removeStale),
-                        UnaryOperator.identity(), dryRun));
-                changes.add(change(netrc, netrcBefore,
-                        ManagedBlocks.netrc(netrcBefore, state.goHosts(), token, removeStale),
-                        ManagedBlocks::maskNetrc, dryRun));
+            if (state.npmrc() != null) {
+                Path npmrc = Path.of(state.npmrc());
+                String npmBefore = read(npmrc);
+                changes.add(change(npmrc, npmBefore, ManagedBlocks.npmrc(npmBefore, state.npmRegistries(), token,
+                        proxy, removeStale), ManagedBlocks::maskNpmrc, dryRun));
+            }
+            if (state.mavenSettings() != null) {
+                Path settings = Path.of(state.mavenSettings());
+                String mavenBefore = read(settings);
+                ManagedBlocks.Result maven;
+                try {
+                    maven = ManagedBlocks.mavenSettings(mavenBefore, state.mavenUrl(), token, proxy, removeStale);
+                } catch (IllegalArgumentException notSettings) {
+                    throw new IOException(settings + " is not a Maven settings file: " + notSettings.getMessage());
+                }
+                changes.add(change(settings, mavenBefore, maven, ManagedBlocks::maskSettings, dryRun));
+            }
+            if (state.goProxy() != null && state.goNoSumDb() != null) {
+                if (state.goEnv() != null) {
+                    Path goEnv = Path.of(state.goEnv());
+                    String goBefore = read(goEnv);
+                    changes.add(change(goEnv, goBefore,
+                            ManagedBlocks.goEnv(goBefore, state.goProxy(), state.goNoSumDb(), removeStale),
+                            UnaryOperator.identity(), dryRun));
+                }
+                if (state.netrc() != null) {
+                    Path netrc = Path.of(state.netrc());
+                    String netrcBefore = read(netrc);
+                    changes.add(change(netrc, netrcBefore,
+                            ManagedBlocks.netrc(netrcBefore, state.goHosts(), token, removeStale),
+                            ManagedBlocks::maskNetrc, dryRun));
+                }
             }
             return changes;
         }
