@@ -196,6 +196,38 @@ public class TargetsCommand implements Runnable {
         return node.path(field).asBoolean(false) ? "yes" : "no";
     }
 
+    /**
+     * The CONNECTED column (qits-3630): {@code yes}, {@code upgrading} or {@code no}, from {@code
+     * connectionState}. An older service sends no state: then {@code connected} decides, as before.
+     */
+    static String connection(JsonNode target) {
+        return switch (text(target, "connectionState")) {
+            case "CONNECTED" -> "yes";
+            case "UPGRADING" -> "upgrading";
+            case "DISCONNECTED" -> "no";
+            default -> yesNo(target, "connected");
+        };
+    }
+
+    /**
+     * The {@code connected} line of {@code show}: {@code upgrading from <a> to <b> since <time>
+     * (finishes its leases first)} while the runner upgrades, a part left out when its field is
+     * empty; else {@link #connection} and {@code since <connectedSince>}, as before.
+     */
+    static String connectedLine(JsonNode target) {
+        String state = connection(target);
+        if (state.equals("upgrading")) {
+            String from = text(target, "upgradingFrom");
+            String to = text(target, "upgradingTo");
+            String since = text(target, "upgradingSince");
+            return "upgrading" + (from.isEmpty() ? "" : " from " + Table.cell(from, 60))
+                    + (to.isEmpty() ? "" : " to " + Table.cell(to, 60))
+                    + (since.isEmpty() ? "" : " since " + Table.time(since)) + " (finishes its leases first)";
+        }
+        String since = text(target, "connectedSince");
+        return state + (since.isEmpty() ? "" : " since " + Table.time(since));
+    }
+
     /** What {@link #slots} shows: per type used over reserved (with a maximum where set), then used over the total. */
     static final String SLOTS_LEGEND = "used/reserved[≤max], total used/total";
 
@@ -555,8 +587,7 @@ public class TargetsCommand implements Runnable {
         rows.add(List.of("id", cell(target, "id", 60)));
         rows.add(List.of("name", cell(target, "name", 60)));
         rows.add(List.of("description", cell(target, "description", 200)));
-        rows.add(List.of("connected", yesNo(target, "connected")
-                + (text(target, "connectedSince").isEmpty() ? "" : " since " + Table.time(text(target, "connectedSince")))));
+        rows.add(List.of("connected", connectedLine(target)));
         rows.add(List.of("runner version", cell(target, "runnerVersion", 60)));
         rows.add(List.of("slots (" + SLOTS_LEGEND + ")", slots(target)));
         rows.add(List.of("slots total", slotsTotal(target)));
@@ -638,7 +669,9 @@ public class TargetsCommand implements Runnable {
     // --- list ---
 
     @CommandLine.Command(name = "list", mixinStandardHelpOptions = true,
-            description = {"Every target, by name: connected or not, version, slots, login and quarantine. Slots show "
+            description = {"Every target, by name: connected (yes, no, or upgrading: its runner "
+                    + "takes no new leases, finishes its running ones, then restarts at the new version), "
+                    + "version, slots, login and quarantine. Slots show "
                     + "ci, workspace, desk and agent as used over reserved (with a maximum where set), then all "
                     + "used over the target's slot total. A reservation is a floor, not a limit: a type may use "
                     + "more while shared slots are free. A maximum is a limit: a type never runs more leases than "
@@ -670,7 +703,7 @@ public class TargetsCommand implements Runnable {
             List<List<String>> rows = new ArrayList<>();
             boolean releaseOffered = false;
             for (JsonNode target : answer) {
-                rows.add(List.of(cell(target, "name", 30), yesNo(target, "connected"), cell(target, "runnerVersion", 20),
+                rows.add(List.of(cell(target, "name", 30), connection(target), cell(target, "runnerVersion", 20),
                         slots(target), releaseMemory(target), login(target), yesNo(target, "quarantined")));
                 releaseOffered |= offersReleaseMemory(target);
             }
@@ -699,7 +732,8 @@ public class TargetsCommand implements Runnable {
                     + "it comes from (the operator's setting, what its memory holds, or what its runner reported) "
                     + "and all three figures, its login state for claude "
                     + "and kimi, its login command for each (the docker run that signs its credential volume in), "
-                    + "its quarantine, its newest connection, its node and kernel OOM kill counters with its "
+                    + "its quarantine, its newest connection (or, while its runner upgrades, from which "
+                    + "version to which and since when), its node and kernel OOM kill counters with its "
                     + "last reported memory limit, the memory it holds back for the node's own processes, its "
                     + "release memory (offered, leased and free MB) and the release leases that wait for it, and "
                     + "whether it keeps a git mirror, an artifacts mirror and an image mirror.",

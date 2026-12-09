@@ -1727,6 +1727,29 @@ qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
 
     qits deployments retire --application qits-edge-overlay --environment dev
 
+### qits deployments decommission
+
+`qits deployments decommission --application <id> [--repository <name> ...]` (qits-3529) POSTs
+`/deployments/api/applications/{applicationId}/decommission` with `{"repositories": [...]}` (`{}`
+without `--repository`). It is the step after `retire`: the deployer marks what is left
+`DECOMMISSIONED` and qits-artifacts **deletes for good** the packages the application's repositories
+published, those the release ledger knows plus each `--repository`. Nothing restores them. It
+prints `Decommissioned <name> in <environment> (was <status>)` and a table of the deleted artifacts
+(TYPE, REPOSITORY, NAME, VERSIONS); `-o json` prints the service's answer (HTTP 200). The id is found
+the way `retire` finds it, but after `retire` the listing no longer has the application, so give the
+id. Calling it again retries a failed purge. A 404 means nothing was ever deployed for it; a 409 it
+is still deployed or has a deployment in flight; a 502 it was retired but the purge failed. Takes
+qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
+
+`qits deployments decommissions --application <id>` reads
+`GET /deployments/api/applications/{applicationId}/decommissions`: every run, oldest first, as WHEN,
+ACTOR, OUTCOME, REPOSITORIES and REMOVED (`failed: <why>` for a failed purge, `nothing left` when
+nothing was left). `-o json` prints the answer. qits:agent may read it; the qits MCP server serves it
+as a read.
+
+    qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay --repository qits-edge-overlay-service
+    qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay
+
 ### qits deployments resolver-drift
 
 `qits deployments resolver-drift` (qits-3256) reads `GET /deployments/api/resolver-drift`: which

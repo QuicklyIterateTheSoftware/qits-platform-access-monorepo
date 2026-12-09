@@ -486,6 +486,7 @@ class McpToolCatalogTest {
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",
                 "deployments_database_moves", "deployments_database_move-status", "deployments_resolver-drift",
+                "deployments_decommissions",
                 "egress_grants_list",
                 "agent-mcp_credentials_list",
                 "events", "events_query", "observe", "observe_query", "observe_sources", "observe_errors",

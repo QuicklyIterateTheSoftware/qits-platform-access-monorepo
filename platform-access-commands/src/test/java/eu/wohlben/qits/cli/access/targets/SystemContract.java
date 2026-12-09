@@ -124,17 +124,19 @@ public final class SystemContract {
             "used.workspace", "used.desk", "used.agent", "slotsTotal");
 
     /** One line of {@code qits targets list}. */
-    static final List<String> TARGET_LINE = concat(List.of("name", "connected", "runnerVersion"), SLOTS,
+    static final List<String> TARGET_LINE = concat(List.of("name", "connected", "connectionState", "runnerVersion"), SLOTS,
             List.of("releaseMemory", "login.claude", "login.kimi", "quarantined"));
 
     /**
      * {@code TargetsCommand.printTarget}, what {@code show} and {@code recalculate} print. {@code
      * memory.memoryMaxBytes} is read only once the target has reported its memory ({@code
      * memory.reportedAt}), and the {@code slots} breakdown (qits-2940) only where the answer has one:
-     * each is bound where the recording holds it.
+     * each is bound where the recording holds it. So are {@code connectionState} and the {@code
+     * upgrading*} fields (qits-3630), which an older provider does not send: the command then reads
+     * {@code connected} alone.
      */
     static final List<String> TARGET = concat(List.of("id", "name", "description", "connected", "connectedSince",
-                    "runnerVersion"), SLOTS,
+                    "connectionState", "upgradingFrom", "upgradingTo", "upgradingSince", "runnerVersion"), SLOTS,
             List.of("slots.source", "slots.setting", "slots.byMemory", "slots.reported", "credentialVolume",
                     "login.claude", "login.kimi", "loginCommand", "kimiLoginCommand", "quarantined",
                     "quarantineReason", "registered", "registeredAt", "lastSeenAt", "lastHealthCheckAt",
@@ -257,7 +259,7 @@ public final class SystemContract {
         rows.add(row("qits targets list", DECLARED, "listTargets", "targets",
                 prints(args("list"), "NAME", "lab", "ci 0/2, ws 0/2, desk 0/1, agent 0/0, total 0/6",
                         "claude:PRESENT kimi:ABSENT"))
-                .consumes(each(TARGET_LINE)).anyLength("$"));
+                .consumes(BASE.held(DECLARED, "listTargets", each(TARGET_LINE))).anyLength("$"));
         rows.add(lookupRow("qits targets show", DECLARED).consumes("[].id", "[].name").anyLength("$"));
         rows.add(row("qits targets show", DECLARED, "getTarget", "target",
                 prints(args("show", "--target", "{targetId}"), "lab", "the lab box", "PRESENT", "ABSENT",
