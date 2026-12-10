@@ -36,7 +36,7 @@ Sleep 1s
 
 Hide
 Type "/update "
-Down 2
+Down 3
 Wait+Screen /(?s)\/update  ┐.*│ . update +▸/
 Sleep 500ms
 Show
