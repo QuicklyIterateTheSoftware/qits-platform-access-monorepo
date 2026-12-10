@@ -77,6 +77,7 @@ contracts:
     repository: qits-landing-app
     framework: pact-jvm
     excluded:
+      qits-artifacts-service: "the retired Java provider (qits-3560): qits-landing-app's released pact still names it until its own pact moves to qits-artifacts-goservice"
       qits-artifacts-goservice:
         listDaemonVersions: "landing show-artifact-daemon (ui); the qits CLI has no command for it yet"
         listDocsVersionSummaries: "landing show-artifact-docs-site (ui); the qits CLI has no command for it yet"
