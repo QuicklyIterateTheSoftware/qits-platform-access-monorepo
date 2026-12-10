@@ -658,12 +658,12 @@
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe
@@ -689,12 +689,12 @@
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe
@@ -906,12 +906,12 @@
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -937,12 +937,12 @@
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -968,12 +968,12 @@
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                  │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -999,12 +999,12 @@
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                  │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -1216,12 +1216,12 @@ $
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe
@@ -1247,12 +1247,12 @@ $
  │   sources             List the buckets qits-observability holds telemetry in: each one's key, k │
  │   errors              Recent errors in one bucket, grouped by trace: spans with an error status │
  │   slow-spans          Spans in one bucket that took at least --threshold-ms, slowest first: dur │
- │   metrics             The latest value of every metric series in one bucket: name, value, unit, │
+ │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
+ │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
  │   --output            text                                                                      │
- │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe

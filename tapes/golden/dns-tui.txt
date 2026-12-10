@@ -656,7 +656,7 @@
  ┌ dns ────────────────────────────────────────────────────────────────────────────────────────────┐
  │   records           ▸ List every name qits-dns knows, sorted by name: its exposure, environment │
  │   shadow              Show the shadow report: what the last zone pass wrote (write mode) or wou │
- │   targets             The override of where an application's private names point. Since the edg │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -687,7 +687,7 @@
  ┌ dns ────────────────────────────────────────────────────────────────────────────────────────────┐
  │   records           ▸ List every name qits-dns knows, sorted by name: its exposure, environment │
  │   shadow              Show the shadow report: what the last zone pass wrote (write mode) or wou │
- │   targets             The override of where an application's private names point. Since the edg │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

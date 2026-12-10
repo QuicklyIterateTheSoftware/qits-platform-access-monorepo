@@ -593,7 +593,6 @@ $
 $ qits dns shadow
 zone mode     shadow
 zone pass     2026-01-01 00:00:00 UTC
-answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
 create  ci.qits        A      10.231.0.3        private   -
@@ -606,10 +605,11 @@ create  @              A      46.224.171.33     public    -
 delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
-No answer differs from the edges'.
-
-zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
+zone: 9 changes (0 expected). 9 not expected.
 $
+
+
+
 
 
 
@@ -624,7 +624,6 @@ $
 $ qits dns shadow
 zone mode     shadow
 zone pass     2026-01-01 00:00:00 UTC
-answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
 create  ci.qits        A      10.231.0.3        private   -
@@ -637,10 +636,11 @@ create  @              A      46.224.171.33     public    -
 delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
-No answer differs from the edges'.
-
-zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
+zone: 9 changes (0 expected). 9 not expected.
 $
+
+
+
 
 
 
@@ -655,7 +655,6 @@ $
 $ qits dns shadow --check; echo exit $?
 zone mode     shadow
 zone pass     2026-01-01 00:00:00 UTC
-answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
 create  ci.qits        A      10.231.0.3        private   -
@@ -668,11 +667,12 @@ create  @              A      46.224.171.33     public    -
 delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
-No answer differs from the edges'.
-
-zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
+zone: 9 changes (0 expected). 9 not expected.
 exit 3
 $
+
+
+
 
 
 
@@ -686,7 +686,6 @@ $
 $ qits dns shadow --check; echo exit $?
 zone mode     shadow
 zone pass     2026-01-01 00:00:00 UTC
-answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
 create  ci.qits        A      10.231.0.3        private   -
@@ -699,70 +698,9 @@ create  @              A      46.224.171.33     public    -
 delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
-No answer differs from the edges'.
-
-zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
+zone: 9 changes (0 expected). 9 not expected.
 exit 3
 $
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits dns targets set qits-ci --target service --reason "the edge is down"
-403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): PUT http://127.0.0.1:47080/dns/api/targets/qits-ci
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits dns targets set qits-ci --target service --reason "the edge is down"
-403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): PUT http://127.0.0.1:47080/dns/api/targets/qits-ci
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
