@@ -658,7 +658,7 @@
  │   automation          One release-request automation of a release request. `run` re-runs a kind │
  │   bump                Show one qits-maintenance job: its mode, status, the sentence about how i │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
- │                                                                                                 │
+ │   artifacts           List the released artifacts: every package, image and daemon the platform │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -689,7 +689,7 @@
  │   automation          One release-request automation of a release request. `run` re-runs a kind │
  │   bump                Show one qits-maintenance job: its mode, status, the sentence about how i │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
- │                                                                                                 │
+ │   artifacts           List the released artifacts: every package, image and daemon the platform │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
