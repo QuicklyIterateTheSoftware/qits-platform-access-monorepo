@@ -590,22 +590,22 @@ $
 
 
 ────────────────────────────────────────────────────────────────────────────────
-$ qits egress grants list
-PRINCIPAL              ROUTE    TARGET                     SECRET       INJECT  METHODS
- VERSION
-application:qits-edge  hetzner  https://api.hetzner.cloud  HETZNER_DNS  bearer  DELETE,GET,POST,PUT
- 2026.1201.101010
+$ qits egress grants list -o json
+{
+  "version" : 1764061200000,
+  "routes" : [ {
+    "application" : "qits-edge",
+    "environment" : "dev",
+    "deployedVersion" : "2026.1201.101010",
+    "name" : "hetzner",
+    "target" : "https://api.hetzner.cloud",
+    "secret" : "HETZNER_DNS",
+    "inject" : "bearer",
+    "methods" : [ "DELETE", "GET", "POST", "PUT" ]
+  } ],
+  "refused" : [ ]
+}
 $
-
-
-
-
-
-
-
-
-
-
 
 
 
