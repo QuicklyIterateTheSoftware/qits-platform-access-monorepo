@@ -132,6 +132,57 @@ class ObserveTelemetryCommandsTest {
     }
 
     @Test
+    void metricsShowsTheTypeAndTemporality() {
+        platform.answer("GET", TELEMETRY + "/metrics", """
+                {"metrics":[{"name":"http.server.request.duration","type":"HISTOGRAM","temporality":"CUMULATIVE",
+                  "value":0.25,"unit":"s","serviceName":"app","attributes":{"http.route":"/x"},"count":3}]}
+                """);
+
+        assertThat(run("observe", "metrics", "--source", "s")).as(err()).isZero();
+        assertThat(out()).contains("TYPE").contains("HISTOGRAM/CUMULATIVE").contains("http.route=/x");
+    }
+
+    @Test
+    void metricsHistoryAsksForTheSeriesAndPrintsTheirPoints() {
+        platform.answer("GET", TELEMETRY + "/metrics/series", """
+                {"series":[{"name":"http.server.request.duration","unit":"s","type":"HISTOGRAM",
+                  "temporality":"CUMULATIVE","serviceName":"app","attributes":{"http.route":"/invoices"},
+                  "points":[{"epochNanos":1767225610000000000,"value":0.25,"count":6,"sum":1.5,"min":0.02,"max":1.5},
+                            {"epochNanos":1767225620000000000,"value":0.3,"count":13,"sum":3.25,"min":0.02,"max":1.5}]}]}
+                """);
+
+        assertThat(run("observe", "metrics", "--source", "s", "--history", "--name", "http.server.request.duration",
+                "--attr", "http.route=/invoices", "--attr", "a=b")).as(err()).isZero();
+        assertThat(query("/metrics/series")).isEqualTo(
+                "source=s&name=http.server.request.duration&attr=http.route%3D%2Finvoices&attr=a%3Db");
+        assertThat(out()).contains("SERIES http.server.request.duration").contains("HISTOGRAM/CUMULATIVE")
+                .contains("http.route=/invoices").contains("TIME").contains("COUNT").contains("13")
+                .contains("0.3");
+    }
+
+    @Test
+    void metricsHistoryPrintsTheSeriesAsJsonAndSaysWhenThereIsNone() {
+        platform.answer("GET", TELEMETRY + "/metrics/series", "{\"series\":[]}");
+
+        assertThat(run("observe", "metrics", "--source", "s", "--history", "--name", "m")).as(err()).isZero();
+        assertThat(out()).contains("No metric series.");
+        out.reset();
+        assertThat(run("observe", "metrics", "--source", "s", "--history", "--name", "m", "-o", "json")).as(err())
+                .isZero();
+        assertThat(Frames.tree(out()).path("series").isArray()).isTrue();
+    }
+
+    @Test
+    void metricsHistoryNeedsANameAndAttrNeedsHistory() {
+        assertThat(run("observe", "metrics", "--source", "s", "--history")).isEqualTo(2);
+        assertThat(err()).contains("--history needs --name");
+        assertThat(run("observe", "metrics", "--source", "s", "--attr", "a=b")).isEqualTo(2);
+        assertThat(run("observe", "metrics", "--source", "s", "--history", "--name", "m", "--attr", "nokey"))
+                .isEqualTo(2);
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
     void aReadWithNoBucketSendsNothing() {
         assertThat(run("observe", "errors")).isEqualTo(2);
         assertThat(err()).contains("Name the bucket");

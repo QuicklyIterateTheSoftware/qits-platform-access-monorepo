@@ -5869,17 +5869,21 @@ qits observe slow-spans --repository-id <repo> --workspace-id <workspace> --sinc
 
 ## qits observe metrics
 
-The latest value of every metric series in one bucket: name, value, unit, service and the series' attributes. Gauges and counters alike, with no maths over time.
+The latest value of every metric series in one bucket: name, type, value, unit, service and the series' attributes. Gauges, counters and histograms alike, with no maths over time. TYPE is GAUGE, COUNTER, UP_DOWN_COUNTER, HISTOGRAM or EXPONENTIAL_HISTOGRAM and, for the sums and histograms, the temporality (CUMULATIVE or DELTA) follows it; -o json has the histogram fields too (count, sum, min, max, bounds, counts).
 
 Reads GET /observability/api/telemetry/metrics.
 
+With --history it prints the values the buffer holds over time instead: every point of the series of --name, oldest first, one block per series. --attr narrows to the series with that attribute (repeatable, all must match). Reads GET /observability/api/telemetry/metrics/series.
+
 ```
-qits observe metrics [--name <metric>] [--observability-url <url>] [--output <text|json>] [--repository-id <id>] [--service <name>] [--source <key>] [--workspace-id <id>]
+qits observe metrics [--attr <key=value>...] [--history] [--name <metric>] [--observability-url <url>] [--output <text|json>] [--repository-id <id>] [--service <name>] [--source <key>] [--workspace-id <id>]
 ```
 
 | Name | What it does |
 |---|---|
-| `--name <metric>` | Only the series of this metric, by its exact name. |
+| `--attr <key=value>...` | With --history, only series whose attribute key has this value. Repeatable. |
+| `--history` | Print the points of the series over time instead of the latest value. |
+| `--name <metric>` | Only the series of this metric, by its exact name. Required with --history. |
 | `--observability-url <url>` | The observability service's base URL, without /observability. Default: QITS_OBSERVABILITY_URL, else the session's idp address with `idp` swapped for `observability`. |
 | `-o, --output <text\|json>` | text: aligned columns (the default). json: the service's answer. |
 | `--repository-id <id>` | With --workspace-id, the bucket of one workspace: its repository's id. |
@@ -5892,13 +5896,14 @@ qits observe metrics [--name <metric>] [--observability-url <url>] [--output <te
 ```
 qits observe metrics --source _service/qits-ci
 qits observe metrics --source _service/qits-ci --name http.server.active_requests -o json
+qits observe metrics --source _service/qits-ci --history --name http.server.request.duration --attr http.route=/invoices
 ```
 
 ### Exit codes
 
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly (for example no bucket named), not signed in, or the session ended.
+- `2` Used wrongly (for example no bucket named, or --history without --name), not signed in, or the session ended.
 
 ## qits observe issues
 
@@ -6006,6 +6011,75 @@ qits observe issues dismiss 0123456789abcdef0123456789abcdef
 - `0` Done.
 - `1` The platform refused (for example the agent credential, HTTP 403, or an unknown fingerprint, HTTP 404), or cannot be reached.
 - `2` Used wrongly (for example a fingerprint that is not 32 hex characters), not signed in, or the session ended.
+
+## qits observe rules
+
+Metric rules: the thresholds a deployed repository declares over its own metrics, evaluated by qits-observability. A rule is OK, WARN or CRIT, has NO_DATA when its metric has not arrived, and is INVALID when it cannot be evaluated.
+
+list reads the rules, not-OK first; show one rule with its transitions and evaluation points.
+
+## qits observe rules list
+
+The metric rules of every deployed repository, the ones that are not OK first: state, since when, repository, rule, the value, the warn and crit thresholds and the description. A last column says when a rule is warming up (its window is not covered yet), carries a note, or has an error.
+
+Reads GET /observability/api/rules. The repository id and rule id are what show takes.
+
+```
+qits observe rules list [--observability-url <url>] [--output <text|json>] [--project <project>] [--projects-url <url>] [--repository-id <id>] [--state <OK|WARN|CRIT|NO_DATA|INVALID>]
+```
+
+| Name | What it does |
+|---|---|
+| `--observability-url <url>` | The observability service's base URL, without /observability. Default: QITS_OBSERVABILITY_URL, else the session's idp address with `idp` swapped for `observability`. |
+| `-o, --output <text\|json>` | text: aligned columns (the default). json: the service's answer. |
+| `--project <project>` | Only the rules of this project: its id or its slug. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, used to look a slug up. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects`. |
+| `--repository-id <id>` | Only the rules of this repository (its id). |
+| `--state <OK\|WARN\|CRIT\|NO_DATA\|INVALID>` | Only rules in this state. |
+
+### Examples
+
+```
+qits observe rules list
+qits observe rules list --project qits --state CRIT
+qits observe rules list --repository-id <repo> -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example a --state that is none of the five), not signed in, or the session ended.
+
+## qits observe rules show
+
+One metric rule in full: its state and value, the metric it watches and how, its thresholds, the version that declared it, then its state transitions and the points of its recent evaluation (time, value, state), in the order the service sends them.
+
+Reads GET /observability/api/rules/{repositoryId}/{ruleId}. -o json prints the service's answer: {"rule": ..., "transitions": [...], "points": [...]}.
+
+```
+qits observe rules show [--observability-url <url>] [--output <text|json>] <repositoryId> <ruleId>
+```
+
+| Name | What it does |
+|---|---|
+| `<repositoryId>` | The repository's id, as `qits observe rules list` shows it. |
+| `<ruleId>` | The rule's id within its repository. |
+| `--observability-url <url>` | The observability service's base URL, without /observability. Default: QITS_OBSERVABILITY_URL, else the session's idp address with `idp` swapped for `observability`. |
+| `-o, --output <text\|json>` | text: aligned columns (the default). json: the service's answer. |
+
+### Examples
+
+```
+qits observe rules show 00000000-0000-4000-8000-0000000000a1 latency-p95
+qits observe rules show <repositoryId> <ruleId> -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example an unknown rule, HTTP 404), or cannot be reached.
+- `2` Used wrongly (for example a rule id with a slash), not signed in, or the session ended.
 
 ## qits wait
 

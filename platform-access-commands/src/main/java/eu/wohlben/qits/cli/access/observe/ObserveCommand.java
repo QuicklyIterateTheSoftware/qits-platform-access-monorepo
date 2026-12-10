@@ -22,7 +22,7 @@ import java.util.Locale;
 @CommandLine.Command(name = "observe", mixinStandardHelpOptions = true, subcommands = {ObserveQueryCommand.class,
         ObserveTelemetryCommands.SourcesCommand.class, ObserveTelemetryCommands.ErrorsCommand.class,
         ObserveTelemetryCommands.SlowSpansCommand.class, ObserveTelemetryCommands.MetricsCommand.class,
-        ObserveIssuesCommand.class},
+        ObserveIssuesCommand.class, ObserveRulesCommand.class},
         description = {
                 "Print what qits-observability takes in (logs, spans with their events, metrics) as it arrives. "
                         + "Use it to watch a service's errors or to follow one trace live. The service applies the "
