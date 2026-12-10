@@ -20,6 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code observe slow-spans} always sends its {@code --threshold-ms} (500 by default), which
  * qits-observability records with the one service's telemetry ({@code thresholdMs=500}).
  * <p>
+ * {@code observe rules list|show} and {@code observe metrics --history} (qits-3215) read the metric rules and a
+ * metric's series, recorded since qits-observability-service 2026.1210.170745.
+ * <p>
  * {@code observe issues list|show|dismiss} (epic qits-2538) read and dismiss the stored error
  * issues in {@link #STORED_ISSUES}, pending until the pin reaches qits-observability-service
  * 2026.1126.34016. Each sends only the options given, as the recordings carry no query. {@code
@@ -33,6 +36,8 @@ public final class ObservabilityContract {
     static final String ONE_SERVICE = "telemetry from one platform service";
     static final String EVERY_KIND = "telemetry records of every kind";
     static final String STORED_ISSUES = "stored error issues";
+    static final String METRIC_HISTORY = "metric history from one platform service";
+    static final String METRIC_RULES = "metric rules of a deployed repository";
     /** Where {@code observe issues show} looks for the tickets in a row: a closed port, so the read fails at once. */
     static final String NO_PROJECTS = "http://127.0.0.1:9";
 
@@ -75,7 +80,32 @@ public final class ObservabilityContract {
             read("qits observe metrics", ONE_SERVICE, "listTelemetryMetrics",
                     command("observe", "metrics", "--source", "{source}"))
                     .consumes(BASE.held(ONE_SERVICE, "listTelemetryMetrics", List.of("metrics[].name",
-                            "metrics[].value", "metrics[].unit", "metrics[].serviceName", "metrics[].attributes"))),
+                            "metrics[].type", "metrics[].temporality", "metrics[].value", "metrics[].unit",
+                            "metrics[].serviceName", "metrics[].attributes"))),
+            CliRow.of("qits observe metrics --history", METRIC_HISTORY, "listTelemetryMetricSeries",
+                            "ObserveTelemetryCommands$TelemetryRead#get",
+                            command("observe", "metrics", "--source", "{source}", "--history", "--name", "{name}"))
+                    .consumes(BASE.held(METRIC_HISTORY, "listTelemetryMetricSeries", List.of("series[].name",
+                            "series[].type", "series[].temporality", "series[].unit", "series[].serviceName",
+                            "series[].attributes", "series[].points[].epochNanos", "series[].points[].value")))
+                    .anyLength("series", "series[].points"),
+            CliRow.of("qits observe rules list", METRIC_RULES, "listMetricRules",
+                            "ObserveTelemetryCommands$TelemetryRead#rules", command("observe", "rules", "list"))
+                    .consumes(BASE.held(METRIC_RULES, "listMetricRules", List.of("rules[].repositoryId",
+                            "rules[].repoName", "rules[].ruleId", "rules[].description", "rules[].state",
+                            "rules[].since", "rules[].value", "rules[].warn", "rules[].crit", "rules[].warmingUp",
+                            "rules[].note", "rules[].error")))
+                    .anyLength("rules"),
+            CliRow.of("qits observe rules show", METRIC_RULES, "getMetricRule",
+                            "ObserveTelemetryCommands$TelemetryRead#rules",
+                            command("observe", "rules", "show", "{repositoryId}", "{ruleId}"))
+                    .consumes(BASE.held(METRIC_RULES, "getMetricRule", List.of("rule.repositoryId", "rule.repoName",
+                            "rule.ruleId", "rule.description", "rule.state", "rule.since", "rule.value",
+                            "rule.warn", "rule.crit", "rule.metric", "rule.aggregation", "rule.window",
+                            "rule.direction", "rule.where", "rule.warmingUp", "transitions[].at",
+                            "transitions[].from", "transitions[].to", "transitions[].value", "points[].at",
+                            "points[].value", "points[].state")))
+                    .anyLength("transitions", "points"),
             issues("qits observe issues list", "listErrorIssues", "issues", command("observe", "issues", "list"))
                     .consumes(BASE.held(STORED_ISSUES, "listErrorIssues", List.of("issues[].fingerprint",
                             "issues[].state", "issues[].serviceName", "issues[].occurrences", "issues[].lastSeen",
@@ -96,7 +126,7 @@ public final class ObservabilityContract {
 
     public static final CliPact CONTRACT = BASE
             .client(ObserveQueryCommand.class, "execute")
-            .client(ObserveTelemetryCommands.TelemetryRead.class, "get", "issues", "dismiss")
+            .client(ObserveTelemetryCommands.TelemetryRead.class, "get", "issues", "rules", "dismiss")
             .rows(ROWS);
 
     private static CliRow read(String command, String state, String operationId, CliRow.Call call) {

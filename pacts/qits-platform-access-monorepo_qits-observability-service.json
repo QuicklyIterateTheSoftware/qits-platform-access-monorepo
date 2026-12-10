@@ -612,6 +612,190 @@
         "references": {
           "qits-call": {
             "app": "qits-observability-service",
+            "operationId": "listTelemetryMetricSeries"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits observe metrics --history",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits observe metrics --history: listTelemetryMetricSeries",
+      "key": "a1c0af64",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "metric history from one platform service",
+          "params": {
+            "name": "http.server.request.duration",
+            "service": "qits-example",
+            "source": "_service/qits-example"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "name": {
+              "dataType": "RAW",
+              "expression": "${name}",
+              "type": "ProviderState"
+            },
+            "source": {
+              "dataType": "RAW",
+              "expression": "${source}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/observability/api/telemetry/metrics/series",
+        "query": {
+          "name": [
+            "http.server.request.duration"
+          ],
+          "source": [
+            "_service/qits-example"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "series": [
+              {
+                "attributes": {
+                  "http.route": "/health"
+                },
+                "name": "http.server.request.duration",
+                "points": [
+                  {
+                    "epochNanos": 1767225610000000000,
+                    "value": 0.25
+                  }
+                ],
+                "serviceName": "qits-example",
+                "temporality": "CUMULATIVE",
+                "type": "HISTOGRAM",
+                "unit": "s"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.series": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.series[*].attributes['http.route']": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.series[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.series[*].points": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.series[*].points[*].epochNanos": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.series[*].points[*].value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.series[*].serviceName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.series[*].temporality": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.series[*].type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.series[*].unit": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-observability-service",
             "operationId": "listTelemetryMetrics"
           },
           "qits-trigger": {
@@ -660,6 +844,8 @@
                 "attributes": {},
                 "name": "http.server.requests",
                 "serviceName": "qits-example",
+                "temporality": null,
+                "type": "COUNTER",
                 "unit": "",
                 "value": 3.0
               },
@@ -669,6 +855,8 @@
                 },
                 "name": "jvm.memory.used",
                 "serviceName": "qits-example",
+                "temporality": null,
+                "type": "GAUGE",
                 "unit": "By",
                 "value": 1.5E8
               }
@@ -693,6 +881,14 @@
               ]
             },
             "$.metrics[0].serviceName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.metrics[0].type": {
               "combine": "AND",
               "matchers": [
                 {
@@ -733,6 +929,14 @@
               ]
             },
             "$.metrics[1].serviceName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.metrics[1].type": {
               "combine": "AND",
               "matchers": [
                 {
@@ -1021,18 +1225,29 @@
                   "attributes": {
                     "pool": "heap"
                   },
+                  "bounds": null,
+                  "count": null,
+                  "counts": null,
                   "description": "",
                   "epochNanos": 1767225601000000000,
+                  "max": null,
+                  "min": null,
                   "name": "jvm.memory.used",
+                  "negative": null,
+                  "positive": null,
                   "resourceAttributes": {
                     "deployment.environment.name": "dev",
                     "service.name": "qits-example",
                     "service.version": "2026.1231.120000"
                   },
+                  "scale": null,
                   "serviceName": "qits-example",
+                  "sum": null,
+                  "temporality": null,
                   "type": "GAUGE",
                   "unit": "By",
-                  "value": 1.5E8
+                  "value": 1.5E8,
+                  "zeroCount": null
                 },
                 "source": "_service/qits-example"
               },
@@ -1041,18 +1256,29 @@
                 "receivedAtMillis": 1767225602000,
                 "record": {
                   "attributes": {},
+                  "bounds": null,
+                  "count": null,
+                  "counts": null,
                   "description": "",
                   "epochNanos": 1767225601000000000,
+                  "max": null,
+                  "min": null,
                   "name": "http.server.requests",
+                  "negative": null,
+                  "positive": null,
                   "resourceAttributes": {
                     "deployment.environment.name": "dev",
                     "service.name": "qits-example",
                     "service.version": "2026.1231.120000"
                   },
+                  "scale": null,
                   "serviceName": "qits-example",
+                  "sum": null,
+                  "temporality": null,
                   "type": "COUNTER",
                   "unit": "",
-                  "value": 3.0
+                  "value": 3.0,
+                  "zeroCount": null
                 },
                 "source": "_service/qits-example"
               }
@@ -2021,6 +2247,514 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-observability-service",
+            "operationId": "listMetricRules"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits observe rules list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits observe rules list: listMetricRules",
+      "key": "6214e465",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "metric rules of a deployed repository",
+          "params": {
+            "project": "00000000-0000-4000-8000-0000000000b1",
+            "repositoryId": "00000000-0000-4000-8000-0000000000a1",
+            "ruleId": "latency-p95"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/observability/api/rules"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "rules": [
+              {
+                "crit": 1.0,
+                "description": "invoices p95 latency",
+                "error": "unknown aggregation `p42` (avg, min, max, last, rate, increase, count, p50, p90, p95, p99)",
+                "note": "repository deploys nothing",
+                "repoName": "qits-example-service",
+                "repositoryId": "00000000-0000-4000-8000-0000000000a1",
+                "ruleId": "latency-p95",
+                "since": "2026-01-01T00:00:00Z",
+                "state": "CRIT",
+                "value": 1.2749999999999995,
+                "warmingUp": true,
+                "warn": 0.5
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.rules": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.rules[*].crit": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.rules[*].description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rules[*].error": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.rules[*].note": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.rules[*].repoName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rules[*].repositoryId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rules[*].ruleId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rules[*].since": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.rules[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rules[*].value": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.rules[*].warmingUp": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rules[*].warn": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-observability-service",
+            "operationId": "getMetricRule"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits observe rules show",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits observe rules show: getMetricRule",
+      "key": "f0ccac43",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "metric rules of a deployed repository",
+          "params": {
+            "project": "00000000-0000-4000-8000-0000000000b1",
+            "repositoryId": "00000000-0000-4000-8000-0000000000a1",
+            "ruleId": "latency-p95"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/observability/api/rules/${repositoryId}/${ruleId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/observability/api/rules/00000000-0000-4000-8000-0000000000a1/latency-p95"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "points": [
+              {
+                "at": "2026-01-01T00:00:00Z",
+                "state": "NO_DATA",
+                "value": 1.2749999999999995
+              }
+            ],
+            "rule": {
+              "aggregation": "p95",
+              "crit": 1.0,
+              "description": "invoices p95 latency",
+              "direction": "above",
+              "metric": "http.server.request.duration",
+              "repoName": "qits-example-service",
+              "repositoryId": "00000000-0000-4000-8000-0000000000a1",
+              "ruleId": "latency-p95",
+              "since": "2026-01-01T00:00:00Z",
+              "state": "CRIT",
+              "value": 1.2749999999999995,
+              "warmingUp": true,
+              "warn": 0.5,
+              "where": {
+                "http.route": "/invoices"
+              },
+              "window": "5m"
+            },
+            "transitions": [
+              {
+                "at": "2026-01-01T00:00:00Z",
+                "from": "NO_DATA",
+                "to": "CRIT",
+                "value": 1.2749999999999995
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.points": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.points[*].at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.points[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.points[*].value": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.rule.aggregation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.crit": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.description": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.direction": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.metric": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.repoName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.repositoryId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.ruleId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.since": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.rule.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.value": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.warmingUp": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.warn": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.where['http.route']": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.rule.window": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.transitions": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.transitions[*].at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.transitions[*].from": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.transitions[*].to": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.transitions[*].value": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             }

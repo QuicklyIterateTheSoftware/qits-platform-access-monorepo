@@ -43,6 +43,7 @@ final class ObserveTelemetryCommands {
 
     static final String TELEMETRY = "/observability/api/telemetry";
     static final String ERROR_ISSUES = "/observability/api/error-issues";
+    static final String RULES = "/observability/api/rules";
 
     /** What every read takes: where the service is and how to answer. */
     abstract static class TelemetryRead extends PlatformCommand {
@@ -64,6 +65,11 @@ final class ObserveTelemetryCommands {
         /** A read of the stored error issues (epic qits-2538), under {@code /observability/api/error-issues}. */
         JsonNode issues(CliContext context, String path, List<String> query) throws CliFailure, InterruptedException {
             return new PlatformClient(context.credential()).get(uri(context, ERROR_ISSUES + path, query));
+        }
+
+        /** A read of the metric rules (qits-3215), under {@code /observability/api/rules}. */
+        JsonNode rules(CliContext context, String path, List<String> query) throws CliFailure, InterruptedException {
+            return new PlatformClient(context.credential()).get(uri(context, RULES + path, query));
         }
 
         /** Dismisses one error issue: a person's decision, so the agent credential gets 403. */
@@ -316,26 +322,68 @@ final class ObserveTelemetryCommands {
 
     @TuiCommand(interaction = Interaction.PLAIN, effect = Effect.READ)
     @CommandLine.Command(name = "metrics", mixinStandardHelpOptions = true,
-            description = {"The latest value of every metric series in one bucket: name, value, unit, service "
-                    + "and the series' attributes. Gauges and counters alike, with no maths over time.",
-                    "Reads GET /observability/api/telemetry/metrics."},
+            description = {"The latest value of every metric series in one bucket: name, type, value, unit, "
+                    + "service and the series' attributes. Gauges, counters and histograms alike, with no maths "
+                    + "over time. TYPE is GAUGE, COUNTER, UP_DOWN_COUNTER, HISTOGRAM or EXPONENTIAL_HISTOGRAM "
+                    + "and, for the sums and histograms, the temporality (CUMULATIVE or DELTA) follows it; -o json "
+                    + "has the histogram fields too (count, sum, min, max, bounds, counts).",
+                    "Reads GET /observability/api/telemetry/metrics.",
+                    "With --history it prints the values the buffer holds over time instead: every point of the "
+                            + "series of --name, oldest first, one block per series. --attr narrows to the series "
+                            + "with that attribute (repeatable, all must match). Reads GET "
+                            + "/observability/api/telemetry/metrics/series."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits observe metrics --source _service/qits-ci",
-                    "  qits observe metrics --source _service/qits-ci --name http.server.active_requests -o json"},
+                    "  qits observe metrics --source _service/qits-ci --name http.server.active_requests -o json",
+                    "  qits observe metrics --source _service/qits-ci --history --name http.server.request.duration "
+                            + "--attr http.route=/invoices"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED,
-                    "2:Used wrongly (for example no bucket named), not signed in, or the session ended."})
+                    "2:Used wrongly (for example no bucket named, or --history without --name), not signed in, or "
+                            + "the session ended."})
     public static class MetricsCommand extends BucketRead {
 
         @CommandLine.Option(names = "--name", paramLabel = "<metric>",
-                description = "Only the series of this metric, by its exact name.")
+                description = "Only the series of this metric, by its exact name. Required with --history.")
         String name;
+
+        @CommandLine.Option(names = "--history",
+                description = "Print the points of the series over time instead of the latest value.")
+        boolean history;
+
+        @CommandLine.Option(names = "--attr", paramLabel = "<key=value>",
+                description = "With --history, only series whose attribute key has this value. Repeatable.")
+        List<String> attr = new ArrayList<>();
 
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json();
+            if (!history && !attr.isEmpty()) {
+                throw new CliFailure("--attr narrows the history: add --history.", CliFailure.USAGE);
+            }
+            if (history && !present(name)) {
+                throw new CliFailure("--history needs --name <metric>.", CliFailure.USAGE);
+            }
+            for (String a : attr) {
+                int eq = a == null ? -1 : a.indexOf('=');
+                if (eq < 1) {
+                    throw new CliFailure("--attr is <key>=<value>, not '" + SafeText.line(a) + "'.", CliFailure.USAGE);
+                }
+            }
             List<String> query = scope();
             add(query, "name", name);
+            if (history) {
+                for (String a : attr) {
+                    add(query, "attr", a);
+                }
+                JsonNode answer = get(context, "/metrics/series", query);
+                if (json) {
+                    printJson(context.out(), answer);
+                } else {
+                    printHistory(context.out(), answer);
+                }
+                return 0;
+            }
             JsonNode answer = get(context, "/metrics", query);
             if (json) {
                 printJson(context.out(), answer);
@@ -343,19 +391,64 @@ final class ObserveTelemetryCommands {
             }
             List<List<String>> rows = new ArrayList<>();
             for (JsonNode m : answer.path("metrics")) {
-                List<String> attributes = new ArrayList<>();
-                for (Map.Entry<String, JsonNode> a : m.path("attributes").properties()) {
-                    attributes.add(a.getKey() + "=" + a.getValue().asText());
-                }
-                rows.add(List.of(cell(text(m, "name"), 60), cell(text(m, "value"), 20), cell(text(m, "unit"), 10),
-                        cell(text(m, "serviceName"), 40), cell(String.join(" ", attributes), 80)));
+                rows.add(List.of(cell(text(m, "name"), 60), cell(type(m), 40), cell(text(m, "value"), 20),
+                        cell(text(m, "unit"), 10), cell(text(m, "serviceName"), 40), cell(attributes(m), 80)));
             }
             if (rows.isEmpty()) {
                 context.out().println("No metrics.");
                 return 0;
             }
-            Table.print(context.out(), "", List.of("NAME", "VALUE", "UNIT", "SERVICE", "ATTRIBUTES"), rows);
+            Table.print(context.out(), "", List.of("NAME", "TYPE", "VALUE", "UNIT", "SERVICE", "ATTRIBUTES"), rows);
             return 0;
+        }
+
+        /** {@code TYPE} and, when the service names one, {@code TYPE/TEMPORALITY}; empty for an older service. */
+        private static String type(JsonNode m) {
+            String type = text(m, "type");
+            String temporality = text(m, "temporality");
+            return temporality.isEmpty() || type.isEmpty() ? type : type + "/" + temporality;
+        }
+
+        private static String attributes(JsonNode m) {
+            List<String> attributes = new ArrayList<>();
+            for (Map.Entry<String, JsonNode> a : m.path("attributes").properties()) {
+                attributes.add(a.getKey() + "=" + a.getValue().asText());
+            }
+            return String.join(" ", attributes);
+        }
+
+        private static void printHistory(PrintStream out, JsonNode answer) {
+            JsonNode series = answer.path("series");
+            if (series.isEmpty()) {
+                out.println("No metric series.");
+                return;
+            }
+            for (JsonNode s : series) {
+                String unit = text(s, "unit");
+                out.println("SERIES " + cell(text(s, "name"), 100) + "  " + cell(type(s), 40)
+                        + (unit.isEmpty() ? "" : "  unit " + cell(unit, 20)) + "  " + cell(text(s, "serviceName"), 40)
+                        + "  " + cell(attributes(s), 100));
+                boolean histogram = s.path("points").size() > 0 && s.path("points").get(0).has("count")
+                        && !s.path("points").get(0).path("count").isNull();
+                List<List<String>> rows = new ArrayList<>();
+                for (JsonNode p : s.path("points")) {
+                    String time = p.path("epochNanos").canConvertToLong()
+                            ? Table.time(nanos(p.path("epochNanos").asLong())) : "-";
+                    List<String> row = new ArrayList<>(List.of(time, cell(text(p, "value"), 20)));
+                    if (histogram) {
+                        row.addAll(List.of(cell(text(p, "count"), 12), cell(text(p, "sum"), 20),
+                                cell(text(p, "min"), 12), cell(text(p, "max"), 12)));
+                    }
+                    rows.add(row);
+                }
+                Table.print(out, "  ", histogram ? List.of("TIME", "VALUE", "COUNT", "SUM", "MIN", "MAX")
+                        : List.of("TIME", "VALUE"), rows);
+            }
+        }
+
+        private static String nanos(long epochNanos) {
+            return java.time.Instant.ofEpochSecond(Math.floorDiv(epochNanos, 1_000_000_000L),
+                    Math.floorMod(epochNanos, 1_000_000_000L)).toString();
         }
     }
 }
