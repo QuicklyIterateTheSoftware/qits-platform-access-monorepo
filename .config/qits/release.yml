@@ -114,6 +114,7 @@ contracts:
         listBumps: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         listDependencies: "landing search-project-dependencies (ui); the qits CLI has no command for it yet"
         listDependencyDependents: "landing show-artifact-dependents (ui); the qits CLI has no command for it yet"
+        listLatestAdoption: "landing show-component-facts (ui); the qits CLI has no command for it yet"
         listPendingBumps: "landing open-version-bumps (ui); the qits CLI has no command for it yet"
         listRepositories: "landing search-project-dependencies (ui); the qits CLI has no command for it yet"
         listRepositoryDependents: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
