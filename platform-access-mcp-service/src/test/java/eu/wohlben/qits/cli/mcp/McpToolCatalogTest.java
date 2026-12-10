@@ -314,13 +314,13 @@ class McpToolCatalogTest {
         assertThat(properties(tool("release-request_shadow_step-log"))).containsKeys("request", "step", "after");
     }
 
-    /** qits-dns (qits-3268): the two reads, and the override's set and delete as writes with their options. */
+    /** qits-dns (qits-3268): the two reads, and no override of a private name's target any more. */
     @Test
     void theDnsCommandsAreServed() {
         assertThat(properties(tool("dns_records"))).containsKey("application").doesNotContainKey("dns-url");
         assertThat(properties(tool("dns_shadow"))).containsKey("check");
-        assertThat(properties(tool("dns_targets_set"))).containsKeys("application", "target", "reason", "environment");
-        assertThat(properties(tool("dns_targets_delete"))).containsKeys("application", "environment");
+        assertThat(catalog.tool("dns_targets_set")).isEmpty();
+        assertThat(catalog.tool("dns_targets_delete")).isEmpty();
     }
 
     /** qits-toggles (qits-2704): the reads, and set-rules taking its body as the payload. */

@@ -88,7 +88,7 @@ public final class PlatformUrls {
         return resolve("release", "--release-url", "QITS_RELEASE_URL", flag, env, idpUrl);
     }
 
-    /** qits-dns: the records, the shadow report and the target overrides under {@code /dns/api} (qits-3268). */
+    /** qits-dns: the records and the shadow report under {@code /dns/api} (qits-3268). */
     public static String dns(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
         return resolve("dns", "--dns-url", "QITS_DNS_URL", flag, env, idpUrl);
     }

@@ -26,14 +26,13 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** {@code qits dns records|shadow|targets} against a fake qits-dns (qits-3268). */
+/** {@code qits dns records|shadow} against a fake qits-dns (qits-3268). */
 class DnsCommandsTest {
 
     private static final Instant T0 = Instant.parse("2026-12-07T10:00:00Z");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String RECORDS = "/dns/api/records";
     private static final String SHADOW = "/dns/api/shadow";
-    private static final String TARGET = "/dns/api/targets/qits-ci";
 
     private static final String RECORDS_ANSWER = """
             [{"name":"ci.qits","fqdn":"ci.qits.wohlben.eu","exposure":"private","environment":"dev",
@@ -49,15 +48,13 @@ class DnsCommandsTest {
                                 "expected":"public_name: the edges do not know the key"}],
                      "set":[],
                      "delete":[{"name":"public.qits","type":"A","expected":"public_name: the edges do not know the key"}]},
-             "answers":[],"at":"2026-12-07T09:00:00Z","answersAt":null}""";
+             "at":"2026-12-07T09:00:00Z"}""";
 
     private static final String SHADOW_UNEXPECTED = """
             {"zoneMode":"shadow",
-             "zone":{"create":[],"set":[],"delete":[{"name":"retired.qits","type":"A"}]},
-             "answers":[{"name":"ci.qits.wohlben.eu","view":"overlay","dns":"A 10.231.0.2","edge":"A 10.231.0.3"},
-                        {"name":"public.qits.wohlben.eu","view":"tunnel","dns":"A 46.224.171.33",
-                         "edge":"A 100.96.0.1","expected":"public_name"}],
-             "at":"2026-12-07T09:00:00Z","answersAt":"2026-12-07T09:01:00Z"}""";
+             "zone":{"create":[],"set":[{"name":"ci.qits","type":"A","values":["10.231.0.3"],"exposure":"private"}],
+                     "delete":[{"name":"retired.qits","type":"A"}]},
+             "at":"2026-12-07T09:00:00Z"}""";
 
     @TempDir
     Path home;
@@ -142,10 +139,10 @@ class DnsCommandsTest {
         Result r = run("dns", "shadow", "--check");
 
         assertThat(r.exit()).as(r.err()).isZero();
-        assertThat(r.out()).contains("zone mode     shadow", "public.qits", "public_name: the edges",
-                "No answer differs from the edges'.");
+        assertThat(r.out()).contains("zone mode     shadow", "public.qits", "public_name: the edges")
+                .doesNotContain("answers", "EDGE");
         assertThat(r.out().lines().reduce((a, b) -> b).orElseThrow()).isEqualTo(
-                "zone: 2 changes (2 expected); answers: 0 differences (0 expected). Nothing that is not expected.");
+                "zone: 2 changes (2 expected). Nothing that is not expected.");
     }
 
     @Test
@@ -158,9 +155,9 @@ class DnsCommandsTest {
         assertThat(plain.exit()).as(plain.err()).isZero();
         assertThat(checked.exit()).isEqualTo(3);
         assertThat(checked.out()).isEqualTo(plain.out());
-        assertThat(plain.out()).contains("retired.qits", "overlay", "A 10.231.0.3");
+        assertThat(plain.out()).contains("retired.qits", "ci.qits", "10.231.0.3");
         assertThat(plain.out().lines().reduce((a, b) -> b).orElseThrow()).isEqualTo(
-                "zone: 1 change (0 expected); answers: 2 differences (1 expected). 2 not expected.");
+                "zone: 2 changes (0 expected). 2 not expected.");
     }
 
     @Test
@@ -174,58 +171,10 @@ class DnsCommandsTest {
     }
 
     @Test
-    void setTargetPutsTheOverride() throws Exception {
-        platform.answer("PUT", TARGET, 204, "");
-
-        Result r = run("dns", "targets", "set", "qits-ci", "--target", "service", "--reason", "the edge is down");
-
-        assertThat(r.exit()).as(r.err()).isZero();
-        FakePlatform.Request sent = platform.requests("PUT", TARGET).getFirst();
-        assertThat(JSON.readTree(sent.body()))
-                .isEqualTo(JSON.readTree("{\"target\":\"service\",\"reason\":\"the edge is down\"}"));
-        assertThat(r.out()).isEqualTo("The private names of qits-ci now point at service.\n");
-    }
-
-    @Test
-    void setTargetForOneEnvironment() throws Exception {
-        platform.answer("PUT", TARGET, 204, "");
-
-        Result r = run("dns", "targets", "set", "qits-ci", "--target", "EDGE", "--environment", "dev",
-                "--reason", "pilot over");
-
-        assertThat(r.exit()).as(r.err()).isZero();
-        assertThat(JSON.readTree(platform.requests("PUT", TARGET).getFirst().body())).isEqualTo(
-                JSON.readTree("{\"environment\":\"dev\",\"target\":\"edge\",\"reason\":\"pilot over\"}"));
-        assertThat(r.out()).isEqualTo("The private names of qits-ci in dev now point at edge.\n");
-    }
-
-    @Test
-    void setTargetRefusesAnUnknownTargetOrNoReason() {
-        assertThat(run("dns", "targets", "set", "qits-ci", "--target", "gateway", "--reason", "r").exit()).isEqualTo(2);
-        assertThat(run("dns", "targets", "set", "qits-ci", "--target", "edge").exit()).isEqualTo(2);
-        assertThat(run("dns", "targets", "set", "qits-ci", "--target", "edge", "--reason", " ").exit()).isEqualTo(2);
-        assertThat(platform.requests("PUT", TARGET)).isEmpty();
-    }
-
-    @Test
-    void deleteTargetDeletesTheOverride() {
-        platform.answer("DELETE", TARGET, 204, "");
-
-        Result every = run("dns", "targets", "delete", "qits-ci");
-        Result one = run("dns", "targets", "delete", "qits-ci", "--environment", "dev");
-
-        assertThat(every.exit()).as(every.err()).isZero();
-        assertThat(one.exit()).as(one.err()).isZero();
-        assertThat(platform.requests("DELETE", TARGET)).extracting(FakePlatform.Request::query)
-                .containsExactly(null, "environment=dev");
-        assertThat(one.out()).isEqualTo("No override for qits-ci in dev any more: its deployment decides its target.\n");
-    }
-
-    @Test
     void aRefusalIsExitOne() {
-        platform.answer("PUT", TARGET, 403, "{\"message\":\"forbidden\"}");
+        platform.answer("GET", RECORDS, 403, "{\"message\":\"forbidden\"}");
 
-        Result r = run("dns", "targets", "set", "qits-ci", "--target", "service", "--reason", "why");
+        Result r = run("dns", "records");
 
         assertThat(r.exit()).isEqualTo(1);
         assertThat(r.err()).contains("403");

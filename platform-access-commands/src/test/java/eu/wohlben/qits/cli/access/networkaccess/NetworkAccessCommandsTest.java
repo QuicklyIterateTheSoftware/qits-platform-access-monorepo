@@ -291,7 +291,7 @@ class NetworkAccessCommandsTest {
                 AS_COMPANION, "run"));
         assertThat(dockerCalls()).noneMatch(argv -> argv.stream().anyMatch(a -> a.contains("QITS_COMPANION_LINK_MTU")));
         assertThat(result.err()).contains("warning: could not measure the host link toward 46.224.171.33: "
-                + "no route to host; the companion uses the edge's MTU");
+                + "no route to host; the companion uses the gateway's MTU");
         assertThat(result.out()).doesNotContain("companion mtu:");
     }
 
@@ -583,7 +583,7 @@ class NetworkAccessCommandsTest {
             "docker rm -f qits-network-access-companion",
             "docker run -d --name qits-network-access-companion --restart unless-stopped -p 127.0.0.1:47813:47813 "
                     + String.join(" ", AS_COMPANION) + " run",
-            "up also passes -e QITS_COMPANION_LINK_MTU=<MTU of the host interface toward the edge> to the "
+            "up also passes -e QITS_COMPANION_LINK_MTU=<MTU of the host interface toward the gateway> to the "
                     + "run container");
 
     /** The token home a workspace is: QITS_TOKEN, and no session file the command may read. */
@@ -1231,7 +1231,7 @@ class NetworkAccessCommandsTest {
 
         assertThat(r.exit()).as(r.err()).isZero();
         assertThat(platform.requests("DELETE", path)).hasSize(1);
-        assertThat(r.out()).startsWith("The private edge qits-gateway is deleted.");
+        assertThat(r.out()).startsWith("The tunnel endpoint row qits-gateway is deleted.");
         assertThat(Files.exists(log)).isFalse();
     }
 

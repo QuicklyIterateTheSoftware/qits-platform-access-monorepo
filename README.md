@@ -32,9 +32,8 @@ Commands:
   that sign back in without a password) and forgets one, ending every session it opened.
 - `qits toggles list|show|set-rules` shows the platform's feature toggles and replaces a toggle's
   ordered rules, as the landing app's Toggles section does; toggles are declared in code only.
-- `qits dns records|shadow|targets set|delete` shows every name qits-dns serves with its answers,
-  the shadow report (with `--check` for "nothing that is not expected"), and overrides where a
-  private name points.
+- `qits dns records|shadow` shows every name qits-dns serves with its answers, and the shadow
+  report (with `--check` for "nothing that is not expected").
 - `qits service-clients list` shows the idp's service clients: one per platform service that
   declares `idp:client`, never a secret.
 - `qits events` prints the platform's domain events as they happen; `qits events query` prints the
@@ -1967,22 +1966,17 @@ qits-dns, which owns the platform's DNS records (qits-3268, epic qits-3256). `re
 `-` when nothing is written), TUNNEL (port 5300, for WireGuard peers) and OVERLAY (port 53, for
 containers); `--application <name>` keeps one application's names. `shadow` (`GET /dns/api/shadow`)
 prints the zone mode and the zone changes the last pass wrote or would write, each with its EXPECTED
-reason where it is a known difference, then one summary line: `zone: 7 changes (1 expected); answers: 0 differences (0 expected). 6 not
+reason where it is a known difference, then one summary line: `zone: 7 changes (1 expected). 6 not
 expected.` `--check` exits 3 when anything is not expected, so a script can wait for the zone-writer
-cutover. `targets set <application> --target service --reason <text> [--environment <env>]`
-(`PUT /dns/api/targets/{application}`) stores an override; since the edges are retired, every private
-name answers its service, `service` is the only target qits-dns accepts, and an override changes no
-answer; `targets delete
-<application> [--environment <env>]` (`DELETE`) removes the override. Reading takes `qits:agent`,
-`qits:admin` or `qits:system`; the override `qits:admin` or `qits:system`. qits-dns is a private
-app, so a workstation reaches it through `qits network-access up`. The address is `--dns-url`, else
-`QITS_DNS_URL`, else the `dns` vhost. The qits MCP server serves records and shadow as reads and
-the two target commands as writes.
+cutover. Reading takes `qits:agent`, `qits:admin` or `qits:system`. qits-dns is a private app, so a
+workstation reaches it through `qits network-access up`. The address is `--dns-url`, else
+`QITS_DNS_URL`, else the `dns` host. The qits MCP server serves records and shadow as reads.
+
+There is no override of where a private name points any more (qits-3261): with the edges retired,
+every private name answers its service's own address.
 
     qits dns records
     qits dns shadow --check
-    qits dns targets set qits-ci --target service --reason "pilot"
-    qits dns targets delete qits-ci
 
 ### qits events
 

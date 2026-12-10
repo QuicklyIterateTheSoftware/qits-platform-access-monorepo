@@ -230,12 +230,11 @@ public final class FakePlatformMain {
         refuse("PUT", "/toggles/api/toggles/toggles-smoke/rules");
     }
 
-    /** qits-dns (qits-3268): the records and the shadow report, and an override it refuses. */
+    /** qits-dns (qits-3268): the records and the shadow report. */
     private void dns() {
         String state = "a platform with public and private names";
         platform.answer("GET", "/dns/api/records", golden("qits-dns-service", "qits-dns", state, "listRecords"));
         platform.answer("GET", "/dns/api/shadow", golden("qits-dns-service", "qits-dns", state, "getShadow"));
-        refuse("PUT", "/dns/api/targets/qits-ci");
     }
 
     private static String orchestrator(String state, String operation) {

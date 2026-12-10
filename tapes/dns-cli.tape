@@ -1,7 +1,7 @@
 # qits dns, on the command line: every name qits-dns serves with its zone, tunnel and overlay
-# answers, the shadow report with its expected marks and its summary line, the --check exit code,
-# and an override the fake refuses (qits-3268). The answers are qits-dns' golden master of a
-# platform with public and private names.
+# answers, the shadow report with its expected marks and its summary line, and the --check exit
+# code (qits-3268). The answers are qits-dns' golden master of a platform with public and private
+# names.
 #
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
@@ -56,15 +56,5 @@ Wait+Screen /^\$\s*$/
 Type "qits dns shadow --check; echo exit $?"
 Enter
 Wait+Screen /(?m)^\$ qits dns shadow --check; echo exit \$\?\s*$(?s:.*)^\$\s*$/
-Show
-Sleep 2s
-
-Hide
-Type "clear"
-Enter
-Wait+Screen /^\$\s*$/
-Type `qits dns targets set qits-ci --target service --reason "the edge is down"`
-Enter
-Wait+Screen /(?m)^\$ qits dns targets set qits-ci --target service --reason "the edge is down"\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s

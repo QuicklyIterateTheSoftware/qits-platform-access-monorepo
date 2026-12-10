@@ -17,25 +17,22 @@ import picocli.CommandLine;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * {@code qits dns} (qits-3268, epic qits-3256): qits-dns, the service that owns every platform DNS
- * record. {@code records} and {@code shadow} read what it serves and what it would change; {@code
- * targets set|delete} is the break-glass override of a private name's target. Every value the
- * service answers comes from deployments, so it goes through {@link SafeText} before it is printed.
+ * record. {@code records} and {@code shadow} read what it serves and what it would change. Every
+ * value the service answers comes from deployments, so it goes through {@link SafeText} before it
+ * is printed.
  */
 @CommandLine.Command(name = "dns", mixinStandardHelpOptions = true,
-        subcommands = {DnsCommand.RecordsCommand.class, DnsCommand.ShadowCommand.class,
-                DnsCommand.TargetsCommand.class},
+        subcommands = {DnsCommand.RecordsCommand.class, DnsCommand.ShadowCommand.class},
         description = {"The platform's DNS records in qits-dns: every name with what it answers in the public "
-                + "zone and in its two views, the shadow report of what it would change, and the override of "
-                + "where a private name points."},
+                + "zone and in its two views, and the shadow report of what it would change."},
         footerHeading = "%nNotes:%n",
         footer = {"- The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers "
                 + "WireGuard peers through 100.96.0.1. A private name answers the service's own address (target "
                 + "service); a public name answers the node (target node).",
-                "- Reading takes qits:agent, qits:admin or qits:system. Overrides take qits:admin or qits:system.",
+                "- Reading takes qits:agent, qits:admin or qits:system.",
                 "- qits-dns is a private app: on a workstation it answers through `qits network-access up`.",
                 "- --output and --dns-url may come before or after the command."})
 public class DnsCommand implements Runnable {
@@ -109,7 +106,7 @@ public class DnsCommand implements Runnable {
     }
 
     /** What the shadow report counts: every difference, and those without {@code expected}. */
-    record Counts(int zone, int zoneUnexpected, int answers, int answersUnexpected) {
+    record Counts(int zone, int zoneUnexpected) {
 
         static Counts of(JsonNode shadow) {
             int zone = 0;
@@ -122,26 +119,16 @@ public class DnsCommand implements Runnable {
                     }
                 }
             }
-            int answers = 0;
-            int answersUnexpected = 0;
-            for (JsonNode mismatch : shadow.path("answers")) {
-                answers++;
-                if (!expected(mismatch)) {
-                    answersUnexpected++;
-                }
-            }
-            return new Counts(zone, zoneUnexpected, answers, answersUnexpected);
+            return new Counts(zone, zoneUnexpected);
         }
 
         int unexpected() {
-            return zoneUnexpected + answersUnexpected;
+            return zoneUnexpected;
         }
 
-        /** {@code zone: 3 changes (1 expected); answers: 0 differences. 2 not expected.} */
+        /** {@code zone: 3 changes (1 expected). 2 not expected.} */
         String line() {
-            return "zone: " + count(zone, "change", "changes") + " (" + (zone - zoneUnexpected) + " expected); "
-                    + "answers: " + count(answers, "difference", "differences") + " ("
-                    + (answers - answersUnexpected) + " expected). "
+            return "zone: " + count(zone, "change", "changes") + " (" + (zone - zoneUnexpected) + " expected). "
                     + (unexpected() == 0 ? "Nothing that is not expected." : unexpected() + " not expected.");
         }
 
@@ -155,11 +142,10 @@ public class DnsCommand implements Runnable {
         return why != null && !why.isNull() && !why.asText().isBlank();
     }
 
-    /** The shadow report: mode and times, the zone changes, the answer differences, and the summary line. */
+    /** The shadow report: mode and time, the zone changes, and the summary line. */
     static void printShadow(PrintStream out, JsonNode shadow) {
         out.println("zone mode     " + text(shadow, "zoneMode"));
         out.println("zone pass     " + Table.time(text(shadow, "at")));
-        out.println("answers read  " + Table.time(text(shadow, "answersAt")));
         List<List<String>> zone = new ArrayList<>();
         for (String action : List.of("create", "set", "delete")) {
             for (JsonNode change : shadow.path("zone").path(action)) {
@@ -175,18 +161,6 @@ public class DnsCommand implements Runnable {
             out.println("No zone change.");
         } else {
             Table.print(out, "", List.of("ZONE", "NAME", "TYPE", "VALUES", "EXPOSURE", "EXPECTED"), zone);
-        }
-        List<List<String>> answers = new ArrayList<>();
-        for (JsonNode mismatch : shadow.path("answers")) {
-            answers.add(List.of(Table.cell(text(mismatch, "name"), 48), Table.cell(text(mismatch, "view"), 8),
-                    Table.cell(text(mismatch, "dns"), 40), Table.cell(text(mismatch, "edge"), 40),
-                    Table.cell(text(mismatch, "expected"), 60)));
-        }
-        out.println();
-        if (answers.isEmpty()) {
-            out.println("No answer differs from the edges'.");
-        } else {
-            Table.print(out, "", List.of("NAME", "VIEW", "DNS", "EDGE", "EXPECTED"), answers);
         }
         out.println();
         out.println(Counts.of(shadow).line());
@@ -244,8 +218,8 @@ public class DnsCommand implements Runnable {
 
     @CommandLine.Command(name = "shadow", mixinStandardHelpOptions = true,
             description = {"Show the shadow report: what the last zone pass wrote (write mode) or would write "
-                    + "(shadow mode). An entry with EXPECTED is a known, accepted difference. The last line counts "
-                    + "the differences and those not expected.",
+                    + "(shadow mode). An entry with EXPECTED is a known, accepted change. The last line counts "
+                    + "the changes and those not expected.",
                     "The zone-writer cutover waits for a report with nothing that is not expected.",
                     "Sends GET /dns/api/shadow."},
             footerHeading = HelpText.EXAMPLES,
@@ -278,109 +252,6 @@ public class DnsCommand implements Runnable {
                 printShadow(context.out(), shadow);
             }
             return check && Counts.of(shadow).unexpected() > 0 ? UNEXPECTED : 0;
-        }
-    }
-
-    @CommandLine.Command(name = "targets", mixinStandardHelpOptions = true,
-            subcommands = {SetTargetCommand.class, DeleteTargetCommand.class},
-            description = {"The override of where an application's private names point. Since the edges are "
-                    + "retired, every private name answers its service and service is the only target qits-dns "
-                    + "accepts, so an override changes no answer. The API stays until the CLI stops calling it."})
-    public static class TargetsCommand implements Runnable {
-
-        @CommandLine.Spec
-        CommandLine.Model.CommandSpec spec;
-
-        @Override
-        public void run() {
-            throw new CommandLine.ParameterException(spec.commandLine(), "Name a command.");
-        }
-    }
-
-    @CommandLine.Command(name = "set", mixinStandardHelpOptions = true,
-            description = {"Set the target of one application's private names: service, the service's own address, "
-                    + "the only target qits-dns accepts. Without --environment it holds in every environment.",
-                    "Sends PUT /dns/api/targets/{application} with {environment?, target, reason} (HTTP 204)."},
-            footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits dns targets set qits-ci --target service --reason \"pilot\"",
-                    "  qits dns targets set qits-ci --target service --environment dev --reason \"pilot\"",
-                    "",
-                    "- HTTP 400: not an application name, a target other than service, or no reason.",
-                    "- `qits dns records --application <name>` shows the new answers, SOURCE override."},
-            exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
-    public static class SetTargetCommand extends PlatformCommand {
-
-        @CommandLine.ParentCommand
-        TargetsCommand targets;
-
-        @CommandLine.Parameters(index = "0", paramLabel = "<application>",
-                description = "The application, as its deployments.yml names it (qits-ci).")
-        String application;
-
-        @CommandLine.Option(names = "--target", paramLabel = "service", required = true,
-                description = "service: the service's own address. qits-dns refuses edge: the edges are retired.")
-        String target;
-
-        @CommandLine.Option(names = "--environment", paramLabel = "<env>",
-                description = "The environment the override holds in. Default: every environment.")
-        String environment;
-
-        @CommandLine.Option(names = "--reason", paramLabel = "<text>", required = true,
-                description = "Why, stored with the override.")
-        String reason;
-
-        @Override
-        protected int execute(CliContext context) throws CliFailure, InterruptedException {
-            DnsCommand parent = (DnsCommand) targets.spec.parent().userObject();
-            String app = required(application, "Name the application: qits dns targets set <application>.");
-            String to = required(target, "Name the target: --target edge|service.").toLowerCase(Locale.ROOT);
-            if (!to.equals("edge") && !to.equals("service")) {
-                throw new CliFailure("--target is edge or service, not '" + SafeText.line(target) + "'.",
-                        CliFailure.USAGE);
-            }
-            String why = required(reason, "Say why: --reason <text>.");
-            String env = environment == null || environment.isBlank() ? null : environment.strip();
-            parent.api(context).setTarget(app, env, to, why);
-            context.out().println("The private names of " + SafeText.line(app)
-                    + (env == null ? "" : " in " + SafeText.line(env)) + " now point at " + to + ".");
-            return 0;
-        }
-    }
-
-    @CommandLine.Command(name = "delete", mixinStandardHelpOptions = true,
-            description = {"Delete an override: the application's deployment decides its target again. Without "
-                    + "--environment it deletes the every-environment override, not one set for a single environment.",
-                    "Sends DELETE /dns/api/targets/{application}[?environment=<env>] (HTTP 204, also when there "
-                            + "was none)."},
-            footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits dns targets delete qits-ci",
-                    "  qits dns targets delete qits-ci --environment dev"},
-            exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
-    public static class DeleteTargetCommand extends PlatformCommand {
-
-        @CommandLine.ParentCommand
-        TargetsCommand targets;
-
-        @CommandLine.Parameters(index = "0", paramLabel = "<application>",
-                description = "The application, as its deployments.yml names it (qits-ci).")
-        String application;
-
-        @CommandLine.Option(names = "--environment", paramLabel = "<env>",
-                description = "The environment of the override. Default: the every-environment override.")
-        String environment;
-
-        @Override
-        protected int execute(CliContext context) throws CliFailure, InterruptedException {
-            DnsCommand parent = (DnsCommand) targets.spec.parent().userObject();
-            String app = required(application, "Name the application: qits dns targets delete <application>.");
-            String env = environment == null || environment.isBlank() ? null : environment.strip();
-            parent.api(context).clearTarget(app, env);
-            context.out().println("No override for " + SafeText.line(app)
-                    + (env == null ? "" : " in " + SafeText.line(env))
-                    + " any more: its deployment decides its target.");
-            return 0;
         }
     }
 }

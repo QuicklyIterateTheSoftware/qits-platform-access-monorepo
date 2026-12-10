@@ -20,8 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <b>What {@code qits dns} asks qits-dns, and why</b> (qits-3268, epic qits-3256), through {@link
  * DnsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-dns-service.json}.
  * <p>
- * The two reads in {@code a platform with public and private names}, and the override's set and
- * delete in {@code an application with a private host} (application qits-ci). A record's {@code
+ * The two reads in {@code a platform with public and private names}. A record's {@code
  * environment}, {@code application} and zone answer are null on the platform's own names and a
  * value on the others, and the shadow report's {@code expected} is there only on a known
  * difference: qits-pact-consumer cannot bind a field that is null or absent in some elements, so
@@ -30,7 +29,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 public final class DnsContract {
 
     static final String PLATFORM = "a platform with public and private names";
-    static final String PRIVATE_HOST = "an application with a private host";
 
     private static final CliPact BASE = CliPact.of("qits-dns-service", "qits-dns");
 
@@ -65,13 +63,6 @@ public final class DnsContract {
         assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("zone: ");
     };
 
-    private static final Call SET = (api, params, recorded) -> {
-        JsonNode sent = CliRow.exampleBody(recorded);
-        api.setTarget(params.get("application"), null, sent.path("target").asText(), sent.path("reason").asText());
-    };
-
-    private static final Call CLEAR = (api, params, recorded) -> api.clearTarget(params.get("application"), null);
-
     private static final String CHANGE = "zone.%s[].%s";
 
     static final List<CliRow> ROWS = List.of(
@@ -84,13 +75,8 @@ public final class DnsContract {
                             CHANGE.formatted("create", "name"), CHANGE.formatted("create", "type"),
                             CHANGE.formatted("create", "values"), CHANGE.formatted("create", "exposure"),
                             CHANGE.formatted("set", "name"), CHANGE.formatted("set", "type"),
-                            CHANGE.formatted("delete", "name"), CHANGE.formatted("delete", "type"),
-                            "answers[].name", "answers[].view", "answers[].dns", "answers[].edge")))
-                    .request("GET /dns/api/shadow"),
-            row("qits dns targets set", PRIVATE_HOST, "setTarget", "setTarget", SET)
-                    .request("PUT /dns/api/targets/{application}"),
-            row("qits dns targets delete", PRIVATE_HOST, "clearTarget", "clearTarget", CLEAR)
-                    .request("DELETE /dns/api/targets/{application}"));
+                            CHANGE.formatted("delete", "name"), CHANGE.formatted("delete", "type"))))
+                    .request("GET /dns/api/shadow"));
 
     public static final CliPact CONTRACT = BASE.client(DnsApi.class).rows(ROWS);
 

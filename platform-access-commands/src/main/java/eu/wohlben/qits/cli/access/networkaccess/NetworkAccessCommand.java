@@ -38,7 +38,8 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
- * {@code qits network-access}: this workstation onto the platform's private edge (epic qits-1977).
+ * {@code qits network-access}: this workstation onto the platform's private network, through the
+ * WireGuard gateway that holds the tunnel (epic qits-1977).
  * {@code up} runs the companion — a userspace WireGuard tunnel with a CONNECT proxy in front, from
  * the image GET /companion names — registers it as a device peer of the signed-in person, and
  * records it in {@code access.json}, after which every platform call goes through it ({@link
@@ -423,7 +424,7 @@ public class NetworkAccessCommand implements Runnable {
     public static class UpCommand extends PlatformCommand {
 
         /**
-         * What {@code up} asks for the host link's MTU toward the edge, replaced by a test that
+         * What {@code up} asks for the host link's MTU toward the gateway, replaced by a test that
          * wants a canned {@link LinkMtu.Measurement} instead of a real probe.
          */
         static LinkMtu LINK_MTU = LinkMtu.DEFAULT;
@@ -463,7 +464,7 @@ public class NetworkAccessCommand implements Runnable {
                 List.of(runs.volumeCreate(), runs.keygen(), runs.configure(), runs.rm(), runs.start())
                         .forEach(argv -> context.out().println(Docker.line(argv)));
                 context.out().println("up also passes -e QITS_COMPANION_LINK_MTU=<MTU of the host interface "
-                        + "toward the edge> to the run container");
+                        + "toward the gateway> to the run container");
                 return 0;
             }
             Docker docker = dockerReady(context);
@@ -668,16 +669,16 @@ public class NetworkAccessCommand implements Runnable {
         }
 
         /**
-         * The host link's MTU toward the tunnel's edge, printed once measured; empty, with a
+         * The host link's MTU toward the WireGuard gateway, printed once measured; empty, with a
          * warning on {@link CliContext#err()}, when nothing could be measured — the companion
-         * still starts, it just applies the rule to its own idea of the edge's MTU instead.
+         * still starts, it just applies the rule to its own idea of the gateway's MTU instead.
          */
         private static Optional<Integer> linkMtu(CliContext context, JsonNode tunnel) {
             String address = SafeText.line(tunnel.path("edge").path("publicAddress").asText(""));
             int port = tunnel.path("edge").path("listenPort").asInt(0);
             if (address.isBlank() || port <= 0) {
                 context.err().println("warning: could not measure the host link toward " + address
-                        + ": the tunnel named no edge address; the companion uses the edge's MTU");
+                        + ": the tunnel named no gateway address; the companion uses the gateway's MTU");
                 return Optional.empty();
             }
             LinkMtu.Measurement measured = LINK_MTU.measure(address, port);
@@ -689,7 +690,7 @@ public class NetworkAccessCommand implements Runnable {
             String reason = measured instanceof LinkMtu.Measurement.Unmeasurable unmeasurable
                     ? unmeasurable.reason() : "no measurement";
             context.err().println("warning: could not measure the host link toward " + address + ": "
-                    + SafeText.line(reason) + "; the companion uses the edge's MTU");
+                    + SafeText.line(reason) + "; the companion uses the gateway's MTU");
             return Optional.empty();
         }
     }

@@ -282,12 +282,12 @@ final class NetworkAccessReads {
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             if (application == null || application.isBlank()) {
-                throw new CliFailure("Name the edge: qits network-access delete-edge <application>.", CliFailure.USAGE);
+                throw new CliFailure("Name the row: qits network-access delete-edge <application>.", CliFailure.USAGE);
             }
             String edge = application.strip();
             parent.api(context).deletePrivateEdge(edge);
-            context.out().println("The private edge " + SafeText.line(edge) + " is deleted. New configs render "
-                    + "against the remaining edge: `qits network-access edge` shows it.");
+            context.out().println("The tunnel endpoint row " + SafeText.line(edge) + " is deleted. New configs "
+                    + "render against the remaining row: `qits network-access edge` shows it.");
             return 0;
         }
     }

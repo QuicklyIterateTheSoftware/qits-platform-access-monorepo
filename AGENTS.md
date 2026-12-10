@@ -16,7 +16,7 @@ and reactions, from qits-maintenance's trace door; qits-3317), `qits users` (the
 subjects, delete), `qits remembered-devices` (the signed-in person's remembered browsers at the idp: list,
 revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qits-2531),
 `qits toggles` (qits-toggles' declared feature toggles: list, show, set-rules; qits-2704),
-`qits dns` (qits-dns' records, shadow report and target overrides; qits-3268),
+`qits dns` (qits-dns' records and shadow report; qits-3268),
 `qits release-request shadow` (qits-release's shadow run: list, summary, show, step-log; qits-3548),
 `qits network-access` (this workstation onto the private network through a
 Docker companion and the WireGuard gateway; epic qits-1977), `qits events` (the live event
@@ -482,10 +482,11 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                refusals (400, 403, 404, 409) included; a rule's userSubjects and afterInstant are not
                bound, because each is null on the rules of the other kinds and qits-pact-consumer
                cannot express that yet
-    dns/       qits dns records, shadow and targets set|delete (qits-3268, epic qits-3256), on qits-dns'
-               /dns/api (DnsApi: listRecords, getShadow, setTarget, clearTarget). `shadow --check` exits 3
-               when a zone change or an answer difference carries no `expected`. DnsContract's rows are
-               qits-dns-golden-masters' two states (first pin set by hand); a record's environment,
+    dns/       qits dns records and shadow (qits-3268, epic qits-3256), on qits-dns' /dns/api (DnsApi:
+               listRecords, getShadow). `shadow --check` exits 3 when a zone change carries no
+               `expected`. The override of a private name's target (`targets set|delete`) is gone
+               (qits-3261): with the edges retired every private name answers its service. DnsContract's
+               rows are one qits-dns-golden-masters state (first pin set by hand); a record's environment,
                application and zone answer, and a change's expected, are null or absent in some elements,
                so no row binds them
     certificate/ qits certificate issue and keep (qits-2761, epic qits-2626): this workload's client
