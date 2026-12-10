@@ -64,6 +64,13 @@ contracts:
     # `qits repositories list` and the history reads (branches, commits, commit-changes, commit-diff,
     # commit-subjects), written by githost/GithostConsumerPactTest.
     qits-githost-goservice: { packages: [maven] }
+    # qits-3548: `qits release-request shadow`, the shadow run's four reads, written by
+    # release/ReleaseConsumerPactTest. The provider publishes no golden masters yet and declares no
+    # provider side (qits-3669), so release/ReleaseContract builds the pact from a stand-in
+    # (src/test/resources/golden-masters-stand-in/qits-release/) with qits-landing-app's state names.
+    # Its qits-3639 thread rows (`comments`) stay pending, out of the file, until the provider records
+    # their states; nothing verifies the file until the service records the shadow states.
+    qits-release-service: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An
   # operation landing makes that the CLI does not must be listed here with a reason.
@@ -140,11 +147,7 @@ contracts:
         startAgent: "landing open-desk-agent (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
       qits-release-service:
-        getReleaseRequest: "landing show-shadow-release (ui); the qits CLI has no command for it yet (qits-3367)"
-        getReleaseRequestStepLog: "landing show-shadow-release-step-log (ui); the qits CLI has no command for it yet (qits-3367)"
-        getShadowSummary: "landing show-shadow-run (ui); the qits CLI has no command for it yet (qits-3367)"
         listProjectReleaseRequests: "landing show-component-facts (ui, qits-3653); the qits CLI has no command for it yet (qits-3367)"
-        listShadowPairs: "landing show-shadow-release (ui); the qits CLI has no command for it yet (qits-3367)"
       qits-system-service:
         closeTerminal: "landing terminate-system-terminal (ui); the qits CLI has no command for it yet"
         getContainerLogs: "landing show-swarm-node-container-logs (ui); the qits CLI has no command for it yet"

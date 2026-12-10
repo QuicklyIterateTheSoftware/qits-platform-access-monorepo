@@ -79,8 +79,10 @@ public final class PlatformUrls {
     }
 
     /**
-     * qits-release-service: the release requests' review threads under {@code /release/api}
-     * (qits-3639), on the host {@code release}: {@code https://release.qits.<QITS_DOMAIN>}.
+     * qits-release-service, under {@code /release/api} on the host {@code release}: {@code
+     * https://release.qits.<QITS_DOMAIN>}. The release requests' review threads (qits-3639), and the
+     * requests themselves with their standing checkouts, step logs and the shadow run's comparison
+     * (qits-3548, epic qits-3367).
      */
     public static String release(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
         return resolve("release", "--release-url", "QITS_RELEASE_URL", flag, env, idpUrl);

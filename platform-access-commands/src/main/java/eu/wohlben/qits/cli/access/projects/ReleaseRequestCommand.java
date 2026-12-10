@@ -35,7 +35,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.ApproveCommand.class, ReleaseRequestCommand.DeclineCommand.class,
                 ReleaseRequestCommand.RegenerateCommand.class, ReleaseRequestCommand.OverrideCommand.class,
                 ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class,
-                ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommentsCommand.class},
+                ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommentsCommand.class,
+                ReleaseShadowCommand.class},
         description = {"Release requests: the one way to release a repository. list shows them (of the whole project, "
                         + "or of one repository), create "
                         + "asks for a branch to be released, join adds a branch to an open request, move "
@@ -48,7 +49,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "for a person's approval once it releases. dependencies shows the dependency bumps a "
                         + "fold carries: every version between the old one and the new one, each with the "
                         + "release request that shipped it and the tickets it names. comments lists a request's "
-                        + "review threads and writes to them.",
+                        + "review threads and writes to them. shadow reads the shadow run of qits-release, the new "
+                        + "release service: its pairs, their sum, one of its requests with its standing checkout, "
+                        + "and a step's log.",
                 "A request folds main and its branches into one commit, and the builds of that commit are its gate. "
                         + "States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its "
                         + "remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build "

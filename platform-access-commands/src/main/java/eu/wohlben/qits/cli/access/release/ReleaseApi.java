@@ -11,12 +11,20 @@ import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * The doors of qits-release-service ({@code /release/api}, application {@code qits-release}) the
  * commands call, read as JSON trees like every platform answer: a repository's release requests and
  * one request found in its project, which is how {@code --request} is found, and a request's review
  * threads (qits-3639): list them, start one, reply, edit a comment, resolve and reopen.
+ * <p>
+ * And the reads {@code qits release-request shadow} makes (qits-3548, epic qits-3367): one request
+ * with the standing checkout beside it, one page of a step run's log, and the shadow run's pairs and
+ * sum. The same four the landing app's shadow pages call, so qits-ci's pact parity between the two
+ * consumers holds.
  * <p>
  * A thread's comments are written by people and agents, so whoever prints them puts every value
  * through {@code SafeText}.
@@ -109,9 +117,52 @@ public final class ReleaseApi {
         return client.put(uri(threadsPath(repoId, requestId) + "/" + segment(threadId) + "/resolved"), body);
     }
 
+    /**
+     * getReleaseRequest: {@code {request, checkout}}. The request in the Java ReleaseRequestDto's names
+     * (its quality gates, build verdict and newest release among them) and its standing checkout: the
+     * volume, the worktrees and every step run, newest first. HTTP 404 for a request the repository
+     * does not have.
+     */
+    public JsonNode request(String repoId, String requestId) throws CliFailure, InterruptedException {
+        return client.get(uri(REQUESTS_OF + segment(repoId) + "/release-requests/" + segment(requestId)));
+    }
+
+    /**
+     * getReleaseRequestStepLog: {@code {stepRunId, text, truncated, next, source}}, the lines after the
+     * instant {@code after} (null: from the start). HTTP 404 for a step run the request does not have,
+     * 400 for an after that is no instant, 503 when qits-system cannot be read.
+     */
+    public JsonNode stepLog(String repoId, String requestId, long stepRunId, String after)
+            throws CliFailure, InterruptedException {
+        return client.get(uri(REQUESTS_OF + segment(repoId) + "/release-requests/" + segment(requestId)
+                + "/steps/" + stepRunId + "/log" + query(after == null ? null : "after=" + segment(after))));
+    }
+
+    /**
+     * listShadowPairs: {@code {pairs}}, newest first, of one repository or (null) of the whole run, at most
+     * {@code limit} (null: the service's default, 100). HTTP 400 for a limit below 1.
+     */
+    public JsonNode shadowPairs(String repoId, Integer limit) throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/shadow/requests"
+                + query(repoId == null ? null : "repoId=" + segment(repoId), limit == null ? null : "limit=" + limit)));
+    }
+
+    /** getShadowSummary: the shadow run in sum, over every pair. */
+    public JsonNode shadowSummary() throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/shadow/summary"));
+    }
+
     /** The OpenAPI document the running service serves, as JSON. */
     public JsonNode openApi() throws CliFailure, InterruptedException {
         return client.get(uri(OPENAPI + "?format=json"));
+    }
+
+    private static final String REQUESTS_OF = "/release/api/repositories/";
+
+    /** {@code ?a&b} of the parameters given, or nothing. */
+    private static String query(String... parameters) {
+        String joined = Arrays.stream(parameters).filter(Objects::nonNull).collect(Collectors.joining("&"));
+        return joined.isEmpty() ? "" : "?" + joined;
     }
 
     private static String threadsPath(String repoId, String requestId) {

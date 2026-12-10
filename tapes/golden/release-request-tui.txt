@@ -717,7 +717,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ release-request ──────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ List release requests: of the whole project, or of one repository with -- │
- │                                                                                                 │
+ │   shadow              The shadow run of qits-release, the new release service (epic qits-3367): │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -748,7 +748,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ release-request ──────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ List release requests: of the whole project, or of one repository with -- │
- │                                                                                                 │
+ │   shadow              The shadow run of qits-release, the new release service (epic qits-3367): │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
