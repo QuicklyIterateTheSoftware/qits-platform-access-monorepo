@@ -49,7 +49,7 @@
          commands jar the program is built from. -->
     <groupId>eu.wohlben</groupId>
     <artifactId>qits</artifactId>
-    <version>2026.1210.11048</version>
+    <version>2026.1210.125706</version>
     <packaging>pom</packaging>
     <name>qits-platform-access-cli</name>
 
@@ -106,7 +106,7 @@
              and the targets the VHS tapes' fake platform answers with (FakePlatformMain, epic
              qits-881). Bumped by qits-maintenance like the others. -->
         <qits.system-golden-masters.version>2026.1209.201645</qits.system-golden-masters.version>
-        <qits.deployments-golden-masters.version>2026.1209.145045</qits.deployments-golden-masters.version>
+        <qits.deployments-golden-masters.version>2026.1210.102255</qits.deployments-golden-masters.version>
         <!-- qits-network-access's recordings, for `qits network-access` (epic qits-1977). The first pin
              is 2026.1110.191501, whose getCompanion answers the entrypoint and user the CLI runs the
              companion with. Bumped by qits-maintenance like the others. -->
@@ -122,11 +122,11 @@
         <!-- qits-certificates' recordings, for `qits certificate` (qits-2761, epic qits-2626): the
              workload certificate door. Pinned by hand once, as a first adoption gets no maintenance
              bump; bumped by qits-maintenance like the others from here on. -->
-        <qits.certificates-golden-masters.version>2026.1207.165839</qits.certificates-golden-masters.version>
+        <qits.certificates-golden-masters.version>2026.1210.35900</qits.certificates-golden-masters.version>
         <!-- qits-dns' recordings, for `qits dns` (qits-3268, epic qits-3256): the records, the shadow
              report and the target override. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
-        <qits.dns-golden-masters.version>2026.1207.61229</qits.dns-golden-masters.version>
+        <qits.dns-golden-masters.version>2026.1210.30815</qits.dns-golden-masters.version>
         <!-- qits-projects-daemon's recordings, for `qits projects agent-sessions` (qits-3038): the
              desk daemon's session lineage, which the landing app's refinement room reads through
              qits-projects' container proxy. Pinned by hand once, as a first adoption gets no

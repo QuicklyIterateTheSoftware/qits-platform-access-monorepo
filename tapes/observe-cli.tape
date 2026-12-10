@@ -14,6 +14,12 @@
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
 # and the golden is the same on every play.
+#
+# "Its prompt is back" is a Wait+Screen on the command's own echoed line (qits-3682, qits-3687),
+# never a bare `Wait /^\$$/` alone: that one checks only the cursor's line, so while the shell's
+# echo lags behind the keys vhs types it finds the previous command's prompt and returns at once.
+# Where the output runs past the recorded screen, the screen wait on the echo comes first and the
+# cursor wait after it. TapesPromptWaitTest holds every *-cli tape to this.
 Set Shell bash
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 14
@@ -32,12 +38,9 @@ Env QITS_TOKEN "qits-tapes-not-a-token"
 Hide
 Type "unset PROMPT_COMMAND; export PS1='$ '; clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 
 Hide
-Type "clear"
-Enter
-Wait /^\$$/
 Type "qits observe --filter service=qits-example 2> /tmp/qits-tapes/observe.log"
 Enter
 Wait+Screen /00:00:06\.000/
@@ -53,26 +56,27 @@ Sleep 2s
 Hide
 Type "cut -d' ' -f2- /tmp/qits-tapes/observe.log"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^(?:\^C)?\$ cut -d' ' -f2- \/tmp\/qits-tapes\/observe\.log\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits observe query --filter service=qits-example --since 2026-01-01T00:00:00Z --until 2026-01-01T01:00:00Z"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits observe query --filter service=qits-example --since 2026-01-01T00:00:00Z --until 2026-01-01T0\s*1:00:00Z\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits observe query --filter service=qits-example --since 2026-01-01T00:00:00Z --until 2026-01-01T01:00:00Z -o json"
 Enter
+Wait+Screen /(?m)^\$ qits observe query --filter service=qits-example --since 2026-01-01T00:00:00Z --until 2026-01-01T0\s*1:00:00Z -o json\s*$/
 Wait /^\$$/
 Show
 Sleep 2s
@@ -80,45 +84,45 @@ Sleep 2s
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits observe"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits observe\s*$(?s:.*)^\$\s*$/
 Type "echo $?"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ echo \$\?\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits observe issues list"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits observe issues list\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits observe issues show 0123456789abcdef0123456789abcdef --project contract-00000001"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits observe issues show 0123456789abcdef0123456789abcdef --project contract-00000001\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits observe issues dismiss 0123456789abcdef0123456789abcdef"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits observe issues dismiss 0123456789abcdef0123456789abcdef\s*$(?s:.*)^\$\s*$/
 Type "echo $?"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ echo \$\?\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s

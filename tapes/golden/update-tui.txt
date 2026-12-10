@@ -594,8 +594,8 @@
  ┌ qits ───────────────────────────────────────────────────────────────────────────────── /update  ┐
  │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
  │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
+ │   deployments         The deployer, qits-deployments. `settings` reads and writes the values it │
  │   update            ▸ Updates qits on this workstation to the newest released version, and says │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -625,8 +625,8 @@
  ┌ qits ───────────────────────────────────────────────────────────────────────────────── /update  ┐
  │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
  │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
+ │   deployments         The deployer, qits-deployments. `settings` reads and writes the values it │
  │   update            ▸ Updates qits on this workstation to the newest released version, and says │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

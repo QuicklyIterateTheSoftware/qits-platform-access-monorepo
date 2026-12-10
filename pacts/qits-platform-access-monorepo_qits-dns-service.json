@@ -40,7 +40,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             },
             {
               "answers": {
@@ -50,7 +50,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             },
             {
               "answers": {
@@ -60,7 +60,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             },
             {
               "answers": {
@@ -70,7 +70,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             },
             {
               "answers": {
@@ -80,7 +80,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             },
             {
               "answers": {
@@ -90,7 +90,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             },
             {
               "answers": {
@@ -100,7 +100,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             },
             {
               "answers": {
@@ -110,7 +110,7 @@
               "exposure": "public",
               "name": "@",
               "source": "platform",
-              "target": "edge"
+              "target": "node"
             }
           ],
           "contentType": "application/json",
@@ -235,7 +235,7 @@
                   "name": "ci.qits",
                   "type": "A",
                   "values": [
-                    "100.96.0.1"
+                    "10.231.0.3"
                   ]
                 },
                 {
@@ -243,7 +243,7 @@
                   "name": "ci.qits",
                   "type": "A",
                   "values": [
-                    "100.96.0.1"
+                    "10.231.0.3"
                   ]
                 },
                 {
@@ -251,7 +251,7 @@
                   "name": "ci.qits",
                   "type": "A",
                   "values": [
-                    "100.96.0.1"
+                    "10.231.0.3"
                   ]
                 },
                 {
@@ -259,7 +259,7 @@
                   "name": "ci.qits",
                   "type": "A",
                   "values": [
-                    "100.96.0.1"
+                    "10.231.0.3"
                   ]
                 },
                 {
@@ -267,7 +267,7 @@
                   "name": "ci.qits",
                   "type": "A",
                   "values": [
-                    "100.96.0.1"
+                    "10.231.0.3"
                   ]
                 },
                 {
@@ -275,7 +275,7 @@
                   "name": "ci.qits",
                   "type": "A",
                   "values": [
-                    "100.96.0.1"
+                    "10.231.0.3"
                   ]
                 },
                 {
@@ -283,7 +283,7 @@
                   "name": "ci.qits",
                   "type": "A",
                   "values": [
-                    "100.96.0.1"
+                    "10.231.0.3"
                   ]
                 }
               ],

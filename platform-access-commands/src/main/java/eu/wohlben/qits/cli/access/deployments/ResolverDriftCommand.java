@@ -23,9 +23,11 @@ import java.util.Map;
 /**
  * {@code qits deployments resolver-drift} (qits-3256): each private service's live {@code --dns}
  * list against the one a deployment would hand it now, and what its next deployment does. A read:
- * the report changes nothing.
+ * the report changes nothing. {@code align} (qits-3508) moves every service the report marks
+ * {@code rolling} onto the wanted list.
  */
 @CommandLine.Command(name = "resolver-drift", mixinStandardHelpOptions = true,
+        subcommands = {ResolverDriftCommand.AlignCommand.class},
         description = {"Show which private services resolve through other DNS servers than a deployment would "
                 + "hand them now: the resolver applications the deployer prefers, the --dns list it hands out, "
                 + "and per service its live list and what its next deployment does. The last lines count the "
@@ -36,7 +38,7 @@ import java.util.Map;
                         + "inspect failed), unknown (no list to compare with; `why` says why).",
                 "Sends GET /deployments/api/resolver-drift. A container gets its resolvers when it is created or "
                         + "updated, so a changed resolver setting reaches each service only with its own next "
-                        + "deployment; this shows which still wait for it."},
+                        + "deployment; this shows which still wait for it. `align` moves the rolling ones now."},
         footerHeading = HelpText.EXAMPLES,
         footer = {"  qits deployments resolver-drift",
                 "  qits deployments resolver-drift -o json",
@@ -51,12 +53,12 @@ public class ResolverDriftCommand extends PlatformCommand {
     /** The verdicts the deployer answers, in the order the summary lists them. */
     static final List<String> VERDICTS = List.of("match", "rolling", "recreate", "none", "unreadable", "unknown");
 
-    @CommandLine.Option(names = "--deployments-url", paramLabel = "<url>",
+    @CommandLine.Option(names = "--deployments-url", paramLabel = "<url>", scope = CommandLine.ScopeType.INHERIT,
             description = "The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, "
                     + "else the session's idp address with `idp` swapped for `deployments`.")
     String deploymentsUrl;
 
-    @CommandLine.Option(names = {"-o", "--output"}, paramLabel = "table|json",
+    @CommandLine.Option(names = {"-o", "--output"}, paramLabel = "table|json", scope = CommandLine.ScopeType.INHERIT,
             description = "table (the default): the report, a table and a count per verdict. json: the service's "
                     + "answer, pretty-printed.")
     String output;
@@ -74,7 +76,7 @@ public class ResolverDriftCommand extends PlatformCommand {
         return 0;
     }
 
-    private boolean json() throws CliFailure {
+    boolean json() throws CliFailure {
         if (output == null || output.isBlank() || output.equalsIgnoreCase("table")) {
             return false;
         }
@@ -121,5 +123,51 @@ public class ResolverDriftCommand extends PlatformCommand {
         }
         out.println();
         counts.forEach((verdict, n) -> out.printf("%-12s %d%n", Table.cell(verdict, 12), n));
+    }
+
+    /**
+     * {@code qits deployments resolver-drift align} (qits-3508): {@code POST
+     * /deployments/api/resolver-drift/align} (qits-3270). The deployer queues a rolling update for
+     * every service the report marks {@code rolling} and answers 202 with the report as it stood
+     * before the move, which this prints the way the bare command does.
+     */
+    @CommandLine.Command(name = "align", mixinStandardHelpOptions = true,
+            description = {"Move every private service the drift report marks rolling onto the wanted resolver list "
+                    + "now, by a rolling update, instead of waiting for each one's next deployment. Services with "
+                    + "another verdict are left as they are: a recreate still waits for its own deployment.",
+                    "Sends POST /deployments/api/resolver-drift/align (HTTP 202). The move is queued on the deploy "
+                            + "worker, so the answer is the report as it stood before the move, printed like "
+                            + "`qits deployments resolver-drift`: the services marked rolling are the ones it moves. "
+                            + "Run `qits deployments resolver-drift` again later to see them match."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits deployments resolver-drift align",
+                    "  qits deployments resolver-drift align -o json",
+                    "",
+                    "- HTTP 503: this deployer hands out no resolvers (it does not run on swarm); nothing was queued.",
+                    "- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system; qits:agent is "
+                            + "refused."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+    @TuiCommand(effect = Effect.WRITE)
+    public static class AlignCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ResolverDriftCommand drift;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = drift.json();
+            JsonNode before = new DeploymentsApi(new PlatformClient(context.credential()),
+                    PlatformUrls.deployments(drift.deploymentsUrl, context.env(), context.idpUrl())).alignResolvers();
+            if (json) {
+                ProjectsApi.printJson(context.out(), before);
+            } else {
+                context.out().println("Aligning the resolvers: the report before the move, every rolling service "
+                        + "is queued for a rolling update.");
+                context.out().println();
+                print(context.out(), before);
+            }
+            return 0;
+        }
     }
 }

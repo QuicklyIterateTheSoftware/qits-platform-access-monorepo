@@ -5,6 +5,13 @@
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
 # and the golden is the same on every play.
+#
+# "Its prompt is back" is a Wait+Screen on the command's own echoed line followed by a bare `$`,
+# never a bare `Wait /^\$$/` (qits-3682). That one checks only the cursor's line, and vhs types
+# through the browser, so when the shell's echo lags behind the keys it still finds the PREVIOUS
+# command's prompt and returns at once: one regeneration then showed the table where the -o json
+# frame belongs. Only the intended command, finished, puts its line and a prompt after it on screen.
+# TapesPromptWaitTest holds every *-cli tape to this (qits-3687).
 Set Shell bash
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 14
@@ -23,21 +30,21 @@ Env QITS_TOKEN "qits-tapes-not-a-token"
 Hide
 Type "unset PROMPT_COMMAND; export PS1='$ '; clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 
 Hide
 Type "qits egress grants list"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits egress grants list\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits egress grants list -o json"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits egress grants list -o json\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s

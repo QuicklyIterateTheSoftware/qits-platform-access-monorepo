@@ -10,6 +10,12 @@
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
 # and the golden is the same on every play.
+#
+# "Its prompt is back" is a Wait+Screen on the command's own echoed line (qits-3682, qits-3687),
+# never a bare `Wait /^\$$/` alone: that one checks only the cursor's line, so while the shell's
+# echo lags behind the keys vhs types it finds the previous command's prompt and returns at once.
+# Where the output runs past the recorded screen, the screen wait on the echo comes first and the
+# cursor wait after it. TapesPromptWaitTest holds every *-cli tape to this.
 Set Shell bash
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 14
@@ -28,44 +34,44 @@ Env QITS_TOKEN "qits-tapes-not-a-token"
 Hide
 Type "unset PROMPT_COMMAND; export PS1='$ '; clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 
 Hide
 Type "source tapes/scenes/update.sh"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ source tapes\/scenes\/update\.sh\s*$(?s:.*)^\$\s*$/
 
 Hide
 Type "./qits update"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ \.\/qits update\s*$(?s:.*)^\$\s*$/
 Type "echo $?"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ echo \$\?\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "unset QITS_TOKEN; export XDG_CONFIG_HOME=/tmp/qits-tapes/update/config"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ unset QITS_TOKEN; export XDG_CONFIG_HOME=\/tmp\/qits-tapes\/update\/config\s*$(?s:.*)^\$\s*$/
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type `./qits update --check | sed "s/$this_build/<this build>/"`
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ \.\/qits update --check \| sed "s\/\$this_build\/<this build>\/"\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type `./qits update | sed "s/$this_build/<this build>/"`
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ \.\/qits update \| sed "s\/\$this_build\/<this build>\/"\s*$(?s:.*)^\$\s*$/
 Type "./qits -V"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ \.\/qits -V\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s

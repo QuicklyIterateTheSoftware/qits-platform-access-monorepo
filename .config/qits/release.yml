@@ -95,7 +95,6 @@ contracts:
         listDeploymentRequests: "landing show-project-deployment-requests (ui); the qits CLI has no command for it yet"
         listDeployments: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
         listEnvironments: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
-      qits-edge-service: "the qits CLI calls no qits-edge-service door; landing pages: open-version-bumps"
       qits-events-service:
         getEvent: "landing show-project-event (ui); the qits CLI has no command for it yet"
         listEventNames: "landing show-event-names (ui); the qits CLI has no command for it yet"

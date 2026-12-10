@@ -26,11 +26,12 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** `qits deployments resolver-drift` against a fake edge and a fake idp (qits-3256). */
+/** `qits deployments resolver-drift` (qits-3256) and its `align` (qits-3508) against a fake edge and a fake idp. */
 class ResolverDriftCommandsTest {
 
     private static final Instant T0 = Instant.parse("2026-11-28T10:00:00Z");
     private static final String DRIFT = "/deployments/api/resolver-drift";
+    private static final String ALIGN = "/deployments/api/resolver-drift/align";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private static final String REPORT = """
@@ -132,5 +133,39 @@ class ResolverDriftCommandsTest {
 
         assertThat(r.exit()).isEqualTo(1);
         assertThat(r.err()).contains("503");
+    }
+
+    @Test
+    void alignPostsAndPrintsTheReportBeforeTheMove() {
+        platform.answer("POST", ALIGN, 202, REPORT);
+
+        Result r = run("deployments", "resolver-drift", "align");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(platform.requests("POST", ALIGN)).hasSize(1);
+        assertThat(platform.requests("GET", DRIFT)).isEmpty();
+        assertThat(r.out()).startsWith("Aligning the resolvers")
+                .containsPattern("dev-qits-ci +qits-ci +10\\.231\\.0\\.5,185\\.12\\.64\\.1 +rolling")
+                .contains("rolling      1");
+    }
+
+    @Test
+    void alignJsonIsTheServicesAnswer() throws Exception {
+        platform.answer("POST", ALIGN, 202, REPORT);
+
+        Result r = run("deployments", "resolver-drift", "align", "-o", "json");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(JSON.readTree(r.out())).isEqualTo(JSON.readTree(REPORT));
+    }
+
+    @Test
+    void alignRefusedIsExitOne() {
+        platform.answer("POST", ALIGN, 403, "");
+
+        Result r = run("deployments", "resolver-drift", "align");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.out()).isEmpty();
     }
 }
