@@ -8,6 +8,1676 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "addReleaseRequestThreadComment"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments create",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments create: addReleaseRequestThreadComment",
+      "key": "c1a2ccf6",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request with a review thread",
+          "params": {
+            "commentId": "00000000-0000-4000-8000-000000000032",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "threadId": "00000000-0000-4000-8000-000000000031"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "body": "The router checks it before the handler runs."
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/threads/${threadId}/comments",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/threads/00000000-0000-4000-8000-000000000031/comments"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000033"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getProjectReleaseRequest"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments create",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments create: getProjectReleaseRequest",
+      "key": "383dd2d2",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/release-requests/${qualifiedId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/release-requests/csa-rr-1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "request": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "qualifiedId": "csa-rr-1",
+              "repoId": "00000000-0000-4000-8000-000000000002"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.request.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.request.qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listRepositoryReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments create",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments create: listRepositoryReleaseRequests",
+      "key": "5f8abf46",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "qualifiedId": "csa-rr-1",
+                "state": "FOLDED"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.requests[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.requests[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "startReleaseRequestThread"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments create",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments create: startReleaseRequestThread",
+      "key": "cd52a2a1",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "anchor": {
+              "lineEnd": 4,
+              "lineStart": 3,
+              "path": "src/app.go"
+            },
+            "body": "Why does the handler not check the caller?"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/threads",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/threads"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000012"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getProjectReleaseRequest"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments resolve",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments resolve: getProjectReleaseRequest",
+      "key": "f3d4561a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/release-requests/${qualifiedId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/release-requests/csa-rr-1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "request": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "qualifiedId": "csa-rr-1",
+              "repoId": "00000000-0000-4000-8000-000000000002"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.request.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.request.qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listRepositoryReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments resolve",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments resolve: listRepositoryReleaseRequests",
+      "key": "776b08fe",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "qualifiedId": "csa-rr-1",
+                "state": "FOLDED"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.requests[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.requests[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "setReleaseRequestThreadResolved"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments resolve",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments resolve: setReleaseRequestThreadResolved",
+      "key": "995a2e9a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request with a review thread",
+          "params": {
+            "commentId": "00000000-0000-4000-8000-000000000032",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "threadId": "00000000-0000-4000-8000-000000000031"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "resolved": true
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/threads/${threadId}/resolved",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PUT",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/threads/00000000-0000-4000-8000-000000000031/resolved"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000031",
+            "resolved": true
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.resolved": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getProjectReleaseRequest"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments unresolve",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments unresolve: getProjectReleaseRequest",
+      "key": "f7d594e7",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/release-requests/${qualifiedId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/release-requests/csa-rr-1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "request": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "qualifiedId": "csa-rr-1",
+              "repoId": "00000000-0000-4000-8000-000000000002"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.request.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.request.qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listRepositoryReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments unresolve",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments unresolve: listRepositoryReleaseRequests",
+      "key": "f6520251",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "qualifiedId": "csa-rr-1",
+                "state": "FOLDED"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.requests[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.requests[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "editReleaseRequestThreadComment"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments update",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments update: editReleaseRequestThreadComment",
+      "key": "84db5570",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request with a review thread",
+          "params": {
+            "commentId": "00000000-0000-4000-8000-000000000032",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "threadId": "00000000-0000-4000-8000-000000000031"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "body": "Why does the handler not check the caller itself?"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/threads/${threadId}/comments/${commentId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "PATCH",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/threads/00000000-0000-4000-8000-000000000031/comments/00000000-0000-4000-8000-000000000032"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000032",
+            "revision": 2
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.revision": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getProjectReleaseRequest"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments update",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments update: getProjectReleaseRequest",
+      "key": "ba22a3e1",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/release-requests/${qualifiedId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/release-requests/csa-rr-1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "request": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "qualifiedId": "csa-rr-1",
+              "repoId": "00000000-0000-4000-8000-000000000002"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.request.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.request.qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listRepositoryReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments update",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments update: listRepositoryReleaseRequests",
+      "key": "2a993f97",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "qualifiedId": "csa-rr-1",
+                "state": "FOLDED"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.requests[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.requests[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getProjectReleaseRequest"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments: getProjectReleaseRequest",
+      "key": "922d756",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/release-requests/${qualifiedId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/release-requests/csa-rr-1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "request": {
+              "id": "00000000-0000-4000-8000-000000000011",
+              "qualifiedId": "csa-rr-1",
+              "repoId": "00000000-0000-4000-8000-000000000002"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.request.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.request.qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listReleaseRequestThreads"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments: listReleaseRequestThreads",
+      "key": "256ebc3b",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request with a review thread",
+          "params": {
+            "commentId": "00000000-0000-4000-8000-000000000032",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "threadId": "00000000-0000-4000-8000-000000000031"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/threads",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/threads",
+        "query": {
+          "includeRead": [
+            "true"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "threads": [
+              {
+                "anchor": {
+                  "lineEnd": 4,
+                  "lineStart": 3,
+                  "outdated": false,
+                  "path": "src/app.go"
+                },
+                "comments": [
+                  {
+                    "author": "a-person",
+                    "body": "Why does the handler not check the caller?",
+                    "createdAt": "2026-01-01T00:00:00Z",
+                    "editedAt": null,
+                    "revision": 1
+                  }
+                ],
+                "id": "00000000-0000-4000-8000-000000000031",
+                "resolved": false,
+                "resolvedBy": null
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.threads": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.threads[*].anchor.lineEnd": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.threads[*].anchor.lineStart": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.threads[*].anchor.outdated": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.threads[*].anchor.path": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.threads[*].comments": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.threads[*].comments[*].author": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.threads[*].comments[*].body": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.threads[*].comments[*].createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.threads[*].comments[*].revision": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.threads[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.threads[*].resolved": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listRepositoryReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request comments",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request comments: listRepositoryReleaseRequests",
+      "key": "a67ed42",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a folded release request with two branches",
+          "params": {
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "id": "00000000-0000-4000-8000-000000000011",
+                "qualifiedId": "csa-rr-1",
+                "state": "FOLDED"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.requests[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.requests[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "listShadowPairs"
           },
           "qits-trigger": {
@@ -18,13 +1688,14 @@
         }
       },
       "description": "qits release-request shadow list: listShadowPairs",
-      "key": "f05b6ad8",
+      "key": "2e9743a9",
       "pending": false,
       "providerStates": [
         {
           "name": "a mirrored release request whose build failed",
           "params": {
             "javaRequestId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001",
             "repoId": "00000000-0000-4000-8000-000000000002",
             "requestId": "00000000-0000-4000-8000-000000000011",
             "stepRunId": "104"
@@ -59,7 +1730,7 @@
                   "secondsToVerdict": 500,
                   "verdict": "GREEN"
                 },
-                "openedAt": "2026-12-08T16:50:00Z",
+                "openedAt": "2026-01-01T00:00:00Z",
                 "release": {
                   "buildState": "RED",
                   "id": "00000000-0000-4000-8000-000000000011",
@@ -232,13 +1903,14 @@
         }
       },
       "description": "qits release-request shadow list: listShadowPairs",
-      "key": "d384af50",
+      "key": "7ebf2e45",
       "pending": false,
       "providerStates": [
         {
-          "name": "a mirrored release request with a green build",
+          "name": "a shadow run with a mirrored release request with a green build",
           "params": {
             "javaRequestId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001",
             "repoId": "00000000-0000-4000-8000-000000000002",
             "requestId": "00000000-0000-4000-8000-000000000011"
           }
@@ -258,7 +1930,7 @@
                   "secondsToVerdict": 500,
                   "verdict": "GREEN"
                 },
-                "openedAt": "2026-12-08T16:50:00Z",
+                "openedAt": "2026-01-01T00:00:00Z",
                 "release": {
                   "buildState": "GREEN",
                   "id": "00000000-0000-4000-8000-000000000011",
@@ -431,13 +2103,14 @@
         }
       },
       "description": "qits release-request shadow show: getReleaseRequest",
-      "key": "359b395c",
+      "key": "73d7122d",
       "pending": false,
       "providerStates": [
         {
           "name": "a mirrored release request with a green build",
           "params": {
             "javaRequestId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001",
             "repoId": "00000000-0000-4000-8000-000000000002",
             "requestId": "00000000-0000-4000-8000-000000000011"
           }
@@ -461,13 +2134,13 @@
               "steps": [
                 {
                   "exitCode": 0,
-                  "finishedAt": "2026-12-08T16:52:15Z",
+                  "finishedAt": "2026-01-01T00:00:00Z",
                   "generation": 2,
                   "id": 105,
                   "memoryMb": 0,
                   "oomKilled": false,
                   "phase": "build",
-                  "startedAt": "2026-12-08T16:51:05Z",
+                  "startedAt": "2026-01-01T00:00:00Z",
                   "state": "SUCCEEDED",
                   "step": "submit reports",
                   "targetId": "00000000-0000-4000-8000-000000000001",
@@ -475,9 +2148,9 @@
                 }
               ],
               "volume": {
-                "attempts": 1,
+                "attempts": 0,
                 "state": "HELD",
-                "syncedSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "syncedSha": "0000000000000000000000000000000000000003",
                 "targetId": "00000000-0000-4000-8000-000000000001",
                 "workKey": "rel-csa-rr-1"
               },
@@ -487,32 +2160,31 @@
                   "generation": 2,
                   "id": 11,
                   "kind": "FOLD",
-                  "name": "fold",
-                  "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                  "name": "rel/csa-rr-1/fold",
+                  "sha": "0000000000000000000000000000000000000003",
                   "state": "READY"
                 }
               ]
             },
             "request": {
               "buildVerdict": {
-                "reason": "BUILD",
-                "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+                "sha": "0000000000000000000000000000000000000003",
                 "state": "GREEN",
-                "updatedAt": "2026-12-08T16:58:20Z"
+                "updatedAt": "2026-01-01T00:00:00Z"
               },
-              "createdAt": "2026-12-08T16:50:00Z",
+              "createdAt": "2026-01-01T00:00:00Z",
               "id": "00000000-0000-4000-8000-000000000011",
-              "mergedSha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+              "mergedSha": "0000000000000000000000000000000000000003",
               "qualifiedId": "csa-rr-1",
               "qualityGates": [
                 {
-                  "kind": "AUTOMATIONS",
+                  "kind": "automations",
                   "label": "Automations",
                   "state": "PASSED"
                 }
               ],
               "state": "READY",
-              "updatedAt": "2026-12-08T16:50:00Z"
+              "updatedAt": "2026-01-01T00:00:00Z"
             }
           },
           "contentType": "application/json",
@@ -739,14 +2411,6 @@
                 }
               ]
             },
-            "$.request.buildVerdict.reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
             "$.request.buildVerdict.sha": {
               "combine": "AND",
               "matchers": [
@@ -888,13 +2552,14 @@
         }
       },
       "description": "qits release-request shadow step-log: getReleaseRequestStepLog",
-      "key": "b27ffedc",
+      "key": "f0bbd7ad",
       "pending": false,
       "providerStates": [
         {
           "name": "a mirrored release request whose build failed",
           "params": {
             "javaRequestId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001",
             "repoId": "00000000-0000-4000-8000-000000000002",
             "requestId": "00000000-0000-4000-8000-000000000011",
             "stepRunId": "104"
@@ -915,9 +2580,9 @@
       "response": {
         "body": {
           "content": {
-            "next": "2026-12-08T16:55:40.000000000Z",
+            "next": "",
             "stepRunId": 104,
-            "text": "2026-12-08T16:53:01.000000000Z > npm test\n2026-12-08T16:55:40.000000000Z Killed\n",
+            "text": "2026-01-01T00:00:00Z > npm test\n2026-01-01T00:00:00Z Killed\n",
             "truncated": false
           },
           "contentType": "application/json",
@@ -994,13 +2659,14 @@
         }
       },
       "description": "qits release-request shadow summary: getShadowSummary",
-      "key": "61a61667",
+      "key": "9fe1ef38",
       "pending": false,
       "providerStates": [
         {
           "name": "a mirrored release request with a green build",
           "params": {
             "javaRequestId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001",
             "repoId": "00000000-0000-4000-8000-000000000002",
             "requestId": "00000000-0000-4000-8000-000000000011"
           }

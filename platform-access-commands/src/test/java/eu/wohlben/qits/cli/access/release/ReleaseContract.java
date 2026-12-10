@@ -25,46 +25,41 @@ import static org.assertj.core.api.Assertions.assertThat;
  * ReleaseApi}, written to {@code pacts/qits-platform-access-monorepo_qits-release-service.json}: the
  * rows whose state the golden masters hold, the others once they do.
  * <p>
- * <b>THE SERVICE PUBLISHES NO GOLDEN MASTERS YET</b> (qits-3669): its document is {@code
- * docs/planned/openapi.yml} until its routes have them, and its {@code .config/qits/release.yml}
- * declares no provider. Until it does, {@code src/test/resources/golden-masters-stand-in/qits-release/}
- * ({@link #MASTERS}) stands in for {@code eu.wohlben.qits:qits-release-golden-masters}, written by hand
- * from the service's Go views ({@code internal/requests/view.go}, {@code internal/checkout/views.go},
- * {@code internal/shadow/compare.go}) with the state names, ids and values of qits-landing-app's own
- * stand-in ({@code src/testing/release-golden-masters.ts}), so both consumers name the same provider
- * states. It records the two states of the shadow reads, {@value #GREEN} and {@value #FAILED}, and
- * nothing of the review threads. When the service records its golden masters, pin them in the root
- * pom, replace {@link #MASTERS} with {@code CliPact.of("qits-release-service", "qits-release")},
- * delete the stand-in and let the recordings win.
+ * The answers are the service's own recordings, {@code eu.wohlben.qits:qits-release-golden-masters}
+ * pinned by {@code qits.release-golden-masters.version} in the root pom (qits-3669). They replaced the
+ * hand-written stand-in the shadow rows were first built on, and with it its one assumption the
+ * service never answers: a green verdict's {@code reason} is null, not a string.
  * <p>
  * <b>{@code qits release-request shadow}</b> (qits-3548, epic qits-3367): the four reads the landing
  * app's shadow pages make (getReleaseRequest, getReleaseRequestStepLog, listShadowPairs,
- * getShadowSummary), so qits-ci's pact parity between the two consumers holds. These rows are live,
- * on the stand-in. Only what each command prints is bound, and only where the recording holds a value
- * in every element: a step's {@code detail}, a request's {@code release} and a gate's {@code detail}
- * are null there, so the commands read them where they are and no row binds them.
+ * getShadowSummary), so qits-ci's pact parity between the two consumers holds. {@code shadow list}
+ * without {@code --repository} reads the whole run ({@code listShadowPairs} with no {@code repoId}),
+ * which the service records in its own states, {@value #RUN_GREEN}; with it, the repository's pairs,
+ * recorded in {@value #FAILED}. Only what each command prints is bound, and only where the recording
+ * holds a value in every element: a step's {@code detail}, a verdict's {@code reason}, a request's
+ * {@code detail} and {@code release} are null there, so the commands read them where they are and no
+ * row binds them.
  * <p>
  * <b>{@code qits release-request comments}</b> (qits-3639):
  * it and its create, update, resolve and unresolve: each finds
- * the request on qits-release first, among the repository's requests ({@code
- * listRepositoryReleaseRequests}: of every state for {@code --request}, the open ones without) or
- * through the project ({@code getProjectReleaseRequest}, without {@code --repository}), then calls
- * its one thread door. The project and the repository are found on qits-projects and the githost
- * (their contracts' {@code PROJECT_SCOPED} rows).
- * <p>
- * The stand-in records none of their states, so every one of these rows is pending, in the states
- * it names: {@value #UNREAD} (a request with a thread holding a comment the caller has not read),
- * {@value #THREAD} (a request with an open thread the caller started, with a comment of the
- * caller's) and {@value #RESOLVED}.
+ * the request on qits-release first, among the repository's open requests ({@code
+ * listRepositoryReleaseRequests}) or through the project ({@code getProjectReleaseRequest}, without
+ * {@code --repository}), both in {@value #FOLDED}, then calls its one thread door: start in {@value
+ * #FOLDED}, the others in {@value #THREAD}. The thread doors answer the thread or the comment itself,
+ * unwrapped. The project and the repository are found on qits-projects and the githost (their
+ * contracts' {@code PROJECT_SCOPED} rows). The service records no thread being reopened, so
+ * unresolve's door stays pending in {@value #RESOLVED}.
  */
 public final class ReleaseContract {
 
-    static final String UNREAD = "a release request with an unread review thread";
-    static final String THREAD = "a release request with an open review thread";
+    static final String FOLDED = "a folded release request with two branches";
+    static final String THREAD = "a release request with a review thread";
     static final String RESOLVED = "a release request with a resolved review thread";
 
     public static final String GREEN = "a mirrored release request with a green build";
     public static final String FAILED = "a mirrored release request whose build failed";
+    /** The whole run's pairs, {@code listShadowPairs} without {@code repoId}: {@value #GREEN} as the run sees it. */
+    public static final String RUN_GREEN = "a shadow run with a mirrored release request with a green build";
 
     static final String REQUESTS = "/release/api/repositories/{repoId}/release-requests";
     static final String THREADS = REQUESTS + "/{requestId}/threads";
@@ -74,11 +69,10 @@ public final class ReleaseContract {
             "qits release-request comments create", "qits release-request comments update",
             "qits release-request comments resolve", "qits release-request comments unresolve");
 
-    /** The stand-in for qits-release's golden masters: see the class comment. */
-    public static final GoldenMasters MASTERS = GoldenMasters.at("golden-masters-stand-in/qits-release/",
-            "qits-release-service", "qits-release");
+    private static final CliPact BASE = CliPact.of("qits-release-service", "qits-release");
 
-    private static final CliPact BASE = new CliPact(MASTERS, Map.of(), Map.of(), List.of());
+    /** qits-release's golden masters, for the command tests that answer with them. */
+    public static final GoldenMasters MASTERS = BASE.masters();
 
     @FunctionalInterface
     interface Call {
@@ -107,7 +101,7 @@ public final class ReleaseContract {
 
     /** The lookup without --repository: the request's id, qualified id and repository. */
     private static final Call FIND_IN_PROJECT = (api, params, recorded) -> {
-        JsonNode request = api.projectReleaseRequest(params.get("projectId"), params.get("ref")).path("request");
+        JsonNode request = api.projectReleaseRequest(params.get("projectId"), params.get("qualifiedId")).path("request");
         assertThat(ProjectsApi.text(request, "id")).isNotBlank();
         assertThat(ProjectsApi.text(request, "qualifiedId")).isNotBlank();
         assertThat(ProjectsApi.text(request, "repoId")).isNotBlank();
@@ -211,8 +205,7 @@ public final class ReleaseContract {
 
     private static final List<String> REQUEST_FIELDS = List.of("request.id", "request.qualifiedId", "request.state",
             "request.mergedSha", "request.createdAt", "request.updatedAt",
-            "request.buildVerdict.sha", "request.buildVerdict.state", "request.buildVerdict.reason",
-            "request.buildVerdict.updatedAt",
+            "request.buildVerdict.sha", "request.buildVerdict.state", "request.buildVerdict.updatedAt",
             "request.qualityGates[].kind", "request.qualityGates[].label", "request.qualityGates[].state",
             "checkout.volume.workKey", "checkout.volume.state", "checkout.volume.targetId",
             "checkout.volume.syncedSha", "checkout.volume.attempts",
@@ -226,7 +219,7 @@ public final class ReleaseContract {
 
     private static List<CliRow> shadowRows() {
         return List.of(
-                row("qits release-request shadow list", GREEN, "listShadowPairs", "shadowPairs", ALL_PAIRS)
+                row("qits release-request shadow list", RUN_GREEN, "listShadowPairs", "shadowPairs", ALL_PAIRS)
                         .consumes(PAIR)
                         .anyLength("pairs"),
                 row("qits release-request shadow list", FAILED, "listShadowPairs", "shadowPairs", REPOSITORY_PAIRS)
@@ -251,32 +244,25 @@ public final class ReleaseContract {
     private static List<CliRow> rows() {
         List<CliRow> rows = new ArrayList<>();
         for (String command : COMMANDS) {
-            rows.add(row(command, UNREAD, "listRepositoryReleaseRequests", "releaseRequests", FIND_IN_REPOSITORY)
-                    .consumes("requests[].id", "requests[].qualifiedId", "requests[].state")
-                    .request("GET " + REQUESTS + "?state=all"));
-            rows.add(row(command, UNREAD, "getProjectReleaseRequest", "projectReleaseRequest", FIND_IN_PROJECT)
-                    .consumes("request.id", "request.qualifiedId", "request.repoId")
-                    .request("GET /release/api/projects/{projectId}/release-requests/{ref}"));
+            rows.add(row(command, FOLDED, "listRepositoryReleaseRequests", "releaseRequests", FIND_IN_REPOSITORY)
+                    .consumes("requests[].id", "requests[].qualifiedId", "requests[].state"));
+            rows.add(row(command, FOLDED, "getProjectReleaseRequest", "projectReleaseRequest", FIND_IN_PROJECT)
+                    .consumes("request.id", "request.qualifiedId", "request.repoId"));
         }
         List<String> thread = List.of("threads[].id", "threads[].resolved", "threads[].resolvedBy",
                 "threads[].anchor.path", "threads[].anchor.lineStart", "threads[].anchor.lineEnd",
                 "threads[].anchor.outdated", "threads[].comments[].author", "threads[].comments[].createdAt",
                 "threads[].comments[].editedAt", "threads[].comments[].revision", "threads[].comments[].body");
-        rows.add(row("qits release-request comments", UNREAD, "listReleaseRequestThreads", "threads", THREADS_LIST)
-                .consumes(held(UNREAD, "listReleaseRequestThreads", thread))
-                .request("GET " + THREADS + "?includeRead=false"));
-        rows.add(row("qits release-request comments create", THREAD, "startReleaseRequestThread", "startThread",
-                START).consumes("thread.id")
-                .request("POST " + THREADS));
+        rows.add(row("qits release-request comments", THREAD, "listReleaseRequestThreads", "threads", THREADS_LIST)
+                .consumes(held(THREAD, "listReleaseRequestThreads", thread)));
+        rows.add(row("qits release-request comments create", FOLDED, "startReleaseRequestThread", "startThread",
+                START).consumes("id"));
         rows.add(row("qits release-request comments create", THREAD, "addReleaseRequestThreadComment",
-                "addThreadComment", REPLY).consumes("comment.id")
-                .request("POST " + THREADS + "/{threadId}/comments"));
+                "addThreadComment", REPLY).consumes("id"));
         rows.add(row("qits release-request comments update", THREAD, "editReleaseRequestThreadComment",
-                "editThreadComment", EDIT).consumes("comment.id", "comment.revision")
-                .request("PATCH " + THREADS + "/{threadId}/comments/{commentId}"));
+                "editThreadComment", EDIT).consumes("id", "revision"));
         rows.add(row("qits release-request comments resolve", THREAD, "setReleaseRequestThreadResolved",
-                "setThreadResolved", resolve(true)).consumes(threadAnswer())
-                .request("PUT " + THREADS + "/{threadId}/resolved"));
+                "setThreadResolved", resolve(true)).consumes(threadAnswer()));
         rows.add(row("qits release-request comments unresolve", RESOLVED, "setReleaseRequestThreadResolved",
                 "setThreadResolved", resolve(false)).consumes(threadAnswer())
                 .request("PUT " + THREADS + "/{threadId}/resolved"));
@@ -286,7 +272,7 @@ public final class ReleaseContract {
 
     /** What resolve and unresolve print of the thread that comes back. */
     private static List<String> threadAnswer() {
-        return List.of("thread.id", "thread.resolved");
+        return List.of("id", "resolved");
     }
 
     private static CliRow row(String command, String state, String operationId, String method, Call call) {
