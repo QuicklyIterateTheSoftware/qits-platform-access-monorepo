@@ -439,6 +439,8 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                with its artifacts purged`, live at the pin 2026.1208.124713
                qits deployments resolver-drift (ResolverDriftCommand, qits-3256) is getResolverDrift in `a
                private service whose resolvers drift`, recorded since the pin reached 2026.1207.71513
+               qits deployments resolver-drift align (ResolverDriftCommand.AlignCommand, qits-3508) is
+               alignResolvers (202) in the same state, recorded at the pin 2026.1209.145045
     userflows/ qits userflows trace (qits-3317, epic qits-3178): qits-maintenance's trace door
                through MaintenanceApi.userflowTraces, printed as one indented tree per UI
                interaction (UserflowsCommand.printTraces). Its row is listUserflowTraces in

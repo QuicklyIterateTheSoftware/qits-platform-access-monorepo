@@ -1786,6 +1786,15 @@ qits:desk-admin, qits:desk or qits:agent; the qits MCP server serves it as a rea
 
     qits deployments resolver-drift
 
+`qits deployments resolver-drift align` (qits-3508) sends `POST /deployments/api/resolver-drift/align`
+(qits-3270): the deployer queues a rolling update for every service the report marks `rolling`, onto
+the wanted list, and answers 202 with the report as it stood before the move, which the command
+prints the way the bare command does (`-o json`: the answer). `recreate` services still wait for
+their own next deployment. Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or
+qits:system; qits:agent is refused.
+
+    qits deployments resolver-drift align
+
 ### qits egress forward
 
 A local HTTP proxy address for a container's outbound traffic (epic qits-2525). It listens on
