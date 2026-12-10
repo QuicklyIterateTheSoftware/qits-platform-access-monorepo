@@ -439,6 +439,15 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                private service whose resolvers drift`, recorded since the pin reached 2026.1207.71513
                qits deployments resolver-drift align (ResolverDriftCommand.AlignCommand, qits-3508) is
                alignResolvers (202) in the same state, recorded at the pin 2026.1209.145045
+               qits deployments applications and list (ApplicationsCommand, DeploymentsListCommand,
+               qits-3659) are listApplications in `an application running in an environment` and
+               listDeployments in `an application deployed in an environment`: two of the five list reads
+               of the landing app's Components page, whose other three are `qits targets swarm-services`
+               (TargetSwarmServicesCommand, listSwarmServices in `a single-node swarm` and `a swarm running
+               no services`), `qits maintenance artifacts` (ArtifactsCommand, listArtifacts in `released
+               artifacts, some behind` and `no released artifacts`) and `qits repositories loc`
+               (RepositoryLocCommand, listLoc in `a repository with counted lines` and `a repository not
+               counted yet`, its names from listRepositoryRecords)
     userflows/ qits userflows trace (qits-3317, epic qits-3178): qits-maintenance's trace door
                through MaintenanceApi.userflowTraces, printed as one indented tree per UI
                interaction (UserflowsCommand.printTraces). Its row is listUserflowTraces in

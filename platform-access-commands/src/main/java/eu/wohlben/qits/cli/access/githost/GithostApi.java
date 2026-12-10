@@ -16,7 +16,8 @@ import java.util.List;
 /**
  * The repository reads of qits-githost-goservice ({@code /githost/api}, qits-3387), read as JSON
  * trees like every platform answer: a project's repositories, every repository, and a repository's
- * branches, commits, a commit's files and one file's diff, and its commit subjects.
+ * branches, commits, a commit's files and one file's diff, its commit subjects, and every
+ * repository's lines of code ({@link #loc}).
  * <p>
  * These reads moved here from qits-projects. The githost follows qits-projects' repository rows and
  * may be up to about a minute behind it, so a repository made a moment ago may not be listed yet.
@@ -53,6 +54,17 @@ public final class GithostApi {
     /** {@code {"repositories":[{id, projectId, name, mainBranch, archetype, declared, …}]}}: every project's. */
     public JsonNode repositoryRecords() throws CliFailure, InterruptedException {
         return client.get(uri("/githost/api/repository-records"));
+    }
+
+    /**
+     * {@code {"entries":[{repositoryId, commitSha, status, languages:[{language, category, mainLines,
+     * testLines}]}]}} (qits-3659): the lines of code of every repository at its main's tip, per language,
+     * as the landing app's Components page reads them. {@code status} is COUNTED, STALE (counted at an
+     * older commit, a new count is on its way), PENDING (not counted yet) or another word the githost
+     * adds; {@code languages} is empty until a count exists.
+     */
+    public JsonNode loc() throws CliFailure, InterruptedException {
+        return client.get(uri("/githost/api/loc"));
     }
 
     /**

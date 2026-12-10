@@ -10,7 +10,7 @@ Commands:
 - `qits projects list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
   and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies` read from and ask the projects service;
-  `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects`, and every
+  `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects|loc`, and every
   lookup of a repository by name, read the githost, which follows the projects service's repositories
   up to a minute late (qits-3387); repository writes stay on the projects service until qits-3388;
   `qits repositories remote-login` attaches this terminal to a repository's backup-remote sign-in, and
@@ -1578,6 +1578,13 @@ with the reason.
     qits maintenance --project qits --repository qits-landing-app automation run --request qits-landing-app-rr-7 --kind screenshot-baselines
     qits maintenance bump 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
 
+`artifacts` (qits-3659) reads `GET /maintenance/api/artifacts`: every released artifact at its newest
+version, with NAME, ECOSYSTEM, REPOSITORY, VERSION, LATEST, RELEASED, SBOM, DEPENDENTS and BEHIND.
+`--repository` narrows the table to one repository's artifacts (by the name the answer carries; the
+door takes no filter), `-o json` prints the whole answer, and `--project` is refused.
+
+    qits maintenance artifacts --repository qits-eventstream-javalib
+
 ### qits userflows trace
 
 What a repository's UI interactions set off on the platform (qits-3317, epic qits-3178), from
@@ -1792,6 +1799,18 @@ their own next deployment. Takes qits:admin, qits:admin-agent, qits:desk-admin, 
 qits:system; qits:agent is refused.
 
     qits deployments resolver-drift align
+
+### qits deployments applications and list
+
+`qits deployments applications` (qits-3659) reads `GET /deployments/api/applications`: every
+application the deployer deploys, one row per environment, with NAME, ENVIRONMENT, ENVIRONMENT ID,
+REPOSITORY, BRANCH and CREATED (a dash where an application is in no environment). `qits deployments
+list --environment <environmentId>` reads `GET /deployments/api/deployments?environmentId=`: that
+environment's deployments, with APPLICATION, VERSION, STATUS, CREATED, FINISHED, ID and DETAIL. Both
+print the answer with `-o json`, and both are reads the landing app's Components page makes.
+
+    qits deployments applications
+    qits deployments list --environment 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
 
 ### qits egress forward
 
@@ -2615,6 +2634,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--owner <app>] [--target <name|id>]          (then GET /system/api/targets for the names)
     qits targets work-volumes purge <ownerApp> <workKey>
                                                    DELETE /system/api/work-volumes/{ownerApp}/{workKey}
+    qits targets swarm-services                   GET  /system/api/swarm/services (the platform swarm's
+                                                     services, not a target's; qits-3659)
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
 Declaring (`create`), rotating a registration token (`rotate-token`), updating, deleting, `recalculate`

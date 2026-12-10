@@ -202,6 +202,15 @@ final class TargetsApi {
     // --- work volumes (qits-3212) ---
 
     /**
+     * {@code listSwarmServices} (qits-3659): the platform swarm's services, a bare array of {@code {id,
+     * name, mode, replicas, image, ports, updatedAt}}, as the landing app's System page and Components
+     * page read them. {@code replicas} is {@code running/desired}; {@code updatedAt} may be null.
+     */
+    JsonNode swarmServices() throws CliFailure, InterruptedException {
+        return client.get(uri(API + "/swarm/services"));
+    }
+
+    /**
      * {@code listWorkVolumes}: every work volume, ordered by owner then work key, a bare array of
      * {@code {ownerApp, workKey, targetId, volumeName, purgeRequestedAt}}; each filter is left out
      * when it is null or blank. An operator's read: qits:admin, qits:admin-agent or qits:desk-admin.

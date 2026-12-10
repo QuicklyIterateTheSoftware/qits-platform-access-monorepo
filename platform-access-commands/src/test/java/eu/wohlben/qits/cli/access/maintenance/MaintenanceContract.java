@@ -35,6 +35,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code qits userflows trace} (task qits-3317, epic qits-3178) is {@code listUserflowTraces}: a
  * consumer whose UI interactions reach two providers and an event, a cycle and a golden master that
  * could not be read among them, so the recording carries every marker the tree prints.
+ * <p>
+ * {@code qits maintenance artifacts} (qits-3659) is {@code listArtifacts}, in the states the landing
+ * app's Components page reads it in: released artifacts, some behind, and none released.
  */
 public final class MaintenanceContract {
 
@@ -55,6 +58,9 @@ public final class MaintenanceContract {
     static final String MANIFESTS_PIN_ARTIFACTS = "manifests that pin artifacts";
     /** listUserflowTraces: {@code qits userflows trace} (qits-3317, epic qits-3178). */
     static final String A_UI_INTERACTION_TRACED = "a consumer whose ui interaction reaches two providers and an event";
+
+    /** listArtifacts: {@code qits maintenance artifacts} (qits-3659), the landing Components page's state. */
+    static final String RELEASED_SOME_BEHIND = "released artifacts, some behind";
 
     private static final CliPact BASE = CliPact.of("qits-maintenance-service", "qits-maintenance");
 
@@ -187,6 +193,33 @@ public final class MaintenanceContract {
                 .contains("publishes ").contains("calls ").contains("unresolved: ");
     };
 
+    /**
+     * What {@code qits maintenance artifacts} prints of each artifact. {@code latest} is printed but
+     * not bound: it is null in most recorded elements and a version in one.
+     */
+    static final List<String> ARTIFACT = List.of("[].name", "[].ecosystem", "[].repository", "[].version",
+            "[].occurredAt", "[].sbomStatus", "[].dependentCount", "[].behindCount");
+
+    /** {@code qits maintenance artifacts}: every recorded artifact, printed as the table prints it. */
+    private static final Call ARTIFACTS = (api, params, recorded) -> {
+        JsonNode answer = api.listArtifacts();
+        assertThat(answer.isArray()).isTrue();
+        assertThat(answer).isNotEmpty().allSatisfy(a -> {
+            assertThat(a.path("name").asText()).isNotBlank();
+            assertThat(a.path("repository").asText()).isNotBlank();
+        });
+        var rows = ArtifactsCommand.rows(answer, null);
+        assertThat(rows).hasSize(answer.size());
+        assertThat(ArtifactsCommand.rows(answer, answer.get(0).path("repository").asText())).isNotEmpty();
+    };
+
+    /** {@code qits maintenance artifacts} where nothing is released: an empty list. */
+    private static final Call NO_ARTIFACTS = (api, params, recorded) -> {
+        JsonNode answer = api.listArtifacts();
+        assertThat(answer.isArray()).isTrue();
+        assertThat(answer).isEmpty();
+    };
+
     static final List<CliRow> ROWS = List.of(
             row("qits maintenance automations", WITH_AUTOMATIONS, "listReleaseRequestAutomations", "automations",
                     automations(true)).consumes(AUTOMATIONS),
@@ -212,6 +245,12 @@ public final class MaintenanceContract {
             row("qits maintenance sbom reread", MANIFESTS_PIN_ARTIFACTS, "ingestArtifactSbom", "ingestArtifactSbom",
                     REREAD_SBOM).consumes("id")
                     .request("POST /maintenance/api/artifacts/ingest"),
+            row("qits maintenance artifacts", RELEASED_SOME_BEHIND, "listArtifacts", "listArtifacts", ARTIFACTS)
+                    .consumes(BASE.held(RELEASED_SOME_BEHIND, "listArtifacts", ARTIFACT)).anyLength("$")
+                    .request("GET /maintenance/api/artifacts"),
+            row("qits maintenance artifacts", NO_RELEASED_ARTIFACTS, "listArtifacts", "listArtifacts", NO_ARTIFACTS)
+                    .consumes("$")
+                    .request("GET /maintenance/api/artifacts"),
             row("qits userflows trace", A_UI_INTERACTION_TRACED, "listUserflowTraces", "userflowTraces",
                     USERFLOW_TRACES).consumes(TRACES)
                     .anyLength("traces", "traces[].routes", "traces[].calls", "traces[].calls[].publishes",
