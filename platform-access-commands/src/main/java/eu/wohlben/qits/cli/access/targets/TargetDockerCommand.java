@@ -34,10 +34,10 @@ import static eu.wohlben.qits.cli.access.targets.TargetsCommand.cell;
                 TargetDockerCommand.LogsCommand.class, TargetDockerCommand.ExecCommand.class,
                 TargetDockerCommand.StopCommand.class, TargetDockerCommand.RmCommand.class,
                 TargetDockerCommand.VolumesCommand.class, TargetDockerCommand.VolumeCommand.class,
-                TargetDockerCommand.AuditCommand.class},
+                TargetDockerCommand.DfCommand.class, TargetDockerCommand.AuditCommand.class},
         description = {"A target's own docker containers and volumes: list and inspect them, read a container's "
-                + "log (or a lease's own, by its id), run a command in one, stop or remove one, and read the "
-                + "target's audit trail.",
+                + "log (or a lease's own, by its id), run a command in one, stop or remove one, read the "
+                + "target's disk use, and read the target's audit trail.",
                 "The runner answers only for resources it owns (named qits-system-runner-*, or labelled "
                         + "qits.system.runner=<targetId>); its own process container refuses exec, stop and rm."},
         footerHeading = "%nNotes:%n",
@@ -338,7 +338,10 @@ public class TargetDockerCommand implements Runnable {
             description = {"The target runner's own volumes (docker volume ls): those carrying its owner label, and those a container it owns mounts.",
                     "GET /system/api/targets/{id}/docker/volumes. " + Doors.DOCKER},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits targets docker volumes --target localhost"},
+            footer = {"  qits targets docker volumes --target localhost",
+                    "",
+                    "- OWNED BY says why the runner counts a volume as its own: label (it carries the runner's "
+                            + "owner label) or mirror (the target's node mirror holds it). A dash: the service did not say."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class VolumesCommand extends PlatformCommand {
@@ -361,13 +364,14 @@ public class TargetDockerCommand implements Runnable {
             }
             List<List<String>> rows = new ArrayList<>();
             for (JsonNode row : answer) {
-                rows.add(List.of(cell(row, "Name", 80), cell(row, "Driver", 20), cell(row, "Scope", 20)));
+                rows.add(List.of(cell(row, "Name", 80), cell(row, "Driver", 20), cell(row, "Scope", 20),
+                        cell(row, "ownedBy", 10)));
             }
             if (rows.isEmpty()) {
                 context.out().println("No volumes.");
                 return 0;
             }
-            Table.print(context.out(), "", List.of("NAME", "DRIVER", "SCOPE"), rows);
+            Table.print(context.out(), "", List.of("NAME", "DRIVER", "SCOPE", "OWNED BY"), rows);
             return 0;
         }
     }
@@ -397,6 +401,55 @@ public class TargetDockerCommand implements Runnable {
             String id = docker.targets.targetId(context, target);
             JsonNode answer = docker.targets.api(context).volume(id, containerName(name));
             TargetsCommand.Json.print(context.out(), answer);
+            return 0;
+        }
+    }
+
+    // --- disk use ---
+
+    @CommandLine.Command(name = "df", mixinStandardHelpOptions = true,
+            description = {"The target's disk use (docker system df): images, containers, local volumes and the build "
+                    + "cache, each with its count, how many are in use, its size and what could be reclaimed.",
+                    "GET /system/api/targets/{id}/docker/disk-usage. " + Doors.DOCKER},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits targets docker df --target localhost", "  qits targets docker df --target localhost -o json",
+                    "",
+                    "- The whole docker host's use, not only the runner's own resources: docker system df has no "
+                            + "filter. Sizes are docker's own strings (2.1GB, 0B), printed as they come.",
+                    "- docker system df walks every image, container and volume, so it can take a while: the "
+                            + "service waits up to 135 s for the runner, and this command up to 150 s.",
+                    "- HTTP 404: no such target. HTTP 409: the target is not connected. HTTP 502 DOCKER_FAILED: "
+                            + "the runner's answer was not docker's. HTTP 504: the runner did not answer in time."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+    public static class DfCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        TargetDockerCommand docker;
+
+        @CommandLine.Option(names = "--target", paramLabel = "<name|id>", required = true,
+                description = "The target's name or id.")
+        String target;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = docker.targets.json();
+            String id = docker.targets.targetId(context, target);
+            JsonNode answer = docker.targets.api(context).diskUsage(id);
+            if (json) {
+                TargetsCommand.Json.print(context.out(), answer);
+                return 0;
+            }
+            List<List<String>> rows = new ArrayList<>();
+            for (JsonNode row : answer.path("types")) {
+                rows.add(List.of(cell(row, "Type", 30), cell(row, "TotalCount", 10), cell(row, "Active", 10),
+                        cell(row, "Size", 20), cell(row, "Reclaimable", 30)));
+            }
+            if (rows.isEmpty()) {
+                context.out().println("No disk use reported.");
+                return 0;
+            }
+            Table.print(context.out(), "", List.of("TYPE", "TOTAL", "ACTIVE", "SIZE", "RECLAIMABLE"), rows);
             return 0;
         }
     }

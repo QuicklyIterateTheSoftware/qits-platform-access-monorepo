@@ -276,6 +276,134 @@
         "references": {
           "qits-call": {
             "app": "qits-system-service",
+            "operationId": "targetDiskUsage"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets docker df",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets docker df: targetDiskUsage",
+      "key": "3e350342",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target with a lease container",
+          "params": {
+            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/docker/disk-usage",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/disk-usage"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "types": [
+              {
+                "Active": "1",
+                "Reclaimable": "1.4GB (66%)",
+                "Size": "2.1GB",
+                "TotalCount": "3",
+                "Type": "Images"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.types": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.types[*].Active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.types[*].Reclaimable": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.types[*].Size": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.types[*].TotalCount": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.types[*].Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
             "operationId": "execInTargetContainer"
           },
           "qits-trigger": {
@@ -808,7 +936,8 @@
             {
               "Driver": "local",
               "Name": "qits-system-runner-work-ws-17-00000000",
-              "Scope": "local"
+              "Scope": "local",
+              "ownedBy": "label"
             }
           ],
           "contentType": "application/json",
@@ -847,6 +976,14 @@
               ]
             },
             "$[*].Scope": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].ownedBy": {
               "combine": "AND",
               "matchers": [
                 {
