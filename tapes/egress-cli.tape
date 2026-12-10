@@ -11,6 +11,7 @@
 # through the browser, so when the shell's echo lags behind the keys it still finds the PREVIOUS
 # command's prompt and returns at once: one regeneration then showed the table where the -o json
 # frame belongs. Only the intended command, finished, puts its line and a prompt after it on screen.
+# TapesPromptWaitTest holds every *-cli tape to this (qits-3687).
 Set Shell bash
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 14
@@ -29,7 +30,7 @@ Env QITS_TOKEN "qits-tapes-not-a-token"
 Hide
 Type "unset PROMPT_COMMAND; export PS1='$ '; clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 
 Hide
 Type "qits egress grants list"
@@ -41,7 +42,7 @@ Sleep 2s
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits egress grants list -o json"
 Enter
 Wait+Screen /(?m)^\$ qits egress grants list -o json\s*$(?s:.*)^\$\s*$/

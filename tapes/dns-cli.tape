@@ -6,6 +6,12 @@
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
 # and the golden is the same on every play.
+#
+# "Its prompt is back" is a Wait+Screen on the command's own echoed line (qits-3682, qits-3687),
+# never a bare `Wait /^\$$/` alone: that one checks only the cursor's line, so while the shell's
+# echo lags behind the keys vhs types it finds the previous command's prompt and returns at once.
+# Where the output runs past the recorded screen, the screen wait on the echo comes first and the
+# cursor wait after it. TapesPromptWaitTest holds every *-cli tape to this.
 Set Shell bash
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 14
@@ -24,41 +30,41 @@ Env QITS_TOKEN "qits-tapes-not-a-token"
 Hide
 Type "unset PROMPT_COMMAND; export PS1='$ '; clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 
 Hide
 Type "qits dns records"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits dns records\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits dns shadow"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits dns shadow\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type "qits dns shadow --check; echo exit $?"
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits dns shadow --check; echo exit \$\?\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
 Hide
 Type "clear"
 Enter
-Wait /^\$$/
+Wait+Screen /^\$\s*$/
 Type `qits dns targets set qits-ci --target service --reason "the edge is down"`
 Enter
-Wait /^\$$/
+Wait+Screen /(?m)^\$ qits dns targets set qits-ci --target service --reason "the edge is down"\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
