@@ -749,6 +749,8 @@ archive and unarchive ask for repository.archived in the repository's .config/qi
 
 remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for the credentials the project's backups push with.
 
+loc lists every repository's lines of code per language, as the githost counts them at its main branch's tip.
+
 backup reset makes a repository's backup twin ours when its main shares no history with ours (a forge's seed commit).
 
 A repository's name says the role it plays to a reader, but it decides nothing (owner ruling 2026-11-03): state the kind with create's --archetype, or declare it in the repository's own .config/qits/repository.yml (repository.archetype), which the wrapper reconcile applies. With neither, the repository simply has no archetype yet.
@@ -1203,6 +1205,39 @@ qits repositories backup reset --project qits --repository qits-ci-service --rea
 
 - `0` The twin's main is ours now: fast-forwarded, or reset from unrelated history.
 - `1` The platform refused (for example your roles, HTTP 403, a repository it does not know, HTTP 404, or a twin that is ahead, diverged, moved meanwhile or missing, HTTP 409), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits repositories loc
+
+List the lines of code of every repository at its main branch's tip, one row per repository and language: the language, its category (CODE, DATA, DOCS ...), and its lines in main sources and in tests. A repository not counted yet has one row with no language.
+
+STATUS is COUNTED, STALE (counted at an older commit; a new count is on its way) or PENDING (not counted yet). Reads GET /githost/api/loc, and GET /githost/api/repository-records for the repositories' names.
+
+```
+qits repositories loc [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits repositories loc
+qits repositories loc -o json
+```
+
+- Lists every project's repositories; it takes no --project.
+- -o json is the githost's answer as it came, by repository id.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits work
@@ -4331,7 +4366,7 @@ qits contracts coverage --no-golden-masters
 
 ## qits deployments
 
-The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now; `resolver-drift align` moves the ones a rolling update can move.
+The deployer, qits-deployments. `settings` reads and writes the values it hands each application in each environment. `database` moves an application's database to another server or name, and lists every move. `requests` approves a deployment request held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it. `retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs. `resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now; `resolver-drift align` moves the ones a rolling update can move. `applications` lists every application in every environment, and `list` one environment's deployments.
 
 ## qits deployments settings
 
@@ -4918,6 +4953,68 @@ qits deployments resolver-drift align -o json
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
+## qits deployments applications
+
+List every application the deployer deploys, one row per environment it is in: its name, the environment's name and id, the repository it is built from, the branch an environment build follows, and when it was first deployed there.
+
+GET /deployments/api/applications (HTTP 200 {applications: [{id, repoId, name, environmentId, environmentName, availableOnEnv, branch, healthPath, createdAt}]}). An application's id is <environmentId>:<name>, what `rollback`, `decommission` and `decommissions` take; the environment id is what `qits deployments list --environment` takes.
+
+```
+qits deployments applications [--deployments-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `-o, --output table\|json` | table (the default): one row per application and environment. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments applications
+qits deployments applications -o json
+```
+
+- An application in no environment shows - there.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits deployments list
+
+List one environment's deployments: each application's deployments with their version, status, start and finish, and the detail of a failure.
+
+GET /deployments/api/deployments?environmentId=<id> (HTTP 200 {deployments: [{id, applicationId, applicationName, version, commitSha, runId, status, containerName, detail, createdAt, finishedAt, retiredSettings}]}). `qits deployments applications` shows each environment's id.
+
+```
+qits deployments list --environment <environmentId> [--deployments-url <url>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--environment <environmentId>` | Required. The environment's id, as `qits deployments applications` shows it. |
+| `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
+| `-o, --output table\|json` | table (the default): one row per deployment. json: the service's answer, pretty-printed. |
+
+### Examples
+
+```
+qits deployments list --environment 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+qits deployments list --environment 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f -o json
+```
+
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
 ## qits egress
 
 Outbound access through qits-egress. grants reads the routes a repository has declared it needs; forward carries this machine's outbound connections to the egress proxy.
@@ -4998,7 +5095,7 @@ curl -x http://127.0.0.1:3128 https://example.com
 
 ## qits maintenance
 
-Jobs of qits-maintenance: automations lists a release request's release-request automations and their state, automation run re-runs one kind, bump shows how one job went, and sbom lists an artifact's released versions and their SBOM ingestion.
+Jobs of qits-maintenance: automations lists a release request's release-request automations and their state, automation run re-runs one kind, bump shows how one job went, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
 
 ### Notes
 
@@ -5180,6 +5277,42 @@ qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name>
 ```
 qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream --version 2026.811.1
 ```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits maintenance artifacts
+
+List the released artifacts: every package, image and daemon the platform's repositories publish, at its newest released version, with the repository that releases it, when, how far its SBOM got, how many repositories pin it and how many of those are behind.
+
+GET /maintenance/api/artifacts (HTTP 200, a list of {ecosystem, name, repository, version, latest, occurredAt, sbomStatus, dependentCount, behindCount}). With --repository the table keeps that repository's artifacts only; -o json is the whole answer. `qits maintenance sbom versions` lists one artifact's older versions.
+
+```
+qits maintenance artifacts [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
+| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits maintenance artifacts
+qits maintenance artifacts --repository qits-eventstream-javalib
+qits maintenance artifacts -o json
+```
+
+- SBOM is PENDING, INGESTED, MISSING or FAILED.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.
 
 ### Exit codes
 
@@ -6882,7 +7015,7 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
@@ -7800,6 +7933,36 @@ qits targets work-volumes purge qits-workspaces ws-17 -o json
 ### Exit codes
 
 - `0` The volume is marked for purge; it is printed.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets swarm-services
+
+List the services of the platform's own swarm: each service's name, mode, running and wanted replicas, image, published ports and when it was last updated.
+
+GET /system/api/swarm/services (HTTP 200, a list of {id, name, mode, replicas, image, ports, updatedAt}). These are the platform's services on its swarm, not a target's own containers: `qits targets docker ps` lists those.
+
+```
+qits targets swarm-services [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets swarm-services
+qits targets swarm-services -o json
+```
+
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent.
+
+### Exit codes
+
+- `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 

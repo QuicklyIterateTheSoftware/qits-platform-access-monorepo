@@ -93,7 +93,6 @@ contracts:
       qits-deployments-service:
         getDeploymentRequest: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
         listDeploymentRequests: "landing show-project-deployment-requests (ui); the qits CLI has no command for it yet"
-        listDeployments: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
         listEnvironments: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
       qits-events-service:
         getEvent: "landing show-project-event (ui); the qits CLI has no command for it yet"
@@ -104,14 +103,12 @@ contracts:
         getRepository: "landing show-repository-branches (ui); the qits CLI has no command for it yet"
         getRepositoryFile: "landing show-repository-file (ui); the qits CLI has no command for it yet"
         getRepositoryTree: "landing show-repository-tree (ui); the qits CLI has no command for it yet"
-        listLoc: "landing show-project-loc (ui); the qits CLI has no command for it yet"
         listRepositories: "landing show-stored-repositories (ui); the qits CLI has no command for it yet"
         listTags: "landing show-repository-tags (ui); the qits CLI has no command for it yet"
       qits-maintenance-service:
         getAdoptionByRelease: "landing show-adoption (ui); the qits CLI has no command for it yet"
         getRepository: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         getRepositoryDownstream: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
-        listArtifacts: "landing show-project-artifacts (ui); the qits CLI has no command for it yet"
         listBumps: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         listDependencies: "landing search-project-dependencies (ui); the qits CLI has no command for it yet"
         listDependencyDependents: "landing show-artifact-dependents (ui); the qits CLI has no command for it yet"
@@ -165,7 +162,6 @@ contracts:
         listSwarmNodeTasks: "landing show-swarm-node (ui); the qits CLI has no command for it yet"
         listSwarmNodes: "landing show-swarm-nodes (ui); the qits CLI has no command for it yet"
         listSwarmSecrets: "landing show-swarm-secrets (ui); the qits CLI has no command for it yet"
-        listSwarmServices: "landing show-swarm-services (ui); the qits CLI has no command for it yet"
         openTerminal: "landing open-system-terminal (ui); the qits CLI has no command for it yet"
       qits-workspace-daemon:
         detect: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"

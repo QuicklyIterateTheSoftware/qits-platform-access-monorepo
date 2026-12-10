@@ -23,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * decline (qits-2271), {@code qits deployments rollback} (qits-2779), {@code qits deployments redeploy}
  * and the application listing it resolves a name from (qits-3185), {@code qits deployments
  * decommission} and {@code decommissions} (qits-3529), {@code qits deployments resolver-drift}
- * (qits-3256) and its {@code align} (qits-3508), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
+ * (qits-3256) and its {@code align} (qits-3508), {@code qits deployments applications} and {@code list}
+ * (qits-3659), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
  * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-service.json}
  * once the provider records them.
  * <p>
@@ -76,6 +77,9 @@ public final class DeploymentsContract {
     static final String EGRESS_EMPTY = "an empty egress grant table";
     /** One private service whose resolvers match and one whose next deployment rolls them (qits-3256). */
     static final String RESOLVER_DRIFT = "a private service whose resolvers drift";
+
+    /** One ACTIVE deployment of one application in one environment (qits-3659: {@code qits deployments list}). */
+    static final String DEPLOYED = "an application deployed in an environment";
 
     private static final CliPact BASE = CliPact.of("qits-deployments-service", "qits-deployments");
 
@@ -268,6 +272,34 @@ public final class DeploymentsContract {
                 .isEqualTo(params.get("applicationId"));
     };
 
+    /** What {@code qits deployments applications} prints of each application (qits-3659). */
+    static final List<String> APPLICATION_LINE = List.of("name", "environmentName", "environmentId", "repoId",
+            "createdAt");
+
+    /** What {@code qits deployments list} prints of each deployment (qits-3659); detail is null where it succeeded. */
+    static final List<String> DEPLOYMENT_LINE = List.of("id", "applicationName", "version", "status", "createdAt",
+            "finishedAt");
+
+    /** {@code qits deployments applications}: the state's application, printed as the table prints it. */
+    private static final Call APPLICATIONS = (api, params, recorded) -> {
+        JsonNode answer = api.applications();
+        assertThat(answer.path("applications")).isNotEmpty();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ApplicationsCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("ENVIRONMENT ID")
+                .contains(params.get("applicationName")).contains(params.get("environmentId"));
+    };
+
+    /** {@code qits deployments list --environment <id>}: the environment's deployment, printed. */
+    private static final Call DEPLOYMENTS = (api, params, recorded) -> {
+        JsonNode answer = api.deployments(params.get("environmentId"));
+        assertThat(answer.path("deployments")).isNotEmpty();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DeploymentsListCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("STATUS")
+                .contains(params.get("applicationName")).contains(params.get("version"));
+    };
+
     /** The redeploy queues the serving version again and names the new deployment it queued. */
     private static final Call REDEPLOY = (api, params, recorded) -> {
         JsonNode answer = api.redeployApplication(params.get("applicationId"));
@@ -446,6 +478,16 @@ public final class DeploymentsContract {
                     .consumes(BASE.held(DECOMMISSIONED, "listDecommissions",
                             DECOMMISSION_RUN.stream().map(p -> "decommissions[]." + p).toList()))
                     .request("GET /deployments/api/applications/{applicationId}/decommissions"),
+            row("qits deployments applications", RUNNING, "listApplications", "applications", APPLICATIONS)
+                    .consumes(BASE.held(RUNNING, "listApplications",
+                            APPLICATION_LINE.stream().map(p -> "applications[]." + p).toList()))
+                    // As for redeploy: an application in no environment has none.
+                    .orNull("applications[].environmentName", "applications[].environmentId")
+                    .request("GET /deployments/api/applications"),
+            row("qits deployments list", DEPLOYED, "listDeployments", "deployments", DEPLOYMENTS)
+                    .consumes(BASE.held(DEPLOYED, "listDeployments",
+                            DEPLOYMENT_LINE.stream().map(p -> "deployments[]." + p).toList()))
+                    .request("GET /deployments/api/deployments?environmentId={environmentId}"),
             // The operationId is the provider's own (docs/openapi.yml), getEgressGrants: qits-2661 found it
             // named listEgressGrants here, which no golden master ever matches, so the row never went live.
             row("qits egress grants list", EGRESS_ONE_ROUTE, "getEgressGrants", "egressGrants", LIST_EGRESS_GRANTS)

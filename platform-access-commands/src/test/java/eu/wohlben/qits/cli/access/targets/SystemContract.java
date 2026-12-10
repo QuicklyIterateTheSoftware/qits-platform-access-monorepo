@@ -73,6 +73,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code qits.system-golden-masters.version} reaches the qits-system-service release that records
  * the state.
  * <p>
+ * <b>{@code qits targets swarm-services}</b> (qits-3659) is {@code listSwarmServices} in {@link
+ * #SINGLE_NODE_SWARM} and {@link #NO_SWARM_SERVICES}, the states the landing app's Components page
+ * reads it in.
+ * <p>
  * <b>Release memory</b> (qits-3532). {@code qits targets leases} and {@code leases show} print a
  * release lease's work key and MB in {@link #RUNNING_RELEASE_LEASE} and {@link #QUEUED_RELEASE_LEASE}.
  * {@code list} and {@code show} read {@code getTargetCapacity?slotType=RELEASE} for the release queue
@@ -113,6 +117,11 @@ public final class SystemContract {
     /** qits-3371's states: a release lease, running on a target or queued for release memory. */
     static final String RUNNING_RELEASE_LEASE = "a running release lease";
     static final String QUEUED_RELEASE_LEASE = "a queued release lease";
+
+    /** The platform swarm with two services (qits-3659: {@code qits targets swarm-services}). */
+    static final String SINGLE_NODE_SWARM = "a single-node swarm";
+    /** The platform swarm with none. */
+    static final String NO_SWARM_SERVICES = "a swarm running no services";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -486,6 +495,18 @@ public final class SystemContract {
                         "({ownerApp} {workKey}) on target {targetId} is marked for purge since "))
                 .consumes(BASE.held(UNUSED_AGENT_WORK_VOLUME, "purgeWorkVolumeAsOperator", WORK_VOLUME))
                 .request("DELETE /system/api/work-volumes/{ownerApp}/{workKey}"));
+
+        // the platform swarm's services (qits-3659), as the landing app's Components page reads them;
+        // updatedAt is printed but not bound, since every recorded service has it null
+        rows.add(row("qits targets swarm-services", SINGLE_NODE_SWARM, "listSwarmServices", "swarmServices",
+                prints(args("swarm-services"), "REPLICAS", "{serviceId}", "replicated"))
+                .consumes(BASE.held(SINGLE_NODE_SWARM, "listSwarmServices",
+                        each(List.of("id", "name", "mode", "replicas", "image", "ports")))).anyLength("$")
+                .request("GET /system/api/swarm/services"));
+        rows.add(row("qits targets swarm-services", NO_SWARM_SERVICES, "listSwarmServices", "swarmServices",
+                prints(args("swarm-services"), "The swarm runs no services."))
+                .consumes("$")
+                .request("GET /system/api/swarm/services"));
         return List.copyOf(rows);
     }
 

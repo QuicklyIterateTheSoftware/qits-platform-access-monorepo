@@ -21,7 +21,8 @@ import java.nio.charset.StandardCharsets;
  * serving version and the application listing it is resolved from ({@code
  * /deployments/api/applications}, qits-3185), one application's retirement ({@code
  * /deployments/api/applications/{applicationId}/retire}, qits-3261), its decommission and their history
- * ({@code .../decommission}, {@code .../decommissions}, qits-3529), and the egress grants every deployed repository declares ({@code
+ * ({@code .../decommission}, {@code .../decommissions}, qits-3529), one environment's deployments
+ * ({@code /deployments/api/deployments}, qits-3659), and the egress grants every deployed repository declares ({@code
  * /deployments/api/egress-grants}, qits-2611).
  * <p>
  * A secret's {@code value} is null in every answer: the service never sends one back.
@@ -180,6 +181,15 @@ public final class DeploymentsApi {
      */
     public JsonNode applications() throws CliFailure, InterruptedException {
         return client.get(uri("/deployments/api/applications"));
+    }
+
+    /**
+     * {@code {deployments:[{id, applicationId, applicationName, version, commitSha, runId, status,
+     * containerName, detail, createdAt, finishedAt, retiredSettings}]}} (qits-3659): one environment's
+     * deployments, as the landing app's Components page reads them.
+     */
+    public JsonNode deployments(String environmentId) throws CliFailure, InterruptedException {
+        return client.get(uri("/deployments/api/deployments?environmentId=" + query(environmentId)));
     }
 
     /**

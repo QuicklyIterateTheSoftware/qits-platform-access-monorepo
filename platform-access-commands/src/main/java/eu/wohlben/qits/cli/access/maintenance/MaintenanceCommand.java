@@ -28,10 +28,12 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 
 @CommandLine.Command(name = "maintenance", mixinStandardHelpOptions = true,
         subcommands = {MaintenanceCommand.AutomationsCommand.class, AutomationCommand.class,
-                MaintenanceCommand.BumpCommand.class, SbomCommand.class},
+                MaintenanceCommand.BumpCommand.class, SbomCommand.class,
+                ArtifactsCommand.class},
         description = {"Jobs of qits-maintenance: automations lists a release request's release-request "
                         + "automations and their state, automation run re-runs one kind, bump shows how one "
-                        + "job went, and sbom lists an artifact's released versions and their SBOM ingestion."},
+                        + "job went, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts "
+                        + "lists every released artifact at its newest version."},
         footerHeading = "%nNotes:%n",
         footer = {"- --project, --repository, --output and the two -url options may come before or after the command."})
 public class MaintenanceCommand implements Runnable {
