@@ -530,14 +530,14 @@
 ────────────────────────────────────────────────────────────────────────────────
 $ qits dns records
 NAME           EXPOSURE  ENV  APPLICATION     TARGET   SOURCE      ZONE                    TUNNEL           OVERLAY
-@              public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
-ci.qits        private   dev  qits-ci         edge     deployment  A 100.96.0.1            A 100.96.0.1     A 10.231.0.2
-idp.qits       public    dev  qits-idp        edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+@              public    -    -               node     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+ci.qits        private   dev  qits-ci         service  deployment  A 10.231.0.3            A 10.231.0.3     A 10.231.0.3
+idp.qits       public    dev  qits-idp        node     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
 mirror.qits    private   dev  qits-mirror     service  deployment  A 10.231.0.9            A 10.231.0.9     A 10.231.0.9
-node           public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
-public.qits    public    dev  qits-public     edge     deployment  CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
-qits           public    -    -               edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
-registry.qits  public    dev  qits-artifacts  edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+node           public    -    -               node     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+public.qits    public    dev  qits-public     node     deployment  CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+qits           public    -    -               node     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+registry.qits  public    dev  qits-artifacts  node     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
 $
 
 
@@ -561,14 +561,14 @@ $
 ────────────────────────────────────────────────────────────────────────────────
 $ qits dns records
 NAME           EXPOSURE  ENV  APPLICATION     TARGET   SOURCE      ZONE                    TUNNEL           OVERLAY
-@              public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
-ci.qits        private   dev  qits-ci         edge     deployment  A 100.96.0.1            A 100.96.0.1     A 10.231.0.2
-idp.qits       public    dev  qits-idp        edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+@              public    -    -               node     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+ci.qits        private   dev  qits-ci         service  deployment  A 10.231.0.3            A 10.231.0.3     A 10.231.0.3
+idp.qits       public    dev  qits-idp        node     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
 mirror.qits    private   dev  qits-mirror     service  deployment  A 10.231.0.9            A 10.231.0.9     A 10.231.0.9
-node           public    -    -               edge     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
-public.qits    public    dev  qits-public     edge     deployment  CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
-qits           public    -    -               edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
-registry.qits  public    dev  qits-artifacts  edge     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+node           public    -    -               node     platform    A 46.224.171.33         A 46.224.171.33  A 46.224.171.33
+public.qits    public    dev  qits-public     node     deployment  CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+qits           public    -    -               node     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
+registry.qits  public    dev  qits-artifacts  node     platform    CNAME node.wohlben.eu.  A 46.224.171.33  A 46.224.171.33
 $
 
 
@@ -596,19 +596,19 @@ zone pass     2026-01-01 00:00:00 UTC
 answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
-create  ci.qits        A      100.96.0.1        private   -
+create  ci.qits        A      10.231.0.3        private   -
 create  mirror.qits    A      10.231.0.9        private   -
 create  idp.qits       CNAME  node.wohlben.eu.  public    -
-create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  public.qits    CNAME  node.wohlben.eu.  public    -
 create  registry.qits  CNAME  node.wohlben.eu.  public    -
 create  qits           CNAME  node.wohlben.eu.  public    -
 create  @              A      46.224.171.33     public    -
-delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
 No answer differs from the edges'.
 
-zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
 $
 
 
@@ -627,19 +627,19 @@ zone pass     2026-01-01 00:00:00 UTC
 answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
-create  ci.qits        A      100.96.0.1        private   -
+create  ci.qits        A      10.231.0.3        private   -
 create  mirror.qits    A      10.231.0.9        private   -
 create  idp.qits       CNAME  node.wohlben.eu.  public    -
-create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  public.qits    CNAME  node.wohlben.eu.  public    -
 create  registry.qits  CNAME  node.wohlben.eu.  public    -
 create  qits           CNAME  node.wohlben.eu.  public    -
 create  @              A      46.224.171.33     public    -
-delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
 No answer differs from the edges'.
 
-zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
 $
 
 
@@ -658,19 +658,19 @@ zone pass     2026-01-01 00:00:00 UTC
 answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
-create  ci.qits        A      100.96.0.1        private   -
+create  ci.qits        A      10.231.0.3        private   -
 create  mirror.qits    A      10.231.0.9        private   -
 create  idp.qits       CNAME  node.wohlben.eu.  public    -
-create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  public.qits    CNAME  node.wohlben.eu.  public    -
 create  registry.qits  CNAME  node.wohlben.eu.  public    -
 create  qits           CNAME  node.wohlben.eu.  public    -
 create  @              A      46.224.171.33     public    -
-delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
 No answer differs from the edges'.
 
-zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
 exit 3
 $
 
@@ -689,19 +689,19 @@ zone pass     2026-01-01 00:00:00 UTC
 answers read  -
 
 ZONE    NAME           TYPE   VALUES            EXPOSURE  EXPECTED
-create  ci.qits        A      100.96.0.1        private   -
+create  ci.qits        A      10.231.0.3        private   -
 create  mirror.qits    A      10.231.0.9        private   -
 create  idp.qits       CNAME  node.wohlben.eu.  public    -
-create  public.qits    CNAME  node.wohlben.eu.  public    public_name: the edges do not know the key and serve this h…
+create  public.qits    CNAME  node.wohlben.eu.  public    -
 create  registry.qits  CNAME  node.wohlben.eu.  public    -
 create  qits           CNAME  node.wohlben.eu.  public    -
 create  @              A      46.224.171.33     public    -
-delete  public.qits    A      -                 -         public_name: the edges do not know the key and serve this h…
+delete  public.qits    A      -                 -         -
 delete  retired.qits   A      -                 -         -
 
 No answer differs from the edges'.
 
-zone: 9 changes (2 expected); answers: 0 differences (0 expected). 7 not expected.
+zone: 9 changes (0 expected); answers: 0 differences (0 expected). 9 not expected.
 exit 3
 $
 

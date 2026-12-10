@@ -855,14 +855,14 @@
  $ qits dns records
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
  │ NAME           EXPOSURE  ENV  APPLICATION     TARGET   SOURCE      ZONE                    TUNN │
- │ @              public    -    -               edge     platform    A 46.224.171.33         A 46 │
- │ ci.qits        private   dev  qits-ci         edge     deployment  A 100.96.0.1            A 10 │
- │ idp.qits       public    dev  qits-idp        edge     platform    CNAME node.wohlben.eu.  A 46 │
+ │ @              public    -    -               node     platform    A 46.224.171.33         A 46 │
+ │ ci.qits        private   dev  qits-ci         service  deployment  A 10.231.0.3            A 10 │
+ │ idp.qits       public    dev  qits-idp        node     platform    CNAME node.wohlben.eu.  A 46 │
  │ mirror.qits    private   dev  qits-mirror     service  deployment  A 10.231.0.9            A 10 │
- │ node           public    -    -               edge     platform    A 46.224.171.33         A 46 │
- │ public.qits    public    dev  qits-public     edge     deployment  CNAME node.wohlben.eu.  A 46 │
- │ qits           public    -    -               edge     platform    CNAME node.wohlben.eu.  A 46 │
- │ registry.qits  public    dev  qits-artifacts  edge     platform    CNAME node.wohlben.eu.  A 46 │
+ │ node           public    -    -               node     platform    A 46.224.171.33         A 46 │
+ │ public.qits    public    dev  qits-public     node     deployment  CNAME node.wohlben.eu.  A 46 │
+ │ qits           public    -    -               node     platform    CNAME node.wohlben.eu.  A 46 │
+ │ registry.qits  public    dev  qits-artifacts  node     platform    CNAME node.wohlben.eu.  A 46 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -886,14 +886,14 @@
  $ qits dns records
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
  │ NAME           EXPOSURE  ENV  APPLICATION     TARGET   SOURCE      ZONE                    TUNN │
- │ @              public    -    -               edge     platform    A 46.224.171.33         A 46 │
- │ ci.qits        private   dev  qits-ci         edge     deployment  A 100.96.0.1            A 10 │
- │ idp.qits       public    dev  qits-idp        edge     platform    CNAME node.wohlben.eu.  A 46 │
+ │ @              public    -    -               node     platform    A 46.224.171.33         A 46 │
+ │ ci.qits        private   dev  qits-ci         service  deployment  A 10.231.0.3            A 10 │
+ │ idp.qits       public    dev  qits-idp        node     platform    CNAME node.wohlben.eu.  A 46 │
  │ mirror.qits    private   dev  qits-mirror     service  deployment  A 10.231.0.9            A 10 │
- │ node           public    -    -               edge     platform    A 46.224.171.33         A 46 │
- │ public.qits    public    dev  qits-public     edge     deployment  CNAME node.wohlben.eu.  A 46 │
- │ qits           public    -    -               edge     platform    CNAME node.wohlben.eu.  A 46 │
- │ registry.qits  public    dev  qits-artifacts  edge     platform    CNAME node.wohlben.eu.  A 46 │
+ │ node           public    -    -               node     platform    A 46.224.171.33         A 46 │
+ │ public.qits    public    dev  qits-public     node     deployment  CNAME node.wohlben.eu.  A 46 │
+ │ qits           public    -    -               node     platform    CNAME node.wohlben.eu.  A 46 │
+ │ registry.qits  public    dev  qits-artifacts  node     platform    CNAME node.wohlben.eu.  A 46 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
