@@ -1356,8 +1356,8 @@ same the landing app's shadow pages make; nothing here changes anything.
   page, which the last line names when there is more).
 
 The address is `--release-url`, else `QITS_RELEASE_URL`, else the `release` vhost. The pact
-(`pacts/qits-platform-access-monorepo_qits-release-service.json`) is written against a stand-in for
-qits-release's golden masters, since the service records none yet (`ReleaseContract`).
+(`pacts/qits-platform-access-monorepo_qits-release-service.json`) is written against qits-release's
+published golden masters (`ReleaseContract`, qits-3669).
 
 ### qits ci
 

@@ -29,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * {@code qits release-request shadow list|summary|show|step-log} against a fake qits-release (qits-3548),
- * answering with the stand-in recordings {@link ReleaseContract} binds the pact to.
+ * answering with qits-release's own recordings, the golden masters {@link ReleaseContract} binds the pact to
+ * (qits-3669).
  */
 class ReleaseShadowCommandsTest {
 
@@ -98,7 +99,7 @@ class ReleaseShadowCommandsTest {
 
     @Test
     void listIsTheWholeRunWithoutARepositoryAndNeedsNoProject() {
-        platform.answer("GET", PAIRS, recorded(ReleaseContract.GREEN, "listShadowPairs"));
+        platform.answer("GET", PAIRS, recorded(ReleaseContract.RUN_GREEN, "listShadowPairs"));
 
         Result r = run("release-request", "shadow", "list");
 
@@ -151,9 +152,12 @@ class ReleaseShadowCommandsTest {
                 "--request", "CONTRACT-SUITE-APP-RR-1");
 
         assertThat(r.exit()).as(r.err()).isZero();
-        assertThat(r.out()).contains("csa-rr-1", "READY", "GREEN on a1b2c3d4", "GATE", "Approval",
+        // A green verdict has no reason (null): the line ends at the time, with no empty parenthesis.
+        assertThat(r.out()).contains("csa-rr-1", "READY",
+                        "GREEN on 0000000000000000000000000000000000000003, ", "GATE", "Approval",
                 "rel-csa-rr-1 HELD", "00000000-0000-4000-8000-000000000001", "WORKTREE", "ticket/qits-12",
-                "STEP", "npm test", "2048 MB");
+                "STEP", "npm test", "2048 MB")
+                .doesNotContain("()", "(null)");
         // The lookup is the pacted read: the repository's pairs, with no limit.
         assertThat(platform.requests("GET", PAIRS).getFirst().query()).isEqualTo("repoId=" + REPO);
 

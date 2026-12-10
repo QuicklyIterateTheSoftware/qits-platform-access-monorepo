@@ -228,10 +228,8 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                stepLog, shadowPairs, shadowSummary),
                addressed by --release-url (QITS_RELEASE_URL). show and step-log find a request by its
                name in the repository's pairs, the same read `list` makes, so no other door is needed.
-               release/ReleaseContract's rows are bound to a STAND-IN for qits-release's golden masters
-               (src/test/resources/golden-masters-stand-in/qits-release/, GoldenMasters.at) with
-               qits-landing-app's state names, since the service records none yet; swap it for the
-               pinned jar once it does
+               release/ReleaseContract's rows are bound to qits-release's published golden masters
+               (qits-release-golden-masters, pinned in the root pom; qits-3669)
     ci/        qits ci: runs, run (with the step logs), retry and cancel, on qits-ci's run API
     report/    qits ci report: release reports. The framework (ReportKind, ReportParser,
                StepContext, Highlight, TestCaseLocator, ChangedLines), the one registry of kinds
@@ -828,17 +826,17 @@ comments` and its create, update, resolve and unresolve, through `release/Releas
 qits-release itself (`listRepositoryReleaseRequests` with --repository, `getProjectReleaseRequest`
 without) and the thread doors `listReleaseRequestThreads`, `startReleaseRequestThread`,
 `addReleaseRequestThreadComment`, `editReleaseRequestThreadComment` and
-`setReleaseRequestThreadResolved`, in the states `a release request with an unread review thread`,
-`a release request with an open review thread` and `a release request with a resolved review
-thread`. The same table holds `qits release-request shadow`'s four reads (qits-3548):
+`setReleaseRequestThreadResolved`: the lookups and starting a thread in the state `a folded release
+request with two branches`, the other thread doors in `a release request with a review thread`, and
+unresolve, pending, in `a release request with a resolved review thread`, which the provider does not
+record yet. The same table holds `qits release-request shadow`'s four reads (qits-3548):
 `listShadowPairs`, `getShadowSummary`, `getReleaseRequest` and `getReleaseRequestStepLog`, in the
 states `a mirrored release request with a green build` and `a mirrored release request whose build
-failed`. qits-release publishes no golden masters yet (qits-3669), so the table is bound to a
-hand-written STAND-IN (`src/test/resources/golden-masters-stand-in/qits-release/`, `GoldenMasters.at`)
-with qits-landing-app's state names. It records the shadow states only: those rows are live, and
-`pacts/qits-platform-access-monorepo_qits-release-service.json` (declared in release.yml's
-`contracts.pacts`) holds them; the thread rows stay pending until the provider records their states.
-Once a `qits-release-golden-masters` pin exists, it replaces the stand-in.
+failed`, with the whole run's `listShadowPairs` (no `repoId`) in `a shadow run with a mirrored release
+request with a green build`. The table is bound to qits-release's published golden masters
+(`qits-release-golden-masters`, pinned by `qits.release-golden-masters.version`; qits-3669), which
+replaced a hand-written stand-in; `pacts/qits-platform-access-monorepo_qits-release-service.json`
+(declared in release.yml's `contracts.pacts`) holds every live row.
 
 The qits-workspaces table (`workspaces/WorkspacesContract`) has the `qits agents` rows of epic
 qits-1667; the deprecated `qits workspaces agents` rows they replaced went with the aliases
