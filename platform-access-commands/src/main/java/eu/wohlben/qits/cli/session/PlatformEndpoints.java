@@ -112,7 +112,7 @@ public final class PlatformEndpoints {
         String lower = domain.toLowerCase(Locale.ROOT);
         if (domain.isEmpty() || !domain.contains(".") || lower.endsWith(".localhost")) {
             throw new CliFailure(DOMAIN + " is " + (domain.isEmpty() ? "not set" : "'" + domain + "'")
-                    + ", which is not a public domain the edge answers on. A workspace token (" + Mode.TOKEN
+                    + ", which is not a platform domain. A workspace token (" + Mode.TOKEN
                     + ") reaches the platform at https://<app>.qits.<" + DOMAIN + ">.", CliFailure.USAGE);
         }
         return domain;

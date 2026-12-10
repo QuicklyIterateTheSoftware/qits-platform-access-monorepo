@@ -79,7 +79,7 @@ import picocli.CommandLine;
                         + "domain events, live telemetry, waiting on the platform, workspaces and their agents, "
                         + "execution targets and their leases, Git pushes to the platform's git host, and "
                         + "publishing release artifacts from a CI step.",
-                "Each command calls the platform through its edge, with the session of `qits login`, except "
+                "Each command calls each platform service at its own host, with the session of `qits login`, except "
                         + "`qits artifacts publish`, which runs in a CI step container with no person and never touches that "
                         + "session. `qits <command> --help` shows a command's options, examples and exit codes.",
                 "A workspace is the token home: on a runner node, or an admin or editor workspace placed "

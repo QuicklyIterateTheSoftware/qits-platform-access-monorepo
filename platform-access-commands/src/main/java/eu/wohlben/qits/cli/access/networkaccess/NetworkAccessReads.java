@@ -177,7 +177,8 @@ final class NetworkAccessReads {
     }
 
     @CommandLine.Command(name = "edge", mixinStandardHelpOptions = true,
-            description = {"Show the private edge the network runs through: its public address and port, its "
+            description = {"Show the WireGuard gateway the network runs through (qits-gateway): its public address "
+                    + "and port, its "
                     + "WireGuard key, the tunnel network, its DNS address, MTU and domain, and when it last "
                     + "announced itself.",
                     "Sends GET /network-access/api/private-edge."},
@@ -185,7 +186,7 @@ final class NetworkAccessReads {
             footer = {"  qits network-access edge", "  qits network-access edge -o json"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE,
-                    "1:The platform refused (for example no edge has announced itself, HTTP 404), or cannot be "
+                    "1:The platform refused (for example no gateway has announced itself, HTTP 404), or cannot be "
                             + "reached.",
                     HelpText.USAGE})
     @TuiCommand(interaction = Interaction.PLAIN, effect = Effect.READ)
@@ -248,20 +249,19 @@ final class NetworkAccessReads {
     }
 
     @CommandLine.Command(name = "delete-edge", mixinStandardHelpOptions = true,
-            description = {"Delete one edge's row in qits-network-access: the rollback of the gateway cutover. "
-                    + "Every WireGuard config and tunnel answer is rendered against the edge row that wins: "
-                    + "qits-gateway's while it has one, else the newest announced. So after `delete-edge "
-                    + "qits-gateway` they carry the private edge's key, public address and port again.",
+            description = {"Delete one tunnel endpoint row in qits-network-access. Every WireGuard config and tunnel answer is rendered against the row that wins: "
+                    + "qits-gateway's while it has one, else the newest announced. The edges are retired, so the "
+                    + "only use left is clearing a stale row; never delete qits-gateway's: the rows left behind "
+                    + "would point at an address that no longer answers.",
                     "It changes no tunnel that is up: a device or node keeps the config it holds until it fetches "
                             + "a new one (`qits network-access up` again, a node's next join, or a config downloaded "
-                            + "again). An edge that announces itself again writes its row back, so stop the gateway "
-                            + "first.",
+                            + "again). A gateway that announces itself again writes its row back.",
                     "Sends DELETE /network-access/api/private-edges/{application} (HTTP 204)."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits network-access delete-edge qits-gateway",
+            footer = {"  qits network-access delete-edge <application>",
                     "  qits network-access edge",
                     "",
-                    "- The second line shows the edge configs render against now.",
+                    "- The second line shows the gateway configs render against now.",
                     "- HTTP 404: no row for that application. HTTP 400: not a DNS label.",
                     "- Takes qits:admin or qits:system."},
             exitCodeListHeading = HelpText.EXIT_CODES,
@@ -276,7 +276,7 @@ final class NetworkAccessReads {
         NetworkAccessCommand parent;
 
         @CommandLine.Parameters(index = "0", paramLabel = "<application>",
-                description = "The edge's application, as `edge` names it (qits-gateway).")
+                description = "The row's application, as `edge` names it.")
         String application;
 
         @Override

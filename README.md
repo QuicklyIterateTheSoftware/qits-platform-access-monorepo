@@ -146,11 +146,11 @@ included:
       https://registry.<env>.<domain>/artifacts/daemons/qits-platform-access-cli/<version> \
       && chmod +x qits
 
-**The download needs your own token.** The edge guards the registry host like every other host
-and answers 401 without one. Use your own sign-in, never a machine client's id and secret.
+**The download needs your own token.** The registry host, like every other host, checks the caller
+itself and answers 401 without one. Use your own sign-in, never a machine client's id and secret.
 
 - **The first time**, without `qits`: sign in to the platform in the browser, then open the address
-  in the same browser. The edge session is your token, and the browser saves the file. Then
+  in the same browser. The platform session is your token, and the browser saves the file. Then
   `chmod +x qits`.
 - **After that**, `qits` holds your token. `qits login` writes it to `t.json`, and
   `qits session-daemon` keeps it fresh (or run any `qits` command first: it refreshes a token that
@@ -542,14 +542,14 @@ with `login` and `git-login` dim and sorted last, the way a CI-only command alre
 
 ## The MCP service: direct ingress (qits-3260)
 
-`mcp.qits.<domain>` is served by the private edge today. With `qits-ingress-core` the service
-takes its callers itself, so the edge can leave. Two switches, one release each:
+`mcp.qits.<domain>` is served by the service itself: with `qits-ingress-core` it takes its callers
+directly, with its own TLS.
 
 | `deployments.yml` | What happens |
 | --- | --- |
-| no `tls` key | Plain HTTP on 8080 behind the edge, no gate. |
-| `tls: wildcard` (now) | The deployer hands over the platform certificate. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. The edge still owns the name and proxies to 8080 with a bearer, which the gate accepts. |
-| `tls: wildcard` and `ingress: direct` | The cutover: qits-dns points the name at the service. Nothing changes inside it. |
+| no `tls` key | Plain HTTP on 8080, no gate. |
+| `tls: wildcard` (now) | The deployer hands over the platform certificate. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. |
+| `tls: wildcard` and `ingress: direct` (now) | qits-dns points the name at the service. Nothing changes inside it. |
 
 **The gate** accepts a `qits-platform` JWT, a `qits_tok_` (as a bearer or a Basic password,
 introspected at idp with this service's own idp client), `Basic oauth2:<JWT>` and a Basic client id
@@ -573,8 +573,7 @@ code sends:
 
 | Caller | Credential | What the test does |
 | --- | --- | --- |
-| An agent container's MCP client (`qits-coding-agents`, the projects daemon's agent containers) through the private edge | the edge's JWT, made from the agent's `qits_tok_` | MCP `initialize` on `/mcp` answers 200 |
-| The same client, directly after the cutover | `Authorization: Bearer qits_tok_…` | introspected with this service's own idp client; `initialize` answers 200. A deleted token is 401. |
+| An agent container's MCP client (`qits-coding-agents`, the projects daemon's agent containers) | `Authorization: Bearer qits_tok_…` | introspected with this service's own idp client; `initialize` answers 200. A deleted token is 401. |
 | The deployer's probe | none | `/q/health/ready`; `/mcp` without a credential is 401 |
 
 The gate's idp calls are in the idp pact, made by the library's own `IdpCalls` in
@@ -819,7 +818,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits targets work-volumes list [--owner <app>] [--target <name|id>]
     qits targets work-volumes purge <ownerApp> <workKey>
 
-They call the platform through its edge over HTTPS, with the access token from `qits login` as a
+They call each platform service at its own host over HTTPS, with the access token from `qits login` as a
 bearer. The options of `projects`, `repositories`, `work` and `release-request` may come before or
 after the subcommand: `qits repositories --project qits list` and `qits repositories list --project qits`
 are the same.
@@ -1602,7 +1601,7 @@ not record events (so "none" cannot be said), `(cycle)` a call or event already 
 followed again), `via <repository>` a call a library makes on the service's behalf, and
 `unresolved: <reason>` a pact or golden master that could not be read. Reasons that belong to no one
 call come after the trees. `-o json` prints the door's answer. The address is `--maintenance-url`,
-else `QITS_MAINTENANCE_URL`, else the edge's `maintenance` host. The qits MCP server serves it as
+else `QITS_MAINTENANCE_URL`, else the `maintenance` host. The qits MCP server serves it as
 `userflows_trace`.
 
     qits userflows trace --consumer qits-landing-app --interaction transition-work-status
@@ -1620,7 +1619,7 @@ steps, `--bodies` asks for every step's request body and response too, and `--st
 .../runs/{id}/steps/{stepId}`) prints that one step whole. `start`'s refusals each get a sentence
 above the service's own: 400 a dry run of a kind without one, 403 a kind the caller may not start
 (a `qits:agent` token may not start scan or sbom-check), 404 an unknown kind, 409 one of that kind
-still active. The address is `--orchestrator-url`, else `QITS_ORCHESTRATOR_URL`, else the edge's
+still active. The address is `--orchestrator-url`, else `QITS_ORCHESTRATOR_URL`, else the
 `orchestrator` host. `-o json` prints the service's answer.
 
     qits orchestrator processes
@@ -1747,7 +1746,7 @@ deployer stamps the rows with who asked. A 404 means nothing was ever deployed f
 environment is gone; a 409 a deployment still in flight, or the deployer itself. Takes qits:admin,
 qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
 
-    qits deployments retire --application qits-edge-overlay --environment dev
+    qits deployments retire --application qits-stt --environment dev
 
 ### qits deployments decommission
 
@@ -1769,8 +1768,8 @@ ACTOR, OUTCOME, REPOSITORIES and REMOVED (`failed: <why>` for a failed purge, `n
 nothing was left). `-o json` prints the answer. qits:agent may read it; the qits MCP server serves it
 as a read.
 
-    qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay --repository qits-edge-overlay-service
-    qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay
+    qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt --repository qits-stt-service
+    qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt
 
 ### qits deployments resolver-drift
 
@@ -1954,16 +1953,17 @@ qits-toggles-service's code. The address is `--toggles-url`, else `QITS_TOGGLES_
 ### qits dns
 
 qits-dns, which owns the platform's DNS records (qits-3268, epic qits-3256). `records` (`GET
-/dns/api/records`) prints NAME, EXPOSURE, ENV, APPLICATION, TARGET (edge or service), SOURCE
+/dns/api/records`) prints NAME, EXPOSURE, ENV, APPLICATION, TARGET (node or service), SOURCE
 (platform, deployment or override), and the three answers: ZONE (what the public zone should hold,
 `-` when nothing is written), TUNNEL (port 5300, for WireGuard peers) and OVERLAY (port 53, for
 containers); `--application <name>` keeps one application's names. `shadow` (`GET /dns/api/shadow`)
-prints the zone mode, the zone changes the last pass wrote or would write, and the names whose
-answer differs from the edges', each with its EXPECTED reason where it is a known difference, then
-one summary line: `zone: 7 changes (1 expected); answers: 0 differences (0 expected). 6 not
+prints the zone mode and the zone changes the last pass wrote or would write, each with its EXPECTED
+reason where it is a known difference, then one summary line: `zone: 7 changes (1 expected); answers: 0 differences (0 expected). 6 not
 expected.` `--check` exits 3 when anything is not expected, so a script can wait for the zone-writer
-cutover. `targets set <application> --target edge|service --reason <text> [--environment <env>]`
-(`PUT /dns/api/targets/{application}`) overrides the target its deployment declares; `targets delete
+cutover. `targets set <application> --target service --reason <text> [--environment <env>]`
+(`PUT /dns/api/targets/{application}`) stores an override; since the edges are retired, every private
+name answers its service, `service` is the only target qits-dns accepts, and an override changes no
+answer; `targets delete
 <application> [--environment <env>]` (`DELETE`) removes the override. Reading takes `qits:agent`,
 `qits:admin` or `qits:system`; the override `qits:admin` or `qits:system`. qits-dns is a private
 app, so a workstation reaches it through `qits network-access up`. The address is `--dns-url`, else
@@ -1972,7 +1972,7 @@ the two target commands as writes.
 
     qits dns records
     qits dns shadow --check
-    qits dns targets set qits-ci --target service --reason "the private edge is down"
+    qits dns targets set qits-ci --target service --reason "pilot"
     qits dns targets delete qits-ci
 
 ### qits events
@@ -2814,8 +2814,7 @@ with the container's `QITS_TOKEN`.
 
 ### qits git-credential
 
-Git sends the token as HTTP Basic `oauth2:<access token>`; the edge checks it and forwards it to the
-git host. It answers differently in each of the CLI's homes.
+Git sends the token as HTTP Basic `oauth2:<access token>`; the git host checks it itself. It answers differently in each of the CLI's homes.
 
 On a workstation, the sign-in of `qits git-login` in `git.json` is what answers:
 
@@ -2880,7 +2879,7 @@ session-daemon` replaces it each time it refreshes the session. No long-lived se
   `GOPROXY=https://registry.qits.<domain>/artifacts/go/go,https://mirror.qits.<domain>/mirror/go/golang,off`,
   `GONOSUMDB=qits.<domain>` and `GOAUTH=netrc`, and a block of the netrc (`--netrc`, else `NETRC`,
   else `~/.netrc`) with `machine <host> login oauth2 password <token>` for the registry and the
-  mirror host; go sends that as HTTP Basic, which the edge takes as the token. The module prefix
+  mirror host; go sends that as HTTP Basic, which the host takes as the token. The module prefix
   `qits.<domain>` is the landing app's host (`QITS_URL_LANDING` overrides it), never written down;
   when it cannot be told, or `GOENV=off`, Go is left out with a warning. `registries.json` records
   `goEnv`, `netrc`, `goProxy` and `goNoSumDb`; a file written before has none, and Go is left alone.
@@ -2969,24 +2968,24 @@ advice, not a write.
 `qits docker-credential get` reads the registry's address on stdin (`registry.qits.<domain>`, with
 or without `https://`) and, for the host of `https://registry.qits.<domain of the session's idp>`
 (or `QITS_ARTIFACTS_URL`), refreshes the session when it has less than 5 minutes left and prints
-`{"ServerURL":"<as given>","Username":"oauth2","Secret":"<access token>"}`; the edge's registry
+`{"ServerURL":"<as given>","Username":"oauth2","Secret":"<access token>"}`; the registry's
 realm takes it as HTTP Basic `oauth2:<token>`. For any other registry, without a session, with
 `QITS_TOKEN` or with `QITS_PLATFORM` it prints `credentials not found in native keychain` and exits
 1, the answer Docker's own helpers give for no login, so Docker pulls anonymously. A refresh that
 fails says why on stderr and gives the same answer. `store` and `erase` read and discard stdin and
 exit 0; `list` prints `{}`.
 
-## The private edge from this workstation
+## The private network from this workstation
 
     qits network-access up [--name <label>] [--dry-run]
     qits network-access down [--revoke] [--dry-run]
     qits network-access status [--no-refresh]
-    qits network-access peers|nodes|edge|config
+    qits network-access peers|nodes|edge|config     # edge: the WireGuard gateway
     qits network-access delete-edge <application>
 
-Some apps answer only behind the platform's private edge. `qits network-access up` (epic
-qits-1977) runs the network-access companion in Docker: a userspace WireGuard tunnel to the edge
-with an HTTP CONNECT proxy in front, from the image `GET /network-access/api/companion` names
+Most apps answer only on the platform's private network. `qits network-access up` (epic
+qits-1977) runs the network-access companion in Docker: a userspace WireGuard tunnel to the
+platform's WireGuard gateway (qits-gateway) with an HTTP CONNECT proxy in front, from the image `GET /network-access/api/companion` names
 (`image`, `version`, and the `entrypoint` and `user` every `docker run` of it takes). It makes the
 companion's key in the volume `qits-network-access-companion` (the private key never leaves it),
 registers the public key as a CLI connection of the signed-in person (`POST /peers` with
@@ -3001,7 +3000,7 @@ qits-containers-driver (qits-2213), which renders and belts every argv and runs 
 deadline (10 min for the image's download or pull, 60 s for every other call).
 
 **How `up` gets the image** (qits-2810). The registry is a private app (`registry.qits.<domain>`
-answers on the private edge only), and `docker pull` is done by the Docker *daemon*, which never
+answers on the private network only), and `docker pull` is done by the Docker *daemon*, which never
 goes through the companion. So `up` takes the first of these that applies, before any call that
 may replace the companion:
 
@@ -3043,17 +3042,16 @@ through the private network; to join without it, see the network-access README "
 the first `up` on a workstation, with no tunnel yet, joins by hand as qits-network-access-service's
 README says.
 
-**`delete-edge <application>` is the rollback of the gateway cutover** (qits-3259). It sends
-`DELETE /network-access/api/private-edges/{application}` (qits:admin or qits:system; 404 for no such
-row, 400 for no DNS label). Every WireGuard config and tunnel answer renders against the edge row
-that wins, qits-gateway's while it has one, else the newest announced; so `delete-edge
-qits-gateway` makes new configs carry the private edge's key, address and port again. A tunnel that
-is up keeps its config until it fetches a new one (`up` again, a node's next join), and an edge that
-announces itself again writes its row back, so stop the gateway first. Unlike up, down and status it
+**`delete-edge <application>` clears a stale tunnel endpoint row** (qits-3259). It sends `DELETE /network-access/api/private-edges/{application}` (qits:admin or
+qits:system; 404 for no such row, 400 for no DNS label). Every WireGuard config and tunnel answer
+renders against the row that wins, qits-gateway's while it has one, else the newest announced. The
+edges are retired, so never delete qits-gateway's row: the rows left behind would point at an
+address that no longer answers. A tunnel that is up keeps its config until it fetches a new one (`up`
+again, a node's next join), and a gateway that announces itself again writes its row back. Unlike up, down and status it
 runs in every home, and the MCP server serves it as a write.
 
-**Git follows for the git host alone, with no command of its own** (qits-2743, which moves
-qits-githost behind the private edge). Git knows nothing of `CompanionProxy`, so the CLI keeps one
+**Git follows for the git host alone, with no command of its own** (qits-2743, which moved
+qits-githost onto the private network). Git knows nothing of `CompanionProxy`, so the CLI keeps one
 line in the person's `--global` Git config, `http.<git host origin>.proxy`, in step with
 access.json's `proxy` (`GitCompanionLine`): the companion's address while one is set up, no line
 once `down` (with or without `--revoke`) took it away. The companion itself cannot write it: it
@@ -3092,7 +3090,7 @@ warning. See "npm, Maven and Docker registries on this workstation".
   /peers/{id}/revoke`), removes the volume and deletes access.json.
 - `status` prints the peer, the container state (`docker inspect`) and the `/healthz` answer;
   exit 0 only when healthy. While healthy it also asks network-access whether the companion is
-  current (qits-3503): the peer's `configCurrent` (the edge routes networks its config lacks), the
+  current (qits-3503): the peer's `configCurrent` (the gateway routes networks its config lacks), the
   image `GET /companion` names against access.json's, and the qits version that ran `up` against
   this one. When one differs it prints why and that the tunnel restarts, then does what `up` does;
   `--no-refresh` only reports (exit 1). It also claims an older device as a CLI connection.
@@ -3104,7 +3102,7 @@ warning. See "npm, Maven and Docker registries on this workstation".
   --configure` so Docker gets its login from the qits session, then `up` again. A fetch through the
   companion that the registry refuses (401 after its token challenge, or 403) is exit 3 too, and
   says to run `qits login`. A workstation command: inside the platform or with `QITS_TOKEN` it
-  refuses (exit 2), because host containers reach the private edge over the overlay.
+  refuses (exit 2), because host containers reach the platform's services over the overlay.
 - `--dry-run` (qits-2295) runs no docker and changes nothing: `up --dry-run` validates `--name`,
   reads `GET /companion`, renders every argv exactly as `up` would (so a served companion the
   driver's belts refuse is still exit 1) and prints them, in run order, after one `dry run:` line

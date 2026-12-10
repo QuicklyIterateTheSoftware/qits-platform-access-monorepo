@@ -36,9 +36,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "longer has the application, so give its id. `qits deployments decommissions` shows "
                         + "every run."},
         footerHeading = HelpText.EXAMPLES,
-        footer = {"  qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay "
-                        + "--repository qits-edge-overlay-service",
-                "  qits deployments decommission --application qits-edge-overlay --environment dev",
+        footer = {"  qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt "
+                        + "--repository qits-stt-service",
+                "  qits deployments decommission --application qits-stt --environment dev",
                 "",
                 "- The deleted packages are gone for good. Run it only for an application nothing will deploy again.",
                 "- Calling it again retries a purge that failed; it deletes nothing a first run already deleted.",
@@ -61,7 +61,7 @@ public class DecommissionCommand extends PlatformCommand {
     String output;
 
     @CommandLine.Option(names = "--application", paramLabel = "<application>", required = true,
-            description = "The application, as qits-deployments names it (qits-edge-overlay) together with "
+            description = "The application, as qits-deployments names it (qits-stt) together with "
                     + "--environment, or its id alone, <environmentId>:<name>.")
     String application;
 

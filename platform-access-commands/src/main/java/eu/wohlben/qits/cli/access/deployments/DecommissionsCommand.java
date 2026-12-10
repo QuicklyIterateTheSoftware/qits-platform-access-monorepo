@@ -33,7 +33,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "GET /deployments/api/applications first; after `retire` that listing no longer has "
                         + "the application, so give its id."},
         footerHeading = HelpText.EXAMPLES,
-        footer = {"  qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay",
+        footer = {"  qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt",
                 "",
                 "- An application with no run on record lists none. HTTP 400: not an application id.",
                 "- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent."},
@@ -52,7 +52,7 @@ public class DecommissionsCommand extends PlatformCommand {
     String output;
 
     @CommandLine.Option(names = "--application", paramLabel = "<application>", required = true,
-            description = "The application, as qits-deployments names it (qits-edge-overlay) together with "
+            description = "The application, as qits-deployments names it (qits-stt) together with "
                     + "--environment, or its id alone, <environmentId>:<name>.")
     String application;
 

@@ -551,7 +551,7 @@ typed rather than picked, never a crash.
 a real idp: `FakeIdp` is an idp in the test's own process (`com.sun.net.httpserver`), and
 `FakeTime` is the clock and the sleeper. The lock tests start a second JVM (`LockHolder`), because
 an fcntl lock works between processes and a test in one JVM would only prove the in-process gate.
-`FakePlatform` is the edge and the services: canned JSON by method and path, and an SSE route whose
+`FakePlatform` is the services: canned JSON by method and path, and an SSE route whose
 connections follow scripts. `FakeSocketServer` is a WebSocket server on a plain `ServerSocket` (the
 RFC 6455 handshake; text, ping, pong and close frames), one script per connection; it needs only the
 JDK, so a native proof can run it from `target/test-classes`. `PlatformCommandsTest` runs picocli in the test's process with its own

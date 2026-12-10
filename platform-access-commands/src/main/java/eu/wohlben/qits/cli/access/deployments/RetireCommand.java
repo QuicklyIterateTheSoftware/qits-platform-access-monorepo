@@ -34,8 +34,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "deployer does the work after it answers; `qits deployments` listings show the result. "
                         + "With --environment the id is looked up in GET /deployments/api/applications first."},
         footerHeading = HelpText.EXAMPLES,
-        footer = {"  qits deployments retire --application qits-edge-overlay --environment dev",
-                "  qits deployments retire --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay",
+        footer = {"  qits deployments retire --application qits-stt --environment dev",
+                "  qits deployments retire --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt",
                 "",
                 "- Calling it again on a retired application finishes what was left.",
                 "- HTTP 400: not an application id. HTTP 404: nothing was ever deployed for it, or its "
@@ -56,7 +56,7 @@ public class RetireCommand extends PlatformCommand {
     String output;
 
     @CommandLine.Option(names = "--application", paramLabel = "<application>", required = true,
-            description = "The application, as qits-deployments names it (qits-edge-overlay) together with "
+            description = "The application, as qits-deployments names it (qits-stt) together with "
                     + "--environment, or its id alone, <environmentId>:<name>.")
     String application;
 

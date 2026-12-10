@@ -21,8 +21,8 @@ import java.util.Locale;
  */
 @TuiCommand(interaction = Interaction.STREAMING)
 @CommandLine.Command(name = "forward", mixinStandardHelpOptions = true,
-        description = {"Listen on a local address and carry every connection to qits-egress's proxy, through the "
-                + "edge, over a WebSocket of its own. Point a tool's HTTPS_PROXY and HTTP_PROXY at the listener: "
+        description = {"Listen on a local address and carry every connection to qits-egress's proxy, at its own "
+                + "host, over a WebSocket of its own. Point a tool's HTTPS_PROXY and HTTP_PROXY at the listener: "
                 + "the proxy decides what may go out, and names this credential as the caller.",
                 "Each connection's upgrade carries this home's bearer (QITS_TOKEN in a workspace, else the session). "
                         + "A refused upgrade (401, 403) closes that connection and prints one line on stderr; the "

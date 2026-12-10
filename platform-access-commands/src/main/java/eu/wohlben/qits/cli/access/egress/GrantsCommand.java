@@ -111,9 +111,9 @@ public class GrantsCommand implements Runnable {
                             + "it has not deployed) shows under Refused instead, with the reason."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits egress grants list",
-                    "  qits egress grants list --principal application:qits-edge",
+                    "  qits egress grants list --principal application:qits-ci",
                     "  qits egress grants list --principal project:00000000-0000-4000-8000-000000000001",
-                    "  qits egress grants list --application qits-edge",
+                    "  qits egress grants list --application qits-ci",
                     "  qits egress grants list -o json",
                     "",
                     "- --principal filters the table on an exact match; --application is shorthand for "
@@ -127,7 +127,7 @@ public class GrantsCommand implements Runnable {
         GrantsCommand parent;
 
         @CommandLine.Option(names = "--principal", paramLabel = "<principal>",
-                description = "Only this principal's routes, an exact match: application:qits-edge, "
+                description = "Only this principal's routes, an exact match: application:qits-ci, "
                         + "or project:<project id>.")
         String principal;
 

@@ -5,7 +5,7 @@ description: "Use for any work on the qits platform from a terminal: signing in,
 
 # qits
 
-Each command calls the platform through its edge, with the session of `qits login`, except `qits artifacts publish`, which runs in a CI step container with no person and never touches that session. `qits <command> --help` shows a command's options, examples and exit codes.
+Each command calls each platform service at its own host, with the session of `qits login`, except `qits artifacts publish`, which runs in a CI step container with no person and never touches that session. `qits <command> --help` shows a command's options, examples and exit codes.
 
 A workspace is the token home: on a runner node, or an admin or editor workspace placed directly on qits-containers, with QITS_TOKEN set every command sends that token as it is, to the public vhosts https://<app>.qits.<QITS_DOMAIN>. It wins over the session, nothing is minted or written to disk, and a 401 means the token was deleted with the workspace's container. QITS_URL_<APP> still overrides an address.
 
@@ -4773,7 +4773,7 @@ qits deployments retire --application <application> [--deployments-url <url>] [-
 
 | Name | What it does |
 |---|---|
-| `--application <application>` | Required. The application, as qits-deployments names it (qits-edge-overlay) together with --environment, or its id alone, <environmentId>:<name>. |
+| `--application <application>` | Required. The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>. |
 | `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
 | `--environment <environment>` | The environment's name: dev. Leave it out when --application is the id. |
 | `-o, --output table\|json` | table (the default): one line. json: the service's answer, pretty-printed. |
@@ -4781,8 +4781,8 @@ qits deployments retire --application <application> [--deployments-url <url>] [-
 ### Examples
 
 ```
-qits deployments retire --application qits-edge-overlay --environment dev
-qits deployments retire --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay
+qits deployments retire --application qits-stt --environment dev
+qits deployments retire --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt
 ```
 
 - Calling it again on a retired application finishes what was left.
@@ -4807,7 +4807,7 @@ qits deployments decommission --application <application> [--deployments-url <ur
 
 | Name | What it does |
 |---|---|
-| `--application <application>` | Required. The application, as qits-deployments names it (qits-edge-overlay) together with --environment, or its id alone, <environmentId>:<name>. |
+| `--application <application>` | Required. The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>. |
 | `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
 | `--environment <environment>` | The environment's name: dev. Leave it out when --application is the id. |
 | `-o, --output table\|json` | table (the default): one line and the deleted artifacts. json: the service's answer, pretty-printed. |
@@ -4816,8 +4816,8 @@ qits deployments decommission --application <application> [--deployments-url <ur
 ### Examples
 
 ```
-qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay --repository qits-edge-overlay-service
-qits deployments decommission --application qits-edge-overlay --environment dev
+qits deployments decommission --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt --repository qits-stt-service
+qits deployments decommission --application qits-stt --environment dev
 ```
 
 - The deleted packages are gone for good. Run it only for an application nothing will deploy again.
@@ -4843,7 +4843,7 @@ qits deployments decommissions --application <application> [--deployments-url <u
 
 | Name | What it does |
 |---|---|
-| `--application <application>` | Required. The application, as qits-deployments names it (qits-edge-overlay) together with --environment, or its id alone, <environmentId>:<name>. |
+| `--application <application>` | Required. The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>. |
 | `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
 | `--environment <environment>` | The environment's name: dev. Leave it out when --application is the id. |
 | `-o, --output table\|json` | table (the default): one row per run. json: the service's answer, pretty-printed. |
@@ -4851,7 +4851,7 @@ qits deployments decommissions --application <application> [--deployments-url <u
 ### Examples
 
 ```
-qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-edge-overlay
+qits deployments decommissions --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-stt
 ```
 
 - An application with no run on record lists none. HTTP 400: not an application id.
@@ -4923,15 +4923,15 @@ qits egress grants list [--application <application>] [--deployments-url <url>] 
 | `--application <application>` | Shorthand for --principal application:<application>. |
 | `--deployments-url <url>` | The deployments service's base URL, without /deployments. Default: QITS_DEPLOYMENTS_URL, else the session's idp address with `idp` swapped for `deployments`. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
-| `--principal <principal>` | Only this principal's routes, an exact match: application:qits-edge, or project:<project id>. |
+| `--principal <principal>` | Only this principal's routes, an exact match: application:qits-ci, or project:<project id>. |
 
 ### Examples
 
 ```
 qits egress grants list
-qits egress grants list --principal application:qits-edge
+qits egress grants list --principal application:qits-ci
 qits egress grants list --principal project:00000000-0000-4000-8000-000000000001
-qits egress grants list --application qits-edge
+qits egress grants list --application qits-ci
 qits egress grants list -o json
 ```
 
@@ -4945,7 +4945,7 @@ qits egress grants list -o json
 
 ## qits egress forward
 
-Listen on a local address and carry every connection to qits-egress's proxy, through the edge, over a WebSocket of its own. Point a tool's HTTPS_PROXY and HTTP_PROXY at the listener: the proxy decides what may go out, and names this credential as the caller.
+Listen on a local address and carry every connection to qits-egress's proxy, at its own host, over a WebSocket of its own. Point a tool's HTTPS_PROXY and HTTP_PROXY at the listener: the proxy decides what may go out, and names this credential as the caller.
 
 Each connection's upgrade carries this home's bearer (QITS_TOKEN in a workspace, else the session). A refused upgrade (401, 403) closes that connection and prints one line on stderr; the listener goes on. It dials through no proxy but the network-access companion, and that only on a workstation. Notes go to stderr. Runs until SIGINT or SIGTERM.
 
@@ -7811,18 +7811,18 @@ echo '{"version":3,"rules":[{"kind":"STATIC","value":true}]}' | qits toggles set
 
 ## qits dns
 
-The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, the shadow report of what it would change and where it differs from the edges, and the override of where a private name points.
+The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, the shadow report of what it would change, and the override of where a private name points.
 
 ### Notes
 
-- The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. A private name's target is edge (the private edge's address) or service (the service's own address).
+- The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. A private name answers the service's own address (target service); a public name answers the node (target node).
 - Reading takes qits:agent, qits:admin or qits:system. Overrides take qits:admin or qits:system.
 - qits-dns is a private app: on a workstation it answers through `qits network-access up`.
 - --output and --dns-url may come before or after the command.
 
 ## qits dns records
 
-List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (edge or service) and where that came from (platform, deployment or override), and what it answers in the public zone, the tunnel view and the overlay view.
+List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node or service) and where that came from (platform, deployment or override), and what it answers in the public zone, the tunnel view and the overlay view.
 
 Sends GET /dns/api/records.
 
@@ -7855,7 +7855,7 @@ qits dns records -o json
 
 ## qits dns shadow
 
-Show the shadow report: what the last zone pass wrote (write mode) or would write (shadow mode), and every name whose answer differs from the edges' (the overlay view against qits-edge-overlay, the tunnel view against qits-edge-private). An entry with EXPECTED is a known, accepted difference. The last line counts the differences and those not expected.
+Show the shadow report: what the last zone pass wrote (write mode) or would write (shadow mode). An entry with EXPECTED is a known, accepted difference. The last line counts the differences and those not expected.
 
 The zone-writer cutover waits for a report with nothing that is not expected.
 
@@ -7888,23 +7888,23 @@ qits dns shadow -o json
 
 ## qits dns targets
 
-Override where an application's private names point, beating the target its deployment declares (ingress: direct is service, else edge). Break-glass and pilots: the override is stored in qits-dns and changes the answers within 5 seconds.
+The override of where an application's private names point. Since the edges are retired, every private name answers its service and service is the only target qits-dns accepts, so an override changes no answer. The API stays until the CLI stops calling it.
 
 ## qits dns targets set
 
-Set the target of one application's private names: edge (the private edge's address) or service (the service's own address). Without --environment it holds in every environment.
+Set the target of one application's private names: service, the service's own address, the only target qits-dns accepts. Without --environment it holds in every environment.
 
 Sends PUT /dns/api/targets/{application} with {environment?, target, reason} (HTTP 204).
 
 ```
-qits dns targets set --reason <text> --target edge|service [--dns-url <url>] [--environment <env>] [--output table|json] <application>
+qits dns targets set --reason <text> --target service [--dns-url <url>] [--environment <env>] [--output table|json] <application>
 ```
 
 | Name | What it does |
 |---|---|
 | `<application>` | The application, as its deployments.yml names it (qits-ci). |
 | `--reason <text>` | Required. Why, stored with the override. |
-| `--target edge\|service` | Required. edge: the private edge's address. service: the service's own address. |
+| `--target service` | Required. service: the service's own address. qits-dns refuses edge: the edges are retired. |
 | `--dns-url <url>` | The dns service's base URL, without /dns. Default: QITS_DNS_URL, else the session's idp address with `idp` swapped for `dns`. |
 | `--environment <env>` | The environment the override holds in. Default: every environment. |
 | `-o, --output table\|json` | table (the default): for people. json: the service's answer, pretty-printed. |
@@ -7912,11 +7912,11 @@ qits dns targets set --reason <text> --target edge|service [--dns-url <url>] [--
 ### Examples
 
 ```
-qits dns targets set qits-ci --target service --reason "the private edge is down"
-qits dns targets set qits-ci --target edge --environment dev --reason "pilot over"
+qits dns targets set qits-ci --target service --reason "pilot"
+qits dns targets set qits-ci --target service --environment dev --reason "pilot"
 ```
 
-- HTTP 400: not an application name, a target other than edge or service, or no reason.
+- HTTP 400: not an application name, a target other than service, or no reason.
 - `qits dns records --application <name>` shows the new answers, SOURCE override.
 
 ### Exit codes
@@ -8185,19 +8185,19 @@ Do not run `get` yourself: it prints a token on stdout, because that is Docker's
 
 ## qits network-access
 
-Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the private edge with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.
+Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.
 
 The companion's state is the Docker volume qits-network-access-companion (its private key never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).
 
 A browser reaches the same tunnel through the companion's proxy auto-config file: set its proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.
 
-peers, nodes, edge and config read what the network-access page shows: the peers in three lists (platform managed, CLI connections, managed by hand), the joined execution targets, the private edge, and a device's WireGuard config.
+peers, nodes, edge and config read what the network-access page shows: the peers in three lists (platform managed, CLI connections, managed by hand), the joined execution targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.
 
-delete-edge deletes one edge's row, the rollback of the gateway cutover.
+delete-edge deletes one stale tunnel endpoint row.
 
 ### Notes
 
-- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the private edge over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.
+- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the platform's services over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.
 - Registering a device takes qits:admin.
 - QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.
 - Only https and wss calls to hosts under the platform's domain go through the companion; loopback and every QITS_URL_* address go direct. When the companion does not answer, calls go direct with one warning.
@@ -8287,7 +8287,7 @@ qits network-access down --revoke --dry-run
 
 Show the device from access.json, the companion container's state and its health check.
 
-While the companion is healthy, it also asks network-access whether the companion is current: its config (the networks the private edge routes), its image, and the CLI that set it up. When one is not, it brings the companion current as `up` does, and says so first: the tunnel restarts for a few seconds. --no-refresh only reports.
+While the companion is healthy, it also asks network-access whether the companion is current: its config (the networks the WireGuard gateway routes), its image, and the CLI that set it up. When one is not, it brings the companion current as `up` does, and says so first: the tunnel restarts for a few seconds. --no-refresh only reports.
 
 It also marks the device as a CLI connection when it is not one yet, so the network-access page never asks you to download its config.
 
@@ -8374,7 +8374,7 @@ qits network-access nodes -o json
 
 ## qits network-access edge
 
-Show the private edge the network runs through: its public address and port, its WireGuard key, the tunnel network, its DNS address, MTU and domain, and when it last announced itself.
+Show the WireGuard gateway the network runs through (qits-gateway): its public address and port, its WireGuard key, the tunnel network, its DNS address, MTU and domain, and when it last announced itself.
 
 Sends GET /network-access/api/private-edge.
 
@@ -8397,7 +8397,7 @@ qits network-access edge -o json
 ### Exit codes
 
 - `0` Done.
-- `1` The platform refused (for example no edge has announced itself, HTTP 404), or cannot be reached.
+- `1` The platform refused (for example no gateway has announced itself, HTTP 404), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits network-access config
@@ -8431,9 +8431,9 @@ qits network-access config --peer 3f0c... --app
 
 ## qits network-access delete-edge
 
-Delete one edge's row in qits-network-access: the rollback of the gateway cutover. Every WireGuard config and tunnel answer is rendered against the edge row that wins: qits-gateway's while it has one, else the newest announced. So after `delete-edge qits-gateway` they carry the private edge's key, public address and port again.
+Delete one tunnel endpoint row in qits-network-access. Every WireGuard config and tunnel answer is rendered against the row that wins: qits-gateway's while it has one, else the newest announced. The edges are retired, so the only use left is clearing a stale row; never delete qits-gateway's: the rows left behind would point at an address that no longer answers.
 
-It changes no tunnel that is up: a device or node keeps the config it holds until it fetches a new one (`qits network-access up` again, a node's next join, or a config downloaded again). An edge that announces itself again writes its row back, so stop the gateway first.
+It changes no tunnel that is up: a device or node keeps the config it holds until it fetches a new one (`qits network-access up` again, a node's next join, or a config downloaded again). A gateway that announces itself again writes its row back.
 
 Sends DELETE /network-access/api/private-edges/{application} (HTTP 204).
 
@@ -8443,17 +8443,17 @@ qits network-access delete-edge [--network-access-url <url>] <application>
 
 | Name | What it does |
 |---|---|
-| `<application>` | The edge's application, as `edge` names it (qits-gateway). |
+| `<application>` | The row's application, as `edge` names it. |
 | `--network-access-url <url>` | The network-access service's base URL, without /network-access. Default: QITS_NETWORK_ACCESS_URL, else the session's idp address with `idp` swapped for `network-access`. |
 
 ### Examples
 
 ```
-qits network-access delete-edge qits-gateway
+qits network-access delete-edge <application>
 qits network-access edge
 ```
 
-- The second line shows the edge configs render against now.
+- The second line shows the gateway configs render against now.
 - HTTP 404: no row for that application. HTTP 400: not a DNS label.
 - Takes qits:admin or qits:system.
 

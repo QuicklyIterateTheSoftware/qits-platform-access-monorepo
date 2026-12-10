@@ -29,12 +29,12 @@ import java.util.Locale;
         subcommands = {DnsCommand.RecordsCommand.class, DnsCommand.ShadowCommand.class,
                 DnsCommand.TargetsCommand.class},
         description = {"The platform's DNS records in qits-dns: every name with what it answers in the public "
-                + "zone and in its two views, the shadow report of what it would change and where it differs "
-                + "from the edges, and the override of where a private name points."},
+                + "zone and in its two views, the shadow report of what it would change, and the override of "
+                + "where a private name points."},
         footerHeading = "%nNotes:%n",
         footer = {"- The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers "
-                + "WireGuard peers through 100.96.0.1. A private name's target is edge (the private edge's address) "
-                + "or service (the service's own address).",
+                + "WireGuard peers through 100.96.0.1. A private name answers the service's own address (target "
+                + "service); a public name answers the node (target node).",
                 "- Reading takes qits:agent, qits:admin or qits:system. Overrides take qits:admin or qits:system.",
                 "- qits-dns is a private app: on a workstation it answers through `qits network-access up`.",
                 "- --output and --dns-url may come before or after the command."})
@@ -194,7 +194,7 @@ public class DnsCommand implements Runnable {
 
     @CommandLine.Command(name = "records", mixinStandardHelpOptions = true,
             description = {"List every name qits-dns knows, sorted by name: its exposure, environment and "
-                    + "application, its target (edge or service) and where that came from (platform, deployment or "
+                    + "application, its target (node or service) and where that came from (platform, deployment or "
                     + "override), and what it answers in the public zone, the tunnel view and the overlay view.",
                     "Sends GET /dns/api/records."},
             footerHeading = HelpText.EXAMPLES,
@@ -244,9 +244,8 @@ public class DnsCommand implements Runnable {
 
     @CommandLine.Command(name = "shadow", mixinStandardHelpOptions = true,
             description = {"Show the shadow report: what the last zone pass wrote (write mode) or would write "
-                    + "(shadow mode), and every name whose answer differs from the edges' (the overlay view against "
-                    + "qits-edge-overlay, the tunnel view against qits-edge-private). An entry with EXPECTED is a "
-                    + "known, accepted difference. The last line counts the differences and those not expected.",
+                    + "(shadow mode). An entry with EXPECTED is a known, accepted difference. The last line counts "
+                    + "the differences and those not expected.",
                     "The zone-writer cutover waits for a report with nothing that is not expected.",
                     "Sends GET /dns/api/shadow."},
             footerHeading = HelpText.EXAMPLES,
@@ -284,9 +283,9 @@ public class DnsCommand implements Runnable {
 
     @CommandLine.Command(name = "targets", mixinStandardHelpOptions = true,
             subcommands = {SetTargetCommand.class, DeleteTargetCommand.class},
-            description = {"Override where an application's private names point, beating the target its "
-                    + "deployment declares (ingress: direct is service, else edge). Break-glass and pilots: the "
-                    + "override is stored in qits-dns and changes the answers within 5 seconds."})
+            description = {"The override of where an application's private names point. Since the edges are "
+                    + "retired, every private name answers its service and service is the only target qits-dns "
+                    + "accepts, so an override changes no answer. The API stays until the CLI stops calling it."})
     public static class TargetsCommand implements Runnable {
 
         @CommandLine.Spec
@@ -299,14 +298,14 @@ public class DnsCommand implements Runnable {
     }
 
     @CommandLine.Command(name = "set", mixinStandardHelpOptions = true,
-            description = {"Set the target of one application's private names: edge (the private edge's address) or "
-                    + "service (the service's own address). Without --environment it holds in every environment.",
+            description = {"Set the target of one application's private names: service, the service's own address, "
+                    + "the only target qits-dns accepts. Without --environment it holds in every environment.",
                     "Sends PUT /dns/api/targets/{application} with {environment?, target, reason} (HTTP 204)."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits dns targets set qits-ci --target service --reason \"the private edge is down\"",
-                    "  qits dns targets set qits-ci --target edge --environment dev --reason \"pilot over\"",
+            footer = {"  qits dns targets set qits-ci --target service --reason \"pilot\"",
+                    "  qits dns targets set qits-ci --target service --environment dev --reason \"pilot\"",
                     "",
-                    "- HTTP 400: not an application name, a target other than edge or service, or no reason.",
+                    "- HTTP 400: not an application name, a target other than service, or no reason.",
                     "- `qits dns records --application <name>` shows the new answers, SOURCE override."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
@@ -319,8 +318,8 @@ public class DnsCommand implements Runnable {
                 description = "The application, as its deployments.yml names it (qits-ci).")
         String application;
 
-        @CommandLine.Option(names = "--target", paramLabel = "edge|service", required = true,
-                description = "edge: the private edge's address. service: the service's own address.")
+        @CommandLine.Option(names = "--target", paramLabel = "service", required = true,
+                description = "service: the service's own address. qits-dns refuses edge: the edges are retired.")
         String target;
 
         @CommandLine.Option(names = "--environment", paramLabel = "<env>",

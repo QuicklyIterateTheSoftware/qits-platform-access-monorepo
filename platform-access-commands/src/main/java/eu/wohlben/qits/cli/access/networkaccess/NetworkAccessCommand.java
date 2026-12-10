@@ -52,7 +52,8 @@ import java.util.regex.Pattern;
                 NetworkAccessReads.NodesCommand.class, NetworkAccessReads.EdgeCommand.class,
                 NetworkAccessReads.ConfigCommand.class, NetworkAccessReads.DeleteEdgeCommand.class},
         description = {"Reach the platform's private apps from this workstation: `up` runs the network-access "
-                + "companion in Docker, a WireGuard tunnel to the private edge with a proxy on 127.0.0.1:47813, "
+                + "companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with "
+                + "a proxy on 127.0.0.1:47813, "
                 + "and from then on every qits command, and a browser too, dials the platform's hosts through it.",
                 "The companion's state is the Docker volume qits-network-access-companion (its private key "
                         + "never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).",
@@ -60,12 +61,12 @@ import java.util.regex.Pattern;
                         + "proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
                 "peers, nodes, edge and config read what the network-access page shows: the peers in three "
                         + "lists (platform managed, CLI connections, managed by hand), the joined execution "
-                        + "targets, the private edge, and a device's WireGuard config.",
-                "delete-edge deletes one edge's row, the rollback of the gateway cutover."},
+                        + "targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.",
+                "delete-edge deletes one stale tunnel endpoint row."},
         footerHeading = "%nNotes:%n",
         footer = {"- up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or "
-                + "inside the platform they refuse, because host containers reach the private edge over the "
-                + "overlay. The exception is "
+                + "inside the platform they refuse, because host containers reach the platform's services over "
+                + "the overlay. The exception is "
                 + "`up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only "
                 + "print the docker commands, which is how a workspace live-checks this command.",
                 "- Registering a device takes qits:admin.",
@@ -106,7 +107,7 @@ public class NetworkAccessCommand implements Runnable {
             + "path: see qits-network-access-service's README, \"Joining by hand\"";
 
     static final String NOT_HERE = "qits network-access is for a workstation: host containers reach the "
-            + "private edge over the overlay.";
+            + "platform's services over the overlay.";
 
     private static final Pattern LABEL = Pattern.compile("[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?");
     private static final Pattern PUBLIC_KEY = Pattern.compile("[A-Za-z0-9+/]{43}=");
@@ -799,7 +800,7 @@ public class NetworkAccessCommand implements Runnable {
     @CommandLine.Command(name = "status", mixinStandardHelpOptions = true,
             description = {"Show the device from access.json, the companion container's state and its health check.",
                     "While the companion is healthy, it also asks network-access whether the companion is current: "
-                            + "its config (the networks the private edge routes), its image, and the CLI that set "
+                            + "its config (the networks the WireGuard gateway routes), its image, and the CLI that set "
                             + "it up. When one is not, it brings the companion current as `up` does, and says so "
                             + "first: the tunnel restarts for a few seconds. --no-refresh only reports.",
                     "It also marks the device as a CLI connection when it is not one yet, so the network-access "

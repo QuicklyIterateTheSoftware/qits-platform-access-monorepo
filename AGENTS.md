@@ -18,8 +18,8 @@ revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qit
 `qits toggles` (qits-toggles' declared feature toggles: list, show, set-rules; qits-2704),
 `qits dns` (qits-dns' records, shadow report and target overrides; qits-3268),
 `qits release-request shadow` (qits-release's shadow run: list, summary, show, step-log; qits-3548),
-`qits network-access` (this workstation onto the private edge through a
-Docker companion; epic qits-1977), `qits events` (the live event
+`qits network-access` (this workstation onto the private network through a
+Docker companion and the WireGuard gateway; epic qits-1977), `qits events` (the live event
 stream), `qits wait` (an agent's declared waits in qits-workspaces), `qits workspaces` (every action
 of the landing app's workspace pages, on the same qits-workspaces doors), `qits targets` (execution
 targets and their leases, qits-system-service's doors; epic qits-1481), `qits checkout-daemon` (a local checkout held at what a repository released, root and
@@ -469,8 +469,8 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                call before the old companion goes, and a call nothing answers adds
                NetworkAccessApi.UNREACHED to its cause),
                CompanionHealth (the loopback /healthz probe, NOT_A_CLIENT) and AccessState
-               (access.json). delete-edge (qits-3259) is DELETE /private-edges/{application}, the rollback
-               of the gateway cutover: a write that runs in every home (Interaction.PLAIN); its row is
+               (access.json). delete-edge (qits-3259) is DELETE /private-edges/{application}, which clears
+               a stale tunnel endpoint row: a write that runs in every home (Interaction.PLAIN); its row is
                live since the pin reached 2026.1207.60848. The companion is published on 127.0.0.1:47813 only, and
                NetworkAccessCommandsTest holds that exact -p argument. platform/CompanionProxy is
                the ProxySelector every HttpClient here is built with; see the README
@@ -740,7 +740,7 @@ typed rather than picked, never a crash.
 a real idp: `FakeIdp` is an idp in the test's own process (`com.sun.net.httpserver`), and
 `FakeTime` is the clock and the sleeper. The lock tests start a second JVM (`LockHolder`), because
 an fcntl lock works between processes and a test in one JVM would only prove the in-process gate.
-`FakePlatform` is the edge and the services: canned JSON by method and path, and an SSE route whose
+`FakePlatform` is the services: canned JSON by method and path, and an SSE route whose
 connections follow scripts. `FakeSocketServer` is a WebSocket server on a plain `ServerSocket` (the
 RFC 6455 handshake; text, binary, ping, pong and close frames), one script per connection; it needs only the
 JDK, so a native proof can run it from `target/test-classes`. `PlatformCommandsTest` runs picocli in the test's process with its own

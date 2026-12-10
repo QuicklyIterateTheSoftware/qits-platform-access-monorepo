@@ -561,7 +561,7 @@ class NetworkAccessCommandsTest {
                 System.arraycopy(command, 0, argv, 1, command.length);
                 Result result = run(argv);
                 assertThat(result.exit()).as(String.join(" ", argv)).isEqualTo(2);
-                assertThat(result.err()).contains("host containers reach the private edge over the overlay");
+                assertThat(result.err()).contains("host containers reach the platform's services over the overlay");
             }
             env.clear();
             env.putAll(saved);
@@ -687,7 +687,7 @@ class NetworkAccessCommandsTest {
         for (String command : List.of("up", "down")) {
             Result result = run("network-access", command, "--dry-run");
             assertThat(result.exit()).as(command).isEqualTo(2);
-            assertThat(result.err()).contains("host containers reach the private edge over the overlay");
+            assertThat(result.err()).contains("host containers reach the platform's services over the overlay");
         }
         assertThat(dockerCalls()).isEmpty();
         assertThat(platform.requests).isEmpty();
