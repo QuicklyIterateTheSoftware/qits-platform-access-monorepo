@@ -1021,18 +1021,29 @@
                   "attributes": {
                     "pool": "heap"
                   },
+                  "bounds": null,
+                  "count": null,
+                  "counts": null,
                   "description": "",
                   "epochNanos": 1767225601000000000,
+                  "max": null,
+                  "min": null,
                   "name": "jvm.memory.used",
+                  "negative": null,
+                  "positive": null,
                   "resourceAttributes": {
                     "deployment.environment.name": "dev",
                     "service.name": "qits-example",
                     "service.version": "2026.1231.120000"
                   },
+                  "scale": null,
                   "serviceName": "qits-example",
+                  "sum": null,
+                  "temporality": null,
                   "type": "GAUGE",
                   "unit": "By",
-                  "value": 1.5E8
+                  "value": 1.5E8,
+                  "zeroCount": null
                 },
                 "source": "_service/qits-example"
               },
@@ -1041,18 +1052,29 @@
                 "receivedAtMillis": 1767225602000,
                 "record": {
                   "attributes": {},
+                  "bounds": null,
+                  "count": null,
+                  "counts": null,
                   "description": "",
                   "epochNanos": 1767225601000000000,
+                  "max": null,
+                  "min": null,
                   "name": "http.server.requests",
+                  "negative": null,
+                  "positive": null,
                   "resourceAttributes": {
                     "deployment.environment.name": "dev",
                     "service.name": "qits-example",
                     "service.version": "2026.1231.120000"
                   },
+                  "scale": null,
                   "serviceName": "qits-example",
+                  "sum": null,
+                  "temporality": null,
                   "type": "COUNTER",
                   "unit": "",
-                  "value": 3.0
+                  "value": 3.0,
+                  "zeroCount": null
                 },
                 "source": "_service/qits-example"
               }
