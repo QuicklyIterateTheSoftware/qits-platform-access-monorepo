@@ -45,7 +45,7 @@ contracts:
     qits-projects-service: { packages: [maven] }
     qits-workspaces-goservice: { packages: [maven] }
     qits-workspace-daemon: { packages: [maven] }
-    qits-artifacts-service: { packages: [maven] }
+    qits-artifacts-goservice: { packages: [maven] }
     qits-ci-service: { packages: [maven] }
     qits-maintenance-service: { packages: [maven] }
     qits-observability-service: { packages: [maven] }
@@ -77,7 +77,7 @@ contracts:
     repository: qits-landing-app
     framework: pact-jvm
     excluded:
-      qits-artifacts-service:
+      qits-artifacts-goservice:
         listDaemonVersions: "landing show-artifact-daemon (ui); the qits CLI has no command for it yet"
         listDocsVersionSummaries: "landing show-artifact-docs-site (ui); the qits CLI has no command for it yet"
         listImageManifestSummaries: "landing show-artifact-image (ui); the qits CLI has no command for it yet"

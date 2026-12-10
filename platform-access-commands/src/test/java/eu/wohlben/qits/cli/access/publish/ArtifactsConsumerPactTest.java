@@ -5,7 +5,7 @@ import eu.wohlben.qits.cli.access.contracts.CliPactTest;
 
 /**
  * The consumer half of the qits-artifacts contract: {@link ArtifactsContract}'s rows against pact
- * mock servers, and {@code pacts/qits-platform-access-monorepo_qits-artifacts-service.json}. See {@link
+ * mock servers, and {@code pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json}. See {@link
  * CliPactTest}.
  */
 class ArtifactsConsumerPactTest extends CliPactTest {
