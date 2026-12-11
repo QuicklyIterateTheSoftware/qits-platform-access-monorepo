@@ -9346,7 +9346,7 @@ qits changelog bump-message --group targeted --applied applied.tsv --body body.t
 
 - `0` The message is on stdout.
 - `1` Refused: an option or QITS_EVENT_PAYLOAD missing or unreadable, no credential in the environment, a changelog that is not published (404) or whose last line is not `associated tickets: ...`, or another 4xx.
-- `2` Could not ask: the store unreachable, a 5xx, or a token command that failed. A step may retry a 2.
+- `2` Could not ask: the store unreachable, a 5xx, or a token command that failed. The command has already asked three times (after 2 s, then 5 s) for a read that timed out, got no answer or answered a 5xx, naming each retry on stderr; a 4xx is never asked again.
 
 ## qits agents
 
