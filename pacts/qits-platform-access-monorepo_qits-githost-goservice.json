@@ -4811,18 +4811,17 @@
         }
       },
       "description": "qits repositories remote-login: listProjectRepositoryRecords",
-      "key": "8d054d5d",
+      "key": "fb74eb67",
       "pending": false,
       "providerStates": [
         {
-          "name": "a project with a wrapper repository",
+          "name": "a project whose components back up to twins",
           "params": {
-            "adoptRepositoryId": "00000000-0000-4000-8000-000000000001",
+            "failedRepositoryId": "00000000-0000-4000-8000-000000000001",
             "projectId": "00000000-0000-4000-8000-000000000002",
             "projectSlug": "contract",
             "repositoryId": "00000000-0000-4000-8000-000000000003",
-            "undeclaredRepositoryId": "00000000-0000-4000-8000-000000000004",
-            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000005"
+            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000004"
           }
         }
       ],
@@ -4843,25 +4842,39 @@
             "entries": [
               {
                 "repository": {
+                  "backupUrl": null,
                   "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
+                  "lastBackup": null,
+                  "name": "contract-qits"
                 }
               },
               {
                 "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
+                  "backupUrl": "https://forge.example.test/contract/qits-ci-service.git",
+                  "id": "00000000-0000-4000-8000-000000000003",
+                  "lastBackup": {
+                    "at": "2026-01-01T00:00:00Z",
+                    "detail": null,
+                    "outcome": "SUCCEEDED"
+                  },
+                  "name": "qits-ci-service"
                 }
               },
               {
                 "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
+                  "backupUrl": "https://forge.example.test/contract/qits-release-service.git",
+                  "id": "00000000-0000-4000-8000-000000000001",
+                  "lastBackup": {
+                    "at": "2026-01-01T00:00:00Z",
+                    "detail": "git push failed: Could not resolve host: forge.example.test",
+                    "outcome": "UNREACHABLE"
+                  },
+                  "name": "qits-release-service"
                 }
               }
             ],
             "wrapper": {
-              "repositoryId": "00000000-0000-4000-8000-000000000005"
+              "repositoryId": "00000000-0000-4000-8000-000000000004"
             }
           },
           "contentType": "application/json",
@@ -4874,17 +4887,7 @@
         },
         "matchingRules": {
           "body": {
-            "$.entries": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 3,
-                  "min": 3
-                }
-              ]
-            },
-            "$.entries[*].repository.id": {
+            "$.entries[0].repository.id": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4892,7 +4895,95 @@
                 }
               ]
             },
-            "$.entries[*].repository.name": {
+            "$.entries[0].repository.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[1].repository.backupUrl": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[1].repository.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[1].repository.lastBackup.at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[1].repository.lastBackup.outcome": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[1].repository.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[2].repository.backupUrl": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[2].repository.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[2].repository.lastBackup.at": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[2].repository.lastBackup.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[2].repository.lastBackup.outcome": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[2].repository.name": {
               "combine": "AND",
               "matchers": [
                 {

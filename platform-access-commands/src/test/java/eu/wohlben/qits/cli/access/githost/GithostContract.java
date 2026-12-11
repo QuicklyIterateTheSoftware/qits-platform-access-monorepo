@@ -22,13 +22,15 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * The repository reads moved here from qits-projects: every lookup of {@code --repository} by id or
  * name ({@link ProjectsContract#REPOSITORY_SCOPED}), {@code qits repositories list} with a project
- * and with {@code --all}, {@code remote-login}'s project repository, the TUI's repository dropdown,
+ * and with {@code --all}, {@code remote-login}'s project repository and its read of the backups after
+ * the sign-in (qits-3753), the TUI's repository dropdown,
  * and the history reads (branches, commits, commit-changes, commit-diff, commit-subjects). The
  * writes stay on qits-projects until the cutover (qits-3388).
  * <p>
  * The states are the githost's own: {@code a project with a wrapper repository} for the lists (every
  * repository there has a name and an archetype), {@code a repository with a branch off main} for the
- * history. A field null in some elements (a component, the main branch's parent) is read where it
+ * history, {@code a project whose components back up to twins} for {@code remote-login}'s backups.
+ * A field null in some elements (a component, the main branch's parent) is read where it
  * is and bound only where the recording holds it ({@code held}).
  * <p>
  * {@code qits repositories loc} (qits-3659) is {@code listLoc}, in the githost's states {@code a
@@ -39,6 +41,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 public final class GithostContract {
 
     static final String WRAPPER = "a project with a wrapper repository";
+    /** {@code qits repositories remote-login} (qits-3753): repositories with a backup remote and a last backup. */
+    static final String BACKED_UP = "a project whose components back up to twins";
     static final String BRANCH_OFF_MAIN = "a repository with a branch off main";
     /** {@code qits repositories loc} (qits-3659): a repository counted at its tip, the Components page's state. */
     static final String COUNTED = "a repository with counted lines";
@@ -102,13 +106,21 @@ public final class GithostContract {
     };
 
     /**
-     * {@code qits repositories remote-login}: the lookup, and without --repository the sign-in through
-     * the wrapper's repository.
+     * {@code qits repositories remote-login}: the lookup, without --repository the sign-in through
+     * the wrapper's repository, and after the sign-in each repository's backup remote and last
+     * backup (qits-3753).
      */
     private static final Call WRAPPER_REPOSITORY = (api, params, recorded) -> {
         FIND_REPOSITORY.run(api, params, recorded);
-        assertThat(ProjectsApi.text(api.projectRepositories(params.get("projectId")).path("wrapper"),
-                "repositoryId")).isEqualTo(params.get("wrapperRepositoryId"));
+        JsonNode answer = api.projectRepositories(params.get("projectId"));
+        assertThat(ProjectsApi.text(answer.path("wrapper"), "repositoryId"))
+                .isEqualTo(params.get("wrapperRepositoryId"));
+        assertThat(ProjectsApi.entries(answer, "repository")).anySatisfy(r -> {
+            assertThat(ProjectsApi.text(r, "backupUrl")).isNotBlank();
+            assertThat(ProjectsApi.text(r.path("lastBackup"), "outcome")).isNotBlank();
+            assertThat(ProjectsApi.text(r.path("lastBackup"), "at")).isNotBlank();
+            assertThat(ProjectsApi.text(r.path("lastBackup"), "detail")).isNotBlank();
+        });
     };
 
     /** The two commands whose one row binds the lookup together with what else they read of the list. */
@@ -234,9 +246,11 @@ public final class GithostContract {
         rows.add(row("qits repositories list", WRAPPER, "listRepositoryRecords", "repositoryRecords",
                 ALL_REPOSITORIES).consumes(prefixed("repositories[].", List.of("id", "projectId", "name",
                 "archetype", "declared"))));
-        rows.add(row("qits repositories remote-login", WRAPPER, "listProjectRepositoryRecords",
-                "projectRepositories", WRAPPER_REPOSITORY).consumes("entries[].repository.id",
-                "entries[].repository.name", "wrapper.repositoryId"));
+        rows.add(row("qits repositories remote-login", BACKED_UP, "listProjectRepositoryRecords",
+                "projectRepositories", WRAPPER_REPOSITORY).consumes(held(BACKED_UP, "listProjectRepositoryRecords",
+                List.of("entries[].repository.id", "entries[].repository.name", "entries[].repository.backupUrl",
+                        "entries[].repository.lastBackup.outcome", "entries[].repository.lastBackup.at",
+                        "entries[].repository.lastBackup.detail", "wrapper.repositoryId"))));
         rows.add(row("qits tui", WRAPPER, "listProjectRepositoryRecords", "projectRepositories",
                 REPOSITORY_CHOICES).consumes("entries[].repository.id", "entries[].repository.name",
                 "entries[].repository.archetype"));

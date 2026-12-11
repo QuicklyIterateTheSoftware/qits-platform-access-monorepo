@@ -503,15 +503,6 @@ public final class ProjectsContract {
     private static final Call FIND_PROJECT = (api, params, recorded) ->
             assertThat(ProjectsApi.text(api.project(params.get("projectId")), "id")).isEqualTo(params.get("projectId"));
 
-    /** After the sign-in, the backups as they now stand: each repository with a backup remote and its last backup. */
-    private static final Call BACKUPS = (api, params, recorded) -> {
-        List<JsonNode> repositories = ProjectsApi.entries(api.backupStates(params.get("projectId")), "repository");
-        assertThat(repositories).anySatisfy(r -> {
-            assertThat(ProjectsApi.text(r, "backupUrl")).isNotBlank();
-            assertThat(ProjectsApi.text(r.path("lastBackup"), "outcome")).isNotBlank();
-        });
-    };
-
     private static final Call BACKUP_SYNC = (api, params, recorded) ->
             assertThat(api.backupSyncProject(params.get("projectId")).path("scheduled").isNumber()).isTrue();
 
@@ -1350,12 +1341,7 @@ public final class ProjectsContract {
                 "repository.component", "repository.id", "wrapperPath"));
         rows.add(row("qits repositories remote-login", REPOSITORIES_IN_COMPONENTS, "backupSyncProject",
                 "backupSyncProject", BACKUP_SYNC).consumes("scheduled"));
-        // The backups right after the sign-in stay on qits-projects until qits-3388: the githost follows
-        // lastBackup up to a minute late.
-        rows.add(row("qits repositories remote-login", REPOSITORIES_IN_COMPONENTS, "listProjectRepositories",
-                "backupStates", BACKUPS).consumes("entries[].repository.name", "entries[].repository.backupUrl",
-                "entries[].repository.lastBackup.outcome", "entries[].repository.lastBackup.at",
-                "entries[].repository.lastBackup.detail"));
+        // The backups right after the sign-in are the githost's (GithostContract, qits-3753).
         rows.add(row("qits repositories archive", ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, "archiveRepository",
                 ARCHIVE_REPOSITORY)
                 .consumes(held(ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, ARCHIVE_ANSWER))

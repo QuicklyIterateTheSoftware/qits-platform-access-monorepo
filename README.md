@@ -942,9 +942,10 @@ project pushes with, so one sign-in clears every `AUTH_REQUIRED`. The door takes
   closed) it does what the panel does: a close says the terminal ended, not that the sign-in worked,
   so it asks for every backup of the project to run again (`POST
   /projects/api/projects/{id}/repositories/backup-sync`, which answers how many were scheduled),
-  waits 3 s, reads the repositories once more from the projects service (the githost would be up to
-  a minute behind; this read moves with qits-3388) and prints each one's last backup. The pushes run in
-  the background, so a row may still read as before; `qits repositories list -o json` asks again.
+  waits 3 s, reads the repositories once more from the githost (qits-3753) and prints each one's last
+  backup. Until the cutover (qits-3388) the githost follows qits-projects' last backup up to a minute
+  late, so the table may be up to a minute behind, and the pushes run in the background, so a row may
+  still read as before; `qits repositories list -o json` asks again.
   Nothing follows a detach or a stop.
 - It is `Interaction.TERMINAL`, so the MCP service does not serve it.
 

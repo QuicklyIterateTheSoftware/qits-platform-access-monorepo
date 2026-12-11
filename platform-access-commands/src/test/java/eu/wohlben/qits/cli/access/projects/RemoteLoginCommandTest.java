@@ -32,8 +32,8 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@code qits repositories remote-login} as a person types it, against one fake that serves both the
- * projects doors and the sign-in socket on the same address, as qits-projects does. The attachment's
+ * {@code qits repositories remote-login} as a person types it, against one fake that serves the
+ * projects and githost doors and the sign-in socket on the same address. The attachment's
  * own behaviour is {@link eu.wohlben.qits.cli.access.terminal.TerminalAttachTest}'s; this is which
  * repository it signs in through, what goes over the socket, and what follows a clean close.
  */
@@ -150,13 +150,13 @@ class RemoteLoginCommandTest {
         assertThat(signedIn.exit()).as(signedIn.err()).isZero();
         assertThat(server.upgrades).extracting(FakeSocketServer.Upgrade::path).containsExactly(
                 "/projects/api/projects",
-                // The wrapper and the lookup are the githost's (qits-3387); the backups right after the
-                // sign-in are qits-projects' own, which the githost follows up to a minute late.
+                // The wrapper and the lookup are the githost's (qits-3387), and so are the backups right
+                // after the sign-in (qits-3753); the sync and the socket stay qits-projects' (qits-3388).
                 "/githost/api/projects/" + PROJECT_ID + "/repositories",
                 "/githost/api/projects/" + PROJECT_ID + "/repositories",
                 socket(WRAPPER_ID),
                 "/projects/api/projects/" + PROJECT_ID + "/repositories/backup-sync",
-                "/projects/api/projects/" + PROJECT_ID + "/repositories");
+                "/githost/api/projects/" + PROJECT_ID + "/repositories");
         assertThat(server.upgrades.get(3).authorization()).isEqualTo("Bearer " + FakeIdp.SECRET + "access-0");
         FakeSocketServer.Connection login = server.connections.get(3);
         assertThat(JSON.readTree(login.texts.get(0))).isEqualTo(JSON.readTree("{\"type\":\"resize\",\"cols\":120,\"rows\":40}"));

@@ -1130,7 +1130,7 @@ Without --repository it is the project repository (the one whose .gitmodules nam
 
 Ctrl-] detaches; the sign-in waits about a minute for you to attach again (run the same command), and the server replays what the terminal held. Every other key goes to git. A dropped connection attaches again after 0.5, 1, 2, 4 and 4 s.
 
-When the sign-in ends (git exits, or the server refuses in the terminal, for example because a push is already running), it asks for every backup of the project to run again (POST /projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each repository's last backup. The pushes run in the background, so a result still says AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`, which reads the githost and may be up to a minute behind.
+When the sign-in ends (git exits, or the server refuses in the terminal, for example because a push is already running), it asks for every backup of the project to run again (POST /projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each repository's last backup as the githost's repository list holds it, which follows qits-projects up to a minute late, so the table may be up to a minute behind. The pushes run in the background, so a result still says AUTH_REQUIRED until its push has run and the githost has followed it: ask again with `qits repositories list -o json`.
 
 With stdin not a terminal it only streams what the terminal prints: nothing is typed.
 

@@ -35,7 +35,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
  * <p>
  * <b>After the terminal closes</b> it does what the panel does: a close says the terminal ended, not
  * that the sign-in worked, so it asks for every backup of the project to run again, waits the
- * panel's one {@link #REFRESH_DELAY}, and prints each repository's last backup as it then reads.
+ * panel's one {@link #REFRESH_DELAY}, and prints each repository's last backup as the githost then
+ * reads it: the githost follows qits-projects' {@code lastBackup} up to a minute late until the
+ * cutover (qits-3388), so the table may be up to a minute behind.
  */
 @CommandLine.Command(name = "remote-login", mixinStandardHelpOptions = true,
         description = {"Attach this terminal to a repository's backup-remote sign-in: the server runs an "
@@ -51,9 +53,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "When the sign-in ends (git exits, or the server refuses in the terminal, for example because a "
                         + "push is already running), it asks for every backup of the project to run again (POST "
                         + "/projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each "
-                        + "repository's last backup. The pushes run in the background, so a result still says "
-                        + "AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`, "
-                        + "which reads the githost and may be up to a minute behind.",
+                        + "repository's last backup as the githost's repository list holds it, which follows "
+                        + "qits-projects up to a minute late, so the table may be up to a minute behind. The "
+                        + "pushes run in the background, so a result still says AUTH_REQUIRED until its push has "
+                        + "run and the githost has followed it: ask again with `qits repositories list -o json`.",
                 "With stdin not a terminal it only streams what the terminal prints: nothing is typed.",
                 "WS /projects/api/repositories/{id}/remote-login. Needs qits:admin or qits:admin-agent; "
                         + "qits:agent alone is refused, and so is qits:desk-admin: the socket runs an interactive "
@@ -150,9 +153,9 @@ public class RemoteLoginCommand extends PlatformCommand {
                 + "backups say that.");
         context.sleeper().sleep(REFRESH_DELAY);
         List<List<String>> rows = new ArrayList<>();
-        // qits-projects' own rows, not the githost's: the githost follows lastBackup up to a minute late,
-        // and this read is 3 s after the ask. It moves to the githost with the cutover (qits-3388).
-        for (JsonNode r : ProjectsApi.entries(api.backupStates(projectId), "repository")) {
+        // The githost's rows: until the cutover (qits-3388) it follows qits-projects' lastBackup up to a
+        // minute late, so this read, 3 s after the ask, may be up to a minute behind.
+        for (JsonNode r : ProjectsApi.entries(api.githost().projectRepositories(projectId), "repository")) {
             if (text(r, "backupUrl").isEmpty()) {
                 continue;
             }
@@ -166,9 +169,9 @@ public class RemoteLoginCommand extends PlatformCommand {
         if (!rows.isEmpty()) {
             Table.print(context.out(), "", List.of("REPOSITORY", "LAST BACKUP", "AT", "DETAIL"), rows);
         }
-        context.out().println("The pushes run in the background, so a backup may still read as before. Ask again "
-                + "with `qits repositories --project " + label + " list -o json` (each repository's lastBackup); "
-                + "the list may be up to a minute behind.");
+        context.out().println("The pushes run in the background, and the githost follows each backup up to a "
+                + "minute late, so a backup may still read as before. Ask again with `qits repositories --project "
+                + label + " list -o json` (each repository's lastBackup).");
         return 0;
     }
 }

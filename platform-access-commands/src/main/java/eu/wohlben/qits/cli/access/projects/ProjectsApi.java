@@ -25,10 +25,12 @@ import java.util.stream.Collectors;
  * the services add fields and grow their word lists, and a tree needs no reflection in the native
  * binary.
  * <p>
- * <b>The repository reads are the githost's</b> (qits-3387): a project's repositories, every
- * repository, and a repository's branches and commits are {@link GithostApi}'s, reached through
- * {@link #githost()}. {@link #repository} looks a repository up there. The repository writes stay
- * here until the cutover (qits-3388), because the githost answers every write 409 until then.
+ * <b>Every repository read is the githost's</b> (qits-3387, qits-3753): a project's repositories
+ * (their backups included), every repository, and a repository's branches and commits are
+ * {@link GithostApi}'s, reached through {@link #githost()}; no repository read is left here.
+ * {@link #repository} looks a repository up there. The repository writes and actions (the backup
+ * sync, the remote-login socket) stay here until the cutover (qits-3388), because the githost
+ * answers every write 409 until then.
  */
 public final class ProjectsApi {
 
@@ -126,17 +128,6 @@ public final class ProjectsApi {
     /** {@code {"entries":[{"project":{…}}]}}. */
     public JsonNode projects() throws CliFailure, InterruptedException {
         return client.get(uri("/projects/api/projects"));
-    }
-
-    /**
-     * {@code {"entries":[{"repository":{…},"declared":…}],"wrapper":{…}}}, as qits-projects holds it:
-     * only {@code qits repositories remote-login}'s read of the backups right after it asked them to
-     * run again. qits-projects writes {@code lastBackup} and the githost follows it up to a minute
-     * late, so this one read stays here. It moves to the githost with the cutover (qits-3388); every
-     * other repository read is {@link GithostApi#projectRepositories}.
-     */
-    public JsonNode backupStates(String projectId) throws CliFailure, InterruptedException {
-        return client.get(uri("/projects/api/projects/" + segment(projectId) + "/repositories"));
     }
 
     /**

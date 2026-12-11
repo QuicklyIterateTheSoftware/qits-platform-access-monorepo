@@ -192,10 +192,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                wrapper.repositoryId, as the page's Backups panel picks it, and a clean close is
                followed by the panel's project-wide backup-sync and one re-read 3 s later
                The repository reads (the list, --all, every lookup of --repository, branches,
-               commits, commit-changes, commit-diff, commit-subjects) go to the githost through
-               ProjectsApi#githost (githost/GithostApi, qits-3387), addressed by githost/GithostOption
-               (--githost-url, QITS_GITHOST_URL); the writes, and remote-login's re-read of the
-               backups (ProjectsApi#backupStates), stay on qits-projects until qits-3388
+               commits, commit-changes, commit-diff, commit-subjects, and remote-login's re-read of
+               the backups, qits-3753) go to the githost through ProjectsApi#githost
+               (githost/GithostApi, qits-3387), addressed by githost/GithostOption (--githost-url,
+               QITS_GITHOST_URL); the githost follows lastBackup up to a minute late, so the re-read
+               may be up to a minute behind. The writes (the backup-sync, the remote-login socket)
+               stay on qits-projects until qits-3388
                `repositories backup reset` (RepositoriesCommand.BackupCommand, qits-1885) is POST
                /projects/api/repositories/{id}/backup-reset with {reason}: a person's or the
                project's desk's door, which words its own 403, so it posts with no role hint
@@ -804,7 +806,8 @@ outside `/work`: the release request's commits for `qits artifacts publish chang
 (`listReleaseRequestCommits`, state `a released release request`); the repository's requests of
 every state, where a command finds a request by its logical id (`listRepositoryReleaseRequests` with
 `state=all`, state `a repository with a release not merged to main`; qits-1158); the repository
-writes, and `remote-login`'s re-read of the backups (`listProjectRepositories`), until qits-3388; a refinement's
+writes, and `remote-login`'s backup-sync, until qits-3388 (its re-read of the backups is the githost's
+`listProjectRepositoryRecords` in `a project whose components back up to twins`, qits-3753); a refinement's
 designs for `qits work design` (state `a ticket with a design`; qits-1174); the idea doors of `qits ideas`
 (epic qits-888: list, get, create, patch, archive, unarchive in `a project with ideas`, create also
 in `a project with no work`; pending until the pin reaches qits-projects-service 2026.1030.185452); the idea doors of `qits ideas`
