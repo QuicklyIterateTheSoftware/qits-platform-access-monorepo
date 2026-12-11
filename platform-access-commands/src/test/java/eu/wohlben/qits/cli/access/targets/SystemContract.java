@@ -480,6 +480,17 @@ public final class SystemContract {
                         "1.4GB (66%)"))
                 .consumes("types[].Type", "types[].TotalCount", "types[].Active", "types[].Size",
                         "types[].Reclaimable").anyLength("types"));
+        // volumes --size (qits-3677): the command makes two requests and the mock answers one, so this
+        // row runs TargetsApi.volumeSizes and the command's own join: SIZE in docker's units, by name
+        rows.add(apiRow("qits targets docker volumes", LEASE_CONTAINER, "targetVolumeSizes", "volumeSizes",
+                (api, params, recorded) -> {
+                    var sizes = TargetDockerCommand.VolumesCommand.sizesByName(api.volumeSizes(params.get("targetId")));
+                    assertThat(sizes).containsKey(params.get("volumeName"));
+                    var measured = sizes.get(params.get("volumeName"));
+                    assertThat(TargetDockerCommand.VolumesCommand.humanSize(measured)).isEqualTo("48MB");
+                    assertThat(measured.path("links").asLong()).isEqualTo(1);
+                })
+                .consumes("volumes[].name", "volumes[].sizeBytes", "volumes[].links").anyLength("volumes"));
         // resource is a name in one recorded row and null in the other, which qits-pact-consumer
         // cannot bind yet; the command prints it as text and a null as a dash, so it stays unbound.
         rows.add(row("qits targets docker audit", LEASE_CONTAINER, "targetAudit", "targetAudit",
