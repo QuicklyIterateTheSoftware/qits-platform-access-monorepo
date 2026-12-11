@@ -1,6 +1,10 @@
 package eu.wohlben.qits.cli.access.targets;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.NullNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
@@ -11,8 +15,13 @@ import eu.wohlben.qits.cli.access.platform.Table;
 import picocli.CommandLine;
 
 import java.io.PrintStream;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 import static eu.wohlben.qits.cli.access.targets.TargetsCommand.LeasesCommand.leaseId;
@@ -336,12 +345,21 @@ public class TargetDockerCommand implements Runnable {
 
     @CommandLine.Command(name = "volumes", mixinStandardHelpOptions = true,
             description = {"The target runner's own volumes (docker volume ls): those carrying its owner label, and those a container it owns mounts.",
-                    "GET /system/api/targets/{id}/docker/volumes. " + Doors.DOCKER},
+                    "GET /system/api/targets/{id}/docker/volumes; with --size also "
+                            + "GET /system/api/targets/{id}/docker/volume-sizes. " + Doors.DOCKER},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets docker volumes --target localhost",
+                    "  qits targets docker volumes --target localhost --size",
                     "",
                     "- OWNED BY says why the runner counts a volume as its own: label (it carries the runner's "
-                            + "owner label) or mirror (the target's node mirror holds it). A dash: the service did not say."},
+                            + "owner label) or mirror (the target's node mirror holds it). A dash: the service did not say.",
+                    "- --size adds a SIZE column from docker system df -v, in docker's decimal units (1.5GB). "
+                            + "A dash: docker did not measure that volume, or did not list it. Measuring walks "
+                            + "every volume, so it can take a while: the service waits up to 135 s for the runner, "
+                            + "and this command up to 150 s.",
+                    "- When the sizes cannot be read (HTTP 403, 502 DOCKER_FAILED, 504 because the runner did not "
+                            + "answer in time, or no answer within 150 s), the listing is printed without them and "
+                            + "one line on stderr says why. -o json with --size adds sizeBytes and links to each row."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     public static class VolumesCommand extends PlatformCommand {
@@ -353,31 +371,126 @@ public class TargetDockerCommand implements Runnable {
                 description = "The target's name or id.")
         String target;
 
+        @CommandLine.Option(names = "--size",
+                description = "Also read each volume's size (docker system df -v), which can take up to 150 s.")
+        boolean size;
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = docker.targets.json();
             String id = docker.targets.targetId(context, target);
-            JsonNode answer = docker.targets.api(context).volumes(id);
+            TargetsApi api = docker.targets.api(context);
+            JsonNode answer = api.volumes(id);
+            Map<String, JsonNode> sizes = null;
+            if (size) {
+                try {
+                    JsonNode measured = api.volumeSizes(id);
+                    sizes = sizesByName(measured);
+                    if (measured.path("truncated").asBoolean(false)) {
+                        context.err().println("docker's size answer was cut off: a volume it did not list shows "
+                                + (json ? "null." : "a dash."));
+                    }
+                } catch (CliFailure failure) {
+                    context.err().println("Sizes unavailable: " + sizesUnavailable(failure));
+                }
+            }
             if (json) {
-                TargetsCommand.Json.print(context.out(), answer);
+                TargetsCommand.Json.print(context.out(), sizes == null ? answer : withSizes(answer, sizes));
                 return 0;
+            }
+            List<String> header = new ArrayList<>(List.of("NAME", "DRIVER", "SCOPE", "OWNED BY"));
+            if (sizes != null) {
+                header.add("SIZE");
             }
             List<List<String>> rows = new ArrayList<>();
             for (JsonNode row : answer) {
-                rows.add(List.of(cell(row, "Name", 80), cell(row, "Driver", 20), cell(row, "Scope", 20),
-                        cell(row, "ownedBy", 10)));
+                List<String> cells = new ArrayList<>(List.of(cell(row, "Name", 80), cell(row, "Driver", 20),
+                        cell(row, "Scope", 20), cell(row, "ownedBy", 10)));
+                if (sizes != null) {
+                    cells.add(humanSize(sizes.get(row.path("Name").asText())));
+                }
+                rows.add(cells);
             }
             if (rows.isEmpty()) {
                 context.out().println("No volumes.");
                 return 0;
             }
-            Table.print(context.out(), "", List.of("NAME", "DRIVER", "SCOPE", "OWNED BY"), rows);
+            Table.print(context.out(), "", header, rows);
             return 0;
+        }
+
+        /** {@code targetVolumeSizes}' rows by volume name. */
+        static Map<String, JsonNode> sizesByName(JsonNode answer) {
+            Map<String, JsonNode> byName = new HashMap<>();
+            for (JsonNode row : answer.path("volumes")) {
+                byName.put(row.path("name").asText(), row);
+            }
+            return byName;
+        }
+
+        /** Each listing row with the size answer's {@code sizeBytes} and {@code links}, null where it has none. */
+        static JsonNode withSizes(JsonNode answer, Map<String, JsonNode> sizes) {
+            ArrayNode out = JsonNodeFactory.instance.arrayNode();
+            for (JsonNode row : answer) {
+                if (!(row instanceof ObjectNode object)) {
+                    out.add(row);
+                    continue;
+                }
+                ObjectNode copy = object.deepCopy();
+                JsonNode measured = sizes.get(row.path("Name").asText());
+                copy.set("sizeBytes", number(measured, "sizeBytes"));
+                copy.set("links", number(measured, "links"));
+                out.add(copy);
+            }
+            return out;
+        }
+
+        private static JsonNode number(JsonNode measured, String field) {
+            return measured != null && measured.path(field).isNumber() ? measured.get(field) : NullNode.getInstance();
+        }
+
+        /** The SIZE cell: a size row's {@code sizeBytes} in docker's units, a dash when there is none. */
+        static String humanSize(JsonNode measured) {
+            if (measured == null || !measured.path("sizeBytes").isNumber()) {
+                return "-";
+            }
+            return humanSize(measured.get("sizeBytes").asLong());
+        }
+
+        private static final String[] UNITS = {"B", "kB", "MB", "GB", "TB", "PB", "EB"};
+
+        /**
+         * docker's own rendering (go-units' {@code HumanSize}): decimal units, four significant digits,
+         * no trailing zeros: {@code 48MB}, {@code 1.5GB}, {@code 1.235MB}, {@code 0B}.
+         */
+        static String humanSize(long bytes) {
+            double size = bytes;
+            int unit = 0;
+            while (size >= 1000 && unit < UNITS.length - 1) {
+                size /= 1000;
+                unit++;
+            }
+            BigDecimal rounded = new BigDecimal(size).round(new MathContext(4, RoundingMode.HALF_EVEN));
+            String number = rounded.signum() == 0 ? "0" : rounded.stripTrailingZeros().toPlainString();
+            return number + UNITS[unit];
+        }
+
+        /** Why {@code --size} printed no sizes, in one line. */
+        static String sizesUnavailable(CliFailure failure) {
+            return switch (failure.status()) {
+                case 403 -> "your roles may list volumes but not read their sizes (HTTP 403).";
+                case 502 -> "the runner's answer was not docker's (HTTP 502 DOCKER_FAILED).";
+                case 504 -> "the runner did not answer in time (HTTP 504; a runner older than 2026.1211.111608 "
+                        + "never does).";
+                case 404 -> "the service has no volume sizes for this target (HTTP 404; qits-system-service older "
+                        + "than 2026.1211.114629?).";
+                default -> SafeText.line(failure.getMessage());
+            };
         }
     }
 
     @CommandLine.Command(name = "volume", mixinStandardHelpOptions = true,
-            description = {"docker volume inspect of one of the runner's volumes (labelled, or mounted by a container it owns), secrets redacted. No size: docker system df walks every volume.",
+            description = {"docker volume inspect of one of the runner's volumes (labelled, or mounted by a container it owns), secrets redacted. No size: docker system df walks every volume (qits targets docker volumes --size reads it).",
                     "GET /system/api/targets/{id}/docker/volumes/{name}. " + Doors.DOCKER},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets docker volume --target localhost qits-system-runner-work-ws-1-a1b2c3d4",

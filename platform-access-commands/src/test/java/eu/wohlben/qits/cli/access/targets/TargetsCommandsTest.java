@@ -8,6 +8,7 @@ import eu.wohlben.qits.cli.access.FakeTime;
 import eu.wohlben.qits.cli.access.TestCli;
 import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.platform.CliContext;
+import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.session.Session;
 import eu.wohlben.qits.cli.access.session.SessionFile;
 import eu.wohlben.qits.cli.access.session.Times;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -2112,6 +2115,114 @@ class TargetsCommandsTest {
     void dockerDfWaitsLongerThanTheServiceDoes() {
         // The service waits up to 135 s on the runner; the CLI must still be listening for its 504.
         assertThat(TargetsApi.DISK_USAGE_TIMEOUT).isGreaterThanOrEqualTo(java.time.Duration.ofSeconds(140));
+    }
+
+    private static final String VOLUMES = "[{\"Name\":\"big\",\"Driver\":\"local\",\"Scope\":\"local\",\"ownedBy\":\"label\"},"
+            + "{\"Name\":\"unmeasured\",\"Driver\":\"local\",\"Scope\":\"local\",\"ownedBy\":\"mirror\"},"
+            + "{\"Name\":\"unlisted\",\"Driver\":\"local\",\"Scope\":\"local\",\"ownedBy\":\"label\"}]";
+    private static final String SIZES = """
+            {"volumes":[{"name":"big","ownedBy":"label","sizeBytes":1500000000,"links":2},
+              {"name":"unmeasured","ownedBy":"mirror","sizeBytes":null,"links":null}]}""";
+
+    private static String line(String out, String name) {
+        return out.lines().filter(l -> l.startsWith(name + " ")).findFirst().orElseThrow();
+    }
+
+    @Test
+    void dockerVolumesSizeJoinsTheSizesByNameWithADashForNullOrMissing() {
+        platform.answer("GET", DOCKER + "/volumes", VOLUMES);
+        platform.answer("GET", DOCKER + "/volume-sizes", SIZES);
+
+        Result sized = run("targets", "docker", "volumes", "--target", TARGET, "--size");
+
+        assertThat(sized.exit()).as(sized.err()).isZero();
+        assertThat(sized.err()).isEmpty();
+        assertThat(sized.out().lines().findFirst().orElseThrow()).contains("OWNED BY").endsWith("SIZE");
+        assertThat(line(sized.out(), "big")).endsWith("1.5GB");
+        // null: docker did not measure it; absent from the answer: docker did not list it
+        assertThat(line(sized.out(), "unmeasured")).endsWith("-");
+        assertThat(line(sized.out(), "unlisted")).endsWith("-");
+        assertThat(platform.requests("GET", DOCKER + "/volume-sizes")).hasSize(1);
+    }
+
+    @Test
+    void dockerVolumesWithoutSizeMakesNoSizeCall() {
+        platform.answer("GET", DOCKER + "/volumes", VOLUMES);
+        platform.answer("GET", DOCKER + "/volume-sizes", SIZES);
+
+        Result plain = run("targets", "docker", "volumes", "--target", TARGET);
+
+        assertThat(plain.exit()).as(plain.err()).isZero();
+        assertThat(plain.out()).doesNotContain("SIZE");
+        assertThat(platform.requests("GET", DOCKER + "/volume-sizes")).isEmpty();
+    }
+
+    @Test
+    void dockerVolumesSizeJsonAddsSizeBytesAndLinksToEachRow() throws Exception {
+        platform.answer("GET", DOCKER + "/volumes", VOLUMES);
+        platform.answer("GET", DOCKER + "/volume-sizes", SIZES);
+
+        Result json = run("targets", "docker", "volumes", "--target", TARGET, "--size", "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        JsonNode rows = JSON.readTree(json.out());
+        assertThat(rows).hasSize(3);
+        assertThat(rows.get(0).path("Name").asText()).isEqualTo("big");
+        assertThat(rows.get(0).path("ownedBy").asText()).isEqualTo("label");
+        assertThat(rows.get(0).path("sizeBytes").asLong()).isEqualTo(1500000000L);
+        assertThat(rows.get(0).path("links").asLong()).isEqualTo(2);
+        for (int i = 1; i < 3; i++) {
+            assertThat(rows.get(i).has("sizeBytes")).isTrue();
+            assertThat(rows.get(i).path("sizeBytes").isNull()).isTrue();
+            assertThat(rows.get(i).path("links").isNull()).isTrue();
+        }
+
+        Result plain = run("targets", "docker", "volumes", "--target", TARGET, "-o", "json");
+        assertThat(JSON.readTree(plain.out()).get(0).has("sizeBytes")).isFalse();
+    }
+
+    @Test
+    void dockerVolumesSizeSaysWhenDockersAnswerWasCutOff() {
+        platform.answer("GET", DOCKER + "/volumes", VOLUMES);
+        platform.answer("GET", DOCKER + "/volume-sizes", """
+                {"volumes":[{"name":"big","ownedBy":"label","sizeBytes":48000000,"links":1}],"truncated":true}""");
+
+        Result sized = run("targets", "docker", "volumes", "--target", TARGET, "--size");
+
+        assertThat(sized.exit()).as(sized.err()).isZero();
+        assertThat(line(sized.out(), "big")).endsWith("48MB");
+        assertThat(line(sized.out(), "unlisted")).endsWith("-");
+        assertThat(sized.err()).contains("cut off");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"504, did not answer in time", "403, HTTP 403", "502, DOCKER_FAILED"})
+    void dockerVolumesSizeFallsBackToThePlainListingWhenSizesCannotBeRead(int status, String why) {
+        platform.answer("GET", DOCKER + "/volumes", VOLUMES);
+        platform.answer("GET", DOCKER + "/volume-sizes", status,
+                "{\"code\":\"X\",\"message\":\"no sizes\"}");
+
+        Result sized = run("targets", "docker", "volumes", "--target", TARGET, "--size");
+
+        assertThat(sized.exit()).as(sized.err()).isZero();
+        assertThat(sized.out()).contains("OWNED BY").doesNotContain("SIZE").contains("unlisted");
+        assertThat(sized.err().lines().toList()).singleElement().asString()
+                .startsWith("Sizes unavailable: ").contains(why);
+    }
+
+    @Test
+    void dockerVolumesSizeExplainsAClientTimeoutAndWaitsLongerThanTheService() {
+        assertThat(TargetDockerCommand.VolumesCommand.sizesUnavailable(
+                CliFailure.retryable("Cannot reach http://x: request timed out")))
+                .startsWith("Cannot reach").contains("timed out");
+        assertThat(TargetsApi.DISK_USAGE_TIMEOUT).isGreaterThan(java.time.Duration.ofSeconds(135));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0, 0B", "999, 999B", "1000, 1kB", "48000000, 48MB", "1500000000, 1.5GB", "1234567, 1.235MB",
+            "2147483648, 2.147GB"})
+    void dockerVolumeSizesAreInDockersDecimalUnits(long bytes, String printed) {
+        assertThat(TargetDockerCommand.VolumesCommand.humanSize(bytes)).isEqualTo(printed);
     }
 
     @Test

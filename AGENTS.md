@@ -362,6 +362,10 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                (PlatformClient.get(uri, timeout)), because the service waits up to 135 s on the runner.
                `docker volumes`' OWNED BY reads each row's ownedBy (label|mirror); `docker ps` has no such
                column, because the recorded listTargetContainers rows carry no ownedBy
+               `docker volumes --size` adds targetVolumeSizes (TargetsApi.volumeSizes, 150 s too); the
+               command makes two calls and the mock answers one, so its row runs TargetsApi.volumeSizes
+               and VolumesCommand's join (sizesByName, humanSize) rather than the command. A failed
+               sizes read falls back to the plain listing with a line on stderr
     git/       qits git-login and git-credential: the loopback callback, git.json, Git's helper
                protocol, the per-host Git setup
     registry/  qits registry-login and docker-credential: the npm and Maven blocks (ManagedBlocks,

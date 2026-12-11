@@ -7785,25 +7785,29 @@ qits targets docker rm --target localhost qits-system-runner-work-ws-1-a1b2c3d4
 
 The target runner's own volumes (docker volume ls): those carrying its owner label, and those a container it owns mounts.
 
-GET /system/api/targets/{id}/docker/volumes. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
+GET /system/api/targets/{id}/docker/volumes; with --size also GET /system/api/targets/{id}/docker/volume-sizes. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
 
 ```
-qits targets docker volumes --target <name|id> [--output table|json] [--system-url <url>]
+qits targets docker volumes --target <name|id> [--output table|json] [--size] [--system-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--target <name\|id>` | Required. The target's name or id. |
 | `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--size` | Also read each volume's size (docker system df -v), which can take up to 150 s. |
 | `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
 
 ### Examples
 
 ```
 qits targets docker volumes --target localhost
+qits targets docker volumes --target localhost --size
 ```
 
 - OWNED BY says why the runner counts a volume as its own: label (it carries the runner's owner label) or mirror (the target's node mirror holds it). A dash: the service did not say.
+- --size adds a SIZE column from docker system df -v, in docker's decimal units (1.5GB). A dash: docker did not measure that volume, or did not list it. Measuring walks every volume, so it can take a while: the service waits up to 135 s for the runner, and this command up to 150 s.
+- When the sizes cannot be read (HTTP 403, 502 DOCKER_FAILED, 504 because the runner did not answer in time, or no answer within 150 s), the listing is printed without them and one line on stderr says why. -o json with --size adds sizeBytes and links to each row.
 
 ### Exit codes
 
@@ -7813,7 +7817,7 @@ qits targets docker volumes --target localhost
 
 ## qits targets docker volume
 
-docker volume inspect of one of the runner's volumes (labelled, or mounted by a container it owns), secrets redacted. No size: docker system df walks every volume.
+docker volume inspect of one of the runner's volumes (labelled, or mounted by a container it owns), secrets redacted. No size: docker system df walks every volume (qits targets docker volumes --size reads it).
 
 GET /system/api/targets/{id}/docker/volumes/{name}. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
 
