@@ -2649,6 +2649,7 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--owner <app>] [--target <name|id>]          (then GET /system/api/targets for the names)
     qits targets work-volumes purge <ownerApp> <workKey>
                                                    DELETE /system/api/work-volumes/{ownerApp}/{workKey}
+    qits targets docker df --target <name|id>     GET  /system/api/targets/{id}/docker/disk-usage
     qits targets swarm-services                   GET  /system/api/swarm/services (the platform swarm's
                                                      services, not a target's; qits-3659)
 
@@ -2678,6 +2679,17 @@ RUNNING, EXITED, FAILED or ENDING; HTTP 404 when that owner has no such volume. 
 offline target stays marked until its runner reports again. Its rows (`SystemContract`, state `an
 unused agent work volume`) wait as pending until `qits.system-golden-masters.version` reaches the
 qits-system-service release that records it.
+
+**Disk use** (qits-3677). `qits targets docker df --target <name|id>` is the target's `docker system df`:
+one row per type (images, containers, local volumes, build cache) with TYPE, TOTAL, ACTIVE, SIZE and
+RECLAIMABLE, the sizes in docker's own words (`2.1GB`, `1.4GB (66%)`); `-o json` prints the service's
+answer, `{types: [{Type, TotalCount, Active, Size, Reclaimable}]}`. It is the whole docker host, not only
+the runner's own resources. The service waits up to 135 s for the runner (`docker system df` walks
+every image and volume), so this one call is given 150 s rather than the client's usual 30
+(`TargetsApi.DISK_USAGE_TIMEOUT`); HTTP 409 when the target is not connected, 502 `DOCKER_FAILED`, 504
+when the runner did not answer in time. Like the other `qits targets docker` doors it needs `qits:admin`,
+`qits:admin-agent` or `qits:desk-admin`. `qits targets docker volumes` has an OWNED BY column (`label`:
+the runner's owner label; `mirror`: the node mirror's), a dash when the service does not say.
 
 `qits targets create` declares a target (`{name, description?, reservations?: {ci, workspace, desk,
 agent}, slots?}`; a reservation left out is not sent, and with none given `reservations` is left out) and

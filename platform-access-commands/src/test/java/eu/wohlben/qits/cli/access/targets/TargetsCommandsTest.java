@@ -2073,16 +2073,45 @@ class TargetsCommandsTest {
     @Test
     void dockerVolumesAndVolume() throws Exception {
         platform.answer("GET", DOCKER + "/volumes",
-                "[{\"Name\":\"" + CONTAINER + "\",\"Driver\":\"local\",\"Scope\":\"local\"}]");
+                "[{\"Name\":\"" + CONTAINER + "\",\"Driver\":\"local\",\"Scope\":\"local\",\"ownedBy\":\"mirror\"},"
+                        + "{\"Name\":\"older\",\"Driver\":\"local\",\"Scope\":\"local\"}]");
         Result volumes = run("targets", "docker", "volumes", "--target", TARGET);
         assertThat(volumes.exit()).as(volumes.err()).isZero();
-        assertThat(volumes.out()).contains("NAME").contains(CONTAINER).contains("local");
+        assertThat(volumes.out()).contains("NAME").contains("OWNED BY").contains(CONTAINER).contains("local")
+                .contains("mirror");
+        // A service older than qits-3677 sends no ownedBy: the column says so with a dash.
+        assertThat(volumes.out().lines().filter(line -> line.startsWith("older")).findFirst().orElseThrow())
+                .endsWith("-");
 
         platform.answer("GET", DOCKER + "/volumes/" + CONTAINER,
                 "{\"Name\":\"" + CONTAINER + "\",\"Mountpoint\":\"/var/lib/docker/volumes/x\"}");
         Result volume = run("targets", "docker", "volume", "--target", TARGET, CONTAINER);
         assertThat(volume.exit()).as(volume.err()).isZero();
         assertThat(JSON.readTree(volume.out()).path("Name").asText()).isEqualTo(CONTAINER);
+    }
+
+    @Test
+    void dockerDfIsATableOfDockersOwnStringsAndJsonIsTheAnswer() throws Exception {
+        String answer = """
+                {"types":[{"Type":"Images","TotalCount":"3","Active":"1","Size":"2.1GB","Reclaimable":"1.4GB (66%)"},
+                  {"Type":"Build Cache","TotalCount":"0","Active":"0","Size":"0B","Reclaimable":"0B"}]}""";
+        platform.answer("GET", DOCKER + "/disk-usage", answer);
+
+        Result df = run("targets", "docker", "df", "--target", TARGET);
+        assertThat(df.exit()).as(df.err()).isZero();
+        assertThat(df.out()).contains("TYPE").contains("TOTAL").contains("ACTIVE").contains("SIZE")
+                .contains("RECLAIMABLE").contains("Images").contains("2.1GB").contains("1.4GB (66%)")
+                .contains("Build Cache");
+
+        Result json = run("targets", "docker", "df", "--target", TARGET, "-o", "json");
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out())).isEqualTo(JSON.readTree(answer));
+    }
+
+    @Test
+    void dockerDfWaitsLongerThanTheServiceDoes() {
+        // The service waits up to 135 s on the runner; the CLI must still be listening for its 504.
+        assertThat(TargetsApi.DISK_USAGE_TIMEOUT).isGreaterThanOrEqualTo(java.time.Duration.ofSeconds(140));
     }
 
     @Test

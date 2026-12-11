@@ -7564,7 +7564,7 @@ qits targets sign-in --target localhost --sign-in <id> --code 123456
 
 ## qits targets docker
 
-A target's own docker containers and volumes: list and inspect them, read a container's log (or a lease's own, by its id), run a command in one, stop or remove one, and read the target's audit trail.
+A target's own docker containers and volumes: list and inspect them, read a container's log (or a lease's own, by its id), run a command in one, stop or remove one, read the target's disk use, and read the target's audit trail.
 
 The runner answers only for resources it owns (named qits-system-runner-*, or labelled qits.system.runner=<targetId>); its own process container refuses exec, stop and rm.
 
@@ -7791,6 +7791,8 @@ qits targets docker volumes --target <name|id> [--output table|json] [--system-u
 qits targets docker volumes --target localhost
 ```
 
+- OWNED BY says why the runner counts a volume as its own: label (it carries the runner's owner label) or mirror (the target's node mirror holds it). A dash: the service did not say.
+
 ### Exit codes
 
 - `0` Done.
@@ -7821,6 +7823,39 @@ qits targets docker volume --target localhost qits-system-runner-work-ws-1-a1b2c
 ```
 
 - HTTP 404: no such target, or no such volume of its runner.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets docker df
+
+The target's disk use (docker system df): images, containers, local volumes and the build cache, each with its count, how many are in use, its size and what could be reclaimed.
+
+GET /system/api/targets/{id}/docker/disk-usage. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
+
+```
+qits targets docker df --target <name|id> [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets docker df --target localhost
+qits targets docker df --target localhost -o json
+```
+
+- The whole docker host's use, not only the runner's own resources: docker system df has no filter. Sizes are docker's own strings (2.1GB, 0B), printed as they come.
+- docker system df walks every image, container and volume, so it can take a while: the service waits up to 135 s for the runner, and this command up to 150 s.
+- HTTP 404: no such target. HTTP 409: the target is not connected. HTTP 502 DOCKER_FAILED: the runner's answer was not docker's. HTTP 504: the runner did not answer in time.
 
 ### Exit codes
 
