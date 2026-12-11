@@ -330,6 +330,17 @@ final class TargetsApi {
         return client.get(uri(dockerPath(targetId) + "/disk-usage"), DISK_USAGE_TIMEOUT);
     }
 
+    /**
+     * {@code targetVolumeSizes} (qits-3677): {@code docker system df -v}'s volume rows, {@code {volumes:
+     * [{name, ownedBy, sizeBytes, links}], truncated?}}, a null size or link count where docker did not
+     * measure. The service waits up to 135 s on the runner, so this GET is given {@link
+     * #DISK_USAGE_TIMEOUT} too. 409 when the target is not connected, 502 DOCKER_FAILED, 504 when the
+     * runner does not answer in time (a runner older than 2026.1211.111608 never does).
+     */
+    JsonNode volumeSizes(String targetId) throws CliFailure, InterruptedException {
+        return client.get(uri(dockerPath(targetId) + "/volume-sizes"), DISK_USAGE_TIMEOUT);
+    }
+
     private static String dockerPath(String targetId) {
         return targetPath(targetId) + "/docker";
     }

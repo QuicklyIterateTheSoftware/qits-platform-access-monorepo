@@ -2650,6 +2650,9 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
     qits targets work-volumes purge <ownerApp> <workKey>
                                                    DELETE /system/api/work-volumes/{ownerApp}/{workKey}
     qits targets docker df --target <name|id>     GET  /system/api/targets/{id}/docker/disk-usage
+    qits targets docker volumes --target <name|id> --size
+                                                   GET  /system/api/targets/{id}/docker/volumes, then
+                                                     GET …/docker/volume-sizes
     qits targets swarm-services                   GET  /system/api/swarm/services (the platform swarm's
                                                      services, not a target's; qits-3659)
 
@@ -2690,6 +2693,14 @@ every image and volume), so this one call is given 150 s rather than the client'
 when the runner did not answer in time. Like the other `qits targets docker` doors it needs `qits:admin`,
 `qits:admin-agent` or `qits:desk-admin`. `qits targets docker volumes` has an OWNED BY column (`label`:
 the runner's owner label; `mirror`: the node mirror's), a dash when the service does not say.
+With `--size` it also reads `targetVolumeSizes` (`docker system df -v`'s volume rows, `{volumes: [{name,
+ownedBy, sizeBytes, links}], truncated?}`, given the same 150 s) and adds a SIZE column joined by name,
+in docker's decimal units (`48MB`, `1.5GB`); a dash where docker did not measure (`sizeBytes: null`) or did
+not list the volume, with a line on stderr when the answer was `truncated`. `-o json --size` adds
+`sizeBytes` and `links` to each listing row (null where there is none). When the sizes cannot be read
+(403, 502 `DOCKER_FAILED`, 504 because the runner did not answer in time — a runner older than
+2026.1211.111608 never does — or no answer within 150 s), the plain listing is printed and one line on
+stderr says why; the exit is still 0. Without `--size` the command makes only its one call.
 
 `qits targets create` declares a target (`{name, description?, reservations?: {ci, workspace, desk,
 agent}, slots?}`; a reservation left out is not sent, and with none given `reservations` is left out) and
