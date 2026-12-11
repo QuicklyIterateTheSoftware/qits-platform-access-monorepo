@@ -3102,7 +3102,7 @@ With --repository it shows that repository's open requests only. Open means ever
 The FREEZE column is the soft feature freeze: counted branches of the threshold in force (1/3), 3/3 frozen once the request takes no more new branches, off when the threshold is 0, and queued for the request that waits behind a frozen one. A dash means the platform sent no freeze.
 
 ```
-qits release-request list [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--state <STATE|all>]
+qits release-request list [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--state <STATE|all>]
 ```
 
 | Name | What it does |
@@ -3112,6 +3112,7 @@ qits release-request list [--githost-url <url>] [--limit <n>] [--output table|js
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 | `--state <STATE\|all>` | Only this state (PENDING, READY, RELEASED, FINALIZED, REJECTED, FAILED, CONFLICTED, WITHDRAWN, OBSOLETE), or all for every request. Default: the open ones (and, for the whole project, the last 10 FINALIZED). |
 
@@ -3139,7 +3140,7 @@ The platform puts the branch where it belongs: in the repository's active reques
 The soft feature freeze: an active request is frozen once it holds as many counted branches as the threshold. Counted are branches that name a work item (epics, tasks, tickets of any type, bug fixes included); main, maintenance/* and release/* never count. The threshold is the repository's .config/qits/release-requests.yml feature_freeze, else the project's .config/qits/project.yml release_requests.feature_freeze, else 3; 0 turns the freeze off.
 
 ```
-qits release-request create --branch <branch> [--githost-url <url>] [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request create --branch <branch> [--githost-url <url>] [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -3150,6 +3151,7 @@ qits release-request create --branch <branch> [--githost-url <url>] [--output ta
 | `--priority <priority>` | LOWEST, LOW, MEDIUM, HIGH, HIGHER or BLOCKING. Default: the platform's (MEDIUM). |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3181,7 +3183,7 @@ The platform folds the request again with the branch and, if that makes a new co
 Naming the request is how a branch gets past the soft feature freeze: a frozen request takes any branch you join to it by name, and the request marks that source as an explicit join. `create` would have queued it behind the frozen request instead.
 
 ```
-qits release-request join --branch <branch> --request <id> [--githost-url <url>] [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request join --branch <branch> --request <id> [--githost-url <url>] [--output table|json] [--priority <priority>] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -3193,6 +3195,7 @@ qits release-request join --branch <branch> --request <id> [--githost-url <url>]
 | `--priority <priority>` | LOWEST, LOW, MEDIUM, HIGH, HIGHER or BLOCKING. Default: MEDIUM for a new branch; a branch already on the request keeps its priority. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3224,7 +3227,7 @@ This replaces force-pushing the branch back to main, withdrawing every other bra
 The first line printed says where the branch went; the request that now holds it follows. -o json prints both requests (from, to).
 
 ```
-qits release-request move --branch <branch> --reason <text> --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request move --branch <branch> --reason <text> --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -3236,6 +3239,7 @@ qits release-request move --branch <branch> --reason <text> --request <id> [--gi
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3261,7 +3265,7 @@ Withdraw an open release request, so it does not ship.
 WITHDRAWN is final: the request is not built or released again, and its branches are free. The next `create` for one of them opens a new request. It prints the request that came back.
 
 ```
-qits release-request withdraw --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>]
+qits release-request withdraw --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--release-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -3272,6 +3276,7 @@ qits release-request withdraw --request <id> [--githost-url <url>] [--output tab
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 | `--reason <text>` | Why it must not ship, in a sentence. The request shows it as its detail. Default: the platform writes who withdrew it. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3298,7 +3303,7 @@ Approve the fold a release request is on, so it may release once its gates are g
 The approval is for one fold, the request's merged sha. A push that folds the request again leaves it behind, and the new fold needs an approval of its own. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, before the decision and again after, then the request that came back.
 
 ```
-qits release-request approve --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--sha <merged sha>]
+qits release-request approve --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--sha <merged sha>]
 ```
 
 | Name | What it does |
@@ -3309,6 +3314,7 @@ qits release-request approve --request <id> [--githost-url <url>] [--note <text>
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 | `--sha <merged sha>` | The fold you judged: the request's merged sha, as the landing app or -o json shows it. This is the strict form: the platform refuses the decision (HTTP 409) if the request is on another fold by then. Without it the command judges whatever fold the request is on at the moment it is read. |
 
@@ -3336,7 +3342,7 @@ Decline the fold a release request is on, so it does not release.
 The request goes REJECTED and comes back by itself when one of its branches gets a new push, which makes a new fold to judge. It is not withdraw: WITHDRAWN is final. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, before the decision and again after, then the request that came back.
 
 ```
-qits release-request decline --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--sha <merged sha>]
+qits release-request decline --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--sha <merged sha>]
 ```
 
 | Name | What it does |
@@ -3347,6 +3353,7 @@ qits release-request decline --request <id> [--githost-url <url>] [--note <text>
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 | `--sha <merged sha>` | The fold you judged: the request's merged sha, as the landing app or -o json shows it. This is the strict form: the platform refuses the decision (HTTP 409) if the request is on another fold by then. Without it the command judges whatever fold the request is on at the moment it is read. |
 
@@ -3374,7 +3381,7 @@ Generate one release output again on an open release request: the entity diagram
 QA checks the entity diagram, the screenshot baselines and a CLI's tapes and fails when they are stale; it does not regenerate them. This command asks for the run. The automation commits the output to maintenance/automations/<kind>/<request id>, the request folds again with it, and QA then runs again. It prints the automation job's id, which is not a CI run.
 
 ```
-qits release-request regenerate --kind <kind> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
+qits release-request regenerate --kind <kind> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
 ```
 
 | Name | What it does |
@@ -3384,6 +3391,7 @@ qits release-request regenerate --kind <kind> [--githost-url <url>] [--output ta
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 | `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
 
@@ -3414,7 +3422,7 @@ The gate holds a fold while an open request upstream of this one, in another rep
 Only a person's own CLI sign-in counts for this decision. An agent, a workspace credential or a service client is refused (HTTP 403), in the door's own words.
 
 ```
-qits release-request override --request <id> --upstream <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request override --request <id> --upstream <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -3426,6 +3434,7 @@ qits release-request override --request <id> --upstream <id> [--githost-url <url
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3454,7 +3463,7 @@ QA and PUBLISH re-fire that phase's CI run. DEPLOY redeploys the request's alrea
 The request's own state does not change here: the result of the rerun arrives later, on the event bus, the same way the first run did. This command only asks for it and prints the request as it stands now, which still shows the previous run's outcome.
 
 ```
-qits release-request rerun --phase <phase> --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits release-request rerun --phase <phase> --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -3465,6 +3474,7 @@ qits release-request rerun --phase <phase> --request <id> [--githost-url <url>] 
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3496,7 +3506,7 @@ A held request is tagged and published as ever when it releases, but its deploym
 The first line says whether the deploy is now held; the request follows, its `deploy hold` row naming who switched it last, when, and why.
 
 ```
-qits release-request hold-deploy [--githost-url <url>] [--off] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>] [--request <id>]
+qits release-request hold-deploy [--githost-url <url>] [--off] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--release-url <url>] [--repository <repository>] [--request <id>]
 ```
 
 | Name | What it does |
@@ -3507,6 +3517,7 @@ qits release-request hold-deploy [--githost-url <url>] [--off] [--output table|j
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 | `--reason <text>` | Why, in one line of at most 120 characters. qits-deployments quotes it in the issue it files for the held deploy. Default: no reason. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 | `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
 
@@ -3538,7 +3549,7 @@ Without --request it takes the repository's one open request.
 A dependency tracked by its own repository, but with no release of it recorded between the fold's commits, prints one row with a dash for version, release request and tickets. A version whose ticket thread has not been read yet prints (unread) instead of its tickets.
 
 ```
-qits release-request dependencies [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--request <id>]
+qits release-request dependencies [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
 ```
 
 | Name | What it does |
@@ -3547,6 +3558,7 @@ qits release-request dependencies [--githost-url <url>] [--output table|json] [-
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 | `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
 
@@ -3783,7 +3795,7 @@ qits release-request shadow list [--githost-url <url>] [--limit <n>] [--output t
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3814,7 +3826,7 @@ qits release-request shadow summary [--githost-url <url>] [--output table|json] 
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3847,7 +3859,7 @@ qits release-request shadow show --request <request> [--githost-url <url>] [--ou
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -3885,7 +3897,7 @@ qits release-request shadow step-log --request <request> --step <step run id> [-
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release`. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
