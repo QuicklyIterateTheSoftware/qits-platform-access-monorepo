@@ -745,7 +745,7 @@ branches, commits, commit-changes, commit-diff and commit-subjects read one repo
 
 list, the history reads and every lookup of --repository ask the githost (qits-githost-goservice), which follows the projects service's rows and may be up to a minute behind it. The writes (create, delete, reconcile, archive, unarchive, backup reset, remote-login) still go to the projects service.
 
-archive and unarchive ask for repository.archived in the repository's .config/qits/repository.yml, released through its own release request.
+archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and its GitHub backup twin, when it has one), opens a wrapper release request to remove the submodule when declared, and with --purge also removes its published packages from qits-artifacts. unarchive strips archived_ and restores it in the catalog without touching the wrapper.
 
 remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for the credentials the project's backups push with.
 
@@ -761,15 +761,18 @@ List the project's repositories: name, archetype, component and id. --project ma
 
 With --all instead of --project it lists every project's repositories, as the platform's Repositories page does: name, archetype, whether its wrapper declares it, project id and id (GET /githost/api/repository-records).
 
+Archived repositories are hidden unless --archived is given, which includes them alongside live ones and adds an ARCHIVED column to the table.
+
 The githost follows the projects service's rows: a repository made a moment ago shows up within about a minute.
 
 ```
-qits repositories list [--all] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]
+qits repositories list [--all] [--archived] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--all` | Every project's repositories, not one project's. |
+| `--archived` | Include archived repositories alongside live ones. |
 | `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -779,6 +782,7 @@ qits repositories list [--all] [--githost-url <url>] [--output table|json] [--pr
 
 ```
 qits repositories --project qits list
+qits repositories list --project qits --archived
 qits repositories list --project qits -o json
 qits repositories list --all
 ```
@@ -893,16 +897,18 @@ qits repositories reconcile --project qits -o json
 
 ## qits repositories archive
 
-Archive a repository: ask for repository.archived: true in its .config/qits/repository.yml, on the branch archive/<repository name> (an absent file is created). Never a push to main.
+Archive a repository in the catalog: rename it to archived_<name> and hide it from default lists.
 
-Reads the file at main first: when it already says archived: true nothing is opened and the outcome is unchanged (HTTP 200). Otherwise the edit is committed onto archive/<name> (the branch is created at main, or brought up to date with it) and the branch is asked for through POST .../release-requests, which creates or joins the repository's open request (HTTP 202, outcome requested).
+Runs safety pre-checks first: wrapper and agent-config repositories cannot be archived, no active deployments, active CI runs, open release requests or live pact or artifact-pin dependents may exist, and archived_<name> must be free. When checks pass, renames any GitHub backup twin to archived_<name>, atomically marks the repository archived and renames it to archived_<name> in the catalog, and opens a wrapper release request on archive/<name> to remove the submodule entry when declared.
 
-qits-maintenance stops bumping an archived repository's dependencies unless its maintenance.yml sets dependency-bumps: true.
+Published packages are kept by default. Pass --purge to also purge the repository's published packages from qits-artifacts (irreversible).
+
+Idempotent (outcome unchanged) when already archived and --purge is not set.
 
 POST /projects/api/repositories/{id}/archive.
 
 ```
-qits repositories archive [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits repositories archive [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--purge] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -911,27 +917,29 @@ qits repositories archive [--githost-url <url>] [--output table|json] [--project
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--purge` | Also purge the repository's published packages from qits-artifacts (irreversible). Packages are kept by default. |
 | `--repository <repository>` | The repository (required): its id or name. |
 
 ### Examples
 
 ```
 qits repositories --project qits archive --repository qits-ci-service
+qits repositories --project qits archive --repository qits-ci-service --purge
 ```
 
 - Needs qits:admin, qits:admin-agent, qits:desk-admin, or qits:desk bound to its own project; qits:agent alone is refused (HTTP 403).
 
 ### Exit codes
 
-- `0` The repository already said archived: true (outcome unchanged), or the edit landed and a release request was asked for (outcome requested).
-- `1` The platform refused (for example a conflicting branch or a repository with no name, HTTP 409, or the file cannot be edited safely, HTTP 422), or cannot be reached (HTTP 502 or 503).
+- `0` The repository is archived (outcome archived) or was already archived (outcome unchanged).
+- `1` The platform refused (for example a safety pre-check blocker such as active deployments, active CI runs, open release requests, live dependents, target name taken, or --purge on an already-archived repository, HTTP 409), or cannot be reached (HTTP 502 or 503).
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits repositories unarchive
 
-Take a repository out of the archive: ask for repository.archived to be removed from its .config/qits/repository.yml, on the branch unarchive/<repository name>.
+Take a repository out of the archive: strip the archived_ prefix, rename any GitHub backup twin back, and restore it in the catalog so it appears in default lists again.
 
-Reads the file at main first: when it does not say archived: true nothing is opened and the outcome is unchanged (HTTP 200); a file that is absent is already unarchived. Otherwise the edit is committed onto unarchive/<name> and the branch is asked for through POST .../release-requests, which creates or joins the repository's open request (HTTP 202, outcome requested).
+Does not modify the project wrapper; re-add the submodule there if needed. Idempotent (outcome unchanged) when the repository is not archived.
 
 POST /projects/api/repositories/{id}/unarchive.
 
@@ -950,15 +958,15 @@ qits repositories unarchive [--githost-url <url>] [--output table|json] [--proje
 ### Examples
 
 ```
-qits repositories --project qits unarchive --repository qits-ci-service
+qits repositories --project qits unarchive --repository archived_qits-ci-service
 ```
 
 - Needs qits:admin, qits:admin-agent, qits:desk-admin, or qits:desk bound to its own project; qits:agent alone is refused (HTTP 403).
 
 ### Exit codes
 
-- `0` The repository already did not say archived: true (outcome unchanged), or the edit landed and a release request was asked for (outcome requested).
-- `1` The platform refused (for example a conflicting branch or a repository with no name, HTTP 409, or the file cannot be edited safely, HTTP 422), or cannot be reached (HTTP 502 or 503).
+- `0` The repository is active again (outcome unarchived) or was already active (outcome unchanged).
+- `1` The platform refused (for example the restored name is invalid or already taken, HTTP 409), or cannot be reached (HTTP 502).
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits repositories branches

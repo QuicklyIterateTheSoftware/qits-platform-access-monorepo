@@ -4205,6 +4205,7 @@
               {
                 "repository": {
                   "archetype": "SERVICE",
+                  "archived": false,
                   "component": "contract-old",
                   "id": "00000000-0000-4000-8000-000000000004",
                   "name": "contract-old-service"
@@ -4213,6 +4214,7 @@
               {
                 "repository": {
                   "archetype": "SERVICE",
+                  "archived": false,
                   "component": "contract-old",
                   "id": "00000000-0000-4000-8000-000000000004",
                   "name": "contract-old-service"
@@ -4221,6 +4223,7 @@
               {
                 "repository": {
                   "archetype": "SERVICE",
+                  "archived": false,
                   "component": "contract-old",
                   "id": "00000000-0000-4000-8000-000000000004",
                   "name": "contract-old-service"
@@ -4249,6 +4252,14 @@
               ]
             },
             "$.entries[*].repository.archetype": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[*].repository.archived": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4340,6 +4351,7 @@
             "repositories": [
               {
                 "archetype": "SERVICE",
+                "archived": false,
                 "declared": false,
                 "id": "00000000-0000-4000-8000-000000000004",
                 "name": "contract-old-service",
@@ -4347,6 +4359,7 @@
               },
               {
                 "archetype": "SERVICE",
+                "archived": false,
                 "declared": false,
                 "id": "00000000-0000-4000-8000-000000000004",
                 "name": "contract-old-service",
@@ -4354,6 +4367,7 @@
               },
               {
                 "archetype": "SERVICE",
+                "archived": false,
                 "declared": false,
                 "id": "00000000-0000-4000-8000-000000000004",
                 "name": "contract-old-service",
@@ -4381,6 +4395,14 @@
               ]
             },
             "$.repositories[*].archetype": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repositories[*].archived": {
               "combine": "AND",
               "matchers": [
                 {

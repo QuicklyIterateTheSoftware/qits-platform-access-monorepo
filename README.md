@@ -884,7 +884,8 @@ Columns: slug, name, id.
 
 `--project` is the project's id, slug or name. The command lists the projects and finds the one
 that matches; a value that matches none, or more than one, stops with a message. Columns: name,
-archetype, component, id.
+archetype, component, id. Archived repositories are hidden by default; pass `--archived` to include
+them alongside live ones (adding an `ARCHIVED` column to the table).
 
 The list is the githost's (`GET /githost/api/projects/{id}/repositories`; with `--all`, `GET
 /githost/api/repository-records`), and so is every lookup of `--repository` by name. The githost
