@@ -655,7 +655,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ wait ───────────────────────────────────────────────────────────────────────────────────────────┐
  │   branch            ▸ Wait until a branch is joined, released or live, or fails, in one reposit │
- │   release-request     Wait until a release request ends: FINALIZED, REJECTED, FAILED, WITHDRAWN │
+ │   release-request     Wait for a release request's outcome: FINALIZED (success: released, and d │
  │   work                Wait until a work item reaches a status.                                  │
  │   ci-run              Wait until a CI run ends: SUCCESS, FAILED, CANCELLED, CONFIG_ERROR or TIM │
  │   list                The holder's waits: id, state, event (timer, for a timer), label, when it │
@@ -686,7 +686,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ wait ───────────────────────────────────────────────────────────────────────────────────────────┐
  │   branch            ▸ Wait until a branch is joined, released or live, or fails, in one reposit │
- │   release-request     Wait until a release request ends: FINALIZED, REJECTED, FAILED, WITHDRAWN │
+ │   release-request     Wait for a release request's outcome: FINALIZED (success: released, and d │
  │   work                Wait until a work item reaches a status.                                  │
  │   ci-run              Wait until a CI run ends: SUCCESS, FAILED, CANCELLED, CONFIG_ERROR or TIM │
  │   list                The holder's waits: id, state, event (timer, for a timer), label, when it │
