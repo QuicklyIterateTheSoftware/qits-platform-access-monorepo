@@ -1,4 +1,4 @@
-package eu.wohlben.qits.cli.access.report.contracts;
+package eu.wohlben.qits.cli.access.contracts;
 
 /**
  * One call a golden-master index records: a state's {@code operations[]} entry, as far as {@code qits

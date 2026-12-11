@@ -24,7 +24,7 @@ class InPlatformScreenTest {
         List<String> names = inside.view().rows().stream().map(row -> row.name()).toList();
         assertThat(inside.view().rows()).filteredOn(row -> row.name().equals("login"))
                 .singleElement().satisfies(row -> assertThat(row.dim()).isTrue());
-        assertThat(names.indexOf("login")).isGreaterThan(names.indexOf("ci"));
+        assertThat(names.indexOf("login")).isGreaterThan(names.indexOf("projects"));
 
         TuiApp outside = new TuiApp(root, "qits tui", new CommandRunner("/bin/true"));
         assertThat(outside.view().rows()).filteredOn(row -> row.name().equals("login"))

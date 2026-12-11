@@ -1,6 +1,5 @@
 package eu.wohlben.qits.cli.access.contracts;
 
-import eu.wohlben.qits.cli.access.report.contracts.RecordedOperation;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
