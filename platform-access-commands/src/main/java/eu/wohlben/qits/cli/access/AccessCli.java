@@ -7,7 +7,6 @@ import eu.wohlben.qits.cli.access.changelog.ChangelogGroup;
 import eu.wohlben.qits.cli.access.checkout.CheckoutCommand;
 import eu.wohlben.qits.cli.access.worktree.WorktreeCommand;
 import eu.wohlben.qits.cli.access.checkout.CheckoutDaemonCommand;
-import eu.wohlben.qits.cli.access.ci.CiCommand;
 import eu.wohlben.qits.cli.access.contracts.ContractsCommand;
 import eu.wohlben.qits.cli.access.maintenance.MaintenanceCommand;
 import eu.wohlben.qits.cli.access.networkaccess.NetworkAccessCommand;
@@ -64,7 +63,7 @@ import picocli.CommandLine;
         subcommands = {LoginCommand.class, SessionDaemonCommand.class, CheckoutDaemonCommand.class, CheckoutCommand.class, WorktreeCommand.class,
                 ProjectsCommand.class,
                 RepositoriesCommand.class, WorkCommand.class, IdeasCommand.class, PitchesCommand.class, UiBuilderCommand.class,
-                ReleaseRequestCommand.class, CiCommand.class, DatabaseCommand.class, ContractsCommand.class, DeploymentsCommand.class, EgressCommand.class, MaintenanceCommand.class, UserflowsCommand.class, OrchestratorCommand.class, UsersCommand.class,
+                ReleaseRequestCommand.class, DatabaseCommand.class, ContractsCommand.class, DeploymentsCommand.class, EgressCommand.class, MaintenanceCommand.class, UserflowsCommand.class, OrchestratorCommand.class, UsersCommand.class,
                 RememberedDevicesCommand.class, ServiceClientsCommand.class,
                 EventsCommand.class,
                 ObserveCommand.class, WaitCommand.class, WorkspacesCommand.class, TargetsCommand.class, TogglesCommand.class, DnsCommand.class, CertificateCommand.class, GitLoginCommand.class, GitCredentialCommand.class, RegistryLoginCommand.class,
@@ -75,7 +74,7 @@ import picocli.CommandLine;
         description = {
                 "Use for any work on the qits platform from a terminal: signing in, projects and repositories, "
                         + "work items of every archetype (epics, tickets, features, tasks, issues) and their comment "
-                        + "threads, ideas, UI pitches and what the UI builder reads, release requests, CI runs and their logs, "
+                        + "threads, ideas, UI pitches and what the UI builder reads, release requests, "
                         + "domain events, live telemetry, waiting on the platform, workspaces and their agents, "
                         + "execution targets and their leases, Git pushes to the platform's git host, and "
                         + "publishing release artifacts from a CI step.",
@@ -103,11 +102,9 @@ import picocli.CommandLine;
                         + "--maven-settings <file>` (or --npmrc, --netrc, --go-env, --docker-config) writes the "
                         + "token once into those files and records nothing. --configure with scratch paths would "
                         + "leave the real files stale.",
-                "- In a CI step, Go is published and reported like npm and Maven: `qits artifacts publish go "
+                "- In a CI step, Go is published like npm and Maven: `qits artifacts publish go "
                         + "--name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as "
-                        + "v0.YYYYMMDD.HMMSS, and `qits ci report submit` reads .qits-reports/go-*.xml (gotestsum's "
-                        + "JUnit XML), .qits-reports/go-cover.out and .qits-reports/pact-verification/"
-                        + "go-<provider>.json (a pact-go provider test's verification).",
+                        + "v0.YYYYMMDD.HMMSS.",
                 "- qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, "
                         + "and `qits docker-credential get`, which Docker runs. "
                         + "Two commands print a secret meant for one person: `qits users invite` (a register token) and `qits users register` (the new "

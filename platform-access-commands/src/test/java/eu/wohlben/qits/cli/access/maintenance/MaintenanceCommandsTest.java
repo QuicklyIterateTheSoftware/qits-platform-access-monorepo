@@ -29,16 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MaintenanceCommandsTest {
 
     private static final Instant T0 = Instant.parse("2026-10-02T10:00:00Z");
-    private static final String QITS = "8f1c2d3e-0000-4000-8000-000000000001";
-    private static final String LANDING = "0a0b0c0d-0000-4000-8000-00000000000a";
     private static final String REQUEST = "4f2a91c0-2222-3333-4444-555555555555";
-    private static final String OTHER = "9e9e9e9e-2222-3333-4444-555555555555";
     private static final String JOB = "6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f";
-    private static final String FOLD = "abc123def4567890abc123def4567890abc123d";
-    private static final String RUN_1 = "11111111-2222-3333-4444-555555555555";
-    private static final String RUN_2 = "22222222-3333-4444-5555-666666666666";
-    private static final String AUTOMATIONS_DOOR = "/maintenance/api/release-requests/" + REQUEST + "/automations";
-    private static final String RUN_DOOR = AUTOMATIONS_DOOR + "/screenshot-baselines/runs";
     private static final String VERSIONS_DOOR = "/maintenance/api/artifacts/versions";
     private static final String INGEST_DOOR = "/maintenance/api/artifacts/ingest";
     private static final String SBOM_JOB = "7f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e60";
@@ -60,30 +52,9 @@ class MaintenanceCommandsTest {
         platform = new FakePlatform();
         time = new FakeTime(T0);
         env.put("XDG_CONFIG_HOME", home.toString());
-        env.put("QITS_PROJECTS_URL", platform.url());
-        env.put("QITS_GITHOST_URL", platform.url());
-        env.put("QITS_RELEASE_URL", platform.url());
         env.put("QITS_MAINTENANCE_URL", platform.url());
         new SessionFile(home.resolve("qits")).write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0",
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
-        platform.answer("GET", "/projects/api/projects", """
-                {"entries":[{"project":{"id":"%s","name":"qits platform","slug":"qits"}}]}
-                """.formatted(QITS));
-        platform.answer("GET", "/githost/api/projects/" + QITS + "/repositories", """
-                {"entries":[{"repository":{"id":"%s","name":"qits-landing-app","archetype":"APP"},"declared":true}]}
-                """.formatted(LANDING));
-        platform.answer("GET", "/release/api/repositories/" + LANDING + "/release-requests", """
-                {"requests":[{"id":"%s","qualifiedId":"qits-landing-app-rr-7","state":"REJECTED"},
-                             {"id":"%s","qualifiedId":"qits-landing-app-rr-6","state":"RELEASED"}]}
-                """.formatted(REQUEST, OTHER));
-        platform.answer("GET", AUTOMATIONS_DOOR, """
-                {"requestId":"%s","foldSha":"%s","automations":[{"kind":"screenshot-baselines",
-                 "label":"Screenshot baselines","state":"RUNNING",
-                 "detail":"Waiting for automations at %s: Screenshot baselines running","bumpId":"%s",
-                 "runIds":["%s","%s"],"branch":"maintenance/automations/screenshot-baselines/%s","resultSha":null,
-                 "updatedAt":"2026-10-02T10:05:00Z"}]}
-                """.formatted(REQUEST, FOLD, FOLD, JOB, RUN_1, RUN_2, REQUEST));
-        platform.answer("POST", RUN_DOOR, 202, "{\"id\":\"" + JOB + "\"}");
         platform.answer("GET", "/maintenance/api/bumps/" + JOB, """
                 {"id":"%s","mode":"AUTOMATION","repository":"qits-landing-app",
                  "branch":"maintenance/automations/screenshot-baselines/%s","status":"SUCCEEDED",
@@ -116,115 +87,6 @@ class MaintenanceCommandsTest {
     }
 
     @Test
-    void automationsListsEachKindWithItsNewestRun() {
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automations", "--request", "4f2a");
-
-        assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("KIND").contains("STATE").contains("FOLD").contains("RUN").contains("DETAIL")
-                .contains("screenshot-baselines").contains("RUNNING").contains(FOLD.substring(0, 8))
-                .contains(RUN_2.substring(0, 8)).doesNotContain(RUN_1.substring(0, 8))
-                .contains("Waiting for automations");
-        assertThat(platform.requests("GET", AUTOMATIONS_DOOR)).hasSize(1);
-        assertThat(platform.requests("GET", AUTOMATIONS_DOOR).getFirst().query()).isNull();
-    }
-
-    @Test
-    void automationsWithAFoldSendsItAsAQueryParameter() {
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automations", "--request", REQUEST, "--fold", FOLD);
-
-        assertThat(r.exit()).isZero();
-        assertThat(platform.requests("GET", AUTOMATIONS_DOOR).getFirst().query()).isEqualTo("foldSha=" + FOLD);
-    }
-
-    @Test
-    void automationsJsonPrintsTheAnswerAsIs() {
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automations", "--request", REQUEST, "-o", "json");
-
-        assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("\"requestId\"").contains("\"foldSha\"").contains("\"runIds\"");
-    }
-
-    @Test
-    void anEmptyListSaysNoAutomationApplies() {
-        platform.answer("GET", AUTOMATIONS_DOOR, "{\"requestId\":\"" + REQUEST + "\",\"foldSha\":\"" + FOLD
-                + "\",\"automations\":[]}");
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automations", "--request", REQUEST);
-
-        assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("No release-request automation applies to qits-landing-app");
-    }
-
-    @Test
-    void anUnknownRequestIsAUsageError() {
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automations", "--request", "ffff");
-
-        assertThat(r.exit()).isEqualTo(2);
-        assertThat(r.err()).contains("Repository qits-landing-app has no release request 'ffff'.");
-        assertThat(platform.requests("GET", AUTOMATIONS_DOOR)).isEmpty();
-    }
-
-    @Test
-    void automationRunRequestsAJobAndPrintsItsId() {
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automation", "run", "--request", "4f2a", "--kind", "screenshot-baselines", "--work-item", "qits-112");
-
-        assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("job " + JOB).contains("qits maintenance bump " + JOB);
-        assertThat(platform.requests("POST", RUN_DOOR)).hasSize(1);
-        assertThat(platform.requests("POST", RUN_DOOR).getFirst().body()).contains("\"workItem\":\"qits-112\"");
-        assertThat(platform.requests("POST", RUN_DOOR).getFirst().authorization())
-                .isEqualTo("Bearer " + FakeIdp.SECRET + "access-0");
-    }
-
-    @Test
-    void theLogicalIdIsLookedUpAndTheUuidSent() {
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automation", "run", "--request", "QITS-LANDING-APP-RR-7", "--kind", "screenshot-baselines");
-
-        assertThat(r.exit()).as(r.err()).isZero();
-        assertThat(platform.requests("POST", RUN_DOOR)).hasSize(1);
-        assertThat(r.out()).contains("for release request qits-landing-app-rr-7: job " + JOB);
-        assertThat(run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automations", "--request", "qits-landing-app-rr-7").exit()).isZero();
-        assertThat(platform.requests("GET", AUTOMATIONS_DOOR)).hasSize(1);
-    }
-
-    @Test
-    void automationRunWithoutAWorkItemSendsNone() {
-        Result r = run("maintenance", "automation", "run", "--project", "qits", "--repository", "qits-landing-app",
-                "--request", REQUEST, "--kind", "screenshot-baselines");
-
-        assertThat(r.exit()).isZero();
-        assertThat(platform.requests("POST", RUN_DOOR).getFirst().body()).isEqualTo("{}");
-    }
-
-    @Test
-    void automationRunOfAnUnknownKindIsRefused() {
-        platform.answer("POST", RUN_DOOR, 404, "{\"message\":\"no automation 'screenshot-baselines' on this "
-                + "repository\"}");
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automation", "run", "--request", REQUEST, "--kind", "screenshot-baselines");
-
-        assertThat(r.exit()).isEqualTo(1);
-        assertThat(r.err()).contains("no automation 'screenshot-baselines'");
-    }
-
-    @Test
-    void automationRunRefusalIsPassedOn() {
-        platform.answer("POST", RUN_DOOR, 409, "{\"message\":\"one is already running for this request and kind\"}");
-        Result r = run("maintenance", "--project", "qits", "--repository", "qits-landing-app",
-                "automation", "run", "--request", REQUEST, "--kind", "screenshot-baselines");
-
-        assertThat(r.exit()).isEqualTo(1);
-        assertThat(r.err()).contains("one is already running");
-    }
-
-    @Test
     void bumpShowsTheJob() {
         Result r = run("maintenance", "bump", JOB);
 
@@ -233,12 +95,12 @@ class MaintenanceCommandsTest {
     }
 
     @Test
-    void theHelpNamesBothCommandsAndNotScreenshotBaselines() {
+    void theHelpNamesRemainingCommandsAndNotAutomations() {
         Result r = run("maintenance", "--help");
 
         assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("automations").contains("automation").contains("sbom")
-                .doesNotContain("screenshot-baselines");
+        assertThat(r.out()).contains("bump").contains("sbom").contains("artifacts")
+                .doesNotContain("automations").doesNotContain("screenshot-baselines");
     }
 
     @Test

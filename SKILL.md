@@ -1,6 +1,6 @@
 ---
 name: qits
-description: "Use for any work on the qits platform from a terminal: signing in, projects and repositories, work items of every archetype (epics, tickets, features, tasks, issues) and their comment threads, ideas, UI pitches and what the UI builder reads, release requests, CI runs and their logs, domain events, live telemetry, waiting on the platform, workspaces and their agents, execution targets and their leases, Git pushes to the platform's git host, and publishing release artifacts from a CI step."
+description: "Use for any work on the qits platform from a terminal: signing in, projects and repositories, work items of every archetype (epics, tickets, features, tasks, issues) and their comment threads, ideas, UI pitches and what the UI builder reads, release requests, domain events, live telemetry, waiting on the platform, workspaces and their agents, execution targets and their leases, Git pushes to the platform's git host, and publishing release artifacts from a CI step."
 ---
 
 # qits
@@ -15,7 +15,7 @@ A workspace is the token home: on a runner node, or an admin or editor workspace
 - Release only through a release request: `qits release-request create`, or `join` to add a branch to an open one. A push releases nothing.
 - Push only branches under refs/heads/external/, after `qits git-login`. Git gets the token from `qits git-credential`. The git host is a private app: on a workstation Git reaches it through the companion `qits network-access up` runs.
 - On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits registry-login --configure`: npm, Maven and Go a token kept fresh by `qits session-daemon` (Go's GOPROXY and GONOSUMDB in its go env file, the token in ~/.netrc), Docker its helper `qits docker-credential`. Do not write registry tokens by hand. For scratch files, such as a private login for one build, drop --configure: `qits registry-login --maven-settings <file>` (or --npmrc, --netrc, --go-env, --docker-config) writes the token once into those files and records nothing. --configure with scratch paths would leave the real files stale.
-- In a CI step, Go is published and reported like npm and Maven: `qits artifacts publish go --name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as v0.YYYYMMDD.HMMSS, and `qits ci report submit` reads .qits-reports/go-*.xml (gotestsum's JUnit XML), .qits-reports/go-cover.out and .qits-reports/pact-verification/go-<provider>.json (a pact-go provider test's verification).
+- In a CI step, Go is published like npm and Maven: `qits artifacts publish go --name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as v0.YYYYMMDD.HMMSS.
 - qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, and `qits docker-credential get`, which Docker runs. Two commands print a secret meant for one person: `qits users invite` (a register token) and `qits users register` (the new password, once).
 - To wait for something on the platform, declare it with `qits wait` and end your turn: you get a new turn when it happens. Never poll for it in a background loop.
 - A command that says `Not signed in` or `Session ended` exits with 2: run `qits login`.
@@ -3080,7 +3080,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them. shadow reads the shadow run of qits-release, the new release service: its pairs, their sum, one of its requests with its standing checkout, and a step's log.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them.
 
 A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).
 
@@ -3774,532 +3774,6 @@ qits release-request --project qits comments unresolve --request qits-ci-service
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits release-request shadow
-
-The shadow run of qits-release, the new release service (epic qits-3367): it opens a request of its own for every release request of this flow, builds the same fold on a standing checkout, and stops before the tag. list compares each pair (the verdict of each side and the seconds to it), summary sums them, show is one qits-release request with its volume, target, worktrees, steps and verdict, and step-log is a page of one step's log.
-
-A qits-release request is named <short slug>-rr-<n> (csa-rr-1); list shows it beside this flow's request. show and step-log take either name, or the qits-release request's uuid.
-
-### Notes
-
-- Nothing here changes anything: the shadow run never tags, publishes, deploys or merges.
-- list and summary take no --project; list --repository and show and step-log need --project and --repository, which may come before or after the command.
-
-## qits release-request shadow list
-
-List the shadow run's pairs, newest first: each release request of this flow beside the qits-release request that mirrors it, the verdict of each side on its fold (GREEN or RED) and the seconds from the fold to it, qits-release's build state (WAITING, RUNNING, GREEN, RED, BLOCKED or SUPERSEDED), and SAME: yes when both verdicts agree, NO when they differ, a dash while either is missing. DETAIL says why a mirror is not whole.
-
-Without --repository it lists the whole run's pairs; with it, that repository's (and --project is needed to find it).
-
-```
-qits release-request shadow list [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
-```
-
-| Name | What it does |
-|---|---|
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `--limit <n>` | At most this many pairs, from 1 to 1000. Default: the service's, 100. |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits release-request shadow list
-qits release-request shadow list --limit 20 -o json
-qits release-request --project qits --repository qits-ci-service shadow list
-```
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits release-request shadow summary
-
-The shadow run in sum, over every pair: how many pairs there are, how many have both verdicts, how many of those agree and differ, how many qits-release decided first, and the median and mean seconds to verdict of each flow.
-
-```
-qits release-request shadow summary [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
-```
-
-| Name | What it does |
-|---|---|
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits release-request shadow summary
-qits release-request shadow summary -o json
-```
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits release-request shadow show
-
-Show one qits-release request: its state, the fold it is on and the build verdict of that fold, its newest release, its quality gates, and its standing checkout: the volume and the target it is held on, one worktree per source and the fold's, and every step run, newest first, with its state, the release memory it leases, the target it runs on and its exit.
-
-MOVE is a worktree's generation: each new push or fold moves it, and a step belongs to the move it ran for. EXIT says OOM when the kernel stopped the step.
-
-```
-qits release-request shadow show --request <request> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
-```
-
-| Name | What it does |
-|---|---|
-| `--request <request>` | Required. The qits-release request: its name (qcis-rr-3), the name of the request it mirrors (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits release-request --project qits --repository qits-ci-service shadow show --request qits-ci-service-rr-12
-qits release-request --project qits --repository qits-ci-service shadow show --request qcis-rr-3
-qits release-request --project qits --repository qits-ci-service shadow show --request qcis-rr-3 -o json
-```
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits release-request shadow step-log
-
-Print one page of a step run's log: the lines after --after (from the start without it), at most 1 MiB, each led by its RFC 3339 time, every bearer redacted.
-
-While the step's lease has a container the page comes from qits-system, and when more is there the last line says so and names the --after of the next page. A step still waiting for its lease prints nothing. Once the container is gone a failed step prints the tail kept when it failed (at most 64 KiB), and any other step nothing.
-
-`show` lists the step runs: STEP is the id --step takes.
-
-```
-qits release-request shadow step-log --request <request> --step <step run id> [--after <instant>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
-```
-
-| Name | What it does |
-|---|---|
-| `--request <request>` | Required. The qits-release request, as `show` takes it. |
-| `--step <step run id>` | Required. The step run: its id, the STEP column of `show`. |
-| `--after <instant>` | Only the lines after this RFC 3339 instant: the next page's, as the last page named it. |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
-| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits release-request --project qits --repository qits-ci-service shadow step-log --request qcis-rr-3 --step 104
-qits release-request --project qits --repository qits-ci-service shadow step-log --request qcis-rr-3 --step 104 --after 2026-12-08T16:55:40Z
-```
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits ci
-
-The builds of qits-ci: runs lists a repository's runs, run shows one run with its steps and their logs, retry runs a finished run again, cancel stops a queued or running one, and report shows a run's release reports (report submit is the CI step's side, which collects and uploads them). screenshot-record is a CI step's too: it lets a screenshot render run once per change of sources.
-
-A release request's gating runs build its backing branch release/<request id> and carry the request's id. Statuses: QUEUED and RUNNING (not finished), SUCCESS, FAILED (the code's verdict), and CANCELLED, TIMED_OUT, CONFIG_ERROR (the run's end, not a verdict on the code).
-
-### Notes
-
-- Reading runs takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent. retry takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent. cancel takes the same, qits:desk and qits:agent bound to the run's own project.
-- To follow a run, run `qits ci run <run id>` again. There is no live log stream. A build's verdict also comes as an event: `qits events --filter=BuildSuccessful,BuildFailed`.
-- --project, --repository, --output and the two -url options may come before or after the command.
-- A release request's QA run carries release reports: which tests failed, with their class, name and message, and the line coverage of the tree and of the change, with more kinds to come. `qits ci report show <run id>` lists them.
-
-## qits ci runs
-
-List a repository's CI runs, newest first.
-
-Columns: the run's id (its first 8 characters, enough for `run` and `retry` with --project and --repository), status, branch, commit, the release request, when it was created, and how long it took (so far, while it runs).
-
-```
-qits ci runs [--branch <branch>] [--ci-url <url>] [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-request <id>] [--repository <repository>] [--status <STATUS>]
-```
-
-| Name | What it does |
-|---|---|
-| `--branch <branch>` | Only the runs of this branch: main, release/<request id>, or a version for a release run. |
-| `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `--limit <n>` | At most this many runs, the newest. Default: 20. |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
-| `--release-request <id>` | Only the runs of this release request: its id (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
-| `--repository <repository>` | The repository: its id or name. |
-| `--status <STATUS>` | Only the runs in this status: QUEUED, RUNNING, SUCCESS, FAILED, CANCELLED, TIMED_OUT or CONFIG_ERROR. |
-
-### Examples
-
-```
-qits ci runs --project qits --repository qits-ci-service
-qits ci runs --project qits --repository qits-ci-service --status FAILED --limit 5
-qits ci runs --project qits --repository qits-ci-service --release-request qits-ci-service-rr-12
-qits ci runs --project qits --repository qits-ci-service --branch main -o json
-```
-
-- A release request's gating runs: --release-request with the request's id as `qits release-request list` shows it (qits-ci-service-rr-12), its uuid or the start of the uuid. They build the request's branch, release/<request id>.
-- The service filters by repository and count only. --branch, --status and --release-request are applied here, over all of the repository's runs, and --limit after them.
-- The listing carries no step output (each step's output is null here): read it with `qits ci run <run id> --logs`.
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits ci run
-
-Show one CI run: what it built, its status, and its steps with their exit codes.
-
-Without --logs, a failed step's last lines are shown too, enough to see why it failed. --logs prints every step's whole output instead, the first step first. The service keeps the end of each step's output. A running step shows what it has printed so far. Terminal control characters are taken out.
-
-```
-qits ci run [--ci-url <url>] [--githost-url <url>] [--logs] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
-```
-
-| Name | What it does |
-|---|---|
-| `<run id>` | The run: its id, or its start when --project and --repository name its repository. |
-| `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `--logs` | Also print each step's output, with terminal control characters taken out. |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits ci run 5f2c0a9e-1b7d-4c2e-9a41-3d8e6f0b2c17 --logs
-qits ci run 5f2c0a9e --project qits --repository qits-ci-service
-qits ci run 5f2c0a9e-1b7d-4c2e-9a41-3d8e6f0b2c17 -o json | jq -r .status
-```
-
-- <run id> is the run's whole id, or its start when --project and --repository name the repository.
-- The exit code says whether the read worked, not whether the run passed. Read the status.
-- -o json prints the service's answer, the logs included.
-
-### Exit codes
-
-- `0` Done, whatever the run's status.
-- `1` The platform refused (for example no such run, HTTP 404), or cannot be reached.
-- `2` Used wrongly (for example an id start that fits no run of the repository, or more than one), not signed in, or the session ended.
-
-## qits ci retry
-
-Run a finished CI run again: the same commit, the same pipeline, the same release request.
-
-For a red run that was the platform's fault, not the code's: a flaked container, a registry that was down, a step that ran out of time on a busy host. The new run is queued; the command prints its id and how to follow it. Its verdict counts for the release request like the first run's would have. A release-request automation's run (a dependency bump, golden recordings, the entity diagram, screenshot baselines, cli-tapes, estate pins) is refused instead (HTTP 409): re-run it with `qits release-request regenerate --kind <kind>`.
-
-```
-qits ci retry [--ci-url <url>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
-```
-
-| Name | What it does |
-|---|---|
-| `<run id>` | The run to retry: its id, or its start when --project and --repository name its repository. |
-| `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits ci retry 5f2c0a9e-1b7d-4c2e-9a41-3d8e6f0b2c17
-qits ci retry 5f2c0a9e --project qits --repository qits-ci-service
-```
-
-- Only a finished run can be retried. One that is queued or running answers HTTP 409: wait for it.
-- A retry builds the same commit. To fix the code, push the branch instead: the release request folds again and builds the new commit.
-- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent.
-
-### Exit codes
-
-- `0` The new run is queued.
-- `1` The platform refused: the run has not finished yet (HTTP 409), the run is an automation's run (HTTP 409), there is no such run (HTTP 404), or your roles do not allow it (HTTP 403). Or it cannot be reached.
-- `2` Used wrongly (for example an id start that fits no run of the repository, or more than one), not signed in, or the session ended.
-
-## qits ci cancel
-
-Stop a queued or running CI run, then show it.
-
-A queued run is cancelled at once and never starts. A running one is asked to stop: its step in flight is stopped and the rest are skipped, which takes a moment, so the run shown may still say RUNNING. Run `qits ci run <run id>` again to see it end. A cancelled run ends CANCELLED, which is not a verdict on the code: it publishes neither BuildSuccessful nor BuildFailed.
-
-Sends POST /ci/api/runs/{runId}/cancel with {reason} (HTTP 202), then GET /ci/api/runs/{runId}.
-
-```
-qits ci cancel [--ci-url <url>] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>] <run id>
-```
-
-| Name | What it does |
-|---|---|
-| `<run id>` | The run to cancel: its id, or its start when --project and --repository name its repository. |
-| `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
-| `--reason <text>` | Why it is cancelled, kept on the run. |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits ci cancel 5f2c0a9e-1b7d-4c2e-9a41-3d8e6f0b2c17
-qits ci cancel 5f2c0a9e --project qits --repository qits-ci-service --reason 'superseded by a fix'
-```
-
-- Only a queued or running run can be cancelled. One that has finished answers HTTP 409.
-- --reason is kept on the run as its cancellation reason, and `qits ci run` shows it.
-- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent; a desk or an agent only for a run in its own project, and another project's run answers HTTP 403.
-- -o json prints the run as the service answers it after the cancel.
-
-### Exit codes
-
-- `0` The run is cancelled, or asked to stop; it is printed.
-- `1` The platform refused: the run has already finished (HTTP 409), there is no such run (HTTP 404), or your roles do not allow it (HTTP 403). Or it cannot be reached.
-- `2` Used wrongly (for example an id start that fits no run of the repository, or more than one), not signed in, or the session ended.
-
-## qits ci report
-
-Release reports: what a release request's QA run found, beside its verdict. show lists a run's reports with their highlights, and prints one kind's whole report. submit is what every QA step runs after its script: it collects the reports from the step's files and uploads them.
-
-Kinds today: test-results (every test run, and each failing test with its class, name, file and message), coverage (line coverage of the whole tree, its change against the baseline, and the coverage of the lines the change touched), contracts (the pacts the repository holds as consumer or verifies as provider, and the provider states it declares, with the pacts, interactions and states added or removed since the baseline), entity-changes (the generated entity diagrams under docs/database/, with the tables, columns and relations added, removed or changed since the baseline), screenshots (the committed screenshot baselines added, changed or removed since the baseline, by path and blob, for the release request to show before and after), stale-outputs (the check-outputs kinds the step found stale, each with its regenerate command) and golden-master-coverage (the operations of a java service's OpenAPI document that no golden master records). A kind or a run with nothing to report shows nothing; a report never fails or holds a release.
-
-### Notes
-
-- Each kind and its highlights are computed by the CLI that submitted them; qits-ci keeps them as they came, keyed by run, step and kind.
-- A report compares with its baseline: the same kind in the QA run of the release request that produced the repository's newest released version. A first release has none.
-
-## qits ci report submit
-
-Collect this CI step's release reports from its files and upload them to qits-ci. Run in a QA step, after the step's own script, with that script's exit code.
-
-For each kind: find its inputs under --root, parse them, compare with the baseline's report of the same kind, and PUT the result to the run's step. A kind with no inputs is not reported, and nothing is sent for it. One line per kind on stdout: `test-results: submitted (412 tests, 3 failed)`, `coverage: submitted (10031 lines, 80.9% covered)` or `coverage: not reported (no inputs)`.
-
-```
-qits ci report submit --exit-code <n> [--root <dir>]
-```
-
-| Name | What it does |
-|---|---|
-| `--exit-code <n>` | Required. What the step's own script exited with. Kept with the report; a non-zero code with no failing test is a highlight of its own. |
-| `--root <dir>` | Where the step's tree is: the reports are looked for, and file paths are relative to, this directory. Default: the working directory. |
-
-### Examples
-
-```
-qits ci report submit --exit-code "$qits_step_exit"
-qits ci report submit --exit-code 1 --root /workspace/checkout
-```
-
-- test-results reads **/target/surefire-reports/TEST-*.xml, **/target/failsafe-reports/TEST-*.xml, .qits-reports/vitest-*.xml and .qits-reports/go-*.xml (gotestsum's JUnit XML). A file that does not parse is skipped with a warning.
-- A failing test gets the lines it sits on in its file for Java with surefire or failsafe (the JUnit test method, its annotations included) and for TypeScript or JavaScript with vitest (the it/test block) and for Go with gotestsum (the func TestX, or a subtest's t.Run call when its name is a literal); any other failure has none.
-- coverage reads .qits-reports/jacoco.exec (JaCoCo 0.8.14's format) against every **/target/classes and against the classes the agent dumped to .qits-reports/jacoco-classes (a class Quarkus rewrote as it loaded it counts on its original's lines), and coverage/**/coverage-final.json or .qits-reports/coverage/**/coverage-final.json (istanbul's json, as vitest writes it), and .qits-reports/go-cover.out or .qits-reports/go-cover-*.out (go test -coverprofile, its files found through the tree's go.mod). With a baseline it fetches the baseline's tag (git fetch --depth=1 "$QITS_CI_REPOSITORY_URL" refs/tags/<version>) and measures the lines `git diff -U0 <version> HEAD` names; when git cannot, the diff coverage is left out, with one warning.
-- contracts reads pacts/*.json (the committed consumer pacts, Pact v2 to v4), .qits-reports/pact-verification/*.json (Pact-JVM's JSON verification report: the pacts the provider verified; a go-*.json there is a pact-go provider test's, in the same shape) and golden-masters/index.json (the provider states), and only in a step where test-results found a file, so a run reports its tree once.
-- entity-changes reads the generated docs/database/*.md (the files `qits database diagram` wrote; a hand-written file there is ignored), only in step 0, and compares them with the same files at the baseline's tag, fetched as for coverage. Without a baseline, or at a baseline from before the diagrams, every unit is CURRENT: the diagram is new.
-- screenshots reads the committed screenshot baselines (vitest browser mode's **/__screenshots__/<spec file>/<name>-<browser>-<platform>.png, or its blob-store reference .baselines/<that path>.ref, which counts as the image) from `git ls-tree` at HEAD and at the baseline's tag, fetched as for coverage, and lists the NEW, CHANGED and REMOVED ones by path and blob id (a reference's sha256:<hex>), never their bytes, with the keys of **/testing/browser/renderer.txt that changed. Only in a step that rendered them: one on the renderer image (/etc/qits-renderer-provenance) or with @qits/angular's run record (node_modules/.cache/@qits/angular/screenshot-references.json); otherwise `screenshots: not reported (not rendered in this step)`, and `(no screenshot baselines)` when neither side holds one. QITS_CI_REPO_ID names the repository for the images. Without a baseline every image is NEW.
-- stale-outputs reads the file QITS_CI_STALE_OUTPUTS names (relative to --root), which qits-ci's output check writes: one line per stale check-outputs kind, `<kind>\t<regenerate command>`; a line without a tab is skipped with a warning. Without the variable, the file or a line in it, `stale-outputs: not reported (no stale outputs)`. Never compared with the baseline.
-- golden-master-coverage reads the file QITS_CI_UNCOVERED_OPERATIONS names (relative to --root), which `qits contracts coverage --out` writes: one line per uncovered operation, `<name>\t<METHOD>\t<path>`; a line that is not three fields is skipped with a warning. An empty file is a report with none uncovered. Its highlights are `uncovered operations: <n>`, then `uncovered: <name>` for the first nine. Without the variable or the file, `golden-master-coverage: not reported (no coverage check in this step)`. Never compared with the baseline.
-- The step's environment says which run and step: QITS_CI_RUN_ID, QITS_CI_STEP_INDEX, QITS_CI_SHA, QITS_CI_REPO_NAME and QITS_CI_PROJECT_ID, all required. qits-ci is https://ci.qits.$QITS_DOMAIN, and without QITS_DOMAIN the command refuses (exit 2); no variable and no option names another address.
-- The bearer comes from QITS_PUBLISH_TOKEN_COMMAND or QITS_PUBLISH_TOKEN, the first that is set, as for `qits artifacts publish`. qits-ci takes only the run's own ci-run token, while the run is running.
-- No baseline (a first release, or qits-ci cannot say) is not an error: the report is sent without the comparison.
-- A non-zero --exit-code means the step may have stopped part way, so its test count and coverage are partial: they are sent and say so, and never compared with the baseline's.
-- Gives up after 120 seconds in all, whatever is still waiting.
-- The exit code says whether the reports were stored, never whether the tests passed. The hook that runs this ignores it, so a report never changes a step's verdict.
-
-### Exit codes
-
-- `0` Every kind that found inputs was stored, or no kind found any.
-- `1` qits-ci refused a report (the message names the status: 403 for another run's token, 409 for a run that is not running, 404 for a qits-ci without the doors), could not be reached, or did not answer within 120 seconds.
-- `2` Used wrongly: --exit-code missing, a QITS_CI_* variable missing, --root not a directory, or no credential in the environment.
-
-## qits ci report show
-
-Show a CI run's release reports: each kind, its version, the step that submitted it, and its highlights ("3 tests failed").
-
---kind also prints that kind's whole report as JSON: for test-results, the totals, the suites, and each failing test with its file, class, name, shape and message; for coverage, the total, the baseline's total, the changed lines' coverage with the uncovered ones, and a line per file; for contracts, the pacts by role (CONSUMER, PROVIDER) and pair with their interactions, and the provider states with their operations; for entity-changes, each diagram's unit with its status, the tables, columns and relations that changed, and its Mermaid text before and after; for screenshots, the payload: the githost repository id, the fold's and the baseline's commits, the totals, the renderer record's changed keys, and each NEW, CHANGED or REMOVED baseline image with its path, spec, name, browser, blob ids, sizes and any exact move; for stale-outputs, each stale check-outputs kind with the command that regenerates it; for golden-master-coverage, each uncovered operation with its name, method and path.
-
-```
-qits ci report show [--ci-url <url>] [--githost-url <url>] [--kind <kind>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <run id>
-```
-
-| Name | What it does |
-|---|---|
-| `<run id>` | The run: its id, or its start when --project and --repository name its repository. |
-| `--ci-url <url>` | The ci service's base URL, without /ci. Default: QITS_CI_URL, else the session's idp address with `idp` swapped for `ci` (https://idp.qits.<QITS_DOMAIN>/idp gives https://ci.qits.<QITS_DOMAIN>). |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `--kind <kind>` | Only this kind of report (test-results, coverage, contracts, entity-changes, screenshots, stale-outputs, golden-master-coverage), and print the whole of it. |
-| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address like --ci-url. |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits ci report show 5f2c0a9e-1b7d-4c2e-9a41-3d8e6f0b2c17
-qits ci report show 5f2c0a9e --project qits --repository qits-ci-service --kind test-results
-qits ci report show 5f2c0a9e --project qits --repository qits-ci-service --kind coverage
-qits ci report show 5f2c0a9e --project qits --repository qits-landing-app --kind contracts
-qits ci report show 5f2c0a9e --project qits --repository qits-ci-service --kind entity-changes
-qits ci report show 5f2c0a9e --project qits --repository qits-landing-app --kind screenshots
-qits ci report show 5f2c0a9e-1b7d-4c2e-9a41-3d8e6f0b2c17 -o json
-```
-
-- A release request's QA run is the one with reports: `qits ci runs --release-request <id>` finds it.
-- <run id> is the run's whole id, or its start when --project and --repository name the repository.
-- -o json prints the service's answer: the summaries, or with --kind the whole reports of that kind.
-
-### Exit codes
-
-- `0` Done, whatever the reports say, and also when the run has none.
-- `1` The platform refused (for example no such run, HTTP 404), or cannot be reached.
-- `2` Used wrongly (for example an id start that fits no run of the repository, or more than one), not signed in, or the session ended.
-
-## qits ci screenshot-record
-
-A screenshot render's outputs, recorded in qits-ci per sources and renderer image, so the same sources are rendered once. Run by the screenshot-baselines script in CI.
-
-key prints the key of the checkout. restore writes a recorded render's outputs into the checkout instead of rendering. save records what a complete render produced.
-
-### Notes
-
-- The outputs are the files matching --output-glob (git's :(glob) rules), tracked or untracked and not ignored: blob-store references (<refs>/<path>.ref) and plain files such as routes.json. Name only what the render writes: any other file, even under a screenshot directory, is a source and belongs in the key.
-- The key is sha256 of `qits screenshot record 1`, the git tree id of HEAD without the outputs, and the sha256 of --script. qits-ci adds the renderer image itself: a record is found only by a run on the same ci-slot image digest.
-- qits-ci records only a release request's screenshot-baselines automation, and serves a record only to runs of the same release request, when the git host shows that the writer's commit and this run's commit differ in output paths only.
-- restore uses a record only when qits-ci holds it for the same key, sources tree and script, and a commit that wrote it (qits-ci's record of the writing run, not the writer's word) has that sources tree in this checkout (fetched from QITS_CI_REPOSITORY_URL when missing).
-- A record writes only references of screenshots and freezes under --refs and the files testing/browser/routes.json and renderer.txt; never a path through a symbolic link, under .git*, node_modules or .config. At most 200000 references, 10 files of 4 MiB.
-- restore and save take the run from QITS_CI_RUN_ID, the address from QITS_DOMAIN and the bearer from QITS_PUBLISH_TOKEN_COMMAND or QITS_PUBLISH_TOKEN. qits-ci takes only the run's own ci-run token, while the run is running.
-
-## qits ci screenshot-record key
-
-Print the key of the checkout's sources and the kind script, then the sources tree and the script's sha256 on stderr.
-
-```
-qits ci screenshot-record key --output-glob <glob>... --script <file> [--refs <dir>] [--rev <commit>] [--root <dir>]
-```
-
-| Name | What it does |
-|---|---|
-| `--output-glob <glob>...` | Required. A glob of files the render writes, relative to --root, as git's :(glob) reads it. Once per glob. |
-| `--script <file>` | Required. The script that renders: its bytes are part of the key. |
-| `--refs <dir>` | Where the blob-store references are, relative to --root. Default: .baselines. |
-| `--rev <commit>` | Another commit's key; the worktree is then not looked at. Default: HEAD. |
-| `--root <dir>` | The checkout. Default: the working directory. |
-
-### Examples
-
-```
-qits ci screenshot-record key --script /tmp/qits-check-screenshot-baselines.sh \
-    --output-glob '.baselines/**/__screenshots__/**/*.ref' --output-glob '**/testing/browser/routes.json'
-```
-
-### Exit codes
-
-- `0` Printed.
-- `1` git failed.
-- `2` Used wrongly.
-- `3` Tracked files outside the outputs differ from HEAD, so the checkout has no key.
-
-## qits ci screenshot-record restore
-
-Write the outputs of a recorded render of these sources into the checkout, instead of rendering. The outputs are then exactly the record's: other output files are deleted.
-
-One line on stdout says which path the script takes: `not rendering: ...` (exit 0) or `rendering: ...` and why (exit 3).
-
-```
-qits ci screenshot-record restore --output-glob <glob>... --script <file> [--refs <dir>] [--root <dir>]
-```
-
-| Name | What it does |
-|---|---|
-| `--output-glob <glob>...` | Required. A glob of files the render writes, relative to --root, as git's :(glob) reads it. Once per glob. |
-| `--script <file>` | Required. The script that renders: its bytes are part of the key. |
-| `--refs <dir>` | Where the blob-store references are, relative to --root. Default: .baselines. |
-| `--root <dir>` | The checkout. Default: the working directory. |
-
-### Examples
-
-```
-qits ci screenshot-record restore --script "$0" \
-    --output-glob '.baselines/**/__screenshots__/**/*.ref' \
-    --output-glob '.baselines/**/testing/browser/freezes/**/*.ref' \
-    --output-glob '**/testing/browser/routes.json' \
-    --output-glob '**/testing/browser/renderer.txt'
-```
-
-### Exit codes
-
-- `0` Restored: render nothing.
-- `2` Used wrongly, or not in a CI step.
-- `3` No usable record (none, its writers disagree, none could be verified, qits-ci could not be asked, or tracked sources differ from HEAD): render. Nothing was written.
-- `4` The record was written in part and then failed: the checkout is not usable.
-
-## qits ci screenshot-record save
-
-Record what this render produced, after it passed. Refuses a render that was not complete: a reference without its rendered file (a test that skipped itself), a spec the run record does not mark complete, or tracked sources that differ from HEAD.
-
-One line on stdout: `recorded: ...` (exit 0) or `not recorded: ...` and why (exit 3).
-
-```
-qits ci screenshot-record save --output-glob <glob>... --run-record <file> --script <file> [--refs <dir>] [--root <dir>]
-```
-
-| Name | What it does |
-|---|---|
-| `--output-glob <glob>...` | Required. A glob of files the render writes, relative to --root, as git's :(glob) reads it. Once per glob. |
-| `--run-record <file>` | Required. @qits/angular's record of the browser run, written by this run: every spec in it must be complete (every test ran and passed). |
-| `--script <file>` | Required. The script that renders: its bytes are part of the key. |
-| `--refs <dir>` | Where the blob-store references are, relative to --root. Default: .baselines. |
-| `--root <dir>` | The checkout. Default: the working directory. |
-
-### Examples
-
-```
-qits ci screenshot-record save --script "$0" --output-glob '.baselines/**/__screenshots__/**/*.ref' \
-    --run-record node_modules/.cache/@qits/angular/screenshot-references.json
-```
-
-### Exit codes
-
-- `0` Recorded.
-- `1` qits-ci refused the record or could not be reached.
-- `2` Used wrongly, or not in a CI step.
-- `3` Not recorded: the render was not complete, or tracked sources differ from HEAD.
 
 ## qits database
 
@@ -5115,107 +4589,26 @@ curl -x http://127.0.0.1:3128 https://example.com
 
 ## qits maintenance
 
-Jobs of qits-maintenance: automations lists a release request's release-request automations and their state, automation run re-runs one kind, bump shows how one job went, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
+Jobs of qits-maintenance: bump shows how one job went, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
 
 ### Notes
 
-- --project, --repository, --output and the two -url options may come before or after the command.
-
-## qits maintenance automations
-
-List a release request's release-request automations and their state: the regenerations that must be fresh before the request can proceed, each one a kind the platform decided applies to this repository.
-
-The request holds until every automation that applies to the repository is fresh for its merged commit. --fold reads an older fold; without it, the request's newest one.
-
-```
-qits maintenance automations --request <id> [--fold <sha>] [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
-```
-
-| Name | What it does |
-|---|---|
-| `--request <id>` | Required. The release request: its id as `qits release-request list` shows it (qits-landing-app-rr-7), its uuid, or the start of the uuid. |
-| `--fold <sha>` | The fold to read; without it, the request's newest. |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
-| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits maintenance --project qits --repository qits-landing-app automations --request qits-landing-app-rr-7
-```
-
-- RUN is the newest run of the kind's current attempt. `qits maintenance automation run` re-runs one; `qits ci run <id> --logs` shows a run.
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits maintenance automation
-
-One release-request automation of a release request. `run` re-runs a kind on the request's current fold.
-
-## qits maintenance automation run
-
-Re-run one release-request automation on a release request's current fold.
-
-It skips carry-over and applicability, so a repository's first screenshot references come from here. The kind's own precondition still refuses the run with a sentence (no `test:browser` script, for example). It prints the job's id; `qits maintenance bump <id>` shows how it went.
-
-```
-qits maintenance automation run --kind <kind> --request <id> [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] [--work-item <id>]
-```
-
-| Name | What it does |
-|---|---|
-| `--kind <kind>` | Required. The automation's kind, as `qits maintenance automations --request <id>` names it. |
-| `--request <id>` | Required. The release request: its id as `qits release-request list` shows it (qits-landing-app-rr-7), its uuid, or the start of the uuid. |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
-| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
-| `--repository <repository>` | The repository: its id or name. |
-| `--work-item <id>` | The work item the commit names, for example qits-112. |
-
-### Examples
-
-```
-qits maintenance --project qits --repository qits-landing-app automation run --request qits-landing-app-rr-7 --kind estate-pins
-qits maintenance --project qits --repository qits-landing-app automation run --request qits-landing-app-rr-7 --kind estate-pins --work-item qits-112
-qits maintenance --project qits --repository qits-platform-access-monorepo automation run --request qits-platform-access-monorepo-rr-3 --kind cli-tapes
-```
-
-- `qits maintenance automations --request <id>` names the kinds; `kind` is the first column. cli-tapes plays a CLI's VHS tapes (tapes/*.tape) and commits their text goldens and GIFs.
-- 404 means the kind or the repository is not one the platform knows. 409 means one is already running for this (request, kind), the request takes no branch, or bumping is off.
-- --work-item is the commit subject's scope (chore(<work item>): update <label>). Without it, the newest one named on the request's own commits is used.
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+- --project, --repository, --output and --maintenance-url may come before or after the command.
 
 ## qits maintenance bump
 
 Show one qits-maintenance job: its mode, status, the sentence about how it went, and the commit it left.
 
 ```
-qits maintenance bump [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>] <id>
+qits maintenance bump [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>] <id>
 ```
 
 | Name | What it does |
 |---|---|
 | `<id>` | The job's id, as the request printed it. |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -5241,18 +4634,16 @@ One artifact's released versions and whether qits-maintenance has read each one'
 List one artifact's released versions, newest first, and whether qits-maintenance has read each one's SBOM.
 
 ```
-qits maintenance sbom versions --ecosystem <maven|npm|docker|daemon> --name <name> [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits maintenance sbom versions --ecosystem <maven|npm|docker|daemon> --name <name> [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--ecosystem <maven\|npm\|docker\|daemon>` | Required. The package ecosystem. |
 | `--name <name>` | Required. The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream). |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -5277,7 +4668,7 @@ Queue a fresh read of one released version's SBOM.
 The read happens asynchronously: this only queues it and prints the job's id. Run `qits maintenance sbom versions` again, once it has had time to run, to see the result.
 
 ```
-qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name> --version <version> [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name> --version <version> [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>]
 ```
 
 | Name | What it does |
@@ -5285,11 +4676,9 @@ qits maintenance sbom reread --ecosystem <maven|npm|docker|daemon> --name <name>
 | `--ecosystem <maven\|npm\|docker\|daemon>` | Required. The package ecosystem. |
 | `--name <name>` | Required. The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream). |
 | `--version <version>` | Required. The released version to read again. |
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -5311,16 +4700,14 @@ List the released artifacts: every package, image and daemon the platform's repo
 GET /maintenance/api/artifacts (HTTP 200, a list of {ecosystem, name, repository, version, latest, occurredAt, sbomStatus, dependentCount, behindCount}). With --repository the table keeps that repository's artifacts only; -o json is the whole answer. `qits maintenance sbom versions` lists one artifact's older versions.
 
 ```
-qits maintenance artifacts [--githost-url <url>] [--maintenance-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
+qits maintenance artifacts [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>]
 ```
 
 | Name | What it does |
 |---|---|
-| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where --project and --request are looked up. Default: QITS_PROJECTS_URL, else derived like --maintenance-url. |
 | `--repository <repository>` | The repository: its id or name. |
 
 ### Examples
@@ -9087,7 +8474,7 @@ qits artifacts publish docs submit --site @routes/qits-landing --version 2026.11
 
 Write this release's CHANGELOG.md and publish it as the docs site @changelog/<repository> at --version. Run in a release's publish step.
 
-The release comes from QITS_EVENT_PAYLOAD (its repository, repositoryName, releaseRequestId, releaseRequestQualifiedId and occurredAt); the commits from the release request in qits-projects, oldest first and without the request's own merge commits, after those of every earlier release cut since the newest one that published a changelog (a release whose publish never completed has none of its own); the tickets from the subjects of the commits other than dependency bumps (`feat(qits-9, qits-10): ...`), titled by qits-projects; and the report highlights from the gate run's reports in qits-ci (QITS_CI_RUN_ID), when it has any.
+The release comes from QITS_EVENT_PAYLOAD (its repository, repositoryName, releaseRequestId, releaseRequestQualifiedId and occurredAt); the commits from the release request in qits-projects, oldest first and without the request's own merge commits, after those of every earlier release cut since the newest one that published a changelog (a release whose publish never completed has none of its own); and the tickets from the subjects of the commits other than dependency bumps (`feat(qits-9, qits-10): ...`), titled by qits-projects.
 
 The second line's time is the payload's occurredAt, or QITS_EVENT_OCCURRED_AT when the payload has none; both are optional, and a value that does not parse as an ISO-8601 time is dropped rather than refused, so the line is left without a time instead.
 
@@ -9110,14 +8497,14 @@ qits artifacts publish changelog [--meta <key=value>...] [--version <version>...
 qits artifacts publish changelog --version "$QITS_VERSION" --meta git.commit.hash="$QITS_CI_SHA" --meta git.repository.name="$QITS_CI_REPO_NAME"
 ```
 
-- qits-projects is https://projects.qits.$QITS_DOMAIN and qits-ci https://ci.qits.$QITS_DOMAIN; a ticket links to https://qits.$QITS_DOMAIN/projects/<slug>/work/detail/<id>.
+- qits-projects is https://projects.qits.$QITS_DOMAIN and qits-release https://release.qits.$QITS_DOMAIN; a ticket links to https://qits.$QITS_DOMAIN/projects/<slug>/work/detail/<id>.
 - A ticket qits-projects does not know is listed as (no such work item), without a link, and left out of the last line.
 - Changelogs are kept for good for now; nothing deletes one with its release.
 
 ### Exit codes
 
 - `0` Published, or already published (not verified, as for docs submit).
-- `1` Refused: bad arguments, QITS_EVENT_PAYLOAD or QITS_CI_RUN_ID missing or incomplete, the release request unknown, or a 4xx from the store.
+- `1` Refused: bad arguments, QITS_EVENT_PAYLOAD missing or incomplete, the release request unknown, or a 4xx from the store.
 - `2` Could not ask: a service unreachable, an I/O failure, or a 5xx.
 
 ## qits artifacts publish daemon

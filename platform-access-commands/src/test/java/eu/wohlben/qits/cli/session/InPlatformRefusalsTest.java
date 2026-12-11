@@ -96,7 +96,7 @@ class InPlatformRefusalsTest {
         assertThat(refuse(Mode.IN_PLATFORM, "login")).isEqualTo(BrowserGuard.NO_BROWSER);
         assertThat(refuse(Mode.IN_PLATFORM, "git-login")).isEqualTo(BrowserGuard.NO_BROWSER);
         assertThat(refuse(Mode.WORKSTATION, "login")).isNull();
-        assertThat(refuse(Mode.IN_PLATFORM, "ci")).isNull();
+        assertThat(refuse(Mode.IN_PLATFORM, "projects")).isNull();
     }
 
     /** A command that only means something on the caller's machine still runs there, inside or out. */

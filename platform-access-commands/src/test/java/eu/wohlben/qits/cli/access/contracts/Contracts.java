@@ -1,7 +1,6 @@
 package eu.wohlben.qits.cli.access.contracts;
 
 import eu.wohlben.qits.cli.access.agents.AgentsContract;
-import eu.wohlben.qits.cli.access.ci.CiContract;
 import eu.wohlben.qits.cli.access.deployments.DeploymentsContract;
 import eu.wohlben.qits.cli.access.dns.DnsContract;
 import eu.wohlben.qits.cli.access.events.EventsContract;
@@ -35,7 +34,6 @@ public final class Contracts {
             WorkspacesContract.CONTRACT,
             WorkspaceDaemonContract.CONTRACT,
             ArtifactsContract.CONTRACT,
-            CiContract.CONTRACT,
             MaintenanceContract.CONTRACT,
             OrchestratorContract.CONTRACT,
             DeploymentsContract.CONTRACT,

@@ -1,7 +1,6 @@
-# qits maintenance, on the command line: the release-request automations of one release request,
-# as a table and as JSON, and a write the platform refuses - a cli-tapes run, the automation that
-# plays these very tapes, which a qits:agent token may not start (403, exit 1). The answers are
-# qits-maintenance's golden masters; the request is found in qits-projects' ones.
+# qits maintenance, on the command line: the released artifacts table and its JSON output, and a
+# write the platform refuses - queueing a fresh SBOM read, which a qits:agent token may not start
+# (403, exit 1). The answers are qits-maintenance's golden masters.
 #
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
 # hidden and shown once its prompt is back, so every frame of the text golden is a finished screen
@@ -33,9 +32,9 @@ Enter
 Wait+Screen /^\$\s*$/
 
 Hide
-Type "qits maintenance --project contract-00000001 --repository contract-service automations --request contract-service-rr-1"
+Type "qits maintenance artifacts"
 Enter
-Wait+Screen /(?m)^\$ qits maintenance --project contract-00000001 --repository contract-service automations --request c\s*ontract-service-rr-1\s*$(?s:.*)^\$\s*$/
+Wait+Screen /(?m)^\$ qits maintenance artifacts\s*$(?s:.*)^\$\s*$/
 Show
 Sleep 2s
 
@@ -43,9 +42,9 @@ Hide
 Type "clear"
 Enter
 Wait+Screen /^\$\s*$/
-Type "qits maintenance --project contract-00000001 --repository contract-service automations --request contract-service-rr-1 -o json"
+Type "qits maintenance artifacts -o json"
 Enter
-Wait+Screen /(?m)^\$ qits maintenance --project contract-00000001 --repository contract-service automations --request c\s*ontract-service-rr-1 -o json\s*$/
+Wait+Screen /(?m)^\$ qits maintenance artifacts -o json\s*$/
 Wait /^\$$/
 Show
 Sleep 2s
@@ -54,9 +53,9 @@ Hide
 Type "clear"
 Enter
 Wait+Screen /^\$\s*$/
-Type "qits maintenance --project contract-00000001 --repository contract-service automation run --request contract-service-rr-1 --kind cli-tapes"
+Type "qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream-javalib --version 2026.1020.1"
 Enter
-Wait+Screen /(?m)^\$ qits maintenance --project contract-00000001 --repository contract-service automation run --reques\s*t contract-service-rr-1 --kind cli-tapes\s*$(?s:.*)^\$\s*$/
+Wait+Screen /(?m)^\$ qits maintenance sbom reread --ecosystem maven --name eu\.wohlben\.qits:qits-eventstream-javali\s*b --version 2026\.1020\.1\s*$(?s:.*)^\$\s*$/
 Type "echo $?"
 Enter
 Wait+Screen /(?m)^\$ echo \$\?\s*$(?s:.*)^\$\s*$/

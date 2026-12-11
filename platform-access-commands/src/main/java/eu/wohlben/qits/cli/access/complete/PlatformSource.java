@@ -1,10 +1,7 @@
 package eu.wohlben.qits.cli.access.complete;
 
-import eu.wohlben.qits.cli.access.ci.CiApi;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
-import eu.wohlben.qits.cli.access.platform.PlatformClient;
-import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 import eu.wohlben.qits.cli.tui.api.CompletionSource;
 
@@ -39,11 +36,6 @@ public abstract class PlatformSource implements CompletionSource {
 
     protected ProjectsApi projects() {
         return read(() -> ProjectsApi.connect(context(), null));
-    }
-
-    protected CiApi ci() {
-        return read(() -> new CiApi(new PlatformClient(context().credential()),
-                PlatformUrls.ci(null, context().env(), context().idpUrl())));
     }
 
     /** The repository the two chosen values name, with the project already looked up. */

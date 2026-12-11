@@ -1,7 +1,5 @@
 package eu.wohlben.qits.cli.access.publish;
 
-import eu.wohlben.qits.cli.access.report.Git;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
