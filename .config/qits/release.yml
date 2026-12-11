@@ -153,6 +153,15 @@ contracts:
         startAgent: "landing open-desk-agent (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
         withdrawReleaseRequest: "landing still reads it from qits-projects until cutover; CLI reads qits-release-service (qits-3381)"
+      qits-release-service:
+        getReleaseRequestApprovalEligibility: "landing show-release-request (ui); the qits CLI has no command for it yet"
+        getReleaseRequestArtifacts: "landing show-release-request (ui); the qits CLI has no command for it yet"
+        getReleaseRequestChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
+        getReleaseRequestSubmoduleChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
+        getReleaseRequestSubmoduleChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
+        listReleaseRequestChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
+        setReleaseSourcePriority: "landing set-release-source-priority (ui); the qits CLI has no command for it yet"
+        waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
       qits-system-service:
         closeTerminal: "landing terminate-system-terminal (ui); the qits CLI has no command for it yet"
         getContainerLogs: "landing show-swarm-node-container-logs (ui); the qits CLI has no command for it yet"
