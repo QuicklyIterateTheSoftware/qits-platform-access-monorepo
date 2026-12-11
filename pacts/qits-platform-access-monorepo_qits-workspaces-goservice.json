@@ -2850,6 +2850,393 @@
         "references": {
           "qits-call": {
             "app": "qits-workspaces-goservice",
+            "operationId": "createProjectAgentWait"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits wait branch",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits wait branch: createProjectAgentWait",
+      "key": "5a8b554f",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project agent declaring a wait on a branch in a release request",
+          "params": {
+            "authorization": "Bearer contract-project-agent-token",
+            "branch": "ticket/qits-123",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "releaseRequest": "contract-qits-rr-7",
+            "work": "qits-123",
+            "workId": "00000000-0000-4000-8000-0000000000d2"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "branch": "ticket/qits-123",
+            "timeout": "PT2H",
+            "until": "live"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.branch": {
+              "dataType": "STRING",
+              "expression": "${branch}",
+              "type": "ProviderState"
+            }
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer contract-project-agent-token"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.branch": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/workspaces/api/project-agent/waits"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "closedAt": null,
+            "createdAt": "2026-01-01T00:00:00Z",
+            "expiresAt": "2026-01-01T00:00:00Z",
+            "id": "00000000-0000-4000-8000-000000000100",
+            "label": "branch ticket/qits-123 live everywhere",
+            "matchedEventId": null,
+            "selection": {
+              "event": "BranchDeliveryChanged"
+            },
+            "state": "OPEN",
+            "subjectState": "JOINED",
+            "work": "qits-123"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.expiresAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.selection.event": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.subjectState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.work": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "createProjectAgentWait"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits wait branch",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits wait branch: createProjectAgentWait",
+      "key": "464288b3",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project agent declaring a wait on a live branch",
+          "params": {
+            "authorization": "Bearer contract-project-agent-token",
+            "branch": "ticket/qits-123",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "releaseRequest": "contract-qits-rr-7",
+            "work": "qits-123",
+            "workId": "00000000-0000-4000-8000-0000000000d2"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "branch": "ticket/qits-123",
+            "timeout": "PT2H",
+            "until": "live"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.branch": {
+              "dataType": "STRING",
+              "expression": "${branch}",
+              "type": "ProviderState"
+            }
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer contract-project-agent-token"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.branch": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/workspaces/api/project-agent/waits"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "closedAt": "2026-01-01T00:00:00Z",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "expiresAt": "2026-01-01T00:00:00Z",
+            "id": "00000000-0000-4000-8000-000000000100",
+            "label": "branch ticket/qits-123 live everywhere",
+            "matchedEventId": null,
+            "selection": {
+              "event": "BranchDeliveryChanged"
+            },
+            "state": "MATCHED",
+            "subjectState": "LIVE",
+            "work": "qits-123"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.closedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.expiresAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.selection.event": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.subjectState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.work": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
             "operationId": "cancelAgentWait"
           },
           "qits-trigger": {
@@ -3654,13 +4041,14 @@
         }
       },
       "description": "qits wait release-request: createAgentWait",
-      "key": "270d4ff5",
+      "key": "fad085fc",
       "pending": false,
       "providerStates": [
         {
-          "name": "an agent declaring a wait on a release request",
+          "name": "an agent declaring a wait on a finalized release request",
           "params": {
             "agentId": "00000000-0000-4000-8000-0000000000a1",
+            "releaseRequest": "contract-qits-rr-7",
             "releaseRequestId": "00000000-0000-4000-8000-0000000000c1"
           }
         }
@@ -3668,101 +4056,17 @@
       "request": {
         "body": {
           "content": {
-            "label": "release request 00000000 to end",
-            "selection": {
-              "event": "ReleaseRequestStateChanged",
-              "when": [
-                [
-                  {
-                    "op": "exact",
-                    "path": "releaseRequestId",
-                    "value": "00000000-0000-4000-8000-0000000000c1"
-                  },
-                  {
-                    "op": "exact",
-                    "path": "state",
-                    "value": "FINALIZED"
-                  }
-                ],
-                [
-                  {
-                    "op": "exact",
-                    "path": "releaseRequestId",
-                    "value": "00000000-0000-4000-8000-0000000000c1"
-                  },
-                  {
-                    "op": "exact",
-                    "path": "state",
-                    "value": "REJECTED"
-                  }
-                ],
-                [
-                  {
-                    "op": "exact",
-                    "path": "releaseRequestId",
-                    "value": "00000000-0000-4000-8000-0000000000c1"
-                  },
-                  {
-                    "op": "exact",
-                    "path": "state",
-                    "value": "FAILED"
-                  }
-                ],
-                [
-                  {
-                    "op": "exact",
-                    "path": "releaseRequestId",
-                    "value": "00000000-0000-4000-8000-0000000000c1"
-                  },
-                  {
-                    "op": "exact",
-                    "path": "state",
-                    "value": "WITHDRAWN"
-                  }
-                ],
-                [
-                  {
-                    "op": "exact",
-                    "path": "releaseRequestId",
-                    "value": "00000000-0000-4000-8000-0000000000c1"
-                  },
-                  {
-                    "op": "exact",
-                    "path": "state",
-                    "value": "OBSOLETE"
-                  }
-                ]
-              ]
-            }
+            "releaseRequest": "contract-qits-rr-7",
+            "timeout": "PT2H"
           },
           "contentType": "application/json",
           "encoded": false
         },
         "generators": {
           "body": {
-            "$.selection.when[0][0].value": {
+            "$.releaseRequest": {
               "dataType": "STRING",
-              "expression": "${releaseRequestId}",
-              "type": "ProviderState"
-            },
-            "$.selection.when[1][0].value": {
-              "dataType": "STRING",
-              "expression": "${releaseRequestId}",
-              "type": "ProviderState"
-            },
-            "$.selection.when[2][0].value": {
-              "dataType": "STRING",
-              "expression": "${releaseRequestId}",
-              "type": "ProviderState"
-            },
-            "$.selection.when[3][0].value": {
-              "dataType": "STRING",
-              "expression": "${releaseRequestId}",
-              "type": "ProviderState"
-            },
-            "$.selection.when[4][0].value": {
-              "dataType": "STRING",
-              "expression": "${releaseRequestId}",
+              "expression": "${releaseRequest}",
               "type": "ProviderState"
             }
           },
@@ -3779,7 +4083,81 @@
         },
         "matchingRules": {
           "body": {
-            "$.selection.when[0][0].value": {
+            "$.releaseRequest": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1/waits"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "closedAt": "2026-01-01T00:00:00Z",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "expiresAt": "2026-01-01T00:00:00Z",
+            "id": "00000000-0000-4000-8000-000000000100",
+            "label": "release request contract-qits-rr-7 to end",
+            "matchedEventId": null,
+            "selection": {
+              "event": "ReleaseRequestStateChanged"
+            },
+            "state": "MATCHED",
+            "subjectState": "FINALIZED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.closedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.expiresAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.label": {
               "combine": "AND",
               "matchers": [
                 {
@@ -3787,7 +4165,7 @@
                 }
               ]
             },
-            "$.selection.when[1][0].value": {
+            "$.selection.event": {
               "combine": "AND",
               "matchers": [
                 {
@@ -3795,7 +4173,7 @@
                 }
               ]
             },
-            "$.selection.when[2][0].value": {
+            "$.state": {
               "combine": "AND",
               "matchers": [
                 {
@@ -3803,15 +4181,89 @@
                 }
               ]
             },
-            "$.selection.when[3][0].value": {
+            "$.subjectState": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "type"
                 }
               ]
-            },
-            "$.selection.when[4][0].value": {
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "createAgentWait"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits wait release-request",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits wait release-request: createAgentWait",
+      "key": "aa3e34b",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an agent declaring a wait on a pending release request",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1",
+            "releaseRequest": "contract-qits-rr-7",
+            "releaseRequestId": "00000000-0000-4000-8000-0000000000c1"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "releaseRequest": "contract-qits-rr-7",
+            "timeout": "PT2H"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.releaseRequest": {
+              "dataType": "STRING",
+              "expression": "${releaseRequest}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/agents/${agentId}/waits",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.releaseRequest": {
               "combine": "AND",
               "matchers": [
                 {
@@ -3831,12 +4283,13 @@
             "createdAt": "2026-01-01T00:00:00Z",
             "expiresAt": "2026-01-01T00:00:00Z",
             "id": "00000000-0000-4000-8000-000000000100",
-            "label": "release request 00000000 to end",
+            "label": "release request contract-qits-rr-7 to end",
             "matchedEventId": null,
             "selection": {
               "event": "ReleaseRequestStateChanged"
             },
-            "state": "OPEN"
+            "state": "OPEN",
+            "subjectState": "PENDING"
           },
           "contentType": "application/json",
           "encoded": false
@@ -3892,6 +4345,185 @@
               ]
             },
             "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.subjectState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "createAgentWait"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits wait release-request",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits wait release-request: createAgentWait",
+      "key": "838e32ee",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an agent declaring a wait on a rejected release request",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1",
+            "releaseRequest": "contract-qits-rr-7",
+            "releaseRequestId": "00000000-0000-4000-8000-0000000000c1"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "releaseRequest": "contract-qits-rr-7",
+            "timeout": "PT2H"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "body": {
+            "$.releaseRequest": {
+              "dataType": "STRING",
+              "expression": "${releaseRequest}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/agents/${agentId}/waits",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.releaseRequest": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1/waits"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "closedAt": null,
+            "createdAt": "2026-01-01T00:00:00Z",
+            "expiresAt": "2026-01-01T00:00:00Z",
+            "id": "00000000-0000-4000-8000-000000000100",
+            "label": "release request contract-qits-rr-7 to end",
+            "matchedEventId": null,
+            "selection": {
+              "event": "ReleaseRequestStateChanged"
+            },
+            "state": "OPEN",
+            "subjectState": "REJECTED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.expiresAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.selection.event": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.subjectState": {
               "combine": "AND",
               "matchers": [
                 {

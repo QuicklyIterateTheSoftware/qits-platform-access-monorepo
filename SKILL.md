@@ -6151,9 +6151,9 @@ qits wait list --work qits-123
 
 Wait until a branch is joined, released or live, or fails, in one repository or in every repository that knows it. Prefer this to `wait release-request` for your own work: a request id goes stale when the request refolds or is superseded, the branch does not.
 
-The same as --event BranchDeliveryChanged with branch=<branch> in every group, repository=<name> with --repository and, with --project, projectId: every group is declared twice, once with the project's uuid and once with its slug, since the event may carry either; the project stays beside --repository, whose names are unique only within a project. With --repository the target is the repository's step: joined is JOINED or MOVED, released is RELEASED or LIVE, live is LIVE. Without it the target is everywhere, the least advanced step across the branch's repositories: joined is JOINED, RELEASED or LIVE, released is RELEASED or LIVE, live is LIVE. Every target also fires early on a step FAILED, CONFLICTED or WITHDRAWN, so a broken delivery wakes you. failed waits for a step FAILED or CONFLICTED.
+The platform composes the wait from the branch, --repository and --until, the same way for this command, the MCP tool and the wait it declares itself when a branch joins a request. With --repository the target is the repository's step: joined is JOINED or MOVED, released is RELEASED or LIVE, live is LIVE. Without it the target is everywhere, the least advanced step across the branch's repositories: joined is JOINED, RELEASED or LIVE, released is RELEASED or LIVE, live is LIVE. Every target also fires early on a step FAILED, CONFLICTED or WITHDRAWN, so a broken delivery wakes you. failed waits for a step FAILED or CONFLICTED.
 
-It reads the branch's deliveries first. When the target already holds it says so, declares nothing and exits 0; when only an early step (FAILED, CONFLICTED or WITHDRAWN) holds it says so, declares nothing and exits 1. With -o json either way it prints what it read, with declared added as false. When no repository knows the branch yet it warns and declares anyway, and so it does when the read fails.
+The platform looks the branch up as it declares. A target already reached answers at once: it says so and exits 0, with nothing to wait for. A branch already FAILED or CONFLICTED is old news: the wait stays open for the next outcome, after your fix is pushed and folded. A wait that can never fire (a withdrawn delivery, say) comes back BROKEN and exits 1. It prints where the branch stands now.
 
 ```
 qits wait branch --until joined|released|live|failed [--agent <id>] [--desk <project>] [--label <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <name>] [--timeout <duration>] [--work <item>] [--workspaces-url <url>] <branch>
@@ -6167,8 +6167,8 @@ qits wait branch --until joined|released|live|failed [--agent <id>] [--desk <pro
 | `--desk <project>` | The project whose desk's waits these are: its id, slug or name. Mutually exclusive with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's). |
 | `--label <text>` | What the agent waits on, in a few words. The platform shows the agent as `waiting on <label>`. A preset gives one of its own. |
 | `-o, --output table\|json` | table (the default): the wait for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--project <project>` | Only this project's deliveries: its id, slug or name. Needed when several projects know the branch. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where the deliveries and the project are read. Default: QITS_PROJECTS_URL, else derived from the idp address. |
+| `--project <project>` | Deprecated, ignored: the platform's door does not scope a branch wait by project. Narrow it with --repository. |
+| `--projects-url <url>` | Deprecated, ignored: nothing is read from the projects service any more. |
 | `--repository <name>` | Only this repository's delivery, by name. Default: every repository that knows the branch, by their least advanced step. |
 | `--timeout <duration>` | Close the wait and wake the agent after this long, if nothing fitted: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H). Default: 8h, the platform's ceiling for an unstated timeout; the most any wait may run is 24h, and the platform refuses a longer one. |
 | `--work <item>` | The work item this wait is for: a project's long-running agent names one on every wait (qits-2520). Its qualified id (qits-123) or its id. Default: the item of `wait work`, or the <id> of `wait branch ticket/<id>` or `epic/<id>`. With list, only that item's waits. |
@@ -6179,7 +6179,7 @@ qits wait branch --until joined|released|live|failed [--agent <id>] [--desk <pro
 ```
 qits wait branch ticket/qits-123 --until released
 qits wait branch ticket/qits-123 --until joined --repository qits-ci-service
-qits wait branch ticket/qits-123 --until live --project qits --timeout 1d
+qits wait branch ticket/qits-123 --until live --timeout 1d
 qits wait branch ticket/qits-123 --until failed --repository qits-ci-service
 ```
 
@@ -6187,20 +6187,21 @@ qits wait branch ticket/qits-123 --until failed --repository qits-ci-service
 - --repository takes the repository's name, as the event carries it.
 - A branch can carry on into a new request when its request releases without it or is superseded (MOVED): the wait does not care which request it is on.
 - For a project's long-running agent the wait is held for the item ticket/<id> or epic/<id> names, unless --work names another.
+- --project and --projects-url are deprecated and ignored: the platform's door does not scope a branch wait by project. Narrow it with --repository.
 
 ### Exit codes
 
-- `0` The wait is declared and printed, or the branch already reached the target; it says which. A wait that comes back already MATCHED is 0 too, for the same reason.
-- `1` An early step (FAILED, CONFLICTED or WITHDRAWN) already holds, so nothing was declared; the platform refused, or cannot be reached; or the wait came back BROKEN already (the message says why).
-- `2` Used wrongly (no holder, no branch, an --until that is not joined, released, live or failed, a project qits does not know), not signed in, or the session ended.
+- `0` The wait is declared and printed (OPEN), or the branch already reached the target (MATCHED: nothing to wait for); it says which.
+- `1` The platform refused (the message names the status), cannot be reached, or the wait came back BROKEN already (the message says why).
+- `2` Used wrongly (no holder, no branch, an --until that is not joined, released, live or failed), not signed in, or the session ended.
 
 ## qits wait release-request
 
-Wait until a release request ends: FINALIZED, REJECTED, FAILED, WITHDRAWN or OBSOLETE.
+Wait for a release request's outcome: FINALIZED (success: released, and deployed where it deploys), REJECTED, CONFLICTED or FAILED. Nothing else fires it.
 
-A request already in one of these states fires the wait at once; after a rejection, wait on --event ReleaseRequestStateChanged --when 'releaseRequestQualifiedId=<id> state=PENDING', or on your branch, to see it re-armed.
+A request already REJECTED, CONFLICTED or FAILED when the wait is declared is old news: the wait stays open and fires on its next outcome, after a push folds it again or a rerun. A request already FINALIZED answers at once (MATCHED). A request WITHDRAWN or OBSOLETE can have no outcome, so the wait breaks (BROKEN).
 
-The same as --event ReleaseRequestStateChanged with one group per final state: releaseRequestQualifiedId=<id> state=<STATE>, or releaseRequestId=<uuid> state=<STATE> for a uuid.
+The platform composes the wait from the request, the same way for this command and the MCP tool, and looks the request up as it declares; the command prints where it stands now.
 
 Prefer `wait branch` for your own work: a request id goes stale when it refolds or is superseded.
 
@@ -6231,8 +6232,8 @@ qits wait release-request 4f2a91c0-1d2e-4c3b-9a8f-0123456789ab
 
 ### Exit codes
 
-- `0` The wait is declared; it is printed. A request already in a final state fires it at once (MATCHED), which is 0 too.
-- `1` The platform refused (the message names the status), cannot be reached, or the wait came back BROKEN already (the message says why).
+- `0` The wait is declared and printed (OPEN), or the request is already FINALIZED (MATCHED: nothing to wait for); it says which.
+- `1` The platform refused (the message names the status), cannot be reached, or the wait came back BROKEN already (a request WITHDRAWN or OBSOLETE, or one that does not exist; the message says why).
 - `2` Used wrongly (no holder, not a whole id or uuid), not signed in, or the session ended.
 
 ## qits wait work

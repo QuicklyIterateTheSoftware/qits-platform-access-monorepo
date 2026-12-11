@@ -1,6 +1,7 @@
 package eu.wohlben.qits.cli.access.waits;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import eu.wohlben.qits.cli.access.contracts.CliPact;
 import eu.wohlben.qits.cli.access.contracts.CliRow;
 import eu.wohlben.qits.cli.access.contracts.Reached;
@@ -20,9 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * workspaces/WorkspacesContract}); they are written here because {@link WaitsApi} is this package's.
  * <p>
  * Each declaration sends the body {@link WaitCommand#body} builds, from the selection a preset
- * makes, so the row proves the command's own body is the recorded one. qits-workspaces records the
- * declaration of {@code qits wait work} only; the release-request and CI-run presets send other
- * selections, so their rows wait for a recording of their own.
+ * makes, so the row proves the command's own body is the recorded one. {@code qits wait branch} and
+ * {@code qits wait release-request} send no selection at all (qits-3651): the door composes it from
+ * {@code branch} or {@code releaseRequest}, and their rows send those bodies.
  * <p>
  * A timer ({@code qits wait --after}, {@code --until}; qits-2309) sends no selection at all, only
  * the label and the timeout, so its row sends the body {@link WaitCommand#timerBody} builds. It is
@@ -34,8 +35,16 @@ public final class WaitsContract {
     public static final Class<?> CLIENT = WaitsApi.class;
 
     static final String OPEN_WAIT = "an agent with an open wait";
-    /** The release-request preset's declaration. */
-    static final String RELEASE_REQUEST_WAIT = "an agent declaring a wait on a release request";
+    /** The release-request preset on the door (qits-3651): a request with no outcome yet, OPEN. */
+    static final String PENDING_REQUEST_WAIT = "an agent declaring a wait on a pending release request";
+    /** The same on a request already REJECTED: old news, so the wait stays OPEN for the next outcome. */
+    static final String REJECTED_REQUEST_WAIT = "an agent declaring a wait on a rejected release request";
+    /** The same on a request already FINALIZED: MATCHED at once. */
+    static final String FINALIZED_REQUEST_WAIT = "an agent declaring a wait on a finalized release request";
+    /** The branch preset on the door (qits-3651), as a project agent: a branch in a request, OPEN. */
+    static final String BRANCH_IN_REQUEST_WAIT = "a project agent declaring a wait on a branch in a release request";
+    /** The same on a branch already LIVE: MATCHED at once. */
+    static final String LIVE_BRANCH_WAIT = "a project agent declaring a wait on a live branch";
     /** The CI-run preset's declaration. */
     static final String CI_RUN_WAIT = "an agent declaring a wait on a CI run";
     /** The bare form's timer, {@code --after} or {@code --until} (qits-2309). */
@@ -60,6 +69,14 @@ public final class WaitsContract {
      */
     static final List<String> WAIT = List.of("id", "state", "label", "selection.event", "createdAt", "expiresAt",
             "matchedEventId", "closedAt");
+
+    /**
+     * One preset's wait (qits-3651) as the command prints it: the wait, and where its subject stands
+     * ({@code subjectState}). {@code subjectError} is left out as {@code brokenReason} is: every
+     * recording holds it null.
+     */
+    static final List<String> PRESET_WAIT = java.util.stream.Stream.concat(WAIT.stream(),
+            java.util.stream.Stream.of("subjectState")).toList();
 
     /**
      * One timer as {@code printWait} prints it. Its {@code selection} is null, and the command reads
@@ -110,13 +127,31 @@ public final class WaitsContract {
                 sent.path("label").asText(), sent.path("timeout").asText())));
     };
 
-    /** {@code qits wait release-request <uuid>}: one group per final state, the preset's label. */
+    /**
+     * {@code qits wait release-request <id> --timeout 2h} (qits-3651): the door's preset body, the
+     * request and the timeout, no label and no selection; the door answers where the request stands.
+     */
     private static final Call DECLARE_RELEASE_REQUEST = (api, params, recorded) -> {
-        WhenGrammar.Condition which = new WhenGrammar.Condition("releaseRequestId", WhenGrammar.Op.EXACT,
-                params.get("releaseRequestId"));
-        wait(api.create(WaitsApi.Holder.agent(params.get("agentId")), WaitCommand.body(WaitCommand.ReleaseRequestWait.EVENT,
-                WaitCommand.onePerValue(which, "state", WaitCommand.ReleaseRequestWait.FINAL_STATES),
-                "release request " + WaitCommand.shortId(params.get("releaseRequestId")) + " to end", null)));
+        JsonNode sent = CliRow.exampleBody(recorded);
+        ObjectNode body = WaitCommand.ReleaseRequestWait.preset(params.get("releaseRequest"));
+        body.put("timeout", WaitTimeout.iso(sent.path("timeout").asText()));
+        JsonNode wait = api.create(WaitsApi.Holder.agent(params.get("agentId")), body);
+        wait(wait);
+        assertThat(wait.path("subjectState").asText()).isNotBlank();
+    };
+
+    /**
+     * {@code qits wait branch ticket/qits-123 --until live --timeout 2h} as a project's long-running
+     * agent (qits-3651): the door's preset body, with no work, which the door takes from the branch.
+     */
+    private static final Call DECLARE_BRANCH = (api, params, recorded) -> {
+        JsonNode sent = CliRow.exampleBody(recorded);
+        ObjectNode body = BranchWait.preset(params.get("branch"), null, sent.path("until").asText());
+        body.put("timeout", WaitTimeout.iso(sent.path("timeout").asText()));
+        JsonNode wait = api.create(WaitsApi.Holder.projectAgent(null), body);
+        wait(wait);
+        assertThat(wait.path("subjectState").asText()).isNotBlank();
+        assertThat(wait.path("work").asText()).isEqualTo(params.get("work"));
     };
 
     /** {@code qits wait ci-run <uuid>}: one group per final status, the preset's label. */
@@ -184,8 +219,20 @@ public final class WaitsContract {
         List<CliRow> rows = new ArrayList<>();
         rows.add(row("qits wait work", OPEN_WAIT, "createAgentWait", "create", DECLARE_WORK)
                 .consumes(MASTERS.held(OPEN_WAIT, "createAgentWait", WAIT)));
-        rows.add(row("qits wait release-request", RELEASE_REQUEST_WAIT, "createAgentWait", "create",
-                DECLARE_RELEASE_REQUEST).consumes(WAIT).request("POST /workspaces/api/agents/{agentId}/waits"));
+        // qits-3651: the presets the door composes itself, one row per answer the command tells apart.
+        for (String state : List.of(PENDING_REQUEST_WAIT, REJECTED_REQUEST_WAIT, FINALIZED_REQUEST_WAIT)) {
+            rows.add(row("qits wait release-request", state, "createAgentWait", "create", DECLARE_RELEASE_REQUEST)
+                    .consumes(MASTERS.held(state, "createAgentWait", PRESET_WAIT))
+                    .request("POST /workspaces/api/agents/{agentId}/waits"));
+        }
+        for (String state : List.of(BRANCH_IN_REQUEST_WAIT, LIVE_BRANCH_WAIT)) {
+            rows.add(rowAsTheBearer("qits wait branch", state, "createProjectAgentWait", "create", DECLARE_BRANCH)
+                    .consumes(MASTERS.held(state, "createProjectAgentWait",
+                            java.util.stream.Stream.concat(PRESET_WAIT.stream(), java.util.stream.Stream.of("work"))
+                                    .toList()))
+                    .header("Authorization", "{authorization}")
+                    .request("POST /workspaces/api/project-agent/waits"));
+        }
         rows.add(row("qits wait ci-run", CI_RUN_WAIT, "createAgentWait", "create", DECLARE_CI_RUN)
                 .consumes(WAIT).request("POST /workspaces/api/agents/{agentId}/waits"));
         rows.add(row("qits wait", TIMER, "createAgentWait", "create", DECLARE_TIMER)

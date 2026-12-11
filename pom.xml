@@ -91,7 +91,7 @@
         <!-- The other providers' golden masters, one per service the commands call (ticket
              qits-1149): each pact under pacts/ is written from its provider's recordings. Bumped by
              qits-maintenance like the one above. -->
-        <qits.workspaces-golden-masters.version>2026.1126.230805</qits.workspaces-golden-masters.version>
+        <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
         <qits.workspace-daemon-golden-masters.version>2026.1111.190934</qits.workspace-daemon-golden-masters.version>
         <qits.artifacts-golden-masters.version>2026.1210.125834</qits.artifacts-golden-masters.version>
         <qits.ci-golden-masters.version>2026.1210.142431</qits.ci-golden-masters.version>

@@ -304,10 +304,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                holder (epic qits-2520): with no --agent, --desk or variable, a project's long-running
                agent on /workspaces/api/project-agent/waits, each declaration held for --work, else the
                preset's item (wait work, wait branch on ticket/<id> or epic/<id>). Its rows are
-               WaitsContract's, sent with the state's own bearer
-    waits/     qits wait: the --when grammar (WhenGrammar, a copy of qits-eventstream-javalib's
-               selection grammar and limits, producing its wire JSON; keep the two in step), the
-               --timeout reader, the presets and list/cancel on qits-workspaces' agent waits
+               WaitsContract's, sent with the state's own bearer. wait branch and wait
+               release-request (qits-3651) compose no selection: they send {branch, repository?,
+               until} or {releaseRequest} and the door composes the wait, the same one the MCP
+               tools and the platform's membership wait declare (WaitCommand.declarePreset); a
+               branch wait leaves `work` to the door. Their rows are the qits-workspaces golden
+               masters' `… declaring a wait on a … release request` and `… on a (live) branch …`
     workspaces/ qits workspaces: the landing app's workspace pages, one command per action (qits-1261).
                WorkspacesApi is every door, with the method, path, query and body the page sends;
                the daemon's doors go through the container proxy, /workspaces/container/{slot}/…;
