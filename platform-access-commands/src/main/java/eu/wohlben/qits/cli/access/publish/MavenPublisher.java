@@ -57,12 +57,19 @@ final class MavenPublisher {
     private final Store store;
     private final Console console;
     private final ContentHashes hashes;
+    /** The repository this run releases, or null: whose newest version an unchanged publish may skip onto. */
+    private final String repository;
 
-    MavenPublisher(Http http, Store store, Console console) {
+    MavenPublisher(Http http, Store store, Console console, String repository) {
         this.http = http;
         this.store = store;
         this.console = console;
         this.hashes = new ContentHashes(http, store);
+        this.repository = repository;
+    }
+
+    private Decision decision() {
+        return new Decision(hashes, console, new ReleaseOrigins(http, store, console), repository);
     }
 
     /** What one entry looks like once built: the jar (or none), the pom, and what the hash needs. */
@@ -74,7 +81,7 @@ final class MavenPublisher {
         Built built = build(root, name, version, path, links, dryRun);
         String hash = ContentHash.forType("maven").of(BuiltPackage.maven(built.jar()), sbom, include, built.reactor());
         String[] ga = name.split(":", -1);
-        return new Decision(hashes, console).decide("maven", name, version, hash, ifChanged, dryRun,
+        return decision().decide("maven", name, version, hash, ifChanged, dryRun,
                 () -> upload(ga[0], ga[1], version, built, hash));
     }
 
@@ -86,7 +93,7 @@ final class MavenPublisher {
         }
         Built built = new Built(jar, ContractPackager.pom(ga[0], ga[1], version, description), Reactor.NONE, List.of());
         String hash = ContentHash.forType("maven").of(BuiltPackage.maven(jar), Optional.empty(), List.of(), Reactor.NONE);
-        return new Decision(hashes, console).decide("maven", name, version, hash, true,
+        return decision().decide("maven", name, version, hash, true,
                 () -> upload(ga[0], ga[1], version, built, hash));
     }
 

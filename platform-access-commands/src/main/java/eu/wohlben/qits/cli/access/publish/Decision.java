@@ -15,7 +15,19 @@ import java.util.Optional;
  *       before hashes existed; there is no backfill), another algorithm version, or a different
  *       value: changed, upload. The same value: {@code unchanged since <newest>}, nothing uploaded.
  *       Anything else: exit 2, never "unchanged" and never "changed".
+ *   <li><b>Is the newest version this repository's own?</b> (maven and npm, qits-3746) The same
+ *       value is "unchanged" only when the store records this run's repository ({@code
+ *       QITS_CI_REPO_NAME}) as the one that released the newest version. Released by another
+ *       repository, by none the store recorded, or asked by a run that names no repository: upload.
  * </ol>
+ *
+ * <p>Why the owner matters: coordinates change hands. qits-egress-goservice took over
+ * qits-egress-service's {@code qits-egress-golden-masters} with identical recordings, its release
+ * answered "unchanged since" the Java service's version, and retiring the Java service then purged
+ * that version, which the purge rightly counts as the retired repository's. The Go release was left
+ * pointing at nothing. A repository that only ever skips onto its own versions loses nothing when
+ * another repository is retired. Go modules are not asked: the store records no origin for them and
+ * the purge never touches them.
  *
  * <p><b>A dry run</b> ({@code --dry-run}, with {@code --if-changed}) makes the same decision and
  * uploads nothing: where it would upload, it answers {@code changed}. qits-ci asks every member of a
@@ -55,10 +67,22 @@ final class Decision {
 
     private final ContentHashes hashes;
     private final Console console;
+    /** Who released a version; null where the owner is not asked (Go). */
+    private final ReleaseOrigins origins;
+    /** This run's repository; null when the run names none. Read only when {@code origins} is set. */
+    private final String repository;
 
+    /** A decision that does not ask who released the newest version: Go's. */
     Decision(ContentHashes hashes, Console console) {
+        this(hashes, console, null, null);
+    }
+
+    /** A decision that skips only onto a version {@code repository} released (maven and npm). */
+    Decision(ContentHashes hashes, Console console, ReleaseOrigins origins, String repository) {
         this.hashes = hashes;
         this.console = console;
+        this.origins = origins;
+        this.repository = repository == null || repository.isBlank() ? null : repository.strip();
     }
 
     Outcome decide(String type, String name, String version, String hash, boolean ifChanged, Runnable upload) {
@@ -108,9 +132,14 @@ final class Decision {
             reason = "the newest version " + newest.get().version() + " was hashed by another algorithm version ("
                     + newest.get().contentHash() + ") — publishing";
         } else if (newest.get().contentHash().equals(hash)) {
-            console.info(coordinate + ": the newest version " + newest.get().version()
-                    + " holds the same content — nothing is uploaded");
-            return new Outcome(Outcome.Kind.UNCHANGED, newest.get().version());
+            String foreign = foreign(type, name, newest.get().version());
+            if (foreign == null) {
+                console.info(coordinate + ": the newest version " + newest.get().version()
+                        + " holds the same content — nothing is uploaded");
+                return new Outcome(Outcome.Kind.UNCHANGED, newest.get().version());
+            }
+            reason = "the newest version " + newest.get().version() + " holds the same content, but " + foreign
+                    + " — publishing";
         } else {
             reason = "the content changed since " + newest.get().version() + " (" + newest.get().contentHash()
                     + ") — publishing";
@@ -122,5 +151,28 @@ final class Decision {
         console.info(coordinate + ": " + reason);
         upload.run();
         return new Outcome(Outcome.Kind.UPLOADED, version);
+    }
+
+    /**
+     * Why {@code name@newest} is not this repository's to skip onto, or null when it is (or when the
+     * owner is not asked). Only a recorded match is "its own": a version nobody recorded may belong to
+     * a repository whose retirement would take it.
+     */
+    private String foreign(String type, String name, String newest) {
+        if (origins == null) {
+            return null;
+        }
+        if (repository == null) {
+            return "this run names no repository (" + BaselinesPushCommand.REPOSITORY_VARIABLE
+                    + ") to tell whether that version is its own";
+        }
+        Optional<String> publisher = origins.repository(type, name, newest);
+        if (publisher.isEmpty()) {
+            return "the store records no repository as having released it, so it may not be " + repository + "'s";
+        }
+        if (!publisher.get().equals(repository)) {
+            return publisher.get() + " released it, not " + repository;
+        }
+        return null;
     }
 }
