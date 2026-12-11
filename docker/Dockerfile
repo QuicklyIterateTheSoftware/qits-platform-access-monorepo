@@ -114,6 +114,8 @@ COPY . .
 # dependency of the commands (their consumer pact). `-DskipTests` still compiles the tests, so the
 # jar is still resolved here; the same two secrets authenticate `qits-maven-network`.
 ARG QITS_DOMAIN
+ARG QITS_MAVEN_REPOSITORY_URL=
+ARG QITS_MAVEN_CENTRAL_URL=
 
 # - additional-build-args-APPEND: the pom's native profile sets additional-build-args (Pkce's
 #   run-time initialisation), and a second value for that key would replace it, not add to it.
@@ -148,8 +150,8 @@ RUN --mount=type=secret,id=qits-client-id \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$QITS_DOMAIN/mirror/maven/central"; \
-    export QITS_MAVEN_REPOSITORY_URL="https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml package -Dnative -DskipTests \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
       -Daether.enhancedLocalRepository.split=true \
@@ -194,14 +196,16 @@ USER root
 WORKDIR /qits-build
 COPY . .
 ARG QITS_DOMAIN
+ARG QITS_MAVEN_REPOSITORY_URL=
+ARG QITS_MAVEN_CENTRAL_URL=
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
     --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$QITS_DOMAIN/mirror/maven/central"; \
-    export QITS_MAVEN_REPOSITORY_URL="https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml package -Dnative -DskipTests \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
       -Daether.enhancedLocalRepository.split=true \
@@ -246,14 +250,16 @@ RUN --mount=type=secret,id=qits-client-id \
 # same two hosts. The runner listens on the RUN's own loopback, on quarkus.http.test-port's 8081.
 FROM service-build AS service-it
 ARG QITS_DOMAIN
+ARG QITS_MAVEN_REPOSITORY_URL=
+ARG QITS_MAVEN_CENTRAL_URL=
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
     --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$QITS_DOMAIN/mirror/maven/central"; \
-    export QITS_MAVEN_REPOSITORY_URL="https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml -Dnative \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
       -Daether.enhancedLocalRepository.split=true \
@@ -282,14 +288,16 @@ RUN --mount=type=secret,id=qits-client-id \
 # build args and secrets as the QA build, so `build` is a cache hit and the kit costs this RUN only.
 FROM build AS tapes-kit-build
 ARG QITS_DOMAIN
+ARG QITS_MAVEN_REPOSITORY_URL=
+ARG QITS_MAVEN_CENTRAL_URL=
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
     --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="https://mirror.qits.$QITS_DOMAIN/mirror/maven/central"; \
-    export QITS_MAVEN_REPOSITORY_URL="https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
       -Daether.enhancedLocalRepository.split=true \
