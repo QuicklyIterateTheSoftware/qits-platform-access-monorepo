@@ -407,7 +407,9 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                `v1:sha256:` value; HashManifest, SbomCanonical, CanonicalJson, pinned by
                ContentHashGoldenTest's fixtures F1-F5: a rule change is `v2`, never an edit of a
                fixture), Decision (the if-changed flow over the store's content-hash reads,
-               ContentHashes), MavenPublisher (flatten + bundle + link over maven-model-builder's
+               ContentHashes; for maven and npm it skips only onto a newest version the store's
+               release origins, ReleaseOrigins, record as QITS_CI_REPO_NAME's own: qits-3746),
+               MavenPublisher (flatten + bundle + link over maven-model-builder's
                effective models, MavenReactor), NpmPublisher (the tarball and publish document),
                ContractPackager and ContractDocs, and Archives (the deterministic jar and tar.gz).
                It also holds `qits artifacts baselines push|pull` (qits-3013), a sibling of `publish`

@@ -102,5 +102,15 @@ abstract class AbstractPublishCommand extends PlatformCommand {
         T get() throws CliFailure;
     }
 
+    /**
+     * The repository this run releases: {@code QITS_CI_REPO_NAME}, which qits-ci sets in every step;
+     * null outside one. A package publish skips onto a version of the same content only when this
+     * repository released it ({@link Decision}, qits-3746).
+     */
+    protected static String releasingRepository(Env env) {
+        String named = env.get(BaselinesPushCommand.REPOSITORY_VARIABLE);
+        return named == null || named.isBlank() ? null : named.strip();
+    }
+
     protected abstract int run(Env env, Console console);
 }

@@ -39,6 +39,8 @@ class MavenPublishTest {
   private static final String CLIENT_JAR = REPO + "qits-foo-client/" + V + "/qits-foo-client-" + V + ".jar";
   private static final String CLIENT_POM = REPO + "qits-foo-client/" + V + "/qits-foo-client-" + V + ".pom";
   private static final String HASHES = "/artifacts/content-hashes/maven/";
+  /** The repository this test's release runs in, as qits-ci names it in QITS_CI_REPO_NAME. */
+  private static final String OWN = "qits-foo-service";
 
   private StubStore store;
   private Harness cli;
@@ -48,7 +50,7 @@ class MavenPublishTest {
   @BeforeEach
   void setUp() throws Exception {
     store = new StubStore();
-    cli = new Harness().store(store);
+    cli = new Harness().store(store).with("QITS_CI_REPO_NAME", OWN);
     store.on("GET", "/mirror/maven/central/org/example/example-bom/1.0/example-bom-1.0.pom", StubStore.Reply.of(200, """
         <project xmlns="http://maven.apache.org/POM/4.0.0">
           <modelVersion>4.0.0</modelVersion>
@@ -385,11 +387,21 @@ class MavenPublishTest {
     assertNotEquals(before, after);
   }
 
+  private long puts(String path) {
+    return store.paths().stream().filter(p -> p.equals("PUT " + path)).count();
+  }
+
+  private void releasedBy(String repository) {
+    store.on("GET", StubStore.RELEASE_ORIGINS,
+        StubStore.Reply.of(200, StubStore.origin("maven", G + ":qits-foo-client", "2026.930.7", repository)));
+  }
+
   @Test
   void ifChangedUnchangedUploadsNothing() throws IOException {
     String hash = hashOfClient();
     store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
         StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    releasedBy(OWN);
     int puts = (int) store.paths().stream().filter(p -> p.startsWith("PUT")).count();
 
     Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--if-changed");
@@ -429,11 +441,111 @@ class MavenPublishTest {
     assertTrue(store.paths().stream().noneMatch(p -> p.startsWith("PUT")), store.paths().toString());
   }
 
+  // --- whose newest version (qits-3746) -----------------------------------------------------------
+
+  /**
+   * The egress case: the coordinates changed hands (qits-egress-service to qits-egress-goservice)
+   * with the same content. Skipping onto the old owner's version would leave this release with no
+   * artifact once the old owner is retired and its versions purged.
+   */
+  @Test
+  void theSameContentReleasedByAnotherRepositoryIsUploaded() throws IOException {
+    String hash = hashOfClient();
+    store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
+        StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    releasedBy("qits-foo-retired-service");
+    long before = puts(CLIENT_POM);
+
+    Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--if-changed");
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("published " + V + "\n", run.out());
+    assertEquals(before + 1, puts(CLIENT_POM));
+    assertEquals(hash, put(CLIENT_POM).header("X-Artifacts-Content-Hash"));
+    assertTrue(run.errContains("qits-foo-retired-service released it, not " + OWN), run.err());
+  }
+
+  @Test
+  void theSameContentWithNoRecordedReleaseIsUploaded() throws IOException {
+    String hash = hashOfClient();
+    store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
+        StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    store.on("GET", StubStore.RELEASE_ORIGINS, StubStore.Reply.of(200, "{\"origins\":[]}"));
+    long before = puts(CLIENT_POM);
+
+    Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--if-changed");
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("published " + V + "\n", run.out());
+    assertEquals(before + 1, puts(CLIENT_POM));
+  }
+
+  @Test
+  void theSameContentReleasedUnderNoRecordedRepositoryIsUploaded() throws IOException {
+    String hash = hashOfClient();
+    store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
+        StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    releasedBy(null);
+    long before = puts(CLIENT_POM);
+
+    Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--if-changed");
+
+    assertEquals("published " + V + "\n", run.out());
+    assertEquals(before + 1, puts(CLIENT_POM));
+  }
+
+  @Test
+  void aRunThatNamesNoRepositoryUploadsTheSameContent() throws IOException {
+    String hash = hashOfClient();
+    store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
+        StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    releasedBy(OWN);
+    long before = puts(CLIENT_POM);
+
+    Harness.Run run = new Harness().store(store)
+        .run("maven", "--root", reactor.toString(), "--name", G + ":qits-foo-client", "--version", V, "--path",
+            "client", "--sbom", sbom().toString(), "--if-changed");
+
+    assertEquals("published " + V + "\n", run.out());
+    assertEquals(before + 1, puts(CLIENT_POM));
+    assertTrue(run.errContains("QITS_CI_REPO_NAME"), run.err());
+  }
+
+  @Test
+  void aDryRunOfAnotherRepositorysSameContentSaysChanged() throws IOException {
+    String hash = hashOfClient();
+    store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
+        StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    releasedBy("qits-foo-retired-service");
+    long puts = store.paths().stream().filter(p -> p.startsWith("PUT")).count();
+
+    Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--if-changed", "--dry-run");
+
+    assertEquals("changed\n", run.out());
+    assertEquals(puts, store.paths().stream().filter(p -> p.startsWith("PUT")).count());
+  }
+
+  @Test
+  void anUnansweredReleaseOriginReadIsExit2AndNothingIsUploaded() throws IOException {
+    String hash = hashOfClient();
+    store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
+        StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    store.on("GET", StubStore.RELEASE_ORIGINS, StubStore.Reply.of(503, "down"));
+    long puts = store.paths().stream().filter(p -> p.startsWith("PUT")).count();
+
+    Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--if-changed");
+
+    assertEquals(ExitCode.TRANSPORT, run.code());
+    assertEquals("", run.out());
+    assertEquals(puts, store.paths().stream().filter(p -> p.startsWith("PUT")).count());
+  }
+
   @Test
   void aDryRunOfUnchangedContentSaysUnchangedSince() throws IOException {
     String hash = hashOfClient();
     store.on("GET", HASHES + G + ":qits-foo-client/-/newest",
         StubStore.Reply.of(200, stored(G + ":qits-foo-client", "2026.930.7", hash)));
+    releasedBy(OWN);
     long puts = store.paths().stream().filter(p -> p.startsWith("PUT")).count();
 
     Harness.Run run = publish("client", "qits-foo-client", "--sbom", sbom().toString(), "--if-changed", "--dry-run");

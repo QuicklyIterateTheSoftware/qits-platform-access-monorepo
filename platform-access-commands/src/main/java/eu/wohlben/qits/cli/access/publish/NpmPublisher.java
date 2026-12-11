@@ -45,11 +45,14 @@ final class NpmPublisher {
     private final Http http;
     private final Store store;
     private final Console console;
+    /** The repository this run releases, or null: whose newest version an unchanged publish may skip onto. */
+    private final String repository;
 
-    NpmPublisher(Http http, Store store, Console console) {
+    NpmPublisher(Http http, Store store, Console console, String repository) {
         this.http = http;
         this.store = store;
         this.console = console;
+        this.repository = repository;
     }
 
     /** A package ready to publish: its manifest as it goes into the document, and its tarball. */
@@ -281,7 +284,8 @@ final class NpmPublisher {
     Decision.Outcome publish(Package pkg, Optional<Path> sbom, List<String> include, boolean ifChanged,
                              boolean mainTag) {
         String hash = ContentHash.forType("npm").of(BuiltPackage.npm(pkg.tarball()), sbom, include, Reactor.NONE);
-        Decision.Outcome outcome = new Decision(new ContentHashes(http, store), console)
+        Decision.Outcome outcome = new Decision(new ContentHashes(http, store), console,
+                new ReleaseOrigins(http, store, console), repository)
                 .decide("npm", pkg.name(), pkg.version(), hash, ifChanged, () -> upload(pkg, hash));
         if (outcome.published() && mainTag) {
             if (replay(pkg.name(), pkg.version())) {

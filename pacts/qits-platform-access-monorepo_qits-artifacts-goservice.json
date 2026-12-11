@@ -1397,6 +1397,110 @@
         "references": {
           "qits-call": {
             "app": "qits-artifacts-goservice",
+            "operationId": "listReleaseOrigins"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits artifacts publish contract",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits artifacts publish contract: listReleaseOrigins",
+      "key": "67998ad9",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release origin recorded for a version",
+          "params": {
+            "packageName": "qits/qits-contract-origin",
+            "packageType": "docker",
+            "version": "2026.1206.120000"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/artifacts/api/release-origins",
+        "query": {
+          "packageName": [
+            "qits/qits-contract-origin"
+          ],
+          "packageType": [
+            "docker"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "origins": [
+              {
+                "repositoryName": "qits-contract-origin-service",
+                "version": "2026.1206.120000"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.origins": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.origins[*].repositoryName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.origins[*].version": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-artifacts-goservice",
             "operationId": "putMavenFile"
           },
           "qits-trigger": {
@@ -3083,6 +3187,110 @@
         "references": {
           "qits-call": {
             "app": "qits-artifacts-goservice",
+            "operationId": "listReleaseOrigins"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits artifacts publish maven",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits artifacts publish maven: listReleaseOrigins",
+      "key": "c41a7206",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release origin recorded for a version",
+          "params": {
+            "packageName": "qits/qits-contract-origin",
+            "packageType": "docker",
+            "version": "2026.1206.120000"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/artifacts/api/release-origins",
+        "query": {
+          "packageName": [
+            "qits/qits-contract-origin"
+          ],
+          "packageType": [
+            "docker"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "origins": [
+              {
+                "repositoryName": "qits-contract-origin-service",
+                "version": "2026.1206.120000"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.origins": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.origins[*].repositoryName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.origins[*].version": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-artifacts-goservice",
             "operationId": "putMavenFile"
           },
           "qits-trigger": {
@@ -3682,6 +3890,110 @@
         "matchingRules": {
           "body": {
             "$.dist-tags.latest": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-artifacts-goservice",
+            "operationId": "listReleaseOrigins"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits artifacts publish npm",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits artifacts publish npm: listReleaseOrigins",
+      "key": "894d3066",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release origin recorded for a version",
+          "params": {
+            "packageName": "qits/qits-contract-origin",
+            "packageType": "docker",
+            "version": "2026.1206.120000"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/artifacts/api/release-origins",
+        "query": {
+          "packageName": [
+            "qits/qits-contract-origin"
+          ],
+          "packageType": [
+            "docker"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "origins": [
+              {
+                "repositoryName": "qits-contract-origin-service",
+                "version": "2026.1206.120000"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.origins": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.origins[*].repositoryName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.origins[*].version": {
               "combine": "AND",
               "matchers": [
                 {
