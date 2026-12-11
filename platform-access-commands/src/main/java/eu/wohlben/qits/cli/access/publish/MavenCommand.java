@@ -24,7 +24,9 @@ import java.util.Optional;
                         + "consumes) and keeps its dependencyManagement.",
                 "With --if-changed the module is uploaded only when its content hash differs from the newest "
                         + "published version's. No published version, no stored hash, or another algorithm "
-                        + "version all count as changed. A re-run at a version already published answers "
+                        + "version all count as changed, and so does a newest version this repository "
+                        + "(QITS_CI_REPO_NAME) is not recorded as having released. A re-run at a version already "
+                        + "published answers "
                         + "`published <version>` without uploading.",
                 "With --dry-run (needs --if-changed) nothing is uploaded: the line is `changed` where an upload "
                         + "would happen, else as above. qits-ci asks every member of a link: group this way first, "
@@ -99,7 +101,7 @@ public class MavenCommand extends AbstractPublishCommand {
         if (dryRun && !ifChanged) {
             throw CliException.policy("--dry-run decides --if-changed and means nothing without it");
         }
-        Decision.Outcome outcome = new MavenPublisher(http(), store(env), console)
+        Decision.Outcome outcome = new MavenPublisher(http(), store(env), console, releasingRepository(env))
                 .publish(root, name, version, path, sbom, include, link, ifChanged, dryRun);
         console.answer(outcome.line());
         return ExitCode.OK;

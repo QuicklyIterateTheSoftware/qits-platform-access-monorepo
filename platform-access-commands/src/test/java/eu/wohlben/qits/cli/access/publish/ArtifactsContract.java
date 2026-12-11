@@ -76,6 +76,8 @@ public final class ArtifactsContract {
     static final String NO_MAVEN_JAR = "no maven jar published at the version";
     /** The content hashes of an npm package (the other recorded ones are a maven artifact's). */
     static final String AN_NPM_HASH = "a content hash recorded for an npm package";
+    /** A package's versions with the release, and so the repository, that produced each (qits-3746). */
+    static final String A_RELEASE_ORIGIN = "a release origin recorded for a version";
 
     /**
      * The blob store's {@code ci-baselines} repository without the blob a row names (qits-3013): the
@@ -246,6 +248,18 @@ public final class ArtifactsContract {
         };
     }
 
+    /**
+     * Before an if-changed publish calls the newest version "the same content": which repository
+     * released it (qits-3746). The state records the version its params name as released by {@code
+     * qits-contract-origin-service}.
+     */
+    private static final CliRow.Call RELEASED_BY = (url, recorded) -> {
+        Map<String, String> p = recorded.params();
+        assertThat(new ReleaseOrigins(http(), store(url), console())
+                .repository(p.get("packageType"), p.get("packageName"), p.get("version")))
+                .contains("qits-contract-origin-service");
+    };
+
     /** A pom outside the reactor, read from the hosted repository (the mirror is never reached here). */
     private static CliRow.Call resolve(boolean found) {
         return (url, recorded) -> {
@@ -387,6 +401,7 @@ public final class ArtifactsContract {
     public static final CliPact CONTRACT = BASE
             .client(Publisher.class, "sbomSubmit", "daemonSubmit", "docsSubmit", "exists")
             .client(ContentHashes.class, "version", "newest")
+            .client(ReleaseOrigins.class, "repository")
             .client(DocsVersions.class, "newest")
             .client(ChangelogCommand.class, "unpublished")
             .client(MavenPublisher.class, "publish", "publishContract")
@@ -461,6 +476,13 @@ public final class ArtifactsContract {
                     .request("GET /artifacts/content-hashes/{type}/{name}/-/{version}"));
             rows.add(row(command, NO_MAVEN_ARTIFACT, "getNewestContentHash", "ContentHashes#newest", newest(false))
                     .request("GET /artifacts/content-hashes/{type}/{name}/-/newest"));
+        }
+        // ...and, when the newest holds the same content, who released it (qits-3746)
+        for (String command : List.of("maven", "npm", "contract")) {
+            rows.add(row(command, A_RELEASE_ORIGIN, "listReleaseOrigins", "ReleaseOrigins#repository", RELEASED_BY)
+                    .consumes("origins[].version", "origins[].repositoryName")
+                    .orNull("origins[].repositoryName")
+                    .anyLength("origins"));
         }
         rows.add(row("contract-docs", A_HASH, "getNewestContentHash", "ContentHashes#newest", newest(true))
                 .consumes("version", "contentHash"));

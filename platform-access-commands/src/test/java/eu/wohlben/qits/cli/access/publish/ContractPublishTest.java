@@ -143,12 +143,36 @@ class ContractPublishTest {
   void aContractIsAlwaysIfChanged() {
     store.on("GET", "/artifacts/content-hashes/maven/" + GM + "/-/newest", StubStore.Reply.of(200,
         "{\"version\":\"2026.930.1\",\"contentHash\":\"v1:sha256:f8e47f30eefda8d066196888451be0ec1d08d9e53afed8b30cf71ba36ddb77c3\"}"));
+    store.on("GET", StubStore.RELEASE_ORIGINS,
+        StubStore.Reply.of(200, StubStore.origin("maven", GM, "2026.930.1", "qits-projects-service")));
 
-    Harness.Run run = cli.run("contract", "--kind", "golden-masters", "--ecosystem", "maven", "--name", GM,
+    Harness.Run run = cli.with("QITS_CI_REPO_NAME", "qits-projects-service").run("contract", "--kind", "golden-masters", "--ecosystem", "maven", "--name", GM,
         "--application", "qits-projects", "--from", tree.toString(), "--version", V);
 
     assertEquals("unchanged since 2026.930.1\n", run.out());
     assertFalse(store.paths().stream().anyMatch(p -> p.startsWith("PUT")));
+  }
+
+  /**
+   * qits-3746, exactly: golden masters whose coordinates another repository released last, with the
+   * same recordings (qits-egress-service, then qits-egress-goservice). This release uploads its own.
+   */
+  @Test
+  void aContractWhoseSameContentAnotherRepositoryReleasedIsUploaded() {
+    store.on("GET", "/artifacts/content-hashes/maven/" + GM + "/-/newest", StubStore.Reply.of(200,
+        "{\"version\":\"2026.930.1\",\"contentHash\":\"v1:sha256:f8e47f30eefda8d066196888451be0ec1d08d9e53afed8b30cf71ba36ddb77c3\"}"));
+    store.on("GET", StubStore.RELEASE_ORIGINS,
+        StubStore.Reply.of(200, StubStore.origin("maven", GM, "2026.930.1", "qits-projects-retired-service")));
+
+    Harness.Run run = cli.with("QITS_CI_REPO_NAME", "qits-projects-goservice").run("contract", "--kind",
+        "golden-masters", "--ecosystem", "maven", "--name", GM, "--application", "qits-projects", "--from",
+        tree.toString(), "--version", V);
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("published " + V + "\n", run.out());
+    assertTrue(store.paths().contains("PUT " + GM_JAR), store.paths().toString());
+    assertTrue(run.errContains("qits-projects-retired-service released it, not qits-projects-goservice"),
+        run.err());
   }
 
   @Test

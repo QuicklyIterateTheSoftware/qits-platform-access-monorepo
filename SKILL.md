@@ -8742,7 +8742,7 @@ Publish one maven module of the reactor at the working directory: its jar and a 
 
 The pom uploaded is generated from the module's effective model: no parent, every version resolved, and only external dependencies. Every dependency on another module of the same reactor is bundled into the jar (classes, resources, META-INF/services merged; any other path present twice with different bytes is refused), unless --link names it: a linked sibling stays a pom dependency at the version decided for it in this release. A pom-packaging module is a product (a parent or BOM another repository consumes) and keeps its dependencyManagement.
 
-With --if-changed the module is uploaded only when its content hash differs from the newest published version's. No published version, no stored hash, or another algorithm version all count as changed. A re-run at a version already published answers `published <version>` without uploading.
+With --if-changed the module is uploaded only when its content hash differs from the newest published version's. No published version, no stored hash, or another algorithm version all count as changed, and so does a newest version this repository (QITS_CI_REPO_NAME) is not recorded as having released. A re-run at a version already published answers `published <version>` without uploading.
 
 With --dry-run (needs --if-changed) nothing is uploaded: the line is `changed` where an upload would happen, else as above. qits-ci asks every member of a link: group this way first, so the group publishes together or not at all. A linked sibling that is not published yet is a first publish in that group, so a dry run links it at --version; a real run refuses it, because the sibling must be uploaded first.
 
@@ -8782,7 +8782,7 @@ package.json in --path must name --name at --version and must not be private. Ev
 
 A version below the registry's latest is a replay: it is published under the tag `replay` and leaves the real tags alone. Otherwise the `main` dist-tag is moved onto the version after the publish, on a re-run too.
 
-With --if-changed the package is uploaded only when its content hash differs from the newest published version's (by version order, never the latest tag). The manifest's version field is not part of the hash.
+With --if-changed the package is uploaded only when its content hash differs from the newest published version's (by version order, never the latest tag). The manifest's version field is not part of the hash. A newest version this repository (QITS_CI_REPO_NAME) is not recorded as having released counts as changed.
 
 ```
 qits artifacts publish npm [--if-changed] [--include <glob>...] [--name <package>...] [--path <dir>...] [--sbom <file>...] [--version <version>...]
