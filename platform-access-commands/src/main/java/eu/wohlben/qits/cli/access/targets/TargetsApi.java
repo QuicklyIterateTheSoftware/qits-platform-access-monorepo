@@ -11,6 +11,7 @@ import eu.wohlben.qits.cli.access.platform.PlatformClient.TextAnswer;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -311,6 +312,22 @@ final class TargetsApi {
         add(query, "since", since);
         return client.getText(uri(API + "/leases/" + segment(leaseId) + "/logs"
                 + (query.isEmpty() ? "" : "?" + String.join("&", query))));
+    }
+
+    /**
+     * How long {@link #diskUsage} waits: the service waits up to 135 s on the runner, because {@code
+     * docker system df} walks every image, container and volume, so the CLI must outlast it to hear its
+     * own 504 rather than give up first.
+     */
+    static final Duration DISK_USAGE_TIMEOUT = Duration.ofSeconds(150);
+
+    /**
+     * {@code targetDiskUsage} (qits-3677): {@code docker system df}, {@code {types: [{Type, TotalCount,
+     * Active, Size, Reclaimable}]}} with docker's own size strings. 409 when the target is not
+     * connected, 502 DOCKER_FAILED, 504 when the runner does not answer in time.
+     */
+    JsonNode diskUsage(String targetId) throws CliFailure, InterruptedException {
+        return client.get(uri(dockerPath(targetId) + "/disk-usage"), DISK_USAGE_TIMEOUT);
     }
 
     private static String dockerPath(String targetId) {

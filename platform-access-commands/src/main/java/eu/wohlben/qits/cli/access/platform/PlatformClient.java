@@ -91,6 +91,14 @@ public final class PlatformClient {
         return send("GET", uri, HttpRequest.newBuilder(uri).GET(), roleHintOn403);
     }
 
+    /**
+     * A GET given longer than {@link #REQUEST_TIMEOUT} to answer: a read the service itself waits on
+     * for longer than that, such as a target's {@code docker system df} (up to 135 s, qits-3677).
+     */
+    public JsonNode get(URI uri, Duration timeout) throws CliFailure, InterruptedException {
+        return send("GET", uri, HttpRequest.newBuilder(uri).GET(), true, timeout);
+    }
+
     public JsonNode post(URI uri, JsonNode body) throws CliFailure, InterruptedException {
         return post(uri, body, true);
     }
@@ -168,8 +176,13 @@ public final class PlatformClient {
 
     private JsonNode send(String method, URI uri, HttpRequest.Builder builder, boolean roleHintOn403)
             throws CliFailure, InterruptedException {
+        return send(method, uri, builder, roleHintOn403, REQUEST_TIMEOUT);
+    }
+
+    private JsonNode send(String method, URI uri, HttpRequest.Builder builder, boolean roleHintOn403,
+                          Duration timeout) throws CliFailure, InterruptedException {
         HttpRequest request = builder
-                .timeout(REQUEST_TIMEOUT)
+                .timeout(timeout)
                 .header("Accept", "application/json")
                 .header("Authorization", bearer())
                 .build();

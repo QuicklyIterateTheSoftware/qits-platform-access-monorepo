@@ -469,10 +469,17 @@ public final class SystemContract {
         rows.add(row("qits targets docker rm", LEASE_CONTAINER, "removeTargetContainer", "removeContainer",
                 prints(args("docker", "rm", "--target", "{targetId}", "{containerName}"), "Removed {containerName}.")));
         rows.add(row("qits targets docker volumes", LEASE_CONTAINER, "listTargetVolumes", "volumes",
-                prints(args("docker", "volumes", "--target", "{targetId}"), "{volumeName}", "local"))
-                .consumes("[].Name", "[].Driver", "[].Scope").anyLength("$"));
+                prints(args("docker", "volumes", "--target", "{targetId}"), "{volumeName}", "local", "OWNED BY",
+                        "label"))
+                .consumes("[].Name", "[].Driver", "[].Scope", "[].ownedBy").anyLength("$"));
         rows.add(row("qits targets docker volume", LEASE_CONTAINER, "inspectTargetVolume", "volume",
                 printing("docker", "volume", "--target", "{targetId}", "{volumeName}")));
+        // docker system df (qits-3677): the table prints each type's five strings as docker wrote them
+        rows.add(row("qits targets docker df", LEASE_CONTAINER, "targetDiskUsage", "diskUsage",
+                prints(args("docker", "df", "--target", "{targetId}"), "RECLAIMABLE", "Images", "2.1GB",
+                        "1.4GB (66%)"))
+                .consumes("types[].Type", "types[].TotalCount", "types[].Active", "types[].Size",
+                        "types[].Reclaimable").anyLength("types"));
         // resource is a name in one recorded row and null in the other, which qits-pact-consumer
         // cannot bind yet; the command prints it as text and a null as a dash, so it stays unbound.
         rows.add(row("qits targets docker audit", LEASE_CONTAINER, "targetAudit", "targetAudit",
