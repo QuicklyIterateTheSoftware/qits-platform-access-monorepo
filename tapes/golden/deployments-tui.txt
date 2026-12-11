@@ -663,7 +663,7 @@
  │   decommission        Retire what is left of one application in one environment and DELETE FOR  │
  │   decommissions       List every decommission run of one application in one environment, oldest │
  │   resolver-drift      Show which private services resolve through other DNS servers than a depl │
- │                                                                                                 │
+ │   applications        List every application the deployer deploys, one row per environment it i │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits deployments
@@ -694,7 +694,7 @@
  │   decommission        Retire what is left of one application in one environment and DELETE FOR  │
  │   decommissions       List every decommission run of one application in one environment, oldest │
  │   resolver-drift      Show which private services resolve through other DNS servers than a depl │
- │                                                                                                 │
+ │   applications        List every application the deployer deploys, one row per environment it i │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits deployments

@@ -414,19 +414,12 @@ class WaitCommandsTest {
     // --- presets ---
 
     @Test
-    void releaseRequestWaitsForEveryFinalState() throws Exception {
-        Result result = run("wait", "release-request", REQUEST.toUpperCase());
+    void releaseRequestSendsTheRequestForTheDoorToCompose() throws Exception {
+        Result result = run("wait", "release-request", REQUEST.toUpperCase(), "--timeout", "2h");
 
         assertThat(result.exit()).as(result.err()).isZero();
         assertThat(sent()).isEqualTo(JSON.readTree("""
-                {"label":"release request 4f2a91c0 to end",
-                 "selection":{"event":"ReleaseRequestStateChanged","when":[
-                   [{"path":"releaseRequestId","op":"exact","value":"%1$s"},{"path":"state","op":"exact","value":"FINALIZED"}],
-                   [{"path":"releaseRequestId","op":"exact","value":"%1$s"},{"path":"state","op":"exact","value":"REJECTED"}],
-                   [{"path":"releaseRequestId","op":"exact","value":"%1$s"},{"path":"state","op":"exact","value":"FAILED"}],
-                   [{"path":"releaseRequestId","op":"exact","value":"%1$s"},{"path":"state","op":"exact","value":"WITHDRAWN"}],
-                   [{"path":"releaseRequestId","op":"exact","value":"%1$s"},{"path":"state","op":"exact","value":"OBSOLETE"}]]}}
-                """.formatted(REQUEST)));
+                {"releaseRequest":"%s","timeout":"PT2H"}""".formatted(REQUEST)));
     }
 
     @Test
@@ -442,19 +435,53 @@ class WaitCommandsTest {
     }
 
     @Test
-    void releaseRequestByItsLogicalIdMatchesTheQualifiedIdTheEventCarries() throws Exception {
-        Result result = run("wait", "release-request", " qits-ci-service-rr-12 ");
+    void releaseRequestByItsLogicalIdSendsItAsGivenWithALabelOnlyWhenGiven() throws Exception {
+        Result result = run("wait", "release-request", " qits-ci-service-rr-12 ", "--label", "my fold");
 
         assertThat(result.exit()).as(result.err()).isZero();
         assertThat(sent()).isEqualTo(JSON.readTree("""
-                {"label":"release request qits-ci-service-rr-12 to end",
-                 "selection":{"event":"ReleaseRequestStateChanged","when":[
-                   [{"path":"releaseRequestQualifiedId","op":"exact","value":"qits-ci-service-rr-12"},{"path":"state","op":"exact","value":"FINALIZED"}],
-                   [{"path":"releaseRequestQualifiedId","op":"exact","value":"qits-ci-service-rr-12"},{"path":"state","op":"exact","value":"REJECTED"}],
-                   [{"path":"releaseRequestQualifiedId","op":"exact","value":"qits-ci-service-rr-12"},{"path":"state","op":"exact","value":"FAILED"}],
-                   [{"path":"releaseRequestQualifiedId","op":"exact","value":"qits-ci-service-rr-12"},{"path":"state","op":"exact","value":"WITHDRAWN"}],
-                   [{"path":"releaseRequestQualifiedId","op":"exact","value":"qits-ci-service-rr-12"},{"path":"state","op":"exact","value":"OBSOLETE"}]]}}
-                """));
+                {"label":"my fold","releaseRequest":"qits-ci-service-rr-12"}"""));
+    }
+
+    private void requestStands(String state, String subjectState) {
+        platform.route("POST", WAITS, request -> new FakePlatform.Answer(201, """
+                {"id":"%s","state":"%s","label":"release request qits-ci-service-rr-12 to end",
+                 "selection":{"event":"ReleaseRequestStateChanged"},"subjectKind":"RELEASE_REQUEST",
+                 "subjectState":"%s","subjectError":null}
+                """.formatted(WAIT, state, subjectState), Map.of()));
+    }
+
+    @Test
+    void aPendingRequestIsWaitedOnForItsOutcome() {
+        requestStands("OPEN", "PENDING");
+
+        Result result = run("wait", "release-request", "qits-ci-service-rr-12");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(result.out()).contains("qits-ci-service-rr-12 is PENDING now; waiting for its outcome.")
+                .contains("Declared. End your turn now");
+    }
+
+    @Test
+    void aRejectedRequestIsOldNewsAndWaitsForItsNextOutcome() {
+        requestStands("OPEN", "REJECTED");
+
+        Result result = run("wait", "release-request", "qits-ci-service-rr-12");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(result.out()).contains("qits-ci-service-rr-12 is REJECTED now; waiting for its next outcome.")
+                .contains("Declared. End your turn now");
+    }
+
+    @Test
+    void aFinalizedRequestIsAlreadyReached() {
+        requestStands("MATCHED", "FINALIZED");
+
+        Result result = run("wait", "release-request", REQUEST);
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(result.out()).contains("release request 4f2a91c0 is already FINALIZED.")
+                .contains("Matched already when declared").doesNotContain("End your turn now");
     }
 
     @Test

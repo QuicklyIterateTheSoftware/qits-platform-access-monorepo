@@ -772,7 +772,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits wait --event <Name> [--when <conditions> …] [--timeout <duration>] [--label <text>]
     qits wait --after <duration> | --until <instant> [--label <text>]
     qits wait branch <branch> --until joined|released|live|failed [--repository <name>] \
-        [--project <project>] [--timeout <duration>] [--label <text>]
+        [--timeout <duration>] [--label <text>]
     qits wait release-request <id> [--timeout <duration>] [--label <text>]
     qits wait work <qualified id> --status <STATUS> [--timeout <duration>] [--label <text>]
     qits wait ci-run <run id> [--timeout <duration>] [--label <text>]
@@ -1263,7 +1263,7 @@ request (a REJECTED one counts), and refuses when there is none or more than one
 commits the output to `maintenance/automations/<kind>/<request id>`, the request folds again with
 it, and QA runs again. It prints the automation job's id, not a CI run's; `qits maintenance bump
 <job id>` shows the job and, once qits-ci has accepted it, the job's CI run (`ciRunId`) for `qits
-wait ci-run <ci run id>`. `qits wait release-request <id>` waits for the re-fold.
+wait ci-run <ci run id>`. `qits wait release-request <id>` waits for the re-fold's outcome.
 
 - HTTP 409 means a run of that kind is already active for the request, the request is not open or
   has no fold, or bumping is off. HTTP 404 means no such kind or request. HTTP 503 means
@@ -2455,13 +2455,9 @@ the 24h ceiling by the platform, as `--timeout` is. A timer takes `--label` but 
 preset's name they are refused too, not dropped. To look at something again later, declare a
 timer, never a selection made so that it cannot match.
 
-The presets fill in the event and the groups:
+`wait work` and `wait ci-run` fill in the event and the groups; `wait branch` and `wait
+release-request` send what they wait on and let the door compose the wait (below):
 
-    qits wait release-request <id>               ReleaseRequestStateChanged,
-                                                 releaseRequestQualifiedId=<id> (or, for a uuid,
-                                                 releaseRequestId=<uuid>) state=<S>, one group per
-                                                 final state: FINALIZED, REJECTED, FAILED,
-                                                 WITHDRAWN, OBSOLETE
     qits wait work qits-123 --status VERIFIED    EntityTransitioned, entities[].entityId=<uuid>
                                                  entities[].status=VERIFIED (the qualified id is
                                                  looked up in the projects service first)
@@ -2472,24 +2468,42 @@ The presets fill in the event and the groups:
 `release-request` and `ci-run` take the whole id only: a wait matches it exactly, and the start of
 one would make a wait that never fires. `release-request` takes the request's id as `qits
 release-request list` shows it (`qits-ci-service-rr-12`, in that case) or its whole uuid. Each
-preset gives a label of its own (`release request qits-ci-service-rr-12 to end`); `--label`
+preset gets a label of its own (`release request qits-ci-service-rr-12 to end`); `--label`
 replaces it.
+
+#### qits wait release-request
+
+    qits wait release-request <id> [--timeout <duration>] [--label <text>] [--agent <id> | --desk <project>]
+
+Sends `{releaseRequest: <id>, label?, timeout?}` (plus `work` for a project's long-running agent)
+to the holder's wait door, and qits-workspaces composes the wait (qits-3651): the same wait for this
+command, the MCP tool `wait_release-request` and the platform's own. It fires only on an outcome:
+FINALIZED (success: released, and deployed where it deploys), REJECTED, CONFLICTED or FAILED. A
+request already REJECTED, CONFLICTED or FAILED when the wait is declared is old news: the wait stays
+OPEN and fires on the request's next outcome, after a push folds it again or a rerun. A request
+already FINALIZED answers MATCHED at once; one WITHDRAWN or OBSOLETE can have no outcome, so the
+wait comes back BROKEN (exit 1). The answer carries `subjectState`, where the request stands now,
+and the command prints it before the usual line:
+
+    qits-ci-service-rr-12 is REJECTED now; waiting for its next outcome.
+    qits-ci-service-rr-12 is PENDING now; waiting for its outcome.
+    qits-ci-service-rr-12 is already FINALIZED.
 
 #### qits wait branch
 
     qits wait branch <branch> --until joined|released|live|failed [--repository <name>] \
-        [--project <project>] [--timeout <duration>] [--label <text>] [--agent <id> | --desk <project>]
+        [--timeout <duration>] [--label <text>] [--agent <id> | --desk <project>]
 
 Waits on your own work by its branch, not by the release request that carries it now (epic
 qits-1676). Prefer it to `wait release-request` for your own work: a request id goes stale when the
-request refolds or is superseded, and the branch carries on into the next request (MOVED). The event
-is `BranchDeliveryChanged`, which qits-projects publishes for every step a branch takes. Every group
-carries `branch=<branch>`, plus `repository=<name>` with `--repository` and, with `--project` (an
-id, slug or name, looked up in the projects service), `projectId`: every group is declared twice,
-once with `projectId=<uuid>` and once with `projectId=<slug>`, because the event may name the
-project either way (epic qits-2909, qits-3160). The project stays beside `--repository`, since a
-repository's name is unique only within its project. Doubled, the largest selection is 12 groups
-(joined, without `--repository`), within the cap of 16. The groups are ORed:
+request refolds or is superseded, and the branch carries on into the next request (MOVED).
+
+It sends `{branch, repository?, until, label?, timeout?}` to the holder's wait door, and
+qits-workspaces composes the wait (qits-3651): the same wait for this command, the MCP tool
+`wait_branch` and the membership wait the platform declares itself when a branch joins a request.
+The command composes no selection and reads nothing first. For a project's long-running agent it
+sends no `work` unless `--work` is given: the door holds the wait for the item `ticket/<id>` or
+`epic/<id>` names. The wait is on `BranchDeliveryChanged`, with these targets (ORed):
 
     --until    with --repository (step)   without (everywhere)        early (step)
     joined     JOINED, MOVED              JOINED, RELEASED, LIVE      FAILED, CONFLICTED, WITHDRAWN
@@ -2497,27 +2511,28 @@ repository's name is unique only within its project. Doubled, the largest select
     live       LIVE                       LIVE                        FAILED, CONFLICTED, WITHDRAWN
     failed     FAILED, CONFLICTED         FAILED, CONFLICTED (step)   none
 
-`everywhere` is the least advanced step of the branch across the repositories of its project that
-know it, so `--until released` without a repository fires when the last of them released. An early
-step fires the wait as well, so a broken delivery wakes you instead of leaving you waiting. LIVE is a
-request FINALIZED: deployed for a service, released for a library. The default label is `branch
+`everywhere` is the least advanced step of the branch across the repositories that know it. LIVE is
+a request FINALIZED: deployed for a service, released for a library. The door's label is `branch
 <branch> <until> in <repository>`, or `branch <branch> <until> everywhere`.
 
-Before declaring it reads `GET /projects/api/branch-deliveries?branch=…[&repository=…][&project=…]`
-once:
+The door looks the branch up as it declares, and the command reads its answer:
 
-- When the target already holds, it prints `branch <branch> already <STEP> in <repository>
-  (<request id>)` or `branch <branch> already <STEP> everywhere`, declares nothing and exits 0.
-- When only an early step (FAILED, CONFLICTED or WITHDRAWN) already holds, it prints the same line
-  to stderr, with `: nothing was declared and nothing will wake you; fix and push, then wait again`
-  appended, declares nothing and exits 1.
-- Either way, with `-o json` it prints what it read, with `declared: false` and `already: "<the
-  line>"` added.
-- When no repository knows the branch yet, it warns `no repository knows <branch> yet; waiting
-  anyway` on stderr and declares.
-- When the read fails, it declares anyway.
+- MATCHED: the target already holds. It prints `branch <branch> is already <STATE>.` and `Matched
+  already when declared: carry on, there is nothing to wait for.`, and exits 0.
+- OPEN: it prints `branch <branch> is <STATE> now; waiting until <until>.`, or, for a branch already
+  FAILED or CONFLICTED (old news: the wait fires on the next outcome, after the fix is pushed and
+  folded), `branch <branch> is FAILED now; waiting for its next outcome.`, then `Declared. End your
+  turn now`.
+- BROKEN (a delivery WITHDRAWN, say): it fails with the reason, exit 1.
+- With `-o json` it prints the door's answer as it came, `subjectState` included.
+- When the door could not look the branch up (`subjectError`), it says `cannot read where <branch>
+  stands (<error>); waiting anyway` on stderr.
 
-An event that lands between the read and the declaration is caught by qits-workspaces' look-back.
+`--project` and `--projects-url` are deprecated and ignored (qits-3651): the door does not scope a
+branch wait by project. They are still accepted, so a call that names them keeps working, and the
+command says on stderr that it ignored them; narrow the wait with `--repository`. Before qits-3651
+the command composed the selection itself, declared each group once per form of the project's id,
+and read `GET /projects/api/branch-deliveries` first; it no longer does any of that.
 
 `qits wait list [--state <STATE>]` shows the holder's waits, and `qits wait cancel <wait id>` ends
 one. A wait is OPEN until it closes MATCHED, TIMED_OUT, BROKEN or CANCELLED: BROKEN is the platform

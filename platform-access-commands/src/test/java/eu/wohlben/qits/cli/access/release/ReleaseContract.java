@@ -47,8 +47,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code --repository}), both in {@value #FOLDED}, then calls its one thread door: start in {@value
  * #FOLDED}, the others in {@value #THREAD}. The thread doors answer the thread or the comment itself,
  * unwrapped. The project and the repository are found on qits-projects and the githost (their
- * contracts' {@code PROJECT_SCOPED} rows). The service records no thread being reopened, so
- * unresolve's door stays pending in {@value #RESOLVED}.
+ * contracts' {@code PROJECT_SCOPED} rows). Unresolve's door is recorded in {@value #RESOLVED}: the
+ * service reopens the thread and answers it with {@code resolved} false (qits-3716).
  */
 public final class ReleaseContract {
 

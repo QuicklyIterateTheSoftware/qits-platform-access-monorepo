@@ -413,8 +413,72 @@ public class WaitCommand extends PlatformCommand {
         return print(context, json, wait, "when it fires or times out", brokenHint);
     }
 
+    /**
+     * A preset the door composes itself (qits-3651): {@code preset} is its body ({@code branch} with
+     * {@code repository} and {@code until}, or {@code releaseRequest}), and the label and timeout are
+     * added only when the caller gave them, so the door's own label stands otherwise. {@code subject}
+     * names what is waited on in the lines that say where it stands; {@code waitingFor} is what an
+     * OPEN wait still waits for.
+     */
+    int declarePreset(CliContext context, boolean json, ObjectNode preset, Declaration given, String presetWork,
+                      String subject, String waitingFor) throws CliFailure, InterruptedException {
+        if (!blank(after) || !blank(until)) {
+            throw new CliFailure("--after and --until declare a timer with the bare `qits wait`; a preset takes "
+                    + "neither. Give the preset --timeout, or declare the timer on its own.", CliFailure.USAGE);
+        }
+        WaitsApi.Holder holder = holder(context, presetWork);
+        if (holder instanceof WaitsApi.Holder.ProjectAgent && blank(work)) {
+            // The item came from the preset (a branch's ticket/<id>): the door takes it from the body itself.
+            holder = WaitsApi.Holder.projectAgent(null);
+        }
+        String timeout = WaitTimeout.iso(given.timeout != null ? given.timeout : declaration.timeout);
+        String label = !blank(given.label) ? given.label : !blank(declaration.label) ? declaration.label : null;
+        ObjectNode body = JsonNodeFactory.instance.objectNode();
+        if (label != null) {
+            body.put("label", label.strip());
+        }
+        body.setAll(preset);
+        if (timeout != null) {
+            body.put("timeout", timeout);
+        }
+        JsonNode wait = api(context).create(holder, body);
+        String failure = text(wait, "subjectError");
+        if (!failure.isEmpty()) {
+            context.err().println("cannot read where " + subject + " stands (" + SafeText.line(failure)
+                    + "); waiting anyway");
+        }
+        return print(context, json, wait, "when it fires or times out", null, subject, waitingFor);
+    }
+
+    /** The outcomes a preset wait takes as old news when they already hold: it waits for the next one. */
+    static final Set<String> STALE = Set.of("REJECTED", "CONFLICTED", "FAILED");
+
+    /**
+     * Where a preset's subject stands, said before the wait's own line: an OPEN wait names the state
+     * it is in now (and, for an outcome that is old news, that it waits for the next one); a MATCHED
+     * one, the state it already reached. Null when the answer names no state.
+     */
+    static String standing(String subject, String waitingFor, JsonNode wait) {
+        String now = SafeText.line(text(wait, "subjectState"));
+        if (now.isEmpty()) {
+            return null;
+        }
+        return switch (text(wait, "state")) {
+            case "", "OPEN" -> STALE.contains(now)
+                    ? subject + " is " + now + " now; waiting for its next outcome."
+                    : subject + " is " + now + " now; waiting " + waitingFor + ".";
+            case "MATCHED" -> subject + " is already " + now + ".";
+            default -> null;
+        };
+    }
+
     private static int print(CliContext context, boolean json, JsonNode wait, String when) throws CliFailure {
         return print(context, json, wait, when, null);
+    }
+
+    private static int print(CliContext context, boolean json, JsonNode wait, String when, String brokenHint)
+            throws CliFailure {
+        return print(context, json, wait, when, brokenHint, null, null);
     }
 
     /**
@@ -426,8 +490,8 @@ public class WaitCommand extends PlatformCommand {
      * not exist. Any other state (MATCHED most often: the selection was already true when declared)
      * closes at once with no new turn promised for it, because there is nothing left to wait for.
      */
-    private static int print(CliContext context, boolean json, JsonNode wait, String when, String brokenHint)
-            throws CliFailure {
+    private static int print(CliContext context, boolean json, JsonNode wait, String when, String brokenHint,
+                             String subject, String waitingFor) throws CliFailure {
         if (json) {
             printJson(context.out(), wait);
         } else {
@@ -444,6 +508,10 @@ public class WaitCommand extends PlatformCommand {
             return 0;
         }
         context.out().println();
+        String standing = subject == null ? null : standing(subject, waitingFor, wait);
+        if (standing != null) {
+            context.out().println(standing);
+        }
         if (state.isEmpty() || state.equals("OPEN")) {
             context.out().println("Declared. End your turn now: you get a new turn " + when + ". Do not poll.");
         } else if (state.equals("MATCHED")) {
@@ -530,13 +598,15 @@ public class WaitCommand extends PlatformCommand {
     // --- presets ---
 
     @CommandLine.Command(name = "release-request", mixinStandardHelpOptions = true,
-            description = {"Wait until a release request ends: FINALIZED, REJECTED, FAILED, WITHDRAWN or OBSOLETE.",
-                    "A request already in one of these states fires the wait at once; after a rejection, wait on "
-                            + "--event ReleaseRequestStateChanged --when 'releaseRequestQualifiedId=<id> "
-                            + "state=PENDING', or on your branch, to see it re-armed.",
-                    "The same as --event ReleaseRequestStateChanged with one group per final state: "
-                            + "releaseRequestQualifiedId=<id> state=<STATE>, or releaseRequestId=<uuid> "
-                            + "state=<STATE> for a uuid.",
+            description = {"Wait for a release request's outcome: FINALIZED (success: released, and deployed where "
+                    + "it deploys), REJECTED, CONFLICTED or FAILED. Nothing else fires it.",
+                    "A request already REJECTED, CONFLICTED or FAILED when the wait is declared is old news: the "
+                            + "wait stays open and fires on its next outcome, after a push folds it again or a "
+                            + "rerun. A request already FINALIZED answers at once (MATCHED). A request WITHDRAWN "
+                            + "or OBSOLETE can have no outcome, so the wait breaks (BROKEN).",
+                    "The platform composes the wait from the request, the same way for this command and the MCP "
+                            + "tool, and looks the request up as it declares; the command prints where it stands "
+                            + "now.",
                     "Prefer `wait branch` for your own work: a request id goes stale when it refolds or is "
                             + "superseded."},
             footerHeading = HelpText.EXAMPLES,
@@ -548,15 +618,13 @@ public class WaitCommand extends PlatformCommand {
                             + "matches it exactly, so the start of a uuid is refused, and the id must be in the "
                             + "case the list shows."},
             exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {"0:The wait is declared; it is printed. A request already in a final state fires it "
-                            + "at once (MATCHED), which is 0 too.",
+            exitCodeList = {"0:The wait is declared and printed (OPEN), or the request is already FINALIZED "
+                            + "(MATCHED: nothing to wait for); it says which.",
                     "1:The platform refused (the message names the status), cannot be reached, or the wait came "
-                            + "back BROKEN already (the message says why).",
+                            + "back BROKEN already (a request WITHDRAWN or OBSOLETE, or one that does not exist; "
+                            + "the message says why).",
                     "2:Used wrongly (no holder, not a whole id or uuid), not signed in, or the session ended."})
     public static class ReleaseRequestWait extends PlatformCommand {
-
-        static final String EVENT = "ReleaseRequestStateChanged";
-        static final List<String> FINAL_STATES = List.of("FINALIZED", "REJECTED", "FAILED", "WITHDRAWN", "OBSOLETE");
 
         @CommandLine.ParentCommand
         WaitCommand parent;
@@ -568,28 +636,32 @@ public class WaitCommand extends PlatformCommand {
         @CommandLine.Mixin
         Declaration declaration;
 
+        /** {@code {releaseRequest}}: the door's release request preset, label and timeout added by the caller. */
+        static ObjectNode preset(String request) {
+            ObjectNode body = JsonNodeFactory.instance.objectNode();
+            body.put("releaseRequest", request);
+            return body;
+        }
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.output);
             String given = id == null ? "" : id.strip();
-            // The event carries both ids; a logical id is matched as given, a uuid in lower case.
-            WhenGrammar.Condition which;
-            String label;
+            // Checked here too, so a mistyped id is a usage error before anything goes out; the door
+            // matches a logical id as given and a uuid in lower case.
+            String subject;
             if (ReleaseRequestRefs.isQualified(given)) {
-                which = new WhenGrammar.Condition("releaseRequestQualifiedId", WhenGrammar.Op.EXACT, given);
-                label = given;
+                subject = SafeText.line(given);
             } else {
                 if (!WHOLE_ID.matcher(given).matches()) {
                     throw new CliFailure("'" + given + "' is neither a release request's id (qits-ci-service-rr-12) "
                             + "nor a whole uuid. A wait matches it exactly, so the start of a uuid is not enough; "
                             + "`qits release-request list` shows the ids.", CliFailure.USAGE);
                 }
-                String requestId = given.toLowerCase(Locale.ROOT);
-                which = new WhenGrammar.Condition("releaseRequestId", WhenGrammar.Op.EXACT, requestId);
-                label = shortId(requestId);
+                given = given.toLowerCase(Locale.ROOT);
+                subject = "release request " + shortId(given);
             }
-            List<List<WhenGrammar.Condition>> groups = onePerValue(which, "state", FINAL_STATES);
-            return parent.declare(context, json, EVENT, groups, declaration, "release request " + label + " to end");
+            return parent.declarePreset(context, json, preset(given), declaration, null, subject, "for its outcome");
         }
     }
 

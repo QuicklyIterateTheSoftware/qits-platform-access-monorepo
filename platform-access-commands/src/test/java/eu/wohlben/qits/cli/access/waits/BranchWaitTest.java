@@ -20,33 +20,26 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
-import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** `qits wait branch …` (epic qits-1676, task qits-1723) against a fake edge: the look, then the wait. */
+/** `qits wait branch …` (epic qits-1676, qits-3651) against a fake edge: the door's branch preset, and its answers. */
 class BranchWaitTest {
 
     private static final Instant T0 = Instant.parse("2026-10-28T10:00:00Z");
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String AGENT = "a9e1c2d3-0000-4000-8000-0000000000a1";
     private static final String WAIT = "7c1e2d3f-0000-4000-8000-000000000001";
-    private static final String PROJECT = "c9e1c2d3-0000-4000-8000-0000000000c3";
     private static final String WAITS = "/workspaces/api/agents/" + AGENT + "/waits";
     private static final String DELIVERIES = "/projects/api/branch-deliveries";
     private static final String BRANCH = "ticket/qits-123";
-    private static final String UNKNOWN = """
-            {"branch":"ticket/qits-123","everywhere":null,"deliveries":[]}""";
 
     @TempDir
     Path home;
@@ -70,25 +63,32 @@ class BranchWaitTest {
         env.put("QITS_AGENT_ID", AGENT);
         new SessionFile(home.resolve("qits")).write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0",
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
-        platform.route("POST", WAITS, request -> {
-            try {
-                JsonNode sent = JSON.readTree(request.body());
-                var wait = JSON.createObjectNode();
-                wait.put("id", WAIT);
-                wait.put("agentId", AGENT);
-                wait.set("label", sent.get("label"));
-                wait.set("selection", sent.get("selection"));
-                wait.put("state", "OPEN");
-                wait.put("createdAt", "2026-10-28T10:00:00Z");
-                return new FakePlatform.Answer(201, wait.toString(), Map.of());
-            } catch (Exception e) {
-                throw new IllegalStateException(e);
+        platform.route("POST", WAITS, request -> answer(request, "OPEN", "JOINED", null));
+    }
+
+    /** The door's answer: the wait as stored, its label the door's unless one was sent, and where the branch stands. */
+    private static FakePlatform.Answer answer(FakePlatform.Request request, String state, String subjectState,
+                                              String subjectError) {
+        try {
+            JsonNode sent = JSON.readTree(request.body());
+            var wait = JSON.createObjectNode();
+            wait.put("id", WAIT);
+            wait.put("agentId", AGENT);
+            wait.put("label", sent.hasNonNull("label") ? sent.get("label").asText()
+                    : "branch " + sent.path("branch").asText() + " " + sent.path("until").asText() + " everywhere");
+            wait.putObject("selection").put("event", "BranchDeliveryChanged");
+            wait.put("state", state);
+            wait.put("createdAt", "2026-10-28T10:00:00Z");
+            wait.put("subjectKind", "BRANCH");
+            wait.put("subjectState", subjectState);
+            wait.put("subjectError", subjectError);
+            if (state.equals("BROKEN")) {
+                wait.put("brokenReason", "branch ticket/qits-123 was WITHDRAWN");
             }
-        });
-        platform.answer("GET", "/projects/api/projects", """
-                {"entries":[{"project":{"id":"%s","name":"qits platform","slug":"qits","description":"d","dns":null}}]}
-                """.formatted(PROJECT));
-        platform.answer("GET", DELIVERIES, UNKNOWN);
+            return new FakePlatform.Answer(201, wait.toString(), Map.of());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @AfterEach
@@ -115,174 +115,31 @@ class BranchWaitTest {
         return JSON.readTree(posts.getFirst().body());
     }
 
-    /** Each group of the sent selection as its conditions, written {@code path=value}. */
-    private static List<List<String>> groups(JsonNode sent) {
-        List<List<String>> groups = new ArrayList<>();
-        for (JsonNode group : sent.path("selection").path("when")) {
-            List<String> conditions = new ArrayList<>();
-            for (JsonNode condition : group) {
-                assertThat(condition.path("op").asText()).isEqualTo("exact");
-                conditions.add(condition.path("path").asText() + "=" + condition.path("value").asText());
-            }
-            groups.add(conditions);
-        }
-        return groups;
-    }
-
-    /** The groups the table of epic qits-1676 asks: the common conditions, then one value per group. */
-    private static List<List<String>> expected(List<String> common, String targetPath, String targets, String early) {
-        List<List<String>> groups = new ArrayList<>();
-        for (String step : targets.split(" ")) {
-            List<String> group = new ArrayList<>(common);
-            group.add(targetPath + "=" + step);
-            groups.add(group);
-        }
-        for (String step : early.isEmpty() ? new String[0] : early.split(" ")) {
-            List<String> group = new ArrayList<>(common);
-            group.add("step=" + step);
-            groups.add(group);
-        }
-        return groups;
-    }
-
-    private Map<String, String> lookQuery() {
-        List<FakePlatform.Request> looks = platform.requests("GET", DELIVERIES);
-        assertThat(looks).hasSize(1);
-        Map<String, String> query = new TreeMap<>();
-        Arrays.stream(looks.getFirst().query().split("&")).map(p -> p.split("=", 2))
-                .forEach(p -> query.put(p[0], URLDecoder.decode(p[1], StandardCharsets.UTF_8)));
-        return query;
-    }
-
-    private static String delivery(String repository, String step) {
-        return """
-                {"projectId":"%s","repoId":"00000000-0000-4000-8000-000000000002","repository":"%s","step":"%s",
-                 "requestId":"00000000-0000-4000-8000-000000000003","qualifiedId":"%s-rr-3","foldSha":"abc",
-                 "runId":null,"version":null,"changedAt":"2026-10-28T09:00:00Z"}""".formatted(PROJECT, repository, step,
-                repository);
-    }
-
-    private void deliveries(String everywhere, String... deliveries) {
-        platform.answer("GET", DELIVERIES, """
-                {"branch":"%s","everywhere":%s,"deliveries":[%s]}""".formatted(BRANCH,
-                everywhere == null ? "null" : "\"" + everywhere + "\"", String.join(",", deliveries)));
-    }
-
-    // --- the groups ---
+    // --- the body: the door composes the wait (qits-3651) ---
 
     @ParameterizedTest
-    @CsvSource({
-            "joined,   JOINED MOVED,   FAILED CONFLICTED WITHDRAWN",
-            "released, RELEASED LIVE,  FAILED CONFLICTED WITHDRAWN",
-            "live,     LIVE,           FAILED CONFLICTED WITHDRAWN",
-            "failed,   FAILED CONFLICTED, ''"})
-    void withARepositoryEveryGroupIsThatRepositorysStep(String until, String targets, String early) throws Exception {
-        Result result = run("wait", "branch", BRANCH, "--until", until, "--repository", "qits-ci-service");
+    @CsvSource({"joined", "released", "live", "failed"})
+    void theBodyIsTheBranchTheRepositoryAndTheTargetWithNoSelection(String until) throws Exception {
+        Result result = run("wait", "branch", " " + BRANCH + " ", "--until", until.toUpperCase(),
+                "--repository", "qits-ci-service");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        JsonNode sent = sent();
-        assertThat(sent.path("selection").path("event").asText()).isEqualTo("BranchDeliveryChanged");
-        assertThat(groups(sent)).isEqualTo(expected(List.of("branch=" + BRANCH, "repository=qits-ci-service"), "step",
-                targets, early));
-        assertThat(sent.path("label").asText()).isEqualTo("branch " + BRANCH + " " + until + " in qits-ci-service");
-        assertThat(lookQuery()).isEqualTo(Map.of("branch", BRANCH, "repository", "qits-ci-service"));
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "joined,   everywhere, JOINED RELEASED LIVE, FAILED CONFLICTED WITHDRAWN",
-            "released, everywhere, RELEASED LIVE,        FAILED CONFLICTED WITHDRAWN",
-            "live,     everywhere, LIVE,                 FAILED CONFLICTED WITHDRAWN",
-            "failed,   step,       FAILED CONFLICTED,    ''"})
-    void withoutARepositoryTheTargetIsEverywhereButFailedIsAStep(String until, String path, String targets,
-                                                                  String early) throws Exception {
-        Result result = run("wait", "branch", BRANCH, "--until", until);
-
-        assertThat(result.exit()).as(result.err()).isZero();
-        JsonNode sent = sent();
-        assertThat(groups(sent)).isEqualTo(expected(List.of("branch=" + BRANCH), path, targets, early));
-        assertThat(groups(sent)).hasSizeLessThanOrEqualTo(WhenGrammar.MAX_GROUPS);
-        assertThat(sent.path("label").asText()).isEqualTo("branch " + BRANCH + " " + until + " everywhere");
-        assertThat(lookQuery()).isEqualTo(Map.of("branch", BRANCH));
-        assertThat(result.out()).contains("Declared.");
-    }
-
-    /** {@link #expected} once with {@code projectId=<uuid>}, then once with {@code projectId=<slug>} (qits-3160). */
-    private static List<List<String>> bothForms(List<String> common, String targetPath, String targets,
-                                                String early) {
-        List<List<String>> groups = new ArrayList<>();
-        for (String form : List.of(PROJECT, "qits")) {
-            List<String> withProject = new ArrayList<>(common);
-            withProject.add("projectId=" + form);
-            groups.addAll(expected(withProject, targetPath, targets, early));
-        }
-        return groups;
+        assertThat(sent()).isEqualTo(JSON.readTree("""
+                {"branch":"%s","repository":"qits-ci-service","until":"%s"}""".formatted(BRANCH, until)));
+        assertThat(platform.requests("GET", DELIVERIES)).as("nothing is read first").isEmpty();
     }
 
     @Test
-    void aProjectBySlugDeclaresEveryGroupWithItsIdAndItsSlugAndLooksByItsId() throws Exception {
-        Result result = run("wait", "branch", BRANCH, "--until", "LIVE", "--project", "qits", "--repository",
-                "qits-ci-service");
+    void withoutARepositoryNoneIsSent() throws Exception {
+        Result result = run("wait", "branch", BRANCH, "--until", "released");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(groups(sent())).isEqualTo(bothForms(List.of("branch=" + BRANCH, "repository=qits-ci-service"),
-                "step", "LIVE", "FAILED CONFLICTED WITHDRAWN"));
-        assertThat(lookQuery()).isEqualTo(Map.of("branch", BRANCH, "repository", "qits-ci-service",
-                "project", PROJECT));
+        assertThat(sent()).isEqualTo(JSON.readTree("""
+                {"branch":"%s","until":"released"}""".formatted(BRANCH)));
     }
 
     @Test
-    void aProjectByIdDeclaresBothFormsToo() throws Exception {
-        Result result = run("wait", "branch", BRANCH, "--until", "released", "--project", PROJECT);
-
-        assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(groups(sent())).isEqualTo(bothForms(List.of("branch=" + BRANCH),
-                "everywhere", "RELEASED LIVE", "FAILED CONFLICTED WITHDRAWN"));
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "joined,   true,  step,       JOINED MOVED,         FAILED CONFLICTED WITHDRAWN, 10",
-            "joined,   false, everywhere, JOINED RELEASED LIVE, FAILED CONFLICTED WITHDRAWN, 12",
-            "released, true,  step,       RELEASED LIVE,        FAILED CONFLICTED WITHDRAWN, 10",
-            "released, false, everywhere, RELEASED LIVE,        FAILED CONFLICTED WITHDRAWN, 10",
-            "live,     true,  step,       LIVE,                 FAILED CONFLICTED WITHDRAWN, 8",
-            "live,     false, everywhere, LIVE,                 FAILED CONFLICTED WITHDRAWN, 8",
-            "failed,   true,  step,       FAILED CONFLICTED,    '',                          4",
-            "failed,   false, step,       FAILED CONFLICTED,    '',                          4"})
-    void withAProjectEveryUntilDeclaresBothFormsWithinTheCap(String until, boolean oneRepository, String path,
-                                                             String targets, String early, int count)
-            throws Exception {
-        List<String> args = new ArrayList<>(List.of("wait", "branch", BRANCH, "--until", until, "--project", "qits"));
-        List<String> common = new ArrayList<>(List.of("branch=" + BRANCH));
-        if (oneRepository) {
-            args.addAll(List.of("--repository", "qits-ci-service"));
-            common.add("repository=qits-ci-service");
-        }
-        Result result = run(args.toArray(String[]::new));
-
-        assertThat(result.exit()).as(result.err()).isZero();
-        List<List<String>> groups = groups(sent());
-        assertThat(groups).isEqualTo(bothForms(common, path, targets, early));
-        assertThat(groups).hasSize(count).hasSizeLessThanOrEqualTo(WhenGrammar.MAX_GROUPS);
-        assertThat(groups).allSatisfy(group -> assertThat(group).containsAnyOf("projectId=" + PROJECT,
-                "projectId=qits"));
-        assertThat(groups.stream().filter(g -> g.contains("projectId=qits")).count()).isEqualTo(count / 2);
-        if (oneRepository) {
-            assertThat(groups).allSatisfy(group -> assertThat(group).contains("repository=qits-ci-service"));
-        }
-    }
-
-    @Test
-    void aProjectWhoseSlugIsItsIdIsDeclaredOnce() {
-        var project = JSON.createObjectNode().put("id", PROJECT).put("slug", PROJECT);
-        assertThat(BranchWait.projectForms(project)).containsExactly(PROJECT);
-        assertThat(BranchWait.projectForms(JSON.createObjectNode().put("id", PROJECT))).containsExactly(PROJECT);
-        assertThat(BranchWait.projectForms(null)).isEmpty();
-    }
-
-    @Test
-    void aLabelAndATimeoutReplaceThePresets() throws Exception {
+    void aLabelAndATimeoutAreSentOnlyWhenGiven() throws Exception {
         Result result = run("wait", "branch", BRANCH, "--until", "joined", "--label", "my branch in", "--timeout",
                 "2h");
 
@@ -290,152 +147,93 @@ class BranchWaitTest {
         JsonNode sent = sent();
         assertThat(sent.path("label").asText()).isEqualTo("my branch in");
         assertThat(sent.path("timeout").asText()).isEqualTo("PT2H");
+        assertThat(sent.has("selection")).isFalse();
     }
 
-    // --- the look first ---
-
     @Test
-    void anUnknownBranchWarnsAndWaitsAnyway() throws Exception {
-        Result result = run("wait", "branch", BRANCH, "--until", "released");
+    void projectIsDeprecatedIgnoredAndSaidSo() throws Exception {
+        Result result = run("wait", "branch", BRANCH, "--until", "live", "--project", "nope", "--projects-url",
+                "http://nowhere.invalid");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(result.err()).contains("no repository knows " + BRANCH + " yet; waiting anyway");
-        sent();
+        assertThat(result.err()).contains("--project and --projects-url are deprecated and ignored");
+        assertThat(sent()).isEqualTo(JSON.readTree("""
+                {"branch":"%s","until":"live"}""".formatted(BRANCH)));
+        assertThat(platform.requests("GET", "/projects/api/projects")).isEmpty();
     }
 
-    @Test
-    void aFailedReadStillDeclares() throws Exception {
-        platform.answer("GET", DELIVERIES, 400, "{\"message\":\"branch in several projects; name --project\"}");
+    // --- the door's answer ---
 
-        Result result = run("wait", "branch", BRANCH, "--until", "released");
+    @Test
+    void openSaysWhereTheBranchStandsAndEndsTheTurn() {
+        Result result = run("wait", "branch", BRANCH, "--until", "live");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(result.err()).contains("waiting anyway");
-        sent();
+        assertThat(result.out()).contains("Wait " + WAIT + ": OPEN")
+                .contains("branch ticket/qits-123 is JOINED now; waiting until live.")
+                .contains("Declared. End your turn now");
     }
 
     @Test
-    void aTargetAlreadyReachedEverywhereDeclaresNothing() {
-        deliveries("RELEASED", delivery("qits-ci-service", "RELEASED"), delivery("qits-ci-frontend", "LIVE"));
+    void aFailedBranchIsOldNewsAndWaitsForItsNextOutcome() {
+        platform.route("POST", WAITS, request -> answer(request, "OPEN", "FAILED", null));
 
-        Result result = run("wait", "branch", BRANCH, "--until", "released");
+        Result result = run("wait", "branch", BRANCH, "--until", "live", "--repository", "qits-ci-service");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(result.out().strip()).isEqualTo("branch " + BRANCH + " already RELEASED everywhere");
-        assertThat(platform.requests("POST", WAITS)).isEmpty();
+        assertThat(result.out()).contains("branch ticket/qits-123 in qits-ci-service is FAILED now; waiting for its "
+                + "next outcome.").contains("Declared. End your turn now");
     }
 
     @Test
-    void notEverywhereYetIsWaitedOn() throws Exception {
-        deliveries("JOINED", delivery("qits-ci-service", "LIVE"), delivery("qits-ci-frontend", "JOINED"));
+    void matchedIsAlreadyReachedAndExitsZeroWithoutEndingTheTurn() {
+        platform.route("POST", WAITS, request -> answer(request, "MATCHED", "LIVE", null));
 
         Result result = run("wait", "branch", BRANCH, "--until", "live");
 
         assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(result.err()).doesNotContain("no repository knows");
-        sent();
+        assertThat(result.out()).contains("Wait " + WAIT + ": MATCHED")
+                .contains("branch ticket/qits-123 is already LIVE.")
+                .contains("Matched already when declared: carry on, there is nothing to wait for.")
+                .doesNotContain("End your turn now");
     }
 
     @Test
-    void aTargetAlreadyReachedInTheRepositoryDeclaresNothing() {
-        deliveries("JOINED", delivery("qits-ci-service", "MOVED"));
+    void brokenIsAFailure() {
+        platform.route("POST", WAITS, request -> answer(request, "BROKEN", "WITHDRAWN", null));
 
-        Result result = run("wait", "branch", BRANCH, "--until", "joined", "--repository", "qits-ci-service");
-
-        assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(result.out().strip())
-                .isEqualTo("branch " + BRANCH + " already MOVED in qits-ci-service (qits-ci-service-rr-3)");
-        assertThat(platform.requests("POST", WAITS)).isEmpty();
-    }
-
-    @Test
-    void anEarlyStepAlreadyHeldEverywhereNamesTheRepository() {
-        deliveries("JOINED", delivery("qits-ci-service", "JOINED"), delivery("qits-ci-frontend", "CONFLICTED"));
-
-        Result result = run("wait", "branch", BRANCH, "--until", "released");
+        Result result = run("wait", "branch", BRANCH, "--until", "live");
 
         assertThat(result.exit()).isEqualTo(1);
-        assertThat(result.out()).isEmpty();
-        assertThat(result.err())
-                .contains("branch " + BRANCH + " already CONFLICTED in qits-ci-frontend (qits-ci-frontend-rr-3)")
-                .contains("nothing was declared");
-        assertThat(platform.requests("POST", WAITS)).isEmpty();
+        assertThat(result.err()).contains("BROKEN").contains("was WITHDRAWN");
+        assertThat(result.out()).doesNotContain("End your turn now");
     }
 
     @Test
-    void anEarlyStepAlreadyHeldInTheRepositoryDeclaresNothing() {
-        deliveries("JOINED", delivery("qits-ci-service", "FAILED"));
-
-        Result result = run("wait", "branch", BRANCH, "--until", "live", "--repository", "qits-ci-service");
-
-        assertThat(result.exit()).isEqualTo(1);
-        assertThat(result.out()).isEmpty();
-        assertThat(result.err())
-                .contains("branch " + BRANCH + " already FAILED in qits-ci-service (qits-ci-service-rr-3)")
-                .contains("nothing was declared");
-        assertThat(platform.requests("POST", WAITS)).isEmpty();
-    }
-
-    @Test
-    void anEarlyStepAlreadyHeldWithJsonPrintsTheReadAndRefuses() throws Exception {
-        deliveries("JOINED", delivery("qits-ci-service", "FAILED"));
-
-        Result result = run("wait", "-o", "json", "branch", BRANCH, "--until", "live", "--repository",
-                "qits-ci-service");
-
-        assertThat(result.exit()).isEqualTo(1);
-        JsonNode printed = JSON.readTree(result.out());
-        assertThat(printed.path("declared").asBoolean()).isFalse();
-        assertThat(printed.path("already").asText())
-                .isEqualTo("branch " + BRANCH + " already FAILED in qits-ci-service (qits-ci-service-rr-3)");
-        assertThat(printed.path("deliveries").get(0).path("repository").asText()).isEqualTo("qits-ci-service");
-        assertThat(result.err())
-                .contains("branch " + BRANCH + " already FAILED in qits-ci-service (qits-ci-service-rr-3)")
-                .contains("nothing was declared");
-        assertThat(platform.requests("POST", WAITS)).isEmpty();
-    }
-
-    @Test
-    void anEarlyStepInAnotherRepositoryDoesNotCountForOne() throws Exception {
-        deliveries("JOINED", delivery("qits-ci-service", "JOINED"), delivery("qits-ci-frontend", "FAILED"));
-
-        Result result = run("wait", "branch", BRANCH, "--until", "released", "--repository", "qits-ci-service");
-
-        assertThat(result.exit()).as(result.err()).isZero();
-        sent();
-    }
-
-    @Test
-    void failedAlreadyHeldIsSaidAndWithdrawnIsNotFailed() throws Exception {
-        deliveries("JOINED", delivery("qits-ci-service", "FAILED"));
-        Result failed = run("wait", "branch", BRANCH, "--until", "failed");
-        assertThat(failed.exit()).as(failed.err()).isZero();
-        assertThat(failed.out().strip())
-                .isEqualTo("branch " + BRANCH + " already FAILED in qits-ci-service (qits-ci-service-rr-3)");
-        assertThat(platform.requests("POST", WAITS)).isEmpty();
-
-        deliveries("PUSHED", delivery("qits-ci-service", "WITHDRAWN"));
-        Result withdrawn = run("wait", "branch", BRANCH, "--until", "failed");
-        assertThat(withdrawn.exit()).as(withdrawn.err()).isZero();
-        sent();
-    }
-
-    @Test
-    void alreadyWithJsonPrintsTheRead() throws Exception {
-        deliveries("LIVE", delivery("qits-ci-service", "LIVE"));
+    void jsonPrintsTheDoorsAnswerAsItCame() throws Exception {
+        platform.route("POST", WAITS, request -> answer(request, "MATCHED", "LIVE", null));
 
         Result result = run("wait", "-o", "json", "branch", BRANCH, "--until", "live");
 
         assertThat(result.exit()).as(result.err()).isZero();
         JsonNode printed = JSON.readTree(result.out());
-        assertThat(printed.path("everywhere").asText()).isEqualTo("LIVE");
-        assertThat(printed.path("deliveries").get(0).path("repository").asText()).isEqualTo("qits-ci-service");
-        assertThat(printed.path("declared").asBoolean()).isFalse();
-        assertThat(printed.path("already").asText()).isEqualTo("branch " + BRANCH + " already LIVE everywhere");
-        assertThat(platform.requests("POST", WAITS)).isEmpty();
+        assertThat(printed.path("state").asText()).isEqualTo("MATCHED");
+        assertThat(printed.path("subjectState").asText()).isEqualTo("LIVE");
     }
 
-    // --- usage errors: exit 2, and nothing sent ---
+    @Test
+    void aLookupTheDoorCouldNotMakeIsSaidAndWaitedOnAnyway() {
+        platform.route("POST", WAITS, request -> answer(request, "OPEN", null, "qits-projects answered 503"));
+
+        Result result = run("wait", "branch", BRANCH, "--until", "released");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(result.err()).contains("cannot read where branch ticket/qits-123 stands (qits-projects answered "
+                + "503); waiting anyway");
+        assertThat(result.out()).contains("Declared. End your turn now");
+    }
+
+    // --- usage ---
 
     @Test
     void usageErrorsSendNothing() {
@@ -448,7 +246,7 @@ class BranchWaitTest {
         assertThat(blank.err()).contains("Name the branch");
         assertThat(run("wait", "branch", "--until", "live").exit()).as("no branch").isEqualTo(2);
         assertThat(run("wait", "branch", BRANCH, "--until", "live", "--timeout", "soon").exit()).isEqualTo(2);
-        assertThat(run("wait", "branch", BRANCH, "--until", "live", "--project", "nope").exit()).isEqualTo(2);
+        assertThat(run("wait", "--after", "1h", "branch", BRANCH, "--until", "live").exit()).isEqualTo(2);
         env.remove("QITS_AGENT_ID");
         Result noHolder = run("wait", "branch", "feature/x", "--until", "live");
         assertThat(noHolder.exit()).as("no holder").isEqualTo(2);
@@ -462,7 +260,7 @@ class BranchWaitTest {
     private static final String PROJECT_AGENT_WAITS = "/workspaces/api/project-agent/waits";
 
     @Test
-    void aTicketBranchHoldsAProjectAgentsWaitForItsItem() throws Exception {
+    void aTicketBranchLeavesTheItemToTheDoorWhichHoldsTheWaitForIt() throws Exception {
         env.remove("QITS_AGENT_ID");
         platform.answer("POST", PROJECT_AGENT_WAITS, 201, """
                 {"id":"%s","state":"OPEN","label":"l","work":"qits-123","selection":{"event":"BranchDeliveryChanged"}}
@@ -474,13 +272,13 @@ class BranchWaitTest {
         List<FakePlatform.Request> posts = platform.requests("POST", PROJECT_AGENT_WAITS);
         assertThat(posts).hasSize(1);
         JsonNode sent = JSON.readTree(posts.getFirst().body());
-        assertThat(sent.path("work").asText()).isEqualTo("qits-123");
-        assertThat(sent.path("selection").path("event").asText()).isEqualTo("BranchDeliveryChanged");
+        assertThat(sent).isEqualTo(JSON.readTree("""
+                {"branch":"%s","until":"released"}""".formatted(BRANCH)));
         assertThat(result.out()).contains("work").contains("qits-123");
     }
 
     @Test
-    void anEpicBranchNamesTheEpicAndWorkOverridesEither() throws Exception {
+    void anEpicBranchIsTheDoorsToNameAndWorkOverridesEither() throws Exception {
         env.remove("QITS_AGENT_ID");
         platform.answer("POST", PROJECT_AGENT_WAITS, 201, "{\"id\":\"" + WAIT + "\",\"state\":\"OPEN\"}");
 
@@ -488,7 +286,7 @@ class BranchWaitTest {
         assertThat(run("wait", "--work", "qits-9", "branch", BRANCH, "--until", "live").exit()).isZero();
 
         List<FakePlatform.Request> posts = platform.requests("POST", PROJECT_AGENT_WAITS);
-        assertThat(JSON.readTree(posts.get(0).body()).path("work").asText()).isEqualTo("qits-2520");
+        assertThat(JSON.readTree(posts.get(0).body()).has("work")).isFalse();
         assertThat(JSON.readTree(posts.get(1).body()).path("work").asText()).isEqualTo("qits-9");
     }
 
