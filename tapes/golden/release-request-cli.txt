@@ -655,8 +655,8 @@ $ qits release-request --project contract-00000001 list -o json
 $ qits release-request --project contract-00000001 --repository contract-00000001-contract-00000001
 create --branch feature/export
 403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/projects/api/repositories/00000
-000-0000-4000-8000-000000000002/release-requests
+Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/release/api/repositories/000000
+00-0000-4000-8000-000000000002/release-requests
 $ echo $?
 1
 $
@@ -686,8 +686,8 @@ $
 $ qits release-request --project contract-00000001 --repository contract-00000001-contract-00000001
 create --branch feature/export
 403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/projects/api/repositories/00000
-000-0000-4000-8000-000000000002/release-requests
+Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/release/api/repositories/000000
+00-0000-4000-8000-000000000002/release-requests
 $ echo $?
 1
 $
