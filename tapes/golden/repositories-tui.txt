@@ -721,7 +721,7 @@
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
  │   commit-subjects     Count how many of a branch's newest commits fit one of qits-githost's acc │
- │                                                                                                 │
+ │   loc                 List the lines of code of every repository at its main branch's tip, one  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -752,7 +752,7 @@
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
  │   commit-subjects     Count how many of a branch's newest commits fit one of qits-githost's acc │
- │                                                                                                 │
+ │   loc                 List the lines of code of every repository at its main branch's tip, one  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

@@ -28,7 +28,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 RepositoryGitCommands.BranchesCommand.class, RepositoryGitCommands.CommitsCommand.class,
                 RepositoryGitCommands.CommitChangesCommand.class, RepositoryGitCommands.CommitDiffCommand.class,
                 RepositoryGitCommands.CommitSubjectsCommand.class, RemoteLoginCommand.class,
-                RepositoriesCommand.BackupCommand.class},
+                RepositoriesCommand.BackupCommand.class, RepositoryLocCommand.class},
         description = {"The repositories of one project: list shows them, create stands a new one up, delete "
                 + "removes one the wrapper no longer declares, reconcile brings the rows in line with the wrapper. "
                 + "Release requests take a repository's id or name as --repository.",
@@ -42,6 +42,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + ".config/qits/repository.yml, released through its own release request.",
                 "remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for "
                         + "the credentials the project's backups push with.",
+                "loc lists every repository's lines of code per language, as the githost counts them at its "
+                        + "main branch's tip.",
                 "backup reset makes a repository's backup twin ours when its main shares no history with ours "
                         + "(a forge's seed commit).",
                 "A repository's name says the role it plays to a reader, but it decides nothing (owner ruling "

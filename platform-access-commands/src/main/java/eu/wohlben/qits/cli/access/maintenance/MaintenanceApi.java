@@ -52,6 +52,16 @@ public final class MaintenanceApi {
     }
 
     /**
+     * {@code [{ecosystem, name, repository, version, latest, occurredAt, sbomStatus, dependentCount,
+     * behindCount}]} (qits-3659): every artifact the platform publishes, at its newest released
+     * version, with how many repositories pin it and how many of those are behind, as the landing
+     * app's Components page reads it. {@code latest} may be null.
+     */
+    public JsonNode listArtifacts() throws CliFailure, InterruptedException {
+        return client.get(uri("/maintenance/api/artifacts"));
+    }
+
+    /**
      * {@code [{version, repository, occurredAt, sbomStatus (PENDING|INGESTED|MISSING|FAILED),
      * sbomError, ingestedAt}]}, newest first: one artifact's released versions and each one's SBOM
      * ingestion. Empty for an artifact the platform has never seen released. HTTP 400 for an

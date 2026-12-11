@@ -7,6 +7,7 @@ import eu.wohlben.qits.cli.access.contracts.Reached;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 import eu.wohlben.qits.cli.access.projects.ProjectsContract;
+import eu.wohlben.qits.cli.access.projects.RepositoryLocCommand;
 import eu.wohlben.qits.pact.consumer.GoldenMasters.Operation;
 
 import java.util.ArrayList;
@@ -28,13 +29,21 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The states are the githost's own: {@code a project with a wrapper repository} for the lists (every
  * repository there has a name and an archetype), {@code a repository with a branch off main} for the
  * history. A field null in some elements (a component, the main branch's parent) is read where it
- * is and bound only where the recording holds it ({@code held}). The lookup is asserted on the
+ * is and bound only where the recording holds it ({@code held}).
+ * <p>
+ * {@code qits repositories loc} (qits-3659) is {@code listLoc}, in the githost's states {@code a
+ * repository with counted lines} and {@code a repository not counted yet}, and the names it puts on
+ * the ids from {@code listRepositoryRecords}. The lookup is asserted on the
  * entries rather than through {@link ProjectsApi#repository}, as in {@link ProjectsContract}.
  */
 public final class GithostContract {
 
     static final String WRAPPER = "a project with a wrapper repository";
     static final String BRANCH_OFF_MAIN = "a repository with a branch off main";
+    /** {@code qits repositories loc} (qits-3659): a repository counted at its tip, the Components page's state. */
+    static final String COUNTED = "a repository with counted lines";
+    /** The same, not counted yet: no language. */
+    static final String NOT_COUNTED = "a repository not counted yet";
 
     private static final CliPact BASE = CliPact.of("qits-githost-goservice", "qits-githost");
 
@@ -175,6 +184,40 @@ public final class GithostContract {
         });
     };
 
+    /** What {@code qits repositories loc} prints of each repository and language (qits-3659). */
+    static final List<String> LOC = List.of("entries[].repositoryId", "entries[].commitSha", "entries[].status",
+            "entries[].languages[].language", "entries[].languages[].category", "entries[].languages[].mainLines",
+            "entries[].languages[].testLines");
+
+    /** {@code qits repositories loc}: one table row per repository and language, the repository by its id. */
+    private static final Call LOC_COUNTED = (api, params, recorded) -> {
+        JsonNode answer = api.loc();
+        List<List<String>> rows = RepositoryLocCommand.rows(answer, Map.of());
+        assertThat(rows).isNotEmpty().allSatisfy(row -> {
+            assertThat(row.getFirst()).isEqualTo(params.get("repositoryId"));
+            assertThat(row.get(3)).isNotEqualTo("-");
+        });
+    };
+
+    /** {@code qits repositories loc} before the first count: one row with no language. */
+    private static final Call LOC_PENDING = (api, params, recorded) -> {
+        JsonNode answer = api.loc();
+        assertThat(RepositoryLocCommand.rows(answer, Map.of(params.get("repositoryId"), "named")))
+                .singleElement().satisfies(row -> {
+                    assertThat(row.getFirst()).isEqualTo("named");
+                    assertThat(row.get(3)).isEqualTo("-");
+                });
+    };
+
+    /** {@code qits repositories loc}'s names: each record's id and name. */
+    private static final Call LOC_NAMES = (api, params, recorded) -> {
+        JsonNode all = api.repositoryRecords().path("repositories");
+        assertThat(all).isNotEmpty().allSatisfy(r -> {
+            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "name")).isNotBlank();
+        });
+    };
+
     static final List<CliRow> ROWS = rows();
 
     public static final CliPact CONTRACT = BASE.client(GithostApi.class).rows(ROWS);
@@ -212,6 +255,13 @@ public final class GithostContract {
         rows.add(row("qits repositories commit-subjects", BRANCH_OFF_MAIN, "measureCommitSubjects",
                 "commitSubjects", COMMIT_SUBJECTS).consumes("branch", "counts.total", "counts.nonComplying",
                 "nonComplying[].shortHash", "nonComplying[].authorName", "nonComplying[].subject"));
+
+        rows.add(row("qits repositories loc", COUNTED, "listLoc", "loc", LOC_COUNTED)
+                .consumes(held(COUNTED, "listLoc", LOC)).anyLength("entries[].languages"));
+        rows.add(row("qits repositories loc", NOT_COUNTED, "listLoc", "loc", LOC_PENDING)
+                .consumes("entries[].repositoryId", "entries[].commitSha", "entries[].status", "entries[].languages"));
+        rows.add(row("qits repositories loc", WRAPPER, "listRepositoryRecords", "repositoryRecords", LOC_NAMES)
+                .consumes("repositories[].id", "repositories[].name"));
         return List.copyOf(rows);
     }
 

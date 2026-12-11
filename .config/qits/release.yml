@@ -45,7 +45,7 @@ contracts:
     qits-projects-service: { packages: [maven] }
     qits-workspaces-goservice: { packages: [maven] }
     qits-workspace-daemon: { packages: [maven] }
-    qits-artifacts-service: { packages: [maven] }
+    qits-artifacts-goservice: { packages: [maven] }
     qits-ci-service: { packages: [maven] }
     qits-maintenance-service: { packages: [maven] }
     qits-observability-service: { packages: [maven] }
@@ -77,7 +77,8 @@ contracts:
     repository: qits-landing-app
     framework: pact-jvm
     excluded:
-      qits-artifacts-service:
+      qits-artifacts-service: "the retired Java provider (qits-3560): qits-landing-app's released pact still names it until its own pact moves to qits-artifacts-goservice"
+      qits-artifacts-goservice:
         listDaemonVersions: "landing show-artifact-daemon (ui); the qits CLI has no command for it yet"
         listDocsVersionSummaries: "landing show-artifact-docs-site (ui); the qits CLI has no command for it yet"
         listImageManifestSummaries: "landing show-artifact-image (ui); the qits CLI has no command for it yet"
@@ -92,7 +93,6 @@ contracts:
       qits-deployments-service:
         getDeploymentRequest: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
         listDeploymentRequests: "landing show-project-deployment-requests (ui); the qits CLI has no command for it yet"
-        listDeployments: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
         listEnvironments: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
       qits-events-service:
         getEvent: "landing show-project-event (ui); the qits CLI has no command for it yet"
@@ -103,14 +103,12 @@ contracts:
         getRepository: "landing show-repository-branches (ui); the qits CLI has no command for it yet"
         getRepositoryFile: "landing show-repository-file (ui); the qits CLI has no command for it yet"
         getRepositoryTree: "landing show-repository-tree (ui); the qits CLI has no command for it yet"
-        listLoc: "landing show-project-loc (ui); the qits CLI has no command for it yet"
         listRepositories: "landing show-stored-repositories (ui); the qits CLI has no command for it yet"
         listTags: "landing show-repository-tags (ui); the qits CLI has no command for it yet"
       qits-maintenance-service:
         getAdoptionByRelease: "landing show-adoption (ui); the qits CLI has no command for it yet"
         getRepository: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         getRepositoryDownstream: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
-        listArtifacts: "landing show-project-artifacts (ui); the qits CLI has no command for it yet"
         listBumps: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         listDependencies: "landing search-project-dependencies (ui); the qits CLI has no command for it yet"
         listDependencyDependents: "landing show-artifact-dependents (ui); the qits CLI has no command for it yet"
@@ -164,7 +162,6 @@ contracts:
         listSwarmNodeTasks: "landing show-swarm-node (ui); the qits CLI has no command for it yet"
         listSwarmNodes: "landing show-swarm-nodes (ui); the qits CLI has no command for it yet"
         listSwarmSecrets: "landing show-swarm-secrets (ui); the qits CLI has no command for it yet"
-        listSwarmServices: "landing show-swarm-services (ui); the qits CLI has no command for it yet"
         openTerminal: "landing open-system-terminal (ui); the qits CLI has no command for it yet"
       qits-workspace-daemon:
         detect: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
@@ -239,6 +236,29 @@ release-request:
       # request rather than the release. No `--output` at all: buildctl solves the graph and exports
       # nothing, as the java-service archetype's QA build does. The same args and secrets as every
       # other invocation here, so the release step's image build is cache hits.
+      # THE PREVIOUS RELEASE'S LAYERS (qits-3560). The builder has no local cache, so every step got
+      # a new layer digest even where nothing changed, and the registry stored the image again.
+      # `--export-cache type=inline` writes the cache into the pushed image; `import_cache` prints
+      # the `--import-cache` of the newest calver tag, the previous release (the GC always keeps it).
+      # The run's bearer reads the tag list. Any failure only means a full build, never a failed one.
+      import_cache() {
+        # The header goes in on stdin (`-H @-`), so the token is on no command line.
+        _tag=$(printf 'Authorization: Bearer %s\n' "${QITS_TOKEN:-}" |
+          curl -fsS --max-time 30 -H @- \
+            "https://registry.qits.$qits_domain/v2/$QITS_IMAGE_REPOSITORY/$1/tags/list" |
+          jq -r '.tags[]?' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' |
+          sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1) || _tag=''
+        if [ -n "$_tag" ]; then
+          echo "layer cache: reusing $1:$_tag" >&2
+          echo "--import-cache type=registry,ref=registry.qits.$qits_domain/$QITS_IMAGE_REPOSITORY/$1:$_tag"
+        else
+          echo "layer cache: no earlier release of $1 found, building without it" >&2
+        fi
+      }
+      # This build pushes nothing. It reads the release's cache, so it tests the layers a release
+      # would reuse.
+      cache=$(import_cache qits-platform-access-mcp-service)
+      # shellcheck disable=SC2086 # $cache is zero or two words on purpose
       buildctl build --frontend dockerfile.v0 \
         --local context=. --local dockerfile=docker \
         --opt target=service \
@@ -247,7 +267,8 @@ release-request:
         $tarball_auth \
         --opt build-arg:QITS_DOMAIN="$qits_domain" \
         --secret id=qits-client-id,src=/tmp/qits-client-id \
-        --secret id=qits-client-secret,src=/tmp/qits-client-secret
+        --secret id=qits-client-secret,src=/tmp/qits-client-secret \
+        $cache
 
     # THE TAPES CHECK (epic qits-881). This repository declares its own `release-request:` (see
     # above: archetype daemon, on its own recipes), and a declared slot replaces the archetype's
@@ -315,6 +336,23 @@ release:
       # out/service/sbom.json, from this step.
       ref="registry.qits.$qits_domain/$QITS_IMAGE_REPOSITORY/qits-platform-access-mcp-service:$QITS_VERSION"
       echo "releasing $ref"
+      # The previous release's layers, as in the release-request slot (qits-3560).
+      import_cache() {
+        # The header goes in on stdin (`-H @-`), so the token is on no command line.
+        _tag=$(printf 'Authorization: Bearer %s\n' "${QITS_TOKEN:-}" |
+          curl -fsS --max-time 30 -H @- \
+            "https://registry.qits.$qits_domain/v2/$QITS_IMAGE_REPOSITORY/$1/tags/list" |
+          jq -r '.tags[]?' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' |
+          sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1) || _tag=''
+        if [ -n "$_tag" ]; then
+          echo "layer cache: reusing $1:$_tag" >&2
+          echo "--import-cache type=registry,ref=registry.qits.$qits_domain/$QITS_IMAGE_REPOSITORY/$1:$_tag"
+        else
+          echo "layer cache: no earlier release of $1 found, building without it" >&2
+        fi
+      }
+      cache=$(import_cache qits-platform-access-mcp-service)
+      # shellcheck disable=SC2086 # $cache is zero or two words on purpose
       buildctl build --frontend dockerfile.v0 \
         --local context=. --local dockerfile=docker \
         --opt target=service \
@@ -324,7 +362,9 @@ release:
         --opt build-arg:QITS_DOMAIN="$qits_domain" \
         --secret id=qits-client-id,src=/tmp/qits-client-id \
         --secret id=qits-client-secret,src=/tmp/qits-client-secret \
+        $cache --export-cache type=inline \
         --output "type=image,name=$ref,push=true"
+      # shellcheck disable=SC2086
       buildctl build --frontend dockerfile.v0 \
         --local context=. --local dockerfile=docker \
         --opt target=service-sbom \
@@ -334,7 +374,7 @@ release:
         --opt build-arg:QITS_DOMAIN="$qits_domain" \
         --secret id=qits-client-id,src=/tmp/qits-client-id \
         --secret id=qits-client-secret,src=/tmp/qits-client-secret \
-        --output type=local,dest=out/service
+        $cache --output type=local,dest=out/service
       # `chmod +x` IS NOT OPTIONAL: the local export loses the mode bit, and a static binary that
       # cannot be executed is a green build that publishes nothing runnable.
       chmod +x out/qits

@@ -718,7 +718,7 @@
  ┌ targets ──────────────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ Every target, by name: connected (yes, no, or upgrading: its runner takes │
  │   docker              A target's own docker containers and volumes: list and inspect them, read │
- │                                                                                                 │
+ │   swarm-services      List the services of the platform's own swarm: each service's name, mode, │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -749,7 +749,7 @@
  ┌ targets ──────────────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ Every target, by name: connected (yes, no, or upgrading: its runner takes │
  │   docker              A target's own docker containers and volumes: list and inspect them, read │
- │                                                                                                 │
+ │   swarm-services      List the services of the platform's own swarm: each service's name, mode, │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

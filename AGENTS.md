@@ -304,10 +304,12 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                holder (epic qits-2520): with no --agent, --desk or variable, a project's long-running
                agent on /workspaces/api/project-agent/waits, each declaration held for --work, else the
                preset's item (wait work, wait branch on ticket/<id> or epic/<id>). Its rows are
-               WaitsContract's, sent with the state's own bearer
-    waits/     qits wait: the --when grammar (WhenGrammar, a copy of qits-eventstream-javalib's
-               selection grammar and limits, producing its wire JSON; keep the two in step), the
-               --timeout reader, the presets and list/cancel on qits-workspaces' agent waits
+               WaitsContract's, sent with the state's own bearer. wait branch and wait
+               release-request (qits-3651) compose no selection: they send {branch, repository?,
+               until} or {releaseRequest} and the door composes the wait, the same one the MCP
+               tools and the platform's membership wait declare (WaitCommand.declarePreset); a
+               branch wait leaves `work` to the door. Their rows are the qits-workspaces golden
+               masters' `… declaring a wait on a … release request` and `… on a (live) branch …`
     workspaces/ qits workspaces: the landing app's workspace pages, one command per action (qits-1261).
                WorkspacesApi is every door, with the method, path, query and body the page sends;
                the daemon's doors go through the container proxy, /workspaces/container/{slot}/…;
@@ -444,6 +446,15 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                private service whose resolvers drift`, recorded since the pin reached 2026.1207.71513
                qits deployments resolver-drift align (ResolverDriftCommand.AlignCommand, qits-3508) is
                alignResolvers (202) in the same state, recorded at the pin 2026.1209.145045
+               qits deployments applications and list (ApplicationsCommand, DeploymentsListCommand,
+               qits-3659) are listApplications in `an application running in an environment` and
+               listDeployments in `an application deployed in an environment`: two of the five list reads
+               of the landing app's Components page, whose other three are `qits targets swarm-services`
+               (TargetSwarmServicesCommand, listSwarmServices in `a single-node swarm` and `a swarm running
+               no services`), `qits maintenance artifacts` (ArtifactsCommand, listArtifacts in `released
+               artifacts, some behind` and `no released artifacts`) and `qits repositories loc`
+               (RepositoryLocCommand, listLoc in `a repository with counted lines` and `a repository not
+               counted yet`, its names from listRepositoryRecords)
     userflows/ qits userflows trace (qits-3317, epic qits-3178): qits-maintenance's trace door
                through MaintenanceApi.userflowTraces, printed as one indented tree per UI
                interaction (UserflowsCommand.printTraces). Its row is listUserflowTraces in

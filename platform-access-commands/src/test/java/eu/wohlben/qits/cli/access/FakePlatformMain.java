@@ -361,7 +361,7 @@ public final class FakePlatformMain {
     // --- qits-artifacts: the newest qits, for `qits update` -------------------------------------------
 
     private void update() {
-        platform.answer("GET", "/artifacts/api/repositories/daemons/daemons", golden("qits-artifacts-service",
+        platform.answer("GET", "/artifacts/api/repositories/daemons/daemons", golden("qits-artifacts-goservice",
                 "qits-artifacts", "the qits CLI published as a daemon", "listDaemons"));
         // The released "binary" is a two-line script that answers `-V` with the version the store
         // names: what `qits update` checks before it replaces anything.

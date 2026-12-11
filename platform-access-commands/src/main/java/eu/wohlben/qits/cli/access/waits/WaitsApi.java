@@ -63,11 +63,14 @@ final class WaitsApi {
     }
 
     /**
-     * {@code {label?, selection, timeout?}} in, plus {@code work} for a project agent's; the new wait
-     * out (201). A ninth OPEN wait of a project agent on one item is HTTP 409.
+     * {@code {label?, selection, timeout?}} in, or a preset instead of the selection ({@code branch},
+     * {@code repository}, {@code until}, or {@code releaseRequest}; qits-3651), plus {@code work} for
+     * a project agent's when the holder names one (a branch preset leaves it to the door, which takes
+     * it from ticket/<id> or epic/<id>); the new wait out (201). A ninth OPEN wait of a project agent
+     * on one item is HTTP 409.
      */
     JsonNode create(Holder holder, JsonNode body) throws CliFailure, InterruptedException {
-        if (holder instanceof Holder.ProjectAgent(String work) && body.isObject()) {
+        if (holder instanceof Holder.ProjectAgent(String work) && work != null && body.isObject()) {
             ObjectNode withWork = ((ObjectNode) body).deepCopy();
             withWork.put("work", work);
             return client.post(uri(path(holder)), withWork);

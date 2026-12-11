@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * deployed-pacts}' pact jar ({@link FetchRows}), {@code qits ui-builder}'s docs store reads ({@link
  * UiBuilderRows}) and {@code qits artifacts baselines}' blob doors (qits-3013: pending until the provider
  * names and records them), written to {@code
- * pacts/qits-platform-access-monorepo_qits-artifacts-service.json}.
+ * pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json}.
  * <p>
  * <b>One row per (command, request).</b> A row runs the client method the command calls, over the
  * publish {@link Http} with a fixed token, against a mock answering that one request. Where a
@@ -85,7 +85,7 @@ public final class ArtifactsContract {
     /** The same repository holding the blob a row names: HEAD and GET answer 200. Not recorded yet. */
     static final String A_BASELINE = "a ci-baselines repository holding a blob";
 
-    private static final CliPact BASE = CliPact.of("qits-artifacts-service", "qits-artifacts");
+    private static final CliPact BASE = CliPact.of("qits-artifacts-goservice", "qits-artifacts");
 
     // --- the clients ----------------------------------------------------------------------------
 

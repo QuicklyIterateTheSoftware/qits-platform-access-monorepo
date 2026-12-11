@@ -49,7 +49,7 @@
          commands jar the program is built from. -->
     <groupId>eu.wohlben</groupId>
     <artifactId>qits</artifactId>
-    <version>2026.1210.202330</version>
+    <version>2026.1211.93137</version>
     <packaging>pom</packaging>
     <name>qits-platform-access-cli</name>
 
@@ -91,13 +91,13 @@
         <!-- The other providers' golden masters, one per service the commands call (ticket
              qits-1149): each pact under pacts/ is written from its provider's recordings. Bumped by
              qits-maintenance like the one above. -->
-        <qits.workspaces-golden-masters.version>2026.1126.230805</qits.workspaces-golden-masters.version>
+        <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
         <qits.workspace-daemon-golden-masters.version>2026.1111.190934</qits.workspace-daemon-golden-masters.version>
-        <qits.artifacts-golden-masters.version>2026.1210.125834</qits.artifacts-golden-masters.version>
+        <qits.artifacts-goservice-golden-masters.version>2026.1210.113845</qits.artifacts-goservice-golden-masters.version>
         <qits.ci-golden-masters.version>2026.1210.142431</qits.ci-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1209.123506</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
-        <qits.maintenance-golden-masters.version>2026.1207.134310</qits.maintenance-golden-masters.version>
+        <qits.maintenance-golden-masters.version>2026.1210.193633</qits.maintenance-golden-masters.version>
         <!-- qits-orchestrator's recordings, for `qits orchestrator` (qits-2490). Bumped by qits-maintenance
              like the others. -->
         <qits.orchestrator-golden-masters.version>2026.1208.140956</qits.orchestrator-golden-masters.version>
@@ -142,7 +142,7 @@
              (qits-3548, qits-3639), which replaced the hand-written stand-in (qits-3669). Pinned by
              hand once, as a first adoption gets no maintenance bump; bumped by qits-maintenance like
              the others from here on. -->
-        <qits.release-golden-masters.version>2026.1210.35821</qits.release-golden-masters.version>
+        <qits.release-golden-masters.version>2026.1211.1431</qits.release-golden-masters.version>
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->
@@ -198,8 +198,8 @@
             </dependency>
             <dependency>
                 <groupId>eu.wohlben.qits</groupId>
-                <artifactId>qits-artifacts-golden-masters</artifactId>
-                <version>${qits.artifacts-golden-masters.version}</version>
+                <artifactId>qits-artifacts-goservice-golden-masters</artifactId>
+                <version>${qits.artifacts-goservice-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>eu.wohlben.qits</groupId>
