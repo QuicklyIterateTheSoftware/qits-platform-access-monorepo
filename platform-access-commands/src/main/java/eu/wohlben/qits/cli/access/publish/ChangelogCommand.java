@@ -8,6 +8,7 @@ import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
+import eu.wohlben.qits.cli.access.release.ReleaseApi;
 import picocli.CommandLine;
 
 import java.nio.charset.StandardCharsets;
@@ -106,6 +107,7 @@ public class ChangelogCommand extends AbstractPublishCommand {
      * them from {@code QITS_DOMAIN}. Fields and not variables, for the reason {@link #hosts} is one.
      */
     String projectsOrigin;
+    String releaseOrigin;
     String ciOrigin;
 
     /**
@@ -136,15 +138,17 @@ public class ChangelogCommand extends AbstractPublishCommand {
         PlatformClient client = new PlatformClient(PublishCredential.forCiStep(variables, context.err()));
         ProjectsApi projects = new ProjectsApi(client,
                 projectsOrigin != null ? projectsOrigin : composed(() -> Store.publicOrigin("projects", variables)));
+        ReleaseApi releaseApi = new ReleaseApi(client,
+                releaseOrigin != null ? releaseOrigin : composed(() -> Store.publicOrigin("release", variables)));
         CiApi ci = new CiApi(client, ciOrigin != null ? ciOrigin : composed(() -> Store.publicOrigin("ci", variables)));
 
         List<Changelog.Earlier> earlier = new ArrayList<>();
         List<JsonNode> listed = new ArrayList<>();
-        for (Unpublished unpublished : unpublished(http(), store(env), projects, release, version)) {
+        for (Unpublished unpublished : unpublished(http(), store(env), releaseApi, release, version)) {
             earlier.add(new Changelog.Earlier(unpublished.version(), unpublished.releaseRequest()));
-            listed.addAll(commits(projects, release.repository(), unpublished.requestId()));
+            listed.addAll(commits(releaseApi, release.repository(), unpublished.requestId()));
         }
-        listed.addAll(commits(projects, release.repository(), release.releaseRequestId()));
+        listed.addAll(commits(releaseApi, release.repository(), release.releaseRequestId()));
 
         List<Changelog.Commit> commits = new ArrayList<>();
         List<String> subjects = new ArrayList<>();
@@ -262,7 +266,7 @@ public class ChangelogCommand extends AbstractPublishCommand {
      * before changelogs existed have none for a reason. The history is read only when the listing
      * holds a version below this one.
      */
-    static List<Unpublished> unpublished(Http http, Store store, ProjectsApi projects, Release release,
+    static List<Unpublished> unpublished(Http http, Store store, ReleaseApi releaseApi, Release release,
                                          String version) {
         String newest = newestPublishedBelow(http, store, release.repositoryName(), version);
         if (newest == null) {
@@ -270,7 +274,7 @@ public class ChangelogCommand extends AbstractPublishCommand {
         }
         JsonNode history;
         try {
-            history = projects.releaseRequests(release.repository(), "all");
+            history = releaseApi.releaseRequests(release.repository(), "all");
         } catch (CliFailure failed) {
             throw translated("the repository's release requests", failed);
         } catch (InterruptedException interrupted) {
@@ -329,10 +333,10 @@ public class ChangelogCommand extends AbstractPublishCommand {
     }
 
     /** The request's commits, oldest first, without its own merge commits. */
-    private static List<JsonNode> commits(ProjectsApi projects, String repository, String requestId) {
+    private static List<JsonNode> commits(ReleaseApi releaseApi, String repository, String requestId) {
         JsonNode answer;
         try {
-            answer = projects.releaseRequestCommits(repository, requestId);
+            answer = releaseApi.releaseRequestCommits(repository, requestId);
         } catch (CliFailure failed) {
             throw translated("the commits of release request " + requestId, failed);
         } catch (InterruptedException interrupted) {

@@ -8,6 +8,7 @@ import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.platform.PlatformUrls;
+import eu.wohlben.qits.cli.access.release.ReleaseApi;
 
 import java.io.IOException;
 import java.io.PrintStream;
@@ -43,6 +44,8 @@ public final class ProjectsApi {
     private final String base;
     private final GithostAddress githostAddress;
     private GithostApi githost;
+    private final ReleaseAddress releaseAddress;
+    private ReleaseApi release;
 
     /** Where the githost is, worked out only when a repository is first read. */
     @FunctionalInterface
@@ -50,22 +53,37 @@ public final class ProjectsApi {
         GithostApi open() throws CliFailure, InterruptedException;
     }
 
-    /** A client of qits-projects alone: {@link #githost()} refuses, so nothing here reads a repository. */
+    /** Where qits-release is, worked out only when a release request or branch delivery is first accessed. */
+    @FunctionalInterface
+    public interface ReleaseAddress {
+        ReleaseApi open() throws CliFailure, InterruptedException;
+    }
+
+    /** A client of qits-projects alone: {@link #githost()} and {@link #release()} refuse. */
     public ProjectsApi(PlatformClient client, String base) {
         this(client, base, () -> {
             throw new IllegalStateException("this projects client was made without a githost address");
+        }, () -> {
+            throw new IllegalStateException("this projects client was made without a release address");
         });
     }
 
     public ProjectsApi(PlatformClient client, String base, GithostAddress githost) {
+        this(client, base, githost, () -> {
+            throw new IllegalStateException("this projects client was made without a release address");
+        });
+    }
+
+    public ProjectsApi(PlatformClient client, String base, GithostAddress githost, ReleaseAddress release) {
         this.client = client;
         this.base = base;
         this.githostAddress = githost;
+        this.releaseAddress = release;
     }
 
     /** Takes this home's credential (refreshing a session if it is due) and finds the service. */
     public static ProjectsApi connect(CliContext context, String projectsUrl) throws CliFailure, InterruptedException {
-        return connect(context, projectsUrl, null);
+        return connect(context, projectsUrl, null, null);
     }
 
     /**
@@ -75,9 +93,18 @@ public final class ProjectsApi {
      */
     public static ProjectsApi connect(CliContext context, String projectsUrl, String githostUrl)
             throws CliFailure, InterruptedException {
+        return connect(context, projectsUrl, githostUrl, null);
+    }
+
+    /**
+     * The same, with the release service at {@code --release-url} (null for the default).
+     */
+    public static ProjectsApi connect(CliContext context, String projectsUrl, String githostUrl, String releaseUrl)
+            throws CliFailure, InterruptedException {
         PlatformClient client = new PlatformClient(context.credential());
         return new ProjectsApi(client, PlatformUrls.projects(projectsUrl, context.env(), context.idpUrl()),
-                () -> new GithostApi(client, PlatformUrls.githost(githostUrl, context.env(), context.idpUrl())));
+                () -> new GithostApi(client, PlatformUrls.githost(githostUrl, context.env(), context.idpUrl())),
+                () -> new ReleaseApi(client, PlatformUrls.release(releaseUrl, context.env(), context.idpUrl())));
     }
 
     /** The githost, where the repository rows and their history are read (qits-3387); the same credential. */
@@ -86,6 +113,14 @@ public final class ProjectsApi {
             githost = githostAddress.open();
         }
         return githost;
+    }
+
+    /** The release service, where release requests and branch deliveries live (qits-3381); the same credential. */
+    public ReleaseApi release() throws CliFailure, InterruptedException {
+        if (release == null) {
+            release = releaseAddress.open();
+        }
+        return release;
     }
 
     /** {@code {"entries":[{"project":{…}}]}}. */
@@ -153,220 +188,6 @@ public final class ProjectsApi {
     /** {@code {"harnesses":[…]}}: what the agent containers last reported of each harness. */
     public JsonNode agentCapabilities() throws CliFailure, InterruptedException {
         return client.get(uri("/projects/api/agent-capabilities"));
-    }
-
-    /** {@code {"requests":[…]}}. A null state asks for the service's default. */
-    public JsonNode releaseRequests(String repoId, String state) throws CliFailure, InterruptedException {
-        return client.get(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests" + stateQuery(state)));
-    }
-
-    /**
-     * {@code {"requests":[…]}}: the release requests of every repository of the project, most
-     * recently moved first, each with its {@code repoName}. Without a state the service answers the
-     * open ones plus the last 10 finalized, which is what the landing app shows; {@code all} is every
-     * state, and a state's name narrows to it.
-     */
-    public JsonNode projectReleaseRequests(String projectId, String state) throws CliFailure, InterruptedException {
-        return client.get(uri("/projects/api/projects/" + segment(projectId) + "/release-requests" + stateQuery(state)));
-    }
-
-    /**
-     * {@code {"request":{…}}}: one release request of the project, named by {@code ref}, its logical
-     * id ({@code <repository>-rr-<n>}, any case) or its whole uuid. The service resolves either
-     * within the project and answers 404 for a request of another project, so the caller needs no
-     * repository to find one. A uuid's start is not a ref here.
-     */
-    public JsonNode projectReleaseRequest(String projectId, String ref) throws CliFailure, InterruptedException {
-        return client.get(uri("/projects/api/projects/" + segment(projectId) + "/release-requests/" + segment(ref)));
-    }
-
-    private static String stateQuery(String state) {
-        return state == null || state.isBlank() ? "" : "?state=" + URLEncoder.encode(state.strip(), StandardCharsets.UTF_8);
-    }
-
-    /**
-     * {@code {"mergedSha", "commits":[…], "detail", "foldParents":[…], "sources":[…]}}: what a release
-     * request carries, newest commit first. Each commit is {@code {hash, shortHash, author, email,
-     * date, message, files, parents, fold}}; {@code fold} marks the request's own merge commits.
-     */
-    public JsonNode releaseRequestCommits(String repoId, String requestId) throws CliFailure, InterruptedException {
-        return client.get(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/commits"));
-    }
-
-    /**
-     * {@code {"mergedSha", "detail", "dependencies":[{"commitSha", "ecosystem", "manifestPath", "name",
-     * "from", "to", "upstreamRepository", "versions":[{"version", "releaseRequestQualifiedId",
-     * "releaseRequestProjectSlug", "ticketsRead", "tickets":[{"qualifiedId", "title",
-     * "projectSlug"}]}]}]}} (qits-2997): the dependency bumps the request's fold carries, each with
-     * every version between the old one and the new one, and, where qits-maintenance has read it,
-     * the release request that shipped that version and its tickets. An external dependency —
-     * tracked by its own repository, but with no release of it recorded between the fold's commits
-     * — has an empty {@code versions}.
-     */
-    public JsonNode releaseRequestDependencyChanges(String repoId, String requestId)
-            throws CliFailure, InterruptedException {
-        return client.get(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/dependency-changes"));
-    }
-
-    /**
-     * {@code {"request":{…}}}: new, or the open request that already holds or joined the branch. No
-     * summary and no requester: the service derives the one from the request's items and takes the
-     * other from the token (qits-1673).
-     */
-    public JsonNode createReleaseRequest(String repoId, String branch, String priority)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("branch", branch);
-        putPriority(body, priority);
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests"), body);
-    }
-
-    /**
-     * {@code {"request":{…}}}: the request with the branch on it. A branch already on the request
-     * adds nothing; a priority with it states that priority again, and none leaves it as it is.
-     * No requester: the service takes the token's.
-     */
-    public JsonNode joinReleaseRequest(String repoId, String requestId, String branch, String priority)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("branch", branch);
-        putPriority(body, priority);
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/sources"), body);
-    }
-
-    /**
-     * {@code {"request":{…}}}: the request, now WITHDRAWN. A reason only when one is given; without
-     * one the service writes its own, which names the caller.
-     */
-    public JsonNode withdrawReleaseRequest(String repoId, String requestId, String reason)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        if (reason != null && !reason.isBlank()) {
-            body.put("reason", reason.strip());
-        }
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/withdraw"), body);
-    }
-
-    /**
-     * {@code {"from":{…},"to":{…}}} (qits-1665): one source taken off an open request and put on the
-     * request queued after it, minted when there is none. {@code from} is the request it left,
-     * folding again without it; {@code to} the one that now holds it. Both the branch and the reason
-     * are required; the branch goes in the body, as on the priority door, because it has slashes.
-     */
-    public JsonNode moveReleaseRequestSource(String repoId, String requestId, String branch, String reason)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("branch", branch);
-        body.put("reason", reason);
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/sources/move"), body);
-    }
-
-    /**
-     * {@code {"request":{…}}}: the request, with the upstream-in-flight gate lifted for one
-     * upstream request (epic qits-897, qits-916). {@code upstreamRequestId} is the upstream
-     * request's uuid or qualified id, sent as given; a note only when one is given.
-     */
-    public JsonNode overrideReleaseRequestUpstream(String repoId, String requestId, String upstreamRequestId, String note)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("upstreamRequestId", upstreamRequestId);
-        if (note != null && !note.isBlank()) {
-            body.put("note", note.strip());
-        }
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/upstream-overrides"), body);
-    }
-
-    /**
-     * {@code {"request":{…}}}: the request, approved at {@code mergedSha}. The sha is the fold the
-     * caller judged, and the service refuses it (409) when the request has moved to another one
-     * since, so an approval never lands on a fold nobody looked at. A note only when one is given.
-     */
-    public JsonNode approveReleaseRequest(String repoId, String requestId, String mergedSha, String note)
-            throws CliFailure, InterruptedException {
-        return decideReleaseRequest(repoId, requestId, "approve", mergedSha, note);
-    }
-
-    /**
-     * {@code {"request":{…}}}: the request, declined at {@code mergedSha}, which sends it to
-     * REJECTED until a new push folds it again. The same body, the same stale-fold refusal, as
-     * {@link #approveReleaseRequest}.
-     */
-    public JsonNode declineReleaseRequest(String repoId, String requestId, String mergedSha, String note)
-            throws CliFailure, InterruptedException {
-        return decideReleaseRequest(repoId, requestId, "decline", mergedSha, note);
-    }
-
-    /**
-     * Both decisions are one body, {@code {mergedSha, note?}}, at the door named by {@code verb}.
-     * The door decides who may act in the domain and words its own 403 in full, naming each open
-     * requirement and the roles it admits (epic qits-1038), so this call skips the client's generic
-     * "reads but does not write" hint: that hint is right for a door only a person may write to,
-     * and this one is not.
-     */
-    private JsonNode decideReleaseRequest(String repoId, String requestId, String verb, String mergedSha, String note)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("mergedSha", mergedSha);
-        if (note != null && !note.isBlank()) {
-            body.put("note", note.strip());
-        }
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/" + verb), body, false);
-    }
-
-    /**
-     * {@code {"request":{…}}} (qits-2268): the request with its deploy held for a person's approval
-     * ({@code hold} true) or released ({@code hold} false); {@code deployHold}, {@code deployHoldBy}
-     * and {@code deployHoldAt} on it say which, and who switched it last. The body is {@code
-     * {"hold"}}; asking for the value the request already has changes nothing. 409 for a request
-     * that is no longer PENDING, READY, REJECTED or CONFLICTED.
-     */
-    public JsonNode setReleaseRequestDeployHold(String repoId, String requestId, boolean hold)
-            throws CliFailure, InterruptedException {
-        return setReleaseRequestDeployHold(repoId, requestId, hold, null);
-    }
-
-    /**
-     * The same, with the one-line reason the switch gives (qits-2806), or null for none: sent only
-     * when there is one, so a hold without a reason is the body it always was.
-     */
-    public JsonNode setReleaseRequestDeployHold(String repoId, String requestId, boolean hold, String reason)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("hold", hold);
-        if (reason != null) {
-            body.put("reason", reason);
-        }
-        return client.put(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/deploy-hold"), body);
-    }
-
-    /**
-     * {@code {"id"}}: the run qits-maintenance accepted for one release-request automation on the
-     * request's current fold (202). No body: the address names the request and the kind.
-     */
-    public JsonNode rerunReleaseRequestAutomation(String repoId, String requestId, String kind)
-            throws CliFailure, InterruptedException {
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/automations/" + segment(kind) + "/runs"));
-    }
-
-    /**
-     * {@code {"request":{…}}}: the request, unchanged. {@code phase} is QA, PUBLISH or DEPLOY, sent
-     * as given; the service answers 400 for anything else. No body: the address names the request
-     * and the phase. The rerun itself is asynchronous (qits-ci for QA and PUBLISH, the deployer for
-     * DEPLOY): nothing in this answer reflects it yet, which is why the request comes back as it was.
-     */
-    public JsonNode rerunReleasePipelinePhase(String repoId, String requestId, String phase)
-            throws CliFailure, InterruptedException {
-        return client.post(uri("/projects/api/repositories/" + segment(repoId) + "/release-requests/"
-                + segment(requestId) + "/pipeline/" + segment(phase) + "/rerun"));
     }
 
     /**
@@ -953,26 +774,6 @@ public final class ProjectsApi {
         return agentsPath(projectId) + "/" + segment(name);
     }
 
-    // --- branch deliveries ---
-
-    /**
-     * {@code {"branch", "everywhere", "deliveries":[{projectId, repoId, repository, step, requestId,
-     * qualifiedId, foldSha, runId, version, changedAt}]}}: how far a branch has come in each
-     * repository that knows it (epic qits-1676). {@code everywhere} is the least advanced step across
-     * the branch's repositories in the project, even when {@code repository} narrows the list; an
-     * unknown branch answers no deliveries and a null {@code everywhere}. {@code repository} is a
-     * name or an id, {@code project} an id or a slug; each is left out when null. The service 400s a
-     * branch that several projects know when no project is named.
-     */
-    public JsonNode branchDeliveries(String branch, String repository, String project)
-            throws CliFailure, InterruptedException {
-        List<String> query = new ArrayList<>();
-        addQuery(query, "branch", branch);
-        addQuery(query, "repository", repository);
-        addQuery(query, "project", project);
-        return client.get(uri("/projects/api/branch-deliveries" + query(query)));
-    }
-
     private static String deskTriggersPath(String projectId) {
         return "/projects/api/projects/" + segment(projectId) + "/desk-triggers";
     }
@@ -1074,13 +875,6 @@ public final class ProjectsApi {
      */
     public JsonNode openApi() throws CliFailure, InterruptedException {
         return client.get(uri(OPENAPI + "?format=json"));
-    }
-
-    /** A priority only when one is given, so the service's rule for none applies. */
-    private static void putPriority(ObjectNode body, String priority) {
-        if (priority != null && !priority.isBlank()) {
-            body.put("priority", priority.strip().toUpperCase(Locale.ROOT));
-        }
     }
 
     /**

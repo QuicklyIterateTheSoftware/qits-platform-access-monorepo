@@ -6,6 +6,7 @@ import eu.wohlben.qits.cli.access.contracts.CliRow;
 import eu.wohlben.qits.cli.access.contracts.Reached;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
+import eu.wohlben.qits.cli.access.projects.ReleaseRequestRefs;
 import eu.wohlben.qits.cli.access.projects.ReleaseShadowCommand;
 import eu.wohlben.qits.pact.consumer.GoldenMasters;
 import eu.wohlben.qits.pact.consumer.GoldenMasters.Operation;
@@ -17,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,7 +54,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 public final class ReleaseContract {
 
+    static final String BRANCH = "a repository with a branch to release";
     static final String FOLDED = "a folded release request with two branches";
+    static final String PROJECT_FINAL = "a project with a finalized release request";
+    static final String APPROVAL = "a release request waiting for approval by a person";
+    static final String BUMP = "a release request carrying a dependency bump";
+    static final String UPSTREAM_HELD = "a release request held by an upstream request";
     static final String THREAD = "a release request with a review thread";
     static final String RESOLVED = "a release request with a resolved review thread";
 
@@ -68,6 +75,36 @@ public final class ReleaseContract {
     static final List<String> COMMANDS = List.of("qits release-request comments",
             "qits release-request comments create", "qits release-request comments update",
             "qits release-request comments resolve", "qits release-request comments unresolve");
+
+    /** Every command that finds a release request among the repository's requests. */
+    static final List<String> REQUEST_SCOPED = List.of("qits release-request join", "qits release-request move",
+            "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
+            "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
+            "qits maintenance automations", "qits maintenance automation run");
+
+    static final List<String> REQUEST_VIEW = List.of("id", "qualifiedId", "repoName", "state",
+            "featureFreeze.features", "featureFreeze.threshold", "featureFreeze.frozen", "featureFreeze.source",
+            "priority", "participants", "approvalState", "mergedSha", "version", "detail", "createdAt", "updatedAt",
+            "qualityGates[].kind", "qualityGates[].position", "qualityGates[].state", "qualityGates[].detail",
+            "qualityGates[].checks[].name", "qualityGates[].checks[].state", "qualityGates[].checks[].detail",
+            "sources[].kind", "sources[].name", "sources[].ref", "sources[].implicit", "sources[].feature",
+            "sources[].explicitJoin", "sources[].priority", "sources[].addedBy", "sourceMoves[].branch",
+            "sourceMoves[].fromQualifiedId", "sourceMoves[].toQualifiedId", "sourceMoves[].movedBy",
+            "sourceMoves[].reason", "sourceMoves[].movedAt");
+
+    static final List<String> DEPLOY_HOLD = List.of("deployHold", "deployHoldBy", "deployHoldAt", "deployHoldReason");
+    static final List<String> FREEZE = List.of("requests[].featureFreeze.features",
+            "requests[].featureFreeze.threshold", "requests[].featureFreeze.frozen",
+            "requests[].featureFreeze.source");
+    static final List<String> ITEMS = List.of("requests[].sources[].name");
+    static final String[] LIST_OPEN_ENDED = {"requests[].sources"};
+    static final List<String> REQUEST_OPEN_ENDED = List.of("qualityGates", "qualityGates[].checks", "participants");
+    static final List<String> BRANCH_DELIVERIES_FIELDS = List.of("everywhere", "deliveries[].repository",
+            "deliveries[].repoId", "deliveries[].step", "deliveries[].qualifiedId");
+    static final List<String> DEPENDENCY_CHANGES_FIELDS = List.of("dependencies[].manifestPath", "dependencies[].name",
+            "dependencies[].from", "dependencies[].to", "dependencies[].versions[].version",
+            "dependencies[].versions[].releaseRequestQualifiedId", "dependencies[].versions[].ticketsRead",
+            "dependencies[].versions[].tickets[].qualifiedId", "detail");
 
     private static final CliPact BASE = CliPact.of("qits-release-service", "qits-release");
 
@@ -88,6 +125,140 @@ public final class ReleaseContract {
         List<String> values = recorded.query().get(name);
         return values == null || values.isEmpty() ? null : recorded.example(values.getFirst());
     }
+
+    private static JsonNode body(Operation recorded) {
+        return CliRow.exampleBody(recorded);
+    }
+
+    private static String segmentAfter(Operation recorded, String marker) {
+        String path = recorded.examplePath();
+        String rest = path.substring(path.indexOf(marker) + marker.length());
+        int end = rest.indexOf('/');
+        return end < 0 ? rest : rest.substring(0, end);
+    }
+
+    private static void assertRequest(JsonNode request) {
+        assertThat(ReleaseRequestRefs.name(request)).isNotBlank();
+        assertThat(ProjectsApi.text(request, "state")).isNotBlank();
+        assertThat(request.path("sources")).isNotEmpty();
+    }
+
+    private static final Call PROJECT_RELEASE_REQUESTS = (api, params, recorded) -> {
+        JsonNode requests = api.projectReleaseRequests(params.get("projectId"), query(recorded, "state"))
+                .path("requests");
+        assertThat(requests).isNotEmpty().allSatisfy(r -> {
+            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "repoName")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "state")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "updatedAt")).isNotBlank();
+        });
+    };
+
+    private static final Call CREATE_REQUEST = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String priority = b.hasNonNull("priority") ? b.path("priority").asText() : null;
+        assertRequest(api.createReleaseRequest(params.get("repoId"), b.path("branch").asText(), priority)
+                .path("request"));
+    };
+
+    private static final Call JOIN_REQUEST = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String priority = b.hasNonNull("priority") ? b.path("priority").asText() : null;
+        assertRequest(api.joinReleaseRequest(params.get("repoId"), params.get("requestId"),
+                b.path("branch").asText(), priority).path("request"));
+    };
+
+    private static final Call WITHDRAW = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String reason = b.hasNonNull("reason") ? b.path("reason").asText() : null;
+        assertRequest(api.withdrawReleaseRequest(params.get("repoId"), params.get("requestId"), reason)
+                .path("request"));
+    };
+
+    private static final Call MOVE = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        JsonNode moved = api.moveReleaseRequestSource(params.get("repoId"), params.get("requestId"),
+                b.path("branch").asText(), b.path("reason").asText());
+        assertRequest(moved.path("from"));
+        assertRequest(moved.path("to"));
+    };
+
+    private static final Call APPROVE = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String note = b.hasNonNull("note") ? b.path("note").asText() : null;
+        JsonNode request = api.approveReleaseRequest(params.get("repoId"), params.get("requestId"),
+                b.path("mergedSha").asText(), note).path("request");
+        assertRequest(request);
+        assertThat(ProjectsApi.text(request, "approvalState")).isEqualTo("APPROVED");
+    };
+
+    private static final Call DECLINE = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String note = b.hasNonNull("note") ? b.path("note").asText() : null;
+        JsonNode request = api.declineReleaseRequest(params.get("repoId"), params.get("requestId"),
+                b.path("mergedSha").asText(), note).path("request");
+        assertRequest(request);
+        assertThat(ProjectsApi.text(request, "approvalState")).isEqualTo("DECLINED");
+        assertThat(ProjectsApi.text(request, "state")).isEqualTo("REJECTED");
+    };
+
+    private static final Call OVERRIDE_UPSTREAM = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String note = b.hasNonNull("note") ? b.path("note").asText() : null;
+        assertRequest(api.overrideReleaseRequestUpstream(params.get("repoId"), params.get("requestId"),
+                b.path("upstreamRequestId").asText(), note).path("request"));
+    };
+
+    private static final Call REGENERATE = (api, params, recorded) -> {
+        JsonNode run = api.rerunReleaseRequestAutomation(params.get("repoId"), params.get("requestId"),
+                segmentAfter(recorded, "/automations/"));
+        assertThat(ProjectsApi.text(run, "id")).isNotBlank();
+    };
+
+    private static final Call RERUN_PHASE = (api, params, recorded) -> assertRequest(api.rerunReleasePipelinePhase(
+            params.get("repoId"), params.get("requestId"), segmentAfter(recorded, "/pipeline/")).path("request"));
+
+    private static final Call HOLD_DEPLOY = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        boolean hold = b.path("hold").asBoolean();
+        String reason = b.hasNonNull("reason") ? b.path("reason").asText() : null;
+        JsonNode held = api.setReleaseRequestDeployHold(params.get("repoId"), params.get("requestId"), hold, reason)
+                .path("request");
+        assertRequest(held);
+        assertThat(held.path("deployHold").asBoolean()).isEqualTo(hold);
+        assertThat(ProjectsApi.text(held, "deployHoldBy")).isNotBlank();
+    };
+
+    private static final Call DEPENDENCY_CHANGES = (api, params, recorded) -> {
+        JsonNode answer = api.releaseRequestDependencyChanges(params.get("repoId"), params.get("requestId"));
+        assertThat(answer.path("dependencies")).isNotEmpty().allSatisfy(d -> {
+            assertThat(ProjectsApi.text(d, "manifestPath")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "name")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "from")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "to")).isNotBlank();
+        });
+    };
+
+    private static final Call RELEASE_COMMITS = (api, params, recorded) -> {
+        JsonNode commits = api.releaseRequestCommits(params.get("repoId"), params.get("requestId")).path("commits");
+        assertThat(commits).isNotEmpty().allSatisfy(c -> {
+            assertThat(c.path("fold").isBoolean()).isTrue();
+            assertThat(ProjectsApi.text(c, "shortHash")).isNotBlank();
+            assertThat(ProjectsApi.text(c, "message")).isNotBlank();
+            assertThat(ProjectsApi.text(c, "author")).isNotBlank();
+        });
+    };
+
+    private static final Call BRANCH_DELIVERIES = (api, params, recorded) -> {
+        JsonNode answer = api.branchDeliveries(query(recorded, "branch"), null, null);
+        assertThat(ProjectsApi.text(answer, "everywhere")).isNotBlank();
+        assertThat(answer.path("deliveries")).isNotEmpty().allSatisfy(d -> {
+            assertThat(ProjectsApi.text(d, "repository")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "repoId")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "step")).isNotBlank();
+            assertThat(ProjectsApi.text(d, "qualifiedId")).isNotBlank();
+        });
+    };
 
     /** The lookup: each request's id, qualified id and state, of every state or the open ones as recorded. */
     private static final Call FIND_IN_REPOSITORY = (api, params, recorded) -> {
@@ -266,8 +437,95 @@ public final class ReleaseContract {
         rows.add(row("qits release-request comments unresolve", RESOLVED, "setReleaseRequestThreadResolved",
                 "setThreadResolved", resolve(false)).consumes(threadAnswer())
                 .request("PUT " + THREADS + "/{threadId}/resolved"));
+        // qits release-request lifecycle & reads (qits-3381)
+        rows.add(row("qits release-request list", PROJECT_FINAL, "listProjectReleaseRequests",
+                "projectReleaseRequests", PROJECT_RELEASE_REQUESTS).consumes(held(PROJECT_FINAL,
+                "listProjectReleaseRequests", concat(List.of("requests[].id", "requests[].qualifiedId",
+                        "requests[].repoName", "requests[].state", "requests[].approvalState", "requests[].priority",
+                        "requests[].version", "requests[].updatedAt"), ITEMS, FREEZE)))
+                .anyLength(LIST_OPEN_ENDED));
+        rows.add(row("qits release-request list", FOLDED, "listRepositoryReleaseRequests", "releaseRequests",
+                FIND_IN_REPOSITORY).consumes(held(FOLDED, "listRepositoryReleaseRequests",
+                concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].state",
+                        "requests[].priority", "requests[].version", "requests[].updatedAt"), ITEMS, FREEZE)))
+                .anyLength(LIST_OPEN_ENDED));
+        REQUEST_SCOPED.forEach(c -> rows.add(row(c, FOLDED, "listRepositoryReleaseRequests",
+                "releaseRequests", FIND_IN_REPOSITORY).consumes("requests[].id", "requests[].qualifiedId",
+                "requests[].state")));
+        rows.add(row("qits release-request create", BRANCH, "createReleaseRequest", "createReleaseRequest",
+                CREATE_REQUEST).consumes(held(BRANCH, "createReleaseRequest", prefixed("request.", REQUEST_VIEW)))
+                .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request join", FOLDED, "addReleaseRequestSource", "joinReleaseRequest",
+                JOIN_REQUEST).consumes(held(FOLDED, "addReleaseRequestSource", prefixed("request.", REQUEST_VIEW)))
+                .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request move", FOLDED, "moveReleaseRequestSource", "moveReleaseRequestSource",
+                MOVE).consumes(held(FOLDED, "moveReleaseRequestSource",
+                        concat(prefixed("from.", REQUEST_VIEW), prefixed("to.", REQUEST_VIEW))))
+                .anyLength(openEndedMove()));
+        rows.add(row("qits release-request withdraw", FOLDED, "withdrawReleaseRequest", "withdrawReleaseRequest",
+                WITHDRAW).consumes(held(FOLDED, "withdrawReleaseRequest", prefixed("request.", REQUEST_VIEW)))
+                .anyLength(openEndedRequest()));
+        for (String command : List.of("qits release-request approve", "qits release-request decline")) {
+            rows.add(row(command, FOLDED, "getProjectReleaseRequest", "projectReleaseRequest", FIND_IN_PROJECT)
+                    .consumes("request.id", "request.qualifiedId", "request.repoId", "request.mergedSha"));
+        }
+        rows.add(row("qits release-request approve", APPROVAL, "approveReleaseRequest", "approveReleaseRequest",
+                APPROVE).consumes(held(APPROVAL, "approveReleaseRequest", prefixed("request.", REQUEST_VIEW)))
+                .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request decline", APPROVAL, "declineReleaseRequest", "declineReleaseRequest",
+                DECLINE).consumes(held(APPROVAL, "declineReleaseRequest", prefixed("request.", REQUEST_VIEW)))
+                .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request regenerate", BUMP, "rerunReleaseRequestAutomation",
+                "rerunReleaseRequestAutomation", REGENERATE).consumes("id"));
+        rows.add(row("qits release-request override", UPSTREAM_HELD, "overrideReleaseRequestUpstream",
+                "overrideReleaseRequestUpstream", OVERRIDE_UPSTREAM)
+                .consumes(held(UPSTREAM_HELD, "overrideReleaseRequestUpstream", prefixed("request.", REQUEST_VIEW)))
+                .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request rerun", FAILED, "rerunReleasePipelinePhase", "rerunReleasePipelinePhase",
+                RERUN_PHASE).consumes(held(FAILED, "rerunReleasePipelinePhase", prefixed("request.", REQUEST_VIEW)))
+                .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request hold-deploy", FOLDED, "setReleaseRequestDeployHold",
+                "setReleaseRequestDeployHold", HOLD_DEPLOY)
+                .consumes(held(FOLDED, "setReleaseRequestDeployHold",
+                        prefixed("request.", concat(REQUEST_VIEW, DEPLOY_HOLD))))
+                .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request dependencies", BUMP, "listReleaseRequestDependencyChanges",
+                "releaseRequestDependencyChanges", DEPENDENCY_CHANGES)
+                .consumes(held(BUMP, "listReleaseRequestDependencyChanges", DEPENDENCY_CHANGES_FIELDS)));
+        rows.add(row("qits tui", FOLDED, "listRepositoryReleaseRequests", "releaseRequests", FIND_IN_REPOSITORY)
+                .consumes(held(FOLDED, "listRepositoryReleaseRequests", concat(List.of("requests[].id",
+                        "requests[].qualifiedId", "requests[].state"), ITEMS)))
+                .anyLength(LIST_OPEN_ENDED));
+        rows.add(row("qits artifacts publish changelog", FOLDED, "listReleaseRequestCommits", "releaseRequestCommits",
+                RELEASE_COMMITS).consumes("commits[].fold", "commits[].shortHash", "commits[].message",
+                "commits[].author"));
+        rows.add(row("qits artifacts publish changelog", FOLDED, "listRepositoryReleaseRequests", "releaseRequests",
+                FIND_IN_REPOSITORY).consumes("requests[].id", "requests[].qualifiedId", "requests[].state"));
+        rows.add(row("qits worktree", FOLDED, "getBranchDeliveries", "branchDeliveries", BRANCH_DELIVERIES)
+                .consumes(held(FOLDED, "getBranchDeliveries", BRANCH_DELIVERIES_FIELDS))
+                .anyLength("deliveries"));
         rows.addAll(shadowRows());
         return List.copyOf(rows);
+    }
+
+    private static List<String> prefixed(String prefix, List<String> paths) {
+        return paths.stream().map(p -> prefix + p).toList();
+    }
+
+    @SafeVarargs
+    private static List<String> concat(List<String>... lists) {
+        return Stream.of(lists).flatMap(List::stream).toList();
+    }
+
+    private static String[] openEndedRequest() {
+        return prefixed("request.", REQUEST_OPEN_ENDED).toArray(String[]::new);
+    }
+
+    private static String[] openEndedMove() {
+        return Stream.of("from.", "to.")
+                .flatMap(side -> Stream.concat(REQUEST_OPEN_ENDED.stream(), Stream.of("sourceMoves"))
+                        .map(p -> side + p))
+                .toArray(String[]::new);
     }
 
     /** What resolve and unresolve print of the thread that comes back. */

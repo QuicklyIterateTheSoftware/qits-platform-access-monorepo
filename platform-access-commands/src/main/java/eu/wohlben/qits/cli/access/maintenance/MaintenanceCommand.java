@@ -113,7 +113,7 @@ public class MaintenanceCommand implements Runnable {
      */
     static JsonNode request(ProjectsApi projects, String repoId, String repoName, String wanted)
             throws CliFailure, InterruptedException {
-        return ReleaseRequestRefs.find(projects.releaseRequests(repoId, "all").path("requests"), wanted, repoName, "");
+        return ReleaseRequestRefs.find(projects.release().releaseRequests(repoId, "all").path("requests"), wanted, repoName, "");
     }
 
     /** The id or sha, shortened to the first 8 characters a table has room for. */

@@ -34,7 +34,7 @@ public class ReleaseRequestSource extends PlatformSource {
         ProjectsApi api = projects();
         JsonNode repository = repository(api, chosen.get("project"), chosen.get("repository"));
         List<Choice> choices = new ArrayList<>();
-        read(() -> api.releaseRequests(ProjectsApi.text(repository, "id"), null)).path("requests").forEach(request -> {
+        read(() -> api.release().releaseRequests(ProjectsApi.text(repository, "id"), null)).path("requests").forEach(request -> {
             String state = ProjectsApi.text(request, "state").toUpperCase(Locale.ROOT);
             if (CLOSED.contains(state)) {
                 return;

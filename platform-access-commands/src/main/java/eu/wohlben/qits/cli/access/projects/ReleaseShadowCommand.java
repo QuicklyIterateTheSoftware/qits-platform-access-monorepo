@@ -54,11 +54,6 @@ public class ReleaseShadowCommand implements Runnable {
     @CommandLine.ParentCommand
     ReleaseRequestCommand parent;
 
-    @CommandLine.Option(names = "--release-url", paramLabel = "<url>", scope = CommandLine.ScopeType.INHERIT,
-            description = "The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the "
-                    + "session's idp address with `idp` swapped for `release`.")
-    String releaseUrl;
-
     @CommandLine.Spec
     CommandLine.Model.CommandSpec spec;
 
@@ -68,7 +63,7 @@ public class ReleaseShadowCommand implements Runnable {
     }
 
     ReleaseApi api(CliContext context) throws CliFailure, InterruptedException {
-        return ReleaseApi.connect(context, releaseUrl);
+        return ReleaseApi.connect(context, parent.release.releaseUrl);
     }
 
     String output() {

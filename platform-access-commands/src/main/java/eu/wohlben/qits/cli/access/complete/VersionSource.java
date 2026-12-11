@@ -32,7 +32,7 @@ public class VersionSource extends PlatformSource {
         ProjectsApi api = projects();
         JsonNode repository = repository(api, chosen.get("project"), chosen.get("repository"));
         List<Choice> choices = new ArrayList<>();
-        read(() -> api.releaseRequests(ProjectsApi.text(repository, "id"), RELEASED))
+        read(() -> api.release().releaseRequests(ProjectsApi.text(repository, "id"), RELEASED))
                 .path("requests").forEach(request -> {
                     String version = ProjectsApi.text(request, "version");
                     if (!version.isEmpty()) {

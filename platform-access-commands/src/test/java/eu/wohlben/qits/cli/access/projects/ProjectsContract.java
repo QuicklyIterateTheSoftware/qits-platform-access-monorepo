@@ -527,34 +527,6 @@ public final class ProjectsContract {
     };
 
     /** The request as {@code printRequest} prints it: its name, state and sources. */
-    private static void request(JsonNode request) {
-        assertThat(ReleaseRequestRefs.name(request)).isNotBlank();
-        assertThat(ProjectsApi.text(request, "state")).isNotBlank();
-        assertThat(request.path("sources")).isNotEmpty();
-    }
-
-    /** {@code qits release-request create}: the branch and the priority, never the summary the provider still records. */
-    private static final Call CREATE_REQUEST = (api, params, recorded) -> request(api.createReleaseRequest(
-            params.get("repositoryId"), body(recorded).path("branch").asText(),
-            body(recorded).path("priority").asText()).path("request"));
-
-    private static final Call JOIN_REQUEST = (api, params, recorded) -> request(api.joinReleaseRequest(
-            params.get("repositoryId"), params.get("requestId"), body(recorded).path("branch").asText(),
-            body(recorded).path("priority").asText()).path("request"));
-
-    private static final Call WITHDRAW = (api, params, recorded) -> request(api.withdrawReleaseRequest(
-            params.get("repositoryId"), params.get("requestId"), body(recorded).path("reason").asText())
-            .path("request"));
-
-    /** {@code qits release-request move}: the branch and the reason; the first line names both requests. */
-    private static final Call MOVE = (api, params, recorded) -> {
-        JsonNode moved = api.moveReleaseRequestSource(params.get("repositoryId"), params.get("requestId"),
-                body(recorded).path("branch").asText(), body(recorded).path("reason").asText());
-        request(moved.path("from"));
-        request(moved.path("to"));
-        assertThat(moved.path("to").path("sourceMoves")).isNotEmpty();
-    };
-
     /**
      * {@code qits work list --unassigned --by-priority --limit 10}, and {@code --assigned-to-me} (its
      * {@code assignee=<name>&active=true}, the name {@code /agents/api/me} answered): the recorded
@@ -714,112 +686,6 @@ public final class ProjectsContract {
     private static final Call TITLE = (api, params, recorded) ->
             assertThat(ProjectsApi.text(api.work(params.get("qualifiedId")), "title")).isNotBlank();
 
-    /** The changelog lists the commits that are not the request's own folds, by short hash, subject and author. */
-    private static final Call RELEASE_COMMITS = (api, params, recorded) -> {
-        JsonNode commits = api.releaseRequestCommits(params.get("repositoryId"), params.get("requestId")).path("commits");
-        assertThat(commits.size()).isEqualTo(recorded(recorded, "commits"));
-        assertThat(commits).allSatisfy(c -> {
-            assertThat(c.path("fold").isBoolean()).isTrue();
-            assertThat(ProjectsApi.text(c, "shortHash")).isNotBlank();
-            assertThat(ProjectsApi.text(c, "message")).isNotBlank();
-            assertThat(ProjectsApi.text(c, "author")).isNotBlank();
-        });
-        // Not "some are not folds": the mock answers every element in the first one's shape, and
-        // the recording's first commit is the fold.
-    };
-
-    /**
-     * Every command that takes a release request finds it among the repository's requests of every
-     * state, by its logical id (qits-1158) or its uuid's start, and sends the uuid it found.
-     */
-    private static final Call FIND = (api, params, recorded) -> {
-        JsonNode requests = api.releaseRequests(params.get("repositoryId"), "all").path("requests");
-        assertThat(requests).isNotEmpty().allSatisfy(r -> {
-            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "qualifiedId")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "state")).isNotBlank();
-        });
-        JsonNode first = requests.get(0);
-        JsonNode found = ReleaseRequestRefs.find(requests, ProjectsApi.text(first, "qualifiedId").toUpperCase(),
-                ProjectsApi.text(first, "repoName"), "");
-        assertThat(ProjectsApi.text(found, "id")).isEqualTo(ProjectsApi.text(first, "id"));
-    };
-
-    /**
-     * {@code qits artifacts publish changelog} finds the earlier releases that published no changelog
-     * among the repository's requests of every state (qits-1193): it reads each one's id, logical id
-     * and the version it cut, and skips a request that cut none.
-     */
-    private static final Call EARLIER_RELEASES = (api, params, recorded) -> {
-        JsonNode requests = api.releaseRequests(params.get("repositoryId"), "all").path("requests");
-        assertThat(requests).isNotEmpty().allSatisfy(r -> {
-            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "qualifiedId")).isNotBlank();
-            assertThat(r.path("version").isTextual() || r.path("version").isNull()).isTrue();
-        });
-        assertThat(requests).anySatisfy(r -> assertThat(ProjectsApi.text(r, "version")).isNotBlank());
-    };
-
-    /**
-     * {@code qits release-request dependencies}: the fold's dependency bumps, as the table prints
-     * them. The recording holds one dependency with two skipped versions, each with its release
-     * request and its tickets read, and one external dependency with none; the two are not told
-     * apart here, since an array the pact does not open-end is one merged template repeated (every
-     * element the same shape), so the per-dependency and per-version distinction (an external
-     * dependency's empty {@code versions}, an unread version's tickets) is exercised in
-     * {@code PlatformCommandsTest} instead, against a fixture this test does not constrain.
-     */
-    private static final Call DEPENDENCY_CHANGES = (api, params, recorded) -> {
-        JsonNode answer = api.releaseRequestDependencyChanges(params.get("repositoryId"), params.get("requestId"));
-        List<JsonNode> dependencies = new ArrayList<>();
-        answer.path("dependencies").forEach(dependencies::add);
-        assertThat(dependencies).hasSize(recorded(recorded, "dependencies")).allSatisfy(d -> {
-            assertThat(ProjectsApi.text(d, "manifestPath")).isNotBlank();
-            assertThat(ProjectsApi.text(d, "name")).isNotBlank();
-            assertThat(ProjectsApi.text(d, "from")).isNotBlank();
-            assertThat(ProjectsApi.text(d, "to")).isNotBlank();
-            d.path("versions").forEach(v -> {
-                assertThat(ProjectsApi.text(v, "version")).isNotBlank();
-                assertThat(ProjectsApi.text(v, "releaseRequestQualifiedId")).isNotBlank();
-                if (v.path("ticketsRead").asBoolean()) {
-                    assertThat(v.path("tickets"))
-                            .allSatisfy(t -> assertThat(ProjectsApi.text(t, "qualifiedId")).isNotBlank());
-                }
-            });
-        });
-        // detail: printed under the table when the service sends it; null in this recording.
-        ProjectsApi.text(answer, "detail");
-    };
-
-    /** The repository's open requests, its default list: what {@code list --repository} and the tui show. */
-    private static final Call OPEN_REQUESTS = (api, params, recorded) -> {
-        JsonNode requests = api.releaseRequests(params.get("repositoryId"), null).path("requests");
-        assertThat(requests.size()).isEqualTo(recorded(recorded, "requests"));
-        assertThat(requests).allSatisfy(r -> {
-            assertThat(ReleaseRequestRefs.label(r)).isNotBlank();
-            assertThat(ProjectsApi.text(r, "state")).isNotBlank();
-        });
-    };
-
-    /**
-     * The list's FREEZE column: the active request frozen, the next one queued behind it. The mock
-     * answers every request in the first one's shape, the queued one, so the row asserts the cell
-     * the queued request gets; the frozen one's cell is the same freeze the other list rows bind.
-     */
-    private static final Call FROZEN_AND_QUEUED = (api, params, recorded) -> {
-        JsonNode requests = recorded.operationId().equals("listProjectReleaseRequests")
-                ? api.projectReleaseRequests(params.get("projectId"), null).path("requests")
-                : api.releaseRequests(params.get("repositoryId"), null).path("requests");
-        assertThat(requests.size()).isEqualTo(recorded(recorded, "requests"));
-        assertThat(requests).extracting(ReleaseRequestCommand::freezeCell).contains("queued");
-        assertThat(requests).anySatisfy(r -> assertThat(ProjectsApi.text(r, "queuedBehindQualifiedId")).isNotBlank());
-    };
-
-    /** {@code qits tui}'s version dropdown: the released requests' versions. */
-    private static final Call RELEASED_VERSIONS = (api, params, recorded) ->
-            assertThat(api.releaseRequests(params.get("repositoryId"), "RELEASED").path("requests")).isNotEmpty()
-                    .allSatisfy(r -> assertThat(ProjectsApi.text(r, "version")).isNotBlank());
-
     private static final Call BLOCK = (api, params, recorded) -> {
         JsonNode block = api.setWorkBlocked(params.get("qualifiedId"), body(recorded)).path("block");
         assertThat(block.path("blocked").asBoolean()).isTrue();
@@ -904,38 +770,6 @@ public final class ProjectsContract {
         assertThat(ProjectsApi.text(item, "errorIssue")).isEqualTo(params.get("errorIssue"));
     };
 
-    /**
-     * The branch deliveries read of {@code qits wait branch} (epic qits-1676, task qits-1723): the
-     * look before a wait is declared. Pending until qits-maintenance bumps {@code
-     * qits.projects-golden-masters.version} to a release that records this state (qits-projects-service
-     * 2026.1028.230057 does); on that bump write the pact again with {@code -Dgolden.update=true}.
-     */
-    static final String BRANCH_RELEASED = "branch ticket/qits-9001 is RELEASED in qits-demo-service";
-    static final String BRANCH_DELIVERIES_OPERATION = "getBranchDeliveries";
-    /**
-     * What the look reads: everywhere, and each delivery's repository, step and request. The
-     * deliveries are open-ended: a branch is in as many repositories as it was pushed to, and a
-     * pinned length would break the provider the day its recording grows one.
-     */
-    static final List<String> BRANCH_DELIVERIES_FIELDS = List.of("everywhere", "deliveries[].repository",
-            "deliveries[].repoId", "deliveries[].step", "deliveries[].qualifiedId");
-
-    /** {@code qits wait branch <branch> --until released}: the recorded branch, no repository, no project. */
-    private static final Call BRANCH_DELIVERIES = (api, params, recorded) -> {
-        JsonNode answer = api.branchDeliveries(query(recorded, "branch"), null, null);
-        assertThat(ProjectsApi.text(answer, "everywhere")).isNotBlank();
-        assertThat(answer.path("deliveries")).isNotEmpty().allSatisfy(d -> {
-            assertThat(ProjectsApi.text(d, "repository")).isNotBlank();
-            assertThat(ProjectsApi.text(d, "step")).isNotBlank();
-            assertThat(ProjectsApi.text(d, "qualifiedId")).isNotBlank();
-        });
-    };
-
-    /**
-     * {@code qits projects delivery}: the project by id, and its delivery settings where the
-     * recording carries them. A recording without them is a service older than the loop, whose
-     * settings the command prints as the defaults; see {@link #DELIVERY}.
-     */
     /** The provider state the guide is recorded in. */
     static final String GUIDE_SHIPS = "the development guide ships";
 
@@ -1392,89 +1226,6 @@ public final class ProjectsContract {
     private static final Call NO_REFINEMENT = (api, params, recorded) ->
             assertThat(api.workRefinement(params.get("qualifiedId")).path("refinement").isNull()).isTrue();
 
-    /** {@code qits release-request list} without a repository: the table reads these of each request. */
-    private static final Call PROJECT_RELEASE_REQUESTS = (api, params, recorded) -> {
-        JsonNode requests = api.projectReleaseRequests(params.get("projectId"), null).path("requests");
-        assertThat(requests.size()).isEqualTo(recorded(recorded, "requests"));
-        assertThat(requests).allSatisfy(r -> {
-            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "repoName")).isNotBlank();
-            assertThat(ProjectsApi.text(r, "state")).isNotBlank();
-            // ITEMS: the labels, else the branches; a recording older than items may hold neither.
-            assertThat(ReleaseRequestRefs.items(r)).isNotNull();
-            assertThat(ProjectsApi.text(r, "updatedAt")).isNotBlank();
-        });
-    };
-
-    /**
-     * {@code qits release-request approve} and {@code decline} find the request in the project by its
-     * logical id, with no repository named: the answer carries the repository and the uuid the
-     * decision door takes, and the fold judged when no --sha is given (qits-1287).
-     */
-    private static final Call FIND_IN_PROJECT = (api, params, recorded) -> {
-        JsonNode request = api.projectReleaseRequest(params.get("projectId"), params.get("requestQualifiedId"))
-                .path("request");
-        assertThat(ProjectsApi.text(request, "qualifiedId")).isEqualTo(params.get("requestQualifiedId"));
-        assertThat(ProjectsApi.text(request, "id")).isNotBlank();
-        assertThat(ProjectsApi.text(request, "repoId")).isNotBlank();
-        assertThat(request.path("mergedSha").isTextual() || request.path("mergedSha").isNull()).isTrue();
-    };
-
-    /** The decision as sent: the recorded fold and note. The table prints the request that comes back. */
-    private static final Call APPROVE = (api, params, recorded) -> {
-        JsonNode request = api.approveReleaseRequest(params.get("repositoryId"), params.get("requestId"),
-                body(recorded).path("mergedSha").asText(), body(recorded).path("note").asText()).path("request");
-        request(request);
-        assertThat(ProjectsApi.text(request, "approvalState")).isEqualTo("APPROVED");
-        assertThat(ProjectsApi.text(request, "mergedSha")).isEqualTo(body(recorded).path("mergedSha").asText());
-    };
-
-    private static final Call DECLINE = (api, params, recorded) -> {
-        JsonNode request = api.declineReleaseRequest(params.get("repositoryId"), params.get("requestId"),
-                body(recorded).path("mergedSha").asText(), body(recorded).path("note").asText()).path("request");
-        request(request);
-        assertThat(ProjectsApi.text(request, "approvalState")).isEqualTo("DECLINED");
-        assertThat(ProjectsApi.text(request, "state")).isEqualTo("REJECTED");
-        assertThat(ProjectsApi.text(request, "mergedSha")).isEqualTo(body(recorded).path("mergedSha").asText());
-    };
-
-    /** The override as sent: the recorded upstream request and note. The table prints the request that comes back. */
-    private static final Call OVERRIDE_UPSTREAM = (api, params, recorded) -> request(api.overrideReleaseRequestUpstream(
-            params.get("repositoryId"), params.get("requestId"), body(recorded).path("upstreamRequestId").asText(),
-            body(recorded).hasNonNull("note") ? body(recorded).path("note").asText() : null)
-            .path("request"));
-
-    /** {@code qits release-request regenerate}: the kind is the recording's path segment; it prints the run's id. */
-    private static final Call REGENERATE = (api, params, recorded) -> {
-        JsonNode run = api.rerunReleaseRequestAutomation(params.get("repositoryId"), params.get("requestId"),
-                segmentAfter(recorded, "/automations/"));
-        assertThat(ProjectsApi.text(run, "id")).isNotBlank();
-    };
-
-    /** {@code qits release-request rerun}: the phase is the recording's path segment; it prints the request. */
-    private static final Call RERUN_PHASE = (api, params, recorded) -> request(api.rerunReleasePipelinePhase(
-            params.get("repositoryId"), params.get("requestId"), segmentAfter(recorded, "/pipeline/"))
-            .path("request"));
-
-    /**
-     * {@code qits release-request hold-deploy [--off] [--reason]}: the hold, and the reason where the
-     * recording's body gives one (qits-2806), are the recording's body; the answer holds what was
-     * sent, and the request's detail view prints it as its deploy-hold row.
-     */
-    private static final Call HOLD_DEPLOY = (api, params, recorded) -> {
-        boolean hold = body(recorded).path("hold").asBoolean();
-        JsonNode sentReason = body(recorded).path("reason");
-        String reason = sentReason.isTextual() ? sentReason.asText() : null;
-        JsonNode held = api.setReleaseRequestDeployHold(params.get("repositoryId"), params.get("requestId"), hold,
-                reason).path("request");
-        request(held);
-        assertThat(held.path("deployHold").asBoolean()).isEqualTo(hold);
-        assertThat(ReleaseRequestCommand.deployHold(held)).startsWith(hold ? "on (by " : "off (by ");
-        if (reason != null) {
-            assertThat(ReleaseRequestCommand.deployHold(held)).endsWith(": " + reason);
-        }
-    };
-
     // --- the table ------------------------------------------------------------------------------
 
     /** Every command that looks a project up by its id, slug or name before it calls anything else. */
@@ -1526,6 +1277,8 @@ public final class ProjectsContract {
                     + " would find it twice")
             .excluded("ProjectsApi#githost", "the githost client the repository reads go through (qits-3387), whose"
                     + " doors are GithostContract's rows")
+            .excluded("ProjectsApi#release", "the release client the release-request and branch-delivery calls go"
+                    + " through (qits-3381), whose doors are ReleaseContract's rows")
             .rows(ROWS)
             .rows(AgentMcpContract.ROWS);
 
@@ -1579,14 +1332,6 @@ public final class ProjectsContract {
                         List.of("commandId", "sessionId", "state", "text", "at")))
                 .request("GET /projects/api/projects/{projectId}/agents/{name}/last-answer"));
 
-
-        // qits wait branch (qits-1723): pending until the pinned golden masters carry the deliveries.
-        rows.add(row("qits wait branch", BRANCH_RELEASED, BRANCH_DELIVERIES_OPERATION, "branchDeliveries",
-                BRANCH_DELIVERIES)
-                .consumes(held(BRANCH_RELEASED, BRANCH_DELIVERIES_OPERATION, BRANCH_DELIVERIES_FIELDS))
-                .anyLength("deliveries")
-                .request("GET /projects/api/branch-deliveries?branch=ticket/qits-9001"));
-
         // qits help guide (qits-1679): pending until the pinned golden masters carry the guide.
         rows.add(row("qits help guide", GUIDE_SHIPS, "getDevelopmentGuide", "developmentGuide", GUIDE)
                 .consumes(held(GUIDE_SHIPS, "getDevelopmentGuide", List.of("variant", "markdown")))
@@ -1625,111 +1370,6 @@ public final class ProjectsContract {
                 .consumes(held(TWIN_WITH_UNRELATED_HISTORY, BACKUP_RESET_OPERATION, BACKUP_RESET_ANSWER))
                 .header("Authorization", "{authorization}")
                 .request("POST /projects/api/repositories/{repositoryId}/backup-reset"));
-
-        // qits release-request
-        rows.add(row("qits release-request list", PENDING_REQUESTS, "listProjectReleaseRequests",
-                "projectReleaseRequests", PROJECT_RELEASE_REQUESTS).consumes(held(PENDING_REQUESTS,
-                "listProjectReleaseRequests", concat(List.of("requests[].id", "requests[].qualifiedId",
-                        "requests[].repoName", "requests[].state", "requests[].approvalState", "requests[].priority",
-                        "requests[].version", "requests[].updatedAt"), ITEMS, FREEZE)))
-                .anyLength(LIST_OPEN_ENDED));
-        rows.add(row("qits release-request list", AWAITING_REQUEST, "listRepositoryReleaseRequests", "releaseRequests",
-                OPEN_REQUESTS).consumes(held(AWAITING_REQUEST, "listRepositoryReleaseRequests",
-                concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].state",
-                        "requests[].priority", "requests[].version", "requests[].updatedAt"), ITEMS, FREEZE)))
-                .anyLength(LIST_OPEN_ENDED));
-        rows.add(row("qits release-request list", FROZEN_WITH_A_QUEUED_NEXT, "listProjectReleaseRequests",
-                "projectReleaseRequests", FROZEN_AND_QUEUED).consumes(held(FROZEN_WITH_A_QUEUED_NEXT,
-                "listProjectReleaseRequests", concat(List.of("requests[].id", "requests[].qualifiedId",
-                        "requests[].state"), FREEZE, QUEUED))));
-        rows.add(row("qits release-request list", FROZEN_WITH_A_QUEUED_NEXT, "listRepositoryReleaseRequests",
-                "releaseRequests", FROZEN_AND_QUEUED).consumes(held(FROZEN_WITH_A_QUEUED_NEXT,
-                "listRepositoryReleaseRequests", concat(List.of("requests[].id", "requests[].qualifiedId",
-                        "requests[].state"), FREEZE, QUEUED))));
-        REQUEST_SCOPED.forEach(c -> rows.add(row(c, REQUESTS_OF_EVERY_STATE, "listRepositoryReleaseRequests",
-                "releaseRequests", FIND).consumes(FIND_REQUEST)));
-        rows.add(row("qits release-request create", A_BRANCH_TO_RELEASE, "createReleaseRequest",
-                "createReleaseRequest", CREATE_REQUEST)
-                .consumes(held(A_BRANCH_TO_RELEASE, "createReleaseRequest", withPlacement()))
-                .anyLength(openEndedRequest())
-                .sendsWithout("summary"));
-        rows.add(row("qits release-request join", OPEN_TO_ANOTHER_BRANCH, "addReleaseRequestSource",
-                "joinReleaseRequest", JOIN_REQUEST)
-                .consumes(held(OPEN_TO_ANOTHER_BRANCH, "addReleaseRequestSource", withPlacement()))
-                .anyLength(openEndedRequest()));
-        rows.add(row("qits release-request move", FROZEN_WITH_A_QUEUED_NEXT, MOVE_OPERATION,
-                "moveReleaseRequestSource", MOVE)
-                .consumes(held(FROZEN_WITH_A_QUEUED_NEXT, MOVE_OPERATION,
-                        concat(prefixed("from.", REQUEST), prefixed("to.", REQUEST))))
-                .anyLength(openEndedMove())
-                .request("POST /projects/api/repositories/{repositoryId}/release-requests/{requestId}/sources/move"));
-        rows.add(row("qits release-request withdraw", AWAITING_REQUEST, "withdrawReleaseRequest",
-                "withdrawReleaseRequest", WITHDRAW)
-                .consumes(held(AWAITING_REQUEST, "withdrawReleaseRequest", prefixed("request.", REQUEST)))
-                .anyLength(openEndedRequest()));
-        for (String command : List.of("qits release-request approve", "qits release-request decline")) {
-            rows.add(row(command, PROJECT_REQUESTS_OF_EVERY_STATE, "getProjectReleaseRequest", "projectReleaseRequest",
-                    FIND_IN_PROJECT).consumes("request.id", "request.qualifiedId", "request.repoId", "request.mergedSha"));
-        }
-        rows.add(CliRow.of("qits release-request approve", AWAITING_WHILE_ITS_BUILD_RUNS, "approveReleaseRequest",
-                "ProjectsApi#approveReleaseRequest", asThePerson(APPROVE))
-                .consumes(held(AWAITING_WHILE_ITS_BUILD_RUNS, "approveReleaseRequest", prefixed("request.", REQUEST)))
-                .anyLength(openEndedRequest())
-                .header("Authorization", "{authorization}"));
-        rows.add(CliRow.of("qits release-request decline", AWAITING_REQUEST, "declineReleaseRequest",
-                "ProjectsApi#declineReleaseRequest", asThePerson(DECLINE))
-                .consumes(held(AWAITING_REQUEST, "declineReleaseRequest", prefixed("request.", REQUEST)))
-                .anyLength(openEndedRequest())
-                .header("Authorization", "{authorization}"));
-        rows.add(row("qits release-request regenerate", HELD_BY_A_FAILED_AUTOMATION, "rerunReleaseRequestAutomation",
-                "rerunReleaseRequestAutomation", REGENERATE).consumes("id"));
-        rows.add(row("qits release-request regenerate", AWAITING_REQUEST, "listRepositoryReleaseRequests",
-                "releaseRequests", OPEN_REQUESTS).consumes(held(AWAITING_REQUEST, "listRepositoryReleaseRequests",
-                List.of("requests[].id", "requests[].qualifiedId", "requests[].state"))));
-        rows.add(CliRow.of("qits release-request override", HELD_BY_AN_UPSTREAM_RELEASE, "overrideReleaseRequestUpstream",
-                "ProjectsApi#overrideReleaseRequestUpstream", asThePerson(OVERRIDE_UPSTREAM))
-                .consumes(held(HELD_BY_AN_UPSTREAM_RELEASE, "overrideReleaseRequestUpstream", prefixed("request.", REQUEST)))
-                .anyLength(openEndedRequest())
-                .header("Authorization", "{authorization}"));
-        rows.add(row("qits release-request rerun", REJECTED_BY_ITS_BUILD, "rerunReleasePipelinePhase",
-                "rerunReleasePipelinePhase", RERUN_PHASE)
-                .consumes(held(REJECTED_BY_ITS_BUILD, "rerunReleasePipelinePhase", prefixed("request.", REQUEST)))
-                .anyLength(openEndedRequest()));
-        rows.add(row("qits release-request rerun", PUBLISH_FAILED, "rerunReleasePipelinePhase",
-                "rerunReleasePipelinePhase", RERUN_PHASE)
-                .consumes(held(PUBLISH_FAILED, "rerunReleasePipelinePhase", prefixed("request.", REQUEST)))
-                .anyLength(openEndedRequest()));
-        rows.add(row("qits release-request rerun", RELEASED_REQUEST, "rerunReleasePipelinePhase",
-                "rerunReleasePipelinePhase", RERUN_PHASE)
-                .consumes(held(RELEASED_REQUEST, "rerunReleasePipelinePhase", prefixed("request.", REQUEST)))
-                .anyLength(openEndedRequest()));
-        rows.add(row("qits release-request hold-deploy", AWAITING_REQUEST, "listRepositoryReleaseRequests",
-                "releaseRequests", OPEN_REQUESTS).consumes(held(AWAITING_REQUEST, "listRepositoryReleaseRequests",
-                List.of("requests[].id", "requests[].qualifiedId", "requests[].state"))));
-        for (String state : List.of(AWAITING_REQUEST, DEPLOY_HELD)) {
-            rows.add(row("qits release-request hold-deploy", state, "setReleaseRequestDeployHold",
-                    "setReleaseRequestDeployHold", HOLD_DEPLOY)
-                    .consumes(held(state, "setReleaseRequestDeployHold",
-                            prefixed("request.", concat(REQUEST, DEPLOY_HOLD))))
-                    .anyLength(openEndedRequest())
-                    .request("PUT /projects/api/repositories/{repositoryId}/release-requests/{requestId}/deploy-hold"));
-        }
-        rows.add(row("qits release-request dependencies", AWAITING_REQUEST, "listRepositoryReleaseRequests",
-                "releaseRequests", OPEN_REQUESTS).consumes(held(AWAITING_REQUEST, "listRepositoryReleaseRequests",
-                List.of("requests[].id", "requests[].qualifiedId", "requests[].state"))));
-        rows.add(row("qits release-request dependencies", DEPENDENCY_BUMP, "listReleaseRequestDependencyChanges",
-                "releaseRequestDependencyChanges", DEPENDENCY_CHANGES)
-                .consumes(held(DEPENDENCY_BUMP, "listReleaseRequestDependencyChanges", DEPENDENCY_CHANGES_FIELDS)));
-
-        // qits tui: the dropdowns
-        rows.add(row("qits tui", AWAITING_REQUEST, "listRepositoryReleaseRequests", "releaseRequests", OPEN_REQUESTS)
-                .consumes(held(AWAITING_REQUEST, "listRepositoryReleaseRequests", concat(List.of("requests[].id",
-                        "requests[].qualifiedId", "requests[].state"), ITEMS)))
-                .anyLength(LIST_OPEN_ENDED));
-        rows.add(row("qits tui", RELEASED_REQUESTS, "listRepositoryReleaseRequests", "releaseRequests",
-                RELEASED_VERSIONS).consumes(held(RELEASED_REQUESTS, "listRepositoryReleaseRequests",
-                concat(List.of("requests[].version"), ITEMS)))
-                .anyLength(LIST_OPEN_ENDED));
 
         // qits work
         rows.add(row("qits work list", WORK_IN_EVERY_STATUS, "listProjectWork", "projectWork", LIST)
@@ -1992,14 +1632,8 @@ public final class ProjectsContract {
                 .consumes(held(TICKET_WITH_A_COMMENT, "getWork", List.of("status", "blocked", "blockSource"))));
 
         // qits artifacts publish changelog, in every release step
-        rows.add(row("qits artifacts publish changelog", RELEASED_REQUEST, "listReleaseRequestCommits",
-                "releaseRequestCommits", RELEASE_COMMITS)
-                .consumes("commits[].fold", "commits[].shortHash", "commits[].message", "commits[].author"));
         rows.add(row("qits artifacts publish changelog", TICKET_WITH_A_COMMENT, "getWork", "work", TITLE)
                 .consumes("title"));
-        rows.add(row("qits artifacts publish changelog", REQUESTS_OF_EVERY_STATE, "listRepositoryReleaseRequests",
-                "releaseRequests", EARLIER_RELEASES)
-                .consumes("requests[].id", "requests[].qualifiedId", "requests[].version"));
         return List.copyOf(rows);
     }
 

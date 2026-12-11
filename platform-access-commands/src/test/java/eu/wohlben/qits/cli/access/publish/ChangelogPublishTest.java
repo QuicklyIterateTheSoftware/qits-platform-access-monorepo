@@ -16,7 +16,7 @@ class ChangelogPublishTest {
 
     private static final String VERSION = "2026.1012.91502";
     private static final String PUT = "/artifacts/docs/docs/@changelog/qits-ci/-/" + VERSION;
-    private static final String COMMITS = "/projects/api/repositories/repo-1/release-requests/rr-1/commits";
+    private static final String COMMITS = "/release/api/repositories/repo-1/release-requests/rr-1/commits";
     private static final String GATE = "/ci/api/runs/run-1/gate/reports";
     private static final String PAYLOAD = "{\"eventId\":\"e-1\",\"projectId\":\"p-1\",\"repository\":\"repo-1\","
             + "\"repositoryName\":\"qits-ci\",\"branch\":\"main\",\"version\":\"" + VERSION + "\","
@@ -374,7 +374,7 @@ class ChangelogPublishTest {
     private static final String WSD_VERSION = "2026.1011.134206";
     private static final String WSD_PUT = "/artifacts/docs/docs/@changelog/qits-workspace-daemon/-/" + WSD_VERSION;
     private static final String WSD_LISTING = "/artifacts/docs/docs/@changelog/qits-workspace-daemon";
-    private static final String WSD_HISTORY = "/projects/api/repositories/" + WSD + "/release-requests";
+    private static final String WSD_HISTORY = "/release/api/repositories/" + WSD + "/release-requests";
     private static final String RR_100 = "0220b318-b14e-4004-a0f4-39a1c693c7ca";
     private static final String RR_101 = "a9c909c2-318d-41af-ad31-78e2e3d5adfd";
     private static final String RR_102 = "f361a0ca-7806-4521-b50a-9f5a84e34e5b";

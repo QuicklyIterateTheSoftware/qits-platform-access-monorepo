@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import eu.wohlben.qits.cli.access.githost.GithostOption;
+import eu.wohlben.qits.cli.access.release.ReleaseApi;
+import eu.wohlben.qits.cli.access.release.ReleaseOption;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
@@ -116,6 +118,9 @@ public class ReleaseRequestCommand implements Runnable {
     @CommandLine.Mixin
     GithostOption githost;
 
+    @CommandLine.Mixin
+    ReleaseOption release;
+
     @Completes(ProjectSource.class)
     @CommandLine.Option(names = "--project", paramLabel = "<project>", scope = CommandLine.ScopeType.INHERIT,
             description = "The project: its id, slug or name.")
@@ -152,7 +157,7 @@ public class ReleaseRequestCommand implements Runnable {
      */
     InProject inProject(CliContext context) throws CliFailure, InterruptedException {
         String wantedProject = RepositoriesCommand.required(project, RepositoriesCommand.NAME_THE_PROJECT);
-        ProjectsApi api = ProjectsApi.connect(context, options.projectsUrl, githost.githostUrl);
+        ProjectsApi api = ProjectsApi.connect(context, options.projectsUrl, githost.githostUrl, release.releaseUrl);
         JsonNode found = api.project(wantedProject);
         return new InProject(api, found, ProjectsApi.projectLabel(found));
     }
@@ -166,14 +171,14 @@ public class ReleaseRequestCommand implements Runnable {
      * is also what keeps a command off another repository's request.
      */
     private static JsonNode find(Target target, String wanted) throws CliFailure, InterruptedException {
-        return ReleaseRequestRefs.find(target.api().releaseRequests(target.repoId(), ALL).path("requests"), wanted,
+        return ReleaseRequestRefs.find(target.api().release().releaseRequests(target.repoId(), ALL).path("requests"), wanted,
                 target.repoName(), "`qits release-request --project " + target.projectLabel() + " --repository "
                         + target.repoName() + " list --state all` shows them.");
     }
 
     /** The repository's one request that is still open; anything else needs --request. */
     private static JsonNode onlyOpen(Target target) throws CliFailure, InterruptedException {
-        return onlyOpen(target.api().releaseRequests(target.repoId(), null).path("requests"), target.repoName());
+        return onlyOpen(target.api().release().releaseRequests(target.repoId(), null).path("requests"), target.repoName());
     }
 
     /**
@@ -257,11 +262,11 @@ public class ReleaseRequestCommand implements Runnable {
             if (wholeProject) {
                 InProject in = parent.inProject(context);
                 scope = "project " + in.label();
-                answer = in.api().projectReleaseRequests(text(in.project(), "id"), state);
+                answer = in.api().release().projectReleaseRequests(text(in.project(), "id"), state);
             } else {
                 Target target = parent.target(context);
                 scope = target.repoName();
-                answer = target.api().releaseRequests(target.repoId(), state);
+                answer = target.api().release().releaseRequests(target.repoId(), state);
                 if (openOnly) {
                     answer = withoutFinalized(answer);
                 }
@@ -384,7 +389,7 @@ public class ReleaseRequestCommand implements Runnable {
                 throw new CliFailure("--branch must not be empty.", CliFailure.USAGE);
             }
             Target target = parent.target(context);
-            JsonNode answer = target.api().createReleaseRequest(target.repoId(), branch.strip(), priority);
+            JsonNode answer = target.api().release().createReleaseRequest(target.repoId(), branch.strip(), priority);
             if (json) {
                 SafeJson.print(context.out(), answer);
                 return 0;
@@ -453,7 +458,7 @@ public class ReleaseRequestCommand implements Runnable {
             JsonNode found = find(target, request.strip());
             JsonNode answer;
             try {
-                answer = target.api().joinReleaseRequest(target.repoId(), text(found, "id"), branch.strip(), priority);
+                answer = target.api().release().joinReleaseRequest(target.repoId(), text(found, "id"), branch.strip(), priority);
             } catch (CliFailure refused) {
                 throw explain(refused, found);
             }
@@ -532,7 +537,7 @@ public class ReleaseRequestCommand implements Runnable {
             JsonNode found = find(target, request.strip());
             JsonNode answer;
             try {
-                answer = target.api().withdrawReleaseRequest(target.repoId(), text(found, "id"), reason);
+                answer = target.api().release().withdrawReleaseRequest(target.repoId(), text(found, "id"), reason);
             } catch (CliFailure refused) {
                 throw explain(refused, found);
             }
@@ -612,7 +617,7 @@ public class ReleaseRequestCommand implements Runnable {
             JsonNode found = find(target, request.strip());
             JsonNode answer;
             try {
-                answer = target.api().moveReleaseRequestSource(target.repoId(), text(found, "id"), branch.strip(),
+                answer = target.api().release().moveReleaseRequestSource(target.repoId(), text(found, "id"), branch.strip(),
                         reason.strip());
             } catch (CliFailure refused) {
                 throw explain(refused, found, branch.strip());
@@ -701,7 +706,7 @@ public class ReleaseRequestCommand implements Runnable {
             }
             Target target = parent.target(context);
             JsonNode found = find(target, request.strip());
-            JsonNode answer = target.api().overrideReleaseRequestUpstream(target.repoId(), text(found, "id"),
+            JsonNode answer = target.api().release().overrideReleaseRequestUpstream(target.repoId(), text(found, "id"),
                     upstream.strip(), note);
             if (json) {
                 SafeJson.print(context.out(), answer);
@@ -757,7 +762,7 @@ public class ReleaseRequestCommand implements Runnable {
         /** What the first line of the table form says was done: Approved, Declined. */
         abstract String done();
 
-        abstract JsonNode decide(ProjectsApi api, String repoId, String requestId, String mergedSha, String note)
+        abstract JsonNode decide(ReleaseApi api, String repoId, String requestId, String mergedSha, String note)
                 throws CliFailure, InterruptedException;
 
         @Override
@@ -767,7 +772,8 @@ public class ReleaseRequestCommand implements Runnable {
                 throw new CliFailure("--request and --sha must not be empty.", CliFailure.USAGE);
             }
             InProject in = parent.inProject(context);
-            JsonNode found = in.api().projectReleaseRequest(text(in.project(), "id"), request.strip())
+            ReleaseApi release = in.api().release();
+            JsonNode found = release.projectReleaseRequest(text(in.project(), "id"), request.strip())
                     .path("request");
             String name = ReleaseRequestRefs.name(found);
             String fold = sha != null ? sha.strip() : text(found, "mergedSha");
@@ -778,7 +784,7 @@ public class ReleaseRequestCommand implements Runnable {
             if (!json) {
                 printRequirements(context.out(), "Requirements before " + verb() + ":", found);
             }
-            JsonNode answer = decide(in.api(), text(found, "repoId"), text(found, "id"), fold, note);
+            JsonNode answer = decide(release, text(found, "repoId"), text(found, "id"), fold, note);
             if (json) {
                 SafeJson.print(context.out(), answer);
                 return 0;
@@ -833,7 +839,7 @@ public class ReleaseRequestCommand implements Runnable {
         }
 
         @Override
-        JsonNode decide(ProjectsApi api, String repoId, String requestId, String mergedSha, String note)
+        JsonNode decide(ReleaseApi api, String repoId, String requestId, String mergedSha, String note)
                 throws CliFailure, InterruptedException {
             return api.approveReleaseRequest(repoId, requestId, mergedSha, note);
         }
@@ -881,7 +887,7 @@ public class ReleaseRequestCommand implements Runnable {
         }
 
         @Override
-        JsonNode decide(ProjectsApi api, String repoId, String requestId, String mergedSha, String note)
+        JsonNode decide(ReleaseApi api, String repoId, String requestId, String mergedSha, String note)
                 throws CliFailure, InterruptedException {
             return api.declineReleaseRequest(repoId, requestId, mergedSha, note);
         }
@@ -952,7 +958,7 @@ public class ReleaseRequestCommand implements Runnable {
             String requestName = ReleaseRequestRefs.name(found);
             JsonNode answer;
             try {
-                answer = target.api().rerunReleaseRequestAutomation(target.repoId(), requestId, wantedKind);
+                answer = target.api().release().rerunReleaseRequestAutomation(target.repoId(), requestId, wantedKind);
             } catch (CliFailure refused) {
                 throw explain(refused, requestName, ReleaseRequestRefs.label(found), wantedKind);
             }
@@ -1044,7 +1050,7 @@ public class ReleaseRequestCommand implements Runnable {
             String wantedPhase = phase.strip().toUpperCase(Locale.ROOT);
             JsonNode answer;
             try {
-                answer = target.api().rerunReleasePipelinePhase(target.repoId(), text(found, "id"), wantedPhase);
+                answer = target.api().release().rerunReleasePipelinePhase(target.repoId(), text(found, "id"), wantedPhase);
             } catch (CliFailure refused) {
                 throw explain(refused, requestName);
             }
@@ -1136,7 +1142,7 @@ public class ReleaseRequestCommand implements Runnable {
             String requestName = ReleaseRequestRefs.name(found);
             JsonNode answer;
             try {
-                answer = target.api().setReleaseRequestDeployHold(target.repoId(), text(found, "id"), !off,
+                answer = target.api().release().setReleaseRequestDeployHold(target.repoId(), text(found, "id"), !off,
                         reason == null ? null : reason.strip());
             } catch (CliFailure refused) {
                 throw explain(refused, requestName);
@@ -1203,7 +1209,7 @@ public class ReleaseRequestCommand implements Runnable {
             }
             Target target = parent.target(context);
             JsonNode found = request == null ? onlyOpen(target) : find(target, request.strip());
-            JsonNode answer = target.api().releaseRequestDependencyChanges(target.repoId(), text(found, "id"));
+            JsonNode answer = target.api().release().releaseRequestDependencyChanges(target.repoId(), text(found, "id"));
             if (json) {
                 SafeJson.print(context.out(), answer);
                 return 0;

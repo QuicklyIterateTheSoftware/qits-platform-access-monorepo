@@ -60,6 +60,7 @@ class WorktreeCommandsTest {
         env.put("QITS_DOMAIN", "wohlben.eu");
         env.put("QITS_PROJECTS_URL", platform.url());
         env.put("QITS_GITHOST_URL", platform.url());
+        env.put("QITS_RELEASE_URL", platform.url());
         env.put("QITS_AGENTS_URL", platform.url());
         env.put("HOME", scratch.resolve("home").toString());
         env.put("GIT_CONFIG_GLOBAL", scratch.resolve("gitconfig").toString());
@@ -265,7 +266,7 @@ class WorktreeCommandsTest {
         item("TICKET", "VERIFIED", "developer");
         // The release deleted the branch (branches answers only main): what it carried is what counts.
         deliveries(delivery(SERVICE, SERVICE_ID, "LIVE"));
-        platform.answer("GET", "/projects/api/repositories/" + SERVICE_ID + "/release-requests/" + REQUEST + "/commits",
+        platform.answer("GET", "/release/api/repositories/" + SERVICE_ID + "/release-requests/" + REQUEST + "/commits",
                 "{\"commits\":[{\"hash\":\"" + head + "\"}]}");
 
         Result r = run("worktree", "finish", "qits-7");
@@ -386,7 +387,7 @@ class WorktreeCommandsTest {
     }
 
     private void deliveries(String rows) {
-        platform.answer("GET", "/projects/api/branch-deliveries",
+        platform.answer("GET", "/release/api/branch-deliveries",
                 "{\"branch\":\"" + BRANCH + "\",\"deliveries\":[" + rows + "]}");
     }
 

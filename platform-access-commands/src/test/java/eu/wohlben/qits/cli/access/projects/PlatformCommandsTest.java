@@ -44,11 +44,11 @@ class PlatformCommandsTest {
     private static final String CI = "0a0b0c0d-0000-4000-8000-00000000000a";
     private static final String CI_FRONTEND = "0a0b0c0d-0000-4000-8000-00000000000b";
     private static final String DOCS_APP = "0a0b0c0d-0000-4000-8000-00000000000c";
-    private static final String REQUESTS = "/projects/api/repositories/" + CI + "/release-requests";
+    private static final String REQUESTS = "/release/api/repositories/" + CI + "/release-requests";
     private static final String REPOSITORIES = "/projects/api/projects/" + QITS + "/repositories";
     /** The repository list every lookup reads: the githost's since qits-3387. */
     private static final String GITHOST_REPOSITORIES = "/githost/api/projects/" + QITS + "/repositories";
-    private static final String PROJECT_REQUESTS = "/projects/api/projects/" + QITS + "/release-requests";
+    private static final String PROJECT_REQUESTS = "/release/api/projects/" + QITS + "/release-requests";
 
     @TempDir
     Path home;
@@ -73,6 +73,7 @@ class PlatformCommandsTest {
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_PROJECTS_URL", platform.url());
         env.put("QITS_GITHOST_URL", platform.url());
+        env.put("QITS_RELEASE_URL", platform.url());
         seed(Duration.ofMinutes(10));
 
         platform.answer("GET", "/projects/api/projects", """

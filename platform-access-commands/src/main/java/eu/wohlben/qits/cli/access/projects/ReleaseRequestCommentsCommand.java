@@ -73,12 +73,6 @@ public class ReleaseRequestCommentsCommand extends PlatformCommand {
     @CommandLine.ParentCommand
     ReleaseRequestCommand parent;
 
-    @CommandLine.Option(names = "--release-url", paramLabel = "<url>", scope = CommandLine.ScopeType.INHERIT,
-            description = "The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the "
-                    + "session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp "
-                    + "gives https://release.qits.<QITS_DOMAIN>).")
-    String releaseUrl;
-
     @Completes(ReleaseRequestSource.class)
     @CommandLine.Option(names = "--request", paramLabel = "<id>", scope = CommandLine.ScopeType.INHERIT,
             description = "The request: its id as list shows it (qits-ci-service-rr-12), in any case, or its uuid "
@@ -132,12 +126,12 @@ public class ReleaseRequestCommentsCommand extends PlatformCommand {
         }
         if (parent.repository == null) {
             ReleaseRequestCommand.InProject in = parent.inProject(context);
-            ReleaseApi api = ReleaseApi.connect(context, releaseUrl);
+            ReleaseApi api = in.api().release();
             JsonNode found = api.projectReleaseRequest(text(in.project(), "id"), request.strip()).path("request");
             return new Found(api, text(found, "repoId"), text(found, "id"), ReleaseRequestRefs.name(found));
         }
         ReleaseRequestCommand.Target target = parent.target(context);
-        ReleaseApi api = ReleaseApi.connect(context, releaseUrl);
+        ReleaseApi api = target.api().release();
         JsonNode found = request == null
                 ? ReleaseRequestCommand.onlyOpen(api.releaseRequests(target.repoId(), null).path("requests"),
                         target.repoName())
@@ -429,7 +423,7 @@ public class ReleaseRequestCommentsCommand extends PlatformCommand {
     /** The schema of the payload {@code POST}/{@code PATCH} {@code path} takes, from qits-release's document. */
     void printSchema(CliContext context, boolean json, String path) throws CliFailure, InterruptedException {
         String method = path.equals(ReleaseApi.THREAD_COMMENT) ? "PATCH" : "POST";
-        ReleaseApi api = ReleaseApi.connect(context, releaseUrl);
+        ReleaseApi api = ReleaseApi.connect(context, parent.release.releaseUrl);
         WorkPayload.printSchema(context, api::openApi, ReleaseApi.OPENAPI, "release service", json, method, path,
                 List.of("application/json"));
     }

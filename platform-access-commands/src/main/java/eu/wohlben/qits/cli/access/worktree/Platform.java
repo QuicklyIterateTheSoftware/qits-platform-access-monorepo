@@ -92,7 +92,7 @@ final class Platform {
     /** The branch's deliveries in the project: one per repository that knows the branch. */
     List<JsonNode> deliveries(String branch) throws CliFailure, InterruptedException {
         List<JsonNode> deliveries = new ArrayList<>();
-        api.branchDeliveries(branch, null, projectId).path("deliveries").forEach(deliveries::add);
+        api.release().branchDeliveries(branch, null, projectId).path("deliveries").forEach(deliveries::add);
         return deliveries;
     }
 
@@ -136,7 +136,7 @@ final class Platform {
             }
         }
         if (delivery != null && !text(delivery, "requestId").isBlank()) {
-            for (JsonNode commit : api.releaseRequestCommits(repoId, text(delivery, "requestId")).path("commits")) {
+            for (JsonNode commit : api.release().releaseRequestCommits(repoId, text(delivery, "requestId")).path("commits")) {
                 held.add(text(commit, "hash"));
             }
         }

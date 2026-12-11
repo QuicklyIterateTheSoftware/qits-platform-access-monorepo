@@ -11,7 +11,10 @@ import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -73,11 +76,180 @@ public final class ReleaseApi {
     }
 
     /**
+     * {@code {"requests":[…]}}: the release requests of every repository of the project, most
+     * recently moved first, each with its {@code repoName}. Without a state the service answers the
+     * open ones plus the last 10 finalized; {@code all} is every state, and a state's name narrows
+     * to it.
+     */
+    public JsonNode projectReleaseRequests(String projectId, String state) throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/projects/" + segment(projectId) + "/release-requests" + stateQuery(state)));
+    }
+
+    /**
      * {@code {"request":{…}}}: the project's request that {@code ref} names, its uuid or its
      * qualified id ({@code qits-ci-service-rr-12}). Another project's request is a 404.
      */
     public JsonNode projectReleaseRequest(String projectId, String ref) throws CliFailure, InterruptedException {
         return client.get(uri("/release/api/projects/" + segment(projectId) + "/release-requests/" + segment(ref)));
+    }
+
+    /**
+     * {@code {"mergedSha", "commits":[…], "detail", "foldParents":[…], "sources":[…]}}: what a
+     * release request carries, newest commit first.
+     */
+    public JsonNode releaseRequestCommits(String repoId, String requestId) throws CliFailure, InterruptedException {
+        return client.get(uri(REQUESTS_OF + segment(repoId) + "/release-requests/" + segment(requestId) + "/commits"));
+    }
+
+    /**
+     * {@code {"mergedSha", "detail", "dependencies":[…]}}: the dependency bumps the request's fold
+     * carries.
+     */
+    public JsonNode releaseRequestDependencyChanges(String repoId, String requestId)
+            throws CliFailure, InterruptedException {
+        return client.get(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/dependency-changes"));
+    }
+
+    /**
+     * {@code {"request":{…}}}: new, or the open request that already holds or joined the branch.
+     */
+    public JsonNode createReleaseRequest(String repoId, String branch, String priority)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("branch", branch);
+        putPriority(body, priority);
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests"), body);
+    }
+
+    /**
+     * {@code {"request":{…}}}: the request with the branch on it.
+     */
+    public JsonNode joinReleaseRequest(String repoId, String requestId, String branch, String priority)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("branch", branch);
+        putPriority(body, priority);
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/sources"), body);
+    }
+
+    /**
+     * {@code {"request":{…}}}: the request, now WITHDRAWN.
+     */
+    public JsonNode withdrawReleaseRequest(String repoId, String requestId, String reason)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        if (reason != null && !reason.isBlank()) {
+            body.put("reason", reason.strip());
+        }
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/withdraw"), body);
+    }
+
+    /**
+     * {@code {"from":{…},"to":{…}}}: one source taken off an open request and put on the request
+     * queued after it, minted when there is none.
+     */
+    public JsonNode moveReleaseRequestSource(String repoId, String requestId, String branch, String reason)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("branch", branch);
+        body.put("reason", reason);
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/sources/move"), body);
+    }
+
+    /**
+     * {@code {"request":{…}}}: the request, with the upstream-in-flight gate lifted for one
+     * upstream request.
+     */
+    public JsonNode overrideReleaseRequestUpstream(String repoId, String requestId, String upstreamRequestId,
+            String note) throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("upstreamRequestId", upstreamRequestId);
+        if (note != null && !note.isBlank()) {
+            body.put("note", note.strip());
+        }
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/upstream-overrides"), body);
+    }
+
+    /**
+     * {@code {"request":{…}}}: the request, approved at {@code mergedSha}.
+     */
+    public JsonNode approveReleaseRequest(String repoId, String requestId, String mergedSha, String note)
+            throws CliFailure, InterruptedException {
+        return decideReleaseRequest(repoId, requestId, "approve", mergedSha, note);
+    }
+
+    /**
+     * {@code {"request":{…}}}: the request, declined at {@code mergedSha}.
+     */
+    public JsonNode declineReleaseRequest(String repoId, String requestId, String mergedSha, String note)
+            throws CliFailure, InterruptedException {
+        return decideReleaseRequest(repoId, requestId, "decline", mergedSha, note);
+    }
+
+    private JsonNode decideReleaseRequest(String repoId, String requestId, String verb, String mergedSha, String note)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("mergedSha", mergedSha);
+        if (note != null && !note.isBlank()) {
+            body.put("note", note.strip());
+        }
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/" + verb), body, false);
+    }
+
+    /**
+     * {@code {"request":{…}}}: the request with its deploy held for a person's approval or released.
+     */
+    public JsonNode setReleaseRequestDeployHold(String repoId, String requestId, boolean hold)
+            throws CliFailure, InterruptedException {
+        return setReleaseRequestDeployHold(repoId, requestId, hold, null);
+    }
+
+    public JsonNode setReleaseRequestDeployHold(String repoId, String requestId, boolean hold, String reason)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("hold", hold);
+        if (reason != null) {
+            body.put("reason", reason);
+        }
+        return client.put(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/deploy-hold"), body);
+    }
+
+    /**
+     * {@code {"id"}}: the automation run accepted for one kind on the request's current fold (202).
+     */
+    public JsonNode rerunReleaseRequestAutomation(String repoId, String requestId, String kind)
+            throws CliFailure, InterruptedException {
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/automations/" + segment(kind) + "/runs"));
+    }
+
+    /**
+     * {@code {"request":{…}}}: rerun one pipeline phase (QA, PUBLISH or DEPLOY).
+     */
+    public JsonNode rerunReleasePipelinePhase(String repoId, String requestId, String phase)
+            throws CliFailure, InterruptedException {
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/pipeline/" + segment(phase) + "/rerun"));
+    }
+
+    /**
+     * {@code {"branch", "everywhere", "deliveries":[…]}}: how far a branch has come in each
+     * repository that knows it.
+     */
+    public JsonNode branchDeliveries(String branch, String repository, String project)
+            throws CliFailure, InterruptedException {
+        List<String> params = new ArrayList<>();
+        addQuery(params, "branch", branch);
+        addQuery(params, "repository", repository);
+        addQuery(params, "project", project);
+        return client.get(uri("/release/api/branch-deliveries" + query(params.toArray(String[]::new))));
     }
 
     /**
@@ -155,6 +327,22 @@ public final class ReleaseApi {
     /** The OpenAPI document the running service serves, as JSON. */
     public JsonNode openApi() throws CliFailure, InterruptedException {
         return client.get(uri(OPENAPI + "?format=json"));
+    }
+
+    private static String stateQuery(String state) {
+        return state == null || state.isBlank() ? "" : "?state=" + URLEncoder.encode(state.strip(), StandardCharsets.UTF_8);
+    }
+
+    private static void putPriority(ObjectNode body, String priority) {
+        if (priority != null && !priority.isBlank()) {
+            body.put("priority", priority.strip().toUpperCase(Locale.ROOT));
+        }
+    }
+
+    private static void addQuery(List<String> query, String name, String value) {
+        if (value != null && !value.isBlank()) {
+            query.add(name + "=" + URLEncoder.encode(value.strip(), StandardCharsets.UTF_8));
+        }
     }
 
     private static final String REQUESTS_OF = "/release/api/repositories/";

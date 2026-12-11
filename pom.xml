@@ -142,7 +142,7 @@
              (qits-3548, qits-3639), which replaced the hand-written stand-in (qits-3669). Pinned by
              hand once, as a first adoption gets no maintenance bump; bumped by qits-maintenance like
              the others from here on. -->
-        <qits.release-golden-masters.version>2026.1211.1431</qits.release-golden-masters.version>
+        <qits.release-golden-masters.version>2026.1211.110632</qits.release-golden-masters.version>
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->

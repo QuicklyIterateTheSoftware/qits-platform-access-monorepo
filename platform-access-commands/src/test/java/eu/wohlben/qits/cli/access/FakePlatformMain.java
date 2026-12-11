@@ -170,12 +170,12 @@ public final class FakePlatformMain {
     }
 
     private void releaseRequests() {
-        platform.answer("GET", "/projects/api/projects/" + PROJECT + "/release-requests",
+        platform.answer("GET", "/release/api/projects/" + PROJECT + "/release-requests",
                 projects("a project with release requests in every state", "listProjectReleaseRequests"));
         String requests = projects("a frozen release request with a queued next request", "listRepositoryReleaseRequests");
         for (String repository : List.of(WRAPPER_REPOSITORY, SERVICE_REPOSITORY)) {
-            platform.answer("GET", "/projects/api/repositories/" + repository + "/release-requests", requests);
-            refuse("POST", "/projects/api/repositories/" + repository + "/release-requests");
+            platform.answer("GET", "/release/api/repositories/" + repository + "/release-requests", requests);
+            refuse("POST", "/release/api/repositories/" + repository + "/release-requests");
         }
     }
 

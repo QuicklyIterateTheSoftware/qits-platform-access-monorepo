@@ -36,7 +36,7 @@ class PlatformSourcesTest {
     private static final Instant T0 = Instant.parse("2026-09-13T10:00:00Z");
     private static final String QITS = "8f1c2d3e-0000-4000-8000-000000000001";
     private static final String CI = "0a0b0c0d-0000-4000-8000-00000000000a";
-    private static final String REQUESTS = "/projects/api/repositories/" + CI + "/release-requests";
+    private static final String REQUESTS = "/release/api/repositories/" + CI + "/release-requests";
 
     @TempDir
     Path home;
@@ -55,6 +55,7 @@ class PlatformSourcesTest {
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_PROJECTS_URL", platform.url());
         env.put("QITS_GITHOST_URL", platform.url());
+        env.put("QITS_RELEASE_URL", platform.url());
         env.put("QITS_CI_URL", platform.url());
         store.write(new Session(idp.url(), TokenClient.CLIENT_ID, "access", T0.plus(Duration.ofMinutes(10)),
                 "refresh", T0.plus(Duration.ofDays(1))));

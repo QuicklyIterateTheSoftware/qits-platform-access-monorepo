@@ -89,6 +89,7 @@ final class Harness {
                     }
                     if (made instanceof ChangelogCommand command) {
                         command.projectsOrigin = platform;
+                        command.releaseOrigin = platform;
                         command.ciOrigin = platform;
                     }
                     return made;
