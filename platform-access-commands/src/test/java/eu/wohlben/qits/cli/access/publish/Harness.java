@@ -31,7 +31,7 @@ final class Harness {
      */
     private Store.Hosts hosts = new Store.Hosts("http://127.0.0.1:1", "http://127.0.0.1:1");
 
-    /** qits-projects' and qits-ci's origin for {@code changelog}; null composes them, as a real run does. */
+    /** qits-projects' and qits-release's origin for {@code changelog}; null composes them, as a real run does. */
     private String platform = "http://127.0.0.1:1";
 
     /** What one invocation produced. */
@@ -53,7 +53,7 @@ final class Harness {
         return this;
     }
 
-    /** qits-projects and qits-ci both, pointed at one stub: their paths do not collide with the store's. */
+    /** qits-projects and qits-release both, pointed at one stub: their paths do not collide with the store's. */
     Harness platform(StubStore stub) {
         platform = stub.url();
         return this;
@@ -90,7 +90,6 @@ final class Harness {
                     if (made instanceof ChangelogCommand command) {
                         command.projectsOrigin = platform;
                         command.releaseOrigin = platform;
-                        command.ciOrigin = platform;
                     }
                     return made;
                 }

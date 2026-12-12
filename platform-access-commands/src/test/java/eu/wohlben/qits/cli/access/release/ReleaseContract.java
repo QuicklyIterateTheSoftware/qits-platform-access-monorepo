@@ -7,40 +7,21 @@ import eu.wohlben.qits.cli.access.contracts.Reached;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 import eu.wohlben.qits.cli.access.projects.ReleaseRequestRefs;
-import eu.wohlben.qits.cli.access.projects.ReleaseShadowCommand;
-import eu.wohlben.qits.pact.consumer.GoldenMasters;
 import eu.wohlben.qits.pact.consumer.GoldenMasters.Operation;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * <b>What the commands ask qits-release-service, and why</b> (qits-3639, qits-3548), through {@link
- * ReleaseApi}, written to {@code pacts/qits-platform-access-monorepo_qits-release-service.json}: the
- * rows whose state the golden masters hold, the others once they do.
+ * <b>What the commands ask qits-release-service, and why</b> (qits-3639, qits-3381), through {@link
+ * ReleaseApi}, written to {@code pacts/qits-platform-access-monorepo_qits-release-service.json}.
  * <p>
  * The answers are the service's own recordings, {@code eu.wohlben.qits:qits-release-golden-masters}
- * pinned by {@code qits.release-golden-masters.version} in the root pom (qits-3669). They replaced the
- * hand-written stand-in the shadow rows were first built on, and with it its one assumption the
- * service never answers: a green verdict's {@code reason} is null, not a string.
- * <p>
- * <b>{@code qits release-request shadow}</b> (qits-3548, epic qits-3367): the four reads the landing
- * app's shadow pages make (getReleaseRequest, getReleaseRequestStepLog, listShadowPairs,
- * getShadowSummary), so qits-ci's pact parity between the two consumers holds. {@code shadow list}
- * without {@code --repository} reads the whole run ({@code listShadowPairs} with no {@code repoId}),
- * which the service records in its own states, {@value #RUN_GREEN}; with it, the repository's pairs,
- * recorded in {@value #FAILED}. Only what each command prints is bound, and only where the recording
- * holds a value in every element: a step's {@code detail}, a verdict's {@code reason}, a request's
- * {@code detail} and {@code release} are null there, so the commands read them where they are and no
- * row binds them.
+ * pinned by {@code qits.release-golden-masters.version} in the root pom (qits-3669).
  * <p>
  * <b>{@code qits release-request comments}</b> (qits-3639):
  * it and its create, update, resolve and unresolve: each finds
@@ -63,10 +44,7 @@ public final class ReleaseContract {
     static final String THREAD = "a release request with a review thread";
     static final String RESOLVED = "a release request with a resolved review thread";
 
-    public static final String GREEN = "a mirrored release request with a green build";
-    public static final String FAILED = "a mirrored release request whose build failed";
-    /** The whole run's pairs, {@code listShadowPairs} without {@code repoId}: {@value #GREEN} as the run sees it. */
-    public static final String RUN_GREEN = "a shadow run with a mirrored release request with a green build";
+    static final String FAILED = "a mirrored release request whose build failed";
 
     static final String REQUESTS = "/release/api/repositories/{repoId}/release-requests";
     static final String THREADS = REQUESTS + "/{requestId}/threads";
@@ -79,8 +57,7 @@ public final class ReleaseContract {
     /** Every command that finds a release request among the repository's requests. */
     static final List<String> REQUEST_SCOPED = List.of("qits release-request join", "qits release-request move",
             "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
-            "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
-            "qits maintenance automations", "qits maintenance automation run");
+            "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies");
 
     static final List<String> REQUEST_VIEW = List.of("id", "qualifiedId", "repoName", "state",
             "featureFreeze.features", "featureFreeze.threshold", "featureFreeze.frozen", "featureFreeze.source",
@@ -107,9 +84,6 @@ public final class ReleaseContract {
             "dependencies[].versions[].tickets[].qualifiedId", "detail");
 
     private static final CliPact BASE = CliPact.of("qits-release-service", "qits-release");
-
-    /** qits-release's golden masters, for the command tests that answer with them. */
-    public static final GoldenMasters MASTERS = BASE.masters();
 
     @FunctionalInterface
     interface Call {
@@ -324,87 +298,6 @@ public final class ReleaseContract {
         return answer.has("comment") ? answer.get("comment") : answer;
     }
 
-    // --- qits release-request shadow (qits-3548) ---------------------------------------------------
-
-    private static String printed(Consumer<PrintStream> print) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        print.accept(new PrintStream(bytes, true, StandardCharsets.UTF_8));
-        return bytes.toString(StandardCharsets.UTF_8);
-    }
-
-    private static final Call ALL_PAIRS = (api, params, recorded) -> {
-        JsonNode pairs = api.shadowPairs(null, null).path("pairs");
-        assertThat(pairs).isNotEmpty();
-        assertThat(printed(out -> ReleaseShadowCommand.printPairs(out, pairs))).startsWith("REPOSITORY")
-                .contains(pairs.get(0).path("release").path("qualifiedId").asText());
-    };
-
-    private static final Call REPOSITORY_PAIRS = (api, params, recorded) -> {
-        JsonNode pairs = api.shadowPairs(params.get("repoId"), null).path("pairs");
-        assertThat(pairs).isNotEmpty().allSatisfy(p -> assertThat(p.path("repoId").asText()).isNotBlank());
-        assertThat(printed(out -> ReleaseShadowCommand.printPairs(out, pairs))).contains("NO");
-    };
-
-    private static final Call SUMMARY = (api, params, recorded) -> {
-        JsonNode summary = api.shadowSummary();
-        assertThat(summary.path("pairs").asInt()).isPositive();
-        assertThat(printed(out -> ReleaseShadowCommand.printSummary(out, summary))).contains("pairs", "qits-release");
-    };
-
-    private static final Call REQUEST = (api, params, recorded) -> {
-        JsonNode answer = api.request(params.get("repoId"), params.get("requestId"));
-        assertThat(answer.path("request").path("id").asText()).isEqualTo(params.get("requestId"));
-        assertThat(printed(out -> ReleaseShadowCommand.printRequest(out, answer)))
-                .contains("verdict", "GATE", "volume", "target", "WORKTREE", "STEP");
-    };
-
-    private static final Call STEP_LOG = (api, params, recorded) -> {
-        JsonNode page = api.stepLog(params.get("repoId"), params.get("requestId"),
-                Long.parseLong(params.get("stepRunId")), null);
-        assertThat(page.path("stepRunId").asLong()).isEqualTo(Long.parseLong(params.get("stepRunId")));
-        assertThat(printed(out -> ReleaseShadowCommand.printLog(out, page))).isNotBlank();
-    };
-
-    private static final List<String> PAIR = List.of("pairs[].repoId", "pairs[].repoName", "pairs[].openedAt",
-            "pairs[].same", "pairs[].java.qualifiedId", "pairs[].java.verdict", "pairs[].java.secondsToVerdict",
-            "pairs[].release.id", "pairs[].release.qualifiedId", "pairs[].release.state",
-            "pairs[].release.buildState", "pairs[].release.verdict", "pairs[].release.secondsToVerdict");
-
-    private static final List<String> SUMMARY_FIELDS = List.of("pairs", "bothVerdicts", "sameVerdict",
-            "differentVerdict", "releaseFirst", "java.medianSecondsToVerdict", "java.meanSecondsToVerdict",
-            "release.medianSecondsToVerdict", "release.meanSecondsToVerdict");
-
-    private static final List<String> REQUEST_FIELDS = List.of("request.id", "request.qualifiedId", "request.state",
-            "request.mergedSha", "request.createdAt", "request.updatedAt",
-            "request.buildVerdict.sha", "request.buildVerdict.state", "request.buildVerdict.updatedAt",
-            "request.qualityGates[].kind", "request.qualityGates[].label", "request.qualityGates[].state",
-            "checkout.volume.workKey", "checkout.volume.state", "checkout.volume.targetId",
-            "checkout.volume.syncedSha", "checkout.volume.attempts",
-            "checkout.worktrees[].id", "checkout.worktrees[].kind", "checkout.worktrees[].name",
-            "checkout.worktrees[].branch", "checkout.worktrees[].generation", "checkout.worktrees[].sha",
-            "checkout.worktrees[].state",
-            "checkout.steps[].id", "checkout.steps[].worktreeId", "checkout.steps[].generation",
-            "checkout.steps[].phase", "checkout.steps[].step", "checkout.steps[].state", "checkout.steps[].memoryMb",
-            "checkout.steps[].targetId", "checkout.steps[].exitCode", "checkout.steps[].oomKilled",
-            "checkout.steps[].startedAt", "checkout.steps[].finishedAt");
-
-    private static List<CliRow> shadowRows() {
-        return List.of(
-                row("qits release-request shadow list", RUN_GREEN, "listShadowPairs", "shadowPairs", ALL_PAIRS)
-                        .consumes(PAIR)
-                        .anyLength("pairs"),
-                row("qits release-request shadow list", FAILED, "listShadowPairs", "shadowPairs", REPOSITORY_PAIRS)
-                        .consumes(PAIR)
-                        .anyLength("pairs"),
-                row("qits release-request shadow summary", GREEN, "getShadowSummary", "shadowSummary", SUMMARY)
-                        .consumes(SUMMARY_FIELDS),
-                row("qits release-request shadow show", GREEN, "getReleaseRequest", "request", REQUEST)
-                        .consumes(REQUEST_FIELDS)
-                        .anyLength("request.qualityGates", "checkout.worktrees", "checkout.steps"),
-                row("qits release-request shadow step-log", FAILED, "getReleaseRequestStepLog", "stepLog", STEP_LOG)
-                        .consumes("stepRunId", "text", "truncated", "next"));
-    }
-
     static final List<CliRow> ROWS = rows();
 
     public static final CliPact CONTRACT = BASE.client(ReleaseApi.class)
@@ -504,7 +397,6 @@ public final class ReleaseContract {
         rows.add(row("qits worktree", FOLDED, "getBranchDeliveries", "branchDeliveries", BRANCH_DELIVERIES)
                 .consumes(held(FOLDED, "getBranchDeliveries", BRANCH_DELIVERIES_FIELDS))
                 .anyLength("deliveries"));
-        rows.addAll(shadowRows());
         return List.copyOf(rows);
     }
 

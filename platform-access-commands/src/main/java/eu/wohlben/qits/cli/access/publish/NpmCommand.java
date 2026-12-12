@@ -33,7 +33,8 @@ import java.util.Optional;
                         + "version after the publish, on a re-run too.",
                 "With --if-changed the package is uploaded only when its content hash differs from the newest "
                         + "published version's (by version order, never the latest tag). The manifest's "
-                        + "version field is not part of the hash."},
+                        + "version field is not part of the hash. A newest version this repository "
+                        + "(QITS_CI_REPO_NAME) is not recorded as having released counts as changed."},
         footerHeading = "%nExamples:%n",
         footer = {"  qits artifacts publish npm --name @qits/ui-components --path dist/qits-spa-ui-components "
                 + "--sbom sbom.json --if-changed --version 2026.1002.1"},
@@ -97,7 +98,7 @@ public class NpmCommand extends AbstractPublishCommand {
         Path dir = Path.of(PublishArgs.optionalOnce(this.path, "--path", "."));
         Optional<Path> sbom = Optional.ofNullable(PublishArgs.optionalOnce(this.sbom, "--sbom", null)).map(Path::of);
         PublishArgs.ifChangedNeedsSbom(ifChanged, sbom.isPresent(), include);
-        NpmPublisher publisher = new NpmPublisher(http(), store(env), console);
+        NpmPublisher publisher = new NpmPublisher(http(), store(env), console, releasingRepository(env));
         Decision.Outcome outcome = publisher.publish(NpmPublisher.pack(dir, name, version), sbom, include, ifChanged,
                 true);
         console.answer(outcome.line());

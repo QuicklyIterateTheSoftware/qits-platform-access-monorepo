@@ -3,6 +3,8 @@ package eu.wohlben.qits.cli.access.projects;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import eu.wohlben.qits.cli.tui.api.Effect;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import eu.wohlben.qits.cli.access.githost.GithostApi;
 import eu.wohlben.qits.cli.access.githost.GithostOption;
 import eu.wohlben.qits.cli.access.observe.SafeText;
@@ -38,8 +40,11 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "which follows the projects service's rows and may be up to a minute behind it. The writes "
                         + "(create, delete, reconcile, archive, unarchive, backup reset, remote-login) still go to "
                         + "the projects service.",
-                "archive and unarchive ask for repository.archived in the repository's "
-                        + ".config/qits/repository.yml, released through its own release request.",
+                "archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and "
+                        + "its GitHub backup twin, when it has one), opens a wrapper release request to remove "
+                        + "the submodule when declared, and with --purge also removes its published packages "
+                        + "from qits-artifacts. unarchive strips archived_ and restores it in the catalog "
+                        + "without touching the wrapper.",
                 "remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for "
                         + "the credentials the project's backups push with.",
                 "loc lists every repository's lines of code per language, as the githost counts them at its "
@@ -91,11 +96,13 @@ public class RepositoriesCommand implements Runnable {
                     "With --all instead of --project it lists every project's repositories, as the platform's "
                             + "Repositories page does: name, archetype, whether its wrapper declares it, project id "
                             + "and id (GET /githost/api/repository-records).",
+                    "Archived repositories are hidden unless --archived is given, which includes them alongside "
+                            + "live ones and adds an ARCHIVED column to the table.",
                     "The githost follows the projects service's rows: a repository made a moment ago shows up "
                             + "within about a minute."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits repositories --project qits list", "  qits repositories list --project qits -o json",
-                    "  qits repositories list --all"},
+            footer = {"  qits repositories --project qits list", "  qits repositories list --project qits --archived",
+                    "  qits repositories list --project qits -o json", "  qits repositories list --all"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     @TuiCommand(effect = Effect.READ)
@@ -107,6 +114,10 @@ public class RepositoriesCommand implements Runnable {
         @CommandLine.Option(names = "--all", description = "Every project's repositories, not one project's.")
         boolean all;
 
+        @CommandLine.Option(names = "--archived",
+                description = "Include archived repositories alongside live ones.")
+        boolean archived;
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.options.output);
@@ -115,41 +126,87 @@ public class RepositoriesCommand implements Runnable {
                     throw new CliFailure("Name a project or --all, not both.", CliFailure.USAGE);
                 }
                 JsonNode answer = GithostApi.connect(context, parent.githost.githostUrl).repositoryRecords();
+                JsonNode view = archived ? answer : filterArchived(answer);
                 if (json) {
-                    ProjectsApi.printJson(context.out(), answer);
+                    ProjectsApi.printJson(context.out(), view);
                     return 0;
                 }
                 List<List<String>> rows = new ArrayList<>();
-                for (JsonNode r : answer.path("repositories")) {
-                    rows.add(List.of(Table.cell(text(r, "name"), 60), Table.cell(text(r, "archetype"), 30),
-                            r.path("declared").asBoolean() ? "yes" : "no", Table.cell(text(r, "projectId"), 64),
-                            Table.cell(text(r, "id"), 64)));
+                for (JsonNode r : view.path("repositories")) {
+                    if (archived) {
+                        rows.add(List.of(Table.cell(text(r, "name"), 60), Table.cell(text(r, "archetype"), 30),
+                                r.path("declared").asBoolean() ? "yes" : "no",
+                                r.path("archived").asBoolean(false) ? "yes" : "no",
+                                Table.cell(text(r, "projectId"), 64), Table.cell(text(r, "id"), 64)));
+                    } else {
+                        rows.add(List.of(Table.cell(text(r, "name"), 60), Table.cell(text(r, "archetype"), 30),
+                                r.path("declared").asBoolean() ? "yes" : "no", Table.cell(text(r, "projectId"), 64),
+                                Table.cell(text(r, "id"), 64)));
+                    }
                 }
                 if (rows.isEmpty()) {
                     context.out().println("There are no repositories.");
                     return 0;
                 }
-                Table.print(context.out(), "", List.of("NAME", "ARCHETYPE", "DECLARED", "PROJECT", "ID"), rows);
+                List<String> headers = archived
+                        ? List.of("NAME", "ARCHETYPE", "DECLARED", "ARCHIVED", "PROJECT", "ID")
+                        : List.of("NAME", "ARCHETYPE", "DECLARED", "PROJECT", "ID");
+                Table.print(context.out(), "", headers, rows);
                 return 0;
             }
             String wanted = required(parent.project, NAME_THE_PROJECT);
             ProjectsApi api = parent.api(context);
             JsonNode project = api.project(wanted);
             JsonNode answer = api.githost().projectRepositories(text(project, "id"));
+            JsonNode view = archived ? answer : filterArchived(answer);
             if (json) {
-                ProjectsApi.printJson(context.out(), answer);
+                ProjectsApi.printJson(context.out(), view);
                 return 0;
             }
-            List<JsonNode> repositories = ProjectsApi.entries(answer, "repository");
+            List<JsonNode> repositories = ProjectsApi.entries(view, "repository");
             if (repositories.isEmpty()) {
                 context.out().println("Project " + ProjectsApi.projectLabel(project) + " has no repositories.");
                 return 0;
             }
-            Table.print(context.out(), "", List.of("NAME", "ARCHETYPE", "COMPONENT", "ID"), repositories.stream()
-                    .map(r -> List.of(Table.cell(text(r, "name"), 60), Table.cell(text(r, "archetype"), 30),
-                            Table.cell(text(r, "component"), 40), Table.cell(text(r, "id"), 64)))
+            List<String> headers = archived
+                    ? List.of("NAME", "ARCHETYPE", "COMPONENT", "ARCHIVED", "ID")
+                    : List.of("NAME", "ARCHETYPE", "COMPONENT", "ID");
+            Table.print(context.out(), "", headers, repositories.stream()
+                    .map(r -> archived
+                            ? List.of(Table.cell(text(r, "name"), 60), Table.cell(text(r, "archetype"), 30),
+                                    Table.cell(text(r, "component"), 40),
+                                    r.path("archived").asBoolean(false) ? "yes" : "no", Table.cell(text(r, "id"), 64))
+                            : List.of(Table.cell(text(r, "name"), 60), Table.cell(text(r, "archetype"), 30),
+                                    Table.cell(text(r, "component"), 40), Table.cell(text(r, "id"), 64)))
                     .toList());
             return 0;
+        }
+
+        /** Copy of {@code answer} with archived rows removed from {@code entries} and {@code repositories}. */
+        private static JsonNode filterArchived(JsonNode answer) {
+            if (!(answer instanceof ObjectNode)) {
+                return answer;
+            }
+            ObjectNode filtered = answer.deepCopy();
+            if (filtered.has("entries") && filtered.get("entries").isArray()) {
+                ArrayNode kept = filtered.arrayNode();
+                for (JsonNode entry : filtered.get("entries")) {
+                    if (!entry.path("repository").path("archived").asBoolean(false)) {
+                        kept.add(entry);
+                    }
+                }
+                filtered.set("entries", kept);
+            }
+            if (filtered.has("repositories") && filtered.get("repositories").isArray()) {
+                ArrayNode kept = filtered.arrayNode();
+                for (JsonNode repo : filtered.get("repositories")) {
+                    if (!repo.path("archived").asBoolean(false)) {
+                        kept.add(repo);
+                    }
+                }
+                filtered.set("repositories", kept);
+            }
+            return filtered;
         }
     }
 
@@ -390,11 +447,27 @@ public class RepositoriesCommand implements Runnable {
             return 0;
         }
 
-        /** outcome, archived, the branch and release request it opened (if any), and the detail. */
+        /** outcome, archived, names, purge result, wrapper branch/release request (if any), and detail. */
         private static void print(CliContext context, JsonNode answer) {
             List<List<String>> rows = new ArrayList<>(List.of(
                     List.of("outcome", Table.cell(text(answer, "outcome"), 20)),
                     List.of("archived", answer.path("archived").asBoolean() ? "yes" : "no")));
+            String previousName = text(answer, "previousName");
+            if (!previousName.isEmpty()) {
+                rows.add(List.of("previous name", Table.cell(previousName, 120)));
+            }
+            String name = text(answer, "name");
+            if (!name.isEmpty()) {
+                rows.add(List.of("name", Table.cell(name, 120)));
+            }
+            JsonNode purged = answer.path("purged");
+            if (purged.isBoolean()) {
+                rows.add(List.of("purged", purged.asBoolean() ? "yes" : "no"));
+            }
+            JsonNode removedPackages = answer.path("removedPackages");
+            if (!removedPackages.isMissingNode() && !removedPackages.isNull()) {
+                rows.add(List.of("removed packages", Table.cell(removedPackages.asText(), 30)));
+            }
             String branch = text(answer, "branch");
             if (!branch.isEmpty()) {
                 rows.add(List.of("branch", Table.cell(branch, 120)));
@@ -412,66 +485,73 @@ public class RepositoriesCommand implements Runnable {
     }
 
     /**
-     * Asks for {@code repository.archived: true} in the repository's own {@code
-     * .config/qits/repository.yml}, as a commit on {@code archive/<name>} released through the
-     * repository's release request. Never a push to main: see {@link ProjectsApi#archiveRepository}.
+     * Archives a repository in the catalog (epic qits-3743): safety pre-checks, optional package
+     * purge ({@code --purge}), GitHub backup twin rename, catalog archive and rename to
+     * {@code archived_<name>}, and wrapper submodule removal release request when declared. See
+     * {@link ProjectsApi#archiveRepository(String, boolean)}.
      */
     @CommandLine.Command(name = "archive", mixinStandardHelpOptions = true,
-            description = {"Archive a repository: ask for repository.archived: true in its "
-                    + ".config/qits/repository.yml, on the branch archive/<repository name> (an absent file is "
-                    + "created). Never a push to main.",
-                    "Reads the file at main first: when it already says archived: true nothing is opened and the "
-                            + "outcome is unchanged (HTTP 200). Otherwise the edit is committed onto archive/<name> "
-                            + "(the branch is created at main, or brought up to date with it) and the branch is "
-                            + "asked for through POST .../release-requests, which creates or joins the repository's "
-                            + "open request (HTTP 202, outcome requested).",
-                    "qits-maintenance stops bumping an archived repository's dependencies unless its "
-                            + "maintenance.yml sets dependency-bumps: true.",
+            description = {"Archive a repository in the catalog: rename it to archived_<name> and hide it from "
+                    + "default lists.",
+                    "Runs safety pre-checks first: wrapper and agent-config repositories cannot be archived, no "
+                            + "active deployments, active CI runs, open release requests or live pact or "
+                            + "artifact-pin dependents may exist, and archived_<name> must be free. When checks "
+                            + "pass, renames any GitHub backup twin to archived_<name>, atomically marks the "
+                            + "repository archived and renames it to archived_<name> in the catalog, and opens "
+                            + "a wrapper release request on archive/<name> to remove the submodule entry when "
+                            + "declared.",
+                    "Published packages are kept by default. Pass --purge to also purge the repository's "
+                            + "published packages from qits-artifacts (irreversible).",
+                    "Idempotent (outcome unchanged) when already archived and --purge is not set.",
                     "POST /projects/api/repositories/{id}/archive."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits archive --repository qits-ci-service",
+                    "  qits repositories --project qits archive --repository qits-ci-service --purge",
                     "",
                     "- Needs qits:admin, qits:admin-agent, qits:desk-admin, or qits:desk bound to its own project; "
                             + "qits:agent alone is refused (HTTP 403)."},
             exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {"0:The repository already said archived: true (outcome unchanged), or the edit landed "
-                    + "and a release request was asked for (outcome requested).",
-                    "1:The platform refused (for example a conflicting branch or a repository with no name, HTTP "
-                            + "409, or the file cannot be edited safely, HTTP 422), or cannot be reached (HTTP 502 "
-                            + "or 503).",
+            exitCodeList = {"0:The repository is archived (outcome archived) or was already archived (outcome "
+                    + "unchanged).",
+                    "1:The platform refused (for example a safety pre-check blocker such as active deployments, "
+                            + "active CI runs, open release requests, live dependents, target name taken, or "
+                            + "--purge on an already-archived repository, HTTP 409), or cannot be reached (HTTP "
+                            + "502 or 503).",
                     HelpText.USAGE})
     public static class ArchiveCommand extends ArchiveAction {
 
+        @CommandLine.Option(names = "--purge",
+                description = "Also purge the repository's published packages from qits-artifacts (irreversible). "
+                        + "Packages are kept by default.")
+        boolean purge;
+
         @Override
         JsonNode call(ProjectsApi api, String repoId) throws CliFailure, InterruptedException {
-            return api.archiveRepository(repoId);
+            return api.archiveRepository(repoId, purge);
         }
     }
 
     /**
-     * {@link ArchiveCommand}'s mirror: removes {@code repository.archived} the same way. See
+     * {@link ArchiveCommand}'s mirror: strips {@code archived_}, renames any GitHub backup twin
+     * back, and restores the repository in the catalog without modifying the project wrapper. See
      * {@link ProjectsApi#unarchiveRepository}.
      */
     @CommandLine.Command(name = "unarchive", mixinStandardHelpOptions = true,
-            description = {"Take a repository out of the archive: ask for repository.archived to be removed from "
-                    + "its .config/qits/repository.yml, on the branch unarchive/<repository name>.",
-                    "Reads the file at main first: when it does not say archived: true nothing is opened and the "
-                            + "outcome is unchanged (HTTP 200); a file that is absent is already unarchived. "
-                            + "Otherwise the edit is committed onto unarchive/<name> and the branch is asked for "
-                            + "through POST .../release-requests, which creates or joins the repository's open "
-                            + "request (HTTP 202, outcome requested).",
+            description = {"Take a repository out of the archive: strip the archived_ prefix, rename any GitHub "
+                    + "backup twin back, and restore it in the catalog so it appears in default lists again.",
+                    "Does not modify the project wrapper; re-add the submodule there if needed. Idempotent "
+                            + "(outcome unchanged) when the repository is not archived.",
                     "POST /projects/api/repositories/{id}/unarchive."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits repositories --project qits unarchive --repository qits-ci-service",
+            footer = {"  qits repositories --project qits unarchive --repository archived_qits-ci-service",
                     "",
                     "- Needs qits:admin, qits:admin-agent, qits:desk-admin, or qits:desk bound to its own project; "
                             + "qits:agent alone is refused (HTTP 403)."},
             exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {"0:The repository already did not say archived: true (outcome unchanged), or the edit "
-                    + "landed and a release request was asked for (outcome requested).",
-                    "1:The platform refused (for example a conflicting branch or a repository with no name, HTTP "
-                            + "409, or the file cannot be edited safely, HTTP 422), or cannot be reached (HTTP 502 "
-                            + "or 503).",
+            exitCodeList = {"0:The repository is active again (outcome unarchived) or was already active (outcome "
+                    + "unchanged).",
+                    "1:The platform refused (for example the restored name is invalid or already taken, HTTP "
+                            + "409), or cannot be reached (HTTP 502).",
                     HelpText.USAGE})
     public static class UnarchiveCommand extends ArchiveAction {
 

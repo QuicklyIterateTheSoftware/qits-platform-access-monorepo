@@ -1,7 +1,5 @@
 package eu.wohlben.qits.cli.access.contracts;
 
-import eu.wohlben.qits.cli.access.report.contracts.RecordedOperation;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;

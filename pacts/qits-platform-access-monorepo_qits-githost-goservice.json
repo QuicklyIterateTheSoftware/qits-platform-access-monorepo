@@ -12,714 +12,6 @@
           },
           "qits-trigger": {
             "app": "qits-platform-access-monorepo",
-            "command": "qits ci report show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits ci report show: listProjectRepositoryRecords",
-      "key": "c46fb22a",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a project with a wrapper repository",
-          "params": {
-            "adoptRepositoryId": "00000000-0000-4000-8000-000000000001",
-            "projectId": "00000000-0000-4000-8000-000000000002",
-            "projectSlug": "contract",
-            "repositoryId": "00000000-0000-4000-8000-000000000003",
-            "undeclaredRepositoryId": "00000000-0000-4000-8000-000000000004",
-            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000005"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/githost/api/projects/${projectId}/repositories",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/githost/api/projects/00000000-0000-4000-8000-000000000002/repositories"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "entries": [
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.entries": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 3,
-                  "min": 3
-                }
-              ]
-            },
-            "$.entries[*].repository.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.entries[*].repository.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-githost-goservice",
-            "operationId": "listProjectRepositoryRecords"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits ci retry",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits ci retry: listProjectRepositoryRecords",
-      "key": "7b8ed5df",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a project with a wrapper repository",
-          "params": {
-            "adoptRepositoryId": "00000000-0000-4000-8000-000000000001",
-            "projectId": "00000000-0000-4000-8000-000000000002",
-            "projectSlug": "contract",
-            "repositoryId": "00000000-0000-4000-8000-000000000003",
-            "undeclaredRepositoryId": "00000000-0000-4000-8000-000000000004",
-            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000005"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/githost/api/projects/${projectId}/repositories",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/githost/api/projects/00000000-0000-4000-8000-000000000002/repositories"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "entries": [
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.entries": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 3,
-                  "min": 3
-                }
-              ]
-            },
-            "$.entries[*].repository.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.entries[*].repository.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-githost-goservice",
-            "operationId": "listProjectRepositoryRecords"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits ci run",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits ci run: listProjectRepositoryRecords",
-      "key": "b13c2220",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a project with a wrapper repository",
-          "params": {
-            "adoptRepositoryId": "00000000-0000-4000-8000-000000000001",
-            "projectId": "00000000-0000-4000-8000-000000000002",
-            "projectSlug": "contract",
-            "repositoryId": "00000000-0000-4000-8000-000000000003",
-            "undeclaredRepositoryId": "00000000-0000-4000-8000-000000000004",
-            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000005"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/githost/api/projects/${projectId}/repositories",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/githost/api/projects/00000000-0000-4000-8000-000000000002/repositories"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "entries": [
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.entries": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 3,
-                  "min": 3
-                }
-              ]
-            },
-            "$.entries[*].repository.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.entries[*].repository.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-githost-goservice",
-            "operationId": "listProjectRepositoryRecords"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits ci runs",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits ci runs: listProjectRepositoryRecords",
-      "key": "c7e0f395",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a project with a wrapper repository",
-          "params": {
-            "adoptRepositoryId": "00000000-0000-4000-8000-000000000001",
-            "projectId": "00000000-0000-4000-8000-000000000002",
-            "projectSlug": "contract",
-            "repositoryId": "00000000-0000-4000-8000-000000000003",
-            "undeclaredRepositoryId": "00000000-0000-4000-8000-000000000004",
-            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000005"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/githost/api/projects/${projectId}/repositories",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/githost/api/projects/00000000-0000-4000-8000-000000000002/repositories"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "entries": [
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.entries": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 3,
-                  "min": 3
-                }
-              ]
-            },
-            "$.entries[*].repository.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.entries[*].repository.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-githost-goservice",
-            "operationId": "listProjectRepositoryRecords"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits maintenance automation run",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits maintenance automation run: listProjectRepositoryRecords",
-      "key": "9ea57aaa",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a project with a wrapper repository",
-          "params": {
-            "adoptRepositoryId": "00000000-0000-4000-8000-000000000001",
-            "projectId": "00000000-0000-4000-8000-000000000002",
-            "projectSlug": "contract",
-            "repositoryId": "00000000-0000-4000-8000-000000000003",
-            "undeclaredRepositoryId": "00000000-0000-4000-8000-000000000004",
-            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000005"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/githost/api/projects/${projectId}/repositories",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/githost/api/projects/00000000-0000-4000-8000-000000000002/repositories"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "entries": [
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.entries": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 3,
-                  "min": 3
-                }
-              ]
-            },
-            "$.entries[*].repository.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.entries[*].repository.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-githost-goservice",
-            "operationId": "listProjectRepositoryRecords"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits maintenance automations",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits maintenance automations: listProjectRepositoryRecords",
-      "key": "50152684",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a project with a wrapper repository",
-          "params": {
-            "adoptRepositoryId": "00000000-0000-4000-8000-000000000001",
-            "projectId": "00000000-0000-4000-8000-000000000002",
-            "projectSlug": "contract",
-            "repositoryId": "00000000-0000-4000-8000-000000000003",
-            "undeclaredRepositoryId": "00000000-0000-4000-8000-000000000004",
-            "wrapperRepositoryId": "00000000-0000-4000-8000-000000000005"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/githost/api/projects/${projectId}/repositories",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/githost/api/projects/00000000-0000-4000-8000-000000000002/repositories"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "entries": [
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              },
-              {
-                "repository": {
-                  "id": "00000000-0000-4000-8000-000000000004",
-                  "name": "contract-old-service"
-                }
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.entries": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 3,
-                  "min": 3
-                }
-              ]
-            },
-            "$.entries[*].repository.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.entries[*].repository.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-githost-goservice",
-            "operationId": "listProjectRepositoryRecords"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
             "command": "qits release-request comments create",
             "kind": "command"
           }
@@ -4205,6 +3497,7 @@
               {
                 "repository": {
                   "archetype": "SERVICE",
+                  "archived": false,
                   "component": "contract-old",
                   "id": "00000000-0000-4000-8000-000000000004",
                   "name": "contract-old-service"
@@ -4213,6 +3506,7 @@
               {
                 "repository": {
                   "archetype": "SERVICE",
+                  "archived": false,
                   "component": "contract-old",
                   "id": "00000000-0000-4000-8000-000000000004",
                   "name": "contract-old-service"
@@ -4221,6 +3515,7 @@
               {
                 "repository": {
                   "archetype": "SERVICE",
+                  "archived": false,
                   "component": "contract-old",
                   "id": "00000000-0000-4000-8000-000000000004",
                   "name": "contract-old-service"
@@ -4249,6 +3544,14 @@
               ]
             },
             "$.entries[*].repository.archetype": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.entries[*].repository.archived": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4340,6 +3643,7 @@
             "repositories": [
               {
                 "archetype": "SERVICE",
+                "archived": false,
                 "declared": false,
                 "id": "00000000-0000-4000-8000-000000000004",
                 "name": "contract-old-service",
@@ -4347,6 +3651,7 @@
               },
               {
                 "archetype": "SERVICE",
+                "archived": false,
                 "declared": false,
                 "id": "00000000-0000-4000-8000-000000000004",
                 "name": "contract-old-service",
@@ -4354,6 +3659,7 @@
               },
               {
                 "archetype": "SERVICE",
+                "archived": false,
                 "declared": false,
                 "id": "00000000-0000-4000-8000-000000000004",
                 "name": "contract-old-service",
@@ -4381,6 +3687,14 @@
               ]
             },
             "$.repositories[*].archetype": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repositories[*].archived": {
               "combine": "AND",
               "matchers": [
                 {

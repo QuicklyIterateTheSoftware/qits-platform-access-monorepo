@@ -58,6 +58,16 @@ public final class StubStore implements AutoCloseable {
     }
   }
 
+  /** The release-origin read a package publish asks before it skips onto a version (qits-3746). */
+  static final String RELEASE_ORIGINS = "/artifacts/api/release-origins";
+
+  /** The release-origin read's answer: {@code version} of {@code name} released by {@code repository}. */
+  static String origin(String type, String name, String version, String repository) {
+    return "{\"origins\":[{\"packageType\":\"" + type + "\",\"packageName\":\"" + name + "\",\"version\":\""
+        + version + "\",\"releaseRequestQualifiedId\":null,\"repositoryName\":"
+        + (repository == null ? "null" : "\"" + repository + "\"") + ",\"recordedAt\":\"2026-01-01T00:00:00Z\"}]}";
+  }
+
   private final HttpServer server;
   private final Map<String, Reply> replies = new LinkedHashMap<>();
   private final Map<String, Function<Request, Reply>> responders = new ConcurrentHashMap<>();

@@ -15,8 +15,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +44,20 @@ class BumpMessageTest {
     private StubStore store;
     private final Map<String, String> env = new LinkedHashMap<>();
 
+    /** What the command waited between attempts; it waits for nothing (qits-3757). */
+    private final List<Duration> slept = new CopyOnWriteArrayList<>();
+
+    /**
+     * Released by each wait between attempts, so a stalled reply holds the stub's one dispatcher
+     * thread only until the command has given up on it and is about to ask again.
+     */
+    private final Semaphore unstall = new Semaphore(0);
+
+    private final Sleeper sleeper = duration -> {
+        slept.add(duration);
+        unstall.release();
+    };
+
     record Run(int code, String out, String err) {
     }
 
@@ -49,6 +69,7 @@ class BumpMessageTest {
 
     @AfterEach
     void tearDown() {
+        unstall.release(100);
         store.close();
     }
 
@@ -72,7 +93,7 @@ class BumpMessageTest {
         try (PrintStream out = new PrintStream(outBuf, true, StandardCharsets.UTF_8);
              PrintStream err = new PrintStream(errBuf, true, StandardCharsets.UTF_8)) {
             CliContext context = new CliContext(Map.copyOf(env), java.io.InputStream.nullInputStream(), out, err,
-                    Clock.systemUTC(), Sleeper.real(), name -> null, runnable -> {
+                    Clock.systemUTC(), sleeper, name -> null, runnable -> {
             });
             picocli.CommandLine cli = new picocli.CommandLine(new AccessCli(), new picocli.CommandLine.IFactory() {
                 @Override
@@ -83,6 +104,7 @@ class BumpMessageTest {
                     }
                     if (made instanceof BumpMessageCommand command) {
                         command.registryOrigin = store.url();
+                        command.timeout = Duration.ofMillis(300);
                     }
                     return made;
                 }
@@ -289,6 +311,81 @@ class BumpMessageTest {
 
         assertThat(run.code()).isEqualTo(2);
         assertThat(run.out()).isEmpty();
+    }
+
+    /** A reply that comes only after the command's timeout: the store stalled before answering. */
+    private StubStore.Reply stalled() {
+        try {
+            unstall.tryAcquire(5, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        return StubStore.Reply.of(200, "too late");
+    }
+
+    /** The answers of one path, one per request in order; the last answers every later request. */
+    @SafeVarargs
+    private void replies(String path, java.util.function.Supplier<StubStore.Reply>... replies) {
+        AtomicInteger asked = new AtomicInteger();
+        store.answer("GET", path, request -> replies[Math.min(asked.getAndIncrement(), replies.length - 1)].get());
+    }
+
+    private static final String MAVEN_PAYLOAD = payload(change("maven", "eu.wohlben.qits:a", "qits-ci", "2"));
+    private static final String MAVEN_APPLIED = "maven\teu.wohlben.qits:a\n";
+
+    /**
+     * qits-3757: the maven-metadata.xml read timed out once and the fold failed. Now the command
+     * asks again after 2 s, says so on stderr, and the message is the one an answered read makes.
+     */
+    @Test
+    void aReadThatTimedOutIsAskedAgain() throws IOException {
+        replies(MAVEN + "a/maven-metadata.xml", this::stalled, () -> StubStore.Reply.of(200, metadata("2")));
+        changelog("qits-ci", "2", doc("qits-ci", "2", " `qits-9`"));
+
+        Run run = run(MAVEN_PAYLOAD, MAVEN_APPLIED);
+
+        assertThat(run.code()).as(run.err()).isZero();
+        assertThat(run.out()).startsWith("chore(qits-9): bump(targeted): 1 dependencies\n");
+        assertThat(slept).containsExactly(Duration.ofSeconds(2));
+        assertThat(run.err().lines()).containsExactly("bump-message: GET " + store.url() + MAVEN
+                + "a/maven-metadata.xml attempt 1 of 3 failed (request timed out); trying again in 2 s.");
+    }
+
+    @Test
+    void aStoreBrieflyAwayIsWaitedOut() throws IOException {
+        replies(MAVEN + "a/maven-metadata.xml", () -> StubStore.Reply.of(503, "down"),
+                () -> StubStore.Reply.of(503, "down"), () -> StubStore.Reply.of(200, metadata("2")));
+        changelog("qits-ci", "2", doc("qits-ci", "2", " `qits-9`"));
+
+        Run run = run(MAVEN_PAYLOAD, MAVEN_APPLIED);
+
+        assertThat(run.code()).as(run.err()).isZero();
+        assertThat(slept).containsExactly(Duration.ofSeconds(2), Duration.ofSeconds(5));
+        assertThat(run.err().lines()).hasSize(2).allMatch(line -> line.contains("failed (answered HTTP 503)"));
+        assertThat(store.paths()).filteredOn(path -> path.endsWith("maven-metadata.xml")).hasSize(3);
+    }
+
+    @Test
+    void threeTimeoutsAreCouldNotAsk() throws IOException {
+        replies(MAVEN + "a/maven-metadata.xml", this::stalled);
+
+        Run run = run(MAVEN_PAYLOAD, MAVEN_APPLIED);
+
+        assertThat(run.code()).isEqualTo(2);
+        assertThat(run.out()).isEmpty();
+        assertThat(slept).containsExactly(Duration.ofSeconds(2), Duration.ofSeconds(5));
+        assertThat(run.err()).contains("Cannot reach " + store.url() + MAVEN + "a/maven-metadata.xml: request timed out");
+    }
+
+    @Test
+    void aFourHundredIsNotAskedAgain() throws IOException {
+        Run run = run(MAVEN_PAYLOAD, MAVEN_APPLIED);
+
+        assertThat(run.code()).isEqualTo(1);
+        assertThat(run.err()).contains("no changelog for qits-ci 2").doesNotContain("trying again");
+        assertThat(slept).isEmpty();
+        assertThat(store.paths()).containsExactly("GET " + MAVEN + "a/maven-metadata.xml",
+                "GET " + DOCS + "qits-ci/-/2/CHANGELOG.md");
     }
 
     @Test

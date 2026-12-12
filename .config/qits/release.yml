@@ -46,7 +46,6 @@ contracts:
     qits-workspaces-goservice: { packages: [maven] }
     qits-workspace-daemon: { packages: [maven] }
     qits-artifacts-goservice: { packages: [maven] }
-    qits-ci-service: { packages: [maven] }
     qits-maintenance-service: { packages: [maven] }
     qits-observability-service: { packages: [maven] }
     qits-events-service: { packages: [maven] }
@@ -87,9 +86,6 @@ contracts:
         listMavenVersionSummaries: "landing show-maven-package (ui); the qits CLI has no command for it yet"
         listNpmVersionSummaries: "landing show-npm-package (ui); the qits CLI has no command for it yet"
         listSbomVersions: "landing show-maven-package (ui); the qits CLI has no command for it yet"
-      qits-ci-service:
-        listActiveRuns: "landing show-project-ci (ui); the qits CLI has no command for it yet"
-        listRepositorySummaries: "landing show-project-ci (ui); the qits CLI has no command for it yet"
       qits-deployments-service:
         getDeploymentRequest: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
         listDeploymentRequests: "landing show-project-deployment-requests (ui); the qits CLI has no command for it yet"

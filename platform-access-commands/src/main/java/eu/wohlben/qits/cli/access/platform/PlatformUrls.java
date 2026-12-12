@@ -36,10 +36,6 @@ public final class PlatformUrls {
         return resolve("observability", "--observability-url", "QITS_OBSERVABILITY_URL", flag, env, idpUrl);
     }
 
-    public static String ci(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
-        return resolve("ci", "--ci-url", "QITS_CI_URL", flag, env, idpUrl);
-    }
-
     public static String maintenance(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
         return resolve("maintenance", "--maintenance-url", "QITS_MAINTENANCE_URL", flag, env, idpUrl);
     }

@@ -28,6 +28,8 @@ class NpmPublishTest {
   private static final String AT_V = "/artifacts/content-hashes/npm/@qits/x/-/" + V;
   private static final String NEWEST = "/artifacts/content-hashes/npm/@qits/x/-/newest";
   private static final String MAIN_TAG = "/artifacts/npm/npm/-/package/@qits/x/dist-tags/main";
+  /** The repository this test's release runs in, as qits-ci names it in QITS_CI_REPO_NAME. */
+  private static final String OWN = "qits-x-frontend";
 
   private StubStore store;
   private Harness cli;
@@ -38,7 +40,7 @@ class NpmPublishTest {
   @BeforeEach
   void setUp() throws IOException {
     store = new StubStore();
-    cli = new Harness().store(store);
+    cli = new Harness().store(store).with("QITS_CI_REPO_NAME", OWN);
     pkg = work.resolve("dist");
     Files.createDirectories(pkg.resolve("lib"));
     Files.writeString(pkg.resolve("package.json"),
@@ -98,9 +100,15 @@ class NpmPublishTest {
     assertTrue(store.paths().contains("PUT " + MAIN_TAG), store.paths().toString());
   }
 
+  private void releasedBy(String repository) {
+    store.on("GET", StubStore.RELEASE_ORIGINS,
+        StubStore.Reply.of(200, StubStore.origin("npm", "@qits/x", "2026.930.4", repository)));
+  }
+
   @Test
   void unchanged() {
     store.on("GET", NEWEST, StubStore.Reply.of(200, stored("2026.930.4", hash())));
+    releasedBy(OWN);
 
     Harness.Run run = publish("--if-changed");
 
@@ -108,6 +116,56 @@ class NpmPublishTest {
     assertEquals("unchanged since 2026.930.4\n", run.out());
     assertFalse(uploaded());
     assertFalse(store.paths().contains("PUT " + MAIN_TAG));
+  }
+
+  /** The same content under coordinates another repository released last (qits-3746): uploaded, and tagged. */
+  @Test
+  void theSameContentReleasedByAnotherRepositoryIsUploaded() {
+    store.on("GET", NEWEST, StubStore.Reply.of(200, stored("2026.930.4", hash())));
+    releasedBy("qits-x-retired-frontend");
+
+    Harness.Run run = publish("--if-changed");
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("published " + V + "\n", run.out());
+    assertTrue(uploaded());
+    assertTrue(store.paths().contains("PUT " + MAIN_TAG), store.paths().toString());
+    assertTrue(run.errContains("qits-x-retired-frontend released it, not " + OWN), run.err());
+  }
+
+  @Test
+  void theSameContentWithNoRecordedReleaseIsUploaded() {
+    store.on("GET", NEWEST, StubStore.Reply.of(200, stored("2026.930.4", hash())));
+    store.on("GET", StubStore.RELEASE_ORIGINS, StubStore.Reply.of(200, "{\"origins\":[]}"));
+
+    Harness.Run run = publish("--if-changed");
+
+    assertEquals("published " + V + "\n", run.out());
+    assertTrue(uploaded());
+  }
+
+  @Test
+  void aRefusedReleaseOriginReadIsReadAsNoRecordedRelease() {
+    store.on("GET", NEWEST, StubStore.Reply.of(200, stored("2026.930.4", hash())));
+    store.on("GET", StubStore.RELEASE_ORIGINS, StubStore.Reply.of(403, "forbidden"));
+
+    Harness.Run run = publish("--if-changed");
+
+    assertEquals(ExitCode.OK, run.code(), run.err());
+    assertEquals("published " + V + "\n", run.out());
+    assertTrue(uploaded());
+  }
+
+  @Test
+  void aRunThatNamesNoRepositoryUploadsTheSameContent() {
+    store.on("GET", NEWEST, StubStore.Reply.of(200, stored("2026.930.4", hash())));
+    releasedBy(OWN);
+    cli = new Harness().store(store);
+
+    Harness.Run run = publish("--if-changed");
+
+    assertEquals("published " + V + "\n", run.out());
+    assertTrue(uploaded());
   }
 
   @Test

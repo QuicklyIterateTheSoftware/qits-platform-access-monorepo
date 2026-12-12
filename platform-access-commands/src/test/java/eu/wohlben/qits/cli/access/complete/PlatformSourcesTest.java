@@ -56,7 +56,6 @@ class PlatformSourcesTest {
         env.put("QITS_PROJECTS_URL", platform.url());
         env.put("QITS_GITHOST_URL", platform.url());
         env.put("QITS_RELEASE_URL", platform.url());
-        env.put("QITS_CI_URL", platform.url());
         store.write(new Session(idp.url(), TokenClient.CLIENT_ID, "access", T0.plus(Duration.ofMinutes(10)),
                 "refresh", T0.plus(Duration.ofDays(1))));
         context = new CliContext(env, InputStream.nullInputStream(),
@@ -150,19 +149,6 @@ class PlatformSourcesTest {
     }
 
     @Test
-    void aRunIsPickedByItsBranchStatusAndTime() {
-        platform.answer("GET", "/ci/api/runs", """
-                {"runs":[{"id":"5f2c0a9e-0000-4000-8000-000000000001","branch":"main","status":"SUCCESS",
-                  "createdAt":"2026-09-13T14:02:11Z"}]}
-                """);
-        assertThat(source(new RunSource()).choices(Map.of("project", "qits", "repository", "qits-ci-service")))
-                .singleElement().satisfies(choice -> {
-                    assertThat(choice.value()).isEqualTo("5f2c0a9e-0000-4000-8000-000000000001");
-                    assertThat(choice.label()).contains("5f2c0a9e").contains("main").contains("SUCCESS");
-                });
-    }
-
-    @Test
     void aRefusalArrivesAsItsOwnSentence() {
         assertThatThrownBy(() -> source(new RepositorySource()).choices(Map.of("project", "nothing")))
                 .isInstanceOf(IllegalStateException.class)
@@ -172,17 +158,13 @@ class PlatformSourcesTest {
     @Test
     void everyOptionOfThoseKindsNamesTheSameSource() {
         CommandNode qits = CommandNode.of(new CommandLine(new AccessCli()).getCommandSpec());
-        assertThat(qits.child("ci").child("runs").row("project").completionSource()).isEqualTo(ProjectSource.class);
-        assertThat(qits.child("ci").child("runs").row("repository").completionSource())
-                .isEqualTo(RepositorySource.class);
-        assertThat(qits.child("ci").child("runs").row("release-request").completionSource())
-                .isEqualTo(ReleaseRequestSource.class);
-        assertThat(qits.child("ci").child("run").row("run id").completionSource()).isEqualTo(RunSource.class);
         assertThat(qits.child("repositories").child("list").row("project").completionSource())
                 .isEqualTo(ProjectSource.class);
         assertThat(qits.child("work").child("list").row("project").completionSource())
                 .isEqualTo(ProjectSource.class);
         assertThat(qits.child("release-request").child("list").row("repository").completionSource())
                 .isEqualTo(RepositorySource.class);
+        assertThat(qits.child("release-request").child("dependencies").row("request").completionSource())
+                .isEqualTo(ReleaseRequestSource.class);
     }
 }

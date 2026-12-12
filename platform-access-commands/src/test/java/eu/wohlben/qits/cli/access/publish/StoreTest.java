@@ -37,6 +37,12 @@ class StoreTest {
     assertEquals("https://registry.qits.example.org/artifacts/npm/npm", store.npmRegistry());
     assertEquals("https://registry.qits.example.org/artifacts/maven/maven", store.mavenRegistry());
     assertEquals(
+        "https://registry.qits.example.org/artifacts/api/release-origins?packageType=npm&packageName=%40qits%2Fx",
+        store.releaseOrigins("npm", "@qits/x"));
+    assertEquals("https://registry.qits.example.org/artifacts/api/release-origins?packageType=maven"
+            + "&packageName=eu.wohlben.qits%3Aqits-egress-golden-masters",
+        store.releaseOrigins("maven", "eu.wohlben.qits:qits-egress-golden-masters"));
+    assertEquals(
         List.of(
             "https://registry.qits.example.org/artifacts/maven/maven",
             "https://mirror.qits.example.org/mirror/maven/central"),

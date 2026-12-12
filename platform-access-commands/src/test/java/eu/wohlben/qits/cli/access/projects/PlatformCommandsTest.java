@@ -369,10 +369,12 @@ class PlatformCommandsTest {
     @Test
     void archiveSendsNoBodyAndPrintsTheRequestedOutcome() {
         String path = "/projects/api/repositories/" + CI + "/archive";
-        platform.answer("POST", path, 202, """
-                {"outcome":"requested","archived":true,"branch":"archive/qits-ci-service","commit":"abc123",
-                 "releaseRequestId":"66666666-2222-3333-4444-555555555555","qualifiedId":"qits-ci-service-rr-9",
-                 "detail":"The edit was committed and a release request was asked for."}
+        platform.answer("POST", path, 200, """
+                {"outcome":"archived","archived":true,"previousName":"qits-ci-service",
+                 "name":"archived_qits-ci-service","purged":false,"removedPackages":null,
+                 "branch":"archive/qits-ci-service","commit":"abc123",
+                 "releaseRequestId":"66666666-2222-3333-4444-555555555555","qualifiedId":"qits-qits-rr-9",
+                 "detail":"Archived qits-ci-service as archived_qits-ci-service."}
                 """);
 
         Result r = run("repositories", "--project", "qits", "archive", "--repository", "qits-ci-service");
@@ -382,18 +384,51 @@ class PlatformCommandsTest {
         assertThat(sent).hasSize(1);
         assertThat(sent.getFirst().body()).isEmpty();
         assertThat(r.out().lines().toList()).containsExactly(
-                "  outcome          requested",
+                "  outcome          archived",
                 "  archived         yes",
+                "  previous name    qits-ci-service",
+                "  name             archived_qits-ci-service",
+                "  purged           no",
                 "  branch           archive/qits-ci-service",
-                "  release request  qits-ci-service-rr-9",
-                "  detail           The edit was committed and a release request was asked for.");
+                "  release request  qits-qits-rr-9",
+                "  detail           Archived qits-ci-service as archived_qits-ci-service.");
+    }
+
+    @Test
+    void archiveWithPurgeSendsJsonBodyAndPrintsRemovedPackages() throws Exception {
+        String path = "/projects/api/repositories/" + CI + "/archive";
+        platform.answer("POST", path, 200, """
+                {"outcome":"archived","archived":true,"previousName":"qits-ci-service",
+                 "name":"archived_qits-ci-service","purged":true,"removedPackages":4,
+                 "branch":"archive/qits-ci-service","commit":"abc123",
+                 "releaseRequestId":"66666666-2222-3333-4444-555555555555","qualifiedId":"qits-qits-rr-9",
+                 "detail":"Archived and purged 4 packages."}
+                """);
+
+        Result r = run("repositories", "--project", "qits", "archive", "--repository", "qits-ci-service", "--purge");
+
+        assertThat(r.exit()).isZero();
+        List<FakePlatform.Request> sent = platform.requests("POST", path);
+        assertThat(sent).hasSize(1);
+        assertThat(sent.getFirst().contentType()).contains("application/json");
+        assertThat(JSON.readTree(sent.getFirst().body())).isEqualTo(JSON.readTree("{\"purge\":true}"));
+        assertThat(r.out().lines().toList()).containsExactly(
+                "  outcome           archived",
+                "  archived          yes",
+                "  previous name     qits-ci-service",
+                "  name              archived_qits-ci-service",
+                "  purged            yes",
+                "  removed packages  4",
+                "  branch            archive/qits-ci-service",
+                "  release request   qits-qits-rr-9",
+                "  detail            Archived and purged 4 packages.");
     }
 
     @Test
     void archiveAlreadyArchivedAnswersUnchangedAndOpensNothing() {
         String path = "/projects/api/repositories/" + CI + "/archive";
         platform.answer("POST", path, 200, """
-                {"outcome":"unchanged","archived":true,"detail":"main already says repository.archived: true"}
+                {"outcome":"unchanged","archived":true,"detail":"already archived"}
                 """);
 
         Result r = run("repositories", "--project", "qits", "archive", "--repository", "qits-ci-service");
@@ -402,15 +437,38 @@ class PlatformCommandsTest {
         assertThat(r.out().lines().toList()).containsExactly(
                 "  outcome   unchanged",
                 "  archived  yes",
-                "  detail    main already says repository.archived: true");
+                "  detail    already archived");
+    }
+
+    @Test
+    void unarchivePrintsRestoredNamesAndArchivedNo() {
+        String path = "/projects/api/repositories/" + CI + "/unarchive";
+        platform.answer("POST", path, 200, """
+                {"outcome":"unarchived","archived":false,"previousName":"archived_qits-ci-service",
+                 "name":"qits-ci-service","purged":false,"removedPackages":null,
+                 "branch":null,"commit":null,"releaseRequestId":null,"qualifiedId":null,
+                 "detail":"Restored archived_qits-ci-service as qits-ci-service."}
+                """);
+
+        Result r = run("repositories", "--project", "qits", "unarchive", "--repository", "qits-ci-service");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out().lines().toList()).containsExactly(
+                "  outcome        unarchived",
+                "  archived       no",
+                "  previous name  archived_qits-ci-service",
+                "  name           qits-ci-service",
+                "  purged         no",
+                "  detail         Restored archived_qits-ci-service as qits-ci-service.");
     }
 
     @Test
     void unarchiveSendsToItsOwnDoorAndPrintsJsonAsItCame() throws Exception {
         String path = "/projects/api/repositories/" + CI + "/unarchive";
-        platform.answer("POST", path, 202, """
-                {"outcome":"requested","archived":false,"branch":"unarchive/qits-ci-service","commit":"def456",
-                 "releaseRequestId":"66666666-2222-3333-4444-555555555555","qualifiedId":"qits-ci-service-rr-10",
+        platform.answer("POST", path, 200, """
+                {"outcome":"unarchived","archived":false,"previousName":"archived_qits-ci-service",
+                 "name":"qits-ci-service","purged":false,"removedPackages":null,
+                 "branch":null,"commit":null,"releaseRequestId":null,"qualifiedId":null,
                  "detail":"d"}
                 """);
 
@@ -419,8 +477,9 @@ class PlatformCommandsTest {
 
         assertThat(r.exit()).isZero();
         JsonNode printed = JSON.readTree(r.out());
-        assertThat(printed.path("branch").asText()).isEqualTo("unarchive/qits-ci-service");
-        assertThat(printed.path("qualifiedId").asText()).isEqualTo("qits-ci-service-rr-10");
+        assertThat(printed.path("previousName").asText()).isEqualTo("archived_qits-ci-service");
+        assertThat(printed.path("name").asText()).isEqualTo("qits-ci-service");
+        assertThat(printed.path("archived").asBoolean()).isFalse();
         assertThat(platform.requests("POST", path)).hasSize(1);
         assertThat(platform.requests("POST", "/projects/api/repositories/" + CI + "/archive")).isEmpty();
     }
@@ -2931,8 +2990,8 @@ class PlatformCommandsTest {
     void everyProjectsRepositoriesAreTheGithostsRecords() {
         platform.answer("GET", "/githost/api/repository-records", """
                 {"repositories":[{"id":"%s","projectId":"%s","name":"qits-ci-service","archetype":"SERVICE",
-                  "declared":true},
-                 {"id":"%s","projectId":"%s","name":"qits-docs-app","archetype":null,"declared":false}]}
+                  "declared":true,"archived":false},
+                 {"id":"%s","projectId":"%s","name":"qits-docs-app","archetype":null,"declared":false,"archived":false}]}
                 """.formatted(CI, QITS, DOCS_APP, QITS));
 
         Result table = run("repositories", "list", "--all");
@@ -2947,6 +3006,78 @@ class PlatformCommandsTest {
         assertThat(platform.requests("GET", "/githost/api/repository-records")).hasSize(2);
         assertThat(platform.requests("GET", "/projects/api/repositories")).isEmpty();
         assertThat(platform.requests("GET", "/projects/api/projects")).as("--all needs no project").isEmpty();
+    }
+
+    @Test
+    void repositoriesListHidesArchivedByDefaultAndShowsThemWithFlag() throws Exception {
+        platform.answer("GET", GITHOST_REPOSITORIES, """
+                {"repositories":[
+                  {"id":"%s","name":"qits-ci-service","archetype":"SERVICE","component":"qits-ci","projectId":"%s","archived":false},
+                  {"id":"%s","name":"archived_qits-old-app","archetype":"APP","component":"qits-old","projectId":"%s","archived":true}],
+                 "entries":[
+                  {"repository":{"id":"%s","name":"qits-ci-service","archetype":"SERVICE","component":"qits-ci","projectId":"%s","archived":false},"declared":true},
+                  {"repository":{"id":"%s","name":"archived_qits-old-app","archetype":"APP","component":"qits-old","projectId":"%s","archived":true},"declared":false}],
+                 "wrapper":{"repositoryId":"w"}}
+                """.formatted(CI, QITS, DOCS_APP, QITS, CI, QITS, DOCS_APP, QITS));
+
+        Result hiddenTable = run("repositories", "--project", "qits", "list");
+        assertThat(hiddenTable.exit()).isZero();
+        assertThat(hiddenTable.out().lines().toList()).containsExactly(
+                "NAME             ARCHETYPE  COMPONENT  ID",
+                "qits-ci-service  SERVICE    qits-ci    " + CI);
+
+        Result hiddenJson = run("repositories", "--project", "qits", "list", "-o", "json");
+        assertThat(hiddenJson.exit()).isZero();
+        JsonNode filtered = JSON.readTree(hiddenJson.out());
+        assertThat(filtered.path("entries")).hasSize(1);
+        assertThat(filtered.path("entries").get(0).path("repository").path("name").asText()).isEqualTo("qits-ci-service");
+        assertThat(filtered.path("repositories")).hasSize(1);
+        assertThat(filtered.path("repositories").get(0).path("name").asText()).isEqualTo("qits-ci-service");
+
+        Result shownTable = run("repositories", "--project", "qits", "list", "--archived");
+        assertThat(shownTable.exit()).isZero();
+        assertThat(shownTable.out().lines().toList()).containsExactly(
+                "NAME                   ARCHETYPE  COMPONENT  ARCHIVED  ID",
+                "qits-ci-service        SERVICE    qits-ci    no        " + CI,
+                "archived_qits-old-app  APP        qits-old   yes       " + DOCS_APP);
+
+        Result shownJson = run("repositories", "--project", "qits", "list", "--archived", "-o", "json");
+        assertThat(shownJson.exit()).isZero();
+        JsonNode unfiltered = JSON.readTree(shownJson.out());
+        assertThat(unfiltered.path("entries")).hasSize(2);
+        assertThat(unfiltered.path("repositories")).hasSize(2);
+    }
+
+    @Test
+    void repositoriesListAllHidesArchivedByDefaultAndShowsThemWithFlag() throws Exception {
+        platform.answer("GET", "/githost/api/repository-records", """
+                {"repositories":[
+                  {"id":"%s","projectId":"%s","name":"qits-ci-service","archetype":"SERVICE","declared":true,"archived":false},
+                  {"id":"%s","projectId":"%s","name":"archived_qits-old-app","archetype":"APP","declared":false,"archived":true}]}
+                """.formatted(CI, QITS, DOCS_APP, QITS));
+
+        Result hiddenTable = run("repositories", "list", "--all");
+        assertThat(hiddenTable.exit()).isZero();
+        assertThat(hiddenTable.out().lines().toList()).containsExactly(
+                "NAME             ARCHETYPE  DECLARED  PROJECT                               ID",
+                "qits-ci-service  SERVICE    yes       " + QITS + "  " + CI);
+
+        Result hiddenJson = run("repositories", "list", "--all", "-o", "json");
+        assertThat(hiddenJson.exit()).isZero();
+        JsonNode filtered = JSON.readTree(hiddenJson.out());
+        assertThat(filtered.path("repositories")).hasSize(1);
+        assertThat(filtered.path("repositories").get(0).path("name").asText()).isEqualTo("qits-ci-service");
+
+        Result shownTable = run("repositories", "list", "--all", "--archived");
+        assertThat(shownTable.exit()).isZero();
+        assertThat(shownTable.out().lines().toList()).containsExactly(
+                "NAME                   ARCHETYPE  DECLARED  ARCHIVED  PROJECT                               ID",
+                "qits-ci-service        SERVICE    yes       no        " + QITS + "  " + CI,
+                "archived_qits-old-app  APP        no        yes       " + QITS + "  " + DOCS_APP);
+
+        Result shownJson = run("repositories", "list", "--all", "--archived", "-o", "json");
+        assertThat(shownJson.exit()).isZero();
+        assertThat(JSON.readTree(shownJson.out()).path("repositories")).hasSize(2);
     }
 
     @Test

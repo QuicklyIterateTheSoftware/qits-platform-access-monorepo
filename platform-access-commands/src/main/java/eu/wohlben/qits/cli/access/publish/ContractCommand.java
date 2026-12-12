@@ -91,9 +91,9 @@ public class ContractCommand extends AbstractPublishCommand {
         String description = ContractPackager.description(kind, application, provider);
         Store store = store(env);
         Decision.Outcome outcome = switch (ecosystem) {
-            case "maven" -> new MavenPublisher(http(), store, console)
+            case "maven" -> new MavenPublisher(http(), store, console, releasingRepository(env))
                     .publishContract(name, version, ContractPackager.jar(from, kind, provider), description);
-            case "npm" -> new NpmPublisher(http(), store, console).publish(
+            case "npm" -> new NpmPublisher(http(), store, console, releasingRepository(env)).publish(
                     ContractPackager.npm(from, kind, provider, name, version, description), Optional.empty(), List.of(), true,
                     false);
             case "go" -> {

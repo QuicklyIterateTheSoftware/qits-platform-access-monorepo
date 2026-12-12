@@ -884,7 +884,8 @@ Columns: slug, name, id.
 
 `--project` is the project's id, slug or name. The command lists the projects and finds the one
 that matches; a value that matches none, or more than one, stops with a message. Columns: name,
-archetype, component, id.
+archetype, component, id. Archived repositories are hidden by default; pass `--archived` to include
+them alongside live ones (adding an `ARCHIVED` column to the table).
 
 The list is the githost's (`GET /githost/api/projects/{id}/repositories`; with `--all`, `GET
 /githost/api/repository-records`), and so is every lookup of `--repository` by name. The githost
@@ -3582,4 +3583,8 @@ megabytes. The scope is every ticket the quoted changelogs' `associated tickets:
 project and then number; with none the subject is plain `bump(<group>): <N> dependencies`, and with no
 changelog to read the message is the subject and the body alone. A changelog that is not published
 (404) or whose last line is not `associated tickets: ...` is exit `1`; a store that cannot be reached
-or answers 5xx, for a changelog or a listing, is `2`, which a step may retry.
+or answers 5xx, for a changelog or a listing, is `2`. Before it says so the command has asked three
+times (qits-3757): a read that timed out (30 s per attempt), got no answer or answered a 5xx is asked
+again after 2 s and then 5 s, each retry one line on stderr naming the URL, the attempt and why. A 4xx
+is never asked again, so a 404 listing still means "not published". The bump step runs it under
+`set -e` and does not retry it itself.

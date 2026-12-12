@@ -87,13 +87,14 @@ public final class GithostContract {
         });
     };
 
-    /** {@code qits repositories list}: name, archetype, component and id. */
+    /** {@code qits repositories list}: name, archetype, component, archived and id. */
     private static final Call REPOSITORIES = (api, params, recorded) -> {
         List<JsonNode> repositories = ProjectsApi.entries(api.projectRepositories(params.get("projectId")),
                 "repository");
         assertThat(repositories).hasSize(recorded(recorded, "entries")).allSatisfy(r -> {
             assertThat(ProjectsApi.text(r, "name")).isNotBlank();
             assertThat(ProjectsApi.text(r, "archetype")).isNotBlank();
+            assertThat(r.path("archived").isBoolean()).isTrue();
             assertThat(ProjectsApi.text(r, "id")).isNotBlank();
         });
     };
@@ -126,7 +127,7 @@ public final class GithostContract {
     /** The two commands whose one row binds the lookup together with what else they read of the list. */
     private static final List<String> READ_MORE = List.of("qits repositories remote-login", "qits tui");
 
-    /** {@code qits repositories list --all}: every row with its project and whether its wrapper declares it. */
+    /** {@code qits repositories list --all}: every row with its project, archived state and whether its wrapper declares it. */
     private static final Call ALL_REPOSITORIES = (api, params, recorded) -> {
         JsonNode all = api.repositoryRecords().path("repositories");
         assertThat(all.size()).isEqualTo(recorded(recorded, "repositories"));
@@ -134,6 +135,7 @@ public final class GithostContract {
             assertThat(ProjectsApi.text(r, "id")).isNotBlank();
             assertThat(ProjectsApi.text(r, "name")).isNotBlank();
             assertThat(r.path("declared").isBoolean()).isTrue();
+            assertThat(r.path("archived").isBoolean()).isTrue();
         });
     };
 
@@ -242,10 +244,11 @@ public final class GithostContract {
         rows.add(row("qits repositories list", WRAPPER, "listProjectRepositoryRecords", "projectRepositories",
                 REPOSITORIES).consumes(held(WRAPPER, "listProjectRepositoryRecords",
                 List.of("entries[].repository.name", "entries[].repository.archetype",
-                        "entries[].repository.component", "entries[].repository.id"))));
+                        "entries[].repository.component", "entries[].repository.archived",
+                        "entries[].repository.id"))));
         rows.add(row("qits repositories list", WRAPPER, "listRepositoryRecords", "repositoryRecords",
                 ALL_REPOSITORIES).consumes(prefixed("repositories[].", List.of("id", "projectId", "name",
-                "archetype", "declared"))));
+                "archetype", "declared", "archived"))));
         rows.add(row("qits repositories remote-login", BACKED_UP, "listProjectRepositoryRecords",
                 "projectRepositories", WRAPPER_REPOSITORY).consumes(held(BACKED_UP, "listProjectRepositoryRecords",
                 List.of("entries[].repository.id", "entries[].repository.name", "entries[].repository.backupUrl",

@@ -63,7 +63,7 @@ class GoPublishTest {
   @AfterEach
   void tearDown() {
     store.close();
-    GoPublisher.GIT = eu.wohlben.qits.cli.access.report.Git::new;
+    GoPublisher.GIT = Git::new;
   }
 
   private Harness.Run publish(String... extra) {
@@ -271,7 +271,7 @@ class GoPublishTest {
 
   @Test
   void withoutGitItRefusesEvenWithAllFiles() {
-    GoPublisher.GIT = path -> new eu.wohlben.qits.cli.access.report.Git(path, "/nonexistent/git",
+    GoPublisher.GIT = path -> new Git(path, "/nonexistent/git",
         java.time.Duration.ofSeconds(5));
 
     Harness.Run run = publish();
@@ -286,7 +286,7 @@ class GoPublishTest {
     Path fake = work.resolve("fake-git");
     Files.writeString(fake, "#!/bin/sh\necho 'fatal: something broke' >&2\nexit 128\n");
     fake.toFile().setExecutable(true);
-    GoPublisher.GIT = path -> new eu.wohlben.qits.cli.access.report.Git(path, fake.toString(),
+    GoPublisher.GIT = path -> new Git(path, fake.toString(),
         java.time.Duration.ofSeconds(5));
 
     Harness.Run run = publish();

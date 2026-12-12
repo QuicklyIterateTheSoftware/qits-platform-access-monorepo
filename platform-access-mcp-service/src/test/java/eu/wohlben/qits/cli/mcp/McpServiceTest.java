@@ -151,7 +151,7 @@ class McpServiceTest {
         readOnlyClient(BearerProfile.agentToken("qits-platform")).when().toolsList(page ->
                 assertThat(page.tools()).extracting(McpAssured.ToolInfo::name)
                         .contains("projects_list", "work_details", "work_dossier_get", "observe_errors")
-                        .doesNotContain("work_update", "work_delete", "work_dossier_put", "ci_retry",
+                        .doesNotContain("work_update", "work_delete", "work_dossier_put", "maintenance_sbom_reread",
                                 "release-request_create"))
                 .thenAssertResults();
     }

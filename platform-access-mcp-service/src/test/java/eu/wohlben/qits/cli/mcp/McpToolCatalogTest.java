@@ -201,19 +201,6 @@ class McpToolCatalogTest {
         assertThat(catalog.tool("artifacts_fetch")).isEmpty();
     }
 
-    @Test
-    void theReportSubmitIsCiOnlyAndTheReportShowIsATool() {
-        Map<String, ToolCatalog.Exclusion> byCommand = new HashMap<>();
-        catalog.excluded().forEach(e -> byCommand.put(e.command(), e));
-
-        assertThat(byCommand.get("qits ci report submit")).isNotNull();
-        assertThat(byCommand.get("qits ci report submit").reason()).isEqualTo("CI-step only, reads local files");
-        assertThat(catalog.tool("ci_report_submit")).isEmpty();
-        assertThat(catalog.tool("ci_report")).isEmpty();
-        assertThat(properties(tool("ci_report_show"))).containsKeys("run-id", "kind", "project", "repository", "output");
-        assertThat(required(tool("ci_report_show"))).containsExactly("run-id");
-    }
-
     /** qits-1940: it reads a checkout's OpenAPI document and golden-master index, which this service has none of. */
     @Test
     void theContractsCoverageIsCiOnlyAndNoTool() {
@@ -241,7 +228,7 @@ class McpToolCatalogTest {
         assertThat(catalog.tool("checkout")).isEmpty();
         assertThat(catalog.tools()).extracting(Tool::name)
                 .contains("projects_list", "projects_delivery", "work_update", "work_dispatch", "work_comment_create",
-                        "release-request_join", "ci_runs", "repositories_create", "wait_branch");
+                        "release-request_join", "repositories_create", "wait_branch");
     }
 
     @Test
@@ -302,16 +289,6 @@ class McpToolCatalogTest {
     void theServiceClientsListIsServed() {
         assertThat(catalog.tool("service-clients_list")).isPresent();
         assertThat(properties(tool("service-clients_list"))).doesNotContainKey("idp-url");
-    }
-
-    /** qits-release (qits-3548): the shadow run's four reads, with their options and no address. */
-    @Test
-    void theReleaseShadowReadsAreServed() {
-        assertThat(properties(tool("release-request_shadow_list"))).containsKeys("limit", "project", "repository")
-                .doesNotContainKey("release-url");
-        assertThat(properties(tool("release-request_shadow_summary"))).containsKey("output");
-        assertThat(properties(tool("release-request_shadow_show"))).containsKeys("request", "project", "repository");
-        assertThat(properties(tool("release-request_shadow_step-log"))).containsKeys("request", "step", "after");
     }
 
     /** qits-dns (qits-3268): the two reads, and no override of a private name's target any more. */
@@ -439,9 +416,6 @@ class McpToolCatalogTest {
                 "work_status", "work_comment_create", "work_comment_update")) {
             assertThat(properties(tool(leaf))).as(leaf).containsKeys("entity", "output");
         }
-        for (String leaf : List.of("ci_runs", "ci_run", "ci_retry")) {
-            assertThat(properties(tool(leaf))).as(leaf).containsKeys("project", "repository", "output");
-        }
         for (String leaf : List.of("release-request_list", "release-request_create", "release-request_join", "release-request_move",
                 "release-request_withdraw", "release-request_approve", "release-request_decline")) {
             assertThat(properties(tool(leaf))).as(leaf).containsKeys("project", "repository", "output");
@@ -492,8 +466,6 @@ class McpToolCatalogTest {
                 "projects_agent-capabilities", "projects_agent-sessions", "network-access_peers", "network-access_nodes",
                 "network-access_edge", "network-access_config",
                 "release-request_list", "release-request_dependencies", "release-request_comments",
-                "release-request_shadow_list", "release-request_shadow_summary", "release-request_shadow_show",
-                "release-request_shadow_step-log", "ci_runs", "ci_run", "ci_report_show", "maintenance_automations",
                 "maintenance_bump", "maintenance_sbom_versions", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",
@@ -588,19 +560,20 @@ class McpToolCatalogTest {
 
     @Test
     void theDescriptionIsTheUsageTextAndTheOutputDefaultsToJson() {
-        Tool runs = tool("ci_runs");
-        assertThat(runs.description()).startsWith(new CommandLine(new AccessCli()).getSubcommands().get("ci")
+        Tool runs = tool("orchestrator_runs");
+        assertThat(runs.description()).startsWith(new CommandLine(new AccessCli()).getSubcommands().get("orchestrator")
                 .getSubcommands().get("runs").getCommandSpec().usageMessage().description()[0].replace("%n", "\n"));
         // The footer as a person reads it: under its heading, every example indented, the first too.
         assertThat(tool("projects_list").description()).contains("\n\nExamples:\n  qits projects list\n");
         assertThat(runs.outputJson()).isEqualTo("--output");
         assertThat(property(runs, "output")).containsEntry("default", "json");
-        assertThat(property(runs, "limit")).containsEntry("type", "integer").containsEntry("default", 20L);
+        assertThat(property(runs, "limit")).containsEntry("type", "integer");
+        assertThat(property(tool("events_query"), "limit")).containsEntry("type", "integer").containsEntry("default", 100L);
         assertThat(property(tool("events_query"), "output")).containsEntry("default", "json");
         assertThat(property(tool("observe_query"), "filter")).containsEntry("type", "array");
         assertThat(required(tool("observe_query"))).contains("filter");
-        assertThat(property(tool("ci_run"), "logs")).containsEntry("type", "boolean");
-        assertThat(required(tool("ci_run"))).contains("run-id");
+        assertThat(property(tool("orchestrator_run"), "bodies")).containsEntry("type", "boolean");
+        assertThat(required(tool("orchestrator_run"))).contains("id");
     }
 
     // --- a command nobody has written yet -----------------------------------------------------------
@@ -686,7 +659,7 @@ class McpToolCatalogTest {
 
     @Test
     void aParseErrorIsAResultWithPicocliMessageAndExit2() {
-        ToolRunner.Result result = runner().run(tool("ci_runs"), Map.of("limit", "many"), new RequestCredential(AGENT));
+        ToolRunner.Result result = runner().run(tool("orchestrator_runs"), Map.of("limit", "many"), new RequestCredential(AGENT));
         assertThat(result.error()).isTrue();
         assertThat(result.texts()).hasSize(2);
         assertThat(result.texts().get(0)).contains("--limit").contains("many");
@@ -698,7 +671,7 @@ class McpToolCatalogTest {
     private ToolRunner runner() {
         Map<String, String> config = Map.of("QITS_ENV", "dev", "QITS_PROJECTS_URL", platform.url(),
                 "QITS_EVENTS_URL", platform.url(), "QITS_OBSERVABILITY_URL", platform.url(),
-                "QITS_CI_URL", platform.url(), "QITS_GITHOST_URL", platform.url());
+                "QITS_GITHOST_URL", platform.url());
         return new ToolRunner(factory -> new CommandLine(new AccessCli(), factory),
                 ToolRunner.environment(config::get), Clock.systemUTC());
     }

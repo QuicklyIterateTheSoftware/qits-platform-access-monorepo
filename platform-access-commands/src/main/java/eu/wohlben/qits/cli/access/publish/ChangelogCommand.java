@@ -3,7 +3,6 @@ package eu.wohlben.qits.cli.access.publish;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.wohlben.qits.cli.access.changelog.CommitSubjects;
-import eu.wohlben.qits.cli.access.ci.CiApi;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
@@ -17,9 +16,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,11 +32,10 @@ import java.util.Set;
  * #unpublished}, qits-1193), so a release whose publish never completed loses none of its commits; the
  * tickets are the ones named by the subjects of the commits other than dependency bumps ({@link
  * CommitSubjects}), titled by qits-projects, because a bump's scope only ever repeats what its
- * dependencies' own changelogs already named (qits-1866); the
- * highlights are the gate run's reports, from qits-ci. The document's last line lists the tickets
+ * dependencies' own changelogs already named (qits-1866). The document's last line lists the tickets
  * that resolved, and a dependant's bump message reads it back ({@code qits changelog bump-message}).
- * The second line's time is the payload's {@code occurredAt} when it carries one, else qits-ci's own
- * {@code QITS_EVENT_OCCURRED_AT}; neither is required, and a value that will not parse is dropped
+ * The second line's time is the payload's {@code occurredAt} when it carries one, else {@code
+ * QITS_EVENT_OCCURRED_AT}; neither is required, and a value that will not parse is dropped
  * rather than failing the command, because the time is cosmetic.
  * <p>
  * Kept forever for now (owner, 2026-10-04): changelogs should probably be deleted during GC along
@@ -53,9 +49,8 @@ import java.util.Set;
                         + "releaseRequestQualifiedId and occurredAt); the commits from the release request in qits-projects, oldest first and "
                         + "without the request's own merge commits, after those of every earlier release cut since the "
                         + "newest one that published a changelog (a release whose publish never completed has none of "
-                        + "its own); the tickets from the subjects of the commits other than dependency bumps "
-                        + "(`feat(qits-9, qits-10): ...`), titled by qits-projects; and the report highlights from "
-                        + "the gate run's reports in qits-ci (QITS_CI_RUN_ID), when it has any.",
+                        + "its own); and the tickets from the subjects of the commits other than dependency bumps "
+                        + "(`feat(qits-9, qits-10): ...`), titled by qits-projects.",
                 "The second line's time is the payload's occurredAt, or QITS_EVENT_OCCURRED_AT when the payload "
                         + "has none; both are optional, and a value that does not parse as an ISO-8601 time is "
                         + "dropped rather than refused, so the line is left without a time instead.",
@@ -69,7 +64,7 @@ import java.util.Set;
         footer = {"  qits artifacts publish changelog --version \"$QITS_VERSION\" --meta "
                 + "git.commit.hash=\"$QITS_CI_SHA\" --meta git.repository.name=\"$QITS_CI_REPO_NAME\"",
                 "",
-                "- qits-projects is https://projects.qits.$QITS_DOMAIN and qits-ci https://ci.qits.$QITS_DOMAIN; "
+                "- qits-projects is https://projects.qits.$QITS_DOMAIN and qits-release https://release.qits.$QITS_DOMAIN; "
                         + "a ticket links to https://qits.$QITS_DOMAIN/projects/<slug>/work/detail/<id>.",
                 "- A ticket qits-projects does not know is listed as (no such work item), without a link, and "
                         + "left out of the last line.",
@@ -77,13 +72,12 @@ import java.util.Set;
         exitCodeListHeading = "%nExit codes:%n",
         exitCodeList = {
                 "0:Published, or already published (not verified, as for docs submit).",
-                "1:Refused: bad arguments, QITS_EVENT_PAYLOAD or QITS_CI_RUN_ID missing or incomplete, the release "
+                "1:Refused: bad arguments, QITS_EVENT_PAYLOAD missing or incomplete, the release "
                         + "request unknown, or a 4xx from the store.",
                 "2:Could not ask: a service unreachable, an I/O failure, or a 5xx."})
 public class ChangelogCommand extends AbstractPublishCommand {
 
     static final String PAYLOAD = "QITS_EVENT_PAYLOAD";
-    static final String RUN_ID = "QITS_CI_RUN_ID";
     static final String OCCURRED_AT = "QITS_EVENT_OCCURRED_AT";
     static final String FILE = "CHANGELOG.md";
 
@@ -103,12 +97,11 @@ public class ChangelogCommand extends AbstractPublishCommand {
     List<String> unmatched = new ArrayList<>();
 
     /**
-     * qits-projects' and qits-ci's origins when the suite says so; null, as in every real run, composes
-     * them from {@code QITS_DOMAIN}. Fields and not variables, for the reason {@link #hosts} is one.
+     * qits-projects' and qits-release's origins when the suite says so; null, as in every real run,
+     * composes them from {@code QITS_DOMAIN}. Fields and not variables, for the reason {@link #hosts} is one.
      */
     String projectsOrigin;
     String releaseOrigin;
-    String ciOrigin;
 
     /**
      * The release, as the payload says. {@code releaseRequestQualifiedId} is null from a qits-projects
@@ -129,10 +122,6 @@ public class ChangelogCommand extends AbstractPublishCommand {
         PublishArgs.noExtras(unmatched);
         String version = PublishArgs.requiredOnce(this.version, "--version");
         Release release = release(env.get(PAYLOAD), env.get(OCCURRED_AT));
-        String runId = env.get(RUN_ID);
-        if (runId == null) {
-            throw CliException.policy(RUN_ID + " is not set: qits-ci sets it in every step");
-        }
         CliContext context = context();
         Map<String, String> variables = context.env();
         PlatformClient client = new PlatformClient(PublishCredential.forCiStep(variables, context.err()));
@@ -140,7 +129,6 @@ public class ChangelogCommand extends AbstractPublishCommand {
                 projectsOrigin != null ? projectsOrigin : composed(() -> Store.publicOrigin("projects", variables)));
         ReleaseApi releaseApi = new ReleaseApi(client,
                 releaseOrigin != null ? releaseOrigin : composed(() -> Store.publicOrigin("release", variables)));
-        CiApi ci = new CiApi(client, ciOrigin != null ? ciOrigin : composed(() -> Store.publicOrigin("ci", variables)));
 
         List<Changelog.Earlier> earlier = new ArrayList<>();
         List<JsonNode> listed = new ArrayList<>();
@@ -178,11 +166,9 @@ public class ChangelogCommand extends AbstractPublishCommand {
         for (String id : CommitSubjects.ids(ticketSubjects)) {
             tickets.add(ticket(projects, id, root));
         }
-        List<Changelog.Highlight> highlights = highlights(ci, runId);
-
         String markdown = Changelog.render(
                 new Changelog.Release(release.repositoryName(), version, release.releaseRequest(), release.occurredAt()),
-                earlier, commits, tickets, highlights);
+                earlier, commits, tickets, List.of());
         List<String> meta = new ArrayList<>(this.meta);
         meta.add("release.request.id=" + release.releaseRequestId());
         if (!release.releaseRequest().equals(release.releaseRequestId())) {
@@ -367,39 +353,6 @@ public class ChangelogCommand extends AbstractPublishCommand {
         } catch (InterruptedException interrupted) {
             throw interrupted(interrupted);
         }
-    }
-
-    /**
-     * The gate run's highlights, its reports ordered by step and kind. None at all when qits-ci has no
-     * gate reports for the run, or no door for them yet (404): the section is then left out.
-     * <p>
-     * Every QA step submits its own reports, so the same highlight (kind, severity and text alike)
-     * arrives once per step; only its first occurrence is kept.
-     */
-    private static List<Changelog.Highlight> highlights(CiApi ci, String runId) {
-        JsonNode answer;
-        try {
-            answer = ci.gateReports(runId);
-        } catch (CliFailure failed) {
-            if (failed.status() == 404) {
-                return List.of();
-            }
-            throw translated("the gate run's reports", failed);
-        } catch (InterruptedException interrupted) {
-            throw interrupted(interrupted);
-        }
-        List<JsonNode> reports = new ArrayList<>();
-        answer.path("reports").forEach(reports::add);
-        reports.sort(Comparator.comparingInt((JsonNode r) -> r.path("stepIndex").asInt(Integer.MAX_VALUE))
-                .thenComparing(r -> r.path("kind").asText("")));
-        Set<Changelog.Highlight> seen = new LinkedHashSet<>();
-        for (JsonNode report : reports) {
-            for (JsonNode highlight : report.path("highlights")) {
-                seen.add(new Changelog.Highlight(report.path("kind").asText(""),
-                        highlight.path("severity").asText(""), highlight.path("text").asText("")));
-            }
-        }
-        return new ArrayList<>(seen);
     }
 
     /**

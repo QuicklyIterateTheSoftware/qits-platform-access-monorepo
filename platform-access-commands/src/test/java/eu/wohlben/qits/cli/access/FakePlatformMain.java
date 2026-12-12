@@ -51,11 +51,8 @@ public final class FakePlatformMain {
     /** {@code contract-00000001-contract-00000001}, {@code contract-service}: the golden masters' repositories. */
     static final String WRAPPER_REPOSITORY = "00000000-0000-4000-8000-000000000002";
     static final String SERVICE_REPOSITORY = "00000000-0000-4000-8000-000000000005";
-    /** {@code contract-service-rr-1} in the repository's recorded release requests. */
-    static final String RELEASE_REQUEST = "00000000-0000-4000-8000-000000000004";
     /** {@code Faster builds}, the first idea of {@code a project with ideas}. */
     static final String IDEA = "00000000-0000-4000-8000-000000000003";
-    static final String RUN = "00000000-0000-4000-8000-000000000004";
     /** The finished scan run of qits-orchestrator's golden masters. */
     static final String ORCHESTRATOR_RUN = "00000000-0000-4000-8000-000000000001";
     /** The agent {@code qits wait} acts for: {@code QITS_AGENT_ID} in {@code tapes/prepare.sh}. */
@@ -102,7 +99,6 @@ public final class FakePlatformMain {
         ideas();
         agentMcp();
         releaseRequests();
-        ci();
         deployments();
         maintenance();
         orchestrator();
@@ -178,13 +174,7 @@ public final class FakePlatformMain {
         }
     }
 
-    // --- qits-ci, qits-maintenance, the idp ---------------------------------------------------------
-
-    private void ci() {
-        platform.answer("GET", "/ci/api/runs", golden("qits-ci-service", "qits-ci",
-                "a repository with its 30 most recent runs", "listRuns"));
-        refuse("POST", "/ci/api/runs/" + RUN + "/retry");
-    }
+    // --- qits-deployments, qits-maintenance, the idp ------------------------------------------------
 
     /** No recording of the settings or egress-grants doors yet (DeploymentsContract's rows are pending): fixtures. */
     private void deployments() {
@@ -197,10 +187,8 @@ public final class FakePlatformMain {
     }
 
     private void maintenance() {
-        String automations = "/maintenance/api/release-requests/" + RELEASE_REQUEST + "/automations";
-        platform.answer("GET", automations, golden("qits-maintenance-service", "qits-maintenance",
-                "a release request with automations", "listReleaseRequestAutomations"));
-        refuse("POST", automations + "/cli-tapes/runs");
+        platform.answer("GET", "/maintenance/api/artifacts", golden("qits-maintenance-service",
+                "qits-maintenance", "released artifacts, some behind", "listArtifacts"));
         platform.answer("GET", "/maintenance/api/artifacts/versions", golden("qits-maintenance-service",
                 "qits-maintenance", "an artifact released in several versions", "listArtifactVersions"));
         refuse("POST", "/maintenance/api/artifacts/ingest");

@@ -4,8 +4,6 @@ import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
 import eu.wohlben.qits.cli.access.platform.PlatformCommand;
-import eu.wohlben.qits.cli.access.report.contracts.GoldenMasterIndexParser;
-import eu.wohlben.qits.cli.access.report.contracts.RecordedOperation;
 import eu.wohlben.qits.cli.tui.api.Interaction;
 import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import picocli.CommandLine;
@@ -129,7 +127,7 @@ public class CoverageCommand extends PlatformCommand {
             throw new CliFailure("no golden-master index at " + index, CliFailure.FAILED);
         }
         try {
-            return GoldenMasterIndexParser.operations(file);
+            return GoldenMasterIndex.operations(file);
         } catch (IOException | RuntimeException failed) {
             throw new CliFailure("Could not read the golden-master index " + index + ": " + failed.getMessage(),
                     CliFailure.FAILED);

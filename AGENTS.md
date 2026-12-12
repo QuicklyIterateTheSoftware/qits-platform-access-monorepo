@@ -7,8 +7,7 @@ command-mode CLI with picocli, built as a GraalVM native binary. Its commands: `
 (browser sign-in, session stored in `$XDG_CONFIG_HOME/qits/t.json`), `qits session-daemon` (keeps
 that session fresh), `qits projects|repositories|work|ideas|pitches|release-request` (the projects service;
 `work` is every work item, of every archetype; the repository reads are the githost's, qits-3387), `qits ui-builder` (the UI builder page's reads of
-qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits ci runs|run|retry|cancel|report` (qits-ci's runs, a
-run's step logs, a retry, a cancel, a run's release reports), `qits database diagram` (a repository's entity
+qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits database diagram` (a repository's entity
 diagram, generated from its compiled classes), `qits contracts coverage` (the OpenAPI operations no
 golden master records), `qits orchestrator` (qits-orchestrator's processes and their runs: processes, runs, start, run;
 qits-2490), `qits userflows trace` (what a repository's UI interactions set off: calls, published events
@@ -17,7 +16,6 @@ subjects, delete), `qits remembered-devices` (the signed-in person's remembered 
 revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qits-2531),
 `qits toggles` (qits-toggles' declared feature toggles: list, show, set-rules; qits-2704),
 `qits dns` (qits-dns' records and shadow report; qits-3268),
-`qits release-request shadow` (qits-release's shadow run: list, summary, show, step-log; qits-3548),
 `qits network-access` (this workstation onto the private network through a
 Docker companion and the WireGuard gateway; epic qits-1977), `qits events` (the live event
 stream), `qits wait` (an agent's declared waits in qits-workspaces), `qits workspaces` (every action
@@ -225,15 +223,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                and `unmetNeeds` (WorkEntities.needs, needsCell, needLine). Campaigns, their members
                and progress, milestones and dependsOn are gone (qits-1905). The word is "needs",
                never "waiting": that is an agent's wait
-               `qits release-request shadow` (ReleaseShadowCommand, qits-3548) is qits-release-service's
-               four reads on /release/api (release/ReleaseApi, shared with `comments`: request,
-               stepLog, shadowPairs, shadowSummary),
-               addressed by --release-url (QITS_RELEASE_URL). show and step-log find a request by its
-               name in the repository's pairs, the same read `list` makes, so no other door is needed.
-               release/ReleaseContract's rows are bound to qits-release's published golden masters
-               (qits-release-golden-masters, pinned in the root pom; qits-3669)
-    ci/        qits ci: runs, run (with the step logs), retry and cancel, on qits-ci's run API
-    report/    qits ci report: release reports. The framework (ReportKind, ReportParser,
+    report/    Release reports (`qits release-request report`). The framework (ReportKind, ReportParser,
                StepContext, Highlight, TestCaseLocator, ChangedLines), the one registry of kinds
                and parsers (ReportKinds: a new kind is one entry there plus its class), the
                test-results kind (TestResultsKind over SurefireXmlParser, FailsafeXmlParser and
@@ -409,7 +399,9 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                `v1:sha256:` value; HashManifest, SbomCanonical, CanonicalJson, pinned by
                ContentHashGoldenTest's fixtures F1-F5: a rule change is `v2`, never an edit of a
                fixture), Decision (the if-changed flow over the store's content-hash reads,
-               ContentHashes), MavenPublisher (flatten + bundle + link over maven-model-builder's
+               ContentHashes; for maven and npm it skips only onto a newest version the store's
+               release origins, ReleaseOrigins, record as QITS_CI_REPO_NAME's own: qits-3746),
+               MavenPublisher (flatten + bundle + link over maven-model-builder's
                effective models, MavenReactor), NpmPublisher (the tarball and publish document),
                ContractPackager and ContractDocs, and Archives (the deterministic jar and tar.gz).
                It also holds `qits artifacts baselines push|pull` (qits-3013), a sibling of `publish`

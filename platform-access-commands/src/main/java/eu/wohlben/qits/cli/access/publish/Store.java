@@ -189,6 +189,19 @@ public final class Store {
         + version(versionOrNewest);
   }
 
+  /**
+   * {@code /artifacts/api/release-origins?packageType=<maven|npm>&packageName=<name>}: which release,
+   * and so which repository, produced each recorded version of a package (qits-3746). qits-artifacts
+   * fills it from qits-ci's {@code SoftwareRelease} events; the application purge reads the same rows.
+   */
+  String releaseOrigins(String type, String name) {
+    return origin()
+        + "/artifacts/api/release-origins?packageType="
+        + segment("the package type", type)
+        + "&packageName="
+        + java.net.URLEncoder.encode(safe("--name", name), java.nio.charset.StandardCharsets.UTF_8);
+  }
+
   /** The hosted maven repository root, where an eu.wohlben.qits artifact is published. */
   String mavenRegistry() {
     return origin() + MAVEN_HOSTED_PATH;

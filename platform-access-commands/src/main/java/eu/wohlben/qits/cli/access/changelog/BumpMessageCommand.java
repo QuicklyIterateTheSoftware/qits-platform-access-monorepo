@@ -3,6 +3,7 @@ package eu.wohlben.qits.cli.access.changelog;
 import eu.wohlben.qits.cli.tui.api.Effect;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.wohlben.qits.cli.access.daemon.Sleeper;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.CompanionProxy;
@@ -15,6 +16,8 @@ import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import picocli.CommandLine;
 
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -63,6 +66,11 @@ import java.util.regex.Pattern;
  * its own unless its publish never stored one (qits-1193). The other releases contribute nothing:
  * no changelog, no commit list, no ticket. A coordinate with no listing (404), or another ecosystem
  * (a gitlink pins the repository itself), counts every release of the range, as before.
+ * <p>
+ * Every read is tried up to three times (qits-3757): a request that timed out or got no answer, or a
+ * 5xx, is asked again after {@link #RETRY_DELAYS}, each retry named on stderr. A 4xx is final at once,
+ * so a 404 still means "not published". The bump step runs this under {@code set -e} and never
+ * retried a 2 itself, so one stalled read of a maven-metadata.xml used to fail the whole fold.
  */
 @TuiCommand(interaction = Interaction.CI_ONLY, effect = Effect.READ)
 @CommandLine.Command(name = "bump-message", mixinStandardHelpOptions = true,
@@ -95,8 +103,9 @@ import java.util.regex.Pattern;
                 "1:Refused: an option or QITS_EVENT_PAYLOAD missing or unreadable, no credential in the "
                         + "environment, a changelog that is not published (404) or whose last line is not "
                         + "`associated tickets: ...`, or another 4xx.",
-                "2:Could not ask: the store unreachable, a 5xx, or a token command that failed. A step "
-                        + "may retry a 2."})
+                "2:Could not ask: the store unreachable, a 5xx, or a token command that failed. The command "
+                        + "has already asked three times (after 2 s, then 5 s) for a read that timed out, got no "
+                        + "answer or answered a 5xx, naming each retry on stderr; a 4xx is never asked again."})
 public class BumpMessageCommand extends PlatformCommand {
 
     static final String PAYLOAD = "QITS_EVENT_PAYLOAD";
@@ -111,7 +120,11 @@ public class BumpMessageCommand extends PlatformCommand {
     static final int COULD_NOT_ASK = 2;
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final Duration TIMEOUT = Duration.ofSeconds(30);
+    /** The connect and request timeout of each attempt. */
+    static final Duration TIMEOUT = Duration.ofSeconds(30);
+
+    /** The waits before the second and the third attempt of a read the store did not answer. */
+    static final List<Duration> RETRY_DELAYS = List.of(Duration.ofSeconds(2), Duration.ofSeconds(5));
 
     /** What a repository or a version must be to go into the store's path: one coordinate segment. */
     private static final Pattern SEGMENT = Pattern.compile("[A-Za-z0-9._~+:@-]+");
@@ -144,6 +157,21 @@ public class BumpMessageCommand extends PlatformCommand {
      * elsewhere ({@code AbstractPublishCommand.hosts} is the same seam).
      */
     String registryOrigin;
+
+    /** Each attempt's timeout; {@link #TIMEOUT} in every real run, shorter when the suite says so. */
+    Duration timeout = TIMEOUT;
+
+    /**
+     * How the reads ask the store: with which credential, each attempt bounded by {@code timeout},
+     * waiting with {@code sleeper} between attempts and naming each retry on {@code err}.
+     */
+    record Ask(Credential credential, Duration timeout, Sleeper sleeper, PrintStream err) {
+
+        /** A real run's asking, with nothing to say about its retries: the contract rows use it. */
+        static Ask quietly(Credential credential) {
+            return new Ask(credential, TIMEOUT, Sleeper.real(), new PrintStream(OutputStream.nullOutputStream()));
+        }
+    }
 
     /**
      * One applied change with a changelog range.
@@ -180,7 +208,8 @@ public class BumpMessageCommand extends PlatformCommand {
         List<Change> changes = changes(context.env().get(PAYLOAD), appliedKeys);
 
         String origin = registryOrigin != null ? registryOrigin : Store.publicOrigin(Store.REGISTRY_HOST, context.env());
-        Credential credential = PublishCredential.forCiStep(context.env(), context.err());
+        Ask ask = new Ask(PublishCredential.forCiStep(context.env(), context.err()), timeout,
+                context.sleeper(), context.err());
 
         Map<String, Optional<List<String>>> listings = new HashMap<>();
         Map<String, Changelog> changelogs = new HashMap<>();
@@ -190,7 +219,7 @@ public class BumpMessageCommand extends PlatformCommand {
         for (Change change : changes) {
             String key = change.ecosystem() + "\t" + change.name();
             if (!listings.containsKey(key)) {
-                listings.put(key, published(origin, credential, change.ecosystem(), change.name()));
+                listings.put(key, published(origin, ask, change.ecosystem(), change.name()));
             }
             Optional<List<String>> listing = listings.get(key);
             Map<String, List<String>> carries = listing.isPresent()
@@ -219,7 +248,7 @@ public class BumpMessageCommand extends PlatformCommand {
                 String version = release.getKey();
                 Changelog changelog = changelogs.get(change.repository() + " " + version);
                 if (changelog == null) {
-                    changelog = quote(origin, credential, change.repository(), version);
+                    changelog = quote(origin, ask, change.repository(), version);
                     changelogs.put(change.repository() + " " + version, changelog);
                 }
                 quoted.computeIfAbsent(change.repository(), r -> new TreeSet<>(VERSION_ORDER)).add(version);
@@ -367,9 +396,9 @@ public class BumpMessageCommand extends PlatformCommand {
     };
 
     /** One published changelog, its release request and its tickets. */
-    private static Changelog quote(String origin, Credential credential, String repository, String version)
+    private static Changelog quote(String origin, Ask ask, String repository, String version)
             throws CliFailure, InterruptedException {
-        String text = trimTrailingNewlines(changelog(origin, credential, repository, version));
+        String text = trimTrailingNewlines(changelog(origin, ask, repository, version));
         List<String> tickets;
         try {
             tickets = AssociatedTickets.parse(text);
@@ -418,10 +447,10 @@ public class BumpMessageCommand extends PlatformCommand {
     }
 
     /** One published changelog, as text. */
-    private static String changelog(String origin, Credential credential, String repository, String version)
+    private static String changelog(String origin, Ask ask, String repository, String version)
             throws CliFailure, InterruptedException {
         String url = origin + Store.DOCS_PATH + "/@changelog/" + repository + "/-/" + version + "/" + FILE;
-        HttpResponse<String> response = get(url, credential);
+        HttpResponse<String> response = get(url, ask);
         if (response.statusCode() == 200) {
             return response.body();
         }
@@ -436,7 +465,7 @@ public class BumpMessageCommand extends PlatformCommand {
      * {@code <version>}s, or the packument's {@code versions} keys. Empty when it holds none (404),
      * when the name is not a coordinate of its ecosystem, or for another ecosystem.
      */
-    static Optional<List<String>> published(String origin, Credential credential, String ecosystem, String name)
+    static Optional<List<String>> published(String origin, Ask ask, String ecosystem, String name)
             throws CliFailure, InterruptedException {
         String url;
         if (ecosystem.equals("maven")) {
@@ -451,7 +480,7 @@ public class BumpMessageCommand extends PlatformCommand {
         } else {
             return Optional.empty();
         }
-        HttpResponse<String> response = get(url, credential);
+        HttpResponse<String> response = get(url, ask);
         if (response.statusCode() == 404) {
             return Optional.empty();
         }
@@ -474,25 +503,46 @@ public class BumpMessageCommand extends PlatformCommand {
         return Optional.of(versions);
     }
 
-    private static HttpResponse<String> get(String url, Credential credential) throws CliFailure, InterruptedException {
+    /**
+     * One read, asked up to {@code 1 + RETRY_DELAYS.size()} times: an attempt that timed out, got no
+     * answer, or was answered with a 5xx is asked again after the next delay; any other answer is
+     * returned at once. The last attempt's failure is the command's: "Cannot reach" for no answer,
+     * the 5xx itself for an answer.
+     */
+    private static HttpResponse<String> get(String url, Ask ask) throws CliFailure, InterruptedException {
         String bearer;
         try {
-            bearer = credential.bearer();
+            bearer = ask.credential().bearer();
         } catch (CliFailure failed) {
             throw new CliFailure(failed.getMessage(), failed.retryable() ? COULD_NOT_ASK : REFUSED);
         }
         HttpRequest request;
         try {
-            request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT)
+            request = HttpRequest.newBuilder(URI.create(url)).timeout(ask.timeout())
                     .header("Authorization", "Bearer " + bearer).GET().build();
         } catch (IllegalArgumentException notAnAddress) {
             throw new CliFailure("'" + url + "' is not a usable address.", REFUSED);
         }
-        try (HttpClient http = HttpClient.newBuilder().connectTimeout(TIMEOUT)
-                .followRedirects(HttpClient.Redirect.NORMAL).proxy(CompanionProxy.selector()).build()) {
-            return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        } catch (IOException unreachable) {
-            throw new CliFailure("Cannot reach " + url + ": " + unreachable.getMessage(), COULD_NOT_ASK);
+        int attempts = RETRY_DELAYS.size() + 1;
+        for (int attempt = 1; ; attempt++) {
+            String why;
+            try (HttpClient http = HttpClient.newBuilder().connectTimeout(ask.timeout())
+                    .followRedirects(HttpClient.Redirect.NORMAL).proxy(CompanionProxy.selector()).build()) {
+                HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (response.statusCode() < 500 || attempt == attempts) {
+                    return response;
+                }
+                why = "answered HTTP " + response.statusCode();
+            } catch (IOException unreachable) {
+                if (attempt == attempts) {
+                    throw new CliFailure("Cannot reach " + url + ": " + unreachable.getMessage(), COULD_NOT_ASK);
+                }
+                why = unreachable.getMessage() != null ? unreachable.getMessage() : unreachable.getClass().getSimpleName();
+            }
+            Duration delay = RETRY_DELAYS.get(attempt - 1);
+            ask.err().println("bump-message: GET " + url + " attempt " + attempt + " of " + attempts + " failed ("
+                    + why + "); trying again in " + delay.toSeconds() + " s.");
+            ask.sleeper().sleep(delay);
         }
     }
 

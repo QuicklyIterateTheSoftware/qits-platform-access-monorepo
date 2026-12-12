@@ -8,7 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * {@code qits artifacts publish changelog} end to end: the payload, qits-projects and qits-ci
+ * {@code qits artifacts publish changelog} end to end: the payload, qits-projects and qits-release
  * stubbed on one server beside the store, and the bytes that reach the docs PUT read back out of the
  * archive.
  */
@@ -17,7 +17,6 @@ class ChangelogPublishTest {
     private static final String VERSION = "2026.1012.91502";
     private static final String PUT = "/artifacts/docs/docs/@changelog/qits-ci/-/" + VERSION;
     private static final String COMMITS = "/release/api/repositories/repo-1/release-requests/rr-1/commits";
-    private static final String GATE = "/ci/api/runs/run-1/gate/reports";
     private static final String PAYLOAD = "{\"eventId\":\"e-1\",\"projectId\":\"p-1\",\"repository\":\"repo-1\","
             + "\"repositoryName\":\"qits-ci\",\"branch\":\"main\",\"version\":\"" + VERSION + "\","
             + "\"commitSha\":\"cafe\",\"releaseRequestId\":\"rr-1\",\"occurredAt\":\"2026-10-12T09:15:02.123456Z\","
@@ -39,7 +38,6 @@ class ChangelogPublishTest {
         stub = new StubStore();
         cli = new Harness().store(stub).platform(stub)
                 .with("QITS_EVENT_PAYLOAD", PAYLOAD)
-                .with("QITS_CI_RUN_ID", "run-1")
                 .with("QITS_PUBLISH_TOKEN", "token")
                 .with("QITS_DOMAIN", "example.org");
         stub.on("PUT", PUT, StubStore.Reply.of(201, "{\"fileCount\":1,\"totalBytes\":100}"));
@@ -64,19 +62,10 @@ class ChangelogPublishTest {
     }
 
     @Test
-    void aReleaseIsPublishedWithItsCommitsTicketsAndHighlights() {
+    void aReleaseIsPublishedWithItsCommitsAndTickets() {
         stub.on("GET", COMMITS, json(THREE_COMMITS));
         stub.on("GET", "/projects/api/work/qits-9", json("{\"qualifiedId\":\"qits-9\",\"title\":\"Nine\"}"));
         stub.on("GET", "/projects/api/work/qits-10", json("{\"qualifiedId\":\"qits-10\",\"title\":\"Ten\"}"));
-        stub.on("GET", GATE, json("""
-                {"runId":"run-1","commitSha":"c","releaseRequestId":"rr-1","baseline":null,"reports":[
-                  {"id":"r3","kind":"test-results","kindVersion":1,"stepIndex":1,
-                   "highlights":[{"severity":"WARN","text":"3 failed","metric":"failed","value":3,"delta":1}]},
-                  {"id":"r2","kind":"coverage","kindVersion":1,"stepIndex":1,
-                   "highlights":[{"severity":"INFO","text":"80.9% covered"}]},
-                  {"id":"r1","kind":"contracts","kindVersion":1,"stepIndex":0,
-                   "highlights":[{"severity":"INFO","text":"2 pacts"},{"severity":"WARN","text":"1 removed"}]}
-                ]}"""));
 
         Harness.Run run = publish();
 
@@ -97,13 +86,6 @@ class ChangelogPublishTest {
                 - [`qits-9`](https://qits.example.org/projects/qits/work/detail/qits-9) Nine
                 - [`qits-10`](https://qits.example.org/projects/qits/work/detail/qits-10) Ten
                 - `qits-404` (no such work item)
-
-                ## Report highlights
-
-                - **contracts** INFO: 2 pacts
-                - **contracts** WARN: 1 removed
-                - **coverage** INFO: 80.9% covered
-                - **test-results** WARN: 3 failed
 
                 associated tickets: `qits-9` `qits-10`
                 """);
@@ -120,59 +102,11 @@ class ChangelogPublishTest {
     }
 
     @Test
-    void aHighlightRepeatedByLaterStepsIsListedOnce() {
-        stub.on("GET", COMMITS, json(THREE_COMMITS));
-        stub.on("GET", "/projects/api/work/qits-9", json("{\"qualifiedId\":\"qits-9\",\"title\":\"Nine\"}"));
-        stub.on("GET", "/projects/api/work/qits-10", json("{\"qualifiedId\":\"qits-10\",\"title\":\"Ten\"}"));
-        stub.on("GET", GATE, json("""
-                {"runId":"run-1","commitSha":"c","releaseRequestId":"rr-1","baseline":null,"reports":[
-                  {"id":"r1","kind":"contracts","kindVersion":1,"stepIndex":0,
-                   "highlights":[{"severity":"INFO","text":"2 pacts"}]},
-                  {"id":"r2","kind":"test-results","kindVersion":1,"stepIndex":0,
-                   "highlights":[{"severity":"WARN","text":"3 failed"}]},
-                  {"id":"r3","kind":"contracts","kindVersion":1,"stepIndex":1,
-                   "highlights":[{"severity":"INFO","text":"2 pacts"}]},
-                  {"id":"r4","kind":"test-results","kindVersion":1,"stepIndex":1,
-                   "highlights":[{"severity":"WARN","text":"3 failed"},{"severity":"WARN","text":"1 new failure"}]}
-                ]}"""));
-
-        Harness.Run run = publish();
-
-        assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
-        assertThat(uploaded()).isEqualTo("""
-                # qits-ci 2026.1012.91502
-
-                Release request `rr-1`, released 2026-10-12T09:15:02Z.
-
-                ## Commits
-
-                - `aaa1111` feat(qits-404): first (Alice)
-                - `bbb2222` chore(deps): second (Alice)
-                - `ccc3333` fix(qits-10, qits-9): third (Bob)
-
-                ## Tickets
-
-                - [`qits-9`](https://qits.example.org/projects/qits/work/detail/qits-9) Nine
-                - [`qits-10`](https://qits.example.org/projects/qits/work/detail/qits-10) Ten
-                - `qits-404` (no such work item)
-
-                ## Report highlights
-
-                - **contracts** INFO: 2 pacts
-                - **test-results** WARN: 3 failed
-                - **test-results** WARN: 1 new failure
-
-                associated tickets: `qits-9` `qits-10`
-                """);
-    }
-
-    @Test
     void aReleaseWithNoTicketsSaysNoneAndEndsInABareLine() {
         stub.on("GET", COMMITS, json("""
                 {"mergedSha":"m","commits":[
                   {"hash":"b","shortHash":"bbb2222","author":"Alice","message":"bump(targeted): 2 dependencies"}
                 ]}"""));
-        stub.on("GET", GATE, json("{\"reports\":[]}"));
 
         Harness.Run run = publish();
 
@@ -203,7 +137,6 @@ class ChangelogPublishTest {
                    "message":"chore(qits-1, qits-2): bump(qits-1): 1 dependencies","fold":false}
                 ]}"""));
         stub.on("GET", "/projects/api/work/qits-3", json("{\"qualifiedId\":\"qits-3\",\"title\":\"Three\"}"));
-        stub.on("GET", GATE, json("{\"reports\":[]}"));
 
         Harness.Run run = publish();
 
@@ -240,17 +173,6 @@ class ChangelogPublishTest {
     }
 
     @Test
-    void noGateReportsDoorLeavesTheHighlightsOut() {
-        stub.on("GET", COMMITS, json("{\"commits\":[]}"));
-
-        Harness.Run run = publish();
-
-        assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
-        assertThat(stub.paths()).contains("GET " + GATE);
-        assertThat(uploaded()).doesNotContain("## Report highlights").contains("## Commits\n\nNone.\n");
-    }
-
-    @Test
     void aProjectsFailureIsCouldNotAskAndPublishesNothing() {
         stub.on("GET", COMMITS, StubStore.Reply.of(503, "down"));
 
@@ -266,15 +188,6 @@ class ChangelogPublishTest {
         Harness.Run run = publish();
 
         assertThat(run.code()).isEqualTo(ExitCode.POLICY);
-        assertThat(stub.paths()).doesNotContain("PUT " + PUT);
-    }
-
-    @Test
-    void aGateFailureIsCouldNotAsk() {
-        stub.on("GET", COMMITS, json("{\"commits\":[]}"));
-        stub.on("GET", GATE, StubStore.Reply.of(500, "boom"));
-
-        assertThat(publish().code()).isEqualTo(ExitCode.TRANSPORT);
         assertThat(stub.paths()).doesNotContain("PUT " + PUT);
     }
 
@@ -308,13 +221,9 @@ class ChangelogPublishTest {
     }
 
     @Test
-    void noPayloadOrNoRunIsRefused() {
+    void noPayloadIsRefused() {
         assertThat(cli.with("QITS_EVENT_PAYLOAD", "").run("changelog", "--version", VERSION).err())
                 .contains("QITS_EVENT_PAYLOAD");
-        Harness.Run noRun = new Harness().store(stub).platform(stub).with("QITS_EVENT_PAYLOAD", PAYLOAD)
-                .run("changelog", "--version", VERSION);
-        assertThat(noRun.code()).isEqualTo(ExitCode.POLICY);
-        assertThat(noRun.err()).contains("QITS_CI_RUN_ID");
     }
 
     @Test

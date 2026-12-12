@@ -3,7 +3,6 @@ package eu.wohlben.qits.cli.access.changelog;
 import eu.wohlben.qits.cli.access.contracts.CliRow;
 import eu.wohlben.qits.cli.access.contracts.Reached;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
-import eu.wohlben.qits.cli.session.Credential;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -28,11 +27,11 @@ public final class BumpMessageRows {
     public static final String[] DOORS = {"changelog", "published"};
 
     private static String changelog(String url, String repository, String version) throws Exception {
-        Method changelog = BumpMessageCommand.class.getDeclaredMethod("changelog", String.class, Credential.class,
-                String.class, String.class);
+        Method changelog = BumpMessageCommand.class.getDeclaredMethod("changelog", String.class,
+                BumpMessageCommand.Ask.class, String.class, String.class);
         changelog.setAccessible(true);
         try {
-            return (String) changelog.invoke(null, url, Reached.CREDENTIAL, repository, version);
+            return (String) changelog.invoke(null, url, BumpMessageCommand.Ask.quietly(Reached.CREDENTIAL), repository, version);
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof Exception thrown) {
                 throw thrown;
@@ -43,7 +42,7 @@ public final class BumpMessageRows {
 
     /** The coordinate's version listing (qits-3431): the maven-metadata.xml or the npm packument. */
     private static Optional<List<String>> published(String url, String ecosystem, String name) throws Exception {
-        return BumpMessageCommand.published(url, Reached.CREDENTIAL, ecosystem, name);
+        return BumpMessageCommand.published(url, BumpMessageCommand.Ask.quietly(Reached.CREDENTIAL), ecosystem, name);
     }
 
     public static final List<CliRow> ROWS = List.of(

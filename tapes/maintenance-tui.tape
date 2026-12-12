@@ -1,6 +1,5 @@
-# qits maintenance, on the screen: `qits tui`, down to maintenance > automations, --project,
-# --repository and --request picked from the lists the platform fills in, run with Ctrl+R, and
-# quit. The output box shows the table the CLI tape shows.
+# qits maintenance, on the screen: `qits tui`, down to maintenance > artifacts, run with Ctrl+R,
+# and quit. The output box shows the table the CLI tape shows.
 #
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Every key is pressed while
 # hidden, the tape waits for what the key paints, then lets the screen settle for 500ms while still
@@ -49,101 +48,15 @@ Show
 Sleep 1s
 
 Hide
-Type "/automations "
-Wait+Screen /(?s)\/automations  ┐.*│ . automations +▸/
+Type "/artifacts "
+Wait+Screen /(?s)\/artifacts  ┐.*│ . artifacts +▸/
 Sleep 500ms
 Show
 Sleep 1s
 
 Hide
 Enter
-Wait+Screen /┌ maintenance ▸ automations ─/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Type "/--project "
-Wait+Screen /(?s)\/--project  ┐.*--project +▸/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Enter
-Wait+Screen /contract-00000001/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Enter
-Wait+Screen /--project\s+contract-00000001/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Escape
-Wait+Screen /\/ search/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Type "/--repository "
-Wait+Screen /(?s)\/--repository  ┐.*--repository +▸/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Enter
-Wait+Screen /contract-service/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Type "contract-service"
-Enter
-Wait+Screen /--repository\s+contract-service/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Escape
-Wait+Screen /\/ search/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Type "/--request "
-Wait+Screen /(?s)\/--request  ┐.*--request +▸/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Enter
-Wait+Screen /contract-service-rr-1/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Type "rr-1"
-Enter
-Wait+Screen /--request\s+contract-service-rr-1/
-Sleep 500ms
-Show
-Sleep 1s
-
-Hide
-Escape
-Wait+Screen /\/ search/
+Wait+Screen /┌ maintenance ▸ artifacts ─/
 Sleep 500ms
 Show
 Sleep 1s
