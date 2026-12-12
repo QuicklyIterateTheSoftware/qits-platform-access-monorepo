@@ -1778,6 +1778,132 @@
         "references": {
           "qits-call": {
             "app": "qits-githost-goservice",
+            "operationId": "archiveRepository"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits repositories archive",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits repositories archive: archiveRepository",
+      "key": "a05352d4",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an archived repository and an active one",
+          "params": {
+            "activeRepositoryId": "00000000-0000-4000-8000-000000000002",
+            "archivedRepositoryId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/githost/api/repositories/${archivedRepositoryId}/archive",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/githost/api/repositories/00000000-0000-4000-8000-000000000003/archive"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "archived": true,
+            "branch": null,
+            "detail": "Repository archived_contract-archived is already archived; nothing changed.",
+            "name": "archived_contract-archived",
+            "outcome": "unchanged",
+            "previousName": "archived_contract-archived",
+            "purged": false,
+            "qualifiedId": null,
+            "removedPackages": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.archived": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.outcome": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.previousName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.purged": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-githost-goservice",
             "operationId": "listProjectRepositoryRecords"
           },
           "qits-trigger": {
@@ -4424,6 +4550,132 @@
               ]
             },
             "$.entries[*].repository.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-githost-goservice",
+            "operationId": "unarchiveRepository"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits repositories unarchive",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits repositories unarchive: unarchiveRepository",
+      "key": "9e6b1434",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an archived repository and an active one",
+          "params": {
+            "activeRepositoryId": "00000000-0000-4000-8000-000000000002",
+            "archivedRepositoryId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/githost/api/repositories/${activeRepositoryId}/unarchive",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/githost/api/repositories/00000000-0000-4000-8000-000000000002/unarchive"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "archived": false,
+            "branch": null,
+            "detail": "Repository contract-active is not archived; nothing changed.",
+            "name": "contract-active",
+            "outcome": "unchanged",
+            "previousName": "contract-active",
+            "purged": false,
+            "qualifiedId": null,
+            "removedPackages": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.archived": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.outcome": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.previousName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.purged": {
               "combine": "AND",
               "matchers": [
                 {

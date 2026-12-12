@@ -162,16 +162,6 @@ public final class ProjectsContract {
     static final String SUPERSEDED_ITEMS = "an item that other items name as their supersededBy";
 
     /**
-     * {@code qits repositories archive} and {@code unarchive} (qits-1784): the provider records
-     * {@link #ARCHIVE_OPERATION} in this state, a repository whose main already says it is archived,
-     * and {@link #UNARCHIVE_OPERATION} in {@link #A_REPOSITORY}. Both answer {@code unchanged}, as
-     * nothing needs a change there; the CLI reads the same fields either way.
-     */
-    static final String ARCHIVED_REPOSITORY = "a repository whose main already says it is archived";
-    static final String ARCHIVE_OPERATION = "archiveRepository";
-    static final String UNARCHIVE_OPERATION = "unarchiveRepository";
-
-    /**
      * {@code qits repositories backup reset} (qits-1885): the provider records the door as the
      * person the state names, with that person's CLI bearer ({@code authorization}), since only a
      * person or the project's delivery desk may reset a twin. Pending until qits-maintenance bumps
@@ -185,9 +175,6 @@ public final class ProjectsContract {
     /** What {@code backup reset} prints: the kind, the twin's main before and after, who decided and why. */
     static final List<String> BACKUP_RESET_ANSWER = List.of("kind", "twinShaBefore", "pushedSha", "decidedBy",
             "reason");
-
-    /** What {@code archive} and {@code unarchive} print: the table shows exactly these, nothing else. */
-    static final List<String> ARCHIVE_ANSWER = List.of("outcome", "archived", "branch", "qualifiedId", "detail");
 
     /**
      * {@code qits ideas} (epic qits-888): the provider records the idea doors in this state, and
@@ -1189,22 +1176,6 @@ public final class ProjectsContract {
                         assertThat(ProjectsApi.text(e, "path")).isNotBlank();
                     });
 
-    /** {@code qits repositories archive}: outcome, whether it is now archived, branch, request and detail. */
-    private static final Call ARCHIVE_REPOSITORY = (api, params, recorded) -> {
-        JsonNode answer = api.archiveRepository(params.get("repositoryId"));
-        assertThat(ProjectsApi.text(answer, "outcome")).isNotBlank();
-        assertThat(answer.path("archived").isBoolean()).isTrue();
-        assertThat(ProjectsApi.text(answer, "detail")).isNotBlank();
-    };
-
-    /** {@link #ARCHIVE_REPOSITORY}'s mirror. */
-    private static final Call UNARCHIVE_REPOSITORY = (api, params, recorded) -> {
-        JsonNode answer = api.unarchiveRepository(params.get("repositoryId"));
-        assertThat(ProjectsApi.text(answer, "outcome")).isNotBlank();
-        assertThat(answer.path("archived").isBoolean()).isTrue();
-        assertThat(ProjectsApi.text(answer, "detail")).isNotBlank();
-    };
-
     /** {@code qits repositories backup reset}: the recorded reason as sent; the table prints the decision. */
     private static final Call BACKUP_RESET = (api, params, recorded) -> {
         JsonNode answer = api.backupReset(params.get("repositoryId"), body(recorded).path("reason").asText());
@@ -1340,14 +1311,6 @@ public final class ProjectsContract {
         rows.add(row("qits repositories remote-login", REPOSITORIES_IN_COMPONENTS, "backupSyncProject",
                 "backupSyncProject", BACKUP_SYNC).consumes("scheduled"));
         // The backups right after the sign-in are the githost's (GithostContract, qits-3753).
-        rows.add(row("qits repositories archive", ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, "archiveRepository",
-                ARCHIVE_REPOSITORY)
-                .consumes(held(ARCHIVED_REPOSITORY, ARCHIVE_OPERATION, ARCHIVE_ANSWER))
-                .request("POST /projects/api/repositories/{repositoryId}/archive"));
-        rows.add(row("qits repositories unarchive", A_REPOSITORY, UNARCHIVE_OPERATION,
-                "unarchiveRepository", UNARCHIVE_REPOSITORY)
-                .consumes(held(A_REPOSITORY, UNARCHIVE_OPERATION, ARCHIVE_ANSWER))
-                .request("POST /projects/api/repositories/{repositoryId}/unarchive"));
 
         rows.add(CliRow.of("qits repositories backup reset", TWIN_WITH_UNRELATED_HISTORY, BACKUP_RESET_OPERATION,
                 "ProjectsApi#backupReset", asThePerson(BACKUP_RESET))

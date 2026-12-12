@@ -647,44 +647,6 @@ public final class ProjectsApi {
         return refinementPath(refinementId) + "/designs";
     }
 
-    // --- archiving a repository (epic qits-3743) ---
-
-    /**
-     * {@code {outcome, archived, previousName?, name?, purged?, removedPackages?, branch?, commit?,
-     * releaseRequestId?, qualifiedId?, detail}}: archives the repository in the catalog without
-     * purging published packages (bodiless POST). See {@link #archiveRepository(String, boolean)}.
-     */
-    public JsonNode archiveRepository(String repoId) throws CliFailure, InterruptedException {
-        return archiveRepository(repoId, false);
-    }
-
-    /**
-     * Archives the repository in the catalog (epic qits-3743): runs safety pre-checks, optionally
-     * purges published packages when {@code purge} is true, renames any GitHub backup twin to
-     * {@code archived_<name>}, marks the repository archived and renames it to
-     * {@code archived_<name>}, and opens a wrapper release request on {@code archive/<oldName>}
-     * when declared. Sends a bodiless POST when {@code purge} is false, and {@code {"purge":true}}
-     * when {@code purge} is true. Stays on qits-projects until the cutover (qits-3388).
-     */
-    public JsonNode archiveRepository(String repoId, boolean purge) throws CliFailure, InterruptedException {
-        URI target = uri(repositoryPath(repoId) + "/archive");
-        if (!purge) {
-            return client.post(target);
-        }
-        ObjectNode body = JSON.createObjectNode();
-        body.put("purge", true);
-        return client.post(target, body);
-    }
-
-    /**
-     * {@link #archiveRepository}'s mirror: strips the {@code archived_} prefix, renames any GitHub
-     * backup twin back, clears archived in the catalog and restores the name without touching the
-     * wrapper. Stays on qits-projects until the cutover (qits-3388).
-     */
-    public JsonNode unarchiveRepository(String repoId) throws CliFailure, InterruptedException {
-        return client.post(uri(repositoryPath(repoId) + "/unarchive"));
-    }
-
     // --- the front desk ---
 
     /**

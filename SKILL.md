@@ -743,7 +743,7 @@ The repositories of one project: list shows them, create stands a new one up, de
 
 branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git history; each takes the repository as --repository <id or name>.
 
-list, the history reads and every lookup of --repository ask the githost (qits-githost-goservice), which follows the projects service's rows and may be up to a minute behind it. The writes (create, delete, reconcile, archive, unarchive, backup reset, remote-login) still go to the projects service.
+list, archive, unarchive, the history reads and every lookup of --repository ask the githost (qits-githost-goservice), which follows the projects service's rows and may be up to a minute behind it. The other writes (create, delete, reconcile, backup reset, remote-login) still go to the projects service.
 
 archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and its GitHub backup twin, when it has one), opens a wrapper release request to remove the submodule when declared, and with --purge also removes its published packages from qits-artifacts. unarchive strips archived_ and restores it in the catalog without touching the wrapper.
 
@@ -905,7 +905,7 @@ Published packages are kept by default. Pass --purge to also purge the repositor
 
 Idempotent (outcome unchanged) when already archived and --purge is not set.
 
-POST /projects/api/repositories/{id}/archive.
+POST /githost/api/repositories/{id}/archive.
 
 ```
 qits repositories archive [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--purge] [--repository <repository>]
@@ -941,7 +941,7 @@ Take a repository out of the archive: strip the archived_ prefix, rename any Git
 
 Does not modify the project wrapper; re-add the submodule there if needed. Idempotent (outcome unchanged) when the repository is not archived.
 
-POST /projects/api/repositories/{id}/unarchive.
+POST /githost/api/repositories/{id}/unarchive.
 
 ```
 qits repositories unarchive [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]

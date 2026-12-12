@@ -24,8 +24,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * name ({@link ProjectsContract#REPOSITORY_SCOPED}), {@code qits repositories list} with a project
  * and with {@code --all}, {@code remote-login}'s project repository and its read of the backups after
  * the sign-in (qits-3753), the TUI's repository dropdown,
- * and the history reads (branches, commits, commit-changes, commit-diff, commit-subjects). The
- * writes stay on qits-projects until the cutover (qits-3388).
+ * and the history reads (branches, commits, commit-changes, commit-diff, commit-subjects).
+ * Repository archiving and unarchiving ({@code qits repositories archive} and {@code unarchive},
+ * epic qits-3743) also live here, in the githost's state {@code an archived repository and an
+ * active one}; the other writes stay on qits-projects until the cutover (qits-3388).
  * <p>
  * The states are the githost's own: {@code a project with a wrapper repository} for the lists (every
  * repository there has a name and an archetype), {@code a repository with a branch off main} for the
@@ -48,6 +50,15 @@ public final class GithostContract {
     static final String COUNTED = "a repository with counted lines";
     /** The same, not counted yet: no language. */
     static final String NOT_COUNTED = "a repository not counted yet";
+    /**
+     * {@code qits repositories archive} and {@code unarchive} (epic qits-3743): an already-archived
+     * repository and an active one, so both calls answer {@code unchanged}; the CLI reads the same
+     * fields either way.
+     */
+    static final String ARCHIVED_AND_ACTIVE = "an archived repository and an active one";
+    /** What {@code archive} and {@code unarchive} print. */
+    static final List<String> ARCHIVE_ANSWER = List.of("outcome", "archived", "previousName", "name", "purged",
+            "removedPackages", "branch", "qualifiedId", "detail");
 
     private static final CliPact BASE = CliPact.of("qits-githost-goservice", "qits-githost");
 
@@ -232,6 +243,28 @@ public final class GithostContract {
         });
     };
 
+    /** {@code qits repositories archive}: outcome, archived, names, purge flag and detail. */
+    private static final Call ARCHIVE_REPOSITORY = (api, params, recorded) -> {
+        JsonNode answer = api.archiveRepository(params.get("archivedRepositoryId"));
+        assertThat(ProjectsApi.text(answer, "outcome")).isNotBlank();
+        assertThat(answer.path("archived").isBoolean()).isTrue();
+        assertThat(ProjectsApi.text(answer, "previousName")).isNotBlank();
+        assertThat(ProjectsApi.text(answer, "name")).isNotBlank();
+        assertThat(answer.path("purged").isBoolean()).isTrue();
+        assertThat(ProjectsApi.text(answer, "detail")).isNotBlank();
+    };
+
+    /** {@link #ARCHIVE_REPOSITORY}'s mirror. */
+    private static final Call UNARCHIVE_REPOSITORY = (api, params, recorded) -> {
+        JsonNode answer = api.unarchiveRepository(params.get("activeRepositoryId"));
+        assertThat(ProjectsApi.text(answer, "outcome")).isNotBlank();
+        assertThat(answer.path("archived").isBoolean()).isTrue();
+        assertThat(ProjectsApi.text(answer, "previousName")).isNotBlank();
+        assertThat(ProjectsApi.text(answer, "name")).isNotBlank();
+        assertThat(answer.path("purged").isBoolean()).isTrue();
+        assertThat(ProjectsApi.text(answer, "detail")).isNotBlank();
+    };
+
     static final List<CliRow> ROWS = rows();
 
     public static final CliPact CONTRACT = BASE.client(GithostApi.class).rows(ROWS);
@@ -279,6 +312,15 @@ public final class GithostContract {
                 .consumes("entries[].repositoryId", "entries[].commitSha", "entries[].status", "entries[].languages"));
         rows.add(row("qits repositories loc", WRAPPER, "listRepositoryRecords", "repositoryRecords", LOC_NAMES)
                 .consumes("repositories[].id", "repositories[].name"));
+
+        rows.add(row("qits repositories archive", ARCHIVED_AND_ACTIVE, "archiveRepository", "archiveRepository",
+                ARCHIVE_REPOSITORY)
+                .consumes(held(ARCHIVED_AND_ACTIVE, "archiveRepository", ARCHIVE_ANSWER))
+                .request("POST /githost/api/repositories/{archivedRepositoryId}/archive"));
+        rows.add(row("qits repositories unarchive", ARCHIVED_AND_ACTIVE, "unarchiveRepository",
+                "unarchiveRepository", UNARCHIVE_REPOSITORY)
+                .consumes(held(ARCHIVED_AND_ACTIVE, "unarchiveRepository", ARCHIVE_ANSWER))
+                .request("POST /githost/api/repositories/{activeRepositoryId}/unarchive"));
         return List.copyOf(rows);
     }
 

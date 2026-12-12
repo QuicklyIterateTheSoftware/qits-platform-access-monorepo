@@ -49,7 +49,7 @@
          commands jar the program is built from. -->
     <groupId>eu.wohlben</groupId>
     <artifactId>qits</artifactId>
-    <version>2026.1211.232242</version>
+    <version>2026.1212.100952</version>
     <packaging>pom</packaging>
     <name>qits-platform-access-cli</name>
 
@@ -94,7 +94,7 @@
         <qits.workspaces-golden-masters.version>2026.1211.2012</qits.workspaces-golden-masters.version>
         <qits.workspace-daemon-golden-masters.version>2026.1111.190934</qits.workspace-daemon-golden-masters.version>
         <qits.artifacts-goservice-golden-masters.version>2026.1211.110532</qits.artifacts-goservice-golden-masters.version>
-        <qits.idp-golden-masters.version>2026.1209.123506</qits.idp-golden-masters.version>
+        <qits.idp-golden-masters.version>2026.1211.202737</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
         <qits.maintenance-golden-masters.version>2026.1210.193633</qits.maintenance-golden-masters.version>
         <!-- qits-orchestrator's recordings, for `qits orchestrator` (qits-2490). Bumped by qits-maintenance
@@ -136,7 +136,7 @@
              repository's branches, commits, changes, diff and commit subjects. Pinned by hand once,
              as a first adoption gets no maintenance bump; bumped by qits-maintenance like the
              others from here on. -->
-        <qits.githost-golden-masters.version>2026.1210.192612</qits.githost-golden-masters.version>
+        <qits.githost-golden-masters.version>2026.1212.85620</qits.githost-golden-masters.version>
         <!-- qits-release-service's recordings, for `qits release-request shadow` and `comments`
              (qits-3548, qits-3639), which replaced the hand-written stand-in (qits-3669). Pinned by
              hand once, as a first adoption gets no maintenance bump; bumped by qits-maintenance like
