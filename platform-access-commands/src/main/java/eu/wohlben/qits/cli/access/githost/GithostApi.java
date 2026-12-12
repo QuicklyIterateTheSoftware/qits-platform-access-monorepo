@@ -1,6 +1,8 @@
 package eu.wohlben.qits.cli.access.githost;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
@@ -21,13 +23,16 @@ import java.util.List;
  * <p>
  * These reads moved here from qits-projects. The githost follows qits-projects' repository rows and
  * may be up to about a minute behind it, so a repository made a moment ago may not be listed yet.
- * The writes stay on qits-projects until the cutover (qits-3388): until then the githost answers
- * every write 409 {@code githost-follows}, so this class has none.
+ * Repository archiving and unarchiving ({@link #archiveRepository}, {@link #unarchiveRepository},
+ * epic qits-3743) also live here; the other writes stay on qits-projects until the cutover
+ * (qits-3388).
  * <p>
  * The answers are qits-projects' answers, plus {@code truncated} where the githost cuts a list or a
  * diff ({@link #truncation}).
  */
 public final class GithostApi {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final PlatformClient client;
     private final String base;
@@ -110,6 +115,44 @@ public final class GithostApi {
         addQuery(query, "branch", branch);
         addQuery(query, "limit", limit == null ? null : limit.toString());
         return client.get(uri(repositoryPath(repoId) + "/commit-subjects" + query(query)));
+    }
+
+    // --- archiving a repository (epic qits-3743) ---
+
+    /**
+     * {@code {outcome, archived, previousName?, name?, purged?, removedPackages?, branch?, commit?,
+     * releaseRequestId?, qualifiedId?, detail}}: archives the repository in the catalog without
+     * purging published packages (bodiless POST). See {@link #archiveRepository(String, boolean)}.
+     */
+    public JsonNode archiveRepository(String repoId) throws CliFailure, InterruptedException {
+        return archiveRepository(repoId, false);
+    }
+
+    /**
+     * Archives the repository in the catalog (epic qits-3743): runs safety pre-checks, optionally
+     * purges published packages when {@code purge} is true, renames any GitHub backup twin to
+     * {@code archived_<name>}, marks the repository archived and renames it to
+     * {@code archived_<name>}, and opens a wrapper release request on {@code archive/<oldName>}
+     * when declared. Sends a bodiless POST when {@code purge} is false, and {@code {"purge":true}}
+     * when {@code purge} is true.
+     */
+    public JsonNode archiveRepository(String repoId, boolean purge) throws CliFailure, InterruptedException {
+        URI target = uri(repositoryPath(repoId) + "/archive");
+        if (!purge) {
+            return client.post(target);
+        }
+        ObjectNode body = JSON.createObjectNode();
+        body.put("purge", true);
+        return client.post(target, body);
+    }
+
+    /**
+     * {@link #archiveRepository}'s mirror: strips the {@code archived_} prefix, renames any GitHub
+     * backup twin back, clears archived in the catalog and restores the name without touching the
+     * wrapper.
+     */
+    public JsonNode unarchiveRepository(String repoId) throws CliFailure, InterruptedException {
+        return client.post(uri(repositoryPath(repoId) + "/unarchive"));
     }
 
     /**

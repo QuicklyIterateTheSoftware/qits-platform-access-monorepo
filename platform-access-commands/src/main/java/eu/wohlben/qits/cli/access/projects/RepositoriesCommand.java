@@ -36,10 +36,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "Release requests take a repository's id or name as --repository.",
                 "branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git "
                         + "history; each takes the repository as --repository <id or name>.",
-                "list, the history reads and every lookup of --repository ask the githost (qits-githost-goservice), "
-                        + "which follows the projects service's rows and may be up to a minute behind it. The writes "
-                        + "(create, delete, reconcile, archive, unarchive, backup reset, remote-login) still go to "
-                        + "the projects service.",
+                "list, archive, unarchive, the history reads and every lookup of --repository ask the githost "
+                        + "(qits-githost-goservice), which follows the projects service's rows and may be up to a "
+                        + "minute behind it. The other writes (create, delete, reconcile, backup reset, "
+                        + "remote-login) still go to the projects service.",
                 "archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and "
                         + "its GitHub backup twin, when it has one), opens a wrapper release request to remove "
                         + "the submodule when declared, and with --purge also removes its published packages "
@@ -488,7 +488,7 @@ public class RepositoriesCommand implements Runnable {
      * Archives a repository in the catalog (epic qits-3743): safety pre-checks, optional package
      * purge ({@code --purge}), GitHub backup twin rename, catalog archive and rename to
      * {@code archived_<name>}, and wrapper submodule removal release request when declared. See
-     * {@link ProjectsApi#archiveRepository(String, boolean)}.
+     * {@link GithostApi#archiveRepository(String, boolean)}.
      */
     @CommandLine.Command(name = "archive", mixinStandardHelpOptions = true,
             description = {"Archive a repository in the catalog: rename it to archived_<name> and hide it from "
@@ -503,7 +503,7 @@ public class RepositoriesCommand implements Runnable {
                     "Published packages are kept by default. Pass --purge to also purge the repository's "
                             + "published packages from qits-artifacts (irreversible).",
                     "Idempotent (outcome unchanged) when already archived and --purge is not set.",
-                    "POST /projects/api/repositories/{id}/archive."},
+                    "POST /githost/api/repositories/{id}/archive."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits archive --repository qits-ci-service",
                     "  qits repositories --project qits archive --repository qits-ci-service --purge",
@@ -527,21 +527,21 @@ public class RepositoriesCommand implements Runnable {
 
         @Override
         JsonNode call(ProjectsApi api, String repoId) throws CliFailure, InterruptedException {
-            return api.archiveRepository(repoId, purge);
+            return api.githost().archiveRepository(repoId, purge);
         }
     }
 
     /**
      * {@link ArchiveCommand}'s mirror: strips {@code archived_}, renames any GitHub backup twin
      * back, and restores the repository in the catalog without modifying the project wrapper. See
-     * {@link ProjectsApi#unarchiveRepository}.
+     * {@link GithostApi#unarchiveRepository}.
      */
     @CommandLine.Command(name = "unarchive", mixinStandardHelpOptions = true,
             description = {"Take a repository out of the archive: strip the archived_ prefix, rename any GitHub "
                     + "backup twin back, and restore it in the catalog so it appears in default lists again.",
                     "Does not modify the project wrapper; re-add the submodule there if needed. Idempotent "
                             + "(outcome unchanged) when the repository is not archived.",
-                    "POST /projects/api/repositories/{id}/unarchive."},
+                    "POST /githost/api/repositories/{id}/unarchive."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits unarchive --repository archived_qits-ci-service",
                     "",
@@ -557,7 +557,7 @@ public class RepositoriesCommand implements Runnable {
 
         @Override
         JsonNode call(ProjectsApi api, String repoId) throws CliFailure, InterruptedException {
-            return api.unarchiveRepository(repoId);
+            return api.githost().unarchiveRepository(repoId);
         }
     }
 

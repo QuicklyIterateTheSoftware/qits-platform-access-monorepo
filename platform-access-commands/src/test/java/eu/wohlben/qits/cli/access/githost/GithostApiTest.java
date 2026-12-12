@@ -96,6 +96,28 @@ class GithostApiTest {
     }
 
     @Test
+    void archiveAndUnarchiveSendExpectedPostsAndBodies() throws Exception {
+        platform.answer("POST", PATH + "/archive", 200,
+                "{\"outcome\":\"archived\",\"archived\":true,\"detail\":\"ok\"}");
+        platform.answer("POST", PATH + "/unarchive", 200,
+                "{\"outcome\":\"unarchived\",\"archived\":false,\"detail\":\"ok\"}");
+
+        assertThat(api.archiveRepository(REPO).path("archived").asBoolean()).isTrue();
+        assertThat(api.archiveRepository(REPO, true).path("outcome").asText()).isEqualTo("archived");
+        assertThat(api.unarchiveRepository(REPO).path("archived").asBoolean()).isFalse();
+
+        var archiveRequests = platform.requests("POST", PATH + "/archive");
+        assertThat(archiveRequests).hasSize(2);
+        assertThat(archiveRequests.get(0).body()).isEmpty();
+        assertThat(new ObjectMapper().readTree(archiveRequests.get(1).body()))
+                .isEqualTo(new ObjectMapper().readTree("{\"purge\":true}"));
+
+        var unarchiveRequests = platform.requests("POST", PATH + "/unarchive");
+        assertThat(unarchiveRequests).hasSize(1);
+        assertThat(unarchiveRequests.getFirst().body()).isEmpty();
+    }
+
+    @Test
     void aRepositoryTheGithostDoesNotHoldIsA404WithItsError() {
         platform.answer("GET", PATH + "/branches", 404, "{\"error\":\"no-such-repository\"}");
 

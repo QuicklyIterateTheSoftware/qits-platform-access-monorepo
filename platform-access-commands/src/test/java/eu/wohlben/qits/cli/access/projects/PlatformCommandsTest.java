@@ -368,7 +368,7 @@ class PlatformCommandsTest {
 
     @Test
     void archiveSendsNoBodyAndPrintsTheRequestedOutcome() {
-        String path = "/projects/api/repositories/" + CI + "/archive";
+        String path = "/githost/api/repositories/" + CI + "/archive";
         platform.answer("POST", path, 200, """
                 {"outcome":"archived","archived":true,"previousName":"qits-ci-service",
                  "name":"archived_qits-ci-service","purged":false,"removedPackages":null,
@@ -396,7 +396,7 @@ class PlatformCommandsTest {
 
     @Test
     void archiveWithPurgeSendsJsonBodyAndPrintsRemovedPackages() throws Exception {
-        String path = "/projects/api/repositories/" + CI + "/archive";
+        String path = "/githost/api/repositories/" + CI + "/archive";
         platform.answer("POST", path, 200, """
                 {"outcome":"archived","archived":true,"previousName":"qits-ci-service",
                  "name":"archived_qits-ci-service","purged":true,"removedPackages":4,
@@ -426,7 +426,7 @@ class PlatformCommandsTest {
 
     @Test
     void archiveAlreadyArchivedAnswersUnchangedAndOpensNothing() {
-        String path = "/projects/api/repositories/" + CI + "/archive";
+        String path = "/githost/api/repositories/" + CI + "/archive";
         platform.answer("POST", path, 200, """
                 {"outcome":"unchanged","archived":true,"detail":"already archived"}
                 """);
@@ -442,7 +442,7 @@ class PlatformCommandsTest {
 
     @Test
     void unarchivePrintsRestoredNamesAndArchivedNo() {
-        String path = "/projects/api/repositories/" + CI + "/unarchive";
+        String path = "/githost/api/repositories/" + CI + "/unarchive";
         platform.answer("POST", path, 200, """
                 {"outcome":"unarchived","archived":false,"previousName":"archived_qits-ci-service",
                  "name":"qits-ci-service","purged":false,"removedPackages":null,
@@ -464,7 +464,7 @@ class PlatformCommandsTest {
 
     @Test
     void unarchiveSendsToItsOwnDoorAndPrintsJsonAsItCame() throws Exception {
-        String path = "/projects/api/repositories/" + CI + "/unarchive";
+        String path = "/githost/api/repositories/" + CI + "/unarchive";
         platform.answer("POST", path, 200, """
                 {"outcome":"unarchived","archived":false,"previousName":"archived_qits-ci-service",
                  "name":"qits-ci-service","purged":false,"removedPackages":null,
@@ -481,12 +481,12 @@ class PlatformCommandsTest {
         assertThat(printed.path("name").asText()).isEqualTo("qits-ci-service");
         assertThat(printed.path("archived").asBoolean()).isFalse();
         assertThat(platform.requests("POST", path)).hasSize(1);
-        assertThat(platform.requests("POST", "/projects/api/repositories/" + CI + "/archive")).isEmpty();
+        assertThat(platform.requests("POST", "/githost/api/repositories/" + CI + "/archive")).isEmpty();
     }
 
     @Test
     void anArchiveRefusalPrintsTheServiceMessageAndExitsNonZero() {
-        String path = "/projects/api/repositories/" + CI + "/archive";
+        String path = "/githost/api/repositories/" + CI + "/archive";
         platform.answer("POST", path, 422, "{\"message\":\"the file cannot be edited safely\"}");
 
         Result r = run("repositories", "--project", "qits", "archive", "--repository", "qits-ci-service");
