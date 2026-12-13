@@ -291,9 +291,11 @@ release-request:
     # Dockerfile's `tapes-kit` target (the binary above and the fake platform's class path) with the
     # QA build's own arguments, so the native compile is a cache hit; plays every tapes/*.tape into
     # tapes/golden/<tape>.txt, renders tapes/recordings/<tape>.gif only for a changed golden or a
-    # missing GIF; and then fails the step as stale on any change under those two directories,
-    # naming `qits release-request regenerate --kind cli-tapes`. Nothing is committed here; the
-    # goldens and GIFs come from that automation, never by hand.
+    # missing .baselines/tapes/recordings/<tape>.gif.ref; and then fails the step as stale on any
+    # change under tapes/golden/ or .baselines/tapes/recordings/, naming
+    # `qits release-request regenerate --kind cli-tapes`. Nothing is committed here; the goldens and
+    # GIF baseline references come from that automation, never by hand (GIF bytes live in
+    # qits-artifacts' ci-baselines store).
     #
     # A step of its own, after the build, so a red unit suite, a broken native build and a stale
     # golden are told apart by the step that failed. `build: true` because prepare.sh builds through

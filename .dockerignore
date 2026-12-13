@@ -5,6 +5,7 @@ target/
 **/target/
 .git
 out/
-# The VHS tapes, their text goldens and their GIFs (epic qits-881): the build reads none of them, and
-# the GIFs would only make every context upload larger.
+# The VHS tapes, their text goldens and their GIF baseline references (epic qits-881): the build
+# reads none of them, and a changed baseline reference must not bust the Docker build cache.
 tapes/
+.baselines/

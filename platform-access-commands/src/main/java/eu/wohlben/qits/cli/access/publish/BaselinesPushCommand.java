@@ -42,8 +42,9 @@ import java.util.concurrent.atomic.AtomicInteger;
                 "  qits artifacts baselines push --root web --refs .baselines --include '**/*.png' --verbose",
                 "  qits artifacts baselines push --include '**/__screenshots__/**' "
                         + "--keep-missing '**/__screenshots__/**'",
+                "  qits artifacts baselines push --include 'tapes/recordings/**'",
                 "",
-                "- Only .png, .html, .json and .woff2 files are taken: any other file an include matches is "
+                "- Only .gif, .html, .json, .png and .woff2 files are taken: any other file an include matches is "
                         + "refused, naming it, before anything is uploaded.",
                 "- .git, node_modules and the references' own directory are never walked. Symbolic links are "
                         + "skipped.",

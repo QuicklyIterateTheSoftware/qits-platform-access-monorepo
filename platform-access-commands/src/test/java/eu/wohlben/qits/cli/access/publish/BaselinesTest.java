@@ -218,6 +218,21 @@ class BaselinesTest {
   }
 
   @Test
+  void pushUploadsGifBaselinesWithImageGifMediaType() throws Exception {
+    write("tapes/recordings/work-cli.gif", "GIF89a-recording");
+
+    Harness.Run run = cli.baselines("push", "--root", root.toString(), "--include", "tapes/recordings/**");
+
+    assertThat(run.code()).as(run.err()).isEqualTo(ExitCode.OK);
+    assertThat(Files.readString(root.resolve(".baselines/tapes/recordings/work-cli.gif.ref")))
+        .isEqualTo("sha256:" + hex("GIF89a-recording".getBytes(StandardCharsets.UTF_8)) + " 16\n");
+    StubStore.Request upload = store.requests().stream()
+        .filter(r -> r.method().equals("POST")).findFirst().orElseThrow();
+    assertThat(upload.header("Content-Type")).isEqualTo("image/gif");
+    assertThat(upload.header("X-Artifacts-Meta-qits.path")).isEqualTo("tapes/recordings/work-cli.gif");
+  }
+
+  @Test
   void anExtensionTheStoreDoesNotTakeIsRefusedBeforeAnythingIsUploaded() throws Exception {
     write("src/app/__screenshots__/home.png", "png-bytes");
     write("src/app/__screenshots__/notes.txt", "text");

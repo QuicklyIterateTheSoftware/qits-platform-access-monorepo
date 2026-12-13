@@ -340,17 +340,23 @@ tapes, or a tape no command.
                                  replace), sourced while the tape is hidden
     tapes/<name>.tape            the tapes
     tapes/golden/<name>.txt      each tape's text: the terminal after every command, written by vhs
-    tapes/recordings/<name>.gif  each tape as a GIF
+    .baselines/tapes/recordings/<name>.gif.ref
+                                 reference (`sha256:<hex> <bytes>`) to each tape's GIF in
+                                 `qits-artifacts`'s `ci-baselines` store; `tapes/recordings/` is
+                                 gitignored (`qits artifacts baselines pull` downloads them locally)
 
-**The goldens and the GIFs are never written by hand.** QA plays every tape and fails when a golden
-moved (a step in `.config/qits/release.yml` with `check-outputs: [cli-tapes]`); new ones come from
-the platform's `cli-tapes` automation, which commits them to the release request:
+**The goldens and the GIF references are never written by hand.** QA plays every tape and fails when
+a golden or GIF reference moved (a step in `.config/qits/release.yml` with
+`check-outputs: [cli-tapes]`); new ones come from the platform's `cli-tapes` automation, which
+uploads changed GIFs to `ci-baselines` and commits the goldens and `.ref` pointers to the release
+request:
 
     qits release-request --project qits --repository qits-platform-access-monorepo regenerate --kind cli-tapes
 
-The generator is qits-ci's (`platform-pipelines/automations/cli-tapes.yml` in qits-ci-service): it
-sources `tapes/prepare.sh`, plays each tape into its golden, and renders a GIF only for a golden that
-changed or a GIF that is missing.
+The generator is `qits-release-service`'s `cli-tapes` automation: it sources `tapes/prepare.sh`,
+plays each tape into its golden, and renders a GIF only for a golden that changed or a `.ref` that
+is missing; its platform publish step uploads the new GIFs to `ci-baselines` before pushing the
+commit.
 
 **The fake platform** is `FakePlatformMain`, in the commands module's test classes: `FakePlatform`
 on `127.0.0.1:47080` for every service and `FakeSocketServer` on `127.0.0.1:47081` for
