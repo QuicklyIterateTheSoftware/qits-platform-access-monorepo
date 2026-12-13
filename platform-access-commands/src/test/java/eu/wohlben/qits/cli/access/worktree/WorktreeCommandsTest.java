@@ -258,6 +258,89 @@ class WorktreeCommandsTest {
     }
 
     @Test
+    void anEarlierWithdrawnDeliveryGivesWayToALaterLiveOne() throws Exception {
+        assertThat(run("worktree", "take", "qits-7").exit()).isZero();
+        item("TICKET", "VERIFIED", "developer");
+        deliveries(delivery(SERVICE, SERVICE_ID, "LIVE", "qits-demo-service-rr-9", "2026-12-12T10:00:00Z") + ","
+                + delivery(SERVICE, SERVICE_ID, "WITHDRAWN", "qits-demo-service-rr-3", "2026-12-11T10:00:00Z"));
+
+        Result r = run("worktree", "finish", "qits-7");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(root.resolve("qits-7")).doesNotExist();
+    }
+
+    @Test
+    void anEarlierMovedDeliveryGivesWayToALaterLiveOne() throws Exception {
+        assertThat(run("worktree", "take", "qits-7").exit()).isZero();
+        item("TICKET", "VERIFIED", "developer");
+        deliveries(delivery(SERVICE, SERVICE_ID, "MOVED", "qits-demo-service-rr-3", "2026-12-11T10:00:00Z") + ","
+                + delivery(SERVICE, SERVICE_ID, "LIVE", "qits-demo-service-rr-4", "2026-12-11T12:00:00.5Z"));
+
+        Result r = run("worktree", "finish", "qits-7");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(root.resolve("qits-7")).doesNotExist();
+    }
+
+    @Test
+    void aWithdrawnBranchWhoseWorkIsOnMainAndWhoseRemoteIsGoneFinishes() throws Exception {
+        assertThat(run("worktree", "take", "qits-7").exit()).isZero();
+        item("TICKET", "VERIFIED", "developer");
+        // Withdrawn in the service, and in a retired repository the project no longer lists and nobody
+        // has a worktree of: the branch is gone from both (branches answers only main).
+        String retiredId = "00000000-0000-4000-8000-0000000000e9";
+        platform.answer("GET", "/githost/api/repositories/" + retiredId + "/branches",
+                "{\"branches\":[{\"name\":\"main\"}]}");
+        deliveries(delivery("qits-retired-service", retiredId, "WITHDRAWN") + ","
+                + delivery(SERVICE, SERVICE_ID, "WITHDRAWN"));
+
+        Result r = run("worktree", "finish", "qits-7");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(root.resolve("qits-7")).doesNotExist();
+    }
+
+    @Test
+    void aWithdrawnBranchWithCommitsMainLacksIsRefused() throws Exception {
+        assertThat(run("worktree", "take", "qits-7").exit()).isZero();
+        Path service = root.resolve("qits-7/" + SERVICE);
+        commit(service, "Service.java", "withdrawn, never released");
+        String head = git(service, "rev-parse", "HEAD");
+        item("TICKET", "VERIFIED", "developer");
+        // The withdrawn request held the commit, so it is pushed, but main never got it.
+        deliveries(delivery(SERVICE, SERVICE_ID, "WITHDRAWN"));
+        platform.answer("GET", "/release/api/repositories/" + SERVICE_ID + "/release-requests/" + REQUEST + "/commits",
+                "{\"commits\":[{\"hash\":\"" + head + "\"}]}");
+
+        Result r = run("worktree", "finish", "qits-7");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains(BRANCH + " is WITHDRAWN in " + SERVICE + " (qits-demo-service-rr-3), not LIVE, "
+                + "and the worktree has 1 commit(s) main lacks: " + head.substring(0, 8));
+        assertThat(service).isDirectory();
+    }
+
+    @Test
+    void aMovedBranchThatStillHoldsCommitsOnTheGitHostIsRefused() throws Exception {
+        assertThat(run("worktree", "take", "qits-7").exit()).isZero();
+        item("TICKET", "VERIFIED", "developer");
+        // Nothing local, but the branch on the git host carries a commit main lacks.
+        deliveries(delivery(SERVICE, SERVICE_ID, "MOVED"));
+        platform.answer("GET", "/githost/api/repositories/" + SERVICE_ID + "/branches",
+                "{\"branches\":[{\"name\":\"main\"},{\"name\":\"" + BRANCH + "\"}]}");
+        platform.answer("GET", "/githost/api/repositories/" + SERVICE_ID + "/commits",
+                "{\"commits\":[{\"hash\":\"0123456789abcdef\"}]}");
+
+        Result r = run("worktree", "finish", "qits-7");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains(BRANCH + " is MOVED in " + SERVICE + " (qits-demo-service-rr-3), not LIVE, "
+                + "and the branch still holds 1 commit(s) main lacks: 01234567");
+        assertThat(root.resolve("qits-7/" + SERVICE)).isDirectory();
+    }
+
+    @Test
     void finishRemovesEveryWorktreeAndTheMavenRepositoryOnceTheReleasedCommitsAreLive() throws Exception {
         assertThat(run("worktree", "take", "qits-7").exit()).isZero();
         Path service = root.resolve("qits-7/" + SERVICE);
@@ -392,10 +475,15 @@ class WorktreeCommandsTest {
     }
 
     private static String delivery(String repository, String repoId, String step) {
+        return delivery(repository, repoId, step, repository + "-rr-3", "2026-12-06T09:00:00Z");
+    }
+
+    private static String delivery(String repository, String repoId, String step, String qualifiedId,
+                                   String changedAt) {
         return """
                 {"projectId":"%s","repoId":"%s","repository":"%s","step":"%s","requestId":"%s",
-                 "qualifiedId":"%s-rr-3","version":"2026.1206.1"}
-                """.formatted(PROJECT, repoId, repository, step, REQUEST, repository);
+                 "qualifiedId":"%s","version":"2026.1206.1","changedAt":"%s"}
+                """.formatted(PROJECT, repoId, repository, step, REQUEST, qualifiedId, changedAt);
     }
 
     private void commit(Path repo, String file, String text) throws Exception {

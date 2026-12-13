@@ -2281,6 +2281,11 @@ each `--repo`. `remove` and `finish` act on the worktree directories under the i
   the platform, never of the worktree's remote-tracking refs, which are a node's cache: the commits
   on the branch (`GET /repositories/{id}/commits?branch=`) while it exists, and the commits its
   release request carried once the release deleted it. A worktree whose `HEAD` is held is pushed.
+  Each repository is judged by the branch's latest delivery there, so a later `LIVE` outranks an
+  earlier `WITHDRAWN`. A repository whose latest delivery is `WITHDRAWN` or `MOVED` counts as done
+  when nothing of the branch is off its main: the worktree has no commit `origin/main` lacks, and the
+  branch on the git host is gone or holds no commit its parent lacks (the work went out through
+  another request or branch, or the repository was retired) (qits-3887).
   Then it removes every worktree and the Maven repository, and the item's directory when empty.
 - `show` prints each worktree (path, branch, commit) and the Maven flags; local only.
 - `drop-artifact` deletes one version, or every version, of an artifact from the item's Maven
