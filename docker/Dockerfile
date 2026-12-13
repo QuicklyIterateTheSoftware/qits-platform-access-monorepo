@@ -178,6 +178,23 @@ RUN set -eu; \
     printf '%s' "$out" | grep -q "needs an interactive terminal"; \
     printf '%s' "$out" | grep -q "exit=2"
 
+# THE BINARY'S SMOKE (qits-3756), the retired qits-ci `release-request:` slot's probes word for word,
+# moved here from that slot, which ran them on the exported `out/qits`. Here, in the stage that makes
+# the binary, because `binary` — the target the daemon archetype's `build daemon` and the release's
+# `export daemon` build — and `tapes-kit` reach it. (`service` does not: the image carries the MCP
+# runner, not this binary, and `service-it` tests that one.) `--help` must answer, and a binary that
+# prints Quarkus build-time configuration on --help is unusable as a CLI.
+RUN set -e; \
+    ./platform-access-cli/target/qits --help >/dev/null; \
+    noise=$(QUARKUS_ANALYTICS_DISABLED=true ./platform-access-cli/target/qits --help 2>&1) || true; \
+    case "$noise" in \
+      *ConfigRecorder*|*"Build time property"*) \
+        echo "$noise" >&2; \
+        echo "the binary prints Quarkus configuration noise under QUARKUS_ANALYTICS_DISABLED" >&2; \
+        exit 1 ;; \
+    esac; \
+    echo "qits built: $(sha256sum platform-access-cli/target/qits | cut -d' ' -f1)"
+
 # THE MCP SERVICE'S NATIVE RUNNER, A SECOND COMPILE IN A SECOND STAGE. Not on the `build` RUN: one
 # mvnw call over both modules would run two native-image processes in one RUN, and each is sized to
 # the 4g step cap on its own. Everything else is `build`'s, argument for argument — the same COPY,

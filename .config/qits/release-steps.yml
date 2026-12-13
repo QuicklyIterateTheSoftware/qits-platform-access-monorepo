@@ -1,0 +1,34 @@
+# qits-release's additions to the daemon archetype (qits-release-service docs/release-dsl.md).
+#
+# THE CLONE-ALONE GATE. The daemon archetype has no test step: its build phase is `build daemon`, the
+# native compile in an image-build lease, and nothing else of this tree's. This step is the QA
+# `./mvnw verify` the retired qits-ci `release-request:` slot ran (qits-3756), so the suite still
+# gates a fold. A ROOT invocation, so it builds the whole reactor: the commands, the CLI, the MCP
+# service and the pin jar. Nothing is deployed from here.
+#
+# BEFORE `build daemon`, as the slot ran it: a broken test costs no native compile, and a red suite
+# and a broken native build are told apart by the step that failed.
+#
+# The smoke of the BUILT NATIVE BINARY (`--help` answers, with no Quarkus configuration noise) is no
+# step here: it is a RUN in docker/Dockerfile's `build` stage, which the `binary` target the archetype
+# and the release's `export daemon` build reaches, so it runs wherever the binary is made. The MCP
+# service's native runner is tested by the Dockerfile's `service-it` stage, which the image lease's
+# `service` target reaches.
+#
+# The addresses: the prologue exports the node mirror's QITS_MAVEN_* where the runner has one; the
+# defaults are the platform's public names under $QITS_DOMAIN (qits-731). Central goes through
+# qits-mirror's cache; the platform's own Maven serves the golden-master jars the commands' consumer
+# pact tests read.
+build:
+  # 6000 MB and 2400 s: the java-service archetype's `build and test`, the same kind of reactor
+  # `verify` (its evidence: 2303-4797 MB over 21 QA runs, 2026-12).
+  - name: build and test
+    before: build daemon
+    memory: 6000
+    timeout: 2400
+    script: |
+      qits_domain=${QITS_DOMAIN:?this step was told no QITS_DOMAIN}
+      export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$qits_domain/mirror/maven/central}"
+      export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$qits_domain/artifacts/maven/maven}"
+      ./mvnw -B -ntp -s .qits-maven-settings.xml verify \
+        -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL"
