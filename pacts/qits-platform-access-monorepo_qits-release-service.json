@@ -6609,13 +6609,12 @@
         }
       },
       "description": "qits release-request rerun: rerunReleasePipelinePhase",
-      "key": "b2446b10",
+      "key": "2834f041",
       "pending": false,
       "providerStates": [
         {
           "name": "a mirrored release request whose build failed",
           "params": {
-            "javaRequestId": "00000000-0000-4000-8000-000000000003",
             "projectId": "00000000-0000-4000-8000-000000000001",
             "repoId": "00000000-0000-4000-8000-000000000002",
             "requestId": "00000000-0000-4000-8000-000000000011",
@@ -6650,7 +6649,7 @@
               "id": "00000000-0000-4000-8000-000000000011",
               "mergedSha": "0000000000000000000000000000000000000003",
               "participants": [
-                "qits-release-shadow"
+                "a-person"
               ],
               "priority": "MEDIUM",
               "qualifiedId": "csa-rr-1",
@@ -6665,7 +6664,7 @@
               "repoName": "contract-suite-app",
               "sources": [
                 {
-                  "addedBy": "qits-release-shadow",
+                  "addedBy": "a-person",
                   "explicitJoin": false,
                   "feature": false,
                   "implicit": false,
@@ -6675,7 +6674,7 @@
                   "ref": "refs/heads/main"
                 },
                 {
-                  "addedBy": "qits-release-shadow",
+                  "addedBy": "a-person",
                   "explicitJoin": false,
                   "feature": false,
                   "implicit": false,
