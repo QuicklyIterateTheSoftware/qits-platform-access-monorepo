@@ -55,7 +55,7 @@ Enter
 Wait+Screen /^\$\s*$/
 Type "qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream-javalib --version 2026.1020.1"
 Enter
-Wait+Screen /(?m)^\$ qits maintenance sbom reread --ecosystem maven --name eu\.wohlben\.qits:qits-eventstream-javali\s*b --version 2026\.1020\.1\s*$(?s:.*)^\$\s*$/
+Wait+Screen /(?m)^\$ qits maintenance sbom reread --ecosystem maven --name eu\.wohlben\.qits:qits-eventstream-javalib --v\s*ersion 2026\.1020\.1\s*$(?s:.*)^\$\s*$/
 Type "echo $?"
 Enter
 Wait+Screen /(?m)^\$ echo \$\?\s*$(?s:.*)^\$\s*$/
