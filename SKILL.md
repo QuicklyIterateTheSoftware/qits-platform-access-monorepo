@@ -284,6 +284,8 @@ Finish an item: remove every worktree it has and its Maven repository, once noth
 
 It refuses, removing nothing, while a worktree has uncommitted changes or untracked files, while a worktree has commits the platform does not hold (on the branch, or in the release request that carried it once the release deleted the branch), while the item is not VERIFIED, DONE or DROPPED, or while a repository its branch is delivered in is not LIVE. A DROPPED item skips the delivery check, never the other two.
 
+Each repository is judged by the branch's latest delivery there. One whose latest request was withdrawn or moved the branch on counts as done when nothing of the branch is off that repository's main: the worktree has no commit main lacks, and the branch on the git host is gone or holds none (its work went out another way).
+
 stdout has one line per worktree removed; a refusal names every reason on stderr.
 
 ```

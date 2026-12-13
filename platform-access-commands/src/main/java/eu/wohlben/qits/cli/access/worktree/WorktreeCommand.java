@@ -355,6 +355,10 @@ public class WorktreeCommand implements Runnable {
                             + "release request that carried it once the release deleted the branch), while the "
                             + "item is not VERIFIED, DONE or DROPPED, or while a repository its branch is delivered in "
                             + "is not LIVE. A DROPPED item skips the delivery check, never the other two.",
+                    "Each repository is judged by the branch's latest delivery there. One whose latest request "
+                            + "was withdrawn or moved the branch on counts as done when nothing of the branch is "
+                            + "off that repository's main: the worktree has no commit main lacks, and the branch "
+                            + "on the git host is gone or holds none (its work went out another way).",
                     "stdout has one line per worktree removed; a refusal names every reason on stderr."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
@@ -386,13 +390,19 @@ public class WorktreeCommand implements Runnable {
             if (!Platform.RESOLVED.contains(it.status())) {
                 reasons.add(it.qid() + " is " + SafeText.line(it.status()) + ", not VERIFIED, DONE or DROPPED");
             }
-            Map<String, JsonNode> deliveries = new LinkedHashMap<>();
-            for (JsonNode delivery : platform.deliveries(branch)) {
-                deliveries.put(text(delivery, "repository"), delivery);
+            // One delivery per repository, the latest: a later LIVE outranks an earlier WITHDRAWN.
+            Map<String, JsonNode> deliveries = Platform.latest(platform.deliveries(branch));
+            // Withdrawn or moved on: done only if nothing of the branch is off main (checked below).
+            Map<String, JsonNode> left = new LinkedHashMap<>();
+            for (JsonNode delivery : deliveries.values()) {
                 String step = text(delivery, "step");
-                if (!dropped && !step.equals("LIVE")) {
-                    reasons.add(branch + " is " + SafeText.line(step) + " in " + SafeText.line(text(delivery, "repository"))
-                            + " (" + SafeText.line(text(delivery, "qualifiedId")) + "), not LIVE");
+                if (dropped || step.equals("LIVE")) {
+                    continue;
+                }
+                if (Platform.LEFT.contains(step)) {
+                    left.put(text(delivery, "repository"), delivery);
+                } else {
+                    reasons.add(notLive(branch, delivery));
                 }
             }
             for (String repository : existing) {
@@ -409,6 +419,12 @@ public class WorktreeCommand implements Runnable {
                 if (local.isEmpty()) {
                     continue;
                 }
+                JsonNode gone = left.remove(repository);
+                if (gone != null) {
+                    reasons.add(notLive(branch, gone) + ", and the worktree has " + local.size()
+                            + " commit(s) main lacks: " + summary(abbreviated(local)));
+                    continue;
+                }
                 String repoId = platform.repositoryId(repository);
                 if (repoId == null) {
                     reasons.add(repository + ": the project has no repository by that name, so its " + local.size()
@@ -418,13 +434,28 @@ public class WorktreeCommand implements Runnable {
                 JsonNode delivery = deliveries.get(repository);
                 Set<String> held = platform.held(repoId, branch, delivery);
                 if (!held.contains(worktrees.head(path))) {
-                    List<String> missing = local.stream().filter(c -> !held.contains(c))
-                            .map(c -> c.substring(0, Math.min(8, c.length()))).toList();
+                    List<String> missing = abbreviated(local.stream().filter(c -> !held.contains(c)).toList());
                     reasons.add(repository + ": " + missing.size() + " commit(s) the platform does not hold on "
                             + branch + ": " + summary(missing));
                 } else if (!dropped && delivery == null) {
                     reasons.add(repository + ": " + branch + " carries commits and was never released (no release "
                             + "request knows it)");
+                }
+            }
+            for (JsonNode delivery : left.values()) {
+                String repoId = text(delivery, "repoId");
+                if (repoId.isBlank()) {
+                    repoId = platform.repositoryId(text(delivery, "repository"));
+                }
+                if (repoId == null) {
+                    reasons.add(notLive(branch, delivery) + ", and the project has no repository by that name to "
+                            + "check the branch against");
+                    continue;
+                }
+                List<String> unmerged = platform.unmerged(repoId, branch);
+                if (!unmerged.isEmpty()) {
+                    reasons.add(notLive(branch, delivery) + ", and the branch still holds " + unmerged.size()
+                            + " commit(s) main lacks: " + summary(abbreviated(unmerged)));
                 }
             }
             if (!reasons.isEmpty()) {
@@ -451,6 +482,16 @@ public class WorktreeCommand implements Runnable {
                 step(context, "maven", "failed: " + failure.getMessage());
             }
             return 0;
+        }
+
+        private static String notLive(String branch, JsonNode delivery) {
+            return branch + " is " + SafeText.line(text(delivery, "step")) + " in "
+                    + SafeText.line(text(delivery, "repository")) + " ("
+                    + SafeText.line(text(delivery, "qualifiedId")) + "), not LIVE";
+        }
+
+        private static List<String> abbreviated(List<String> commits) {
+            return commits.stream().map(c -> c.substring(0, Math.min(8, c.length()))).toList();
         }
 
         private static String summary(List<String> items) {

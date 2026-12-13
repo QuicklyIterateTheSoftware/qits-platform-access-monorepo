@@ -5,6 +5,8 @@ import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -24,6 +26,13 @@ final class Platform {
 
     /** The statuses at which an item's work is resolved, so its worktrees may go. */
     static final List<String> RESOLVED = List.of("VERIFIED", "DONE", "DROPPED");
+
+    /**
+     * The delivery steps at which the branch has left its request without going live through it: the
+     * request was withdrawn, or the branch moved on to another. Its work may still have gone out
+     * another way (a later request, another branch, a retired repository's last release).
+     */
+    static final Set<String> LEFT = Set.of("WITHDRAWN", "MOVED");
 
     private final ProjectsApi api;
     private Map<String, String> repositories;
@@ -97,6 +106,28 @@ final class Platform {
     }
 
     /**
+     * The latest of {@code deliveries} for each repository, in the order the repositories first
+     * appear: the one changed last. A row without a readable time counts as the newest, and of two
+     * that tie the one listed later wins.
+     */
+    static Map<String, JsonNode> latest(List<JsonNode> deliveries) {
+        Map<String, JsonNode> latest = new LinkedHashMap<>();
+        for (JsonNode delivery : deliveries) {
+            latest.merge(text(delivery, "repository"), delivery,
+                    (known, next) -> changedAt(next).compareTo(changedAt(known)) >= 0 ? next : known);
+        }
+        return latest;
+    }
+
+    private static Instant changedAt(JsonNode delivery) {
+        try {
+            return Instant.parse(text(delivery, "changedAt"));
+        } catch (DateTimeParseException unreadable) {
+            return Instant.MAX;
+        }
+    }
+
+    /**
      * The repositories an item names, wrapper excluded: the item's own repository field, every
      * repository the branch's deliveries know (a branch already in a release request), then each
      * {@code extra}, in that order and without repeats.
@@ -125,21 +156,30 @@ final class Platform {
      * request carried (a release deletes the branch). Empty when the platform holds none.
      */
     Set<String> held(String repoId, String branch, JsonNode delivery) throws CliFailure, InterruptedException {
-        Set<String> held = new LinkedHashSet<>();
-        boolean there = false;
-        for (JsonNode known : api.githost().branches(repoId).path("branches")) {
-            there |= branch.equals(text(known, "name"));
-        }
-        if (there) {
-            for (JsonNode commit : api.githost().commits(repoId, branch).path("commits")) {
-                held.add(text(commit, "hash"));
-            }
-        }
+        Set<String> held = new LinkedHashSet<>(unmerged(repoId, branch));
         if (delivery != null && !text(delivery, "requestId").isBlank()) {
             for (JsonNode commit : api.release().releaseRequestCommits(repoId, text(delivery, "requestId")).path("commits")) {
                 held.add(text(commit, "hash"));
             }
         }
         return held;
+    }
+
+    /**
+     * The commits on {@code branch} in repository {@code repoId} that are not on its parent, newest
+     * first; empty when the git host has no such branch any more.
+     */
+    List<String> unmerged(String repoId, String branch) throws CliFailure, InterruptedException {
+        boolean there = false;
+        for (JsonNode known : api.githost().branches(repoId).path("branches")) {
+            there |= branch.equals(text(known, "name"));
+        }
+        List<String> commits = new ArrayList<>();
+        if (there) {
+            for (JsonNode commit : api.githost().commits(repoId, branch).path("commits")) {
+                commits.add(text(commit, "hash"));
+            }
+        }
+        return commits;
     }
 }
