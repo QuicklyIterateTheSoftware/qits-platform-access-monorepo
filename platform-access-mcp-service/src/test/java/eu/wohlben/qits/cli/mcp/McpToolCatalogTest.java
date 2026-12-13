@@ -718,7 +718,7 @@ class McpToolCatalogTest {
         platform.answer("GET", "/projects/api/projects", """
                 {"entries":[{"project":{"id":"%s","name":"qits platform","slug":"qits","description":"d","dns":null}}]}
                 """.formatted(QITS));
-        platform.answer("POST", "/projects/api/projects/" + QITS + "/repositories", 403, "{\"message\":\"forbidden\"}");
+        platform.answer("POST", "/githost/api/projects/" + QITS + "/repositories", 403, "{\"message\":\"forbidden\"}");
 
         ToolRunner.Result result = runner().run(tool("repositories_create"),
                 Map.of("project", "qits", "name", "qits-docs-app"), new RequestCredential(AGENT));
@@ -726,7 +726,7 @@ class McpToolCatalogTest {
         assertThat(result.error()).isTrue();
         assertThat(result.texts().get(0)).contains("403 - this credential is qits:agent, which reads but does not write");
         assertThat(result.texts().get(1)).isEqualTo("exit 1");
-        assertThat(platform.requests("POST", "/projects/api/projects/" + QITS + "/repositories")).singleElement()
+        assertThat(platform.requests("POST", "/githost/api/projects/" + QITS + "/repositories")).singleElement()
                 .satisfies(sent -> assertThat(sent.authorization()).isEqualTo("Bearer " + AGENT));
     }
 
