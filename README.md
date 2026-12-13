@@ -12,7 +12,8 @@ Commands:
   and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies` read from and ask the projects service;
   `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects|loc`, and every
   lookup of a repository by name, read the githost, which follows the projects service's repositories
-  up to a minute late (qits-3387); repository writes stay on the projects service until qits-3388;
+  up to a minute late (qits-3387); the repository writes (create, delete, reconcile, archive,
+  unarchive, backup reset, remote-login) go to the githost too (qits-3841);
   `qits repositories remote-login` attaches this terminal to a repository's backup-remote sign-in, and
   `qits repositories backup reset` makes a backup twin whose main holds unrelated history ours.
 - `qits ci runs|run|retry|cancel` lists a repository's CI runs, shows a run with its steps and their logs,
@@ -896,7 +897,8 @@ answer: more than 1000 commits, more than 2000 files, or a diff over 1 MiB.
 ### qits repositories --project \<project\> create \<name\> [--component \<component\>] [--archetype \<archetype\>]
 
 Creates a blank repository on the platform's git host, seeded with the repository template, and
-writes the entry that mounts it in the project's wrapper. `--project` is as above.
+writes the entry that mounts it in the project's wrapper (`POST
+/githost/api/projects/{id}/repositories`, qits-3841). `--project` is as above.
 
 `<name>`'s role suffix (`qits-payments-daemon` ends in `-daemon`) tells a reader what kind of
 component the repository is; it decides nothing (owner ruling 2026-11-03). A kind is stated with
@@ -924,7 +926,7 @@ deployed service yet. Any other refusal is left as the service worded it.
 ### qits repositories --project \<project\> remote-login [--repository \<repository\>]
 
 The project page's "Sign in to backup remote" (qits-1268): this terminal attached to a repository's
-backup-remote sign-in, `WS /projects/api/repositories/{id}/remote-login` on qits-projects, with the
+backup-remote sign-in, `WS /githost/api/repositories/{id}/remote-login` on the githost, with the
 caller's own bearer. The server runs an interactive `git push` to the backup remote; git's username
 and password prompts come here, and what is answered fills the credential store every backup of the
 project pushes with, so one sign-in clears every `AUTH_REQUIRED`. The door takes `qits:admin` or
@@ -942,10 +944,9 @@ project pushes with, so one sign-in clears every `AUTH_REQUIRED`. The door takes
 - **After a clean close** (git exited, or the server wrote a refusal such as a busy repository and
   closed) it does what the panel does: a close says the terminal ended, not that the sign-in worked,
   so it asks for every backup of the project to run again (`POST
-  /projects/api/projects/{id}/repositories/backup-sync`, which answers how many were scheduled),
+  /githost/api/projects/{id}/repositories/backup-sync`, which answers how many were scheduled),
   waits 3 s, reads the repositories once more from the githost (qits-3753) and prints each one's last
-  backup. Until the cutover (qits-3388) the githost follows qits-projects' last backup up to a minute
-  late, so the table may be up to a minute behind, and the pushes run in the background, so a row may
+  backup. The pushes run in the background, so a row may
   still read as before; `qits repositories list -o json` asks again.
   Nothing follows a detach or a stop.
 - It is `Interaction.TERMINAL`, so the MCP service does not serve it.
@@ -957,7 +958,7 @@ project pushes with, so one sign-in clears every `AUTH_REQUIRED`. The door takes
 
 The fix for a backup twin the forge seeded with a commit of its own (qits-1885): its main shares no
 history with ours, so every ordinary backup push is refused. `POST
-/projects/api/repositories/{id}/backup-reset` on qits-projects, body `{"reason"}`, asks the service to
+/githost/api/repositories/{id}/backup-reset` on the githost, body `{"reason"}`, asks the service to
 probe the twin's main and decide. A twin with no main, at ours or behind ours is fast-forwarded with
 no force (`FAST_FORWARD`); one whose main shares no commit with ours has its main replaced
 (`UNRELATED_RESET`; only main is ever forced); one ahead of ours or diverged from a common base is

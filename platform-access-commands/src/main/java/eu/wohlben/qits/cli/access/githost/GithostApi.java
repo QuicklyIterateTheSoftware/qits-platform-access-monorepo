@@ -14,6 +14,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The repository reads of qits-githost-goservice ({@code /githost/api}, qits-3387), read as JSON
@@ -24,8 +25,9 @@ import java.util.List;
  * These reads moved here from qits-projects. The githost follows qits-projects' repository rows and
  * may be up to about a minute behind it, so a repository made a moment ago may not be listed yet.
  * Repository archiving and unarchiving ({@link #archiveRepository}, {@link #unarchiveRepository},
- * epic qits-3743) also live here; the other writes stay on qits-projects until the cutover
- * (qits-3388).
+ * epic qits-3743) also live here, and so, since qits-projects-goservice stopped serving them
+ * (qits-3841), do the other repository writes: create, delete, reconcile, the backup sync and
+ * reset, and the remote-login socket.
  * <p>
  * The answers are qits-projects' answers, plus {@code truncated} where the githost cuts a list or a
  * diff ({@link #truncation}).
@@ -153,6 +155,100 @@ public final class GithostApi {
      */
     public JsonNode unarchiveRepository(String repoId) throws CliFailure, InterruptedException {
         return client.post(uri(repositoryPath(repoId) + "/unarchive"));
+    }
+
+    // --- the repository writes (qits-3841) ---
+
+    /**
+     * {@code {"repository":{…},"projectId":…,"wrapperPath":…}}: a blank repository on the platform's
+     * git host, and the wrapper entry that names it, which is the same statement made twice
+     * ({@code createProjectRepository}).
+     * <p>
+     * The name's role suffix (owner ruling 2026-11-03) decides nothing: a kind is stated by {@code
+     * archetype}, or by the repository's own {@code .config/qits/repository.yml} once the wrapper
+     * reconcile runs; with neither, the row has no archetype at all. A null {@code archetype} here
+     * omits the field. A null component lets the wrapper's own layout decide where the entry is
+     * mounted. The project is its id or its slug.
+     */
+    public JsonNode createRepository(String project, String name, String component, String archetype)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("name", name);
+        if (component != null && !component.isBlank()) {
+            body.put("component", component.strip());
+        }
+        if (archetype != null && !archetype.isBlank()) {
+            body.put("archetype", archetype.strip().toUpperCase(Locale.ROOT));
+        }
+        return client.post(uri("/githost/api/projects/" + segment(project) + "/repositories"), body);
+    }
+
+    /**
+     * {@code {"success":true}}: the repository's row, its names and its bare are gone
+     * ({@code deleteProjectRepository}). A repository the wrapper still declares is refused (409,
+     * still-declared).
+     */
+    public JsonNode deleteRepository(String repoId) throws CliFailure, InterruptedException {
+        return client.delete(uri(repositoryPath(repoId)));
+    }
+
+    /**
+     * {@code {projectId, wrapperRepositoryId, branch, entries:[{path, name, repositoryId, archetype,
+     * component, outcome, warning}]}}: the project's repository rows brought in line with what its
+     * wrapper declares on main ({@code reconcileProjectRepositories}). A row no entry declares is
+     * UNDECLARED, with a null path.
+     */
+    public JsonNode reconcileRepositories(String project) throws CliFailure, InterruptedException {
+        return client.post(uri("/githost/api/projects/" + segment(project) + "/repositories/reconcile"));
+    }
+
+    /**
+     * {@code {"projectId", "scheduled"}}: every repository of the project that has a backup twin,
+     * queued for a push to it (202, {@code backupSyncProjectRepositories}). The pushes run after the
+     * answer, so it says how many, never how they went; each outcome lands on its repository's
+     * {@code lastBackup}.
+     */
+    public JsonNode backupSyncProject(String project) throws CliFailure, InterruptedException {
+        return client.post(uri("/githost/api/projects/" + segment(project) + "/repositories/backup-sync"));
+    }
+
+    /**
+     * {@code {repositoryId, kind, twinShaBefore, pushedSha, decidedBy, decidedAt, reason}}: the
+     * repository's backup twin, whose main holds history ours does not share (a forge's seed
+     * commit), made ours (qits-1885, {@code backupResetRepository}). A twin with no main, at ours or
+     * behind it is fast-forwarded ({@code FAST_FORWARD}); one with unrelated history has its main
+     * replaced ({@code UNRELATED_RESET}); one ahead or diverged is refused (409) and nothing is
+     * pushed. {@code twinShaBefore} is null when the twin had no main.
+     * <p>
+     * The door decides who may act itself (a verified person, the project's own delivery desk, or
+     * qits:system) and words its own 403, so the client's generic "reads but does not write" hint
+     * stays off.
+     */
+    public JsonNode backupReset(String repoId, String reason) throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("reason", reason);
+        return client.post(uri(repositoryPath(repoId) + "/backup-reset"), body, false);
+    }
+
+    /**
+     * The repository's backup-remote sign-in terminal, {@code WS
+     * /githost/api/repositories/{id}/remote-login}: {@code ws} for an http base and {@code wss} for
+     * https, as the workspaces terminal socket is derived.
+     */
+    public URI remoteLoginSocket(String repoId) throws CliFailure {
+        URI http = uri(repositoryPath(repoId) + "/remote-login");
+        String scheme = switch (http.getScheme().toLowerCase(Locale.ROOT)) {
+            case "https", "wss" -> "wss";
+            case "http", "ws" -> "ws";
+            default -> throw new CliFailure("'" + base + "' is not a usable githost address. Give an http or "
+                    + "https base URL.", CliFailure.USAGE);
+        };
+        return URI.create(scheme + http.toString().substring(http.getScheme().length()));
+    }
+
+    /** The client the doors are called with; a socket opened beside them carries the same credential. */
+    public PlatformClient client() {
+        return client;
     }
 
     /**

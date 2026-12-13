@@ -27,7 +27,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  * and the history reads (branches, commits, commit-changes, commit-diff, commit-subjects).
  * Repository archiving and unarchiving ({@code qits repositories archive} and {@code unarchive},
  * epic qits-3743) also live here, in the githost's state {@code an archived repository and an
- * active one}; the other writes stay on qits-projects until the cutover (qits-3388).
+ * active one}.
+ * <p>
+ * <b>The other repository writes</b> moved here when qits-projects-goservice stopped serving them
+ * (qits-3841): {@code qits repositories create}, {@code delete} and {@code reconcile} in {@code a
+ * project with a wrapper repository} (create addressed by the project's slug, as recorded: the door
+ * takes its id or slug, and the command sends the id), {@code remote-login}'s backup sync after the
+ * sign-in in {@code a repository with a backup twin}, and {@code qits repositories backup reset} in
+ * {@code a repository whose backup twin has other history}. The sign-in terminal itself is a
+ * WebSocket the githost leaves out of its OpenAPI document and records no call for, so {@link
+ * GithostApi#remoteLoginSocket} is an exclusion, as it was on qits-projects.
  * <p>
  * The states are the githost's own: {@code a project with a wrapper repository} for the lists (every
  * repository there has a name and an archetype), {@code a repository with a branch off main} for the
@@ -57,6 +66,13 @@ public final class GithostContract {
      */
     static final String ARCHIVED_AND_ACTIVE = "an archived repository and an active one";
     /** What {@code archive} and {@code unarchive} print. */
+    /** {@code remote-login}'s backup sync (qits-3841): a repository with a backup twin. */
+    static final String BACKUP_TWIN = "a repository with a backup twin";
+    /** {@code qits repositories backup reset} (qits-3841): a twin whose main shares no history with ours. */
+    static final String TWIN_WITH_OTHER_HISTORY = "a repository whose backup twin has other history";
+    /** What {@code backup reset} prints: the kind, the twin's main before and after, who decided and why. */
+    static final List<String> BACKUP_RESET_ANSWER = List.of("kind", "twinShaBefore", "pushedSha", "decidedBy",
+            "reason");
     static final List<String> ARCHIVE_ANSWER = List.of("outcome", "archived", "previousName", "name", "purged",
             "removedPackages", "branch", "qualifiedId", "detail");
 
@@ -265,9 +281,53 @@ public final class GithostContract {
         assertThat(ProjectsApi.text(answer, "detail")).isNotBlank();
     };
 
+    /**
+     * {@code qits repositories create}: the recorded name, component and archetype as sent; the table
+     * prints the name, archetype, component, id and wrapper path.
+     */
+    private static final Call CREATE_REPOSITORY = (api, params, recorded) -> {
+        JsonNode body = CliRow.exampleBody(recorded);
+        String name = body.path("name").asText();
+        JsonNode created = api.createRepository(params.get("projectSlug"), name, body.path("component").asText(null),
+                body.path("archetype").asText(null));
+        assertThat(ProjectsApi.text(created.path("repository"), "name")).isEqualTo(name);
+        assertThat(ProjectsApi.text(created.path("repository"), "archetype")).isNotBlank();
+        assertThat(ProjectsApi.text(created.path("repository"), "id")).isNotBlank();
+        assertThat(ProjectsApi.text(created, "wrapperPath")).isNotBlank();
+    };
+
+    /** {@code qits repositories delete}: the -o json form prints the answer; the table reads nothing but success. */
+    private static final Call DELETE_REPOSITORY = (api, params, recorded) ->
+            assertThat(api.deleteRepository(params.get("undeclaredRepositoryId")).path("success").asBoolean()).isTrue();
+
+    /** {@code qits repositories reconcile}: each entry's name, outcome, archetype, path and warning. */
+    private static final Call RECONCILE = (api, params, recorded) ->
+            assertThat(api.reconcileRepositories(params.get("projectId")).path("entries")).isNotEmpty()
+                    .allSatisfy(e -> {
+                        assertThat(ProjectsApi.text(e, "name")).isNotBlank();
+                        assertThat(ProjectsApi.text(e, "outcome")).isNotBlank();
+                    });
+
+    /** {@code qits repositories remote-login} after the sign-in: how many backups were asked for. */
+    private static final Call BACKUP_SYNC = (api, params, recorded) ->
+            assertThat(api.backupSyncProject(params.get("projectId")).path("scheduled").isNumber()).isTrue();
+
+    /** {@code qits repositories backup reset}: the recorded reason as sent; the table prints the decision. */
+    private static final Call BACKUP_RESET = (api, params, recorded) -> {
+        JsonNode answer = api.backupReset(params.get("repositoryId"),
+                CliRow.exampleBody(recorded).path("reason").asText());
+        for (String field : List.of("kind", "pushedSha", "decidedBy", "reason")) {
+            assertThat(ProjectsApi.text(answer, field)).as(field).isNotBlank();
+        }
+    };
+
     static final List<CliRow> ROWS = rows();
 
-    public static final CliPact CONTRACT = BASE.client(GithostApi.class).rows(ROWS);
+    public static final CliPact CONTRACT = BASE.client(GithostApi.class)
+            .excluded("GithostApi#remoteLoginSocket", "the backup-remote sign-in terminal, a WebSocket the githost"
+                    + " serves outside its OpenAPI document (backups.RemoteLoginRoute) and records no call for")
+            .excluded("GithostApi#client", "the client the doors are called with, handed to the sign-in socket")
+            .rows(ROWS);
 
     private static List<CliRow> rows() {
         List<CliRow> rows = new ArrayList<>();
@@ -321,6 +381,20 @@ public final class GithostContract {
                 "unarchiveRepository", UNARCHIVE_REPOSITORY)
                 .consumes(held(ARCHIVED_AND_ACTIVE, "unarchiveRepository", ARCHIVE_ANSWER))
                 .request("POST /githost/api/repositories/{activeRepositoryId}/unarchive"));
+
+        // The repository writes, off qits-projects since it stopped serving them (qits-3841).
+        rows.add(row("qits repositories create", WRAPPER, "createProjectRepository", "createRepository",
+                CREATE_REPOSITORY).consumes("repository.name", "repository.archetype", "repository.component",
+                "repository.id", "wrapperPath"));
+        rows.add(row("qits repositories delete", WRAPPER, "deleteProjectRepository", "deleteRepository",
+                DELETE_REPOSITORY).consumes("success"));
+        rows.add(row("qits repositories reconcile", WRAPPER, "reconcileProjectRepositories", "reconcileRepositories",
+                RECONCILE).consumes(prefixed("entries[].", List.of("name", "outcome", "archetype", "path", "warning"))));
+        rows.add(row("qits repositories remote-login", BACKUP_TWIN, "backupSyncProjectRepositories",
+                "backupSyncProject", BACKUP_SYNC).consumes("scheduled"));
+        rows.add(row("qits repositories backup reset", TWIN_WITH_OTHER_HISTORY, "backupResetRepository",
+                "backupReset", BACKUP_RESET).consumes(held(TWIN_WITH_OTHER_HISTORY, "backupResetRepository",
+                BACKUP_RESET_ANSWER)));
         return List.copyOf(rows);
     }
 

@@ -17,7 +17,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -28,9 +27,9 @@ import java.util.stream.Collectors;
  * <b>Every repository read is the githost's</b> (qits-3387, qits-3753): a project's repositories
  * (their backups included), every repository, and a repository's branches and commits are
  * {@link GithostApi}'s, reached through {@link #githost()}; no repository read is left here.
- * {@link #repository} looks a repository up there. The repository writes and actions (the backup
- * sync, the remote-login socket) stay here until the cutover (qits-3388), because the githost
- * answers every write 409 until then.
+ * {@link #repository} looks a repository up there. The repository writes and actions (create,
+ * delete, reconcile, the backup sync and reset, the remote-login socket) are the githost's too
+ * since qits-projects-goservice stopped serving them (qits-3841).
  */
 public final class ProjectsApi {
 
@@ -128,52 +127,6 @@ public final class ProjectsApi {
     /** {@code {"entries":[{"project":{…}}]}}. */
     public JsonNode projects() throws CliFailure, InterruptedException {
         return client.get(uri("/projects/api/projects"));
-    }
-
-    /**
-     * {@code {"repository":{…},"projectId":…,"wrapperPath":…}}: a blank repository on the platform's
-     * git host, and the wrapper entry that names it, which is the same statement made twice.
-     * <p>
-     * The name's role suffix (owner ruling 2026-11-03) decides nothing any more: it is a convention
-     * that tells a reader what a repository is, not an input the service reads a kind from. A kind
-     * is stated by {@code archetype}, or by the repository's own {@code .config/qits/repository.yml}
-     * once the wrapper reconcile runs; with neither, the service stores no archetype at all. A null
-     * {@code archetype} here omits the field, so a caller who names none leaves the row exactly as
-     * undeclared as that.
-     * <p>
-     * A null component lets the wrapper's own layout decide where the entry is mounted.
-     * <p>
-     * A write, so it stays on qits-projects; it moves to the githost with the cutover (qits-3388).
-     */
-    public JsonNode createRepository(String projectId, String name, String component, String archetype)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("name", name);
-        if (component != null && !component.isBlank()) {
-            body.put("component", component.strip());
-        }
-        if (archetype != null && !archetype.isBlank()) {
-            body.put("archetype", archetype.strip().toUpperCase(Locale.ROOT));
-        }
-        return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories"), body);
-    }
-
-    /**
-     * {@code {"success":true}}: the repository's row and its bare repository on the git host are gone.
-     * The service deletes only a repository the project's wrapper no longer declares. Stays on
-     * qits-projects until the cutover (qits-3388).
-     */
-    public JsonNode deleteRepository(String repoId) throws CliFailure, InterruptedException {
-        return client.delete(uri(repositoryPath(repoId)));
-    }
-
-    /**
-     * {@code {projectId, wrapperRepositoryId, branch, entries:[{path, name, repositoryId, archetype,
-     * component, outcome, warning}]}}: the project's repository rows brought in line with what its
-     * wrapper declares on main. Stays on qits-projects until the cutover (qits-3388).
-     */
-    public JsonNode reconcileRepositories(String projectId) throws CliFailure, InterruptedException {
-        return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories/reconcile"));
     }
 
     /** {@code {"harnesses":[…]}}: what the agent containers last reported of each harness. */
@@ -745,53 +698,6 @@ public final class ProjectsApi {
         return "/projects/api/projects/" + segment(projectId) + "/desk-triggers";
     }
 
-    // --- backups ---
-
-    /**
-     * {@code {"projectId", "scheduled"}}: every repository of the project that has a backup remote,
-     * queued for a push to it (202). The pushes run after the answer, so it says how many, never how
-     * they went; each outcome lands on its repository's {@code lastBackup}. Stays on qits-projects
-     * until the cutover (qits-3388).
-     */
-    public JsonNode backupSyncProject(String projectId) throws CliFailure, InterruptedException {
-        return client.post(uri("/projects/api/projects/" + segment(projectId) + "/repositories/backup-sync"));
-    }
-
-    /**
-     * {@code {repositoryId, kind, twinShaBefore, pushedSha, decidedBy, decidedAt, reason}}: the
-     * repository's backup twin, whose main holds history ours does not share (a forge's seed
-     * commit), made ours (qits-1885). A twin with no main, at ours or behind it is fast-forwarded
-     * ({@code FAST_FORWARD}); one with unrelated history has its main replaced ({@code
-     * UNRELATED_RESET}); one ahead or diverged is refused (409, naming both shas) and nothing is
-     * pushed. {@code twinShaBefore} is null when the twin had no main.
-     * <p>
-     * The door decides who may act itself (a verified person, or the project's own delivery desk)
-     * and words its own 403, so the client's generic "reads but does not write" hint stays off, as
-     * for {@link #approveReleaseRequest}. Stays on qits-projects until the cutover (qits-3388).
-     */
-    public JsonNode backupReset(String repoId, String reason) throws CliFailure, InterruptedException {
-        ObjectNode body = JSON.createObjectNode();
-        body.put("reason", reason);
-        return client.post(uri(repositoryPath(repoId) + "/backup-reset"), body, false);
-    }
-
-    /**
-     * The repository's backup-remote sign-in terminal, {@code WS
-     * /projects/api/repositories/{id}/remote-login}: {@code ws} for an http base and {@code wss} for
-     * https, as the workspaces terminal socket is derived. Stays on qits-projects until the cutover
-     * (qits-3388).
-     */
-    public URI remoteLoginSocket(String repoId) throws CliFailure {
-        URI http = uri(repositoryPath(repoId) + "/remote-login");
-        String scheme = switch (http.getScheme().toLowerCase(Locale.ROOT)) {
-            case "https", "wss" -> "wss";
-            case "http", "ws" -> "ws";
-            default -> throw new CliFailure("'" + base + "' is not a usable projects address. Give an http or "
-                    + "https base URL.", CliFailure.USAGE);
-        };
-        return URI.create(scheme + http.toString().substring(http.getScheme().length()));
-    }
-
     /**
      * {@code {"variant":…,"detected":…,"markdown":…}}: the development guide (qits-1679). A null
      * variant asks the service to pick the caller's own from its credential.
@@ -804,15 +710,6 @@ public final class ProjectsApi {
     /** {@code {"variants":[{"name":…,"description":…}]}}: the development guide's variants. */
     public JsonNode developmentGuideVariants() throws CliFailure, InterruptedException {
         return client.get(uri("/projects/api/guide/variants"));
-    }
-
-    /** The client the doors are called with; a socket opened beside them carries the same credential. */
-    public PlatformClient client() {
-        return client;
-    }
-
-    private static String repositoryPath(String repoId) {
-        return "/projects/api/repositories/" + segment(repoId);
     }
 
     private static String query(List<String> query) {

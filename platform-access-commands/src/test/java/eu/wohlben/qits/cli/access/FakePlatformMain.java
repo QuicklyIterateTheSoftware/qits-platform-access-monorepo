@@ -131,12 +131,12 @@ public final class FakePlatformMain {
      * rows: it answers the same entries. The githost's own recording names another project and other
      * ids, which every other answer here (the release requests, the runs) would no longer match, so the
      * githost's path answers qits-projects' recording. qits-projects' path answers no read any more:
-     * `remote-login`'s backups read is the githost's too (qits-3753).
+     * `remote-login`'s backups read is the githost's too (qits-3753), and so is create (qits-3841).
      */
     private void repositories() {
         String repositories = projects("a project with 3 repositories", "listProjectRepositories");
         platform.answer("GET", "/githost/api/projects/" + PROJECT + "/repositories", repositories);
-        refuse("POST", "/projects/api/projects/" + PROJECT + "/repositories");
+        refuse("POST", "/githost/api/projects/" + PROJECT + "/repositories");
     }
 
     private void work() {

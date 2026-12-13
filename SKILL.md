@@ -301,7 +301,7 @@ qits worktree finish [--checkout <dir>] <item>
 qits worktree finish qits-123
 ```
 
-- What is pushed is asked of the platform (GET /projects/api/repositories/{id}/commits), never of the worktree's remote-tracking refs, which may lag the git host.
+- What is pushed is asked of the platform (GET /githost/api/repositories/{id}/commits), never of the worktree's remote-tracking refs, which may lag the git host.
 - There is no --force: commit, wait for the push, or drop the item.
 
 ### Exit codes
@@ -743,7 +743,7 @@ The repositories of one project: list shows them, create stands a new one up, de
 
 branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git history; each takes the repository as --repository <id or name>.
 
-list, archive, unarchive, the history reads and every lookup of --repository ask the githost (qits-githost-goservice), which follows the projects service's rows and may be up to a minute behind it. The other writes (create, delete, reconcile, backup reset, remote-login) still go to the projects service.
+Every repository read and write (list, create, delete, reconcile, archive, unarchive, the history reads, backup reset, remote-login and every lookup of --repository) asks the githost (qits-githost-goservice). The project itself is still looked up on the projects service.
 
 archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and its GitHub backup twin, when it has one), opens a wrapper release request to remove the submodule when declared, and with --purge also removes its published packages from qits-artifacts. unarchive strips archived_ and restores it in the catalog without touching the wrapper.
 
@@ -837,7 +837,7 @@ qits repositories --project qits create qits-docs-app -o json
 
 Delete a repository the project's wrapper no longer declares, as the Repositories page's Delete does: its row and its bare repository on the platform's git host. Its history cannot be brought back.
 
-Sends DELETE /projects/api/repositories/{id}. To retire a repository the wrapper still declares, remove its entry from the wrapper first, or archive it instead.
+Sends DELETE /githost/api/repositories/{id}. To retire a repository the wrapper still declares, remove its entry from the wrapper first, or archive it instead.
 
 ```
 qits repositories delete [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
@@ -869,7 +869,7 @@ qits repositories --project qits delete --repository qits-old-service
 
 Bring the project's repository rows in line with what its wrapper declares on main, as the Repositories page's Reconcile does: an entry with no row gets one, a row's archetype and component follow the repository's own declaration.
 
-Sends POST /projects/api/projects/{id}/repositories/reconcile and prints each wrapper entry with what was done to it.
+Sends POST /githost/api/projects/{id}/repositories/reconcile and prints each wrapper entry with what was done to it.
 
 ```
 qits repositories reconcile [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]
@@ -1138,11 +1138,11 @@ Without --repository it is the project repository (the one whose .gitmodules nam
 
 Ctrl-] detaches; the sign-in waits about a minute for you to attach again (run the same command), and the server replays what the terminal held. Every other key goes to git. A dropped connection attaches again after 0.5, 1, 2, 4 and 4 s.
 
-When the sign-in ends (git exits, or the server refuses in the terminal, for example because a push is already running), it asks for every backup of the project to run again (POST /projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each repository's last backup as the githost's repository list holds it, which follows qits-projects up to a minute late, so the table may be up to a minute behind. The pushes run in the background, so a result still says AUTH_REQUIRED until its push has run and the githost has followed it: ask again with `qits repositories list -o json`.
+When the sign-in ends (git exits, or the server refuses in the terminal, for example because a push is already running), it asks for every backup of the project to run again (POST /githost/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each repository's last backup as the githost's repository list holds it. The pushes run in the background, so a result still says AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`.
 
 With stdin not a terminal it only streams what the terminal prints: nothing is typed.
 
-WS /projects/api/repositories/{id}/remote-login. Needs qits:admin or qits:admin-agent; qits:agent alone is refused, and so is qits:desk-admin: the socket runs an interactive push to the forge, and the delivery desk never pushes (epic qits-1621).
+WS /githost/api/repositories/{id}/remote-login. Needs qits:admin or qits:admin-agent; qits:agent alone is refused, and so is qits:desk-admin: the socket runs an interactive push to the forge, and the delivery desk never pushes (epic qits-1621).
 
 ```
 qits repositories remote-login [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
@@ -1184,7 +1184,7 @@ The service probes the twin's main and decides. A twin with no main, at ours or 
 
 The reset is recorded with who decided it and --reason.
 
-POST /projects/api/repositories/{id}/backup-reset.
+POST /githost/api/repositories/{id}/backup-reset.
 
 ```
 qits repositories backup reset [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--repository <repository>]

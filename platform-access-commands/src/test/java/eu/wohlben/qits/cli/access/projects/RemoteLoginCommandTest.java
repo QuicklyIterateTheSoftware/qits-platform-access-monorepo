@@ -124,7 +124,7 @@ class RemoteLoginCommandTest {
     }
 
     private static String socket(String repoId) {
-        return "/projects/api/repositories/" + repoId + "/remote-login";
+        return "/githost/api/repositories/" + repoId + "/remote-login";
     }
 
     @Test
@@ -150,12 +150,12 @@ class RemoteLoginCommandTest {
         assertThat(signedIn.exit()).as(signedIn.err()).isZero();
         assertThat(server.upgrades).extracting(FakeSocketServer.Upgrade::path).containsExactly(
                 "/projects/api/projects",
-                // The wrapper and the lookup are the githost's (qits-3387), and so are the backups right
-                // after the sign-in (qits-3753); the sync and the socket stay qits-projects' (qits-3388).
+                // The wrapper and the lookup are the githost's (qits-3387), so are the backups right after
+                // the sign-in (qits-3753), and so are the socket and the sync (qits-3841).
                 "/githost/api/projects/" + PROJECT_ID + "/repositories",
                 "/githost/api/projects/" + PROJECT_ID + "/repositories",
                 socket(WRAPPER_ID),
-                "/projects/api/projects/" + PROJECT_ID + "/repositories/backup-sync",
+                "/githost/api/projects/" + PROJECT_ID + "/repositories/backup-sync",
                 "/githost/api/projects/" + PROJECT_ID + "/repositories");
         assertThat(server.upgrades.get(3).authorization()).isEqualTo("Bearer " + FakeIdp.SECRET + "access-0");
         FakeSocketServer.Connection login = server.connections.get(3);

@@ -29,7 +29,7 @@ import java.util.concurrent.TimeoutException;
  * today: a command's terminal on a slot's daemon, {@code WS /terminal/commands/{id}} through
  * qits-workspaces' container proxy, the socket the landing app's Terminal tab opens ({@code
  * TerminalSocket} and {@code ReconnectingSocket} there, whose rules this keeps); and a repository's
- * backup-remote sign-in on qits-projects, {@code WS /projects/api/repositories/{id}/remote-login}.
+ * backup-remote sign-in on the githost, {@code WS /githost/api/repositories/{id}/remote-login}.
  * What is attached to is only named in the log lines ({@link Subject}); the wire is the same.
  * <p>
  * <b>The wire.</b> Keystrokes go out as {@code {"type":"data","data":…}}, the window size as

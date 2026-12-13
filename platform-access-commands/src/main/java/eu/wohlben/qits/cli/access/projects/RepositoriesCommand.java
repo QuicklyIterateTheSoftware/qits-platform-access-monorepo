@@ -36,10 +36,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "Release requests take a repository's id or name as --repository.",
                 "branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git "
                         + "history; each takes the repository as --repository <id or name>.",
-                "list, archive, unarchive, the history reads and every lookup of --repository ask the githost "
-                        + "(qits-githost-goservice), which follows the projects service's rows and may be up to a "
-                        + "minute behind it. The other writes (create, delete, reconcile, backup reset, "
-                        + "remote-login) still go to the projects service.",
+                "Every repository read and write (list, create, delete, reconcile, archive, unarchive, the "
+                        + "history reads, backup reset, remote-login and every lookup of --repository) asks the "
+                        + "githost (qits-githost-goservice). The project itself is still looked up on the projects "
+                        + "service.",
                 "archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and "
                         + "its GitHub backup twin, when it has one), opens a wrapper release request to remove "
                         + "the submodule when declared, and with --purge also removes its published packages "
@@ -281,7 +281,7 @@ public class RepositoriesCommand implements Runnable {
             JsonNode project = api.project(wanted);
             JsonNode answer;
             try {
-                answer = api.createRepository(text(project, "id"), repository, component, archetype);
+                answer = api.githost().createRepository(text(project, "id"), repository, component, archetype);
             } catch (CliFailure refused) {
                 throw explain(refused, repository);
             }
@@ -335,7 +335,7 @@ public class RepositoriesCommand implements Runnable {
             description = {"Delete a repository the project's wrapper no longer declares, as the Repositories "
                     + "page's Delete does: its row and its bare repository on the platform's git host. Its "
                     + "history cannot be brought back.",
-                    "Sends DELETE /projects/api/repositories/{id}. To retire a repository the wrapper still "
+                    "Sends DELETE /githost/api/repositories/{id}. To retire a repository the wrapper still "
                             + "declares, remove its entry from the wrapper first, or archive it instead."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits delete --repository qits-old-service",
@@ -363,7 +363,7 @@ public class RepositoriesCommand implements Runnable {
             String wantedRepository = required(repository, "Name the repository: --repository <id or name>.");
             ProjectsApi api = parent.api(context);
             JsonNode repo = api.repository(api.project(wantedProject), wantedRepository);
-            JsonNode answer = api.deleteRepository(text(repo, "id"));
+            JsonNode answer = api.githost().deleteRepository(text(repo, "id"));
             if (json) {
                 ProjectsApi.printJson(context.out(), answer);
                 return 0;
@@ -377,7 +377,7 @@ public class RepositoriesCommand implements Runnable {
             description = {"Bring the project's repository rows in line with what its wrapper declares on main, as "
                     + "the Repositories page's Reconcile does: an entry with no row gets one, a row's archetype and "
                     + "component follow the repository's own declaration.",
-                    "Sends POST /projects/api/projects/{id}/repositories/reconcile and prints each wrapper entry "
+                    "Sends POST /githost/api/projects/{id}/repositories/reconcile and prints each wrapper entry "
                             + "with what was done to it."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits reconcile",
@@ -394,7 +394,7 @@ public class RepositoriesCommand implements Runnable {
             boolean json = json(parent.options.output);
             String wanted = required(parent.project, NAME_THE_PROJECT);
             ProjectsApi api = parent.api(context);
-            JsonNode answer = api.reconcileRepositories(text(api.project(wanted), "id"));
+            JsonNode answer = api.githost().reconcileRepositories(text(api.project(wanted), "id"));
             if (json) {
                 ProjectsApi.printJson(context.out(), answer);
                 return 0;
@@ -599,7 +599,7 @@ public class RepositoriesCommand implements Runnable {
                                 + "diverged from a common base holds work the platform does not have: it is "
                                 + "refused (HTTP 409, naming both shas) and nothing is pushed.",
                         "The reset is recorded with who decided it and --reason.",
-                        "POST /projects/api/repositories/{id}/backup-reset."},
+                        "POST /githost/api/repositories/{id}/backup-reset."},
                 footerHeading = HelpText.EXAMPLES,
                 footer = {"  qits repositories --project qits backup reset --repository qits-ci-service "
                         + "--reason \"The forge seeded the twin with a README commit.\"",
@@ -641,7 +641,7 @@ public class RepositoriesCommand implements Runnable {
                 String why = required(reason, "Say why the twin's main may be replaced: --reason <text>.");
                 ProjectsApi api = parent.api(context);
                 JsonNode repo = api.repository(api.project(wantedProject), wantedRepository);
-                JsonNode answer = api.backupReset(text(repo, "id"), why);
+                JsonNode answer = api.githost().backupReset(text(repo, "id"), why);
                 if (json) {
                     ProjectsApi.printJson(context.out(), answer);
                     return 0;

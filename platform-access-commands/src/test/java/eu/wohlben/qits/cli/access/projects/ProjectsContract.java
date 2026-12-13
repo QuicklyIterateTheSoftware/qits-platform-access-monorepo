@@ -36,8 +36,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <b>Every command that names a project or a repository looks it up first</b>, by id, slug or
  * name, so each of those commands has a row for the project list ({@link #PROJECT_SCOPED}). The
  * repository list of {@link #REPOSITORY_SCOPED} is the githost's since qits-3387, with the other
- * repository reads (the list, the history reads): {@code githost/GithostContract}'s rows. The
- * repository writes stay here until the cutover (qits-3388).
+ * repository reads (the list, the history reads) and, since qits-projects-goservice stopped
+ * serving them (qits-3841), the repository writes: {@code githost/GithostContract}'s rows.
  * <p>
  * <b>Each state is one the provider records</b>, picked for the call. A command that reads an item
  * before it writes it appears once per call. {@code qits work details}' read of the items an item
@@ -81,16 +81,11 @@ public final class ProjectsContract {
     static final String TICKET_WITH_A_DESIGN = "a ticket with a design";
     /** The room's saved prompt, for {@code qits work refinement prompt show} and {@code discard} (qits-3091). */
     static final String ROOM_WITH_A_PROMPT_DRAFT = "a refinement room with a prompt draft";
-    /** {@code qits repositories delete} (qits-3091). */
-    static final String A_REPOSITORY = "a repository exists";
     /** {@code qits projects agent-capabilities} (qits-3091). */
     static final String HARNESS_CAPABILITIES = "a container reported its harness capabilities";
     static final String REFINED_TICKET = "a refined ticket";
     static final String READY_FOR_DEV_TICKET = "a ready for dev ticket";
     static final String A_PROJECT = "a project exists";
-    static final String ONE_REPOSITORY = "a project with one repository";
-    static final String REPOSITORIES_IN_COMPONENTS = "a project with repositories in components";
-    static final String TO_CREATE_A_REPOSITORY_IN = "a project to create a repository in";
     static final String A_BRANCH_TO_RELEASE = "a repository with a branch to release";
     static final String OPEN_TO_ANOTHER_BRANCH = "a release request open to another branch";
     static final String PROJECT_REQUESTS_OF_EVERY_STATE = "a project with release requests in every state";
@@ -160,21 +155,6 @@ public final class ProjectsContract {
      * items are not blocked, so no blockSource.
      */
     static final String SUPERSEDED_ITEMS = "an item that other items name as their supersededBy";
-
-    /**
-     * {@code qits repositories backup reset} (qits-1885): the provider records the door as the
-     * person the state names, with that person's CLI bearer ({@code authorization}), since only a
-     * person or the project's delivery desk may reset a twin. Pending until qits-maintenance bumps
-     * {@code qits.projects-golden-masters.version} past the qits-projects-service release that
-     * records this state under {@link #BACKUP_RESET_OPERATION}; on that bump write the pact again
-     * with {@code -Dgolden.update=true}.
-     */
-    static final String TWIN_WITH_UNRELATED_HISTORY = "a repository whose backup twin holds unrelated history";
-    static final String BACKUP_RESET_OPERATION = "backupResetRepository";
-
-    /** What {@code backup reset} prints: the kind, the twin's main before and after, who decided and why. */
-    static final List<String> BACKUP_RESET_ANSWER = List.of("kind", "twinShaBefore", "pushedSha", "decidedBy",
-            "reason");
 
     /**
      * {@code qits ideas} (epic qits-888): the provider records the idea doors in this state, and
@@ -439,7 +419,7 @@ public final class ProjectsContract {
     }
 
     /**
-     * The same call as the caller the state names: approve, decline and the backup twin reset are a
+     * The same call as the caller the state names: approve and decline are a
      * person's decisions, and a pitch is written by its named agent alone (qits-2155). The provider
      * records them with that caller's bearer ({@code authorization}), which the row sends as its
      * {@code Authorization} header.
@@ -489,20 +469,6 @@ public final class ProjectsContract {
     /** The lookup every project-scoped command makes first: by id, as a person may type it. */
     private static final Call FIND_PROJECT = (api, params, recorded) ->
             assertThat(ProjectsApi.text(api.project(params.get("projectId")), "id")).isEqualTo(params.get("projectId"));
-
-    private static final Call BACKUP_SYNC = (api, params, recorded) ->
-            assertThat(api.backupSyncProject(params.get("projectId")).path("scheduled").isNumber()).isTrue();
-
-    private static final Call CREATE_REPOSITORY = (api, params, recorded) -> {
-        JsonNode created = api.createRepository(params.get("projectId"), body(recorded).path("name").asText(),
-                body(recorded).path("component").asText(),
-                // The recording's own archetype, when it states one (qits-1834): the service stores no
-                // kind it was not told, so a stated one is what the answer's archetype comes from.
-                body(recorded).path("archetype").asText(null));
-        assertThat(ProjectsApi.text(created.path("repository"), "name")).isEqualTo(body(recorded).path("name").asText());
-        assertThat(ProjectsApi.text(created.path("repository"), "archetype")).isNotBlank();
-        assertThat(ProjectsApi.text(created, "wrapperPath")).isNotBlank();
-    };
 
     /** The request as {@code printRequest} prints it: its name, state and sources. */
     /**
@@ -1165,25 +1131,6 @@ public final class ProjectsContract {
                 assertThat(h.path("authenticated").isBoolean()).isTrue();
             });
 
-    private static final Call DELETE_REPOSITORY = (api, params, recorded) ->
-            assertThat(api.deleteRepository(params.get("repositoryId")).path("success").asBoolean()).isTrue();
-
-    private static final Call RECONCILE = (api, params, recorded) ->
-            assertThat(api.reconcileRepositories(params.get("projectId")).path("entries")).isNotEmpty()
-                    .allSatisfy(e -> {
-                        assertThat(ProjectsApi.text(e, "name")).isNotBlank();
-                        assertThat(ProjectsApi.text(e, "outcome")).isNotBlank();
-                        assertThat(ProjectsApi.text(e, "path")).isNotBlank();
-                    });
-
-    /** {@code qits repositories backup reset}: the recorded reason as sent; the table prints the decision. */
-    private static final Call BACKUP_RESET = (api, params, recorded) -> {
-        JsonNode answer = api.backupReset(params.get("repositoryId"), body(recorded).path("reason").asText());
-        for (String field : List.of("kind", "pushedSha", "decidedBy", "reason")) {
-            assertThat(ProjectsApi.text(answer, field)).as(field).isNotBlank();
-        }
-    };
-
     /** `design` asks the item for its refinement first; an item with none answers null. */
     private static final Call NO_REFINEMENT = (api, params, recorded) ->
             assertThat(api.workRefinement(params.get("qualifiedId")).path("refinement").isNull()).isTrue();
@@ -1230,8 +1177,6 @@ public final class ProjectsContract {
             .client(AgentMcpContract.CLIENT)
             .excluded("ProjectsApi#openApi", "the served OpenAPI document (GET /projects/q/openapi), which the payload"
                     + " commands read a request body's schema from: no operation of the provider, so no recording")
-            .excluded("ProjectsApi#remoteLoginSocket", "the backup-remote sign-in terminal, a WebSocket")
-            .excluded("ProjectsApi#client", "the client the doors are called with, handed to the sign-in socket")
             .excluded("ProjectsApi#repository", "a lookup over the githost's projectRepositories(), whose rows"
                     + " (GithostContract) assert the entries: the mock answers every entry alike, so a lookup by name"
                     + " would find it twice")
@@ -1303,20 +1248,6 @@ public final class ProjectsContract {
                 // Open-ended: the variants grow (qits-2520 adds project-agent).
                 .anyLength("variants")
                 .request("GET /projects/api/guide/variants"));
-
-        // qits repositories
-        rows.add(row("qits repositories create", TO_CREATE_A_REPOSITORY_IN, "createProjectRepository",
-                "createRepository", CREATE_REPOSITORY).consumes("repository.name", "repository.archetype",
-                "repository.component", "repository.id", "wrapperPath"));
-        rows.add(row("qits repositories remote-login", REPOSITORIES_IN_COMPONENTS, "backupSyncProject",
-                "backupSyncProject", BACKUP_SYNC).consumes("scheduled"));
-        // The backups right after the sign-in are the githost's (GithostContract, qits-3753).
-
-        rows.add(CliRow.of("qits repositories backup reset", TWIN_WITH_UNRELATED_HISTORY, BACKUP_RESET_OPERATION,
-                "ProjectsApi#backupReset", asThePerson(BACKUP_RESET))
-                .consumes(held(TWIN_WITH_UNRELATED_HISTORY, BACKUP_RESET_OPERATION, BACKUP_RESET_ANSWER))
-                .header("Authorization", "{authorization}")
-                .request("POST /projects/api/repositories/{repositoryId}/backup-reset"));
 
         // qits work
         rows.add(row("qits work list", WORK_IN_EVERY_STATUS, "listProjectWork", "projectWork", LIST)
@@ -1474,11 +1405,6 @@ public final class ProjectsContract {
                 "agentCapabilities", CAPABILITIES).consumes(held(HARNESS_CAPABILITIES, "getAgentCapabilities",
                 prefixed("harnesses[].", List.of("harness", "harnessVersion", "models", "authenticated",
                         "reportedBy", "reportedAt")))));
-        rows.add(row("qits repositories delete", A_REPOSITORY, "deleteRepository", "deleteRepository",
-                DELETE_REPOSITORY).consumes("success"));
-        rows.add(row("qits repositories reconcile", ONE_REPOSITORY, "reconcileProjectRepositories",
-                "reconcileRepositories", RECONCILE).consumes(prefixed("entries[].", List.of("name", "outcome",
-                "archetype", "path", "warning"))));
 
         // qits ideas (epic qits-888): pending until the pinned golden masters carry the ideas
         rows.add(row("qits ideas list", IDEAS, "listIdeas", "ideas", LIST_IDEAS)

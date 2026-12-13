@@ -360,7 +360,7 @@ public class WorktreeCommand implements Runnable {
             footer = {
                     "  qits worktree finish qits-123",
                     "",
-                    "- What is pushed is asked of the platform (GET /projects/api/repositories/{id}/commits), never "
+                    "- What is pushed is asked of the platform (GET /githost/api/repositories/{id}/commits), never "
                             + "of the worktree's remote-tracking refs, which may lag the git host.",
                     "- There is no --force: commit, wait for the push, or drop the item."},
             exitCodeListHeading = HelpText.EXIT_CODES,

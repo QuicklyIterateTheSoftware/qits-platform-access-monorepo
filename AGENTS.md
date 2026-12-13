@@ -185,7 +185,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                usage and the schema the service serves per archetype and door (entity doors) or
                its OpenAPI document (comment doors), through WorkPayload; the CLI keeps no copy of
                a schema and no route per archetype. `repositories remote-login` (RemoteLoginCommand,
-               qits-1268) attaches to WS /projects/api/repositories/{id}/remote-login through
+               qits-1268) attaches to WS /githost/api/repositories/{id}/remote-login through
                terminal/'s TerminalAttach; without --repository it is the list's
                wrapper.repositoryId, as the page's Backups panel picks it, and a clean close is
                followed by the panel's project-wide backup-sync and one re-read 3 s later
@@ -193,11 +193,11 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                commits, commit-changes, commit-diff, commit-subjects, and remote-login's re-read of
                the backups, qits-3753) go to the githost through ProjectsApi#githost
                (githost/GithostApi, qits-3387), addressed by githost/GithostOption (--githost-url,
-               QITS_GITHOST_URL); the githost follows lastBackup up to a minute late, so the re-read
-               may be up to a minute behind. The writes (the backup-sync, the remote-login socket)
-               stay on qits-projects until qits-3388
+               QITS_GITHOST_URL). So are the writes (create, delete, reconcile, the backup-sync, the
+               remote-login socket, backup reset; qits-3841), since qits-projects-goservice stopped
+               serving them
                `repositories backup reset` (RepositoriesCommand.BackupCommand, qits-1885) is POST
-               /projects/api/repositories/{id}/backup-reset with {reason}: a person's or the
+               /githost/api/repositories/{id}/backup-reset with {reason}: a person's or the
                project's desk's door, which words its own 403, so it posts with no role hint
                `qits ideas` (IdeasCommand, epic qits-888) is a project's ideas on /projects/api/ideas, the
                same shape: --entity is the idea's id, the writes' schemas come from the OpenAPI
@@ -555,8 +555,9 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                `qits update --background` (agents/Detached). Ordering is publish/VersionOrder
     githost/   GithostApi: qits-githost-goservice's repository reads (/githost/api), the one
                client the repository commands, the TUI and qits worktree read repositories with
-               (qits-3387); GithostOption is the --githost-url mixin. The githost answers every
-               write 409 githost-follows until qits-3388, so it has none
+               (qits-3387); GithostOption is the --githost-url mixin. It also holds the repository
+               writes (archive, unarchive, create, delete, reconcile, backup sync and reset) and the
+               remote-login socket (qits-3841)
     help/      qits help skill (hidden): the commands' help arranged as SKILL.md
     complete/  the five platform sources behind the TUI's dropdowns (projects, repositories,
                release requests, runs, versions), over the credential the commands use
@@ -797,9 +798,7 @@ qits-965), the project lookups of every command that names one, and the doors
 outside `/work`: the release request's commits for `qits artifacts publish changelog`
 (`listReleaseRequestCommits`, state `a released release request`); the repository's requests of
 every state, where a command finds a request by its logical id (`listRepositoryReleaseRequests` with
-`state=all`, state `a repository with a release not merged to main`; qits-1158); the repository
-writes, and `remote-login`'s backup-sync, until qits-3388 (its re-read of the backups is the githost's
-`listProjectRepositoryRecords` in `a project whose components back up to twins`, qits-3753); a refinement's
+`state=all`, state `a repository with a release not merged to main`; qits-1158); a refinement's
 designs for `qits work design` (state `a ticket with a design`; qits-1174); the idea doors of `qits ideas`
 (epic qits-888: list, get, create, patch, archive, unarchive in `a project with ideas`, create also
 in `a project with no work`; pending until the pin reaches qits-projects-service 2026.1030.185452); the idea doors of `qits ideas`
@@ -836,7 +835,13 @@ from qits-projects: every lookup of `--repository` (`listProjectRepositoryRecord
 repositories list` with a project and with `--all` (`listRepositoryRecords`), remote-login's wrapper,
 the TUI's dropdown, and the history (branches, commits, commit changes and diff, commit subjects), in
 the githost's own states `a project with a wrapper repository` and `a repository with a branch off
-main`, from the `qits-githost-golden-masters` jar (`qits.githost-golden-masters.version`).
+main`, from the `qits-githost-golden-masters` jar (`qits.githost-golden-masters.version`). Since
+qits-projects-goservice stopped serving them (qits-3841) it also holds the repository writes:
+`createProjectRepository`, `deleteProjectRepository` and `reconcileProjectRepositories` in `a project
+with a wrapper repository`, `remote-login`'s `backupSyncProjectRepositories` in `a repository with a
+backup twin` and `backupResetRepository` in `a repository whose backup twin has other history`. The
+sign-in socket (`GithostApi#remoteLoginSocket`) is an exclusion: a WebSocket outside the githost's
+OpenAPI document, with no recording.
 
 The qits-release-service table (`release/ReleaseContract`, qits-3639) is `qits release-request
 comments` and its create, update, resolve and unresolve, through `release/ReleaseApi`

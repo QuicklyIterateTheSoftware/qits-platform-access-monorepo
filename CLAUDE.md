@@ -173,7 +173,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                usage and the schema the service serves per archetype and door (entity doors) or
                its OpenAPI document (comment doors), through WorkPayload; the CLI keeps no copy of
                a schema and no route per archetype. `repositories remote-login` (RemoteLoginCommand,
-               qits-1268) attaches to WS /projects/api/repositories/{id}/remote-login through
+               qits-1268) attaches to WS /githost/api/repositories/{id}/remote-login through
                terminal/'s TerminalAttach; without --repository it is the list's
                wrapper.repositoryId, as the page's Backups panel picks it, and a clean close is
                followed by the panel's project-wide backup-sync and one re-read 3 s later

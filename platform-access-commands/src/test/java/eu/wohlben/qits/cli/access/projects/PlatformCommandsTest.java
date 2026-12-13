@@ -252,7 +252,7 @@ class PlatformCommandsTest {
 
     /** The door's answer: the row it wrote, and where the wrapper now mounts it. */
     private void answerCreate() {
-        platform.answer("POST", REPOSITORIES, """
+        platform.answer("POST", GITHOST_REPOSITORIES, """
                 {"repository":{"id":"%s","name":"qits-docs-app","backupUrl":null,"mainBranch":"main",
                   "archetype":"APP","component":"qits-docs","projectId":"%s","lastBackup":null},
                  "projectId":"%s","wrapperPath":"components/qits-docs/qits-docs-app"}
@@ -266,7 +266,7 @@ class PlatformCommandsTest {
         Result r = run("repositories", "--project", "qits", "create", "qits-docs-app", "--component", "qits-docs");
 
         assertThat(r.exit()).isZero();
-        JsonNode sent = JSON.readTree(platform.requests("POST", REPOSITORIES).getFirst().body());
+        JsonNode sent = JSON.readTree(platform.requests("POST", GITHOST_REPOSITORIES).getFirst().body());
         assertThat(sent).isEqualTo(JSON.readTree("{\"name\":\"qits-docs-app\",\"component\":\"qits-docs\"}"));
         assertThat(sent.has("archetype")).as("no --archetype was given, so none is sent").isFalse();
     }
@@ -279,7 +279,7 @@ class PlatformCommandsTest {
                 "--archetype", "daemon");
 
         assertThat(r.exit()).isZero();
-        JsonNode sent = JSON.readTree(platform.requests("POST", REPOSITORIES).getFirst().body());
+        JsonNode sent = JSON.readTree(platform.requests("POST", GITHOST_REPOSITORIES).getFirst().body());
         assertThat(sent).isEqualTo(JSON.readTree(
                 "{\"name\":\"qits-docs-app\",\"component\":\"qits-docs\",\"archetype\":\"DAEMON\"}"));
     }
@@ -301,7 +301,7 @@ class PlatformCommandsTest {
 
     @Test
     void createWithoutAComponentSendsNoneAndLetsTheWrapperDecide() throws Exception {
-        platform.answer("POST", REPOSITORIES, """
+        platform.answer("POST", GITHOST_REPOSITORIES, """
                 {"repository":{"id":"%s","name":"qits-docs-app","archetype":"APP","component":null,"projectId":"%s"},
                  "projectId":"%s","wrapperPath":null}
                 """.formatted(DOCS_APP, QITS, QITS));
@@ -309,7 +309,7 @@ class PlatformCommandsTest {
         Result r = run("repositories", "--project", "qits", "create", "qits-docs-app");
 
         assertThat(r.exit()).isZero();
-        assertThat(JSON.readTree(platform.requests("POST", REPOSITORIES).getFirst().body()))
+        assertThat(JSON.readTree(platform.requests("POST", GITHOST_REPOSITORIES).getFirst().body()))
                 .isEqualTo(JSON.readTree("{\"name\":\"qits-docs-app\"}"));
         assertThat(r.out().lines().toList()).containsExactly(
                 "Repository qits-docs-app",
@@ -333,7 +333,7 @@ class PlatformCommandsTest {
 
     @Test
     void aRefusedCredentialSaysWhichRolesTheDoorTakes() {
-        platform.answer("POST", REPOSITORIES, 403, "{\"message\":\"forbidden\"}");
+        platform.answer("POST", GITHOST_REPOSITORIES, 403, "{\"message\":\"forbidden\"}");
 
         Result r = run("repositories", "--project", "qits", "create", "qits-docs-app");
 
@@ -345,7 +345,7 @@ class PlatformCommandsTest {
 
     @Test
     void anotherRefusalIsLeftAsTheServiceWordedIt() {
-        platform.answer("POST", REPOSITORIES, 400, "{\"message\":\"A repository named qits-docs-app exists.\"}");
+        platform.answer("POST", GITHOST_REPOSITORIES, 400, "{\"message\":\"A repository named qits-docs-app exists.\"}");
 
         Result r = run("repositories", "--project", "qits", "create", "qits-docs-app");
 
@@ -361,7 +361,7 @@ class PlatformCommandsTest {
 
         Result noName = run("repositories", "--project", "qits", "create");
         assertThat(noName.exit()).isEqualTo(2);
-        assertThat(platform.requests("POST", REPOSITORIES)).isEmpty();
+        assertThat(platform.requests("POST", GITHOST_REPOSITORIES)).isEmpty();
     }
 
     // --- archiving a repository ---
@@ -509,7 +509,7 @@ class PlatformCommandsTest {
 
     // --- resetting a backup twin ---
 
-    private static final String BACKUP_RESET = "/projects/api/repositories/" + CI + "/backup-reset";
+    private static final String BACKUP_RESET = "/githost/api/repositories/" + CI + "/backup-reset";
 
     @Test
     void backupResetSendsTheReasonAndPrintsTheDecision() throws Exception {

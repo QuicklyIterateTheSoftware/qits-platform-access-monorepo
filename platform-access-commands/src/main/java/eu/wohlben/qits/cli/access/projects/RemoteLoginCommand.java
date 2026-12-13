@@ -24,7 +24,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 
 /**
  * {@code qits repositories remote-login}: this terminal attached to a repository's backup-remote
- * sign-in on qits-projects (it moves to the githost with the cutover, qits-3388), {@code WS /projects/api/repositories/{id}/remote-login}, the projects
+ * sign-in on the githost (qits-3841), {@code WS /githost/api/repositories/{id}/remote-login}, the projects
  * page's "Sign in to backup remote" pane. The server runs an interactive {@code git push} whose
  * prompt fills the shared credential store the backups push with; the socket speaks the workspace
  * terminal's wire, so the attachment is {@link TerminalAttach}'s.
@@ -36,8 +36,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
  * <b>After the terminal closes</b> it does what the panel does: a close says the terminal ended, not
  * that the sign-in worked, so it asks for every backup of the project to run again, waits the
  * panel's one {@link #REFRESH_DELAY}, and prints each repository's last backup as the githost then
- * reads it: the githost follows qits-projects' {@code lastBackup} up to a minute late until the
- * cutover (qits-3388), so the table may be up to a minute behind.
+ * reads it.
  */
 @CommandLine.Command(name = "remote-login", mixinStandardHelpOptions = true,
         description = {"Attach this terminal to a repository's backup-remote sign-in: the server runs an "
@@ -52,13 +51,11 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "A dropped connection attaches again after 0.5, 1, 2, 4 and 4 s.",
                 "When the sign-in ends (git exits, or the server refuses in the terminal, for example because a "
                         + "push is already running), it asks for every backup of the project to run again (POST "
-                        + "/projects/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each "
-                        + "repository's last backup as the githost's repository list holds it, which follows "
-                        + "qits-projects up to a minute late, so the table may be up to a minute behind. The "
-                        + "pushes run in the background, so a result still says AUTH_REQUIRED until its push has "
-                        + "run and the githost has followed it: ask again with `qits repositories list -o json`.",
+                        + "/githost/api/projects/{id}/repositories/backup-sync), waits 3 s and prints each "
+                        + "repository's last backup as the githost's repository list holds it. The pushes run in "
+                        + "the background, so a result still says AUTH_REQUIRED until its push has run: ask again with `qits repositories list -o json`.",
                 "With stdin not a terminal it only streams what the terminal prints: nothing is typed.",
-                "WS /projects/api/repositories/{id}/remote-login. Needs qits:admin or qits:admin-agent; "
+                "WS /githost/api/repositories/{id}/remote-login. Needs qits:admin or qits:admin-agent; "
                         + "qits:agent alone is refused, and so is qits:desk-admin: the socket runs an interactive "
                         + "push to the forge, and the delivery desk never pushes (epic qits-1621)."},
         footerHeading = HelpText.EXAMPLES,
@@ -109,10 +106,10 @@ public class RemoteLoginCommand extends PlatformCommand {
             throw new CliFailure("Repository " + SafeText.line(name) + " has no backup remote, so there is nothing to "
                     + "sign in to.", CliFailure.FAILED);
         }
-        URI uri = api.remoteLoginSocket(text(repo, "id"));
+        URI uri = api.githost().remoteLoginSocket(text(repo, "id"));
         // Fails at once without a credential, rather than in the reconnect loop.
         context.credential().bearer();
-        TerminalAttach attachment = new TerminalAttach(api.client(), uri,
+        TerminalAttach attachment = new TerminalAttach(api.githost().client(), uri,
                 new TerminalAttach.Subject("the backup-remote sign-in of " + SafeText.line(name), "the sign-in"),
                 terminals.open(context), context.out(), context.err(), context.sleeper(), TerminalAttach.BACKOFF,
                 TerminalAttach.SIZE_POLL);
@@ -146,15 +143,14 @@ public class RemoteLoginCommand extends PlatformCommand {
             throws CliFailure, InterruptedException {
         String projectId = text(project, "id");
         String label = ProjectsApi.projectLabel(project);
-        JsonNode scheduled = api.backupSyncProject(projectId);
+        JsonNode scheduled = api.githost().backupSyncProject(projectId);
         int count = scheduled.path("scheduled").asInt();
         context.out().println("Asked for the backups of " + count + " repositor" + (count == 1 ? "y" : "ies")
                 + " of project " + label + " to run again. A close says the sign-in ended, not that it worked: the "
                 + "backups say that.");
         context.sleeper().sleep(REFRESH_DELAY);
         List<List<String>> rows = new ArrayList<>();
-        // The githost's rows: until the cutover (qits-3388) it follows qits-projects' lastBackup up to a
-        // minute late, so this read, 3 s after the ask, may be up to a minute behind.
+        // The githost's rows, where the backups it was just asked for land their lastBackup.
         for (JsonNode r : ProjectsApi.entries(api.githost().projectRepositories(projectId), "repository")) {
             if (text(r, "backupUrl").isEmpty()) {
                 continue;
