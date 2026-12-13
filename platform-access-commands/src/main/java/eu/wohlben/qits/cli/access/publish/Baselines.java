@@ -56,6 +56,7 @@ public final class Baselines {
 
   /** The media types the {@code ci-baselines} repository accepts, by file extension. */
   private static final Map<String, String> MEDIA_TYPES = Map.of(
+      "gif", "image/gif",
       "png", "image/png",
       "html", "text/html",
       "json", "application/json",

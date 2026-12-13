@@ -8645,9 +8645,10 @@ qits artifacts baselines push --include <glob>... [--keep-missing <glob>...] [--
 qits artifacts baselines push --include '**/__screenshots__/**' --include 'src/testing/browser/freezes/**'
 qits artifacts baselines push --root web --refs .baselines --include '**/*.png' --verbose
 qits artifacts baselines push --include '**/__screenshots__/**' --keep-missing '**/__screenshots__/**'
+qits artifacts baselines push --include 'tapes/recordings/**'
 ```
 
-- Only .png, .html, .json and .woff2 files are taken: any other file an include matches is refused, naming it, before anything is uploaded.
+- Only .gif, .html, .json, .png and .woff2 files are taken: any other file an include matches is refused, naming it, before anything is uploaded.
 - .git, node_modules and the references' own directory are never walked. Symbolic links are skipped.
 - --keep-missing is for a run that did not render every baseline and had none downloaded: a test that skipped itself leaves its baseline's reference as it is. What such a run no longer needs is deleted by the tool that knows it (qits-angular screenshots --prune --refs), not by push.
 - A failed upload fails the command and names the file; that file's reference is not written. The other files are still uploaded and referenced.
