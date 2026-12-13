@@ -592,7 +592,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
- │   maintenance       ▸ Jobs of qits-maintenance: automations lists a release request's release-r │
+ │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, sbom lists an arti │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -623,7 +623,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
- │   maintenance       ▸ Jobs of qits-maintenance: automations lists a release request's release-r │
+ │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, sbom lists an arti │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -654,11 +654,11 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ maintenance ────────────────────────────────────────────────────────────────────────────────────┐
- │   automations       ▸ List a release request's release-request automations and their state: the │
- │   automation          One release-request automation of a release request. `run` re-runs a kind │
- │   bump                Show one qits-maintenance job: its mode, status, the sentence about how i │
+ │   bump              ▸ Show one qits-maintenance job: its mode, status, the sentence about how i │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
+ │                                                                                                 │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -685,9 +685,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ maintenance ────────────────────────────────────────────────────────────────────────────────────┐
- │   automations       ▸ List a release request's release-request automations and their state: the │
- │   automation          One release-request automation of a release request. `run` re-runs a kind │
- │   bump                Show one qits-maintenance job: its mode, status, the sentence about how i │
+ │   bump              ▸ Show one qits-maintenance job: its mode, status, the sentence about how i │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
  │                                                                                                 │
@@ -695,6 +693,8 @@
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits maintenance
@@ -715,8 +715,8 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ───────────────────────────────────────────────────────────────────── /automations  ┐
- │   automations       ▸ List a release request's release-request automations and their state: the │
+ ┌ maintenance ─────────────────────────────────────────────────────────────────────── /artifacts  ┐
+ │   artifacts         ▸ List the released artifacts: every package, image and daemon the platform │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -746,8 +746,8 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ───────────────────────────────────────────────────────────────────── /automations  ┐
- │   automations       ▸ List a release request's release-request automations and their state: the │
+ ┌ maintenance ─────────────────────────────────────────────────────────────────────── /artifacts  ┐
+ │   artifacts         ▸ List the released artifacts: every package, image and daemon the platform │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -777,82 +777,20 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           (any)                                                                     │
- │   --repository        (any)                                                                     │
- │ * --request                                                                                     │
- │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           (any)                                                                     │
- │   --repository        (any)                                                                     │
- │ * --request                                                                                     │
- │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--project  ┐
+ ┌ maintenance ▸ artifacts ────────────────────────────────────────────────────────────────────────┐
  │   --project         ▸ (any)                                                                     │
+ │   --repository        (any)                                                                     │
+ │   --maintenance-url   (any)                                                                     │
+ │   --output            (any)                                                                     │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
+ │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations
+ $ qits maintenance artifacts
  ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
  │                                                                                                 │
  │                                                                                                 │
@@ -870,175 +808,20 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--project  ┐
+ ┌ maintenance ▸ artifacts ────────────────────────────────────────────────────────────────────────┐
  │   --project         ▸ (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --project ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001 Contract project                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --project ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001 Contract project                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ contract-00000001                                                         │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ contract-00000001                                                         │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
+ │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
+ $ qits maintenance artifacts
  ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
  │                                                                                                 │
  │                                                                                                 │
@@ -1056,554 +839,27 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
+ ┌ maintenance ▸ artifacts ────────────────────────────────────────────────────────────────────────┐
+ │   --project         ▸ (any)                                                                     │
  │   --repository        (any)                                                                     │
- │ * --request                                                                                     │
  │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
+ │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ────────────────────────────────────────────────────── /--repository  ┐
- │   --repository      ▸ (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ────────────────────────────────────────────────────── /--repository  ┐
- │   --repository      ▸ (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --repository ───────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001-contract-00000001 PROJECT                                                 │
- │     contract-daemon DAEMON                                                                      │
- │     contract-frontend FRONTEND                                                                  │
- │     contract-service SERVICE                                                                    │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --repository ───────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001-contract-00000001 PROJECT                                                 │
- │     contract-daemon DAEMON                                                                      │
- │     contract-frontend FRONTEND                                                                  │
- │     contract-service SERVICE                                                                    │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ────────────────────────────────────────────────────── /--repository  ┐
- │   --repository      ▸ contract-service                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ────────────────────────────────────────────────────── /--repository  ┐
- │   --repository      ▸ contract-service                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
- │   --repository        contract-service                                                          │
- │ * --request                                                                                     │
- │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
- │   --repository        contract-service                                                          │
- │ * --request                                                                                     │
- │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--request  ┐
- │ * --request         ▸                                                                           │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--request  ┐
- │ * --request         ▸                                                                           │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --request ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-service-rr-2 PENDING  ticket/contract-14                                           │
- │     contract-service-rr-1 PENDING  ticket/contract-11; ticket/contract-12; epic/contract-13     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --request ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-service-rr-2 PENDING  ticket/contract-14                                           │
- │     contract-service-rr-1 PENDING  ticket/contract-11; ticket/contract-12; epic/contract-13     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--request  ┐
- │ * --request         ▸ contract-service-rr-1                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service --request
- contract-service-rr-1
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ───────────────────────────────────────────────────────── /--request  ┐
- │ * --request         ▸ contract-service-rr-1                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service --request
- contract-service-rr-1
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
- │   --repository        contract-service                                                          │
- │ * --request           contract-service-rr-1                                                     │
- │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service --request
- contract-service-rr-1
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
- │   --repository        contract-service                                                          │
- │ * --request           contract-service-rr-1                                                     │
- │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service --request
- contract-service-rr-1
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
- │   --repository        contract-service                                                          │
- │ * --request           contract-service-rr-1                                                     │
- │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service --request
- contract-service-rr-1
+ $ qits maintenance artifacts
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ KIND                  STATE      FOLD      RUN       DETAIL                                     │
- │ dependency-bump       FRESH      a1a1a1a1  -         fresh: nothing to regenerate at this fold  │
- │ entity-diagram        COMMITTED  a1a1a1a1  run-cont  committed the regenerated output           │
- │ estate-pins           FRESH      a1a1a1a1  -         fresh: nothing to regenerate at this fold  │
- │ screenshot-baselines  FAILED     a1a1a1a1  run-cont  the screenshot baselines run failed at ste │
- │                                                                                                 │
+ │ NAME                                     ECOSYSTEM  REPOSITORY         VERSION      LATEST      │
+ │ @qits/contract-ui                        npm        contract-frontend  2026.1103.1  -           │
+ │ contract-daemon                          daemon     contract-daemon    2026.1104.1  -           │
+ │ eu.wohlben.qits:contract-core            maven      contract-javalib   2026.1101.2  2026.1101.2 │
+ │ eu.wohlben.qits:contract-service-client  maven      contract-service   2026.1102.1  -           │
+ │ qits/contract-service                    docker     contract-service   2026.1102.1  -           │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1614,27 +870,27 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ maintenance ▸ automations ──────────────────────────────────────────────────────────────────────┐
- │   --fold            ▸ (any)                                                                     │
- │   --project           contract-00000001                                                         │
- │   --repository        contract-service                                                          │
- │ * --request           contract-service-rr-1                                                     │
+ ┌ maintenance ▸ artifacts ────────────────────────────────────────────────────────────────────────┐
+ │   --project         ▸ (any)                                                                     │
+ │   --repository        (any)                                                                     │
  │   --maintenance-url   (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
  │   --output            (any)                                                                     │
+ │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
+ │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits maintenance automations --project contract-00000001 --repository contract-service --request
- contract-service-rr-1
+ $ qits maintenance artifacts
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ KIND                  STATE      FOLD      RUN       DETAIL                                     │
- │ dependency-bump       FRESH      a1a1a1a1  -         fresh: nothing to regenerate at this fold  │
- │ entity-diagram        COMMITTED  a1a1a1a1  run-cont  committed the regenerated output           │
- │ estate-pins           FRESH      a1a1a1a1  -         fresh: nothing to regenerate at this fold  │
- │ screenshot-baselines  FAILED     a1a1a1a1  run-cont  the screenshot baselines run failed at ste │
- │                                                                                                 │
+ │ NAME                                     ECOSYSTEM  REPOSITORY         VERSION      LATEST      │
+ │ @qits/contract-ui                        npm        contract-frontend  2026.1103.1  -           │
+ │ contract-daemon                          daemon     contract-daemon    2026.1104.1  -           │
+ │ eu.wohlben.qits:contract-core            maven      contract-javalib   2026.1101.2  2026.1101.2 │
+ │ eu.wohlben.qits:contract-service-client  maven      contract-service   2026.1102.1  -           │
+ │ qits/contract-service                    docker     contract-service   2026.1102.1  -           │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

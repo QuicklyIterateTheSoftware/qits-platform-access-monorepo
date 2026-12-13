@@ -658,8 +658,8 @@
  │   create              Create a repository in the project: a blank one on the platform's git hos │
  │   delete              Delete a repository the project's wrapper no longer declares, as the Repo │
  │   reconcile           Bring the project's repository rows in line with what its wrapper declare │
- │   archive             Archive a repository: ask for repository.archived: true in its .config/qi │
- │   unarchive           Take a repository out of the archive: ask for repository.archived to be r │
+ │   archive             Archive a repository in the catalog: rename it to archived_<name> and hid │
+ │   unarchive           Take a repository out of the archive: strip the archived_ prefix, rename  │
  │   branches            List a repository's branches: each with its parent, how far it is ahead o │
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
@@ -689,8 +689,8 @@
  │   create              Create a repository in the project: a blank one on the platform's git hos │
  │   delete              Delete a repository the project's wrapper no longer declares, as the Repo │
  │   reconcile           Bring the project's repository rows in line with what its wrapper declare │
- │   archive             Archive a repository: ask for repository.archived: true in its .config/qi │
- │   unarchive           Take a repository out of the archive: ask for repository.archived to be r │
+ │   archive             Archive a repository in the catalog: rename it to archived_<name> and hid │
+ │   unarchive           Take a repository out of the archive: strip the archived_ prefix, rename  │
  │   branches            List a repository's branches: each with its parent, how far it is ahead o │
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
@@ -779,11 +779,11 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
  │   --all             ▸ (any)                                                                     │
+ │   --archived          (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --project           (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -810,11 +810,11 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
  │   --all             ▸ (any)                                                                     │
+ │   --archived          (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --project           (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1027,11 +1027,11 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
  │   --all             ▸ (any)                                                                     │
+ │   --archived          (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1058,11 +1058,11 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
  │   --all             ▸ (any)                                                                     │
+ │   --archived          (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1089,11 +1089,11 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
  │   --all             ▸ (any)                                                                     │
+ │   --archived          (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1120,11 +1120,11 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────────┐
  │   --all             ▸ (any)                                                                     │
+ │   --archived          (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

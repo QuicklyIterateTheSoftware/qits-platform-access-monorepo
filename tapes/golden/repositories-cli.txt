@@ -654,8 +654,8 @@ $ qits repositories --project contract-00000001 list -o json
 ────────────────────────────────────────────────────────────────────────────────
 $ qits repositories --project contract-00000001 create contract-docs-app
 403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/projects/api/projects/00000000-
-0000-4000-8000-000000000001/repositories
+Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/githost/api/projects/00000000-0
+000-4000-8000-000000000001/repositories
 Creating a repository needs qits:admin or qits:agent. A 403 on an agent credential means the service
  has not been released with that role on this door yet.
 $ echo $?
@@ -685,8 +685,8 @@ $
 ────────────────────────────────────────────────────────────────────────────────
 $ qits repositories --project contract-00000001 create contract-docs-app
 403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/projects/api/projects/00000000-
-0000-4000-8000-000000000001/repositories
+Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/githost/api/projects/00000000-0
+000-4000-8000-000000000001/repositories
 Creating a repository needs qits:admin or qits:agent. A 403 on an agent credential means the service
  has not been released with that role on this door yet.
 $ echo $?
