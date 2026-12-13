@@ -359,14 +359,17 @@ is missing; its platform publish step uploads the new GIFs to `ci-baselines` bef
 commit.
 
 **The fake platform** is `FakePlatformMain`, in the commands module's test classes: `FakePlatform`
-on `127.0.0.1:47080` for every service and `FakeSocketServer` on `127.0.0.1:47081` for
-qits-observability's stream and search. Its answers are the providers' golden masters — the jars
+for every service and `FakeSocketServer` for qits-observability's stream and search, each on a free
+loopback port picked at start, which it writes to a file for `tapes/prepare.sh` (qits-3750: two
+automations of one release request share a network, and the fixed ports collided). The goldens
+still read `127.0.0.1:47080` and `127.0.0.1:47081`: prepare.sh's `vhs` function writes those back
+over the bound ports in every text golden, and both are five digits, so no line moves. Its answers are the providers' golden masters — the jars
 the consumer pacts read — and, where no provider records one, fixtures under
 `platform-access-commands/src/test/resources/tapes/`; a write answers `403`, as the platform answers
 a `qits:agent` token. `tapes/prepare.sh` exports `QITS_URL_<APP>` at it for every service, a
 token home with a token that is no token (`QITS_TOKEN=qits-tapes-not-a-token`,
 `QITS_TOKEN_SUBJECT=tapes`, `QITS_DOMAIN=example.test`), `QITS_AGENT_ID`, `TZ=UTC` and its own
-`XDG_CONFIG_HOME`, after dropping every `QITS_*` variable the shell had. Nothing a tape shows
+`XDG_CONFIG_HOME`, after dropping every `QITS_*` variable the shell had. Nothing a golden shows
 depends on the clock, a random port or a temporary path, because a golden must be the same on
 every play: each command is typed while the tape is hidden and shown once its prompt is back.
 A TUI tape reaches a command with the screen's filter, `/<name> ` — a row's text is its name, a

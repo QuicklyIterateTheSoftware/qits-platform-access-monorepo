@@ -11,6 +11,9 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -22,16 +25,23 @@ import java.util.concurrent.CountDownLatch;
 
 /**
  * The fake platform the VHS tapes play against (epic qits-881): {@link FakePlatform} and {@link
- * FakeSocketServer} on fixed loopback ports, answering every integration a tape shows at once, for
- * as long as the process lives. {@code tapes/prepare.sh} starts it from the test class path the
- * Dockerfile's {@code tapes-kit} target exports, and points every {@code QITS_URL_<APP>} at it.
+ * FakeSocketServer} on loopback, answering every integration a tape shows at once, for as long as
+ * the process lives. {@code tapes/prepare.sh} starts it from the test class path the Dockerfile's
+ * {@code tapes-kit} target exports, and points every {@code QITS_URL_<APP>} at it.
+ * <p>
+ * <b>Its ports are free ones, picked at start</b> (qits-3750): two automations of one release
+ * request share a network, and a fixed port collided with whatever else held it (a Maven run's
+ * port-0 servers draw from the same ephemeral range). The process writes the two ports it bound to
+ * the file named by its third argument once every answer is in place; prepare.sh reads them from
+ * there. A golden still shows {@link #HTTP_PORT} and {@link #SOCKET_PORT}: prepare.sh writes those
+ * back over the bound ports in each text golden vhs records.
  * <p>
  * <b>Every answer is a recorded one where a recording exists</b>: the providers' golden masters,
  * the same jars the consumer pacts read, so a tape shows what the service really answers. What no
  * provider records — a stream's records, the release the checkout tape moves to, the bytes {@code
  * qits update} downloads — is a fixture under
- * {@code src/test/resources/tapes/}. Nothing here reads the clock, and the ports are fixed: a tape
- * shows neither a time nor a random port, so its text golden is the same on every play.
+ * {@code src/test/resources/tapes/}. Nothing here reads the clock, and no golden shows the port
+ * it was bound to, so a tape's text golden is the same on every play.
  * <p>
  * <b>A write answers 403</b>, as the platform answers a {@code qits:agent} token on an operator
  * door: the tapes show the refusal, never a change, and the fake keeps no state, so the order the
@@ -41,9 +51,12 @@ import java.util.concurrent.CountDownLatch;
  */
 public final class FakePlatformMain {
 
-    /** The HTTP edge: every service but observability's stream. {@code tapes/prepare.sh} names it too. */
+    /**
+     * The port the goldens show for the HTTP edge (every service but observability's stream). Never
+     * bound: prepare.sh writes it over the port picked at start. {@code tapes/prepare.sh} names it too.
+     */
     public static final int HTTP_PORT = 47080;
-    /** qits-observability: its WebSocket stream and its records search, on one address. */
+    /** The port the goldens show for qits-observability's WebSocket stream and records search. */
     public static final int SOCKET_PORT = 47081;
 
     static final String PROJECT = "00000000-0000-4000-8000-000000000001";
@@ -71,8 +84,10 @@ public final class FakePlatformMain {
     }
 
     public static void main(String[] args) throws Exception {
-        int httpPort = args.length > 0 ? Integer.parseInt(args[0]) : HTTP_PORT;
-        int socketPort = args.length > 1 ? Integer.parseInt(args[1]) : SOCKET_PORT;
+        // 0: a free port, which the kernel picks. A number binds that one, for playing by hand.
+        int httpPort = args.length > 0 ? Integer.parseInt(args[0]) : 0;
+        int socketPort = args.length > 1 ? Integer.parseInt(args[1]) : 0;
+        Path portsFile = args.length > 2 ? Path.of(args[2]) : null;
         FakePlatformMain fake = new FakePlatformMain(httpPort, socketPort);
         try {
             fake.script();
@@ -88,8 +103,21 @@ public final class FakePlatformMain {
             fake.sockets.close();
             stopped.countDown();
         }));
+        if (portsFile != null) {
+            writePorts(portsFile, fake.platform.port(), fake.sockets.port());
+        }
         System.out.println("fake platform on " + fake.platform.url() + ", observability on " + fake.sockets.url());
         stopped.await();
+    }
+
+    /**
+     * {@code <http port> <socket port>}, one line, written whole or not at all (a sibling file moved
+     * over it), so prepare.sh never reads half of it.
+     */
+    static void writePorts(Path file, int httpPort, int socketPort) throws IOException {
+        Path partial = file.resolveSibling(file.getFileName() + ".partial");
+        Files.writeString(partial, httpPort + " " + socketPort + "\n", StandardCharsets.UTF_8);
+        Files.move(partial, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
     void script() {

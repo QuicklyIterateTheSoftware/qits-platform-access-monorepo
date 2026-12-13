@@ -58,7 +58,7 @@ public final class FakePlatform implements AutoCloseable {
         this(0);
     }
 
-    /** On a fixed loopback port, as {@link FakePlatformMain} needs: a tape shows no random port. */
+    /** On this loopback port; 0 is a free one, picked by the kernel (qits-3750). */
     public FakePlatform(int port) throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         // Handlers of held streams block; each exchange needs its own thread.
@@ -67,8 +67,12 @@ public final class FakePlatform implements AutoCloseable {
         server.start();
     }
 
+    public int port() {
+        return server.getAddress().getPort();
+    }
+
     public String url() {
-        return "http://127.0.0.1:" + server.getAddress().getPort();
+        return "http://127.0.0.1:" + port();
     }
 
     public void answer(String method, String path, int status, String body, String... headerPairs) {

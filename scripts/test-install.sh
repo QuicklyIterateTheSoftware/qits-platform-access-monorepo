@@ -28,7 +28,6 @@ cleanup() {
 }
 trap cleanup EXIT
 
-PORT=18765
 TEST_VERSION="2026.913.99"
 TEST_TOKEN="FAKE-ACCESS-TOKEN-DO-NOT-PRINT"
 STUB_MARKER="qits-test-stub-ran"
@@ -44,9 +43,9 @@ fail() {
 
 cat >"$WORKDIR/stub_server.py" <<PYEOF
 import http.server
+import os
 import sys
 
-PORT = $PORT
 VERSION = "$TEST_VERSION"
 TOKEN = "$TEST_TOKEN"
 STUB_MARKER = "$STUB_MARKER"
@@ -106,14 +105,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self._send_json(404, "{}")
 
 
-http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+# A free port, which the script reads from the file named first (qits-3750): a fixed one collides
+# with anything else that holds it on the same network.
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+with open(sys.argv[1] + ".partial", "w") as ports:
+    ports.write(str(server.server_address[1]) + "\n")
+os.replace(sys.argv[1] + ".partial", sys.argv[1])
+server.serve_forever()
 PYEOF
 
-python3 "$WORKDIR/stub_server.py" &
+python3 "$WORKDIR/stub_server.py" "$WORKDIR/stub.port" &
 SERVER_PID=$!
 
+PORT=""
 READY=0
 for _ in $(seq 1 50); do
+    if [[ -z "$PORT" && -s "$WORKDIR/stub.port" ]]; then
+        read -r PORT < "$WORKDIR/stub.port"
+    fi
+    if [[ -z "$PORT" ]]; then
+        sleep 0.1
+        continue
+    fi
     # No -f: the stub answers 401 here without a token, which still proves it is up.
     if curl -sS -o /dev/null "http://127.0.0.1:$PORT/artifacts/api/repositories/daemons/daemons" 2>/dev/null; then
         READY=1
@@ -121,7 +134,7 @@ for _ in $(seq 1 50); do
     fi
     sleep 0.1
 done
-[[ $READY -eq 1 ]] || fail "the stub server never came up on port $PORT"
+[[ $READY -eq 1 ]] || fail "the stub server never came up${PORT:+ on port $PORT}"
 
 # ---- Git scratch config, pre-seeded to prove replace and leave-alone -------
 

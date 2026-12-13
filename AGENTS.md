@@ -880,8 +880,9 @@ no tapes fails it, unless `NOT_AN_INTEGRATION` or `CLI_ONLY` names it with the r
 `tapes/prepare.sh` is SOURCED by the generator (bash, `set -eu`, no `exit`, background output to a
 file): it builds the Dockerfile's `tapes-kit` target with the QA build's own arguments
 (`docker/buildctl-args.sh`, which release.yml's build steps source too, so the native compile is a
-cache hit), starts `FakePlatformMain` (commands module, test classes: `FakePlatform` on port 47080,
-`FakeSocketServer` on 47081, answers from the golden masters and `src/test/resources/tapes/`,
+cache hit), starts `FakePlatformMain` (commands module, test classes: `FakePlatform` and `FakeSocketServer`
+on free ports picked at start and written to a file, which the goldens show as 47080 and 47081
+through prepare.sh's `vhs` function, qits-3750; answers from the golden masters and `src/test/resources/tapes/`,
 every write a 403) and exports the `QITS_URL_<APP>` addresses and a fake token home. A tape shows
 nothing that moves between plays: no clock, no random port, no temporary path, no version of this
 build. Each command or key is typed while hidden and shown once its screen is finished, because vhs
