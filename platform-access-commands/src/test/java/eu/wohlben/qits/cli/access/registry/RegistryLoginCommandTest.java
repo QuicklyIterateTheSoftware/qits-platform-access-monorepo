@@ -384,9 +384,9 @@ class RegistryLoginCommandTest {
     }
 
     @Test
-    void theTemporaryDirectoriesAreTmpdirTmpAndTheJvms() {
+    void theTemporaryDirectoriesAreTmpdirTmpVarTmpAndTheJvms() {
         assertThat(RegistryLoginCommand.temporaryDirectories(Map.of("TMPDIR", "/scratch/me/")))
-                .contains(Path.of("/scratch/me"), Path.of("/tmp"),
+                .contains(Path.of("/scratch/me"), Path.of("/tmp"), Path.of("/var/tmp"),
                         Path.of(System.getProperty("java.io.tmpdir")).normalize())
                 .doesNotHaveDuplicates();
         assertThat(RegistryLoginCommand.temporaryDirectories(Map.of("TMPDIR", "relative")))
