@@ -144,17 +144,11 @@ ARG QITS_MAVEN_CENTRAL_URL=
 # in here. makeBom runs per module of that same reactor, and the application module's document is
 # the one the sbom stage exports.
 #
-# --- the Maven cache (qits-3025) ------------------------------------------------------------------
-# Downloads are kept between builds in a cache mount, so a build fetches only what is new. The local
-# repository is SPLIT: downloads go to `repository/cached/` (the mount, shared by every build on the
-# node) and anything this build installs goes to `repository/installed/`, which is not mounted and
-# is thrown away with the layer. So nothing a build installs can reach the shared cache.
-# Builds on one node use the mount at the same time, so the resolver takes file locks, kept inside
-# the mount so that all builds see the same lock files. Timeouts are in `.mvn/maven.config`.
-# Temporary: the shared cache goes when the node Maven mirror lands (qits-3004); qits-3027 removes it.
+# --- no Maven cache mount (qits-3027) ------------------------------------------------------------
+# Maven resolves through the URLs the runner passes as build args: the node mirror (qits-3004),
+# read-only over HTTP. There is no shared cache mount, so no build can write what another reads.
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
-    --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
@@ -162,11 +156,6 @@ RUN --mount=type=secret,id=qits-client-id \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml package -Dnative -DskipTests \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
-      -Daether.enhancedLocalRepository.split=true \
-      -Daether.enhancedLocalRepository.splitRemoteRepository=true \
-      -Daether.syncContext.named.factory=file-lock \
-      -Daether.syncContext.named.nameMapper=file-gav \
-      -Daether.syncContext.named.basedir.locksDir=/root/.m2/repository/cached/.locks \
       -pl platform-access-cli -am \
       -Dquarkus.native.container-build=false \
       -Dquarkus.native.additional-build-args-append=--static,--libc=musl \
@@ -225,7 +214,6 @@ ARG QITS_MAVEN_REPOSITORY_URL=
 ARG QITS_MAVEN_CENTRAL_URL=
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
-    --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
@@ -233,11 +221,6 @@ RUN --mount=type=secret,id=qits-client-id \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml package -Dnative -DskipTests \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
-      -Daether.enhancedLocalRepository.split=true \
-      -Daether.enhancedLocalRepository.splitRemoteRepository=true \
-      -Daether.syncContext.named.factory=file-lock \
-      -Daether.syncContext.named.nameMapper=file-gav \
-      -Daether.syncContext.named.basedir.locksDir=/root/.m2/repository/cached/.locks \
       -pl platform-access-mcp-service -am \
       -Dquarkus.native.container-build=false \
       -Dquarkus.native.additional-build-args-append=--static,--libc=musl \
@@ -279,7 +262,6 @@ ARG QITS_MAVEN_REPOSITORY_URL=
 ARG QITS_MAVEN_CENTRAL_URL=
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
-    --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
@@ -287,11 +269,6 @@ RUN --mount=type=secret,id=qits-client-id \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml -Dnative \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
-      -Daether.enhancedLocalRepository.split=true \
-      -Daether.enhancedLocalRepository.splitRemoteRepository=true \
-      -Daether.syncContext.named.factory=file-lock \
-      -Daether.syncContext.named.nameMapper=file-gav \
-      -Daether.syncContext.named.basedir.locksDir=/root/.m2/repository/cached/.locks \
       -pl platform-access-mcp-service -am \
       test-compile failsafe:integration-test failsafe:verify
 
@@ -317,7 +294,6 @@ ARG QITS_MAVEN_REPOSITORY_URL=
 ARG QITS_MAVEN_CENTRAL_URL=
 RUN --mount=type=secret,id=qits-client-id \
     --mount=type=secret,id=qits-client-secret \
-    --mount=type=cache,id=qits-maven-cached,target=/root/.m2/repository/cached \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
@@ -325,11 +301,6 @@ RUN --mount=type=secret,id=qits-client-id \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
-      -Daether.enhancedLocalRepository.split=true \
-      -Daether.enhancedLocalRepository.splitRemoteRepository=true \
-      -Daether.syncContext.named.factory=file-lock \
-      -Daether.syncContext.named.nameMapper=file-gav \
-      -Daether.syncContext.named.basedir.locksDir=/root/.m2/repository/cached/.locks \
       -pl platform-access-commands \
       org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies \
       -DincludeScope=test -DoutputDirectory=/tapes-kit/lib \
