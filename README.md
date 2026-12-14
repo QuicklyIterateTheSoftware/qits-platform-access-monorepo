@@ -2943,8 +2943,8 @@ session-daemon` replaces it each time it refreshes the session. No long-lived se
   `registries.json`, so `qits session-daemon` never renews them, and the command prints `One-off
   login: nothing recorded` with the time the token stops working. This is the form for scratch
   files, such as a private login for one build.
-- `--configure` refuses (exit 2) a path option inside a temporary directory (`$TMPDIR`, `/tmp`, the
-  JVM's `java.io.tmpdir`; symbolic links followed) and says to drop `--configure`: a recorded scratch
+- `--configure` refuses (exit 2) a path option inside a temporary directory (`$TMPDIR`, `/tmp`,
+  `/var/tmp`, the JVM's `java.io.tmpdir`; symbolic links followed) and says to drop `--configure`: a recorded scratch
   file is what the daemon would renew, and the real files would go stale once the token rotates.
   When it records another file than the recorded setup did, it prints `Replaced the recorded <npm
   user config|Maven settings|go env file|netrc|Docker config> <old> with <new>.` (`Would replace` on

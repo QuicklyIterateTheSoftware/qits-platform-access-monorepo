@@ -47,9 +47,9 @@ import java.util.function.Supplier;
                         + "--configure write the current token once into the files they name, and only those, and "
                         + "record nothing, so `qits session-daemon` never renews them. Use this form for scratch "
                         + "files, such as a private login for one build. --configure refuses a path inside a "
-                        + "temporary directory ($TMPDIR, /tmp, the JVM's java.io.tmpdir): it would make the daemon "
-                        + "renew the scratch files instead of the real ones. When --configure records other files "
-                        + "than the recorded setup, it names each one it replaces.",
+                        + "temporary directory ($TMPDIR, /tmp, /var/tmp, the JVM's java.io.tmpdir): it would make "
+                        + "the daemon renew the scratch files instead of the real ones. When --configure records "
+                        + "other files than the recorded setup, it names each one it replaces.",
                 "For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the "
                         + "file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,"
                         + "https://mirror.qits.<domain>/mirror/go/golang,off (the platform's own modules, then the "
@@ -414,10 +414,11 @@ public class RegistryLoginCommand extends PlatformCommand {
         }
     }
 
-    /** $TMPDIR, /tmp and the JVM's java.io.tmpdir, each once. */
+    /** $TMPDIR, /tmp, /var/tmp and the JVM's java.io.tmpdir, each once. */
     static List<Path> temporaryDirectories(Map<String, String> env) {
         LinkedHashSet<Path> directories = new LinkedHashSet<>();
-        for (String candidate : new String[]{env.get("TMPDIR"), "/tmp", System.getProperty("java.io.tmpdir")}) {
+        for (String candidate : new String[]{env.get("TMPDIR"), "/tmp", "/var/tmp",
+                System.getProperty("java.io.tmpdir")}) {
             if (candidate != null && !candidate.isBlank() && Path.of(candidate.strip()).isAbsolute()) {
                 directories.add(Path.of(candidate.strip()).normalize());
             }
