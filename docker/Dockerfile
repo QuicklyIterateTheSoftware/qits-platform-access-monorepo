@@ -24,18 +24,23 @@
 # The `tarballs` and `toolchain` stages are qits-ci-daemon's docker/Dockerfile.musl-builder, line
 # for line; that file says why GraalVM CE and not Mandrel, why a musl-gcc shim, and why ADD. Keep
 # them identical: the platform builder then shares their cache with qits-ci-daemon's builds. A
-# toolchain bump there is a bump here.
+# toolchain bump there is a bump here. qits-system-runner-daemon and qits-mirror-node-daemon carry
+# the same two stages in their docker/Dockerfile since qits-3883, with the long reasons inline.
 #
-# THE TARBALL URLS ARE THE RECIPES'. The defaults name registry.qits.$QITS_DOMAIN, the public edge
-# host; the recipes keep only the path after /artifacts/maven/maven and pass their own Maven root,
-# as qits-ci-daemon's do. The bootstrap seeds both tarballs into the store on every boot.
+# THE TARBALL URL IS `<maven root>/<path>`, AND THE ROOT IS THE INJECTED ONE WHEN THERE IS ONE
+# (qits-3883). The release's image lease (qits-release, an IMAGE_BUILD lease) passes no secret at
+# all and injects QITS_MAVEN_REPOSITORY_URL, the node mirror's unauthenticated hosted Maven
+# (`http://<gateway>:47380/artifacts/registry/artifacts/maven/maven`); registry.qits.$QITS_DOMAIN
+# answers an anonymous read with 401, so that injected root is the only one such a build can read.
+# The ARG defaults below pick it (`${QITS_MAVEN_REPOSITORY_URL:-…}`), so the fetch stays an `ADD`
+# and needs no RUN. The bootstrap seeds both tarballs into the store on every boot.
 #
-# ON A REMOTE RUNNER (the EDGE plane, epic qits-441) THAT ROOT IS THE PUBLIC ONE, and the edge
-# answers an anonymous read of it with 401. The ADD still works because BuildKit's HTTP source
-# attaches `Authorization: Bearer <value>` from a session secret named `HTTP_AUTH_TOKEN_<url host>`
-# when one exists, and sends nothing when none does; the recipes pass that secret, from the run's
-# `$QITS_TOKEN`, only on the EDGE plane, so an in-network read stays anonymous. Nothing here changes
-# for it. qits-ci-daemon's file carries the long reasons, and why not `RUN … curl`.
+# A HAND BUILD that passes no QITS_MAVEN_REPOSITORY_URL falls back to the public edge host,
+# registry.qits.$QITS_DOMAIN, and needs a credential there: BuildKit's HTTP source attaches
+# `Authorization: Bearer <value>` from a session secret named `HTTP_AUTH_TOKEN_<url host>` when one
+# is passed (`--secret id=HTTP_AUTH_TOKEN_registry.qits.<domain>,env=QITS_TOKEN`), and sends
+# nothing when none is. A build with the injected root passes no such secret and needs none.
+# qits-ci-daemon's file carries the long reasons, and why not `RUN … curl`.
 #
 # A hand build off the platform passes the upstream URLs and base:
 #
@@ -59,8 +64,11 @@
 # exist to fail loudly at the step that actually needs the value, rather than let an empty
 # substitution build a wrong URL silently.
 ARG QITS_DOMAIN
-ARG MUSL_URL=https://registry.qits.${QITS_DOMAIN}/artifacts/maven/maven/eu/wohlben/qits/toolchain/x86_64-linux-musl-native/11.2.1/x86_64-linux-musl-native-11.2.1.tgz
-ARG ZLIB_URL=https://registry.qits.${QITS_DOMAIN}/artifacts/maven/maven/eu/wohlben/qits/toolchain/zlib/1.3.1/zlib-1.3.1.tar.gz
+# The tarballs' Maven root: the injected QITS_MAVEN_REPOSITORY_URL when set, else the edge host.
+ARG QITS_MAVEN_REPOSITORY_URL=
+ARG TOOLCHAIN_MAVEN_ROOT=${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.${QITS_DOMAIN}/artifacts/maven/maven}
+ARG MUSL_URL=${TOOLCHAIN_MAVEN_ROOT}/eu/wohlben/qits/toolchain/x86_64-linux-musl-native/11.2.1/x86_64-linux-musl-native-11.2.1.tgz
+ARG ZLIB_URL=${TOOLCHAIN_MAVEN_ROOT}/eu/wohlben/qits/toolchain/zlib/1.3.1/zlib-1.3.1.tar.gz
 # mirror.qits.$QITS_DOMAIN is qits-mirror's pull-through cache, on the edge.
 ARG TOOLCHAIN_BASE=mirror.qits.${QITS_DOMAIN}/quay/quarkus/ubi10-quarkus-graalvmce-builder-image:jdk-25
 # A stage name by default. An image name instead skips the two toolchain stages.
