@@ -761,6 +761,743 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "cancelReleaseRequestStep"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request cancel-step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request cancel-step: cancelReleaseRequestStep",
+      "key": "e545bc78",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "reason": "It blocks a hotfix."
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/steps/${stepRunId}/cancel",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/cancel"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "step": {
+              "attempt": 1,
+              "detail": "Cancelled by a-person: It blocks a hotfix..",
+              "durationSeconds": null,
+              "exitCode": null,
+              "expectedSeconds": 300,
+              "failure": "CANCELLED",
+              "finishedAt": "2026-01-01T00:00:00Z",
+              "generation": 1,
+              "id": 322,
+              "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
+              "memoryHeldMb": 0,
+              "memoryMb": 6000,
+              "oomKilled": null,
+              "owner": "archetype",
+              "phase": "build",
+              "position": 1,
+              "queue": {
+                "group": "FINISHED",
+                "position": null,
+                "predictedFinishAt": null,
+                "predictedStartAt": null,
+                "reason": null
+              },
+              "queuedAt": "2026-01-01T00:00:00Z",
+              "repoId": "00000000-0000-4000-8000-000000000002",
+              "repository": "contract-suite-app",
+              "requestId": "00000000-0000-4000-8000-000000000023",
+              "requestQualifiedId": "csa-rr-3",
+              "requestState": "FOLDED",
+              "sha": "0000000000000000000000000000000000000001",
+              "startedAt": null,
+              "state": "FAILED",
+              "step": "npm test",
+              "targetId": "00000000-0000-4000-8000-000000000001",
+              "targetName": "workstation",
+              "worktree": "rel/csa-rr-3/fold",
+              "worktreeKind": "FOLD"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.step.attempt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.expectedSeconds": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.failure": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.finishedAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.logPath": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.memoryMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.owner": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.position": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.queuedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.step.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.targetId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.worktree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.worktreeKind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getProjectReleaseStep"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request cancel-step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request cancel-step: getProjectReleaseStep",
+      "key": "8ae88400",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps/${stepRunId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps/322"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "step": {
+              "attempt": 1,
+              "detail": "Waiting: target workstation has 4000 of 10000 MB free",
+              "durationSeconds": null,
+              "exitCode": null,
+              "expectedSeconds": 300,
+              "failure": null,
+              "finishedAt": null,
+              "generation": 1,
+              "id": 322,
+              "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
+              "memoryHeldMb": 0,
+              "memoryMb": 6000,
+              "oomKilled": null,
+              "owner": "archetype",
+              "phase": "build",
+              "position": 1,
+              "queue": {
+                "group": "NEXT",
+                "position": 1,
+                "predictedFinishAt": "2026-01-01T00:00:00Z",
+                "predictedStartAt": "2026-01-01T00:00:00Z",
+                "reason": "Waiting: target workstation has 4000 of 10000 MB free"
+              },
+              "queuedAt": "2026-01-01T00:00:00Z",
+              "repoId": "00000000-0000-4000-8000-000000000002",
+              "repository": "contract-suite-app",
+              "requestId": "00000000-0000-4000-8000-000000000023",
+              "requestQualifiedId": "csa-rr-3",
+              "requestState": "FOLDED",
+              "sha": "0000000000000000000000000000000000000001",
+              "startedAt": null,
+              "state": "LEASED",
+              "step": "npm test",
+              "targetId": "00000000-0000-4000-8000-000000000001",
+              "targetName": "workstation",
+              "worktree": "rel/csa-rr-3/fold",
+              "worktreeKind": "FOLD"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.step.attempt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.expectedSeconds": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.logPath": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.memoryMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.owner": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.position": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.queue.position": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.predictedFinishAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.predictedStartAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.reason": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queuedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.step.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.targetId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.worktree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.worktreeKind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "addReleaseRequestThreadComment"
           },
           "qits-trigger": {
@@ -4787,6 +5524,233 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "listProjectReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request list: listProjectReleaseRequests",
+      "key": "ab5ec663",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "repoName": "contract-suite-app",
+                "state": "FOLDED",
+                "updatedAt": "2026-01-01T00:00:00Z"
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "repoName": "contract-suite-app",
+                "state": "FOLDED",
+                "updatedAt": "2026-01-01T00:00:00Z"
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "repoName": "contract-suite-app",
+                "state": "FOLDED",
+                "updatedAt": "2026-01-01T00:00:00Z"
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "repoName": "contract-suite-app",
+                "state": "FOLDED",
+                "updatedAt": "2026-01-01T00:00:00Z"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 4,
+                  "min": 4
+                }
+              ]
+            },
+            "$.requests[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.requests[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].queue.position": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.requests[*].queue.predictedFinishAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.requests[*].queue.reason": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.requests[*].repoName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].updatedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "listRepositoryReleaseRequests"
           },
           "qits-trigger": {
@@ -4956,6 +5920,208 @@
                 {
                   "match": "regex",
                   "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listRepositoryReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request list: listRepositoryReleaseRequests",
+      "key": "5d8362bc",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "state": "FOLDED"
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "state": "FOLDED"
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "state": "FOLDED"
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "qualifiedId": "csa-rr-2",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "reason": "build/npm test: Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "state": "FOLDED"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 4,
+                  "min": 4
+                }
+              ]
+            },
+            "$.requests[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.requests[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[*].queue.position": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.requests[*].queue.predictedFinishAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.requests[*].queue.reason": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.requests[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             }
@@ -6485,6 +7651,783 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "getProjectReleaseStep"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request rerun-step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request rerun-step: getProjectReleaseStep",
+      "key": "95b6f0aa",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps/${stepRunId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps/322"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "step": {
+              "attempt": 1,
+              "detail": "Waiting: target workstation has 4000 of 10000 MB free",
+              "durationSeconds": null,
+              "exitCode": null,
+              "expectedSeconds": 300,
+              "failure": null,
+              "finishedAt": null,
+              "generation": 1,
+              "id": 322,
+              "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
+              "memoryHeldMb": 0,
+              "memoryMb": 6000,
+              "oomKilled": null,
+              "owner": "archetype",
+              "phase": "build",
+              "position": 1,
+              "queue": {
+                "group": "NEXT",
+                "position": 1,
+                "predictedFinishAt": "2026-01-01T00:00:00Z",
+                "predictedStartAt": "2026-01-01T00:00:00Z",
+                "reason": "Waiting: target workstation has 4000 of 10000 MB free"
+              },
+              "queuedAt": "2026-01-01T00:00:00Z",
+              "repoId": "00000000-0000-4000-8000-000000000002",
+              "repository": "contract-suite-app",
+              "requestId": "00000000-0000-4000-8000-000000000023",
+              "requestQualifiedId": "csa-rr-3",
+              "requestState": "FOLDED",
+              "sha": "0000000000000000000000000000000000000001",
+              "startedAt": null,
+              "state": "LEASED",
+              "step": "npm test",
+              "targetId": "00000000-0000-4000-8000-000000000001",
+              "targetName": "workstation",
+              "worktree": "rel/csa-rr-3/fold",
+              "worktreeKind": "FOLD"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.step.attempt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.expectedSeconds": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.logPath": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.memoryMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.owner": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.position": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.queue.position": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.predictedFinishAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.predictedStartAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.reason": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queuedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.step.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.targetId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.worktree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.worktreeKind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "rerunReleaseRequestStep"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request rerun-step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request rerun-step: rerunReleaseRequestStep",
+      "key": "315102d4",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a mirrored release request whose build failed",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "104"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/steps/${stepRunId}/rerun",
+            "type": "ProviderState"
+          }
+        },
+        "method": "POST",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/steps/104/rerun"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": "The fold's pipeline runs again; unchanged dependency steps are skipped.",
+            "scope": "QA",
+            "step": {
+              "attempt": 1,
+              "detail": "The kernel stopped the step: it used more than 2048 MB.",
+              "durationSeconds": 70,
+              "exitCode": 137,
+              "expectedSeconds": null,
+              "failure": "MEMORY",
+              "finishedAt": "2026-01-01T00:00:00Z",
+              "generation": 2,
+              "id": 104,
+              "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/steps/104/log",
+              "memoryHeldMb": 0,
+              "memoryMb": 2048,
+              "oomKilled": true,
+              "owner": "archetype",
+              "phase": "build",
+              "position": 2,
+              "queue": {
+                "group": "FINISHED",
+                "position": null,
+                "predictedFinishAt": null,
+                "predictedStartAt": null,
+                "reason": null
+              },
+              "queuedAt": "2026-01-01T00:00:00Z",
+              "repoId": "00000000-0000-4000-8000-000000000002",
+              "repository": "contract-suite-app",
+              "requestId": "00000000-0000-4000-8000-000000000011",
+              "requestQualifiedId": "csa-rr-1",
+              "requestState": "REJECTED",
+              "sha": "0000000000000000000000000000000000000001",
+              "startedAt": "2026-01-01T00:00:00Z",
+              "state": "FAILED",
+              "step": "npm test",
+              "targetId": "00000000-0000-4000-8000-000000000001",
+              "targetName": "workstation",
+              "worktree": "rel/csa-rr-1/fold",
+              "worktreeKind": "FOLD"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.scope": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.attempt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.durationSeconds": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.exitCode": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.failure": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.finishedAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.logPath": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.memoryMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.oomKilled": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.owner": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.position": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.queuedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.step.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.startedAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.targetId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.worktree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.worktreeKind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "listRepositoryReleaseRequests"
           },
           "qits-trigger": {
@@ -6960,6 +8903,1005 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "getProjectReleaseStep"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request step: getProjectReleaseStep",
+      "key": "5a5415d1",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps/${stepRunId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps/322"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "step": {
+              "attempt": 1,
+              "detail": "Waiting: target workstation has 4000 of 10000 MB free",
+              "durationSeconds": null,
+              "exitCode": null,
+              "expectedSeconds": 300,
+              "failure": null,
+              "finishedAt": null,
+              "generation": 1,
+              "id": 322,
+              "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
+              "memoryHeldMb": 0,
+              "memoryMb": 6000,
+              "oomKilled": null,
+              "owner": "archetype",
+              "phase": "build",
+              "position": 1,
+              "queue": {
+                "group": "NEXT",
+                "position": 1,
+                "predictedFinishAt": "2026-01-01T00:00:00Z",
+                "predictedStartAt": "2026-01-01T00:00:00Z",
+                "reason": "Waiting: target workstation has 4000 of 10000 MB free"
+              },
+              "queuedAt": "2026-01-01T00:00:00Z",
+              "repoId": "00000000-0000-4000-8000-000000000002",
+              "repository": "contract-suite-app",
+              "requestId": "00000000-0000-4000-8000-000000000023",
+              "requestQualifiedId": "csa-rr-3",
+              "requestState": "FOLDED",
+              "sha": "0000000000000000000000000000000000000001",
+              "startedAt": null,
+              "state": "LEASED",
+              "step": "npm test",
+              "targetId": "00000000-0000-4000-8000-000000000001",
+              "targetName": "workstation",
+              "worktree": "rel/csa-rr-3/fold",
+              "worktreeKind": "FOLD"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.step.attempt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.expectedSeconds": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.logPath": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.memoryMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.owner": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.position": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.queue.position": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.predictedFinishAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.predictedStartAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queue.reason": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.queuedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.step.repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.step.requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.requestState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.targetId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.step.worktree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.worktreeKind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getReleaseRequestStepLog"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request step: getReleaseRequestStepLog",
+      "key": "8a7d07c1",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a mirrored release request whose build failed",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "104"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/steps/${stepRunId}/log",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/steps/104/log"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "next": "",
+            "source": "STORED",
+            "text": "2026-01-01T00:00:00Z > npm test\n2026-01-01T00:00:00Z Killed\n",
+            "truncated": false
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.next": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.source": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.text": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.truncated": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listProjectReleaseSteps"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request steps",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request steps: listProjectReleaseSteps",
+      "key": "f7463041",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "counts": {
+              "finished": 5,
+              "next": 1,
+              "running": 1,
+              "waiting": 1
+            },
+            "steps": [
+              {
+                "attempt": 1,
+                "detail": "Waiting: target workstation has 4000 of 10000 MB free",
+                "durationSeconds": 60,
+                "exitCode": 0,
+                "expectedSeconds": 300,
+                "failure": "STEP_FAILED",
+                "finishedAt": "2026-01-01T00:00:00Z",
+                "generation": 1,
+                "id": 312,
+                "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000024/steps/312/log",
+                "memoryHeldMb": 6000,
+                "memoryMb": 6000,
+                "oomKilled": null,
+                "owner": "archetype",
+                "phase": "build",
+                "position": 1,
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1,
+                  "predictedFinishAt": "2026-01-01T00:00:00Z",
+                  "predictedStartAt": "2026-01-01T00:00:00Z",
+                  "reason": "Waiting: target workstation has 4000 of 10000 MB free"
+                },
+                "queuedAt": "2026-01-01T00:00:00Z",
+                "repoId": "00000000-0000-4000-8000-000000000002",
+                "repository": "contract-suite-app",
+                "requestId": "00000000-0000-4000-8000-000000000024",
+                "requestQualifiedId": "csa-rr-2",
+                "requestState": "FOLDED",
+                "sha": "0000000000000000000000000000000000000001",
+                "startedAt": "2026-01-01T00:00:00Z",
+                "state": "RUNNING",
+                "step": "npm test",
+                "targetId": "00000000-0000-4000-8000-000000000001",
+                "targetName": "workstation",
+                "worktree": "rel/csa-rr-2/fold",
+                "worktreeKind": "FOLD"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.counts.finished": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.counts.next": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.counts.running": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.counts.waiting": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.steps[*].attempt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[*].detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].durationSeconds": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].exitCode": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].expectedSeconds": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].failure": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].finishedAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[*].logPath": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[*].memoryMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].owner": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].position": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[*].queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].queue.position": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].queue.predictedFinishAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].queue.predictedStartAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].queue.reason": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].queuedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.steps[*].repoId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.steps[*].repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].requestId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.steps[*].requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].requestState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].startedAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].targetId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].worktree": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].worktreeKind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "listRepositoryReleaseRequests"
           },
           "qits-trigger": {
@@ -7385,6 +10327,160 @@
                 {
                   "match": "regex",
                   "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listProjectReleaseSteps"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits tui",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits tui: listProjectReleaseSteps",
+      "key": "8595b359",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project with steps running, next and waiting",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000023",
+            "stepRunId": "322"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "steps": [
+              {
+                "id": 312,
+                "phase": "build",
+                "queue": {
+                  "group": "RUNNING",
+                  "position": 1
+                },
+                "requestQualifiedId": "csa-rr-2",
+                "state": "RUNNING",
+                "step": "npm test"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.steps": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.steps[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[*].phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].queue.group": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].queue.position": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.steps[*].requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             }

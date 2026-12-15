@@ -291,6 +291,20 @@ class McpToolCatalogTest {
         assertThat(properties(tool("service-clients_list"))).doesNotContainKey("idp-url");
     }
 
+    /**
+     * qits-3953: the release steps are tools, reads and writes alike. --follow is in the step's schema,
+     * since a flag cannot be left out of one; the command refuses it here (ReleaseStepCommandsTest).
+     */
+    @Test
+    void theReleaseStepCommandsAreServed() {
+        assertThat(properties(tool("release-request_steps"))).containsKeys("project", "repository", "request",
+                "state", "limit", "output").doesNotContainKey("release-url");
+        assertThat(properties(tool("release-request_step"))).containsKeys("step-id", "logs", "follow", "project");
+        assertThat(required(tool("release-request_step"))).contains("step-id");
+        assertThat(properties(tool("release-request_cancel-step"))).containsKeys("step-id", "reason", "project");
+        assertThat(required(tool("release-request_rerun-step"))).contains("step-id");
+    }
+
     /** qits-dns (qits-3268): the two reads, and no override of a private name's target any more. */
     @Test
     void theDnsCommandsAreServed() {
@@ -466,6 +480,7 @@ class McpToolCatalogTest {
                 "projects_agent-capabilities", "projects_agent-sessions", "network-access_peers", "network-access_nodes",
                 "network-access_edge", "network-access_config",
                 "release-request_list", "release-request_dependencies", "release-request_comments",
+                "release-request_steps", "release-request_step",
                 "maintenance_bump", "maintenance_sbom_versions", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",

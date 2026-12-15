@@ -37,7 +37,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.ApproveCommand.class, ReleaseRequestCommand.DeclineCommand.class,
                 ReleaseRequestCommand.RegenerateCommand.class, ReleaseRequestCommand.OverrideCommand.class,
                 ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class,
-                ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommentsCommand.class},
+                ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommentsCommand.class,
+                ReleaseStepCommands.StepsCommand.class, ReleaseStepCommands.StepCommand.class,
+                ReleaseStepCommands.CancelStepCommand.class, ReleaseStepCommands.RerunStepCommand.class},
         description = {"Release requests: the one way to release a repository. list shows them (of the whole project, "
                         + "or of one repository), create "
                         + "asks for a branch to be released, join adds a branch to an open request, move "
@@ -51,6 +53,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "fold carries: every version between the old one and the new one, each with the "
                         + "release request that shipped it and the tickets it names. comments lists a request's "
                         + "review threads and writes to them.",
+                "steps lists the steps of the project's requests in the order the platform runs them: what "
+                        + "runs now, what runs next, what waits and why, then the ended ones. step shows one step "
+                        + "with its exit code and its log (--logs, or --follow while it runs), cancel-step stops "
+                        + "one, and rerun-step runs one again.",
                 "A request folds main and its branches into one commit, and the builds of that commit are its gate. "
                         + "States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its "
                         + "remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build "
@@ -66,13 +72,11 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         footer = {
                 "- A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push. "
                         + "Fix the branch and push; do not open a new request.",
-                "- When a red build was the platform's fault and not the code's (a flaked container, a registry "
-                        + "that was down), retry that run with `qits ci retry <run id>`: it builds the same commit "
-                        + "again. `qits ci runs --release-request <id>` finds the request's runs. A red "
-                        + "automation's run (a dependency bump, golden recordings, the entity diagram, screenshot "
-                        + "baselines, cli-tapes, estate pins) is re-run with `qits release-request regenerate "
-                        + "--kind <kind>` instead, not `qits ci retry`. Do not open a new request, and do not "
-                        + "withdraw this one.",
+                "- When a red step was the platform's fault and not the code's (a flaked container, a registry "
+                        + "that was down), run it again with `rerun-step <step id>`: it builds the same commit "
+                        + "again. `steps --request <id> --state FAILED` finds the request's red steps, and `step "
+                        + "<step id>` shows why one failed. Do not open a new request, and do not withdraw this "
+                        + "one.",
                 "- When one branch alone holds a shared request back (it conflicts, its check is red, it is not "
                         + "ready), move it with `move`: do not force-push it back to main, and do not hold the "
                         + "others. An agent whose own branch blocks a shared request moves it itself.",
@@ -211,8 +215,12 @@ public class ReleaseRequestCommand implements Runnable {
     @CommandLine.Command(name = "list", mixinStandardHelpOptions = true,
             description = {"List release requests: of the whole project, or of one repository with --repository.",
                     "Without --repository it shows every repository's requests, as the landing app does: the open "
-                            + "ones and the last 10 FINALIZED, most recently moved first, with a REPOSITORY and an "
-                            + "APPROVAL column.",
+                            + "ones and the last 10 FINALIZED, with a REPOSITORY and an APPROVAL column.",
+                    "Both come in the order the platform runs them, kept as the service answers: the requests "
+                            + "with a running step, then the next ones in the scheduler's order, then the waiting "
+                            + "ones, then the ended ones, newest first. The QUEUE column says which: RUNNING, NEXT "
+                            + "#n, WAITING with what it waits for, or FINISHED; ENDS is the predicted end (~), "
+                            + "from how long the same steps usually take.",
                     "With --repository it shows that repository's open requests only. Open means every state but "
                             + "FINALIZED, WITHDRAWN and OBSOLETE.",
                     "--state asks for other ones in both forms. The ID column shows the request's id, "
@@ -243,7 +251,8 @@ public class ReleaseRequestCommand implements Runnable {
         String state;
 
         @CommandLine.Option(names = "--limit", paramLabel = "<n>",
-                description = "Show at most this many requests, the most recent first. Default: all that came back.")
+                description = "Show at most this many requests, the first in the list's order. Default: all that "
+                        + "came back.")
         Integer limit;
 
         @Override
@@ -282,11 +291,13 @@ public class ReleaseRequestCommand implements Runnable {
                 return 0;
             }
             if (wholeProject) {
-                Table.print(context.out(), "", List.of("ID", "REPOSITORY", "STATE", "FREEZE", "APPROVAL", "PRIORITY",
-                                "ITEMS", "VERSION", "UPDATED"),
+                Table.print(context.out(), "", List.of("ID", "REPOSITORY", "QUEUE", "ENDS", "STATE", "FREEZE",
+                                "APPROVAL", "PRIORITY", "ITEMS", "VERSION", "UPDATED"),
                         requests.stream().map(r -> List.of(
                                 Table.cell(ReleaseRequestRefs.label(r), 60),
                                 Table.cell(text(r, "repoName"), 40),
+                                Table.cell(ReleaseStepView.queueWithReason(r.path("queue")), 60),
+                                ReleaseStepView.predictedFinish(r.path("queue")),
                                 Table.cell(text(r, "state"), 12),
                                 Table.cell(freezeCell(r), 12),
                                 Table.cell(text(r, "approvalState"), 12),
@@ -296,9 +307,12 @@ public class ReleaseRequestCommand implements Runnable {
                                 Table.time(text(r, "updatedAt")))).toList());
                 return 0;
             }
-            Table.print(context.out(), "", List.of("ID", "STATE", "FREEZE", "PRIORITY", "ITEMS", "VERSION", "UPDATED"),
+            Table.print(context.out(), "", List.of("ID", "QUEUE", "ENDS", "STATE", "FREEZE", "PRIORITY", "ITEMS",
+                            "VERSION", "UPDATED"),
                     requests.stream().map(r -> List.of(
                             Table.cell(ReleaseRequestRefs.label(r), 60),
+                            Table.cell(ReleaseStepView.queueWithReason(r.path("queue")), 60),
+                            ReleaseStepView.predictedFinish(r.path("queue")),
                             Table.cell(text(r, "state"), 12),
                             Table.cell(freezeCell(r), 12),
                             Table.cell(text(r, "priority"), 10),
@@ -316,7 +330,10 @@ public class ReleaseRequestCommand implements Runnable {
             return keep(answer, Integer.MAX_VALUE, r -> !FINALIZED.equalsIgnoreCase(text(r, "state")));
         }
 
-        /** The first {@code limit} requests, in both output forms; all of them without a limit. */
+        /**
+         * The first {@code limit} requests, in both output forms; all of them without a limit. The
+         * service's order is kept: it is the order the platform runs them in.
+         */
         static JsonNode limited(JsonNode answer, Integer limit) {
             return limit == null ? answer : keep(answer, limit, r -> true);
         }
@@ -501,7 +518,7 @@ public class ReleaseRequestCommand implements Runnable {
                             + "--reason \"The log view moves to qits-observability\"",
                     "",
                     "- Only for a request that must not ship. A gating build that was red because of the platform, "
-                            + "not the code, runs again with `qits ci retry <run id>`. A REJECTED or CONFLICTED request "
+                            + "not the code, runs again with `rerun-step <step id>`. A REJECTED or CONFLICTED request "
                             + "comes back by itself when one of its branches gets a new push.",
                     "- Without --reason the platform writes who withdrew it.",
                     "- A RELEASED, FINALIZED, WITHDRAWN or OBSOLETE request cannot be withdrawn (HTTP 409)."},
@@ -1284,6 +1301,12 @@ public class ReleaseRequestCommand implements Runnable {
         rows.addAll(List.of(
                 List.of("repository", Table.cell(text(request, "repoName"), 200)),
                 List.of("state", Table.cell(text(request, "state"), 200))));
+        JsonNode queue = request.path("queue");
+        if (queue.isObject()) {
+            String ends = ReleaseStepView.predictedFinish(queue);
+            rows.add(List.of("queue", Table.cell(ReleaseStepView.queueWithReason(queue)
+                    + ("-".equals(ends) ? "" : ", ends " + ends), 200)));
+        }
         String freeze = freeze(request.path("featureFreeze"));
         if (freeze != null) {
             rows.add(List.of("freeze", Table.cell(freeze, 200)));

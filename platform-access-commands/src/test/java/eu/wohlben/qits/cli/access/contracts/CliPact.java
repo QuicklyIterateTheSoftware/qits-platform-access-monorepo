@@ -368,6 +368,37 @@ public record CliPact(
         return paths.stream().filter(p -> holds(body, steps(op.example(p)))).toList();
     }
 
+    /**
+     * The {@code paths} of {@link #held} whose recording holds a value that is not null, in at least
+     * one element: only there does the pact bind a rule, so only there can {@link CliRow#orNull}
+     * widen it. None while the provider has not recorded the pair.
+     */
+    public List<String> valued(String state, String operationId, List<String> paths) {
+        if (!masters.recorded(state, operationId)) {
+            return List.of();
+        }
+        com.fasterxml.jackson.databind.JsonNode body = masters.json(state, operationId);
+        var op = masters.operation(state, operationId);
+        return paths.stream().filter(p -> valued(body, steps(op.example(p)))).toList();
+    }
+
+    private static boolean valued(com.fasterxml.jackson.databind.JsonNode node, List<String> steps) {
+        if (steps.isEmpty()) {
+            return !node.isNull();
+        }
+        String step = steps.getFirst();
+        List<String> rest = steps.subList(1, steps.size());
+        if (step.equals("[]")) {
+            for (com.fasterxml.jackson.databind.JsonNode element : node) {
+                if (node.isArray() && valued(element, rest)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return node.isObject() && node.has(step) && valued(node.get(step), rest);
+    }
+
     private static List<String> steps(String path) {
         List<String> out = new ArrayList<>();
         for (String segment : path.split("\\.")) {

@@ -560,7 +560,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                remote-login socket (qits-3841)
     help/      qits help skill (hidden): the commands' help arranged as SKILL.md
     complete/  the five platform sources behind the TUI's dropdowns (projects, repositories,
-               release requests, runs, versions), over the credential the commands use
+               release requests, release steps, versions), over the credential the commands use
 
 Two packages sit outside `access/`, because neither is about one command:
 
@@ -656,7 +656,8 @@ Two packages sit outside `access/`, because neither is about one command:
   reaches it writes what `qits observe` shows. Every streamed value goes through `SafeText.line`
   (the line form) or `SafeText.JSON` (the JSON form), notices and close reasons included. A new
   field in the output goes through them too. A CI step's output is untrusted in the same way (the
-  code the run builds writes it), so `qits ci` puts every value through `SafeText` as well. So does
+  code the step builds writes it), so `qits release-request step` and `steps` put every value through
+  `SafeText` as well. So does
   `qits work`: people and agents write an item's title, description and comments. Its JSON form
   goes through `SafeJson`, never `ProjectsApi.printJson`, which escapes nothing.
 - **The observe wire protocol is qits-observability-service's README, "The live stream"**, shared
@@ -856,7 +857,14 @@ record yet. The same table holds `qits release-request shadow`'s four reads (qit
 `listShadowPairs`, `getShadowSummary`, `getReleaseRequest` and `getReleaseRequestStepLog`, in the
 states `a mirrored release request with a green build` and `a mirrored release request whose build
 failed`, with the whole run's `listShadowPairs` (no `repoId`) in `a shadow run with a mirrored release
-request with a green build`. The table is bound to qits-release's published golden masters
+request with a green build`. The steps of qits-3953 (ReleaseStepCommands, ReleaseStepView, StepSource): `qits
+release-request steps` and the TUI's step list (`listProjectReleaseSteps`), the step lookup of `step`,
+`cancel-step` and `rerun-step` (`getProjectReleaseStep`) and `cancel-step`'s door
+(`cancelReleaseRequestStep`), all in `a project with steps running, next and waiting`, which also holds
+`list`'s queue (`listProjectReleaseRequests`, `listRepositoryReleaseRequests`); `step`'s log
+(`getReleaseRequestStepLog`) and `rerun-step`'s door (`rerunReleaseRequestStep`) in `a mirrored release
+request whose build failed`. A step row's fields that are null until the step gets that far are bound
+type-or-null where the recording holds a value (`CliPact.valued`). The table is bound to qits-release's published golden masters
 (`qits-release-golden-masters`, pinned by `qits.release-golden-masters.version`; qits-3669), which
 replaced a hand-written stand-in; `pacts/qits-platform-access-monorepo_qits-release-service.json`
 (declared in release.yml's `contracts.pacts`) holds every live row.

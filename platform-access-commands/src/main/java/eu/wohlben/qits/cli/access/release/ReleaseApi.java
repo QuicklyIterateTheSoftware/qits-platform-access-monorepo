@@ -22,10 +22,11 @@ import java.util.stream.Collectors;
  * The doors of qits-release-service ({@code /release/api}, application {@code qits-release}) the
  * commands call, read as JSON trees like every platform answer: a repository's release requests and
  * one request found in its project, which is how {@code --request} is found, and a request's review
- * threads (qits-3639): list them, start one, reply, edit a comment, resolve and reopen.
+ * threads (qits-3639): list them, start one, reply, edit a comment, resolve and reopen. And the
+ * project's step runs (qits-3953): list them, read one and its log, cancel one, run one again.
  * <p>
- * A thread's comments are written by people and agents, so whoever prints them puts every value
- * through {@code SafeText}.
+ * A thread's comments are written by people and agents, and a step's log by the code it runs, so
+ * whoever prints them puts every value through {@code SafeText}.
  */
 public final class ReleaseApi {
 
@@ -62,7 +63,7 @@ public final class ReleaseApi {
 
     /**
      * {@code {"requests":[…]}}: the repository's requests, each with its {@code id}, {@code
-     * qualifiedId} and {@code state}. Without a state the open ones; {@code all} for every state.
+     * qualifiedId}, {@code state} and {@code queue}, in the order the platform runs them. Without a state the open ones; {@code all} for every state.
      */
     public JsonNode releaseRequests(String repoId, String state) throws CliFailure, InterruptedException {
         String query = state == null || state.isBlank() ? ""
@@ -71,8 +72,8 @@ public final class ReleaseApi {
     }
 
     /**
-     * {@code {"requests":[…]}}: the release requests of every repository of the project, most
-     * recently moved first, each with its {@code repoName}. Without a state the service answers the
+     * {@code {"requests":[…]}}: the release requests of every repository of the project, each with
+     * its {@code repoName} and {@code queue}, in the order the platform runs them (qits-3953). Without a state the service answers the
      * open ones plus the last 10 finalized; {@code all} is every state, and a state's name narrows
      * to it.
      */
@@ -282,6 +283,61 @@ public final class ReleaseApi {
         ObjectNode body = JSON.createObjectNode();
         body.put("resolved", resolved);
         return client.put(uri(threadsPath(repoId, requestId) + "/" + segment(threadId) + "/resolved"), body);
+    }
+
+    /**
+     * {@code {"steps":[…],"counts":{running,next,waiting,finished}}}: the project's step runs in the
+     * order the platform runs them (qits-3953): running, then next in the scheduler's order, then
+     * waiting, then the ended ones, newest first. Each filter is left out when null; {@code state}
+     * is a comma list of groups or step states, {@code repository} an id or a name, {@code request}
+     * an id or a qualified id, {@code limit} caps the ended steps.
+     */
+    public JsonNode projectSteps(String projectId, String state, String repository, String request, Integer limit)
+            throws CliFailure, InterruptedException {
+        List<String> params = new ArrayList<>();
+        addQuery(params, "state", state);
+        addQuery(params, "repository", repository);
+        addQuery(params, "request", request);
+        if (limit != null) {
+            params.add("limit=" + limit);
+        }
+        return client.get(uri("/release/api/projects/" + segment(projectId) + "/steps"
+                + query(params.toArray(String[]::new))));
+    }
+
+    /** {@code {"step":{…}}}: one step run of the project, the same row as {@link #projectSteps}. */
+    public JsonNode projectStep(String projectId, long stepRunId) throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/projects/" + segment(projectId) + "/steps/" + stepRunId));
+    }
+
+    /**
+     * {@code {"stepRunId","text","truncated","next","source"}}: one page of a step's log, the lines
+     * after {@code after} (null: from the start). The text is written by the code the step runs.
+     */
+    public JsonNode stepLog(String repoId, String requestId, long stepRunId, String after)
+            throws CliFailure, InterruptedException {
+        String query = after == null || after.isBlank() ? ""
+                : "?after=" + URLEncoder.encode(after, StandardCharsets.UTF_8);
+        return client.get(uri(stepPath(repoId, requestId, stepRunId) + "/log" + query));
+    }
+
+    /** {@code {"step":{…}}}: the step, stopped; {@code reason} (null for none) is kept in its detail. */
+    public JsonNode cancelStep(String repoId, String requestId, long stepRunId, String reason)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        if (reason != null && !reason.isBlank()) {
+            body.put("reason", reason.strip());
+        }
+        return client.post(uri(stepPath(repoId, requestId, stepRunId) + "/cancel"), body);
+    }
+
+    /** {@code {"step":{…},"scope","detail"}}: the pipeline that holds the step, started again. */
+    public JsonNode rerunStep(String repoId, String requestId, long stepRunId) throws CliFailure, InterruptedException {
+        return client.post(uri(stepPath(repoId, requestId, stepRunId) + "/rerun"));
+    }
+
+    private static String stepPath(String repoId, String requestId, long stepRunId) {
+        return REQUESTS_OF + segment(repoId) + "/release-requests/" + segment(requestId) + "/steps/" + stepRunId;
     }
 
     /** The OpenAPI document the running service serves, as JSON. */

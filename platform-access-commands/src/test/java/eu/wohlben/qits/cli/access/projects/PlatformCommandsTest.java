@@ -608,10 +608,10 @@ class PlatformCommandsTest {
         Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "list");
 
         assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("ID        STATE     FREEZE  PRIORITY  ITEMS")
-                .contains("11111111  PENDING   -       HIGH      Ship the new log view")
-                .contains("22222222  RELEASED").contains("Cut, still gating")
-                .contains("33333333  REJECTED").doesNotContain("FINALIZED").doesNotContain("Old release");
+        assertThat(r.out()).contains("ID        QUEUE  ENDS  STATE     FREEZE  PRIORITY  ITEMS")
+                .contains("11111111  -      -     PENDING   -       HIGH      Ship the new log view")
+                .contains("22222222  -      -     RELEASED").contains("Cut, still gating")
+                .contains("33333333  -      -     REJECTED").doesNotContain("FINALIZED").doesNotContain("Old release");
         assertThat(platform.requests("GET", REQUESTS).getFirst().query()).isNull();
     }
 
@@ -649,11 +649,11 @@ class PlatformCommandsTest {
 
         assertThat(r.exit()).isZero();
         assertThat(r.out())
-                .contains("ID        REPOSITORY        STATE      FREEZE  APPROVAL      PRIORITY  ITEMS")
-                .contains("55555555  qits-ci-frontend  PENDING    -       WAITING       BLOCKING  Dark theme")
-                .contains("11111111  qits-ci-service   PENDING")
+                .contains("ID        REPOSITORY        QUEUE  ENDS  STATE      FREEZE  APPROVAL      PRIORITY  ITEMS")
+                .contains("55555555  qits-ci-frontend  -      -     PENDING    -       WAITING       BLOCKING  Dark theme")
+                .contains("11111111  qits-ci-service   -      -     PENDING")
                 // The landing app's default: the last finalized stay, nothing is dropped.
-                .contains("77777777  qits-ci-service   FINALIZED").contains("2026.910.1");
+                .contains("77777777  qits-ci-service   -      -     FINALIZED").contains("2026.910.1");
         assertThat(platform.requests("GET", PROJECT_REQUESTS).getFirst().query()).isNull();
         assertThat(platform.requests("GET", REQUESTS)).isEmpty();
         assertThat(platform.requests("GET", GITHOST_REPOSITORIES)).isEmpty();
@@ -766,9 +766,9 @@ class PlatformCommandsTest {
                 """);
 
         Result list = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "list");
-        assertThat(list.out()).contains("11111111  PENDING  -       HIGH      feature/a; feature/b ")
-                .contains("22222222  PENDING  -       HIGH      main ")
-                .contains("33333333  PENDING  -       HIGH      qits-9 Search the log; qits-10 Keep the log view open acros…")
+        assertThat(list.out()).contains("11111111  -      -     PENDING  -       HIGH      feature/a; feature/b ")
+                .contains("22222222  -      -     PENDING  -       HIGH      main ")
+                .contains("33333333  -      -     PENDING  -       HIGH      qits-9 Search the log; qits-10 Keep the log view open acros…")
                 .doesNotContain("never read");
 
         Result shown = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "create",
@@ -1035,24 +1035,24 @@ class PlatformCommandsTest {
         Result project = run("release-request", "--project", "qits", "list");
         assertThat(project.exit()).as(project.err()).isZero();
         assertThat(project.out().lines().toList()).anySatisfy(l -> assertThat(l)
-                        .startsWith("ID                     REPOSITORY        STATE    FREEZE      APPROVAL"))
+                        .startsWith("ID                     REPOSITORY        QUEUE  ENDS  STATE    FREEZE      APPROVAL"))
                 .anySatisfy(l -> assertThat(l)
-                        .startsWith("qits-ci-service-rr-13  qits-ci-service   PENDING  3/3 frozen  NOT_REQUIRED"))
+                        .startsWith("qits-ci-service-rr-13  qits-ci-service   -      -     PENDING  3/3 frozen  NOT_REQUIRED"))
                 .anySatisfy(l -> assertThat(l)
-                        .startsWith("qits-ci-service-rr-14  qits-ci-service   PENDING  queued      NOT_REQUIRED"))
+                        .startsWith("qits-ci-service-rr-14  qits-ci-service   -      -     PENDING  queued      NOT_REQUIRED"))
                 .anySatisfy(l -> assertThat(l)
-                        .startsWith("qits-ci-frontend-rr-2  qits-ci-frontend  READY    1/3         NOT_REQUIRED"))
+                        .startsWith("qits-ci-frontend-rr-2  qits-ci-frontend  -      -     READY    1/3         NOT_REQUIRED"))
                 .anySatisfy(l -> assertThat(l)
-                        .startsWith("qits-ci-frontend-rr-3  qits-ci-frontend  PENDING  off         NOT_REQUIRED"));
+                        .startsWith("qits-ci-frontend-rr-3  qits-ci-frontend  -      -     PENDING  off         NOT_REQUIRED"));
 
         Result repository = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "list");
         assertThat(repository.exit()).as(repository.err()).isZero();
         assertThat(repository.out().lines().toList()).anySatisfy(l -> assertThat(l)
-                        .startsWith("ID                     STATE    FREEZE      PRIORITY  ITEMS"))
+                        .startsWith("ID                     QUEUE  ENDS  STATE    FREEZE      PRIORITY  ITEMS"))
                 .anySatisfy(l -> assertThat(l)
-                        .startsWith("qits-ci-service-rr-13  PENDING  3/3 frozen  HIGH      Ship the log view"))
+                        .startsWith("qits-ci-service-rr-13  -      -     PENDING  3/3 frozen  HIGH      Ship the log view"))
                 .anySatisfy(l -> assertThat(l)
-                        .startsWith("qits-ci-service-rr-14  PENDING  queued      MEDIUM    Ship the log search"));
+                        .startsWith("qits-ci-service-rr-14  -      -     PENDING  queued      MEDIUM    Ship the log search"));
     }
 
     // --- joining a branch to a request ---
@@ -1235,8 +1235,8 @@ class PlatformCommandsTest {
         Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "list");
 
         assertThat(r.exit()).isZero();
-        assertThat(r.out()).startsWith("ID                     STATE     FREEZE  PRIORITY  ITEMS              VERSION     UPDATED\n"
-                + "qits-ci-service-rr-12  PENDING   -       HIGH      Ship the log view  -           2026-09-12 ");
+        assertThat(r.out()).startsWith("ID                     QUEUE  ENDS  STATE     FREEZE  PRIORITY  ITEMS              VERSION     UPDATED\n"
+                + "qits-ci-service-rr-12  -      -     PENDING   -       HIGH      Ship the log view  -           2026-09-12 ");
         assertThat(r.out()).doesNotContain("11111111");
     }
 

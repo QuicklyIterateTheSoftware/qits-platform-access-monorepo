@@ -149,6 +149,32 @@ class PlatformSourcesTest {
     }
 
     @Test
+    void aStepIsPickedByItsPlaceRequestAndState() {
+        platform.answer("GET", "/release/api/projects/" + QITS + "/steps", """
+                {"steps":[
+                  {"id":312,"requestQualifiedId":"qits-ci-service-rr-12","phase":"QA","step":"build","state":"QUEUED",
+                   "queue":{"group":"NEXT","position":2,"reason":"target full"}},
+                  {"id":99,"requestQualifiedId":"qits-ci-service-rr-11","phase":"QA","step":"test","state":"FAILED",
+                   "queue":{"group":"FINISHED","position":null,"reason":null}}],
+                 "counts":{"running":0,"next":1,"waiting":0,"finished":1}}
+                """);
+        StepSource source = source(new StepSource());
+        assertThat(source.dependsOn()).containsExactly("project");
+        assertThat(source.choices(Map.of("project", "qits"))).satisfiesExactly(
+                choice -> {
+                    assertThat(choice.value()).isEqualTo("312");
+                    assertThat(choice.label()).startsWith("312").contains("NEXT #2", "qits-ci-service-rr-12",
+                            "QA/build", "QUEUED");
+                },
+                choice -> {
+                    assertThat(choice.value()).isEqualTo("99");
+                    assertThat(choice.label()).contains("FINISHED", "FAILED");
+                });
+        assertThat(platform.requests("GET", "/release/api/projects/" + QITS + "/steps").getFirst().query())
+                .isEqualTo("limit=30");
+    }
+
+    @Test
     void aRefusalArrivesAsItsOwnSentence() {
         assertThatThrownBy(() -> source(new RepositorySource()).choices(Map.of("project", "nothing")))
                 .isInstanceOf(IllegalStateException.class)
@@ -166,5 +192,11 @@ class PlatformSourcesTest {
                 .isEqualTo(RepositorySource.class);
         assertThat(qits.child("release-request").child("dependencies").row("request").completionSource())
                 .isEqualTo(ReleaseRequestSource.class);
+        assertThat(qits.child("release-request").child("steps").row("request").completionSource())
+                .isEqualTo(ReleaseRequestSource.class);
+        for (String command : java.util.List.of("step", "cancel-step", "rerun-step")) {
+            assertThat(qits.child("release-request").child(command).row("step id").completionSource()).as(command)
+                    .isEqualTo(StepSource.class);
+        }
     }
 }

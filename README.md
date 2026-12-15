@@ -9,19 +9,17 @@ Commands:
 - `qits session-daemon` keeps that session fresh for as long as it runs.
 - `qits projects list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
-  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies` read from and ask the projects service;
+  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies|comments|steps|step|cancel-step|rerun-step` read from and ask the release service;
   `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects|loc`, and every
   lookup of a repository by name, read the githost, which follows the projects service's repositories
   up to a minute late (qits-3387); the repository writes (create, delete, reconcile, archive,
   unarchive, backup reset, remote-login) go to the githost too (qits-3841);
   `qits repositories remote-login` attaches this terminal to a repository's backup-remote sign-in, and
   `qits repositories backup reset` makes a backup twin whose main holds unrelated history ours.
-- `qits ci runs|run|retry|cancel` lists a repository's CI runs, shows a run with its steps and their logs,
-  runs a finished run again, and stops a queued or running one. `qits ci report show` shows a run's release reports (which tests
-  failed, and why; the line coverage of the tree and of the change; the pacts and provider states the
-  change adds or removes; the entity diagram's tables and columns it changes); `qits ci report submit` is the
-  CI step's side that collects and uploads them. `qits ci screenshot-record key|restore|save` lets the
-  screenshot-baselines script render once per change of sources (qits-3449).
+- `qits release-request steps|step|cancel-step|rerun-step` (qits-3953) list what the release service
+  runs now, runs next and waits for across a project, in its order, show one step with its exit code and
+  its log (`--logs`, or `--follow` while it runs), stop one, and run one again. They replace `qits ci
+  runs|run|cancel|retry`, which went with qits-ci (qits-3382).
 - `qits orchestrator processes|runs|start|run` lists qits-orchestrator's technical processes (gc,
   scan, sbom-check), a kind's runs, starts one (`--dry-run` where the kind offers it) and shows a
   run with its steps, or one step with its request and response.
@@ -753,15 +751,11 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
         --kind <kind> [--request <id>]
     qits release-request --project <project> --repository <repository> rerun \
         --request <id> --phase QA|PUBLISH|DEPLOY
-    qits ci runs --project <project> --repository <repository> [--branch <branch>] \
-        [--status <STATUS>] [--release-request <id>] [--limit <n>]
-    qits ci run <run id> [--logs] [--project <project> --repository <repository>]
-    qits ci retry <run id> [--project <project> --repository <repository>]
-    qits ci cancel <run id> [--reason <text>] [--project <project> --repository <repository>]
-    qits ci report show <run id> [--kind <kind>] [--project <project> --repository <repository>]
-    qits ci report submit --exit-code <n> [--root <dir>]          (in a CI step only)
-    qits ci screenshot-record key|restore|save --script <file> \
-        --output-glob <glob>... [--refs <dir>] [--root <dir>]     (in a CI step only)
+    qits release-request --project <project> [--repository <repository>] steps \
+        [--state <STATE,...>] [--request <id>] [--limit <n>]
+    qits release-request --project <project> step <step id> [--logs | --follow]
+    qits release-request --project <project> cancel-step <step id> [--reason <text>]
+    qits release-request --project <project> rerun-step <step id>
     qits users invite
     qits users register --token <token> <username>
     qits users list
@@ -1085,7 +1079,7 @@ state and its archetype's lifecycle; neither turns the qualified id into a UUID.
 403, 404 and 409 answers are printed with the service's own sentence, exit code 1.
 
 The table prints the item's qualified id, archetype, status, title and time; `-o json` prints the
-service's answer. An item's text is written by people and agents, so, as for `qits ci`, the table
+service's answer. An item's text is written by people and agents, so, as for a release step's log, the table
 form takes terminal control characters out of every value, and `-o json` writes them as escapes.
 
     qits work list --project qits --archetype epic --status REFINED
@@ -1168,14 +1162,19 @@ the request still waits on its remaining gates, one of which (PUBLISH) is the ta
 pipeline.
 
 `list` without `--repository` shows the requests of every repository of the project, as the landing
-app does: the service's default answer, which is the open requests and the last 10 finalized ones,
-most recently moved first. Columns: id, repository, state, approval, priority, items, version,
-updated.
+app does: the service's default answer, which is the open requests and the last 10 finalized ones.
+Columns: id, repository, queue, ends, state, freeze, approval, priority, items, version, updated.
 
 `list --repository <repository>` shows that repository's open requests: every state but FINALIZED,
 WITHDRAWN and OBSOLETE. The service's default answer holds the open requests and the last 10
-finalized ones; the command drops the finalized. Columns: id, state, priority, items, version,
-updated.
+finalized ones; the command drops the finalized. Columns: id, queue, ends, state, freeze, priority,
+items, version, updated.
+
+Both lists come in the order the platform runs the work (qits-3953), and the command keeps it as the
+service answers it, `--limit` included: the requests with a running step, then the next ones in the
+scheduler's order, then the waiting ones, then the ended ones, newest first. The queue column says
+which: `RUNNING`, `NEXT #n`, `WAITING: <what it waits for>` or `FINISHED`; ends is the predicted end
+(`~`), from how long the same steps usually take. A service that sends no `queue` shows dashes.
 
 The items column is what the request releases: its items' labels, joined with `; `. The platform
 makes one item per branch somebody named (main never is one), labelled with the work item the
@@ -1343,144 +1342,50 @@ it sends one. `-o json` is the service's answer as it came.
     qits release-request --project qits --repository qits-ci-service dependencies \
         --request qits-ci-service-rr-12 -o json
 
-A red gating build that was the platform's fault and not the code's (a flaked container, a registry
-that was down) is retried with `qits ci retry`, not with a new request and not with `withdraw`.
-`withdraw` is only for a request that must not ship.
+A red step that was the platform's fault and not the code's (a flaked container, a registry that was
+down) runs again with `rerun-step`, not with a new request and not with `withdraw`. `withdraw` is only
+for a request that must not ship.
 
-#### qits release-request shadow
+#### qits release-request steps, step, cancel-step, rerun-step
 
-The shadow run of qits-release, the new release service (epic qits-3367, qits-3548): while its toggle
-is off it opens a request of its own (`<short slug>-rr-<n>`, such as `csa-rr-1`) for every request of
-the flow above, builds the same fold on a standing checkout and stops before the tag. Four reads, the
-same the landing app's shadow pages make; nothing here changes anything.
+The steps of the project's release requests on qits-release (qits-3953), what `qits ci
+runs|run|cancel|retry` showed before qits-ci was removed (qits-3382). `--project` is needed; a step is
+found through the project (`getProjectReleaseStep`), which names its repository and request.
 
-- `list` is the pairs, newest first: each request beside its mirror, the verdict of each side and the
-  seconds to it, the mirror's build state, and whether the verdicts agree. Without `--repository` it is
-  the whole run and needs no `--project`; `--limit` (1 to 1000) caps it.
-- `summary` is the run in sum: the counts, and the median and mean seconds to verdict of each flow.
-- `show --request <ref>` is one qits-release request: its state, fold, build verdict, newest release and
-  quality gates, then its standing checkout: the volume and the target it is held on, the worktrees and
-  every step run with its memory, target and exit. `<ref>` is the mirror's name, the name of the request
-  it mirrors, or the mirror's uuid; a name is found among the repository's newest 100 pairs.
-- `step-log --request <ref> --step <id>` is one page of a step's log (`--after <instant>` for the next
-  page, which the last line names when there is more).
+- `steps` lists them in the order the platform runs them, as the service answers: running, next (with
+  its place in the scheduler's order), waiting (with what it waits for), then the ended ones, newest
+  first. Every repository by default; `--repository` (id or name), `--request` (id or qualified id) and
+  `--state` (groups `RUNNING`, `NEXT`, `WAITING`, `FINISHED`, `LIVE`, or step states, comma separated)
+  narrow it, all on the service. `--limit` (1 to 500, the service's default 50) caps the ended steps;
+  live ones are always all listed. Columns: queue, id, request, repository, phase/step, state (with
+  the attempt after a retry), exit code, target, memory MB held/asked, since (started, or queued), took
+  (so far while it runs, then how long it usually takes), ends (the end, or `~` the predicted one),
+  reason (what it waits for, or why it failed). The last line counts each group.
+- `step <id>` shows one step with every field. A FAILED step also shows the last 20 lines of its
+  log. `--logs` prints the whole log, page after page (`getReleaseRequestStepLog` with `after=next`
+  while a page says `truncated`). `--follow` reads the step's state, then every new page, every 2
+  seconds, until a read after the step ended has printed the rest; when the container is gone the
+  stored tail is printed only from after the last line already shown, so no line comes twice. Ctrl-C
+  stops it. `--follow` takes no `-o json`, and the MCP service refuses it (a tool call cannot stream),
+  as it refuses `--attach`. `-o json --logs` adds `log` (`text`, `source`, `cut`) to the answer.
+- `cancel-step <id> [--reason <text>]` stops a live step: it FAILS with failure CANCELLED and the rest
+  of its pipeline is skipped. HTTP 409 for an ended step or a publish step, 503 when the checkout is
+  busy (ask again).
+- `rerun-step <id>` runs the pipeline that holds the step again at the same commit (scope QA,
+  AUTOMATION, PUBLISH or SOURCE), skipping dependency steps whose key files did not change. HTTP 409
+  while that pipeline runs, for a step of an older move, or when the request is queued or ended.
 
-The address is `--release-url`, else `QITS_RELEASE_URL`, else the `release` vhost. The pact
-(`pacts/qits-platform-access-monorepo_qits-release-service.json`) is written against qits-release's
-published golden masters (`ReleaseContract`, qits-3669).
+A step's log is written by the code it builds, so every line goes through `SafeText`, and `-o json`
+writes control characters as escapes. The TUI offers the project's live and newest steps for `<step
+id>` (`StepSource`).
 
-### qits ci
-
-The builds of qits-ci. `--project` and `--repository` are as for `release-request`, and may come
-before or after the command. Reading runs needs the role `qits:admin` or `qits:system`; `retry`
-needs `qits:admin`.
-
-`runs` lists a repository's runs, newest first. Columns: id (the first 8 characters), status,
-branch, commit, release request, created, and how long the run took (so far, while it runs). The
-service filters by repository and count only. So `--branch`, `--status` and `--release-request` are
-applied here, over all of the repository's runs, and `--limit` (default 20) after them. Without a
-filter, `--limit` goes to the service.
-
-A release request's gating runs build its backing branch `release/<request id>` and carry the
-request's id and uuid. `--release-request` takes the id as `qits release-request list` shows it
-(`qits-ci-service-rr-12`), the uuid, or the uuid's start. The release request column shows the id
-(the uuid's first 8 characters for a run from an older qits-ci).
-
-`run` shows one run: what it built, its status, trigger and times, and its steps with their exit
-codes. `--logs` adds each step's output. The service keeps the end of each step's output, and for a
-running step, what it has printed so far; there is no live stream, so run the command again to
-follow a run. The output is written by the code the run builds, so the command takes terminal
-control characters out of every line, as `qits observe` does, and `-o json` writes them as escapes.
-The exit code says whether the read worked, not whether the run passed.
-
-`retry` runs a finished run again: the same commit, pipeline and release request. It prints the new
-run's id and how to follow it. A run that has not finished yet answers HTTP 409, and an unknown run
-HTTP 404; both exit with 1.
-
-`run` and `retry` take the whole run id. With `--project` and `--repository` they also take the
-start of it, looked up among that repository's runs.
-
-    qits ci runs --project qits --repository qits-ci-service --release-request qits-ci-service-rr-12
-    qits ci run 5f2c0a9e --project qits --repository qits-ci-service --logs
-    qits ci retry 5f2c0a9e --project qits --repository qits-ci-service
-
-`report show` lists a run's release reports: the structured results a release request's QA run
-produces beside its verdict, one per kind and step, with their highlights ("3 tests failed").
-`--kind` also prints that kind's whole report as JSON, and `-o json` prints the service's answer.
-Today's kinds are `test-results`: the totals, a line per tool and module, and every failing test with
-its language, tool, file, class, name, shape (`ASSERTION`, `ERROR`, `TIMEOUT`, `SETUP`) and message;
-and `coverage`: the total line coverage and the baseline's, the diff coverage (the coverable lines the
-change added or touched against the baseline's tag, how many of them are covered, and the uncovered
-ones as line ranges per file), and a line per file; and `contracts`: the pacts the repository holds as
-consumer (`pacts/*.json`), the pacts it verified as provider (Pact-JVM's JSON verification report), and
-the provider states its golden-master index declares, each interaction without its bodies but with a
-`contentHash`. Its highlights name the pacts, interactions and provider states added or removed since
-the baseline; `ContractChanges` holds the rules, and the fixtures under
-`platform-access-commands/src/test/resources/report/contracts/diff/` pin them for the view in
-`@qits/ui-components`, which copies them verbatim. And `entity-changes`: the generated entity diagrams
-under `docs/database/` (see `qits database diagram` below) compared with the same files at the
-baseline's tag, read back with `MermaidEntityDiagramFormat`: per unit (file) its status (`ADDED`,
-`REMOVED`, `CHANGED`, `UNCHANGED`, or `CURRENT` when there is no baseline or the baseline had no
-diagram), the tables added, removed or changed with their columns (`"<type>, <null|not null>[, PK][,
-FK][, UK][, <length>]"`, then `lob`, `version`, `generated`), the relations added and removed, and the
-Mermaid text before (changed and removed units) and after. Above 1 MiB the `after` text of unchanged
-units goes first, then that of current ones, and `truncated` says so. Its highlights count the tables
-added, changed and removed, and the columns removed or narrowed (not null gained, another type, a
-shorter length). And `stale-outputs` (qits-1920): the `check-outputs:` kinds the step found stale, read from
-the file `QITS_CI_STALE_OUTPUTS` names (one `<kind>\t<regenerate command>` line each, as qits-ci's
-output check writes it), with one `bad` highlight per kind (`stale outputs: <kind>`; the regenerate
-command is in the payload, too long for a highlight); no file, or
-no line in it, is not reported, and there is no baseline comparison. And `golden-master-coverage`
-(qits-1940): the operations of a java service's OpenAPI document that no golden master records, read
-from the file `QITS_CI_UNCOVERED_OPERATIONS` names (one `<name>\t<METHOD>\t<path>` line each, as `qits
-contracts coverage --out` writes it); the payload is `{"uncovered": [{name, method, path}]}`. Unlike
-stale-outputs, an empty file IS reported, with nothing uncovered: the command writes the file on every
-run it completes, so empty is a clean pass. No variable or no file is not reported. qits-projects
-reads only the highlights, so their texts are fixed: `uncovered operations: <n>` first (`bad`, or
-`good` at 0), then `uncovered: <name>` (`bad`) for each of the first nine, ten in all at most.
-
-`screenshot-record` (qits-3449) is run by the screenshot-baselines script, in the automation and in
-QA's output check. `restore` computes the key of the checkout (sha256 of a format line, git's tree id of
-HEAD without the files matching `--output-glob`, and the sha256 of `--script`), asks qits-ci for the
-record of that key on the run's renderer image, checks that a commit that wrote it has the same sources
-tree (fetching it from `QITS_CI_REPOSITORY_URL` when missing), and then makes the outputs exactly the
-recorded ones: exit 0, nothing to render. Exit 3 means render, with the reason on stdout. `save`, after a
-complete render, sends the references and the other output files; it refuses (exit 3) when a reference
-has no rendered file with its hash and size, when `--run-record` marks a spec incomplete, or when tracked
-sources differ from HEAD. It sends its sources tree and script hash with the record; qits-ci checks
-that they make the key, and binds the record to the run's repository, commit, renderer image and
-script itself. Only a release request's screenshot-baselines automation records; qits-ci serves a
-record only to runs of the same release request, and only when the git host's diff of the writer's
-commit and the reading run's commit touches output paths only, and restore uses it only when the writer's commit, as
-qits-ci recorded it, has the same sources tree in this checkout too. A record writes
-only screenshot and freeze references under `--refs` and `testing/browser/routes.json` and
-`renderer.txt`; never a path through a symbolic link or under `.git*`, `node_modules` or `.config`.
-
-`report submit` is what the hook qits-ci composes after every QA step runs, whatever the step's
-script exited with (`--exit-code`). It reads the step's files (`**/target/surefire-reports`,
-`**/target/failsafe-reports`, `.qits-reports/vitest-*.xml`, `.qits-reports/go-*.xml` (gotestsum) for
-tests; `.qits-reports/jacoco.exec` read against every `**/target/classes`,
-`coverage/**/coverage-final.json` or `.qits-reports/coverage/**/coverage-final.json`, and
-`.qits-reports/go-cover.out` (`go test -coverprofile`) for coverage; `pacts/*.json`,
-`.qits-reports/pact-verification/*.json` (Pact-JVM's report; `go-<provider>.json` is a pact-go
-provider test's, which writes it itself in Pact-JVM's shape, as pact-go v2 writes none) and `golden-masters/index.json` for contracts, only in a step
-where test results were found; the generated `docs/database/*.md` for entity-changes, in step 0
-only), compares with the baseline (the same
-kind in the QA run of the release request that produced the newest released version), and PUTs one
-report per kind to `https://ci.qits.$QITS_DOMAIN`, with the publish chain's bearer. It takes the run
-from `QITS_CI_RUN_ID`, `QITS_CI_STEP_INDEX`, `QITS_CI_SHA`, `QITS_CI_REPO_NAME` and
-`QITS_CI_PROJECT_ID`, gives up after 120 seconds, and never changes the step's verdict: the hook
-ignores its exit code. A kind is one implementation in `report/`, listed in `ReportKinds`.
-With a baseline, the coverage and entity-changes kinds fetch the baseline's tag into the step's shallow clone
-(`git fetch --depth=1 "$QITS_CI_REPOSITORY_URL" refs/tags/<version>:refs/tags/<version>`, with the
-step's own git credentials), once for both: coverage diffs it against `HEAD`, entity-changes reads
-`docs/database/` there. When git cannot, the diff coverage is left out and the entity diagram reads as
-new, with one warning, never wrong.
-
-    qits ci report show 5f2c0a9e --project qits --repository qits-ci-service --kind test-results
-    qits ci report show 5f2c0a9e --project qits --repository qits-ci-service --kind coverage
-    qits ci report show 5f2c0a9e --project qits --repository qits-landing-app --kind contracts
-    qits ci report show 5f2c0a9e --project qits --repository qits-ci-service --kind entity-changes
+    qits release-request --project qits steps
+    qits release-request --project qits steps --state NEXT,WAITING
+    qits release-request --project qits --repository qits-ci-service steps --state FAILED --limit 5
+    qits release-request --project qits step 104 --logs
+    qits release-request --project qits step 104 --follow
+    qits release-request --project qits cancel-step 104 --reason "superseded by a fix"
+    qits release-request --project qits rerun-step 104
 
 ### qits database diagram
 

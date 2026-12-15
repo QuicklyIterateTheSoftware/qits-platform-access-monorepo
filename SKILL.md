@@ -3084,6 +3084,8 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them.
 
+steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again.
+
 A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).
 
 create, join, withdraw, approve and decline print the request's quality gates as the platform sends them: one row per gate (kind, position, state, detail), and, under a gate that is waiting on something specific, one indented line per check it is waiting for (such as the upstream request an upstream-in-flight gate names). An older platform with no qualityGates[] yet gets the deprecated gates table instead (kind, state, reason).
@@ -3091,7 +3093,7 @@ create, join, withdraw, approve and decline print the request's quality gates as
 ### Notes
 
 - A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push. Fix the branch and push; do not open a new request.
-- When a red build was the platform's fault and not the code's (a flaked container, a registry that was down), retry that run with `qits ci retry <run id>`: it builds the same commit again. `qits ci runs --release-request <id>` finds the request's runs. A red automation's run (a dependency bump, golden recordings, the entity diagram, screenshot baselines, cli-tapes, estate pins) is re-run with `qits release-request regenerate --kind <kind>` instead, not `qits ci retry`. Do not open a new request, and do not withdraw this one.
+- When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step <step id>`: it builds the same commit again. `steps --request <id> --state FAILED` finds the request's red steps, and `step <step id>` shows why one failed. Do not open a new request, and do not withdraw this one.
 - When one branch alone holds a shared request back (it conflicts, its check is red, it is not ready), move it with `move`: do not force-push it back to main, and do not hold the others. An agent whose own branch blocks a shared request moves it itself.
 - `withdraw` is only for a request that must not ship: the change is wrong, or nobody wants it any more. WITHDRAWN is final.
 - approve and decline judge one fold: the request's merged sha. A push that folds the request again leaves the decision behind, and the new fold waits for a decision of its own.
@@ -3103,7 +3105,9 @@ create, join, withdraw, approve and decline print the request's quality gates as
 
 List release requests: of the whole project, or of one repository with --repository.
 
-Without --repository it shows every repository's requests, as the landing app does: the open ones and the last 10 FINALIZED, most recently moved first, with a REPOSITORY and an APPROVAL column.
+Without --repository it shows every repository's requests, as the landing app does: the open ones and the last 10 FINALIZED, with a REPOSITORY and an APPROVAL column.
+
+Both come in the order the platform runs them, kept as the service answers: the requests with a running step, then the next ones in the scheduler's order, then the waiting ones, then the ended ones, newest first. The QUEUE column says which: RUNNING, NEXT #n, WAITING with what it waits for, or FINISHED; ENDS is the predicted end (~), from how long the same steps usually take.
 
 With --repository it shows that repository's open requests only. Open means every state but FINALIZED, WITHDRAWN and OBSOLETE.
 
@@ -3118,7 +3122,7 @@ qits release-request list [--githost-url <url>] [--limit <n>] [--output table|js
 | Name | What it does |
 |---|---|
 | `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
-| `--limit <n>` | Show at most this many requests, the most recent first. Default: all that came back. |
+| `--limit <n>` | Show at most this many requests, the first in the list's order. Default: all that came back. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -3296,7 +3300,7 @@ qits release-request --project qits --repository qits-ci-service withdraw --requ
 qits release-request --project qits --repository qits-ci-service withdraw --request qits-ci-service-rr-12 --reason "The log view moves to qits-observability"
 ```
 
-- Only for a request that must not ship. A gating build that was red because of the platform, not the code, runs again with `qits ci retry <run id>`. A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push.
+- Only for a request that must not ship. A gating build that was red because of the platform, not the code, runs again with `rerun-step <step id>`. A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push.
 - Without --reason the platform writes who withdrew it.
 - A RELEASED, FINALIZED, WITHDRAWN or OBSOLETE request cannot be withdrawn (HTTP 409).
 
@@ -3776,6 +3780,171 @@ qits release-request --project qits comments unresolve --request qits-ci-service
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits release-request steps
+
+List the steps of the project's release requests in the order the platform runs them: what runs now, what runs next, what waits, then the ended ones, newest first.
+
+Every repository of the project by default; --repository, --request and --state narrow it. Live steps are always all listed; --limit caps the ended ones.
+
+Columns: QUEUE (RUNNING; NEXT #n, its place in the scheduler's order, which waits for a target or release memory; WAITING, which waits for something else; FINISHED), the step's ID (what `step`, `cancel-step` and `rerun-step` take), its REQUEST and REPOSITORY, STEP (phase/step), STATE (with the attempt after a retry: FAILED #2), EXIT (the exit code), TARGET (where it runs), MEMORY MB (release memory held now / asked for), SINCE (when it started, or was queued), TOOK (so far, while it runs; after the slash how long it usually takes), ENDS (when it ended, or ~ the predicted end) and REASON (what it waits for; why it failed).
+
+The last line counts the steps of each group the filters match.
+
+```
+qits release-request steps [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>] [--state <STATE,...>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--limit <n>` | At most this many ended steps, the newest, from 1 to 500. Live steps are always all listed. Default: the service's, 50. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | Only the steps of this release request: its id as list shows it (qits-ci-service-rr-12), or its uuid. |
+| `--state <STATE,...>` | Only these groups or step states, comma separated: RUNNING, NEXT, WAITING, FINISHED, LIVE, or QUEUED, LEASED, FAILED and the other step states. Default: every live step and the newest ended ones. |
+
+### Examples
+
+```
+qits release-request --project qits steps
+qits release-request --project qits steps --state LIVE
+qits release-request --project qits steps --state NEXT,WAITING
+qits release-request --project qits --repository qits-ci-service steps --state FAILED --limit 5
+qits release-request --project qits steps --request qits-ci-service-rr-12 -o json
+```
+
+- --state takes groups (RUNNING, NEXT, WAITING, FINISHED, and LIVE for the first three) or step states (QUEUED, STARTING, LEASED, RUNNING, ENDING, SUCCEEDED, FAILED, SKIPPED, SUPERSEDED, OWED), comma separated.
+- The order is the service's, kept as it came: nothing here sorts the rows again.
+- `qits release-request --project <p> step <id> --logs` shows a step's log; --follow follows a running one.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example a --state it does not know, HTTP 400), or cannot be reached.
+- `2` Used wrongly (for example a --limit outside 1 to 500), not signed in, or the session ended.
+
+## qits release-request step
+
+Show one release step with every field: its place in the queue and what it waits for, its state, exit code and failure, its request, repository, worktree and commit, the target and memory, its times and how long it usually takes.
+
+A FAILED step also shows the last lines of its log, enough to see why. --logs prints the whole log instead. --follow prints the log as it is written, until the step ends; a step that waits is followed from its start. Terminal control characters are taken out of every line.
+
+While the step runs, its log comes from its container, page after page. Once the container is gone, a failed step keeps the end of its log (at most 64 KiB) and any other step keeps none.
+
+```
+qits release-request step [--follow] [--githost-url <url>] [--logs] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] <step id>
+```
+
+| Name | What it does |
+|---|---|
+| `<step id>` | The step: its id, as `steps` shows it. |
+| `--follow` | Print the step's log as it is written, until the step ends. Not with -o json. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--logs` | Also print the step's whole log. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request --project qits step 104
+qits release-request --project qits step 104 --logs
+qits release-request --project qits step 104 --follow
+qits release-request --project qits step 104 -o json | jq -r .step.state
+```
+
+- The exit code says whether the read worked, not whether the step passed. Read its state.
+- -o json prints the service's answer; with --logs it adds `log`: the whole text and where it came from (LEASE or STORED).
+- --follow runs until the step ends or you stop it (Ctrl-C), and the MCP service refuses it: a tool call cannot stream. Use --logs there.
+
+### Exit codes
+
+- `0` Done, whatever the step's state. With --follow: the step ended, or the command was stopped.
+- `1` The platform refused (for example no such step in the project, HTTP 404), or cannot be reached.
+- `2` Used wrongly (for example a step id that is no number, or --follow with -o json), not signed in, or the session ended.
+
+## qits release-request cancel-step
+
+Stop a release step that is queued or running, then show it.
+
+Its lease or command ends, the step FAILS with the failure CANCELLED and your name and --reason in its detail, and the rest of its pipeline is skipped, as for any failed step. The fold's build turns red; `rerun-step` starts it again.
+
+```
+qits release-request cancel-step [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--reason <text>] [--release-url <url>] [--repository <repository>] <step id>
+```
+
+| Name | What it does |
+|---|---|
+| `<step id>` | The step to stop: its id, as `steps` shows it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--reason <text>` | Why it is stopped, kept in the step's detail. Default: only who stopped it. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request --project qits cancel-step 104
+qits release-request --project qits cancel-step 104 --reason "superseded by a fix"
+```
+
+- A step that has ended answers HTTP 409, and so does a publish step (staging or publishing artifacts, an automation's publish): it may have pushed part of its output, so it is left to finish.
+- HTTP 503 means the request's checkout was busy for longer than 15 seconds. Ask again.
+- -o json prints the step as the service answers it after the cancel.
+
+### Exit codes
+
+- `0` The step is cancelled; it is printed.
+- `1` The platform refused: the step has ended or is a publish step (HTTP 409), the checkout is busy (HTTP 503), there is no such step (HTTP 404), or your roles do not allow it (HTTP 403). Or it cannot be reached.
+- `2` Used wrongly (for example a step id that is no number), not signed in, or the session ended.
+
+## qits release-request rerun-step
+
+Run a release step again, at the same commit, then show it.
+
+A step never runs alone, since the steps before it make what it reads: the pipeline that holds it runs again, and every dependency step whose key files did not change is skipped. A fold's step runs the QA phase again (scope QA), an automation's step its automation (AUTOMATION), a release's step its publish phase (PUBLISH), a source branch's step that branch's pipeline (SOURCE). The first line names the scope.
+
+For a red step that was the platform's fault, not the code's: a flaked container, a registry that was down, a target that ran out of memory. To fix the code, push the branch instead: the request folds again and builds the new commit.
+
+```
+qits release-request rerun-step [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] <step id>
+```
+
+| Name | What it does |
+|---|---|
+| `<step id>` | The step to run again: its id, as `steps` shows it. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request --project qits rerun-step 104
+qits release-request --project qits steps --request qits-ci-service-rr-12 --state FAILED
+```
+
+- HTTP 409 means the step's pipeline still runs, the step is of an older move of its worktree, or the request is queued or has ended.
+- The rerun's steps are new steps: `steps --request <id>` lists them.
+
+### Exit codes
+
+- `0` The pipeline runs again; the step is printed.
+- `1` The platform refused: its pipeline still runs, the step is of an older move, or the request is queued or ended (HTTP 409), there is no such step (HTTP 404), or your roles do not allow it (HTTP 403). Or it cannot be reached.
+- `2` Used wrongly (for example a step id that is no number), not signed in, or the session ended.
 
 ## qits database
 

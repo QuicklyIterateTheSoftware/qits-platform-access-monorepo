@@ -45,6 +45,24 @@ public final class ReleaseContract {
     static final String RESOLVED = "a release request with a resolved review thread";
 
     static final String FAILED = "a mirrored release request whose build failed";
+    static final String STEPS = "a project with steps running, next and waiting";
+
+    /** What the step table and the step view read of a step row (qits-3953). */
+    static final List<String> STEP_VIEW = List.of("id", "requestId", "requestQualifiedId", "requestState", "repoId",
+            "repository", "worktreeKind", "worktree", "generation", "position", "phase", "step", "owner", "sha",
+            "state", "attempt", "queue.group", "queue.position", "queue.reason", "queue.predictedStartAt",
+            "queue.predictedFinishAt", "targetId", "targetName", "memoryMb", "memoryHeldMb", "exitCode", "oomKilled",
+            "failure", "detail", "queuedAt", "startedAt", "finishedAt", "durationSeconds", "expectedSeconds",
+            "logPath");
+
+    /** The fields of a step row that are null while the step has not got that far. */
+    static final List<String> STEP_NULLABLE = List.of("queue.position", "queue.reason", "queue.predictedStartAt",
+            "queue.predictedFinishAt", "targetId", "targetName", "memoryMb", "exitCode", "oomKilled", "failure",
+            "detail", "startedAt", "finishedAt", "durationSeconds", "expectedSeconds");
+
+    /** What the release request lists read of a request's place in the queue (qits-3953). */
+    static final List<String> QUEUE = List.of("requests[].queue.group", "requests[].queue.position",
+            "requests[].queue.reason", "requests[].queue.predictedFinishAt");
 
     static final String REQUESTS = "/release/api/repositories/{repoId}/release-requests";
     static final String THREADS = REQUESTS + "/{requestId}/threads";
@@ -115,6 +133,61 @@ public final class ReleaseContract {
         assertThat(ReleaseRequestRefs.name(request)).isNotBlank();
         assertThat(ProjectsApi.text(request, "state")).isNotBlank();
         assertThat(request.path("sources")).isNotEmpty();
+    }
+
+    /** The steps, each with its id, request, state and queue group; the counts of each group. */
+    private static final Call PROJECT_STEPS = (api, params, recorded) -> {
+        String limit = query(recorded, "limit");
+        JsonNode answer = api.projectSteps(params.get("projectId"), query(recorded, "state"),
+                query(recorded, "repository"), query(recorded, "request"),
+                limit == null ? null : Integer.valueOf(limit));
+        assertThat(answer.path("steps")).isNotEmpty().allSatisfy(ReleaseContract::assertStep);
+        assertThat(answer.path("counts").path("running").isNumber()).isTrue();
+    };
+
+    /** The completion list: each step's id, request, phase, step, state and queue group. */
+    private static final Call STEP_CHOICES = (api, params, recorded) -> {
+        String limit = query(recorded, "limit");
+        JsonNode steps = api.projectSteps(params.get("projectId"), null, null, null,
+                limit == null ? null : Integer.valueOf(limit)).path("steps");
+        assertThat(steps).isNotEmpty().allSatisfy(s -> {
+            assertThat(s.path("id").isNumber()).isTrue();
+            assertThat(ProjectsApi.text(s, "requestQualifiedId")).isNotBlank();
+            assertThat(ProjectsApi.text(s.path("queue"), "group")).isNotBlank();
+        });
+    };
+
+    private static final Call PROJECT_STEP = (api, params, recorded) ->
+            assertStep(api.projectStep(params.get("projectId"), Long.parseLong(params.get("stepRunId"))).path("step"));
+
+    private static final Call STEP_LOG = (api, params, recorded) -> {
+        JsonNode page = api.stepLog(params.get("repoId"), params.get("requestId"),
+                Long.parseLong(params.get("stepRunId")), query(recorded, "after"));
+        assertThat(page.path("text").isTextual()).isTrue();
+        assertThat(page.path("truncated").isBoolean()).isTrue();
+        assertThat(ProjectsApi.text(page, "source")).isNotBlank();
+    };
+
+    private static final Call CANCEL_STEP = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String reason = b != null && b.hasNonNull("reason") ? b.path("reason").asText() : null;
+        assertStep(api.cancelStep(params.get("repoId"), params.get("requestId"),
+                Long.parseLong(params.get("stepRunId")), reason).path("step"));
+    };
+
+    private static final Call RERUN_STEP = (api, params, recorded) -> {
+        JsonNode answer = api.rerunStep(params.get("repoId"), params.get("requestId"),
+                Long.parseLong(params.get("stepRunId")));
+        assertStep(answer.path("step"));
+        assertThat(ProjectsApi.text(answer, "scope")).isNotBlank();
+    };
+
+    private static void assertStep(JsonNode step) {
+        assertThat(step.path("id").isNumber()).isTrue();
+        assertThat(ProjectsApi.text(step, "repoId")).isNotBlank();
+        assertThat(ProjectsApi.text(step, "requestId")).isNotBlank();
+        assertThat(ProjectsApi.text(step, "state")).isNotBlank();
+        assertThat(ProjectsApi.text(step.path("queue"), "group")).isNotBlank();
     }
 
     private static final Call PROJECT_RELEASE_REQUESTS = (api, params, recorded) -> {
@@ -337,6 +410,46 @@ public final class ReleaseContract {
                         "requests[].repoName", "requests[].state", "requests[].approvalState", "requests[].priority",
                         "requests[].version", "requests[].updatedAt"), ITEMS, FREEZE)))
                 .anyLength(LIST_OPEN_ENDED));
+        // qits-3953: the lists in the order the platform runs them, with each request's queue.
+        rows.add(row("qits release-request list", STEPS, "listProjectReleaseRequests", "projectReleaseRequests",
+                PROJECT_RELEASE_REQUESTS).consumes(held(STEPS, "listProjectReleaseRequests",
+                concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].repoName", "requests[].state",
+                        "requests[].updatedAt"), QUEUE)))
+                .orNull(nullable(STEPS, "listProjectReleaseRequests", QUEUE.subList(1, QUEUE.size())))
+                .anyLength(LIST_OPEN_ENDED));
+        rows.add(row("qits release-request list", STEPS, "listRepositoryReleaseRequests", "releaseRequests",
+                FIND_IN_REPOSITORY).consumes(held(STEPS, "listRepositoryReleaseRequests",
+                concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].state"), QUEUE)))
+                .orNull(nullable(STEPS, "listRepositoryReleaseRequests", QUEUE.subList(1, QUEUE.size())))
+                .anyLength(LIST_OPEN_ENDED));
+        // qits-3953: the steps, one step and its log, cancel and rerun.
+        List<String> stepRows = prefixed("steps[].", STEP_VIEW);
+        rows.add(row("qits release-request steps", STEPS, "listProjectReleaseSteps", "projectSteps", PROJECT_STEPS)
+                .consumes(held(STEPS, "listProjectReleaseSteps", concat(stepRows, List.of("counts.running",
+                        "counts.next", "counts.waiting", "counts.finished"))))
+                .orNull(nullable(STEPS, "listProjectReleaseSteps", prefixed("steps[].", STEP_NULLABLE)))
+                .anyLength("steps"));
+        rows.add(row("qits tui", STEPS, "listProjectReleaseSteps", "projectSteps", STEP_CHOICES)
+                .consumes(held(STEPS, "listProjectReleaseSteps", List.of("steps[].id", "steps[].requestQualifiedId",
+                        "steps[].phase", "steps[].step", "steps[].state", "steps[].queue.group",
+                        "steps[].queue.position")))
+                .orNull(nullable(STEPS, "listProjectReleaseSteps", List.of("steps[].queue.position")))
+                .anyLength("steps"));
+        for (String command : List.of("qits release-request step", "qits release-request cancel-step",
+                "qits release-request rerun-step")) {
+            rows.add(row(command, STEPS, "getProjectReleaseStep", "projectStep", PROJECT_STEP)
+                    .consumes(held(STEPS, "getProjectReleaseStep", prefixed("step.", STEP_VIEW)))
+                    .orNull(nullable(STEPS, "getProjectReleaseStep", prefixed("step.", STEP_NULLABLE))));
+        }
+        rows.add(row("qits release-request step", FAILED, "getReleaseRequestStepLog", "stepLog", STEP_LOG)
+                .consumes("text", "truncated", "next", "source"));
+        rows.add(row("qits release-request cancel-step", STEPS, "cancelReleaseRequestStep", "cancelStep",
+                CANCEL_STEP).consumes(held(STEPS, "cancelReleaseRequestStep", prefixed("step.", STEP_VIEW)))
+                .orNull(nullable(STEPS, "cancelReleaseRequestStep", prefixed("step.", STEP_NULLABLE))));
+        rows.add(row("qits release-request rerun-step", FAILED, "rerunReleaseRequestStep", "rerunStep", RERUN_STEP)
+                .consumes(held(FAILED, "rerunReleaseRequestStep", concat(prefixed("step.", STEP_VIEW),
+                        List.of("scope", "detail"))))
+                .orNull(nullable(FAILED, "rerunReleaseRequestStep", prefixed("step.", STEP_NULLABLE))));
         rows.add(row("qits release-request list", FOLDED, "listRepositoryReleaseRequests", "releaseRequests",
                 FIND_IN_REPOSITORY).consumes(held(FOLDED, "listRepositoryReleaseRequests",
                 concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].state",
@@ -427,6 +540,14 @@ public final class ReleaseContract {
 
     private static CliRow row(String command, String state, String operationId, String method, Call call) {
         return CliRow.of(command, state, operationId, "ReleaseApi#" + method, api(call));
+    }
+
+    /**
+     * Of {@code paths}, those the recording holds a value at: the service sends null there too in
+     * other states (a step not started has no start), and the command reads null as absent.
+     */
+    private static String[] nullable(String state, String operationId, List<String> paths) {
+        return BASE.valued(state, operationId, paths).toArray(String[]::new);
     }
 
     /** The paths the recording holds: the command reads the others only where the service sends them. */
