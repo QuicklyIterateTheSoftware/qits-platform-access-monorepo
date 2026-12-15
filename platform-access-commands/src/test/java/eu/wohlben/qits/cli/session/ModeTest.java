@@ -72,6 +72,17 @@ class ModeTest {
         assertThat(Mode.of(Map.of(Mode.TOKEN, "t", Mode.OVERRIDE, "true"))).isEqualTo(Mode.EDGE_TOKEN);
     }
 
+    /** A token handed as a file is the token home too, the file unread: reading it is the credential's. */
+    @Test
+    void aTokenFileAloneIsTheTokenHome() {
+        assertThat(Mode.of(Map.of(Mode.TOKEN_FILE, "/dev/shm/qits-exec.1/QITS_TOKEN"))).isEqualTo(Mode.EDGE_TOKEN);
+        assertThat(Mode.of(Map.of(Mode.TOKEN_FILE, "/nowhere", Mode.OVERRIDE, "true")))
+                .as("a missing file is the credential's error, not a way into another home")
+                .isEqualTo(Mode.EDGE_TOKEN);
+        assertThat(Mode.of(Map.of(Mode.TOKEN, " ", Mode.TOKEN_FILE, "/f"))).isEqualTo(Mode.EDGE_TOKEN);
+        assertThat(Mode.of(Map.of(Mode.TOKEN_FILE, "  "))).as("a blank path is no file").isEqualTo(Mode.WORKSTATION);
+    }
+
     @Test
     void eachHomeAnswersOnlyItsOwnPredicate() {
         assertThat(Mode.EDGE_TOKEN.edgeToken()).isTrue();
