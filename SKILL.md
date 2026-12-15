@@ -3107,7 +3107,9 @@ List release requests: of the whole project, or of one repository with --reposit
 
 Without --repository it shows every repository's requests, as the landing app does: the open ones and the last 10 FINALIZED, with a REPOSITORY and an APPROVAL column.
 
-Both come in the order the platform runs them, kept as the service answers: the requests with a running step, then the next ones in the scheduler's order, then the waiting ones, then the ended ones, newest first. The QUEUE column says which: RUNNING, NEXT #n, WAITING with what it waits for, or FINISHED; ENDS is the predicted end (~), from how long the same steps usually take.
+Both come in the order the platform runs them, kept as the service answers: the requests with a running step, then the next ones in the scheduler's order, then the waiting ones, then the ended ones, newest first. The QUEUE column says which: RUNNING, NEXT #n, WAITING or FINISHED; ENDS is the predicted end (~), from how long the same steps usually take.
+
+NODE is where an open request runs: the node holding its work volume, and the release memory its container holds (1000->6000 MB while it waits for more). NOW is the step it runs and since when, or what it waits for: MEMORY on a node, NODE, BUILDER, PREPARER, TURN, STEP, REQUEST, GATE, UPSTREAM, APPROVAL, BUILD, RELEASE, DEPLOY, PUSH or RETRY, with the reason. -o json has it all as placement.
 
 With --repository it shows that repository's open requests only. Open means every state but FINALIZED, WITHDRAWN and OBSOLETE.
 

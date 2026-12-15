@@ -49,6 +49,55 @@ final class ReleaseStepView {
         return reason.isEmpty() ? queue(queue) : queue(queue) + ": " + reason;
     }
 
+    /**
+     * Where a request runs (qits-3961): the node holding its work volume, with the release memory its
+     * container holds and, when it waits for more, {@code 1000->6000 MB}. A dash when it runs nowhere yet
+     * or the service sent no placement.
+     */
+    static String node(JsonNode request) {
+        JsonNode placement = request.path("placement");
+        String node = text(placement, "node");
+        if (node.isEmpty()) {
+            node = text(placement, "targetId");
+        }
+        JsonNode held = placement.path("memoryMb");
+        JsonNode asked = placement.path("requestedMb");
+        String memory = "";
+        if (held.isNumber()) {
+            memory = asked.isNumber() && asked.asInt() > held.asInt()
+                    ? held.asInt() + "->" + asked.asInt() + " MB" : held.asInt() + " MB";
+        } else if (asked.isNumber()) {
+            memory = "0->" + asked.asInt() + " MB";
+        }
+        if (node.isEmpty()) {
+            return memory.isEmpty() ? "-" : memory;
+        }
+        return memory.isEmpty() ? node : node + " " + memory;
+    }
+
+    /**
+     * What a request does now (qits-3961): the step it runs, {@code build/npm test since 12:00}, or what
+     * it waits for, {@code MEMORY on laptop: build/npm test: …}. From an older service with no placement,
+     * the queue's reason; a dash when there is none.
+     */
+    static String now(JsonNode request) {
+        JsonNode placement = request.path("placement");
+        String wait = text(placement, "wait");
+        if (!wait.isEmpty()) {
+            String node = text(placement, "waitNode");
+            String detail = text(placement, "detail");
+            String kind = wait + (node.isEmpty() ? "" : " on " + node);
+            return detail.isEmpty() ? kind : kind + ": " + detail;
+        }
+        String step = phaseStep(placement);
+        if (!step.isEmpty()) {
+            String since = text(placement, "since");
+            return step + (since.isEmpty() ? "" : " since " + Table.time(since));
+        }
+        String reason = text(request.path("queue"), "reason");
+        return reason.isEmpty() ? "-" : reason;
+    }
+
     /** The predicted end of what has not ended yet, with a tilde; a dash when there is none. */
     static String predictedFinish(JsonNode queue) {
         String at = text(queue, "predictedFinishAt");

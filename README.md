@@ -1166,18 +1166,27 @@ pipeline.
 
 `list` without `--repository` shows the requests of every repository of the project, as the landing
 app does: the service's default answer, which is the open requests and the last 10 finalized ones.
-Columns: id, repository, queue, ends, state, freeze, approval, priority, items, version, updated.
+Columns: id, repository, queue, node, now, ends, state, freeze, approval, priority, items, version, updated.
 
 `list --repository <repository>` shows that repository's open requests: every state but FINALIZED,
 WITHDRAWN and OBSOLETE. The service's default answer holds the open requests and the last 10
-finalized ones; the command drops the finalized. Columns: id, queue, ends, state, freeze, priority,
-items, version, updated.
+finalized ones; the command drops the finalized. Columns: id, queue, node, now, ends, state, freeze,
+priority, items, version, updated.
 
 Both lists come in the order the platform runs the work (qits-3953), and the command keeps it as the
 service answers it, `--limit` included: the requests with a running step, then the next ones in the
 scheduler's order, then the waiting ones, then the ended ones, newest first. The queue column says
-which: `RUNNING`, `NEXT #n`, `WAITING: <what it waits for>` or `FINISHED`; ends is the predicted end
-(`~`), from how long the same steps usually take. A service that sends no `queue` shows dashes.
+which: `RUNNING`, `NEXT #n`, `WAITING` or `FINISHED`; ends is the predicted end (`~`), from how long
+the same steps usually take. A service that sends no `queue` shows dashes.
+
+Node and now say where an open request runs and what it does there (qits-3961), from the request's
+`placement`: node is the node holding its work volume and the release memory its container holds
+(`laptop 1000->6000 MB` while it waits for more); now is the step it runs (`build/npm test since
+12:00`) or what it waits for, its kind first (`MEMORY on laptop: …`, `NODE`, `BUILDER`, `PREPARER`,
+`TURN`, `STEP`, `REQUEST`, `GATE`, `UPSTREAM`, `APPROVAL`, `BUILD`, `RELEASE`, `DEPLOY`, `PUSH`,
+`RETRY`). `-o json` passes `placement` through. A service with no placement shows the queue's
+reason under now. A command that prints one request (create, join, withdraw) shows the same in
+its node and now rows.
 
 The items column is what the request releases: its items' labels, joined with `; `. The platform
 makes one item per branch somebody named (main never is one), labelled with the work item the

@@ -219,8 +219,13 @@ public class ReleaseRequestCommand implements Runnable {
                     "Both come in the order the platform runs them, kept as the service answers: the requests "
                             + "with a running step, then the next ones in the scheduler's order, then the waiting "
                             + "ones, then the ended ones, newest first. The QUEUE column says which: RUNNING, NEXT "
-                            + "#n, WAITING with what it waits for, or FINISHED; ENDS is the predicted end (~), "
-                            + "from how long the same steps usually take.",
+                            + "#n, WAITING or FINISHED; ENDS is the predicted end (~), from how long the same steps "
+                            + "usually take.",
+                    "NODE is where an open request runs: the node holding its work volume, and the release "
+                            + "memory its container holds (1000->6000 MB while it waits for more). NOW is the step "
+                            + "it runs and since when, or what it waits for: MEMORY on a node, NODE, BUILDER, "
+                            + "PREPARER, TURN, STEP, REQUEST, GATE, UPSTREAM, APPROVAL, BUILD, RELEASE, DEPLOY, "
+                            + "PUSH or RETRY, with the reason. -o json has it all as placement.",
                     "With --repository it shows that repository's open requests only. Open means every state but "
                             + "FINALIZED, WITHDRAWN and OBSOLETE.",
                     "--state asks for other ones in both forms. The ID column shows the request's id, "
@@ -291,12 +296,14 @@ public class ReleaseRequestCommand implements Runnable {
                 return 0;
             }
             if (wholeProject) {
-                Table.print(context.out(), "", List.of("ID", "REPOSITORY", "QUEUE", "ENDS", "STATE", "FREEZE",
-                                "APPROVAL", "PRIORITY", "ITEMS", "VERSION", "UPDATED"),
+                Table.print(context.out(), "", List.of("ID", "REPOSITORY", "QUEUE", "NODE", "NOW", "ENDS", "STATE",
+                                "FREEZE", "APPROVAL", "PRIORITY", "ITEMS", "VERSION", "UPDATED"),
                         requests.stream().map(r -> List.of(
                                 Table.cell(ReleaseRequestRefs.label(r), 60),
                                 Table.cell(text(r, "repoName"), 40),
-                                Table.cell(ReleaseStepView.queueWithReason(r.path("queue")), 60),
+                                Table.cell(ReleaseStepView.queue(r.path("queue")), 12),
+                                Table.cell(ReleaseStepView.node(r), 32),
+                                Table.cell(ReleaseStepView.now(r), 60),
                                 ReleaseStepView.predictedFinish(r.path("queue")),
                                 Table.cell(text(r, "state"), 12),
                                 Table.cell(freezeCell(r), 12),
@@ -307,11 +314,13 @@ public class ReleaseRequestCommand implements Runnable {
                                 Table.time(text(r, "updatedAt")))).toList());
                 return 0;
             }
-            Table.print(context.out(), "", List.of("ID", "QUEUE", "ENDS", "STATE", "FREEZE", "PRIORITY", "ITEMS",
-                            "VERSION", "UPDATED"),
+            Table.print(context.out(), "", List.of("ID", "QUEUE", "NODE", "NOW", "ENDS", "STATE", "FREEZE", "PRIORITY",
+                            "ITEMS", "VERSION", "UPDATED"),
                     requests.stream().map(r -> List.of(
                             Table.cell(ReleaseRequestRefs.label(r), 60),
-                            Table.cell(ReleaseStepView.queueWithReason(r.path("queue")), 60),
+                            Table.cell(ReleaseStepView.queue(r.path("queue")), 12),
+                            Table.cell(ReleaseStepView.node(r), 32),
+                            Table.cell(ReleaseStepView.now(r), 60),
                             ReleaseStepView.predictedFinish(r.path("queue")),
                             Table.cell(text(r, "state"), 12),
                             Table.cell(freezeCell(r), 12),
@@ -1306,6 +1315,10 @@ public class ReleaseRequestCommand implements Runnable {
             String ends = ReleaseStepView.predictedFinish(queue);
             rows.add(List.of("queue", Table.cell(ReleaseStepView.queueWithReason(queue)
                     + ("-".equals(ends) ? "" : ", ends " + ends), 200)));
+        }
+        if (!text(request.path("placement"), "wait").isEmpty() || !text(request.path("placement"), "step").isEmpty()) {
+            rows.add(List.of("node", Table.cell(ReleaseStepView.node(request), 200)));
+            rows.add(List.of("now", Table.cell(ReleaseStepView.now(request), 200)));
         }
         String freeze = freeze(request.path("featureFreeze"));
         if (freeze != null) {

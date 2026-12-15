@@ -64,6 +64,18 @@ public final class ReleaseContract {
     static final List<String> QUEUE = List.of("requests[].queue.group", "requests[].queue.position",
             "requests[].queue.reason", "requests[].queue.predictedFinishAt");
 
+    /**
+     * What the release request lists read of where a request runs and what it does there (qits-3961):
+     * its node, its container's memory, and the step it runs or what it waits for.
+     */
+    static final List<String> PLACEMENT = List.of("requests[].placement.targetId", "requests[].placement.node",
+            "requests[].placement.memoryMb", "requests[].placement.requestedMb", "requests[].placement.phase",
+            "requests[].placement.step", "requests[].placement.since", "requests[].placement.wait",
+            "requests[].placement.waitNode", "requests[].placement.detail");
+
+    /** The fields of {@link #PLACEMENT} that are null where a request does not have that (now): all of them. */
+    static final List<String> PLACEMENT_NULLABLE = PLACEMENT;
+
     static final String REQUESTS = "/release/api/repositories/{repoId}/release-requests";
     static final String THREADS = REQUESTS + "/{requestId}/threads";
 
@@ -414,13 +426,15 @@ public final class ReleaseContract {
         rows.add(row("qits release-request list", STEPS, "listProjectReleaseRequests", "projectReleaseRequests",
                 PROJECT_RELEASE_REQUESTS).consumes(held(STEPS, "listProjectReleaseRequests",
                 concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].repoName", "requests[].state",
-                        "requests[].updatedAt"), QUEUE)))
-                .orNull(nullable(STEPS, "listProjectReleaseRequests", QUEUE.subList(1, QUEUE.size())))
+                        "requests[].updatedAt"), QUEUE, PLACEMENT)))
+                .orNull(nullable(STEPS, "listProjectReleaseRequests",
+                        concat(QUEUE.subList(1, QUEUE.size()), PLACEMENT_NULLABLE)))
                 .anyLength(LIST_OPEN_ENDED));
         rows.add(row("qits release-request list", STEPS, "listRepositoryReleaseRequests", "releaseRequests",
                 FIND_IN_REPOSITORY).consumes(held(STEPS, "listRepositoryReleaseRequests",
-                concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].state"), QUEUE)))
-                .orNull(nullable(STEPS, "listRepositoryReleaseRequests", QUEUE.subList(1, QUEUE.size())))
+                concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].state"), QUEUE, PLACEMENT)))
+                .orNull(nullable(STEPS, "listRepositoryReleaseRequests",
+                        concat(QUEUE.subList(1, QUEUE.size()), PLACEMENT_NULLABLE)))
                 .anyLength(LIST_OPEN_ENDED));
         // qits-3953: the steps, one step and its log, cancel and rerun.
         List<String> stepRows = prefixed("steps[].", STEP_VIEW);
