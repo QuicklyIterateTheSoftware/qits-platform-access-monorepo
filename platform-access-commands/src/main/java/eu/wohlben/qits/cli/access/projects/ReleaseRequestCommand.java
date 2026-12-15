@@ -14,6 +14,7 @@ import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
 import eu.wohlben.qits.cli.access.platform.PlatformCommand;
 import eu.wohlben.qits.cli.access.platform.Table;
+import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.complete.ProjectSource;
 import eu.wohlben.qits.cli.access.complete.ReleaseRequestSource;
 import eu.wohlben.qits.cli.access.complete.RepositorySource;
@@ -37,6 +38,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.ApproveCommand.class, ReleaseRequestCommand.DeclineCommand.class,
                 ReleaseRequestCommand.RegenerateCommand.class, ReleaseRequestCommand.OverrideCommand.class,
                 ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class,
+                ReleaseRequestCommand.RelocateCommand.class,
                 ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommentsCommand.class,
                 ReleaseStepCommands.StepsCommand.class, ReleaseStepCommands.StepCommand.class,
                 ReleaseStepCommands.CancelStepCommand.class, ReleaseStepCommands.RerunStepCommand.class},
@@ -49,7 +51,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "upstream-in-flight gate for one upstream request that is itself still building, and rerun "
                         + "fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY "
                         + "redeploys the already-released version, and hold-deploy holds the request's deploy "
-                        + "for a person's approval once it releases. dependencies shows the dependency bumps a "
+                        + "for a person's approval once it releases. relocate moves a request to another node "
+                        + "when the one it runs on is full. dependencies shows the dependency bumps a "
                         + "fold carries: every version between the old one and the new one, each with the "
                         + "release request that shipped it and the tickets it names. comments lists a request's "
                         + "review threads and writes to them.",
@@ -1182,6 +1185,98 @@ public class ReleaseRequestCommand implements Runnable {
                         + refused.getMessage(), CliFailure.FAILED);
             }
             return refused;
+        }
+    }
+
+    @CommandLine.Command(name = "relocate", mixinStandardHelpOptions = true,
+            description = {"Move a release request to another node, then say where it goes.",
+                    "A request's work volume ties every step of it to one node. When that node is full and "
+                            + "another has room, the request moves: its volume is made again on the node named "
+                            + "with --target, else on the node with the most room, its branches are checked out "
+                            + "again there, and its steps run from the first one whose output the volume held. A "
+                            + "publish that passed and an image already pushed are not done again.",
+                    "A step that runs is never stopped. While one runs the platform refuses the move (HTTP 409); "
+                            + "with --force the move is made once that step ended, and no other step starts "
+                            + "before.",
+                    "A request also moves by itself when it waited a minute for memory or a builder on its "
+                            + "node while another node has room for its next step. This command is for moving it "
+                            + "sooner, or to a node of your choice."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {
+                    "  qits release-request --project qits --repository qits-ci-service relocate --request "
+                            + "qits-ci-service-rr-12",
+                    "  qits release-request --project qits --repository qits-ci-service relocate --request "
+                            + "qits-ci-service-rr-12 --target qits-laptop --force",
+                    "",
+                    "- --target is a node's name, as `qits targets list` shows it, or its id.",
+                    "- HTTP 409 means a step runs (ask again with --force), the request has ended or holds no "
+                            + "volume on a node yet, it is on that node already, or no other node has room. HTTP "
+                            + "400 means no node has that name. HTTP 404 means no such request."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The move is asked; the first line says from where to where, and whether it waits "
+                    + "for a step.", HelpText.REFUSED,
+                    "2:Used wrongly (for example a --request that fits no request), not signed in, or the "
+                            + "session ended."})
+    public static class RelocateCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ReleaseRequestCommand parent;
+
+        @Completes(ReleaseRequestSource.class)
+        @CommandLine.Option(names = "--request", paramLabel = "<id>", required = true,
+                description = "The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the "
+                        + "start of the uuid.")
+        String request;
+
+        @CommandLine.Option(names = "--target", paramLabel = "<node>",
+                description = "The node to move to: its name or id. Default: the node with the most room.")
+        String target;
+
+        @CommandLine.Option(names = "--force",
+                description = "While a step runs, move once it ended instead of refusing.")
+        boolean force;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            if (request.isBlank()) {
+                throw new CliFailure("--request must not be empty.", CliFailure.USAGE);
+            }
+            if (target != null && target.isBlank()) {
+                throw new CliFailure("--target must not be empty.", CliFailure.USAGE);
+            }
+            Target in = parent.target(context);
+            JsonNode found = find(in, request.strip());
+            String requestName = ReleaseRequestRefs.name(found);
+            JsonNode answer;
+            try {
+                answer = in.api().release().relocateReleaseRequest(in.repoId(), text(found, "id"), target, force);
+            } catch (CliFailure refused) {
+                throw switch (refused.status()) {
+                    case 404 -> new CliFailure("No such release request " + requestName + " (HTTP 404). "
+                            + refused.getMessage(), CliFailure.FAILED);
+                    case 409 -> new CliFailure(requestName + " does not move now (HTTP 409). "
+                            + refused.getMessage(), CliFailure.FAILED);
+                    default -> refused;
+                };
+            }
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            PrintStream out = context.out();
+            String from = SafeText.line(text(answer, "from"));
+            String to = SafeText.line(text(answer, "to"));
+            out.println(answer.path("waitsForStep").asBoolean()
+                    ? requestName + " moves from " + from + " to " + to + " once the step that runs ended."
+                    : requestName + " moves from " + from + " to " + to + " now.");
+            String detail = text(answer, "detail");
+            if (!detail.isEmpty()) {
+                out.println(SafeText.line(detail));
+            }
+            out.println("Follow it:  qits release-request --project " + in.projectLabel() + " steps --request "
+                    + requestName);
+            return 0;
         }
     }
 
