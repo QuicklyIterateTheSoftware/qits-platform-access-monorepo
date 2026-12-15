@@ -471,7 +471,10 @@ is no browser and nobody to sign in, and there are two ways in, decided once at 
   editor workspace carries. Set, it wins over everything else: every command sends that token as
   it is to the public vhosts `https://<app>.qits.<QITS_DOMAIN>`, nothing is minted, nothing is
   written to `t.json` or under the agent's config folder, and a `401` means the token was deleted
-  with the workspace's container.
+  with the workspace's container. With `QITS_TOKEN` unset, `QITS_TOKEN_FILE` may name a file
+  holding the token instead — how a release step is handed it, keeping it out of `/proc/*/environ`.
+  It is read once and held in memory; `QITS_TOKEN` wins when both are set, and a file that cannot
+  be read or is empty is an error naming the path, never a fall back to the session.
 - **In-platform** (`QITS_PLATFORM=true`), which the MCP service sets for every command it runs.
   A service is dialled at its public vhost, `https://<app>.qits.<QITS_DOMAIN>`, exactly as in
   the token home — the CLI never dials a wire alias (qits-1436); the MCP service hands each command

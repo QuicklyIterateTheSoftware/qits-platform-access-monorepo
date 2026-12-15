@@ -41,6 +41,16 @@ public enum Mode {
     public static final String TOKEN = "QITS_TOKEN";
 
     /**
+     * The same token, handed as a file: the path of one that holds it. A release step gets it this
+     * way (qits-3510) — the runner writes the token to a 0400 file under {@code /dev/shm} and exports
+     * only this — so the token stays out of every {@code /proc/*}{@code /environ}. Non-blank, it
+     * decides the home exactly as {@link #TOKEN} does, whether or not the file can be read: an
+     * unreadable one is the token credential's error, never a quiet fall back to the session.
+     * {@link #TOKEN} wins when both are set.
+     */
+    public static final String TOKEN_FILE = "QITS_TOKEN_FILE";
+
+    /**
      * An explicit answer, honoured in both directions, and the only way into {@link #IN_PLATFORM}:
      * the MCP service sets it for every command it runs ({@code ToolRunner}). It chooses between the
      * workstation and in-platform only; it does not beat {@link #TOKEN}. Unset, the home is a
@@ -49,7 +59,7 @@ public enum Mode {
     public static final String OVERRIDE = "QITS_PLATFORM";
 
     public static Mode of(Map<String, String> env) {
-        if (given(env, TOKEN)) {
+        if (given(env, TOKEN) || given(env, TOKEN_FILE)) {
             return EDGE_TOKEN;
         }
         String override = env.get(OVERRIDE);
