@@ -529,22 +529,22 @@
 
 ────────────────────────────────────────────────────────────────────────────────
 $ qits release-request --project contract-00000001 list
-ID                       REPOSITORY          QUEUE  ENDS  STATE       FREEZE  APPROVAL      PRIORITY
-  ITEMS                  VERSION          UPDATED
-contract-suite-app-rr-1  contract-suite-app  -      -     PENDING     0/3     WAITING       BLOCKING
-  bump/contract-service  -                2026-01-01 00:00:00 UTC
-contract-service-rr-3    contract-service    -      -     READY       0/3     NOT_REQUIRED  MEDIUM
-  -                      -                2026-01-01 00:00:00 UTC
-contract-service-rr-2    contract-service    -      -     REJECTED    0/3     NOT_REQUIRED  MEDIUM
-  -                      -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-3   contract-frontend   -      -     CONFLICTED  0/3     NOT_REQUIRED  MEDIUM
-  2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-2   contract-frontend   -      -     FAILED      0/3     NOT_REQUIRED  MEDIUM
-  2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-1   contract-frontend   -      -     RELEASED    0/3     NOT_REQUIRED  MEDIUM
-  2026.101.100200        2026.101.100200  2026-01-01 00:00:00 UTC
-contract-service-rr-1    contract-service    -      -     FINALIZED   0/3     NOT_REQUIRED  MEDIUM
-  -                      2026.101.100100  2026-01-01 00:00:00 UTC
+ID                       REPOSITORY          QUEUE  NODE  NOW  ENDS  STATE       FREEZE  APPROVAL
+   PRIORITY  ITEMS                  VERSION          UPDATED
+contract-suite-app-rr-1  contract-suite-app  -      -     -    -     PENDING     0/3     WAITING
+   BLOCKING  bump/contract-service  -                2026-01-01 00:00:00 UTC
+contract-service-rr-3    contract-service    -      -     -    -     READY       0/3     NOT_REQUIRE
+D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
+contract-service-rr-2    contract-service    -      -     -    -     REJECTED    0/3     NOT_REQUIRE
+D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
+contract-frontend-rr-3   contract-frontend   -      -     -    -     CONFLICTED  0/3     NOT_REQUIRE
+D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
+contract-frontend-rr-2   contract-frontend   -      -     -    -     FAILED      0/3     NOT_REQUIRE
+D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
+contract-frontend-rr-1   contract-frontend   -      -     -    -     RELEASED    0/3     NOT_REQUIRE
+D  MEDIUM    2026.101.100200        2026.101.100200  2026-01-01 00:00:00 UTC
+contract-service-rr-1    contract-service    -      -     -    -     FINALIZED   0/3     NOT_REQUIRE
+D  MEDIUM    -                      2026.101.100100  2026-01-01 00:00:00 UTC
 $
 
 
@@ -560,22 +560,22 @@ $
 
 ────────────────────────────────────────────────────────────────────────────────
 $ qits release-request --project contract-00000001 list
-ID                       REPOSITORY          QUEUE  ENDS  STATE       FREEZE  APPROVAL      PRIORITY
-  ITEMS                  VERSION          UPDATED
-contract-suite-app-rr-1  contract-suite-app  -      -     PENDING     0/3     WAITING       BLOCKING
-  bump/contract-service  -                2026-01-01 00:00:00 UTC
-contract-service-rr-3    contract-service    -      -     READY       0/3     NOT_REQUIRED  MEDIUM
-  -                      -                2026-01-01 00:00:00 UTC
-contract-service-rr-2    contract-service    -      -     REJECTED    0/3     NOT_REQUIRED  MEDIUM
-  -                      -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-3   contract-frontend   -      -     CONFLICTED  0/3     NOT_REQUIRED  MEDIUM
-  2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-2   contract-frontend   -      -     FAILED      0/3     NOT_REQUIRED  MEDIUM
-  2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-1   contract-frontend   -      -     RELEASED    0/3     NOT_REQUIRED  MEDIUM
-  2026.101.100200        2026.101.100200  2026-01-01 00:00:00 UTC
-contract-service-rr-1    contract-service    -      -     FINALIZED   0/3     NOT_REQUIRED  MEDIUM
-  -                      2026.101.100100  2026-01-01 00:00:00 UTC
+ID                       REPOSITORY          QUEUE  NODE  NOW  ENDS  STATE       FREEZE  APPROVAL
+   PRIORITY  ITEMS                  VERSION          UPDATED
+contract-suite-app-rr-1  contract-suite-app  -      -     -    -     PENDING     0/3     WAITING
+   BLOCKING  bump/contract-service  -                2026-01-01 00:00:00 UTC
+contract-service-rr-3    contract-service    -      -     -    -     READY       0/3     NOT_REQUIRE
+D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
+contract-service-rr-2    contract-service    -      -     -    -     REJECTED    0/3     NOT_REQUIRE
+D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
+contract-frontend-rr-3   contract-frontend   -      -     -    -     CONFLICTED  0/3     NOT_REQUIRE
+D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
+contract-frontend-rr-2   contract-frontend   -      -     -    -     FAILED      0/3     NOT_REQUIRE
+D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
+contract-frontend-rr-1   contract-frontend   -      -     -    -     RELEASED    0/3     NOT_REQUIRE
+D  MEDIUM    2026.101.100200        2026.101.100200  2026-01-01 00:00:00 UTC
+contract-service-rr-1    contract-service    -      -     -    -     FINALIZED   0/3     NOT_REQUIRE
+D  MEDIUM    -                      2026.101.100100  2026-01-01 00:00:00 UTC
 $
 
 

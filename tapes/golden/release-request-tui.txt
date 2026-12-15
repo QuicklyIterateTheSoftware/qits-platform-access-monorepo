@@ -1102,14 +1102,14 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits release-request list --project contract-00000001
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ ID                       REPOSITORY          QUEUE  ENDS  STATE       FREEZE  APPROVAL      PRI │
- │ contract-suite-app-rr-1  contract-suite-app  -      -     PENDING     0/3     WAITING       BLO │
- │ contract-service-rr-3    contract-service    -      -     READY       0/3     NOT_REQUIRED  MED │
- │ contract-service-rr-2    contract-service    -      -     REJECTED    0/3     NOT_REQUIRED  MED │
- │ contract-frontend-rr-3   contract-frontend   -      -     CONFLICTED  0/3     NOT_REQUIRED  MED │
- │ contract-frontend-rr-2   contract-frontend   -      -     FAILED      0/3     NOT_REQUIRED  MED │
- │ contract-frontend-rr-1   contract-frontend   -      -     RELEASED    0/3     NOT_REQUIRED  MED │
- │ contract-service-rr-1    contract-service    -      -     FINALIZED   0/3     NOT_REQUIRED  MED │
+ │ ID                       REPOSITORY          QUEUE  NODE  NOW  ENDS  STATE       FREEZE  APPROV │
+ │ contract-suite-app-rr-1  contract-suite-app  -      -     -    -     PENDING     0/3     WAITIN │
+ │ contract-service-rr-3    contract-service    -      -     -    -     READY       0/3     NOT_RE │
+ │ contract-service-rr-2    contract-service    -      -     -    -     REJECTED    0/3     NOT_RE │
+ │ contract-frontend-rr-3   contract-frontend   -      -     -    -     CONFLICTED  0/3     NOT_RE │
+ │ contract-frontend-rr-2   contract-frontend   -      -     -    -     FAILED      0/3     NOT_RE │
+ │ contract-frontend-rr-1   contract-frontend   -      -     -    -     RELEASED    0/3     NOT_RE │
+ │ contract-service-rr-1    contract-service    -      -     -    -     FINALIZED   0/3     NOT_RE │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -1133,14 +1133,14 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits release-request list --project contract-00000001
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ ID                       REPOSITORY          QUEUE  ENDS  STATE       FREEZE  APPROVAL      PRI │
- │ contract-suite-app-rr-1  contract-suite-app  -      -     PENDING     0/3     WAITING       BLO │
- │ contract-service-rr-3    contract-service    -      -     READY       0/3     NOT_REQUIRED  MED │
- │ contract-service-rr-2    contract-service    -      -     REJECTED    0/3     NOT_REQUIRED  MED │
- │ contract-frontend-rr-3   contract-frontend   -      -     CONFLICTED  0/3     NOT_REQUIRED  MED │
- │ contract-frontend-rr-2   contract-frontend   -      -     FAILED      0/3     NOT_REQUIRED  MED │
- │ contract-frontend-rr-1   contract-frontend   -      -     RELEASED    0/3     NOT_REQUIRED  MED │
- │ contract-service-rr-1    contract-service    -      -     FINALIZED   0/3     NOT_REQUIRED  MED │
+ │ ID                       REPOSITORY          QUEUE  NODE  NOW  ENDS  STATE       FREEZE  APPROV │
+ │ contract-suite-app-rr-1  contract-suite-app  -      -     -    -     PENDING     0/3     WAITIN │
+ │ contract-service-rr-3    contract-service    -      -     -    -     READY       0/3     NOT_RE │
+ │ contract-service-rr-2    contract-service    -      -     -    -     REJECTED    0/3     NOT_RE │
+ │ contract-frontend-rr-3   contract-frontend   -      -     -    -     CONFLICTED  0/3     NOT_RE │
+ │ contract-frontend-rr-2   contract-frontend   -      -     -    -     FAILED      0/3     NOT_RE │
+ │ contract-frontend-rr-1   contract-frontend   -      -     -    -     RELEASED    0/3     NOT_RE │
+ │ contract-service-rr-1    contract-service    -      -     -    -     FINALIZED   0/3     NOT_RE │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
