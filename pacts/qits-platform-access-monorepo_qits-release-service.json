@@ -812,7 +812,7 @@
           "content": {
             "step": {
               "attempt": 1,
-              "detail": "Cancelled by a-person: It blocks a hotfix..",
+              "detail": "Cancelled by a-person: It blocks a hotfix.",
               "durationSeconds": null,
               "exitCode": null,
               "expectedSeconds": 300,
