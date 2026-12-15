@@ -486,7 +486,7 @@ class McpToolCatalogTest {
                 "deployments_settings_list", "deployments_settings_preview",
                 "deployments_database_moves", "deployments_database_move-status", "deployments_resolver-drift",
                 "deployments_decommissions", "deployments_applications", "deployments_list",
-                "maintenance_artifacts", "repositories_loc", "targets_swarm-services",
+                "maintenance_artifacts", "repositories_loc", "targets_swarm-services", "targets_usage",
                 "egress_grants_list",
                 "agent-mcp_credentials_list",
                 "events", "events_query", "observe", "observe_query", "observe_sources", "observe_errors",

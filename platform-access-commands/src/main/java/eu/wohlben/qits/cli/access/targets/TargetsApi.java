@@ -200,6 +200,16 @@ final class TargetsApi {
         return client.delete(uri(API + "/leases/" + segment(id) + (query.isEmpty() ? "" : "?" + query.getFirst())));
     }
 
+    /**
+     * {@code getTargetsUsage} (qits-3963): every node's live use, {@code {targets: [{id, name, online,
+     * connectionState, quarantined, cpu {busyPercent, cores}, memory {usedBytes, totalBytes}, storage
+     * {usedBytes, totalBytes}, releaseMemory {total, used, free} or null, leases {running, queued},
+     * sampledAt}], unplacedQueued}}. A figure the runner could not read, or has not sent, is null.
+     */
+    JsonNode usage() throws CliFailure, InterruptedException {
+        return client.get(uri(API + "/targets/usage"));
+    }
+
     // --- work volumes (qits-3212) ---
 
     /**

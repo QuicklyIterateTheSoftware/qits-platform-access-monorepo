@@ -122,6 +122,11 @@ public final class SystemContract {
     static final String SINGLE_NODE_SWARM = "a single-node swarm";
     /** The platform swarm with none. */
     static final String NO_SWARM_SERVICES = "a swarm running no services";
+    /**
+     * qits-3963's state: a target whose runner sent its live use, with a release lease on it and one
+     * queued for any target. {@code qits targets usage} and the landing app's nodes panel read it.
+     */
+    static final String REPORTING_USAGE = "a target reporting its usage";
 
     private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
 
@@ -525,6 +530,19 @@ public final class SystemContract {
                 prints(args("swarm-services"), "The swarm runs no services."))
                 .consumes("$")
                 .request("GET /system/api/swarm/services"));
+        // every node's live use (qits-3963), as the landing app's nodes panel reads it
+        rows.add(row("qits targets usage", REPORTING_USAGE, "getTargetsUsage", "usage",
+                prints(args("usage"), "ONLINE", "lab", "42.5% of 16 cores", "12.0 GiB/32.0 GiB (38%)",
+                        "4000/8000 MB", "200.0 GiB/512.0 GiB (39%)", "1 running, 0 queued",
+                        "1 queued lease may run on any target."))
+                .consumes(BASE.held(REPORTING_USAGE, "getTargetsUsage", List.of("targets[].name",
+                        "targets[].connectionState", "targets[].cpu.busyPercent",
+                        "targets[].cpu.cores", "targets[].memory.usedBytes", "targets[].memory.totalBytes",
+                        "targets[].releaseMemory", "targets[].releaseMemory.used", "targets[].releaseMemory.total",
+                        "targets[].storage.usedBytes", "targets[].storage.totalBytes", "targets[].leases.running",
+                        "targets[].leases.queued", "targets[].sampledAt", "unplacedQueued")))
+                .anyLength("targets")
+                .request("GET /system/api/targets/usage"));
         return List.copyOf(rows);
     }
 

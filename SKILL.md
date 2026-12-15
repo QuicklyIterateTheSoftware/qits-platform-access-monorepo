@@ -6594,7 +6594,7 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets. `usage` shows every target's live CPU, memory and storage use, whether it is online, and its leases.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
@@ -7577,6 +7577,39 @@ qits targets swarm-services -o json
 ```
 
 - Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets usage
+
+Every target's live use, one row per node: whether its runner is online, CPU busy (the share of all its cores, and how many), memory used of total, release memory leased of offered, storage used of total (the disk docker keeps its data on), its running and queued leases, and when its runner sent the figures. Each runner sends them every 5 seconds; an offline target shows its last.
+
+Running leases are its granted, running and ending ones, its standing release preparer left out. Queued leases are the ones that can only run there. A line under the table counts the queued leases any target may take.
+
+GET /system/api/targets/usage. Any credential may call it, qits:agent included.
+
+```
+qits targets usage [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets usage
+qits targets usage -o json
+```
+
+- A dash is a figure the runner could not read or has not sent since qits-system started.
+- -o json prints the service's answer as it is, in bytes and MB.
 
 ### Exit codes
 
