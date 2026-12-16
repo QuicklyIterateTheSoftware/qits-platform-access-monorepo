@@ -1320,7 +1320,9 @@ issue it files for the held deploy (qits-2803), and a longer or multi-line one i
 node named (its name or id), else to the node with the most room. Its work volume is made again
 there, its branches are checked out again, and its steps run from the first one whose output the
 volume held; a passed publish and a pushed image are not done again. While a step runs the door
-answers 409; with `--force` the move is made once that step ended. The first line says from where to
+answers 409; with `--force` the move is made once that step ended. A move goes only to a node with a
+free place (qits-4022): a node named that holds as many requests as it builds at once answers 409,
+and `--force` moves the request there anyway; that takes a person's own sign-in (an agent gets 403). The first line says from where to
 where, and whether it waits. The request page's Move button does the same.
 
 `dependencies` (qits-2997) shows the dependency bumps a request's fold carries: for each dependency

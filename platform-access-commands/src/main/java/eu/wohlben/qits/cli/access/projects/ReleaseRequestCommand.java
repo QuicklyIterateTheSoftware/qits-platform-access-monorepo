@@ -1219,9 +1219,15 @@ public class ReleaseRequestCommand implements Runnable {
                     "A step that runs is never stopped. While one runs the platform refuses the move (HTTP 409); "
                             + "with --force the move is made once that step ended, and no other step starts "
                             + "before.",
+                    "A node is given no more requests than it builds at once, and a move goes only to a node "
+                            + "with a free place. When the node named with --target holds as many requests as it "
+                            + "builds at once, the platform refuses the move (HTTP 409); with --force the request "
+                            + "goes there anyway, which only a person's own sign-in may ask (HTTP 403 for an "
+                            + "agent). If the node fills up before the move is made, the request waits in the "
+                            + "queue at its place, holding no node, for the next free place anywhere.",
                     "A request also moves by itself when it waited a minute for memory or a builder on its "
-                            + "node while another node has room for its next step. This command is for moving it "
-                            + "sooner, or to a node of your choice."},
+                            + "node while another node has room and a free place for its next step. This command "
+                            + "is for moving it sooner, or to a node of your choice."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits --repository qits-ci-service relocate --request "
@@ -1231,8 +1237,9 @@ public class ReleaseRequestCommand implements Runnable {
                     "",
                     "- --target is a node's name, as `qits targets list` shows it, or its id.",
                     "- HTTP 409 means a step runs (ask again with --force), the request has ended or holds no "
-                            + "volume on a node yet, it is on that node already, or no other node has room. HTTP "
-                            + "400 means no node has that name. HTTP 404 means no such request."},
+                            + "volume on a node yet, it is on that node already, no other node has room and a "
+                            + "free place, or the node named is full (ask again with --force). HTTP 400 means no "
+                            + "node has that name. HTTP 404 means no such request."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The move is asked; the first line says from where to where, and whether it waits "
                     + "for a step.", HelpText.REFUSED,
@@ -1250,11 +1257,14 @@ public class ReleaseRequestCommand implements Runnable {
         String request;
 
         @CommandLine.Option(names = "--target", paramLabel = "<node>",
-                description = "The node to move to: its name or id. Default: the node with the most room.")
+                description = "The node to move to: its name or id. Default: the node with the most room and a "
+                        + "free place.")
         String target;
 
         @CommandLine.Option(names = "--force",
-                description = "While a step runs, move once it ended instead of refusing.")
+                description = "While a step runs, move once it ended instead of refusing. With --target, also "
+                        + "move to that node when it holds as many requests as it builds at once (a person's "
+                        + "sign-in only).")
         boolean force;
 
         @Override

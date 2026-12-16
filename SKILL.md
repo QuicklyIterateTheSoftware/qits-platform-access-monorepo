@@ -3566,7 +3566,9 @@ A request's work volume ties every step of it to one node. When that node is ful
 
 A step that runs is never stopped. While one runs the platform refuses the move (HTTP 409); with --force the move is made once that step ended, and no other step starts before.
 
-A request also moves by itself when it waited a minute for memory or a builder on its node while another node has room for its next step. This command is for moving it sooner, or to a node of your choice.
+A node is given no more requests than it builds at once, and a move goes only to a node with a free place. When the node named with --target holds as many requests as it builds at once, the platform refuses the move (HTTP 409); with --force the request goes there anyway, which only a person's own sign-in may ask (HTTP 403 for an agent). If the node fills up before the move is made, the request waits in the queue at its place, holding no node, for the next free place anywhere.
+
+A request also moves by itself when it waited a minute for memory or a builder on its node while another node has room and a free place for its next step. This command is for moving it sooner, or to a node of your choice.
 
 ```
 qits release-request relocate --request <id> [--force] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--target <node>]
@@ -3575,14 +3577,14 @@ qits release-request relocate --request <id> [--force] [--githost-url <url>] [--
 | Name | What it does |
 |---|---|
 | `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
-| `--force` | While a step runs, move once it ended instead of refusing. |
+| `--force` | While a step runs, move once it ended instead of refusing. With --target, also move to that node when it holds as many requests as it builds at once (a person's sign-in only). |
 | `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 | `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
-| `--target <node>` | The node to move to: its name or id. Default: the node with the most room. |
+| `--target <node>` | The node to move to: its name or id. Default: the node with the most room and a free place. |
 
 ### Examples
 
@@ -3592,7 +3594,7 @@ qits release-request --project qits --repository qits-ci-service relocate --requ
 ```
 
 - --target is a node's name, as `qits targets list` shows it, or its id.
-- HTTP 409 means a step runs (ask again with --force), the request has ended or holds no volume on a node yet, it is on that node already, or no other node has room. HTTP 400 means no node has that name. HTTP 404 means no such request.
+- HTTP 409 means a step runs (ask again with --force), the request has ended or holds no volume on a node yet, it is on that node already, no other node has room and a free place, or the node named is full (ask again with --force). HTTP 400 means no node has that name. HTTP 404 means no such request.
 
 ### Exit codes
 
