@@ -1288,8 +1288,12 @@ wait ci-run <ci run id>`. `qits wait release-request <id>` waits for the re-fold
 `rerun` reruns one phase of a request's pipeline. `--request` is found as for `join`; `--phase` is
 `QA`, `PUBLISH` or `DEPLOY`, in any case. QA and PUBLISH re-fire that phase's CI run; DEPLOY
 redeploys the request's already-released version, the remedy for a deployment that got rolled back.
-The request's own state does not change here: the rerun's result arrives later, on the event bus,
-the same way the first run's did. The command prints the request as it stands now, which still
+PUBLISH on a FAILED request that has not released (its release commit or tag failed, for example
+after a platform fault) tries the release again at the same fold (qits-3966): no new request, and no
+withdraw. `rerun-step` on its failed `checkout/release commit` step does the same. The request goes
+back to READY; no version is stamped twice. The platform also retries such a request by itself.
+Otherwise the request's own state does not change here: the rerun's result arrives later, on the
+event bus, the same way the first run's did. The command prints the request as it stands now, which still
 shows the previous run's outcome.
 
 - HTTP 400 means the phase is none of QA, PUBLISH or DEPLOY. HTTP 404 means no such request. HTTP
@@ -1346,8 +1350,9 @@ it sends one. `-o json` is the service's answer as it came.
         --request qits-ci-service-rr-12 -o json
 
 A red step that was the platform's fault and not the code's (a flaked container, a registry that was
-down) runs again with `rerun-step`, not with a new request and not with `withdraw`. `withdraw` is only
-for a request that must not ship.
+down) runs again with `rerun-step`, not with a new request and not with `withdraw`. A FAILED request
+whose release commit or tag failed tries the release again with `rerun --phase PUBLISH`. `withdraw`
+is only for a request that must not ship.
 
 #### qits release-request steps, step, cancel-step, rerun-step
 
@@ -1376,7 +1381,9 @@ found through the project (`getProjectReleaseStep`), which names its repository 
   busy (ask again).
 - `rerun-step <id>` runs the pipeline that holds the step again at the same commit (scope QA,
   AUTOMATION, PUBLISH or SOURCE), skipping dependency steps whose key files did not change. HTTP 409
-  while that pipeline runs, for a step of an older move, or when the request is queued or ended.
+  while that pipeline runs, for a step of an older move, or when the request is queued or ended. On a
+  FAILED request that has not released, its failed `checkout/release commit` step retries the release
+  at the same fold, as `rerun --phase PUBLISH` does.
 
 A step's log is written by the code it builds, so every line goes through `SafeText`, and `-o json`
 writes control characters as escapes. The TUI offers the project's live and newest steps for `<step

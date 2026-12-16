@@ -591,7 +591,10 @@ final class ReleaseStepCommands {
                             + "branch's step that branch's pipeline (SOURCE). The first line names the scope.",
                     "For a red step that was the platform's fault, not the code's: a flaked container, a registry "
                             + "that was down, a target that ran out of memory. To fix the code, push the branch "
-                            + "instead: the request folds again and builds the new commit."},
+                            + "instead: the request folds again and builds the new commit.",
+                    "On a FAILED request that has not released, its failed `checkout/release commit` step tries "
+                            + "the release again at the same fold, as `rerun --phase PUBLISH` does: the request goes "
+                            + "back to READY, and no version is stamped twice."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits rerun-step 104",

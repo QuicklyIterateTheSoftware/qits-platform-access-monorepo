@@ -3093,7 +3093,7 @@ create, join, withdraw, approve and decline print the request's quality gates as
 ### Notes
 
 - A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push. Fix the branch and push; do not open a new request.
-- When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step <step id>`: it builds the same commit again. `steps --request <id> --state FAILED` finds the request's red steps, and `step <step id>` shows why one failed. Do not open a new request, and do not withdraw this one.
+- When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step <step id>`: it builds the same commit again. `steps --request <id> --state FAILED` finds the request's red steps, and `step <step id>` shows why one failed. Do not open a new request, and do not withdraw this one. A FAILED request that has not released (its release commit or tag failed) tries the release again at the same fold with `rerun --phase PUBLISH`, or `rerun-step` on its failed `checkout/release commit` step; the platform also retries it by itself.
 - When one branch alone holds a shared request back (it conflicts, its check is red, it is not ready), move it with `move`: do not force-push it back to main, and do not hold the others. An agent whose own branch blocks a shared request moves it itself.
 - `withdraw` is only for a request that must not ship: the change is wrong, or nobody wants it any more. WITHDRAWN is final.
 - approve and decline judge one fold: the request's merged sha. A push that folds the request again leaves the decision behind, and the new fold waits for a decision of its own.
@@ -3300,7 +3300,7 @@ qits release-request --project qits --repository qits-ci-service withdraw --requ
 qits release-request --project qits --repository qits-ci-service withdraw --request qits-ci-service-rr-12 --reason "The log view moves to qits-observability"
 ```
 
-- Only for a request that must not ship. A gating build that was red because of the platform, not the code, runs again with `rerun-step <step id>`. A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push.
+- Only for a request that must not ship. A gating build that was red because of the platform, not the code, runs again with `rerun-step <step id>`. A FAILED request that has not released tries its release again with `rerun --phase PUBLISH`. A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push.
 - Without --reason the platform writes who withdrew it.
 - A RELEASED, FINALIZED, WITHDRAWN or OBSOLETE request cannot be withdrawn (HTTP 409).
 
@@ -3474,7 +3474,9 @@ Rerun one phase of a release request's pipeline.
 
 QA and PUBLISH re-fire that phase's CI run. DEPLOY redeploys the request's already-released version, the remedy for a deployment that got rolled back.
 
-The request's own state does not change here: the result of the rerun arrives later, on the event bus, the same way the first run did. This command only asks for it and prints the request as it stands now, which still shows the previous run's outcome.
+PUBLISH on a FAILED request that has not released (its release commit or tag failed, for example after a platform fault) tries the release again at the same fold: no new request, and no withdraw. Running `rerun-step` on its failed `checkout/release commit` step does the same. The request goes back to READY; no version is stamped twice. The platform also retries such a request by itself.
+
+Otherwise the request's own state does not change here: the result of the rerun arrives later, on the event bus, the same way the first run did. This command only asks for it and prints the request as it stands now, which still shows the previous run's outcome.
 
 ```
 qits release-request rerun --phase <phase> --request <id> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
@@ -3915,6 +3917,8 @@ Run a release step again, at the same commit, then show it.
 A step never runs alone, since the steps before it make what it reads: the pipeline that holds it runs again, and every dependency step whose key files did not change is skipped. A fold's step runs the QA phase again (scope QA), an automation's step its automation (AUTOMATION), a release's step its publish phase (PUBLISH), a source branch's step that branch's pipeline (SOURCE). The first line names the scope.
 
 For a red step that was the platform's fault, not the code's: a flaked container, a registry that was down, a target that ran out of memory. To fix the code, push the branch instead: the request folds again and builds the new commit.
+
+On a FAILED request that has not released, its failed `checkout/release commit` step tries the release again at the same fold, as `rerun --phase PUBLISH` does: the request goes back to READY, and no version is stamped twice.
 
 ```
 qits release-request rerun-step [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] <step id>
