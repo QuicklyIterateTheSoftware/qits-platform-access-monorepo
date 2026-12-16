@@ -145,6 +145,7 @@ contracts:
         getReleaseRequestChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         getReleaseRequestSubmoduleChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         getReleaseRequestSubmoduleChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
+        listProjectLastReleases: "landing show-components (ui): reads every repository's last release in one read (qits-4011); the qits CLI has no command for it yet (qits-4014)"
         listReleaseRequestChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         setReleaseSourcePriority: "landing set-release-source-priority (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
