@@ -3392,7 +3392,7 @@ qits release-request --project qits decline --request qits-ci-service-rr-221 --s
 
 Generate one release output again on an open release request: the entity diagram, the screenshot baselines, a CLI's tapes, the dependency bump, the estate pins, or the golden recordings (maven or npm).
 
-QA checks the entity diagram, the screenshot baselines and a CLI's tapes and fails when they are stale; it does not regenerate them. This command asks for the run. The automation commits the output to maintenance/automations/<kind>/<request id>, the request folds again with it, and QA then runs again. It prints the automation job's id, which is not a CI run.
+QA checks the entity diagram, the screenshot baselines and a CLI's tapes and fails when they are stale; it does not regenerate them. This command asks for the run. The automation commits the output to maintenance/automations/<kind>/<request id>, the request folds again with it, and QA then runs again. It prints the automation job's id; `qits release-request steps --request <id>` lists the steps it runs.
 
 ```
 qits release-request regenerate --kind <kind> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
@@ -5796,7 +5796,7 @@ qits observe rules show <repositoryId> <ruleId> -o json
 
 Declare what this holder waits on: a domain event that fits a selection. The platform gives the holder a turn when one arrives, or when the timeout passes. The command returns at once; it never blocks.
 
-Bare, it takes the event's name and its conditions. branch, release-request, work and ci-run are presets for the usual waits; list shows the holder's waits and cancel ends one.
+Bare, it takes the event's name and its conditions. branch, release-request and work are presets for the usual waits; list shows the holder's waits and cancel ends one.
 
 A timer is the bare form with --after <duration> or --until <instant> instead of an event: the holder gets a turn when that time comes, and no event wakes it. To look at something again later, declare a timer, never a selection made so that it cannot match. A timer takes --label, and neither --event, --when nor --timeout.
 
@@ -5840,7 +5840,6 @@ qits wait [--after <duration>] [--agent <id>] [--desk <project>] [--event <Name>
 qits wait branch ticket/qits-123 --until released
 qits wait release-request qits-ci-service-rr-12
 qits wait work qits-123 --status VERIFIED --timeout 2h
-qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a
 qits wait --event BuildFailed --when 'repoName=qits-ci-service branch=main' --label 'main to break'
 qits wait --event EntityTransitioned --when 'entities[].status=VERIFIED' --timeout 30m
 qits wait --after 2h --label 'sweep cancelled runs'
@@ -5848,7 +5847,6 @@ qits wait --until 2026-11-18T03:05:00Z --label '03:00 GC run'
 qits wait list --state OPEN
 qits wait cancel 7c1e2d3f-0000-4000-8000-000000000001
 qits wait release-request qits-ci-service-rr-12 --desk qits-ci
-qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a --work qits-123
 qits wait list --work qits-123
 ```
 
@@ -5982,41 +5980,6 @@ qits wait work qits-123 --status DONE --timeout 1d --label 'qits-123 to be done'
 - `0` The wait is declared; it is printed. An item already at that status fires it at once (MATCHED), which is 0 too.
 - `1` The platform refused (for example an item it does not know, HTTP 404), cannot be reached, or the wait came back BROKEN already (the message says why).
 - `2` Used wrongly (no holder, no --status), not signed in, or the session ended.
-
-## qits wait ci-run
-
-Wait until a CI run ends: SUCCESS, FAILED, CANCELLED, CONFIG_ERROR or TIMED_OUT.
-
-The same as --event BuildStatusChanged with one group per final status: runId=<id> status=<STATUS>.
-
-```
-qits wait ci-run [--agent <id>] [--desk <project>] [--label <text>] [--output table|json] [--timeout <duration>] [--work <item>] [--workspaces-url <url>] <run id>
-```
-
-| Name | What it does |
-|---|---|
-| `<run id>` | The run's whole id. |
-| `--agent <id>` | The agent whose waits these are. Mutually exclusive with --desk. Default: QITS_AGENT_ID (on the MCP server, from the caller's token's agent claim). |
-| `--desk <project>` | The project whose desk's waits these are: its id, slug or name. Mutually exclusive with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's). |
-| `--label <text>` | What the agent waits on, in a few words. The platform shows the agent as `waiting on <label>`. A preset gives one of its own. |
-| `-o, --output table\|json` | table (the default): the wait for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--timeout <duration>` | Close the wait and wake the agent after this long, if nothing fitted: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H). Default: 8h, the platform's ceiling for an unstated timeout; the most any wait may run is 24h, and the platform refuses a longer one. |
-| `--work <item>` | The work item this wait is for: a project's long-running agent names one on every wait (qits-2520). Its qualified id (qits-123) or its id. Default: the item of `wait work`, or the <id> of `wait branch ticket/<id>` or `epic/<id>`. With list, only that item's waits. |
-| `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
-
-### Examples
-
-```
-qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a
-```
-
-- Give the whole id: `qits ci runs ... -o json` shows it.
-
-### Exit codes
-
-- `0` The wait is declared; it is printed. A run already ended fires it at once (MATCHED), which is 0 too.
-- `1` The platform refused (the message names the status), cannot be reached, or the wait came back BROKEN already (the message says why; a run id that does not exist is commonly an automation job id, not a CI run id).
-- `2` Used wrongly (no holder, not a whole id), not signed in, or the session ended.
 
 ## qits wait list
 

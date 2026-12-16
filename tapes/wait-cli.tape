@@ -1,6 +1,6 @@
 # qits wait, on the command line: the waits the calling agent declared (QITS_AGENT_ID, which
 # tapes/prepare.sh sets), as a table and as JSON, and a declaration the platform refuses - a wait on
-# a CI run (403, exit 1). The answers are qits-workspaces' golden masters.
+# a release request (403, exit 1). The answers are qits-workspaces' golden masters.
 # Last, the --work option a project's long-running agent names its work item with (epic qits-2520).
 #
 # Against the fake platform tapes/prepare.sh starts (FakePlatformMain). Each command is typed while
@@ -54,9 +54,9 @@ Hide
 Type "clear"
 Enter
 Wait+Screen /^\$\s*$/
-Type "qits wait ci-run 00000000-0000-4000-8000-000000000004"
+Type "qits wait release-request 00000000-0000-4000-8000-000000000004"
 Enter
-Wait+Screen /(?m)^\$ qits wait ci-run 00000000-0000-4000-8000-000000000004\s*$(?s:.*)^\$\s*$/
+Wait+Screen /(?m)^\$ qits wait release-request 00000000-0000-4000-8000-000000000004\s*$(?s:.*)^\$\s*$/
 Type "echo $?"
 Enter
 Wait+Screen /(?m)^\$ echo \$\?\s*$(?s:.*)^\$\s*$/

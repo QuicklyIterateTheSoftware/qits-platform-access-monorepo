@@ -45,11 +45,11 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
  */
 @CommandLine.Command(name = "wait", mixinStandardHelpOptions = true,
         subcommands = {BranchWait.class, WaitCommand.ReleaseRequestWait.class, WaitCommand.WorkWait.class,
-                WaitCommand.CiRunWait.class, WaitCommand.ListCommand.class, WaitCommand.CancelCommand.class},
+                WaitCommand.ListCommand.class, WaitCommand.CancelCommand.class},
         description = {"Declare what this holder waits on: a domain event that fits a selection. The platform "
                         + "gives the holder a turn when one arrives, or when the timeout passes. The command "
                         + "returns at once; it never blocks.",
-                "Bare, it takes the event's name and its conditions. branch, release-request, work and ci-run are "
+                "Bare, it takes the event's name and its conditions. branch, release-request and work are "
                         + "presets for the usual waits; list shows the holder's waits and cancel ends one.",
                 "A timer is the bare form with --after <duration> or --until <instant> instead of an event: the "
                         + "holder gets a turn when that time comes, and no event wakes it. To look at something "
@@ -92,7 +92,6 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "  qits wait branch ticket/qits-123 --until released",
                 "  qits wait release-request qits-ci-service-rr-12",
                 "  qits wait work qits-123 --status VERIFIED --timeout 2h",
-                "  qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
                 "  qits wait --event BuildFailed --when 'repoName=qits-ci-service branch=main' --label 'main to break'",
                 "  qits wait --event EntityTransitioned --when 'entities[].status=VERIFIED' --timeout 30m",
                 "  qits wait --after 2h --label 'sweep cancelled runs'",
@@ -100,7 +99,6 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "  qits wait list --state OPEN",
                 "  qits wait cancel 7c1e2d3f-0000-4000-8000-000000000001",
                 "  qits wait release-request qits-ci-service-rr-12 --desk qits-ci",
-                "  qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a --work qits-123",
                 "  qits wait list --work qits-123"},
         exitCodeListHeading = HelpText.EXIT_CODES,
         exitCodeList = {"0:The wait is declared; it is printed. A wait already MATCHED or otherwise closed when "
@@ -203,7 +201,7 @@ public class WaitCommand extends PlatformCommand {
             throw new CliFailure("Name the event: --event <Name> with --when <conditions>; or a timer, --after "
                     + "<duration> or --until <instant>; or a preset: "
                     + "`qits wait branch <branch> --until released`, `qits wait release-request <id>`, "
-                    + "`qits wait work <qits-123> --status <STATUS>`, `qits wait ci-run <id>`.", CliFailure.USAGE);
+                    + "`qits wait work <qits-123> --status <STATUS>`.", CliFailure.USAGE);
         }
         String name = event.strip();
         if (name.length() > WhenGrammar.MAX_EVENT_LENGTH || !EVENT.matcher(name).matches()) {
@@ -385,20 +383,11 @@ public class WaitCommand extends PlatformCommand {
     }
 
     /**
-     * {@code declare}, with a hint appended to a BROKEN reason that says the subject does not exist
-     * (qits-2470): only {@code wait ci-run} has one, for a run id that was never a CI run id at all.
-     */
-    int declare(CliContext context, boolean json, String eventName, List<List<WhenGrammar.Condition>> groups,
-                Declaration given, String presetLabel, String brokenHint) throws CliFailure, InterruptedException {
-        return declare(context, json, eventName, groups, given, presetLabel, brokenHint, null);
-    }
-
-    /**
      * {@code declare}, with the work item a preset names ({@code wait work}'s item, {@code wait
      * branch}'s ticket or epic): the one a project agent's wait is held for when --work is not given.
      */
     int declare(CliContext context, boolean json, String eventName, List<List<WhenGrammar.Condition>> groups,
-                Declaration given, String presetLabel, String brokenHint, String presetWork)
+                Declaration given, String presetLabel, String presetWork)
             throws CliFailure, InterruptedException {
         if (!blank(after) || !blank(until)) {
             // Given before a preset's name, they would be dropped without a word: the preset runs, not the bare form.
@@ -410,7 +399,7 @@ public class WaitCommand extends PlatformCommand {
         String timeout = WaitTimeout.iso(given.timeout != null ? given.timeout : declaration.timeout);
         String label = !blank(given.label) ? given.label : !blank(declaration.label) ? declaration.label : presetLabel;
         JsonNode wait = api(context).create(holder, body(eventName, groups, label, timeout));
-        return print(context, json, wait, "when it fires or times out", brokenHint);
+        return print(context, json, wait, "when it fires or times out");
     }
 
     /**
@@ -447,7 +436,7 @@ public class WaitCommand extends PlatformCommand {
             context.err().println("cannot read where " + subject + " stands (" + SafeText.line(failure)
                     + "); waiting anyway");
         }
-        return print(context, json, wait, "when it fires or times out", null, subject, waitingFor);
+        return print(context, json, wait, "when it fires or times out", subject, waitingFor);
     }
 
     /** The outcomes a preset wait takes as old news when they already hold: it waits for the next one. */
@@ -473,12 +462,7 @@ public class WaitCommand extends PlatformCommand {
     }
 
     private static int print(CliContext context, boolean json, JsonNode wait, String when) throws CliFailure {
-        return print(context, json, wait, when, null);
-    }
-
-    private static int print(CliContext context, boolean json, JsonNode wait, String when, String brokenHint)
-            throws CliFailure {
-        return print(context, json, wait, when, brokenHint, null, null);
+        return print(context, json, wait, when, null, null);
     }
 
     /**
@@ -486,12 +470,11 @@ public class WaitCommand extends PlatformCommand {
      * subject up synchronously, so a wait can come back already decided (qits-2470): OPEN is the
      * only state that is actually waited on, so only it gets "end your turn now". BROKEN means
      * nothing will ever fire it, so this fails the command instead of telling the caller to wait on
-     * nothing; {@code brokenHint}, when given, is appended to a reason that says the subject does
-     * not exist. Any other state (MATCHED most often: the selection was already true when declared)
+     * nothing. Any other state (MATCHED most often: the selection was already true when declared)
      * closes at once with no new turn promised for it, because there is nothing left to wait for.
      */
-    private static int print(CliContext context, boolean json, JsonNode wait, String when, String brokenHint,
-                             String subject, String waitingFor) throws CliFailure {
+    private static int print(CliContext context, boolean json, JsonNode wait, String when, String subject,
+                             String waitingFor) throws CliFailure {
         if (json) {
             printJson(context.out(), wait);
         } else {
@@ -500,9 +483,8 @@ public class WaitCommand extends PlatformCommand {
         String state = text(wait, "state");
         if (state.equals("BROKEN")) {
             String rawReason = text(wait, "brokenReason");
-            String hint = brokenHint != null && rawReason.contains("does not exist") ? " " + brokenHint : "";
             throw new CliFailure("The wait was declared but is already BROKEN: " + SafeText.line(rawReason)
-                    + "; nothing will fire it, so do not end the turn waiting for it." + hint, CliFailure.FAILED);
+                    + "; nothing will fire it, so do not end the turn waiting for it.", CliFailure.FAILED);
         }
         if (json) {
             return 0;
@@ -526,25 +508,6 @@ public class WaitCommand extends PlatformCommand {
     static String event(JsonNode wait) {
         JsonNode selection = wait.path("selection");
         return selection.isObject() ? text(selection, "event") : TIMER;
-    }
-
-    /** One condition list per group, each with the same leading condition: what a preset asks. */
-    static List<List<WhenGrammar.Condition>> onePerValue(WhenGrammar.Condition common, String path, List<String> values) {
-        List<List<WhenGrammar.Condition>> groups = new ArrayList<>();
-        for (String value : values) {
-            groups.add(List.of(common, new WhenGrammar.Condition(path, WhenGrammar.Op.EXACT, value)));
-        }
-        return groups;
-    }
-
-    /** A wait matches an id exactly, so the start of one would make a wait that never fires. */
-    static String wholeId(String given, String what, String whereShown) throws CliFailure {
-        String id = given == null ? "" : given.strip();
-        if (!WHOLE_ID.matcher(id).matches()) {
-            throw new CliFailure("'" + id + "' is not a whole " + what + " id. A wait matches the id exactly, so give "
-                    + "all 36 characters; " + whereShown + " shows them.", CliFailure.USAGE);
-        }
-        return id.toLowerCase(Locale.ROOT);
     }
 
     private static boolean blank(String value) {
@@ -727,56 +690,7 @@ public class WaitCommand extends PlatformCommand {
                     new WhenGrammar.Condition("entities[].entityId", WhenGrammar.Op.EXACT, entityId),
                     new WhenGrammar.Condition("entities[].status", WhenGrammar.Op.EXACT, target)));
             return parent.declare(context, json, EVENT, groups, declaration,
-                    SafeText.line(qualified) + " to reach " + target, null, qualified);
-        }
-    }
-
-    @CommandLine.Command(name = "ci-run", mixinStandardHelpOptions = true,
-            description = {"Wait until a CI run ends: SUCCESS, FAILED, CANCELLED, CONFIG_ERROR or TIMED_OUT.",
-                    "The same as --event BuildStatusChanged with one group per final status: runId=<id> "
-                            + "status=<STATUS>."},
-            footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a",
-                    "",
-                    "- Give the whole id: `qits ci runs ... -o json` shows it."},
-            exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {"0:The wait is declared; it is printed. A run already ended fires it at once "
-                            + "(MATCHED), which is 0 too.",
-                    "1:The platform refused (the message names the status), cannot be reached, or the wait came "
-                            + "back BROKEN already (the message says why; a run id that does not exist is "
-                            + "commonly an automation job id, not a CI run id).",
-                    "2:Used wrongly (no holder, not a whole id), not signed in, or the session ended."})
-    public static class CiRunWait extends PlatformCommand {
-
-        static final String EVENT = "BuildStatusChanged";
-        static final List<String> FINAL_STATUSES = List.of("SUCCESS", "FAILED", "CANCELLED", "CONFIG_ERROR", "TIMED_OUT");
-
-        /**
-         * Appended to a BROKEN reason that says the run does not exist: the usual cause is an
-         * automation job id (`qits release-request regenerate`, `qits maintenance automation run`)
-         * mistaken for one, before qits-ci has even accepted the bump's run (qits-2470).
-         */
-        static final String NOT_A_RUN_HINT = "An id printed by `qits release-request regenerate` or `qits "
-                + "maintenance automation run` is an automation job id, not a CI run; `qits maintenance bump "
-                + "<id>` shows its CI run (ciRunId) once qits-ci has accepted it.";
-
-        @CommandLine.ParentCommand
-        WaitCommand parent;
-
-        @CommandLine.Parameters(paramLabel = "<run id>", description = "The run's whole id.")
-        String id;
-
-        @CommandLine.Mixin
-        Declaration declaration;
-
-        @Override
-        protected int execute(CliContext context) throws CliFailure, InterruptedException {
-            boolean json = json(parent.output);
-            String runId = wholeId(id, "run", "`qits ci runs --project <p> --repository <r> -o json`");
-            List<List<WhenGrammar.Condition>> groups = onePerValue(
-                    new WhenGrammar.Condition("runId", WhenGrammar.Op.EXACT, runId), "status", FINAL_STATUSES);
-            return parent.declare(context, json, EVENT, groups, declaration, "CI run " + shortId(runId) + " to end",
-                    NOT_A_RUN_HINT);
+                    SafeText.line(qualified) + " to reach " + target, qualified);
         }
     }
 

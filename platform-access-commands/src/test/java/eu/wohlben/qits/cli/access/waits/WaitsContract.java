@@ -45,8 +45,6 @@ public final class WaitsContract {
     static final String BRANCH_IN_REQUEST_WAIT = "a project agent declaring a wait on a branch in a release request";
     /** The same on a branch already LIVE: MATCHED at once. */
     static final String LIVE_BRANCH_WAIT = "a project agent declaring a wait on a live branch";
-    /** The CI-run preset's declaration. */
-    static final String CI_RUN_WAIT = "an agent declaring a wait on a CI run";
     /** The bare form's timer, {@code --after} or {@code --until} (qits-2309). */
     static final String TIMER = "an agent declaring a timer";
     /** A project's long-running agent's declaration, {@code --work} (epic qits-2520). */
@@ -154,14 +152,6 @@ public final class WaitsContract {
         assertThat(wait.path("work").asText()).isEqualTo(params.get("work"));
     };
 
-    /** {@code qits wait ci-run <uuid>}: one group per final status, the preset's label. */
-    private static final Call DECLARE_CI_RUN = (api, params, recorded) -> {
-        WhenGrammar.Condition which = new WhenGrammar.Condition("runId", WhenGrammar.Op.EXACT, params.get("runId"));
-        wait(api.create(WaitsApi.Holder.agent(params.get("agentId")), WaitCommand.body(WaitCommand.CiRunWait.EVENT,
-                WaitCommand.onePerValue(which, "status", WaitCommand.CiRunWait.FINAL_STATUSES),
-                "CI run " + WaitCommand.shortId(params.get("runId")) + " to end", null)));
-    };
-
     /** {@code qits wait --after 30m --label …}: the recorded timer, the timeout read as --after reads it. */
     private static final Call DECLARE_TIMER = (api, params, recorded) -> {
         JsonNode sent = CliRow.exampleBody(recorded);
@@ -233,8 +223,6 @@ public final class WaitsContract {
                     .header("Authorization", "{authorization}")
                     .request("POST /workspaces/api/project-agent/waits"));
         }
-        rows.add(row("qits wait ci-run", CI_RUN_WAIT, "createAgentWait", "create", DECLARE_CI_RUN)
-                .consumes(WAIT).request("POST /workspaces/api/agents/{agentId}/waits"));
         rows.add(row("qits wait", TIMER, "createAgentWait", "create", DECLARE_TIMER)
                 .consumes(MASTERS.held(TIMER, "createAgentWait", TIMER_WAIT))
                 .request("POST /workspaces/api/agents/{agentId}/waits"));

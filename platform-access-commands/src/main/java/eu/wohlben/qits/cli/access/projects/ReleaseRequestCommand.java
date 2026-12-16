@@ -915,8 +915,8 @@ public class ReleaseRequestCommand implements Runnable {
                             + "are stale; it "
                             + "does not regenerate them. This command asks for the run. The automation commits the "
                             + "output to maintenance/automations/<kind>/<request id>, the request folds again with "
-                            + "it, and QA then runs again. It prints the automation job's id, which is not a CI "
-                            + "run."},
+                            + "it, and QA then runs again. It prints the automation job's id; `qits release-request "
+                            + "steps --request <id>` lists the steps it runs."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits --repository qits-landing-app regenerate "
@@ -985,9 +985,8 @@ public class ReleaseRequestCommand implements Runnable {
                     + ": automation job " + jobId);
             context.out().println("The request folds again when the output is committed to maintenance/automations/"
                     + wantedKind + "/" + requestId + "; QA then runs again.");
-            context.out().println(jobId + " is not a CI run id: `qits maintenance bump " + jobId + "` shows the "
-                    + "job and, once qits-ci has accepted it, its CI run (ciRunId) for `qits wait ci-run <ci run "
-                    + "id>`.");
+            context.out().println("`qits release-request steps --request " + requestName + "` lists its steps; "
+                    + "`qits maintenance bump " + jobId + "` shows the job.");
             context.out().println("`qits wait release-request " + requestName + "` waits for the re-fold.");
             return 0;
         }

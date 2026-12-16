@@ -1908,8 +1908,8 @@ class PlatformCommandsTest {
                 "Asked for entity-diagram on release request " + REJECTED_ID + ": automation job bump-1",
                 "The request folds again when the output is committed to maintenance/automations/entity-diagram/"
                         + REJECTED_ID + "; QA then runs again.",
-                "bump-1 is not a CI run id: `qits maintenance bump bump-1` shows the job and, once qits-ci has "
-                        + "accepted it, its CI run (ciRunId) for `qits wait ci-run <ci run id>`.",
+                "`qits release-request steps --request " + REJECTED_ID + "` lists its steps; `qits maintenance "
+                        + "bump bump-1` shows the job.",
                 "`qits wait release-request " + REJECTED_ID + "` waits for the re-fold.");
     }
 

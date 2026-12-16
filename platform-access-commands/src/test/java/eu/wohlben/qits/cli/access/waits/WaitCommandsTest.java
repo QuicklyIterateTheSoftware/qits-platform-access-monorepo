@@ -37,7 +37,6 @@ class WaitCommandsTest {
     private static final String OTHER_AGENT = "b9e1c2d3-0000-4000-8000-0000000000b2";
     private static final String WAIT = "7c1e2d3f-0000-4000-8000-000000000001";
     private static final String REQUEST = "4f2a91c0-1d2e-4c3b-9a8f-0123456789ab";
-    private static final String RUN = "0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a";
     private static final String ENTITY = "45a14f8e-f550-45bb-a117-6b34d8c472e3";
     private static final String PROJECT = "c9e1c2d3-0000-4000-8000-0000000000c3";
     private static final String WAITS = "/workspaces/api/agents/" + AGENT + "/waits";
@@ -317,7 +316,6 @@ class WaitCommandsTest {
         for (String[] args : List.of(new String[] {"wait"}, new String[] {"wait", "--event", "BuildFailed", "--when", "1a=b"},
                 new String[] {"wait", "--event", "X", "--when", "a==b"},
                 new String[] {"wait", "release-request", "4f2a91c0"},
-                new String[] {"wait", "ci-run", "not-a-run"},
                 new String[] {"wait", "work", "qits-123"},
                 new String[] {"wait", "list", "--state", "DONE"})) {
             assertThat(run(args).exit()).as(String.join(" ", args)).isEqualTo(2);
@@ -404,7 +402,7 @@ class WaitCommandsTest {
 
     @Test
     void aTimerBeforeAPresetsNameIsRefusedRatherThanDropped() {
-        Result result = run("wait", "--after", "2h", "ci-run", RUN);
+        Result result = run("wait", "--after", "2h", "release-request", REQUEST);
 
         assertThat(result.exit()).isEqualTo(2);
         assertThat(result.err()).contains("a preset takes neither");
@@ -484,43 +482,10 @@ class WaitCommandsTest {
                 .contains("Matched already when declared").doesNotContain("End your turn now");
     }
 
-    @Test
-    void ciRunWaitsForEveryTerminalStatus() throws Exception {
-        Result result = run("wait", "ci-run", RUN, "--timeout", "PT45M");
-
-        assertThat(result.exit()).as(result.err()).isZero();
-        assertThat(sent()).isEqualTo(JSON.readTree("""
-                {"label":"CI run 0d9e8f7a to end",
-                 "selection":{"event":"BuildStatusChanged","when":[
-                   [{"path":"runId","op":"exact","value":"%1$s"},{"path":"status","op":"exact","value":"SUCCESS"}],
-                   [{"path":"runId","op":"exact","value":"%1$s"},{"path":"status","op":"exact","value":"FAILED"}],
-                   [{"path":"runId","op":"exact","value":"%1$s"},{"path":"status","op":"exact","value":"CANCELLED"}],
-                   [{"path":"runId","op":"exact","value":"%1$s"},{"path":"status","op":"exact","value":"CONFIG_ERROR"}],
-                   [{"path":"runId","op":"exact","value":"%1$s"},{"path":"status","op":"exact","value":"TIMED_OUT"}]]},
-                 "timeout":"PT45M"}
-                """.formatted(RUN)));
-    }
-
     // --- a wait that comes back already decided (qits-2470) ---
 
     @Test
-    void aBrokenCiRunWaitFailsWithTheReasonAndTheJobHint() throws Exception {
-        platform.route("POST", WAITS, request -> new FakePlatform.Answer(201, """
-                {"id":"%s","state":"BROKEN",
-                 "brokenReason":"run %s does not exist: qits-ci knows no run %s"}
-                """.formatted(WAIT, RUN, RUN), Map.of()));
-
-        Result result = run("wait", "ci-run", RUN);
-
-        assertThat(result.exit()).isEqualTo(1);
-        assertThat(result.err()).contains("BROKEN").contains("run " + RUN + " does not exist")
-                .contains("qits release-request regenerate").contains("qits maintenance automation run")
-                .contains("qits maintenance bump").contains("ciRunId");
-        assertThat(result.out()).contains("Wait " + WAIT + ": BROKEN").doesNotContain("End your turn now");
-    }
-
-    @Test
-    void aBrokenWaitWithNoHintJustFailsOnTheReason() throws Exception {
+    void aBrokenWaitFailsOnTheReason() throws Exception {
         platform.route("POST", WAITS, request -> new FakePlatform.Answer(201, """
                 {"id":"%s","state":"BROKEN","brokenReason":"the branch was deleted"}
                 """.formatted(WAIT), Map.of()));
@@ -528,8 +493,7 @@ class WaitCommandsTest {
         Result result = run("wait", "release-request", REQUEST);
 
         assertThat(result.exit()).isEqualTo(1);
-        assertThat(result.err()).contains("BROKEN").contains("the branch was deleted")
-                .doesNotContain("qits maintenance bump");
+        assertThat(result.err()).contains("BROKEN").contains("the branch was deleted");
         assertThat(result.out()).contains("Wait " + WAIT + ": BROKEN").doesNotContain("End your turn now");
     }
 
@@ -552,10 +516,10 @@ class WaitCommandsTest {
     void jsonForABrokenWaitIsExitOneWithTheWaitOnStdout() throws Exception {
         platform.route("POST", WAITS, request -> new FakePlatform.Answer(201, """
                 {"id":"%s","state":"BROKEN",
-                 "brokenReason":"run %s does not exist: qits-ci knows no run %s"}
-                """.formatted(WAIT, RUN, RUN), Map.of()));
+                 "brokenReason":"release request %s does not exist"}
+                """.formatted(WAIT, REQUEST), Map.of()));
 
-        Result result = run("wait", "ci-run", RUN, "-o", "json");
+        Result result = run("wait", "release-request", REQUEST, "-o", "json");
 
         assertThat(result.exit()).isEqualTo(1);
         assertThat(JSON.readTree(result.out()).path("state").asText()).isEqualTo("BROKEN");
@@ -628,12 +592,12 @@ class WaitCommandsTest {
         env.remove("QITS_AGENT_ID");
         projectAgentDoor();
 
-        Result result = run("wait", "--work", "qits-123", "ci-run", RUN);
+        Result result = run("wait", "--work", "qits-123", "release-request", REQUEST);
 
         assertThat(result.exit()).as(result.err()).isZero();
         JsonNode sent = sentToTheProjectAgentDoor();
         assertThat(sent.path("work").asText()).isEqualTo("qits-123");
-        assertThat(sent.path("selection").path("event").asText()).isEqualTo("BuildStatusChanged");
+        assertThat(sent.path("releaseRequest").asText()).isEqualTo(REQUEST);
         assertThat(result.out()).contains("work").contains("qits-123").contains("End your turn");
         assertThat(platform.requests("POST", WAITS)).isEmpty();
     }
@@ -664,7 +628,7 @@ class WaitCommandsTest {
 
     @Test
     void aNamedHolderStillWinsOverWork() throws Exception {
-        assertThat(run("wait", "--work", "qits-123", "ci-run", RUN).exit()).isZero();
+        assertThat(run("wait", "--work", "qits-123", "release-request", REQUEST).exit()).isZero();
 
         assertThat(sent().has("work")).isFalse();
         assertThat(platform.requests("POST", PROJECT_AGENT_WAITS)).isEmpty();
@@ -674,7 +638,7 @@ class WaitCommandsTest {
     void noHolderAndNoWorkSaysHowToNameOne() {
         env.remove("QITS_AGENT_ID");
 
-        Result result = run("wait", "ci-run", RUN);
+        Result result = run("wait", "release-request", REQUEST);
 
         assertThat(result.exit()).isEqualTo(2);
         assertThat(result.err()).contains("No holder: give --agent <id> or --desk <project>, or --work <item> as a "
@@ -688,7 +652,7 @@ class WaitCommandsTest {
         platform.answer("POST", PROJECT_AGENT_WAITS, 409,
                 "{\"error\":\"TOO_MANY_WAITS\",\"message\":\"8 waits are OPEN on qits-123\"}");
 
-        Result result = run("wait", "--work", "qits-123", "ci-run", RUN);
+        Result result = run("wait", "--work", "qits-123", "release-request", REQUEST);
 
         assertThat(result.exit()).isEqualTo(1);
         assertThat(result.err()).contains("409");
@@ -738,7 +702,7 @@ class WaitCommandsTest {
 
     @Test
     void aTimeoutBeforeThePresetsNameCountsToo() throws Exception {
-        assertThat(run("wait", "--timeout", "30m", "ci-run", RUN).exit()).isZero();
+        assertThat(run("wait", "--timeout", "30m", "release-request", REQUEST).exit()).isZero();
         assertThat(sent().path("timeout").asText()).isEqualTo("PT30M");
     }
 

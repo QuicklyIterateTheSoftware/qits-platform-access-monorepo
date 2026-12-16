@@ -6,8 +6,8 @@ The `qits` command: access to the qits platform from a Linux or WSL workstation.
 command-mode CLI with picocli, built as a GraalVM native binary. Its commands: `qits login`
 (browser sign-in, session stored in `$XDG_CONFIG_HOME/qits/t.json`), `qits session-daemon` (keeps
 that session fresh), `qits projects|repositories|work|ideas|release-request` (the projects service;
-`work` is every work item, of every archetype), `qits ci runs|run|retry|cancel|report` (qits-ci's runs, a
-run's step logs, a retry, a cancel, a run's release reports), `qits database diagram` (a repository's entity
+`work` is every work item, of every archetype; `release-request steps|step|cancel-step|rerun-step`
+are qits-release's release steps), `qits database diagram` (a repository's entity
 diagram, generated from its compiled classes), `qits contracts coverage` (the OpenAPI operations no
 golden master records), `qits users` (the idp's users: invite, register, list,
 delete), `qits events` (the live event
@@ -190,40 +190,6 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                and `unmetNeeds` (WorkEntities.needs, needsCell, needLine). Campaigns, their members
                and progress, milestones and dependsOn are gone (qits-1905). The word is "needs",
                never "waiting": that is an agent's wait
-    ci/        qits ci: runs, run (with the step logs), retry and cancel, on qits-ci's run API
-    report/    qits ci report: release reports. The framework (ReportKind, ReportParser,
-               StepContext, Highlight, TestCaseLocator, ChangedLines), the one registry of kinds
-               and parsers (ReportKinds: a new kind is one entry there plus its class), the
-               test-results kind (TestResultsKind over SurefireXmlParser, FailsafeXmlParser and
-               VitestJunitParser, all JUnit XML read with StAX), the coverage kind (CoverageKind
-               over JacocoExecParser, org.jacoco.core pinned to the archetypes' agent version, and
-               IstanbulJsonParser; diff coverage from GitChangedLines), the contracts kind in contracts/
-               (ContractsReportKind over PactFileParser, PactJvmVerificationReportParser and
-               GoldenMasterIndexParser; ContractChanges, the identity rules the ui-components view
-               shares through the fixtures under report/contracts/diff/. A pact made on a service's
-               behalf by a library carries a `via` (PactEntry.Via: repository, artifact, version),
-               read off the pact's `qits-via` comment reference; it is part of a pact's identity
-               (ContractChanges.Pair's `via`), so a direct pact and a library's pact for the same
-               consumer and provider are two pacts, never merged, and a highlight that names such a
-               pair shows the library and its version), the entity-changes kind
-               (EntityChangesReportKind, fed by no parser: step 0's generated docs/database/*.md
-               against the same files at the baseline's tag, parsed back with the database/
-               package's MermaidEntityDiagramFormat), the screenshots kind in screenshots/
-               (ScreenshotsReportKind, fed by no parser: the committed baseline images at HEAD and
-               at the baseline's tag as `git ls-tree` path -> blob maps, never bytes; a tracked
-               blob-store reference .baselines/<p>.ref (qits-3013, publish/Baselines' format) counts
-               as the image at <p>, its sha256:<hex> as the blob, an image against a reference
-               compared by sha-256 through one streamed `git cat-file --batch`; where they
-               live is a ScreenshotConvention, one per storage convention, listed in
-               ScreenshotConventions; VitestBrowserScreenshots is the one today), BaselineTag (the
-               one shallow fetch of the baseline's tag, for every kind that reads the baseline's
-               files: list and read; screenshots peels its ref), Git (public for the subpackages'
-               kinds), and
-               the commands: submit (CI-step
-               only: the publish chain's bearer through PublishCredential.forCiStep, qits-ci at
-               Store.publicOrigin("ci"), its own 120 s deadline) and show. Payload records carry
-               @RegisterForReflection all the way down; Jackson writes and reads them back
-               (ReportJson). The server never learns what a kind means.
     database/  qits database diagram: the entity diagram under docs/database/ (epic qits-760).
                EntityModelSource (one per language/ORM, listed in EntityModelSources) gives UnitModels
                of TableModel/ColumnModel/RelationModel; EntityDiagramFormat renders and parses them
@@ -453,7 +419,8 @@ Two packages sit outside `access/`, because neither is about one command:
   reaches it writes what `qits observe` shows. Every streamed value goes through `SafeText.line`
   (the line form) or `SafeText.JSON` (the JSON form), notices and close reasons included. A new
   field in the output goes through them too. A CI step's output is untrusted in the same way (the
-  code the run builds writes it), so `qits ci` puts every value through `SafeText` as well. So does
+  code the run builds writes it), so `qits release-request step` puts every value through `SafeText`
+  as well. So does
   `qits work`: people and agents write an item's title, description and comments. Its JSON form
   goes through `SafeJson`, never `ProjectsApi.printJson`, which escapes nothing.
 - **The observe wire protocol is qits-observability-service's README, "The live stream"**, shared

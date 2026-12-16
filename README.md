@@ -420,17 +420,17 @@ command your choices have built, so the screen also teaches the command line; th
 the last run printed.
 
      qits tui · qits.<QITS_DOMAIN> · signed in as jan
-     ┌ ci ▸ runs ──────────────────────────────────────────────────────────────────┐
+     ┌ release-request ▸ steps ────────────────────────────────────────────────────┐
      │ * --project        qits                                                     │
-     │ * --repository     ▸ qits-ci-service                                        │
-     │   --status         (any)            RUNNING FAILED SUCCESS                  │
+     │   --repository     ▸ qits-ci-service                                        │
+     │   --state          (any)            LIVE FAILED FINISHED                    │
      │   --limit          20                                                       │
      │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                     │
      └─────────────────────────────────────────────────────────────────────────────┘
-     $ qits ci runs --project qits --repository qits-ci-service
+     $ qits release-request steps --project qits --repository qits-ci-service
      ┌ output ─────────────────────────────────────────────────────────── exit 0 ──┐
-     │ ID        STATUS   BRANCH   COMMIT    REQUEST   CREATED                     │
-     │ 473131bb  SUCCESS  main     767cd203  -         2026-09-13 19:50:50 GMT     │
+     │ QUEUE     ID   REQUEST                STEP      STATE      EXIT             │
+     │ FINISHED  104  qits-ci-service-rr-12  qa/build  SUCCEEDED  0                │
      └─────────────────────────────────────────────────────────────────────────────┘
 
 | key | does |
@@ -518,17 +518,10 @@ Recorded on dev, 2026-09-13, from the released binary (`2026.913.220350`) inside
 container that dialled the wire aliases. With `QITS_TOKEN` the addresses are the public vhosts and
 the answers read the same:
 
-    $ qits ci runs --project qits --repository qits-platform-access-monorepo --limit 3
-    ID        STATUS   BRANCH                                        COMMIT    REQUEST   CREATED                  TOOK
-    473131bb  SUCCESS  2026.913.195048                               767cd203  -         2026-09-13 19:50:50 GMT  2m40s
-    f4f1ec8d  SUCCESS  release/33f56c22-24f8-42b9-9305-1d0d73d3a3b5  d47a2770  33f56c22  2026-09-13 19:46:08 GMT  3m52s
-    b6824390  SUCCESS  2026.913.185314                               109ec668  -         2026-09-13 18:53:16 GMT  2m42s
-    # exit 0 — no `qits login`, and no session file anywhere
-
-    $ qits ci retry 00000000-0000-0000-0000-000000000000
-    403 - this credential is qits:agent, which reads but does not write
-    Your roles do not allow this (HTTP 403): POST http://dev-qits-ci:8080/ci/api/runs/00000000-0000-0000-0000-000000000000/retry
-    # exit 1 — a write door, answered as what it is
+    # The recording also read the CI runs (exit 0, no `qits login` and no session file anywhere) and
+    # had a retry refused (403, exit 1: a write door, answered as what it is). Those commands went
+    # with qits-ci (qits-3382); `qits release-request steps --request <id>` reads the release steps
+    # now, and `qits release-request rerun-step <step id>` runs one again.
 
     $ qits observe --filter=service=qits-ci
     # the stream opens and prints telemetry until stopped
@@ -782,7 +775,6 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
         [--timeout <duration>] [--label <text>]
     qits wait release-request <id> [--timeout <duration>] [--label <text>]
     qits wait work <qualified id> --status <STATUS> [--timeout <duration>] [--label <text>]
-    qits wait ci-run <run id> [--timeout <duration>] [--label <text>]
     qits wait list [--state OPEN|MATCHED|TIMED_OUT|BROKEN|CANCELLED]
     qits wait cancel <wait id>
     qits workspaces list --repository <id|name> [--project <project>] | show <n> | active-process <n> | items | history <work>
@@ -1275,9 +1267,9 @@ and the screenshot baselines and fails when they are stale, but does not regener
 how a person or an agent asks for that. Without `--request` it takes the repository's one open
 request (a REJECTED one counts), and refuses when there is none or more than one. The automation
 commits the output to `maintenance/automations/<kind>/<request id>`, the request folds again with
-it, and QA runs again. It prints the automation job's id, not a CI run's; `qits maintenance bump
-<job id>` shows the job and, once qits-ci has accepted it, the job's CI run (`ciRunId`) for `qits
-wait ci-run <ci run id>`. `qits wait release-request <id>` waits for the re-fold's outcome.
+it, and QA runs again. It prints the automation job's id; `qits maintenance bump <job id>` shows
+the job, and `qits release-request steps --request <id>` lists the steps it runs. `qits wait
+release-request <id>` waits for the re-fold's outcome.
 
 - HTTP 409 means a run of that kind is already active for the request, the request is not open or
   has no fold, or bumping is off. HTTP 404 means no such kind or request. HTTP 503 means
@@ -2314,9 +2306,7 @@ background loop.
 The platform looks the subject up when it creates the wait, so the answer can already be decided
 (qits-2470): OPEN prints and says to end the turn, as above. BROKEN (the platform decided it can
 never fire, with a `brokenReason`) prints the wait and fails the command instead (exit 1, the
-reason on stderr) rather than telling the caller to end a turn for nothing; `wait ci-run` adds a
-hint when the reason says the run does not exist, because that id is usually an automation job id
-(`qits release-request regenerate`, `qits maintenance automation run`), not a CI run id. Any other
+reason on stderr) rather than telling the caller to end a turn for nothing. Any other
 state — MATCHED most often, the selection already true when declared — prints the wait and exits 0
 with no new turn promised for it: there is nothing left to wait for.
 
@@ -2380,19 +2370,16 @@ the 24h ceiling by the platform, as `--timeout` is. A timer takes `--label` but 
 preset's name they are refused too, not dropped. To look at something again later, declare a
 timer, never a selection made so that it cannot match.
 
-`wait work` and `wait ci-run` fill in the event and the groups; `wait branch` and `wait
+`wait work` fills in the event and the groups; `wait branch` and `wait
 release-request` send what they wait on and let the door compose the wait (below):
 
     qits wait work qits-123 --status VERIFIED    EntityTransitioned, entities[].entityId=<uuid>
                                                  entities[].status=VERIFIED (the qualified id is
                                                  looked up in the projects service first)
-    qits wait ci-run <id>                        BuildStatusChanged, runId=<id> status=<S>, one group
-                                                 per terminal status: SUCCESS, FAILED, CANCELLED,
-                                                 CONFIG_ERROR, TIMED_OUT
 
-`release-request` and `ci-run` take the whole id only: a wait matches it exactly, and the start of
-one would make a wait that never fires. `release-request` takes the request's id as `qits
-release-request list` shows it (`qits-ci-service-rr-12`, in that case) or its whole uuid. Each
+`release-request` takes the whole id only, because a wait matches it exactly and the start of
+one would make a wait that never fires: the request's id as `qits release-request list` shows it
+(`qits-ci-service-rr-12`, in that case) or its whole uuid. Each
 preset gets a label of its own (`release request qits-ci-service-rr-12 to end`); `--label`
 replaces it.
 
