@@ -282,6 +282,37 @@ class ReleaseStepCommandsTest {
                 .containsExactly(null, "after=2026-12-15T09%3A58%3A02Z");
     }
 
+    /**
+     * qits-3990: a command's log pages by byte offset (qpros-rr-25's step 77913 answered next
+     * "262078"); the CLI passes each next back as it is, to the page that names none, the log's last
+     * line, and so does -o json, which the MCP tool prints.
+     */
+    @Test
+    void logsFollowAByteOffsetCursorToTheLastLine() throws Exception {
+        Map<String, String> pages = Map.of(
+                "", page("[INFO] Scanning for projects...\n", true, "262078", "LEASE"),
+                "after=262078", page("WARN pact\n", true, "524156", "LEASE"),
+                "after=524156", page("[ERROR] Tests run: 9, Failures: 1\n[INFO] BUILD FAILURE\n", false, "", "LEASE"));
+        platform.route("GET", STEP_BASE + "104/log",
+                request -> ok(pages.get(request.query() == null ? "" : request.query())));
+
+        Result r = run("release-request", "--project", "qits", "step", "104", "--logs");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        String nl = System.lineSeparator();
+        assertThat(r.out()).contains("--- log of step 104 ---" + nl + "[INFO] Scanning for projects..." + nl
+                + "WARN pact" + nl + "[ERROR] Tests run: 9, Failures: 1" + nl + "[INFO] BUILD FAILURE" + nl);
+        assertThat(r.out()).doesNotContain("stopped after");
+        assertThat(sent("GET", STEP_BASE + "104/log")).extracting(FakePlatform.Request::query)
+                .containsExactly(null, "after=262078", "after=524156");
+
+        Result json = run("release-request", "--project", "qits", "step", "104", "--logs", "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out()).path("log").path("text").asText()).isEqualTo(
+                "[INFO] Scanning for projects...\nWARN pact\n[ERROR] Tests run: 9, Failures: 1\n[INFO] BUILD FAILURE\n");
+    }
+
     @Test
     void logsSayWhenThereIsNothingToShow() throws Exception {
         platform.answer("GET", STEP_BASE + "104/log", page("", false, "", "LEASE"));
