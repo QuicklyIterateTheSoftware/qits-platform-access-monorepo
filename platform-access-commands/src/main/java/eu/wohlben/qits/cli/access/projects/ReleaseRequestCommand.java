@@ -23,8 +23,10 @@ import picocli.CommandLine;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -39,7 +41,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.RegenerateCommand.class, ReleaseRequestCommand.OverrideCommand.class,
                 ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class,
                 ReleaseRequestCommand.RelocateCommand.class,
-                ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommentsCommand.class,
+                ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommand.BuildsCommand.class,
+                ReleaseRequestCommentsCommand.class,
                 ReleaseStepCommands.StepsCommand.class, ReleaseStepCommands.StepCommand.class,
                 ReleaseStepCommands.CancelStepCommand.class, ReleaseStepCommands.RerunStepCommand.class},
         description = {"Release requests: the one way to release a repository. list shows them (of the whole project, "
@@ -54,7 +57,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "for a person's approval once it releases. relocate moves a request to another node "
                         + "when the one it runs on is full. dependencies shows the dependency bumps a "
                         + "fold carries: every version between the old one and the new one, each with the "
-                        + "release request that shipped it and the tickets it names. comments lists a request's "
+                        + "release request that shipped it and the tickets it names. builds shows the request's "
+                        + "history by fold: every commit it folded onto, each with its build verdict, its "
+                        + "release, its phases and its build attempts. comments lists a request's "
                         + "review threads and writes to them.",
                 "steps lists the steps of the project's requests in the order the platform runs them: what "
                         + "runs now, what runs next, what waits and why, then the ended ones. step shows one step "
@@ -1401,6 +1406,164 @@ public class ReleaseRequestCommand implements Runnable {
             }
         });
         return ids.isEmpty() ? "-" : String.join(" ", ids);
+    }
+
+    @CommandLine.Command(name = "builds", mixinStandardHelpOptions = true,
+            description = {"Show a release request's history by fold: every commit the request folded onto, the "
+                            + "current fold first and the earlier ones newest first. A row per fold: its commit, "
+                            + "when it folded, its build verdict, its release (version and stage), its phases "
+                            + "(QA, PUBLISH and DEPLOY as they stand or ended at that fold) and how many build "
+                            + "attempts it had. Under it, each fold's build attempts: one per move of a worktree, "
+                            + "with its steps counted by state and the first one that did not succeed.",
+                    "The request's own read shows the current fold alone; this is where the earlier folds stay "
+                            + "readable, such as the fold whose release failed before main moved (qits-3929).",
+                    "Without --request it takes the repository's one open request. -o json prints the "
+                            + "service's answer, every step of every attempt included."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {
+                    "  qits release-request --project qits --repository qits-ci-service builds",
+                    "  qits release-request --project qits --repository qits-ci-service builds "
+                            + "--request qits-ci-service-rr-12 -o json"},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED,
+                    "2:Used wrongly (for example no --request when the repository has no open request or more "
+                            + "than one, or a --request that fits no request), not signed in, or the session ended."})
+    @TuiCommand(effect = Effect.READ)
+    public static class BuildsCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ReleaseRequestCommand parent;
+
+        @Completes(ReleaseRequestSource.class)
+        @CommandLine.Option(names = "--request", paramLabel = "<id>",
+                description = "The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start "
+                        + "of the uuid. Default: the repository's one open request.")
+        String request;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            if (request != null && request.isBlank()) {
+                throw new CliFailure("--request must not be empty.", CliFailure.USAGE);
+            }
+            Target target = parent.target(context);
+            JsonNode found = request == null ? onlyOpen(target) : find(target, request.strip());
+            JsonNode answer = target.api().release().releaseRequestBuilds(target.repoId(), text(found, "id"));
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            printBuilds(context.out(), answer);
+            return 0;
+        }
+    }
+
+    /** A commit as the tables show it: its first ten characters. */
+    private static String shortSha(String sha) {
+        return sha.length() > 10 ? sha.substring(0, 10) : sha;
+    }
+
+    /**
+     * A release request's history by fold (qits-3979, over getReleaseRequestBuilds): one row per fold,
+     * FOLD, CURRENT, FOLDED, BUILD, RELEASE, PHASES and ATTEMPTS; then, for every fold that has any,
+     * its build attempts under a line naming the fold, with a release's detail on that line when it
+     * has one. No folds prints one line saying so.
+     */
+    static void printBuilds(PrintStream out, JsonNode answer) {
+        JsonNode folds = answer.path("folds");
+        if (!folds.isArray() || folds.isEmpty()) {
+            out.println("No folds yet: the request has not folded onto a commit.");
+            return;
+        }
+        List<List<String>> rows = new ArrayList<>();
+        folds.forEach(fold -> rows.add(List.of(
+                Table.cell(shortSha(text(fold, "foldSha")), 10),
+                fold.path("current").asBoolean() ? "yes" : "-",
+                Table.time(text(fold, "foldedAt")),
+                Table.cell(verdict(fold.path("buildVerdict")), 60),
+                Table.cell(release(fold.path("release")), 40),
+                Table.cell(phases(fold.path("phases")), 80),
+                String.valueOf(fold.path("pipelines").size()))));
+        Table.print(out, "", List.of("FOLD", "CURRENT", "FOLDED", "BUILD", "RELEASE", "PHASES", "ATTEMPTS"), rows);
+        folds.forEach(fold -> {
+            JsonNode pipelines = fold.path("pipelines");
+            String detail = text(fold.path("release"), "detail");
+            if (pipelines.isEmpty() && detail.isBlank()) {
+                return;
+            }
+            out.println();
+            out.println("Fold " + SafeText.line(shortSha(text(fold, "foldSha")))
+                    + (fold.path("current").asBoolean() ? " (current)" : "")
+                    + (detail.isBlank() ? "" : ": " + Table.cell(detail, 200)));
+            if (pipelines.isEmpty()) {
+                return;
+            }
+            List<List<String>> attempts = new ArrayList<>();
+            pipelines.forEach(p -> attempts.add(List.of(
+                    Table.cell(text(p, "id"), 20),
+                    Table.cell(text(p, "worktreeLabel").isBlank() ? text(p, "worktreeName")
+                            : text(p, "worktreeLabel"), 60),
+                    Table.cell(text(p, "worktreeKind"), 20),
+                    Table.cell(text(p, "generation"), 10),
+                    Table.cell(shortSha(text(p, "sha")), 10),
+                    Table.cell(steps(p.path("jobs")), 80),
+                    Table.time(text(p, "createdAt")))));
+            Table.print(out, "  ", List.of("ATTEMPT", "WORKTREE", "KIND", "GEN", "SHA", "STEPS", "CREATED"),
+                    attempts);
+        });
+    }
+
+    /** A fold's BUILD cell: its verdict's state, and why when it says; a dash for none. */
+    private static String verdict(JsonNode verdict) {
+        String state = text(verdict, "state");
+        if (state.isBlank()) {
+            return "-";
+        }
+        String reason = text(verdict, "reason");
+        return reason.isBlank() ? state : state + " (" + reason + ")";
+    }
+
+    /** A fold's RELEASE cell: its version and stage, and how many tries past the first; a dash for none. */
+    private static String release(JsonNode release) {
+        String version = text(release, "version");
+        String stage = text(release, "stage");
+        if (version.isBlank() && stage.isBlank()) {
+            return "-";
+        }
+        int attempts = release.path("attempts").asInt(1);
+        return (version + " " + stage).strip() + (attempts > 1 ? " (" + attempts + " tries)" : "");
+    }
+
+    /** A fold's PHASES cell: each phase and its state, comma-separated, in the service's order. */
+    private static String phases(JsonNode phases) {
+        List<String> all = new ArrayList<>();
+        phases.forEach(p -> all.add(text(p, "phase") + " " + text(p, "state")));
+        return all.isEmpty() ? "-" : String.join(", ", all);
+    }
+
+    /**
+     * An attempt's STEPS cell: its steps counted by state, in the order the states first appear
+     * ({@code 4 SUCCEEDED, 1 FAILED}), then the first step that did not succeed, by name; a dash for
+     * an attempt with no steps yet.
+     */
+    private static String steps(JsonNode jobs) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        String first = null;
+        for (JsonNode job : jobs) {
+            for (JsonNode step : job.path("steps")) {
+                String state = text(step, "state");
+                counts.merge(state.isBlank() ? "?" : state, 1, Integer::sum);
+                if (first == null && !"SUCCEEDED".equals(state) && !"SKIPPED".equals(state)) {
+                    first = text(step, "step") + " " + state;
+                }
+            }
+        }
+        if (counts.isEmpty()) {
+            return "-";
+        }
+        String counted = counts.entrySet().stream().map(e -> e.getValue() + " " + e.getKey())
+                .collect(Collectors.joining(", "));
+        return first == null ? counted : counted + "; " + first;
     }
 
     static void printRequest(PrintStream out, JsonNode request) {

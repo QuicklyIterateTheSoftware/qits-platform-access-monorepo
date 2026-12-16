@@ -3082,7 +3082,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. builds shows the request's history by fold: every commit it folded onto, each with its build verdict, its release, its phases and its build attempts. comments lists a request's review threads and writes to them.
 
 steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again.
 
@@ -3627,6 +3627,41 @@ qits release-request dependencies [--githost-url <url>] [--output table|json] [-
 ```
 qits release-request --project qits --repository qits-ci-service dependencies
 qits release-request --project qits --repository qits-ci-service dependencies --request qits-ci-service-rr-12 -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
+## qits release-request builds
+
+Show a release request's history by fold: every commit the request folded onto, the current fold first and the earlier ones newest first. A row per fold: its commit, when it folded, its build verdict, its release (version and stage), its phases (QA, PUBLISH and DEPLOY as they stand or ended at that fold) and how many build attempts it had. Under it, each fold's build attempts: one per move of a worktree, with its steps counted by state and the first one that did not succeed.
+
+The request's own read shows the current fold alone; this is where the earlier folds stay readable, such as the fold whose release failed before main moved (qits-3929).
+
+Without --request it takes the repository's one open request. -o json prints the service's answer, every step of every attempt included.
+
+```
+qits release-request builds [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
+
+### Examples
+
+```
+qits release-request --project qits --repository qits-ci-service builds
+qits release-request --project qits --repository qits-ci-service builds --request qits-ci-service-rr-12 -o json
 ```
 
 ### Exit codes
@@ -5999,14 +6034,16 @@ Wait until a work item reaches a status.
 
 The item is looked up in the projects service first, so its qualified id (qits-123) works. The same as --event EntityTransitioned --when 'entities[].entityId=<its id> entities[].status=<STATUS>'.
 
+Each --status is checked against the item's own lifecycle, as the service's archetype registry (GET /projects/api/work/archetypes) states it, before anything is declared: an issue walks OPEN, RESOLVED and OBSOLETE, the other archetypes REPORTED to DONE and DROPPED. A word outside it is refused with the legal ones, so no wait is left that can never fire (qits-4017). Give --status again to wait for whichever comes first, such as an issue's two ends.
+
 ```
-qits wait work --status <STATUS> [--agent <id>] [--desk <project>] [--label <text>] [--output table|json] [--projects-url <url>] [--timeout <duration>] [--work <item>] [--workspaces-url <url>] <entity>
+qits wait work --status <STATUS>... [--agent <id>] [--desk <project>] [--label <text>] [--output table|json] [--projects-url <url>] [--timeout <duration>] [--work <item>] [--workspaces-url <url>] <entity>
 ```
 
 | Name | What it does |
 |---|---|
 | `<entity>` | The work item: its qualified id (qits-123) or its id. |
-| `--status <STATUS>` | Required. The status to wait for: REFINED, READY_FOR_DEV, IMPLEMENTED, VERIFIED, DONE, DROPPED or another word of the item's lifecycle. |
+| `--status <STATUS>...` | Required. The status to wait for: a word of the item's lifecycle, such as VERIFIED, DONE or DROPPED for a ticket, RESOLVED or OBSOLETE for an issue. Repeatable: the wait fires on whichever is reached first. |
 | `--agent <id>` | The agent whose waits these are. Mutually exclusive with --desk. Default: QITS_AGENT_ID (on the MCP server, from the caller's token's agent claim). |
 | `--desk <project>` | The project whose desk's waits these are: its id, slug or name. Mutually exclusive with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's). |
 | `--label <text>` | What the agent waits on, in a few words. The platform shows the agent as `waiting on <label>`. A preset gives one of its own. |
@@ -6021,13 +6058,14 @@ qits wait work --status <STATUS> [--agent <id>] [--desk <project>] [--label <tex
 ```
 qits wait work qits-123 --status VERIFIED
 qits wait work qits-123 --status DONE --timeout 1d --label 'qits-123 to be done'
+qits wait work qits-456 --status RESOLVED --status OBSOLETE
 ```
 
 ### Exit codes
 
 - `0` The wait is declared; it is printed. An item already at that status fires it at once (MATCHED), which is 0 too.
 - `1` The platform refused (for example an item it does not know, HTTP 404), cannot be reached, or the wait came back BROKEN already (the message says why).
-- `2` Used wrongly (no holder, no --status), not signed in, or the session ended.
+- `2` Used wrongly (no holder, no --status, a status the item's archetype does not have, or an archetype with no lifecycle), not signed in, or the session ended.
 
 ## qits wait list
 

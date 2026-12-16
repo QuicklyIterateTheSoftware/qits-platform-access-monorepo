@@ -141,7 +141,6 @@ contracts:
       qits-release-service:
         getReleaseRequestApprovalEligibility: "landing show-release-request (ui); the qits CLI has no command for it yet"
         getReleaseRequestArtifacts: "landing show-release-request (ui); the qits CLI has no command for it yet"
-        getReleaseRequestBuilds: "landing show-release-request-builds (ui); the qits CLI has no command for it yet"
         getReleaseRequestChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         getReleaseRequestSubmoduleChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         getReleaseRequestSubmoduleChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"

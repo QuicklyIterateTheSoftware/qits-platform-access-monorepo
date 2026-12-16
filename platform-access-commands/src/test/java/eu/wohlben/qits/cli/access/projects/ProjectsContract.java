@@ -1501,6 +1501,11 @@ public final class ProjectsContract {
         // a work item named by its qualified id outside qits work
         WORK_ITEM_SCOPED.forEach(c -> rows.add(row(c, TICKET_WITH_A_COMMENT, "getWork", "work", WORK_ID)
                 .consumes("id", "qualifiedId", "archetype")));
+        // qits-4017: `wait work` checks --status against the item's lifecycle, the same registry read
+        // and the same open-ended binding as `work status`.
+        rows.add(row("qits wait work", REGISTRY, "listWorkArchetypes", "archetypes", REGISTRY_READ)
+                .consumes("archetypes[].archetype", "archetypes[].lifecycle")
+                .anyLength("archetypes"));
         rows.add(row("qits agents claude statusline work-items", TICKET_WITH_A_COMMENT, "getWork", "work", WORK_STATE)
                 .consumes(held(TICKET_WITH_A_COMMENT, "getWork", List.of("status", "blocked", "blockSource"))));
 

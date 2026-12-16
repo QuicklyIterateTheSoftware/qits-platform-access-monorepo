@@ -2393,6 +2393,121 @@ class PlatformCommandsTest {
         assertThat(platform.requests).noneMatch(req -> req.path().contains("dependency-changes"));
     }
 
+    // --- a release request's history by fold (qits-3979) ---
+
+    private static String buildsOf(String id) {
+        return REQUESTS + "/" + id + "/builds";
+    }
+
+    /**
+     * Two folds, as the service answers them: the current one green with two attempts (one with a
+     * failed step) and no release yet, and an earlier one whose release failed, with no steps.
+     */
+    private void answerBuilds(String id) {
+        platform.answer("GET", buildsOf(id), """
+                {"currentFoldSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1","folds":[
+                  {"foldSha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1","current":true,"foldedAt":null,
+                   "buildVerdict":{"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1","state":"GREEN","reason":null,
+                     "stepRunId":null,"detail":null,"updatedAt":"2026-01-01T00:00:00Z"},
+                   "release":null,
+                   "phases":[{"phase":"QA","state":"SUCCESS"},{"phase":"PUBLISH","state":"PENDING"}],
+                   "pipelines":[
+                     {"id":7,"worktreeId":11,"worktreeKind":"FOLD","worktreeName":"rel/ci-rr-1/fold",
+                      "worktreeLabel":"rel/ci-rr-1/fold","generation":3,"sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+                      "createdAt":null,"jobs":[
+                        {"id":1,"position":0,"name":"prepare","place":"PREPARER","steps":[
+                          {"step":"checkout","state":"SUCCEEDED"},{"step":"npm ci","state":"SUCCEEDED"}]},
+                        {"id":2,"position":1,"name":"build","place":"CONTAINER","steps":[
+                          {"step":"npm test","state":"SUCCEEDED"}]}]},
+                     {"id":6,"worktreeId":12,"worktreeKind":"AUTOMATION","worktreeName":"cli-tapes",
+                      "worktreeLabel":"CLI tapes","generation":1,"sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+                      "createdAt":null,"jobs":[
+                        {"id":3,"position":0,"name":"build","place":"CONTAINER","steps":[
+                          {"step":"checkout","state":"SUCCEEDED"},{"step":"vhs","state":"FAILED"},
+                          {"step":"commit","state":"WAITING"}]}]}]},
+                  {"foldSha":"ccccccccccccccccccccccccccccccccccccccc3","current":false,"foldedAt":null,
+                   "buildVerdict":{"sha":"ccccccccccccccccccccccccccccccccccccccc3","state":"RED",
+                     "reason":"npm test failed","updatedAt":"2026-01-01T00:00:00Z"},
+                   "release":{"foldSha":"ccccccccccccccccccccccccccccccccccccccc3","mode":"REAL","stage":"FAILED",
+                     "version":"2026.1208.164100","tag":"2026.1208.164100","plan":{},"attempts":2,
+                     "detail":"Main moved since the fold: the request folds again."},
+                   "phases":[{"phase":"QA","state":"SUCCESS"},{"phase":"PUBLISH","state":"FAILED"}],
+                   "pipelines":[]}]}
+                """);
+    }
+
+    @Test
+    void buildsPrintsOneRowPerFoldAndEachFoldsAttempts() {
+        answerBuilds(PENDING_ID);
+
+        Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "builds",
+                "--request", "1111");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(platform.requests("GET", REQUESTS).getFirst().query()).isEqualTo("state=all");
+        assertThat(r.out().lines().toList()).containsExactly(
+                "FOLD        CURRENT  FOLDED  BUILD                  RELEASE                            "
+                        + "PHASES                       ATTEMPTS",
+                "aaaaaaaaaa  yes      -       GREEN                  -                                  "
+                        + "QA SUCCESS, PUBLISH PENDING  2",
+                "cccccccccc  -        -       RED (npm test failed)  2026.1208.164100 FAILED (2 tries)  "
+                        + "QA SUCCESS, PUBLISH FAILED   0",
+                "",
+                "Fold aaaaaaaaaa (current)",
+                "  ATTEMPT  WORKTREE          KIND        GEN  SHA         STEPS                                         "
+                        + "CREATED",
+                "  7        rel/ci-rr-1/fold  FOLD        3    aaaaaaaaaa  3 SUCCEEDED                                   -",
+                "  6        CLI tapes         AUTOMATION  1    bbbbbbbbbb  1 SUCCEEDED, 1 FAILED, 1 WAITING; "
+                        + "vhs FAILED  -",
+                "",
+                "Fold cccccccccc: Main moved since the fold: the request folds again.");
+    }
+
+    @Test
+    void buildsWithoutARequestTakesTheOneOpenRequest() throws Exception {
+        answerOneOpenRequest();
+        answerBuilds(REJECTED_ID);
+
+        Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "builds");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(platform.requests("GET", buildsOf(REJECTED_ID))).hasSize(1);
+        assertThat(r.out()).contains("Fold aaaaaaaaaa (current)");
+    }
+
+    @Test
+    void buildsSaysSoWhenTheRequestHasNotFolded() {
+        platform.answer("GET", buildsOf(PENDING_ID), "{\"currentFoldSha\":null,\"folds\":[]}");
+
+        Result r = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "builds",
+                "--request", "1111");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out().lines().toList()).containsExactly("No folds yet: the request has not folded onto a commit.");
+    }
+
+    @Test
+    void buildsJsonIsTheServicesAnswer() throws Exception {
+        answerBuilds(PENDING_ID);
+
+        Result r = run("release-request", "builds", "--request", PENDING_ID, "--project", "qits",
+                "--repository", CI, "-o", "json");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        JsonNode printed = JSON.readTree(r.out());
+        assertThat(printed.path("folds")).hasSize(2);
+        assertThat(printed.path("folds").get(0).path("pipelines").get(1).path("jobs").get(0).path("steps")).hasSize(3);
+    }
+
+    @Test
+    void buildsRefusesAnEmptyRequest() {
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "builds", "--request", " ");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(r.err()).contains("--request must not be empty.");
+        assertThat(platform.requests).noneMatch(req -> req.path().endsWith("/builds"));
+    }
+
     // --- dispatching work, and the delivery desk ---
 
     private static final String DISPATCH = "/projects/api/work/qits-100/dispatch";

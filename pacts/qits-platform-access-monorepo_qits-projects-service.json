@@ -9266,6 +9266,108 @@
         "references": {
           "qits-call": {
             "app": "qits-projects-service",
+            "operationId": "listWorkArchetypes"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits wait work",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits wait work: listWorkArchetypes",
+      "key": "961016d3",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the archetype registry"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/projects/api/work/archetypes"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "archetypes": [
+              {
+                "archetype": "EPIC",
+                "lifecycle": [
+                  "REPORTED",
+                  "REPORTED",
+                  "REPORTED"
+                ]
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.archetypes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.archetypes[*].archetype": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.archetypes[*].lifecycle": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 9,
+                  "min": 3
+                }
+              ]
+            },
+            "$.archetypes[*].lifecycle[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-projects-service",
             "operationId": "setWorkBlocked"
           },
           "qits-trigger": {
