@@ -657,13 +657,13 @@
  │   branch            ▸ Wait until a branch is joined, released or live, or fails, in one reposit │
  │   release-request     Wait for a release request's outcome: FINALIZED (success: released, and d │
  │   work                Wait until a work item reaches a status.                                  │
- │   ci-run              Wait until a CI run ends: SUCCESS, FAILED, CANCELLED, CONFIG_ERROR or TIM │
  │   list                The holder's waits: id, state, event (timer, for a timer), label, when it │
  │   cancel              End one of the holder's open waits. An agent holder gets no turn for it.  │
  │   --event             (any)                                                                     │
  │   --when              (any)                                                                     │
  │   --after             (any)                                                                     │
  │   --until             (any)                                                                     │
+ │   --timeout           (any)                                                                     │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits wait
@@ -688,13 +688,13 @@
  │   branch            ▸ Wait until a branch is joined, released or live, or fails, in one reposit │
  │   release-request     Wait for a release request's outcome: FINALIZED (success: released, and d │
  │   work                Wait until a work item reaches a status.                                  │
- │   ci-run              Wait until a CI run ends: SUCCESS, FAILED, CANCELLED, CONFIG_ERROR or TIM │
  │   list                The holder's waits: id, state, event (timer, for a timer), label, when it │
  │   cancel              End one of the holder's open waits. An agent holder gets no turn for it.  │
  │   --event             (any)                                                                     │
  │   --when              (any)                                                                     │
  │   --after             (any)                                                                     │
  │   --until             (any)                                                                     │
+ │   --timeout           (any)                                                                     │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits wait

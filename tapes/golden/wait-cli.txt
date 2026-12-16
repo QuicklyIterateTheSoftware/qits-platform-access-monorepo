@@ -652,7 +652,7 @@ $ qits wait list -o json
     "subjectState" : null,
     "subjectStateAt" : null,
 ────────────────────────────────────────────────────────────────────────────────
-$ qits wait ci-run 00000000-0000-4000-8000-000000000004
+$ qits wait release-request 00000000-0000-4000-8000-000000000004
 403 - this credential is qits:agent, which reads but does not write
 Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/workspaces/api/agents/00000000-
 0000-4000-8000-0000000000a1/waits
@@ -683,7 +683,7 @@ $
 
 
 ────────────────────────────────────────────────────────────────────────────────
-$ qits wait ci-run 00000000-0000-4000-8000-000000000004
+$ qits wait release-request 00000000-0000-4000-8000-000000000004
 403 - this credential is qits:agent, which reads but does not write
 Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/workspaces/api/agents/00000000-
 0000-4000-8000-0000000000a1/waits
@@ -743,7 +743,7 @@ door, list narrowed to --work when given.
         cannot be read or is over a limit, a timer given with a selection or
         --timeout, an --until in the past), not signed in, or the session ended.
 --
-  qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a --work qits-123
+  qits wait list --work qits-123
 ────────────────────────────────────────────────────────────────────────────────
 $ qits wait --help | grep -A 3 -- '--work'
                  [--timeout=<duration>] [--until=<instant>] [--work=<item>]
@@ -774,5 +774,5 @@ door, list narrowed to --work when given.
         cannot be read or is over a limit, a timer given with a selection or
         --timeout, an --until in the past), not signed in, or the session ended.
 --
-  qits wait ci-run 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a --work qits-123
+  qits wait list --work qits-123
 ────────────────────────────────────────────────────────────────────────────────
