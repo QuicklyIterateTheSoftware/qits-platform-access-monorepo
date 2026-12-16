@@ -3520,3 +3520,4 @@ times (qits-3757): a read that timed out (30 s per attempt), got no answer or an
 again after 2 s and then 5 s, each retry one line on stderr naming the URL, the attempt and why. A 4xx
 is never asked again, so a 404 listing still means "not published". The bump step runs it under
 `set -e` and does not retry it itself.
+Release path verified 2026-12-16 (qits-3993).
