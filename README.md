@@ -9,7 +9,7 @@ Commands:
 - `qits session-daemon` keeps that session fresh for as long as it runs.
 - `qits projects list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
-  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|relocate|dependencies|comments|steps|step|cancel-step|rerun-step` read from and ask the release service;
+  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|relocate|dependencies|builds|comments|steps|step|cancel-step|rerun-step` read from and ask the release service;
   `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects|loc`, and every
   lookup of a repository by name, read the githost, which follows the projects service's repositories
   up to a minute late (qits-3387); the repository writes (create, delete, reconcile, archive,
@@ -1333,6 +1333,18 @@ request and tickets instead of one row per version. A version whose ticket threa
 yet prints `(unread)` instead of its tickets. The platform's `detail` is printed under the table when
 it sends one. `-o json` is the service's answer as it came.
 
+`builds` (qits-3979) shows a request's history by fold, from the release service's
+`getReleaseRequestBuilds` (qits-3929): every commit the request folded onto, the current fold first
+and the earlier ones newest first. Without `--request` it takes the repository's one open request.
+One row per fold: its commit, whether it is the current one, when it folded, its build verdict (and
+why, when the verdict says), its release (version, stage and how many tries), its phases (`QA`,
+`PUBLISH`, `DEPLOY` as they stand or ended at that fold) and how many build attempts it had. Under
+the table, each fold with attempts gets a `Fold <sha>` line, with the release's detail when it has
+one, and a table of its attempts: one per move of a worktree, with the worktree's label, its kind,
+generation and commit, its steps counted by state, and the first step that did not succeed. The
+request's own read shows the current fold alone; this is where the fold whose release failed before
+main moved stays readable. `-o json` is the service's answer as it came, every step included.
+
     qits release-request --project qits list
     qits release-request --project qits list --state all --limit 20
     qits release-request --project qits --repository qits-ci-service list
@@ -1358,6 +1370,9 @@ it sends one. `-o json` is the service's answer as it came.
         --request qits-ci-service-rr-12 --target qits-laptop --force
     qits release-request --project qits --repository qits-ci-service dependencies
     qits release-request --project qits --repository qits-ci-service dependencies \
+        --request qits-ci-service-rr-12 -o json
+    qits release-request --project qits --repository qits-ci-service builds
+    qits release-request --project qits --repository qits-ci-service builds \
         --request qits-ci-service-rr-12 -o json
 
 A red step that was the platform's fault and not the code's (a flaked container, a registry that was

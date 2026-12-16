@@ -108,6 +108,16 @@ public final class ReleaseApi {
     }
 
     /**
+     * {@code {"currentFoldSha", "folds":[…]}}: the request's history by fold (getReleaseRequestBuilds,
+     * qits-3929), the current fold first, each with its build verdict, its release, its phases and its
+     * build attempts (qits-3979).
+     */
+    public JsonNode releaseRequestBuilds(String repoId, String requestId) throws CliFailure, InterruptedException {
+        return client.get(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/builds"));
+    }
+
+    /**
      * {@code {"request":{…}}}: new, or the open request that already holds or joined the branch.
      */
     public JsonNode createReleaseRequest(String repoId, String branch, String priority)

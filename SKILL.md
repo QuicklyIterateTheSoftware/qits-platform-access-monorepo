@@ -3082,7 +3082,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. builds shows the request's history by fold: every commit it folded onto, each with its build verdict, its release, its phases and its build attempts. comments lists a request's review threads and writes to them.
 
 steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again.
 
@@ -3627,6 +3627,41 @@ qits release-request dependencies [--githost-url <url>] [--output table|json] [-
 ```
 qits release-request --project qits --repository qits-ci-service dependencies
 qits release-request --project qits --repository qits-ci-service dependencies --request qits-ci-service-rr-12 -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
+## qits release-request builds
+
+Show a release request's history by fold: every commit the request folded onto, the current fold first and the earlier ones newest first. A row per fold: its commit, when it folded, its build verdict, its release (version and stage), its phases (QA, PUBLISH and DEPLOY as they stand or ended at that fold) and how many build attempts it had. Under it, each fold's build attempts: one per move of a worktree, with its steps counted by state and the first one that did not succeed.
+
+The request's own read shows the current fold alone; this is where the earlier folds stay readable, such as the fold whose release failed before main moved (qits-3929).
+
+Without --request it takes the repository's one open request. -o json prints the service's answer, every step of every attempt included.
+
+```
+qits release-request builds [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
+
+### Examples
+
+```
+qits release-request --project qits --repository qits-ci-service builds
+qits release-request --project qits --repository qits-ci-service builds --request qits-ci-service-rr-12 -o json
 ```
 
 ### Exit codes

@@ -47,6 +47,28 @@ public final class ReleaseContract {
     static final String FAILED = "a mirrored release request whose build failed";
     static final String STEPS = "a project with steps running, next and waiting";
     static final String MEMORY = "a mirrored release request waiting for release memory";
+    static final String FOLDED_AGAIN = "a release request folded again after its release failed";
+
+    /**
+     * What `qits release-request builds` reads of each fold (qits-3979). It also prints a fold's
+     * release (version, stage, attempts, detail), but {@code folds[].release} is null on a fold that
+     * has not released (the recording's current fold), and qits-pact-consumer cannot yet express an
+     * object that is null in some elements; the release fields stay unbound until it can, and the
+     * command reads a missing release as none.
+     */
+    static final List<String> BUILDS_FIELDS = List.of("folds[].foldSha", "folds[].current", "folds[].foldedAt",
+            "folds[].buildVerdict.state", "folds[].buildVerdict.reason", "folds[].phases[].phase",
+            "folds[].phases[].state", "folds[].pipelines[].id", "folds[].pipelines[].worktreeKind",
+            "folds[].pipelines[].worktreeName", "folds[].pipelines[].worktreeLabel",
+            "folds[].pipelines[].generation", "folds[].pipelines[].sha", "folds[].pipelines[].createdAt",
+            "folds[].pipelines[].jobs[].steps[].step", "folds[].pipelines[].jobs[].steps[].state");
+
+    /**
+     * The fields of {@link #BUILDS_FIELDS} the service may send null: a fold with no verdict yet, a
+     * verdict with no reason, a fold whose record is gone.
+     */
+    static final List<String> BUILDS_NULLABLE = List.of("folds[].foldedAt", "folds[].buildVerdict.state",
+            "folds[].buildVerdict.reason");
 
     /** What the step table and the step view read of a step row (qits-3953). */
     static final List<String> STEP_VIEW = List.of("id", "requestId", "requestQualifiedId", "requestState", "repoId",
@@ -89,7 +111,7 @@ public final class ReleaseContract {
     static final List<String> REQUEST_SCOPED = List.of("qits release-request join", "qits release-request move",
             "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
             "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
-            "qits release-request relocate");
+            "qits release-request builds", "qits release-request relocate");
 
     static final List<String> REQUEST_VIEW = List.of("id", "qualifiedId", "repoName", "state",
             "featureFreeze.features", "featureFreeze.threshold", "featureFreeze.frozen", "featureFreeze.source",
@@ -311,6 +333,18 @@ public final class ReleaseContract {
         });
     };
 
+    /** qits-3979: the request's folds, the current one first, each with its phases and attempts. */
+    private static final Call BUILDS = (api, params, recorded) -> {
+        JsonNode answer = api.releaseRequestBuilds(params.get("repoId"), params.get("requestId"));
+        assertThat(answer.path("folds")).isNotEmpty().allSatisfy(f -> {
+            assertThat(ProjectsApi.text(f, "foldSha")).isNotBlank();
+            assertThat(f.path("current").isBoolean()).isTrue();
+            assertThat(f.path("phases").isArray()).isTrue();
+            assertThat(f.path("pipelines").isArray()).isTrue();
+        });
+        assertThat(answer.path("folds").get(0).path("current").asBoolean()).isTrue();
+    };
+
     private static final Call RELEASE_COMMITS = (api, params, recorded) -> {
         JsonNode commits = api.releaseRequestCommits(params.get("repoId"), params.get("requestId")).path("commits");
         assertThat(commits).isNotEmpty().allSatisfy(c -> {
@@ -527,6 +561,11 @@ public final class ReleaseContract {
         rows.add(row("qits release-request dependencies", BUMP, "listReleaseRequestDependencyChanges",
                 "releaseRequestDependencyChanges", DEPENDENCY_CHANGES)
                 .consumes(held(BUMP, "listReleaseRequestDependencyChanges", DEPENDENCY_CHANGES_FIELDS)));
+        rows.add(row("qits release-request builds", FOLDED_AGAIN, "getReleaseRequestBuilds", "releaseRequestBuilds",
+                BUILDS).consumes(held(FOLDED_AGAIN, "getReleaseRequestBuilds", BUILDS_FIELDS))
+                .orNull(nullable(FOLDED_AGAIN, "getReleaseRequestBuilds", BUILDS_NULLABLE))
+                .anyLength("folds", "folds[].phases", "folds[].pipelines", "folds[].pipelines[].jobs",
+                        "folds[].pipelines[].jobs[].steps"));
         rows.add(row("qits tui", FOLDED, "listRepositoryReleaseRequests", "releaseRequests", FIND_IN_REPOSITORY)
                 .consumes(held(FOLDED, "listRepositoryReleaseRequests", concat(List.of("requests[].id",
                         "requests[].qualifiedId", "requests[].state"), ITEMS)))
