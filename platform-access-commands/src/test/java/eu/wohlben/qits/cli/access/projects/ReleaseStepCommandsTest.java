@@ -375,11 +375,77 @@ class ReleaseStepCommandsTest {
                 "2026-12-15T09:58:01Z one",
                 "2026-12-15T09:58:02Z two",
                 "2026-12-15T09:58:03Z three",
+                "--- the container is gone; the rest of the log, as kept when the step failed ---",
                 "2026-12-15T09:58:04Z four",
                 "--- step 104 ended: SUCCEEDED, exit 0, took 1m00s / ~3m00s ---");
         assertThat(sent("GET", STEP_BASE + "104/log")).extracting(FakePlatform.Request::query)
                 .containsExactly(null, "after=2026-12-15T09%3A58%3A02Z", "after=2026-12-15T09%3A58%3A03Z");
         assertThat(time.instant()).as("it waited between the rounds").isEqualTo(T0.plusSeconds(4));
+    }
+
+    /**
+     * qits-4003: a command's log pages by byte offset and its lines carry no timestamps. Once the
+     * container is gone the service answers the lease's cursor with the stored tail, the END of the
+     * log: it is printed once, under a line that says so, from after the last lines already printed.
+     */
+    @Test
+    void followPrintsTheStoredTailOfACommandsLogFromAfterTheLinesPrinted() throws Exception {
+        AtomicInteger stateReads = new AtomicInteger();
+        String failed = step(104, "FINISHED", null, null, "FAILED", 1, "STEP_FAILED", true);
+        platform.route("GET", STEPS + "/104", request -> ok("{\"step\":"
+                + (stateReads.incrementAndGet() < 4 ? RUNNING_STEP : failed) + "}"));
+        String stored = page("[INFO] Scanning for projects...\nWARN pact\n[ERROR] Tests run: 9, Failures: 1\n"
+                + "[INFO] BUILD FAILURE\n", false, "", "STORED");
+        List<String> pages = List.of(
+                page("[INFO] Scanning for projects...\nWARN pact\n", false, "262078", "LEASE"),
+                stored, stored);
+        AtomicInteger logReads = new AtomicInteger();
+        platform.route("GET", STEP_BASE + "104/log", request -> ok(pages.get(Math.min(logReads.getAndIncrement(), 2))));
+
+        Result r = run("release-request", "--project", "qits", "step", "104", "--follow");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        List<String> log = r.out().lines().dropWhile(l -> !l.startsWith("--- following")).toList();
+        assertThat(log).containsExactly(
+                "--- following the log of step 104; Ctrl-C stops ---",
+                "[INFO] Scanning for projects...",
+                "WARN pact",
+                "--- the container is gone; the rest of the log, as kept when the step failed ---",
+                "[ERROR] Tests run: 9, Failures: 1",
+                "[INFO] BUILD FAILURE",
+                "--- step 104 ended: FAILED #2, exit 1, took 1m00s / ~3m00s ---");
+        assertThat(sent("GET", STEP_BASE + "104/log")).extracting(FakePlatform.Request::query)
+                .containsExactly(null, "after=262078", "after=262078", "after=262078");
+    }
+
+    /**
+     * qits-4003: a stored tail that does not hold the last lines printed (more was written between
+     * the last page read and the end) is printed whole, saying it may repeat lines.
+     */
+    @Test
+    void followPrintsAStoredTailWithNoOverlapWholeAndSaysSo() throws Exception {
+        AtomicInteger stateReads = new AtomicInteger();
+        String failed = step(104, "FINISHED", null, null, "FAILED", 1, "STEP_FAILED", true);
+        platform.route("GET", STEPS + "/104", request -> ok("{\"step\":"
+                + (stateReads.incrementAndGet() < 2 ? RUNNING_STEP : failed) + "}"));
+        List<String> pages = List.of(
+                page("compiling\n", false, "10", "LEASE"),
+                page("[ERROR] Tests run: 9, Failures: 1\n[INFO] BUILD FAILURE\n", false, "", "STORED"));
+        AtomicInteger logReads = new AtomicInteger();
+        platform.route("GET", STEP_BASE + "104/log", request -> ok(pages.get(Math.min(logReads.getAndIncrement(), 1))));
+
+        Result r = run("release-request", "--project", "qits", "step", "104", "--follow");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        List<String> log = r.out().lines().dropWhile(l -> !l.startsWith("--- following")).toList();
+        assertThat(log).containsExactly(
+                "--- following the log of step 104; Ctrl-C stops ---",
+                "compiling",
+                "--- the container is gone; the end of the log, as kept when the step failed (it may repeat "
+                        + "lines above) ---",
+                "[ERROR] Tests run: 9, Failures: 1",
+                "[INFO] BUILD FAILURE",
+                "--- step 104 ended: FAILED #2, exit 1, took 1m00s / ~3m00s ---");
     }
 
     @Test

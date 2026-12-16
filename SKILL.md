@@ -3879,7 +3879,7 @@ Show one release step with every field: its place in the queue and what it waits
 
 A FAILED step also shows the last lines of its log, enough to see why. --logs prints the whole log instead. --follow prints the log as it is written, until the step ends; a step that waits is followed from its start. Terminal control characters are taken out of every line.
 
-While the step runs, its log comes from its container, page after page. Once the container is gone, a failed step keeps the end of its log (at most 64 KiB) and any other step keeps none.
+While the step runs, its log comes from its container, page after page. Once the container is gone, a failed step keeps the end of its log (at most 64 KiB) and any other step keeps none. --follow prints that kept end once the container is gone, under a line that says so, from after the lines it already printed where it can tell.
 
 ```
 qits release-request step [--follow] [--githost-url <url>] [--logs] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] <step id>

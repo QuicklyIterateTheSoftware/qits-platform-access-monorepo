@@ -18,6 +18,7 @@ import picocli.CommandLine;
 import java.io.PrintStream;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -252,7 +253,9 @@ final class ReleaseStepCommands {
                             + "taken out of every line.",
                     "While the step runs, its log comes from its container, page after page. Once the "
                             + "container is gone, a failed step keeps the end of its log (at most 64 KiB) and any "
-                            + "other step keeps none."},
+                            + "other step keeps none. --follow prints that kept end once the container is gone, "
+                            + "under a line that says so, from after the lines it already printed where it can "
+                            + "tell."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits step 104",
@@ -389,9 +392,19 @@ final class ReleaseStepCommands {
      * {@code step --follow}: asks for the step's state, then for every page of the log written since
      * the last one, every {@link #POLL}, until a read after the step ended has printed the rest.
      * Reading the state first is what makes that last read complete. A stored tail (the container is
-     * gone) is printed only from after the last line already printed, so no line comes twice.
+     * gone) is the END of the log, not the page after the cursor asked (qits-4003), and is printed
+     * once, under a line that says it is the stored end: a log whose lines carry timestamps (a lease's
+     * own) from after the last line already printed, so no line comes twice; a command's log, whose
+     * lines carry none, from after the last lines printed when the tail holds them, else whole.
      */
     static final class Follower {
+
+        /** How many of the last lines printed a stored tail with no timestamps holds to pick up after them. */
+        static final int OVERLAP = 20;
+
+        /** The line before what a stored tail adds to the lines already printed. */
+        static final String REST =
+                "--- the container is gone; the rest of the log, as kept when the step failed ---";
 
         private final Found found;
         private final CliContext context;
@@ -400,6 +413,9 @@ final class ReleaseStepCommands {
         private String after;
         private Instant lastStamp;
         private boolean printed;
+        private boolean storedShown;
+        /** The last {@link #OVERLAP} lines printed, raw: where a stored tail with no timestamps picks up. */
+        private final ArrayDeque<String> recent = new ArrayDeque<>();
 
         Follower(Found found, CliContext context) {
             this.found = found;
@@ -448,7 +464,10 @@ final class ReleaseStepCommands {
                 JsonNode answer = found.api().stepLog(found.repoId(), found.requestId(), found.id(), after);
                 String text = text(answer, "text");
                 if ("STORED".equals(text(answer, "source"))) {
-                    printNew(text);
+                    if (!storedShown) {
+                        storedShown = true;
+                        printNew(text);
+                    }
                     return;
                 }
                 if (!text.isEmpty()) {
@@ -473,6 +492,10 @@ final class ReleaseStepCommands {
                 }
                 out.println(SafeText.line(line));
                 printed = true;
+                recent.addLast(line);
+                if (recent.size() > OVERLAP) {
+                    recent.removeFirst();
+                }
             }
             out.flush();
         }
@@ -484,13 +507,18 @@ final class ReleaseStepCommands {
                 return;
             }
             if (lastStamp == null) {
+                printUnstamped(ReleaseStepView.split(text));
                 return;
             }
             boolean past = false;
             for (String line : ReleaseStepView.split(text)) {
                 Instant stamp = ReleaseStepView.stamp(line);
+                boolean first = !past;
                 past |= stamp != null && stamp.isAfter(lastStamp);
                 if (past) {
+                    if (first) {
+                        out.println(REST);
+                    }
                     out.println(SafeText.line(line));
                     if (stamp != null) {
                         lastStamp = stamp;
@@ -498,6 +526,43 @@ final class ReleaseStepCommands {
                 }
             }
             out.flush();
+        }
+
+        /**
+         * A stored tail with no timestamps (a command's log) after lines were printed: where it picks
+         * up cannot be read from a cursor, so it is found by content. The tail is printed from after
+         * the first place that ends with the last lines printed (all {@link #OVERLAP} of them, or the
+         * tail's start onwards); with no such place it is printed whole, saying it may repeat lines.
+         */
+        private void printUnstamped(List<String> tail) {
+            int from = overlapEnd(tail);
+            if (from == tail.size()) {
+                return;
+            }
+            out.println(from < 0
+                    ? "--- the container is gone; the end of the log, as kept when the step failed (it may "
+                            + "repeat lines above) ---"
+                    : REST);
+            for (String line : tail.subList(Math.max(from, 0), tail.size())) {
+                out.println(SafeText.line(line));
+            }
+            out.flush();
+        }
+
+        /** The index after the first place in tail that ends with the lines printed last, or -1. */
+        private int overlapEnd(List<String> tail) {
+            List<String> last = new ArrayList<>(recent);
+            for (int p = 0; p < tail.size(); p++) {
+                int want = Math.min(p + 1, last.size());
+                int m = 0;
+                while (m < want && tail.get(p - m).equals(last.get(last.size() - 1 - m))) {
+                    m++;
+                }
+                if (m > 0 && m == want) {
+                    return p + 1;
+                }
+            }
+            return -1;
         }
 
         private static String exitPart(JsonNode step) {
