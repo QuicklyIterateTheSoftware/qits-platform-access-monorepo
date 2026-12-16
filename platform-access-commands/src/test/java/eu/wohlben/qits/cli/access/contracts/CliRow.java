@@ -35,8 +35,8 @@ import java.util.Objects;
  *     null otherwise, where the recording says it
  * @param fieldsMatching form fields of the request body held to a regex rather than to the recorded
  *     value, each with the regex: see {@link #fieldMatches}
- * @param unsent top-level members of a recorded JSON request body the command does not send: see
- *     {@link #sendsWithout}
+ * @param unsent members of a recorded JSON request body the command does not send, a nested one
+ *     by its dotted path: see {@link #sendsWithout}
  * @param orNull consumed paths of the answer that may also be null: see {@link #orNull(String...)}
  */
 public record CliRow(GoldenInteraction interaction, String reaches, String request, Call call,
@@ -137,10 +137,12 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     }
 
     /**
-     * The same row, sending the recorded JSON request body without its top-level members {@code
-     * names}: a field the provider still records its own request with, but has deprecated and
-     * ignores (qits-1673: {@code summary} on create). The pact then holds the body without them,
-     * so the provider may drop them, and the mock refuses a command that still sends one.
+     * The same row, sending the recorded JSON request body without its members {@code names}: a
+     * field the provider still records its own request with, but has deprecated and ignores
+     * (qits-1673: {@code summary} on create). A nested member goes by its dotted path ({@code
+     * reservations.ci}, qits-4010). The pact then holds the body without them, so the provider may
+     * drop them, and the mock refuses a command that still sends one. A name the recording does not
+     * hold is no error: the provider has dropped it already.
      */
     public CliRow sendsWithout(String... names) {
         java.util.List<String> all = new java.util.ArrayList<>(unsent);
@@ -165,10 +167,21 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     /** {@link #exampleBody}, without the members {@link #sendsWithout} names: what the command sends. */
     public JsonNode sentBody(Operation recorded) {
         JsonNode body = exampleBody(recorded);
-        if (body != null && body.isObject() && !unsent.isEmpty()) {
-            ((com.fasterxml.jackson.databind.node.ObjectNode) body).remove(unsent);
+        if (body != null && body.isObject()) {
+            for (String name : unsent) {
+                remove((com.fasterxml.jackson.databind.node.ObjectNode) body, name);
+            }
         }
         return body;
+    }
+
+    /** {@code body} without the member at the dotted {@code path}; nothing when it holds none. */
+    public static void remove(com.fasterxml.jackson.databind.node.ObjectNode body, String path) {
+        int dot = path.lastIndexOf('.');
+        JsonNode parent = dot < 0 ? body : body.at("/" + path.substring(0, dot).replace('.', '/'));
+        if (parent instanceof com.fasterxml.jackson.databind.node.ObjectNode object) {
+            object.remove(path.substring(dot + 1));
+        }
     }
 
     public String state() {

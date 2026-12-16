@@ -798,16 +798,16 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits agents draft show|save|discard <agent> | --work <work>
     qits agents migrate --project <slug|id> --name <agent> [--target <name|id>] [--force] | --status
     qits targets list | show --target <name|id>
-    qits targets create --name <name> [--description <text>] [--reserved-ci <n>] [--reserved-workspace <n>] \
-        [--reserved-desk <n>] [--reserved-agent <n>]
+    qits targets create --name <name> [--description <text>] [--reserved-workspace <n>] [--reserved-desk <n>] \
+        [--reserved-agent <n>]
     qits targets rotate-token --target <name|id>
-    qits targets update --target <name|id> [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] \
-        [--reserved-agent <n>] [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none] \
+    qits targets update --target <name|id> [--reserved-workspace <n>] [--reserved-desk <n>] \
+        [--reserved-agent <n>] [--max-workspace|--max-desk|--max-agent <n>|none] \
         [--node-memory-reserve <size>|none] [--slots <n>|none] [--release-memory <MB>|none] \
         [--description <text>]
     qits targets recalculate|greenlight|healthcheck|login-check|delete --target <name|id>
     qits targets reset-mirror --target <name|id> --mirror git|artifacts|images
-    qits targets leases [--target <name|id>] [--type ci|workspace|desk|agent|release] [--state <state>]
+    qits targets leases [--target <name|id>] [--type workspace|desk|agent|release] [--state <state>]
     qits targets leases show <lease id>
     qits targets leases end <lease id> [--reason <text>]
     qits targets sign-in --target <name|id> [--harness claude|kimi] [--timeout <duration>]
@@ -2558,13 +2558,13 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
     qits targets show --target <name|id>          GET  /system/api/targets/{id} (then the same
                                                     capacity read when it offers release memory)
     qits targets create --name <name>             POST /system/api/targets
-      [--description <text>] [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>]
-      [--reserved-agent <n>] [--slots <n>]
+      [--description <text>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
+      [--slots <n>]
     qits targets rotate-token --target <name|id>  POST /system/api/targets/{id}/registration-token
       [--slots <n>]
     qits targets update --target <name|id>        PATCH /system/api/targets/{id}
-      [--reserved-ci <n>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
-      [--max-ci|--max-workspace|--max-desk|--max-agent <n>|none]
+      [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
+      [--max-workspace|--max-desk|--max-agent <n>|none]
       [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
       [--artifacts-mirror on|off] [--image-mirror on|off] [--release-memory <MB>|none]
       [--description <text>]
@@ -2575,7 +2575,7 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
                                                    POST /system/api/targets/{id}/<verb> (no body)
     qits targets delete --target <name|id>        DELETE /system/api/targets/{id}
     qits targets leases [--target <name|id>]      GET  /system/api/leases?targetId=&slotType=&state=
-      [--type ci|workspace|desk|agent|release] [--state <state>]
+      [--type workspace|desk|agent|release] [--state <state>]
     qits targets leases show <lease id>           GET  /system/api/leases/{id}
     qits targets leases end <lease id>            DELETE /system/api/leases/{id}?reason=
       [--reason <text>]
@@ -2640,8 +2640,8 @@ not list the volume, with a line on stderr when the answer was `truncated`. `-o 
 2026.1211.111608 never does — or no answer within 150 s), the plain listing is printed and one line on
 stderr says why; the exit is still 0. Without `--size` the command makes only its one call.
 
-`qits targets create` declares a target (`{name, description?, reservations?: {ci, workspace, desk,
-agent}, slots?}`; a reservation left out is not sent, and with none given `reservations` is left out) and
+`qits targets create` declares a target (`{name, description?, reservations?: {workspace, desk, agent},
+slots?}`; a reservation left out is not sent, and with none given `reservations` is left out) and
 `qits targets rotate-token` mints a new registration token and its install line. On a target whose
 runner has not registered yet this is the first token's replacement; on a REGISTERED target
 running the new install line reinstalls its runner under the same target — the id is kept, and the
