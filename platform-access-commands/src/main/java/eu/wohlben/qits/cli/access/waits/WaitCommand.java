@@ -632,16 +632,24 @@ public class WaitCommand extends PlatformCommand {
             description = {"Wait until a work item reaches a status.",
                     "The item is looked up in the projects service first, so its qualified id (qits-123) works. The "
                             + "same as --event EntityTransitioned --when 'entities[].entityId=<its id> "
-                            + "entities[].status=<STATUS>'."},
+                            + "entities[].status=<STATUS>'.",
+                    "Each --status is checked against the item's own lifecycle, as the service's archetype "
+                            + "registry (GET /projects/api/work/archetypes) states it, before anything is declared: "
+                            + "an issue walks OPEN, RESOLVED and OBSOLETE, the other archetypes REPORTED to DONE "
+                            + "and DROPPED. A word outside it is refused with the legal ones, so no wait is left "
+                            + "that can never fire (qits-4017). Give --status again to wait for whichever comes "
+                            + "first, such as an issue's two ends."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits wait work qits-123 --status VERIFIED",
-                    "  qits wait work qits-123 --status DONE --timeout 1d --label 'qits-123 to be done'"},
+                    "  qits wait work qits-123 --status DONE --timeout 1d --label 'qits-123 to be done'",
+                    "  qits wait work qits-456 --status RESOLVED --status OBSOLETE"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The wait is declared; it is printed. An item already at that status fires it at "
                             + "once (MATCHED), which is 0 too.",
                     "1:The platform refused (for example an item it does not know, HTTP 404), cannot be reached, "
                             + "or the wait came back BROKEN already (the message says why).",
-                    "2:Used wrongly (no holder, no --status), not signed in, or the session ended."})
+                    "2:Used wrongly (no holder, no --status, a status the item's archetype does not have, or an "
+                            + "archetype with no lifecycle), not signed in, or the session ended."})
     public static class WorkWait extends PlatformCommand {
 
         static final String EVENT = "EntityTransitioned";
@@ -653,9 +661,10 @@ public class WaitCommand extends PlatformCommand {
         String entity;
 
         @CommandLine.Option(names = "--status", paramLabel = "<STATUS>", required = true,
-                description = "The status to wait for: REFINED, READY_FOR_DEV, IMPLEMENTED, VERIFIED, DONE, DROPPED "
-                        + "or another word of the item's lifecycle.")
-        String status;
+                description = "The status to wait for: a word of the item's lifecycle, such as VERIFIED, DONE or "
+                        + "DROPPED for a ticket, RESOLVED or OBSOLETE for an issue. Repeatable: the wait fires on "
+                        + "whichever is reached first.")
+        List<String> statuses;
 
         @CommandLine.Option(names = "--projects-url", paramLabel = "<url>",
                 description = "The projects service's base URL, without /projects, where the item is looked up. "
@@ -672,25 +681,72 @@ public class WaitCommand extends PlatformCommand {
             if (wanted.isEmpty()) {
                 throw new CliFailure("Name the work item: its qualified id, like qits-123.", CliFailure.USAGE);
             }
-            String target = status.strip().toUpperCase(Locale.ROOT);
-            if (target.isEmpty()) {
+            List<String> targets = new ArrayList<>();
+            for (String given : statuses == null ? List.<String>of() : statuses) {
+                String target = given == null ? "" : given.strip().toUpperCase(Locale.ROOT);
+                if (target.isEmpty()) {
+                    throw new CliFailure("--status is empty. Name a status, like VERIFIED.", CliFailure.USAGE);
+                }
+                if (!targets.contains(target)) {
+                    targets.add(target);
+                }
+            }
+            if (targets.isEmpty()) {
                 throw new CliFailure("--status is empty. Name a status, like VERIFIED.", CliFailure.USAGE);
             }
             // Refuses without a holder before the item lookup goes out.
             parent.holder(context, wanted);
             WaitTimeout.iso(declaration.timeout != null ? declaration.timeout : parent.declaration.timeout);
-            JsonNode item = ProjectsApi.connect(context, projectsUrl).work(wanted);
+            ProjectsApi projects = ProjectsApi.connect(context, projectsUrl);
+            JsonNode item = projects.work(wanted);
             String entityId = text(item, "id");
             if (entityId.isEmpty()) {
                 throw new CliFailure("The projects service answered " + SafeText.line(wanted) + " without its id.",
                         CliFailure.FAILED);
             }
             String qualified = text(item, "qualifiedId").isEmpty() ? wanted : text(item, "qualifiedId");
-            List<List<WhenGrammar.Condition>> groups = List.of(List.of(
-                    new WhenGrammar.Condition("entities[].entityId", WhenGrammar.Op.EXACT, entityId),
-                    new WhenGrammar.Condition("entities[].status", WhenGrammar.Op.EXACT, target)));
+            checkLifecycle(SafeText.line(qualified), text(item, "archetype"), lifecycle(projects.archetypes(),
+                    text(item, "archetype")), targets);
+            List<List<WhenGrammar.Condition>> groups = new ArrayList<>();
+            for (String target : targets) {
+                groups.add(List.of(
+                        new WhenGrammar.Condition("entities[].entityId", WhenGrammar.Op.EXACT, entityId),
+                        new WhenGrammar.Condition("entities[].status", WhenGrammar.Op.EXACT, target)));
+            }
             return parent.declare(context, json, EVENT, groups, declaration,
-                    SafeText.line(qualified) + " to reach " + target, qualified);
+                    SafeText.line(qualified) + " to reach " + String.join(" or ", targets), qualified);
+        }
+
+        /** The registry's lifecycle of one archetype, in its order; empty when the registry gives it none. */
+        static List<String> lifecycle(JsonNode registry, String archetype) {
+            List<String> words = new ArrayList<>();
+            for (JsonNode entry : registry.path("archetypes")) {
+                if (archetype.equals(text(entry, "archetype"))) {
+                    entry.path("lifecycle").forEach(word -> words.add(word.asText()));
+                }
+            }
+            return words;
+        }
+
+        /**
+         * Refuses, as a usage error, any target outside the archetype's lifecycle, naming the legal
+         * words; and an archetype with no lifecycle at all, which has no status to wait for. Such a wait
+         * would be declared and simply never fire (qits-4017).
+         */
+        static void checkLifecycle(String item, String archetype, List<String> lifecycle, List<String> targets)
+                throws CliFailure {
+            String kind = archetype.isEmpty() ? "work item" : SafeText.line(archetype);
+            if (lifecycle.isEmpty()) {
+                throw new CliFailure(item + " is a " + kind + ", and the service's archetype registry gives it no "
+                        + "lifecycle, so it has no status to wait for. Nothing was declared.", CliFailure.USAGE);
+            }
+            List<String> unknown = targets.stream().filter(t -> !lifecycle.contains(t)).toList();
+            if (!unknown.isEmpty()) {
+                throw new CliFailure(item + " is a " + kind + ", which has no status "
+                        + SafeText.line(String.join(", ", unknown)) + ": a wait for it could never fire. A " + kind
+                        + " walks " + SafeText.line(String.join(", ", lifecycle)) + ". Nothing was declared.",
+                        CliFailure.USAGE);
+            }
         }
     }
 

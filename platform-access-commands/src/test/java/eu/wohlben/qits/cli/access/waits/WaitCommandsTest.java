@@ -87,6 +87,10 @@ class WaitCommandsTest {
         platform.answer("GET", "/projects/api/work/qits-123", """
                 {"id":"%s","archetype":"TICKET","qualifiedId":"qits-123","status":"IMPLEMENTING","title":"t"}
                 """.formatted(ENTITY));
+        platform.answer("GET", "/projects/api/work/qits-456", """
+                {"id":"%s","archetype":"ISSUE","qualifiedId":"qits-456","status":"OPEN","title":"i"}
+                """.formatted(ISSUE));
+        platform.answer("GET", "/projects/api/work/archetypes", REGISTRY);
         platform.answer("GET", "/projects/api/projects", """
                 {"entries":[{"project":{"id":"%s","name":"qits platform","slug":"qits","description":"d","dns":null}}]}
                 """.formatted(PROJECT));
@@ -554,6 +558,104 @@ class WaitCommandsTest {
 
         assertThat(result.exit()).isEqualTo(1);
         assertThat(result.err()).contains("404");
+        assertThat(platform.requests("POST", WAITS)).isEmpty();
+    }
+
+    // --- the status is a word of the item's lifecycle (qits-4017) ---
+
+    /** The registry as the service states it: a ticket's nine words, an issue's three, a task with none. */
+    private static final String REGISTRY = """
+            {"archetypes":[
+              {"archetype":"TICKET","lifecycle":["REPORTED","REFINED","READY_FOR_DEV","IMPLEMENTING","IMPLEMENTED",
+                "VERIFYING","VERIFIED","DONE","DROPPED"]},
+              {"archetype":"ISSUE","lifecycle":["OPEN","RESOLVED","OBSOLETE"]},
+              {"archetype":"TASK","lifecycle":[]}]}
+            """;
+
+    private static final String ISSUE = "01a28029-0000-7000-8000-000000000456";
+
+    @Test
+    void workOnATicketTakesEveryWordOfItsLifecycle() {
+        for (String status : List.of("REFINED", "IMPLEMENTED", "VERIFIED", "DONE", "dropped")) {
+            Result result = run("wait", "work", "qits-123", "--status", status);
+            assertThat(result.exit()).as(status + ": " + result.err()).isZero();
+        }
+        assertThat(platform.requests("GET", "/projects/api/work/archetypes")).hasSize(5);
+    }
+
+    @Test
+    void workOnATicketRefusesAnIssueWordAndSendsNoWait() {
+        Result result = run("wait", "work", "qits-123", "--status", "RESOLVED");
+
+        assertThat(result.exit()).isEqualTo(2);
+        assertThat(result.err()).contains("qits-123 is a TICKET, which has no status RESOLVED")
+                .contains("REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, "
+                        + "DROPPED");
+        assertThat(platform.requests("POST", WAITS)).isEmpty();
+    }
+
+    @Test
+    void workOnAnIssueTakesItsOwnWords() throws Exception {
+        Result result = run("wait", "work", "qits-456", "--status", "resolved");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(sent().path("selection").path("when").get(0).get(1).path("value").asText()).isEqualTo("RESOLVED");
+    }
+
+    @Test
+    void workOnAnIssueRefusesClosedAndNamesTheLegalStatuses() {
+        Result result = run("wait", "work", "qits-456", "--status", "CLOSED");
+
+        assertThat(result.exit()).isEqualTo(2);
+        assertThat(result.err()).contains("qits-456 is a ISSUE, which has no status CLOSED")
+                .contains("OPEN, RESOLVED, OBSOLETE");
+        assertThat(platform.requests("POST", WAITS)).isEmpty();
+    }
+
+    @Test
+    void workOnAnIssueRefusesATicketWord() {
+        Result result = run("wait", "work", "qits-456", "--status", "DONE");
+
+        assertThat(result.exit()).isEqualTo(2);
+        assertThat(result.err()).contains("no status DONE").contains("OPEN, RESOLVED, OBSOLETE");
+        assertThat(platform.requests("POST", WAITS)).isEmpty();
+    }
+
+    @Test
+    void workWaitsForWhicheverOfSeveralStatusesComesFirst() throws Exception {
+        Result result = run("wait", "work", "qits-456", "--status", "RESOLVED", "--status", "obsolete",
+                "--status", "RESOLVED");
+
+        assertThat(result.exit()).as(result.err()).isZero();
+        assertThat(sent()).isEqualTo(JSON.readTree("""
+                {"label":"qits-456 to reach RESOLVED or OBSOLETE",
+                 "selection":{"event":"EntityTransitioned","when":[
+                   [{"path":"entities[].entityId","op":"exact","value":"%1$s"},
+                    {"path":"entities[].status","op":"exact","value":"RESOLVED"}],
+                   [{"path":"entities[].entityId","op":"exact","value":"%1$s"},
+                    {"path":"entities[].status","op":"exact","value":"OBSOLETE"}]]}}
+                """.formatted(ISSUE)));
+    }
+
+    @Test
+    void workRefusesWhenOneOfSeveralStatusesIsNotInTheLifecycle() {
+        Result result = run("wait", "work", "qits-456", "--status", "RESOLVED", "--status", "CLOSED");
+
+        assertThat(result.exit()).isEqualTo(2);
+        assertThat(result.err()).contains("no status CLOSED:");
+        assertThat(platform.requests("POST", WAITS)).isEmpty();
+    }
+
+    @Test
+    void workOnAnArchetypeWithNoLifecycleIsAUsageError() {
+        platform.answer("GET", "/projects/api/work/qits-789", """
+                {"id":"01a28029-0000-7000-8000-000000000789","archetype":"TASK","qualifiedId":"qits-789","title":"x"}
+                """);
+
+        Result result = run("wait", "work", "qits-789", "--status", "DONE");
+
+        assertThat(result.exit()).isEqualTo(2);
+        assertThat(result.err()).contains("qits-789 is a TASK").contains("no lifecycle");
         assertThat(platform.requests("POST", WAITS)).isEmpty();
     }
 

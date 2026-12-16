@@ -774,7 +774,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits wait branch <branch> --until joined|released|live|failed [--repository <name>] \
         [--timeout <duration>] [--label <text>]
     qits wait release-request <id> [--timeout <duration>] [--label <text>]
-    qits wait work <qualified id> --status <STATUS> [--timeout <duration>] [--label <text>]
+    qits wait work <qualified id> --status <STATUS> [--status <STATUS> …] [--timeout <duration>] [--label <text>]
     qits wait list [--state OPEN|MATCHED|TIMED_OUT|BROKEN|CANCELLED]
     qits wait cancel <wait id>
     qits workspaces list --repository <id|name> [--project <project>] | show <n> | active-process <n> | items | history <work>
@@ -2402,6 +2402,14 @@ release-request` send what they wait on and let the door compose the wait (below
     qits wait work qits-123 --status VERIFIED    EntityTransitioned, entities[].entityId=<uuid>
                                                  entities[].status=VERIFIED (the qualified id is
                                                  looked up in the projects service first)
+
+`wait work` checks every `--status` against the item's own lifecycle, read from the archetype
+registry (`GET /projects/api/work/archetypes`), before it declares anything (qits-4017). An issue
+walks `OPEN`, `RESOLVED` and `OBSOLETE`; every other archetype walks `REPORTED` to `DONE`, plus
+`DROPPED`. A word outside the lifecycle, such as `CLOSED` on an issue, is a usage error (exit 2)
+that names the legal words, so no wait is left that could never fire. `--status` repeats: each one
+is a group of its own, so `--status RESOLVED --status OBSOLETE` fires on whichever end an issue
+reaches first.
 
 `release-request` takes the whole id only, because a wait matches it exactly and the start of
 one would make a wait that never fires: the request's id as `qits release-request list` shows it

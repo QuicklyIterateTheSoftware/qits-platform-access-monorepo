@@ -5999,14 +5999,16 @@ Wait until a work item reaches a status.
 
 The item is looked up in the projects service first, so its qualified id (qits-123) works. The same as --event EntityTransitioned --when 'entities[].entityId=<its id> entities[].status=<STATUS>'.
 
+Each --status is checked against the item's own lifecycle, as the service's archetype registry (GET /projects/api/work/archetypes) states it, before anything is declared: an issue walks OPEN, RESOLVED and OBSOLETE, the other archetypes REPORTED to DONE and DROPPED. A word outside it is refused with the legal ones, so no wait is left that can never fire (qits-4017). Give --status again to wait for whichever comes first, such as an issue's two ends.
+
 ```
-qits wait work --status <STATUS> [--agent <id>] [--desk <project>] [--label <text>] [--output table|json] [--projects-url <url>] [--timeout <duration>] [--work <item>] [--workspaces-url <url>] <entity>
+qits wait work --status <STATUS>... [--agent <id>] [--desk <project>] [--label <text>] [--output table|json] [--projects-url <url>] [--timeout <duration>] [--work <item>] [--workspaces-url <url>] <entity>
 ```
 
 | Name | What it does |
 |---|---|
 | `<entity>` | The work item: its qualified id (qits-123) or its id. |
-| `--status <STATUS>` | Required. The status to wait for: REFINED, READY_FOR_DEV, IMPLEMENTED, VERIFIED, DONE, DROPPED or another word of the item's lifecycle. |
+| `--status <STATUS>...` | Required. The status to wait for: a word of the item's lifecycle, such as VERIFIED, DONE or DROPPED for a ticket, RESOLVED or OBSOLETE for an issue. Repeatable: the wait fires on whichever is reached first. |
 | `--agent <id>` | The agent whose waits these are. Mutually exclusive with --desk. Default: QITS_AGENT_ID (on the MCP server, from the caller's token's agent claim). |
 | `--desk <project>` | The project whose desk's waits these are: its id, slug or name. Mutually exclusive with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's). |
 | `--label <text>` | What the agent waits on, in a few words. The platform shows the agent as `waiting on <label>`. A preset gives one of its own. |
@@ -6021,13 +6023,14 @@ qits wait work --status <STATUS> [--agent <id>] [--desk <project>] [--label <tex
 ```
 qits wait work qits-123 --status VERIFIED
 qits wait work qits-123 --status DONE --timeout 1d --label 'qits-123 to be done'
+qits wait work qits-456 --status RESOLVED --status OBSOLETE
 ```
 
 ### Exit codes
 
 - `0` The wait is declared; it is printed. An item already at that status fires it at once (MATCHED), which is 0 too.
 - `1` The platform refused (for example an item it does not know, HTTP 404), cannot be reached, or the wait came back BROKEN already (the message says why).
-- `2` Used wrongly (no holder, no --status), not signed in, or the session ended.
+- `2` Used wrongly (no holder, no --status, a status the item's archetype does not have, or an archetype with no lifecycle), not signed in, or the session ended.
 
 ## qits wait list
 
