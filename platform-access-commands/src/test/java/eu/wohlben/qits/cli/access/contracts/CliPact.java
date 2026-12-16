@@ -226,7 +226,7 @@ public record CliPact(
         }
     }
 
-    /** {@code request}'s JSON body without the top-level members {@code names}, nor their rules and generators. */
+    /** {@code request}'s JSON body without the members {@code names} (dotted paths), nor their rules and generators. */
     private static void withoutMembers(au.com.dius.pact.core.model.HttpRequest request, List<String> names) {
         OptionalBody body = request.getBody();
         if (!body.isPresent()) {
@@ -238,7 +238,9 @@ public record CliPact(
             if (!(json instanceof com.fasterxml.jackson.databind.node.ObjectNode object)) {
                 throw new IllegalStateException("sendsWithout " + names + ", but the recorded body is no object");
             }
-            object.remove(names);
+            for (String name : names) {
+                CliRow.remove(object, name);
+            }
             request.setBody(OptionalBody.body(mapper.writeValueAsBytes(object), body.getContentType()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);

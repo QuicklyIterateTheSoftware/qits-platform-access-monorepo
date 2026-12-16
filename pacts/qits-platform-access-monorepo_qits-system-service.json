@@ -34,7 +34,6 @@
             "description": "the lab box",
             "name": "lab",
             "reservations": {
-              "ci": 2,
               "desk": 1,
               "workspace": 2
             }
@@ -2750,7 +2749,6 @@
               },
               "maximums": {
                 "agent": null,
-                "ci": null,
                 "desk": null,
                 "workspace": null
               },
@@ -2759,7 +2757,6 @@
               "releaseMemory": null,
               "reservations": {
                 "agent": 0,
-                "ci": 2,
                 "desk": 1,
                 "workspace": 2
               },
@@ -2767,7 +2764,6 @@
               "slotsTotal": 6,
               "used": {
                 "agent": 0,
-                "ci": 0,
                 "desk": 0,
                 "workspace": 0
               }
@@ -2848,14 +2844,6 @@
                 }
               ]
             },
-            "$[*].reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$[*].reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -2889,14 +2877,6 @@
               ]
             },
             "$[*].used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -3111,7 +3091,6 @@
             "loginCommand": null,
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
@@ -3129,7 +3108,6 @@
             "releaseMemory": null,
             "reservations": {
               "agent": 0,
-              "ci": 1,
               "desk": 0,
               "workspace": 1
             },
@@ -3146,7 +3124,6 @@
             "upgradingTo": null,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -3302,14 +3279,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -3367,14 +3336,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4136,7 +4097,6 @@
             "loginCommand": null,
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
@@ -4154,7 +4114,6 @@
             "releaseMemory": null,
             "reservations": {
               "agent": 0,
-              "ci": 2,
               "desk": 1,
               "workspace": 2
             },
@@ -4171,7 +4130,6 @@
             "upgradingTo": null,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -4327,14 +4285,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -4384,14 +4334,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4489,7 +4431,6 @@
             "loginCommand": null,
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
@@ -4507,7 +4448,6 @@
             "releaseMemory": null,
             "reservations": {
               "agent": 0,
-              "ci": 1,
               "desk": 0,
               "workspace": 1
             },
@@ -4524,7 +4464,6 @@
             "upgradingTo": null,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -4680,14 +4619,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -4745,14 +4676,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -5321,21 +5244,18 @@
               },
               "maximums": {
                 "agent": null,
-                "ci": null,
                 "desk": null,
                 "workspace": null
               },
               "name": "lab",
               "reservations": {
                 "agent": 0,
-                "ci": 2,
                 "desk": 1,
                 "workspace": 2
               },
               "slotsTotal": 6,
               "used": {
                 "agent": 0,
-                "ci": 0,
                 "desk": 0,
                 "workspace": 0
               }
@@ -5384,14 +5304,6 @@
                 }
               ]
             },
-            "$[*].reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$[*].reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -5417,14 +5329,6 @@
               ]
             },
             "$[*].used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -5910,21 +5814,18 @@
             "description": null,
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             },
             "slotsTotal": 4,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -5948,14 +5849,6 @@
               ]
             },
             "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.reservations.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -5988,14 +5881,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -6093,21 +5978,18 @@
             "description": "the lab box, rebuilt",
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 2,
               "desk": 0,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -6146,14 +6028,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -6179,14 +6053,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -6281,21 +6147,18 @@
             "description": "the lab box",
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 2,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -6334,14 +6197,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -6367,14 +6222,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -6469,21 +6316,18 @@
             "description": "the lab box",
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 1,
               "desk": 0,
               "workspace": 1
             },
             "slotsTotal": 2,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -6522,14 +6366,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -6555,14 +6391,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -6657,21 +6485,18 @@
             "description": "the lab box",
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 2,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -6710,14 +6535,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -6743,14 +6560,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -6845,21 +6654,18 @@
             "description": "the lab box",
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 2,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -6898,14 +6704,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -6931,14 +6729,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -7033,21 +6823,18 @@
             "description": "the lab box",
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 2,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -7086,14 +6873,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -7119,14 +6898,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {
@@ -7221,21 +6992,18 @@
             "description": "the lab box",
             "maximums": {
               "agent": null,
-              "ci": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
               "agent": 0,
-              "ci": 2,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
               "agent": 0,
-              "ci": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -7274,14 +7042,6 @@
                 }
               ]
             },
-            "$.reservations.ci": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -7307,14 +7067,6 @@
               ]
             },
             "$.used.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.ci": {
               "combine": "AND",
               "matchers": [
                 {

@@ -235,7 +235,7 @@ public class TargetsCommand implements Runnable {
     static final String SLOTS_LEGEND = "used/reserved[≤max], total used/total";
 
     /**
-     * {@code ci a/r, ws b/r, desk c/r, agent d/r, total u/slots}, as the list column, with
+     * {@code ws a/r, desk b/r, agent c/r, total u/slots}, as the list column, with
      * {@code ≤<max>} after a type's reserved count where the target carries one. A reservation holds
      * slots for one type; it is a floor, not a limit, so {@code ws 5/1} is valid while shared slots
      * are free. A maximum is a limit: a type never runs more leases than its maximum on that target.
@@ -248,7 +248,6 @@ public class TargetsCommand implements Runnable {
         JsonNode reserved = reservations(target);
         JsonNode maximums = maximums(target);
         JsonNode used = target.path("used");
-        int ci = used.path("ci").asInt(0);
         int ws = used.path("workspace").asInt(0);
         int desk = used.path("desk").asInt(0);
         int agent = used.path("agent").asInt(0);
@@ -256,8 +255,7 @@ public class TargetsCommand implements Runnable {
         for (JsonNode value : used) {
             total += value.asInt(0);
         }
-        return "ci " + ci + "/" + reserved.path("ci").asInt(0) + maxSuffix(maximums, "ci")
-                + ", ws " + ws + "/" + reserved.path("workspace").asInt(0) + maxSuffix(maximums, "workspace")
+        return "ws " + ws + "/" + reserved.path("workspace").asInt(0) + maxSuffix(maximums, "workspace")
                 + ", desk " + desk + "/" + reserved.path("desk").asInt(0) + maxSuffix(maximums, "desk")
                 + ", agent " + agent + "/" + reserved.path("agent").asInt(0) + maxSuffix(maximums, "agent")
                 + ", total " + total + "/" + target.path("slotsTotal").asInt(0);
@@ -280,11 +278,8 @@ public class TargetsCommand implements Runnable {
     }
 
     /** The per-type reservations a create or update sends. */
-    static void putReservations(ObjectNode body, Integer ci, Integer workspace, Integer desk, Integer agent) {
+    static void putReservations(ObjectNode body, Integer workspace, Integer desk, Integer agent) {
         ObjectNode reserved = JsonNodeFactory.instance.objectNode();
-        if (ci != null) {
-            reserved.put("ci", ci);
-        }
         if (workspace != null) {
             reserved.put("workspace", workspace);
         }
@@ -304,10 +299,8 @@ public class TargetsCommand implements Runnable {
      * {@code null}, which clears the maximum; a whole number >= 0 sends it; anything else is a usage
      * error naming the option. An option left out (its value null) is omitted, keeping its value.
      */
-    static void putMaximums(ObjectNode body, String maxCi, String maxWorkspace, String maxDesk, String maxAgent)
-            throws CliFailure {
+    static void putMaximums(ObjectNode body, String maxWorkspace, String maxDesk, String maxAgent) throws CliFailure {
         ObjectNode max = JsonNodeFactory.instance.objectNode();
-        putMaximum(max, "ci", "--max-ci", maxCi);
         putMaximum(max, "workspace", "--max-workspace", maxWorkspace);
         putMaximum(max, "desk", "--max-desk", maxDesk);
         putMaximum(max, "agent", "--max-agent", maxAgent);
@@ -675,7 +668,7 @@ public class TargetsCommand implements Runnable {
             description = {"Every target, by name: connected (yes, no, or upgrading: its runner "
                     + "takes no new leases, finishes its running ones, then restarts at the new version), "
                     + "version, slots, login and quarantine. Slots show "
-                    + "ci, workspace, desk and agent as used over reserved (with a maximum where set), then all "
+                    + "workspace, desk and agent as used over reserved (with a maximum where set), then all "
                     + "used over the target's slot total. A reservation is a floor, not a limit: a type may use "
                     + "more while shared slots are free. A maximum is a limit: a type never runs more leases than "
                     + "its maximum.",
@@ -806,14 +799,14 @@ public class TargetsCommand implements Runnable {
     @CommandLine.Command(name = "create", mixinStandardHelpOptions = true,
             description = {"Declare a target and print the line that installs its runner, with a one-time "
                     + "registration token in it.",
-                    "POST /system/api/targets with {name, description?, reservations?: {ci, workspace, desk, "
-                            + "agent}, slots?} (HTTP 201 {target, registrationToken, installLine}). " + Doors.WRITE,
+                    "POST /system/api/targets with {name, description?, reservations?: {workspace, desk, agent}, "
+                            + "slots?} (HTTP 201 {target, registrationToken, installLine}). " + Doors.WRITE,
                     "THE INSTALL LINE IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. Run "
                             + "it on the target's own machine. Lost, `qits targets rotate-token` makes a new one."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets create --name buildbox",
                     "  qits targets create --name buildbox --description 'The build machine under the desk' "
-                            + "--reserved-ci 2 --reserved-workspace 2 --reserved-desk 1",
+                            + "--reserved-workspace 2 --reserved-desk 1",
                     "",
                     "- A reservation left out is not sent. HTTP 400: --slots is below the reservations' sum, or outside "
                             + "0..1024. HTTP 409 TARGET_NAME_TAKEN: the name is in use. HTTP 503: commissioning is "
@@ -834,10 +827,6 @@ public class TargetsCommand implements Runnable {
 
         @CommandLine.Option(names = "--description", paramLabel = "<text>", description = "Free text.")
         String description;
-
-        @CommandLine.Option(names = "--reserved-ci", paramLabel = "<n>",
-                description = "Slots reserved for CI.")
-        Integer reservedCi;
 
         @CommandLine.Option(names = "--reserved-workspace", paramLabel = "<n>",
                 description = "Slots reserved for workspaces.")
@@ -870,7 +859,7 @@ public class TargetsCommand implements Runnable {
             if (description != null) {
                 body.put("description", description);
             }
-            putReservations(body, reservedCi, reservedWorkspace, reservedDesk, reservedAgent);
+            putReservations(body, reservedWorkspace, reservedDesk, reservedAgent);
             if (slots != null) {
                 body.put("slots", slots);
             }
@@ -948,13 +937,13 @@ public class TargetsCommand implements Runnable {
                     + "that same node mirror's caching of container image reads for builds on that node, in front "
                     + "of the registry and the platform's own image mirror; it is reads only, since CI always "
                     + "pushes a built image straight to the registry.",
-                    "PATCH /system/api/targets/{id} with {description?, reservations?: {ci?, workspace?, desk?, "
-                            + "agent?}, maximums?: {ci?, workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, "
+                    "PATCH /system/api/targets/{id} with {description?, reservations?: {workspace?, desk?, "
+                            + "agent?}, maximums?: {workspace?, desk?, agent?}, nodeMemoryReserve?, slots?, "
                             + "gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?}. " + Doors.WRITE},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits targets update --target localhost --reserved-ci 2 --reserved-workspace 2 --reserved-desk 1",
+            footer = {"  qits targets update --target localhost --reserved-workspace 2 --reserved-desk 1",
                     "  qits targets update --target localhost --description 'The build machine under the desk'",
-                    "  qits targets update --target ws-proof --max-ci 2",
+                    "  qits targets update --target ws-proof --max-workspace 2",
                     "  qits targets update --target localhost --node-memory-reserve 10g",
                     "  qits targets update --target localhost --slots 4",
                     "  qits targets update --target localhost --slots none",
@@ -993,10 +982,6 @@ public class TargetsCommand implements Runnable {
                 description = "The target's name or id.")
         String target;
 
-        @CommandLine.Option(names = "--reserved-ci", paramLabel = "<n>",
-                description = "Slots reserved for CI.")
-        Integer reservedCi;
-
         @CommandLine.Option(names = "--reserved-workspace", paramLabel = "<n>",
                 description = "Slots reserved for workspaces.")
         Integer reservedWorkspace;
@@ -1008,11 +993,6 @@ public class TargetsCommand implements Runnable {
         @CommandLine.Option(names = "--reserved-agent", paramLabel = "<n>",
                 description = "Slots reserved for long-running agents.")
         Integer reservedAgent;
-
-        @CommandLine.Option(names = "--max-ci", paramLabel = "<n>|none",
-                description = "Maximum slots this target ever runs for CI leases; `none` clears it, leaving no "
-                        + "ceiling.")
-        String maxCi;
 
         @CommandLine.Option(names = "--max-workspace", paramLabel = "<n>|none",
                 description = "Maximum slots this target ever runs for workspace leases; `none` clears it, leaving "
@@ -1081,8 +1061,8 @@ public class TargetsCommand implements Runnable {
             if (description != null) {
                 change.put("description", description);
             }
-            putReservations(change, reservedCi, reservedWorkspace, reservedDesk, reservedAgent);
-            putMaximums(change, maxCi, maxWorkspace, maxDesk, maxAgent);
+            putReservations(change, reservedWorkspace, reservedDesk, reservedAgent);
+            putMaximums(change, maxWorkspace, maxDesk, maxAgent);
             putNodeMemoryReserve(change, nodeMemoryReserve);
             putSlotsSetting(change, slots);
             putGitMirror(change, gitMirror);
@@ -1090,8 +1070,8 @@ public class TargetsCommand implements Runnable {
             putImageMirror(change, imageMirror);
             putReleaseMemory(change, releaseMemory);
             if (change.isEmpty()) {
-                throw new CliFailure("Nothing to change: give --reserved-ci, --reserved-workspace, --reserved-desk, "
-                        + "--reserved-agent, --max-ci, --max-workspace, --max-desk, --max-agent, --node-memory-reserve, "
+                throw new CliFailure("Nothing to change: give --reserved-workspace, --reserved-desk, "
+                        + "--reserved-agent, --max-workspace, --max-desk, --max-agent, --node-memory-reserve, "
                         + "--slots, --git-mirror, --artifacts-mirror, --image-mirror, --release-memory or --description.",
                         CliFailure.USAGE);
             }
@@ -1345,7 +1325,7 @@ public class TargetsCommand implements Runnable {
     @CommandLine.Command(name = "leases", mixinStandardHelpOptions = true,
             subcommands = {TargetsCommand.LeasesCommand.ShowLeaseCommand.class,
                     TargetsCommand.LeasesCommand.EndLeaseCommand.class},
-            description = {"Leases, oldest first: filter by target, slot type (ci, workspace, desk, agent or "
+            description = {"Leases, oldest first: filter by target, slot type (workspace, desk, agent or "
                     + "release) or state. Each lease shows its work key and, for a release lease, the MB of "
                     + "release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end "
                     + "ends one.",
@@ -1367,7 +1347,7 @@ public class TargetsCommand implements Runnable {
         @CommandLine.Option(names = "--target", paramLabel = "<name|id>", description = "Only this target's leases.")
         String target;
 
-        @CommandLine.Option(names = "--type", paramLabel = "ci|workspace|desk|agent|release",
+        @CommandLine.Option(names = "--type", paramLabel = "workspace|desk|agent|release",
                 description = "Only this slot type.")
         String type;
 
@@ -1552,7 +1532,7 @@ public class TargetsCommand implements Runnable {
                         + "A granted or running one goes ENDING: its runner removes the container and reports it "
                         + "gone, and then it is ENDED. A lease already ENDING that an operator ends goes ENDED at "
                         + "once: that is the door for a lease stuck in ENDING because its runner never reported.",
-                        "The owning service (qits-ci, qits-workspaces) hears of it from the lease's change event and "
+                        "The owning service (qits-release, qits-workspaces) hears of it from the lease's change event and "
                                 + "lets go of its run or slot.",
                         "DELETE /system/api/leases/{id}?reason=. " + Doors.END_LEASE},
                 footerHeading = HelpText.EXAMPLES,
@@ -1560,7 +1540,7 @@ public class TargetsCommand implements Runnable {
                         "  qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001 --reason 'runner gone'",
                         "",
                         "- --reason is recorded in the audit row, and in the detail of an ENDING lease it ends.",
-                        "- Ending a lease stops what runs in it: a CI run's step, or an agent's workspace container."},
+                        "- Ending a lease stops what runs in it: a release step, or an agent's workspace container."},
                 exitCodeListHeading = HelpText.EXIT_CODES,
                 exitCodeList = {"0:The lease is ENDING or ENDED; it is printed.", HelpText.REFUSED, HelpText.USAGE})
         public static class EndLeaseCommand extends PlatformCommand {

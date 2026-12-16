@@ -133,9 +133,9 @@ public final class SystemContract {
     // --- what each command prints ---------------------------------------------------------------
 
     /** {@code TargetsCommand.slots}: used over reserved, a maximum where set, then the total. */
-    static final List<String> SLOTS = List.of("reservations.ci", "reservations.workspace", "reservations.desk",
-            "reservations.agent", "maximums.ci", "maximums.workspace", "maximums.desk", "maximums.agent", "used.ci",
-            "used.workspace", "used.desk", "used.agent", "slotsTotal");
+    static final List<String> SLOTS = List.of("reservations.workspace", "reservations.desk", "reservations.agent",
+            "maximums.workspace", "maximums.desk", "maximums.agent", "used.workspace", "used.desk", "used.agent",
+            "slotsTotal");
 
     /** One line of {@code qits targets list}. */
     static final List<String> TARGET_LINE = concat(List.of("name", "connected", "connectionState", "runnerVersion"), SLOTS,
@@ -271,7 +271,7 @@ public final class SystemContract {
 
         // list, show (and its lookup by name), recalculate
         rows.add(row("qits targets list", DECLARED, "listTargets", "targets",
-                prints(args("list"), "NAME", "lab", "ci 0/2, ws 0/2, desk 0/1, agent 0/0, total 0/6",
+                prints(args("list"), "NAME", "lab", "ws 0/2, desk 0/1, agent 0/0, total 0/6",
                         "claude:PRESENT kimi:ABSENT"))
                 .consumes(BASE.held(DECLARED, "listTargets", each(TARGET_LINE))).anyLength("$"));
         rows.add(lookupRow("qits targets show", DECLARED).consumes("[].id", "[].name").anyLength("$"));
@@ -292,12 +292,15 @@ public final class SystemContract {
         rows.add(row("qits targets create", NO_TARGET, "createTarget", "createTarget",
                 (cli, params) -> {
                     InPlatformCli.Result result = cli.targets("create", "--name", "lab", "--description", "the lab box",
-                            "--reserved-ci", "2", "--reserved-workspace", "2", "--reserved-desk", "1");
+                            "--reserved-workspace", "2", "--reserved-desk", "1");
                     assertThat(result.exit()).as(result.err()).isZero();
                     assertThat(result.out()).startsWith("curl ").contains("QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN");
                     assertThat(result.err()).contains("Install line for target lab (");
                 })
-                .consumes(INSTALL_LINE));
+                .consumes(INSTALL_LINE)
+                // qits-4010: the ci slot type is gone; the provider records its request with it until its
+                // golden masters drop it, and ignores it.
+                .sendsWithout("reservations.ci"));
         rows.add(row("qits targets rotate-token", UNREGISTERED, "rotateTargetRegistrationToken",
                 "rotateTargetRegistrationToken", installLine("rotate-token", "--target", "{runnerId}"))
                 .consumes(BASE.held(UNREGISTERED, "rotateTargetRegistrationToken", INSTALL_LINE)));
@@ -308,7 +311,7 @@ public final class SystemContract {
         // update
         rows.add(row("qits targets update", DECLARED, "patchTarget", "patchTarget",
                 prints(args("update", "--target", "{targetId}", "--description", "the lab box, rebuilt",
-                        "--reserved-desk", "0"), "Target lab: ci 0/2, ws 0/2, desk 0/0"))
+                        "--reserved-desk", "0"), "Target lab: ws 0/2, desk 0/0"))
                 .consumes(UPDATED));
         rows.add(row("qits targets update", CONNECTED, "patchTarget", "patchTarget",
                 prints(args("update", "--target", "{targetId}", "--node-memory-reserve", "9g"), "Target "))
@@ -386,7 +389,7 @@ public final class SystemContract {
                 .consumes("[].login.claude").anyLength("$"));
         rows.add(row("qits targets sign-in", QUARANTINED, "listTargets", "targets",
                 prints(args("sign-in", "--harness", "kimi"), "1 target is not signed in for kimi:",
-                        "lab  login ABSENT, slots ci 0/2", "qits targets sign-in --target lab --harness kimi"))
+                        "lab  login ABSENT, slots ws 0/2", "qits targets sign-in --target lab --harness kimi"))
                 .consumes(concat(List.of("[].name", "[].login.kimi"), each(SLOTS))).anyLength("$"));
         rows.add(apiRow("qits targets sign-in", CONNECTED, "startTargetSignIn", "createSignIn",
                 (api, params, recorded) -> {
@@ -416,7 +419,7 @@ public final class SystemContract {
 
         // leases
         rows.add(row("qits targets leases", WITH_LEASES, "listLeases", "leases",
-                prints(args("leases", "--target", "{targetId}"), "ID", "qits-ci/run-1", "RUNNING"))
+                prints(args("leases", "--target", "{targetId}"), "ID", "TYPE", "OWNER", "RUNNING"))
                 .consumes(LEASE_LINE).anyLength("$"));
         rows.add(row("qits targets leases", RUNNING_LEASE, "listLeases", "leases",
                 prints(args("leases"), "{leaseId}", "/{ownerRef}", "{workKey}", "RUNNING"))

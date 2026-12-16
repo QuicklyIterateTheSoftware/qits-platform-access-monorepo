@@ -99,7 +99,7 @@ class TargetsCommandsTest {
     private static String target(String login, String loginCommand) {
         return """
                 {"id":"%s","name":"localhost","description":"the build box","slotsTotal":6,
-                 "reservations":{"ci":2,"workspace":2,"desk":1},"used":{"ci":1,"workspace":0,"desk":0},
+                 "reservations":{"workspace":2,"desk":1},"used":{"workspace":1,"desk":0},
                  "login":{"claude":"%s","kimi":"ABSENT","checkedAt":"2026-10-23T09:00:00Z"},
                  "credentialVolume":"qits_shared_dot_claude","loginCommand":%s,"kimiLoginCommand":null,
                  "connected":true,"connectedSince":"2026-10-23T08:00:00Z","quarantined":false,
@@ -119,7 +119,7 @@ class TargetsCommandsTest {
         assertThat(table.out()).contains("NAME").contains("SLOTS (used/reserved[≤max], total used/total)")
                 .contains("LOGIN")
                 .containsPattern("localhost\\s+yes\\s+2026.1023.1");
-        assertThat(table.out()).contains("ci 1/2, ws 0/2, desk 0/1, agent 0/0, total 1/6");
+        assertThat(table.out()).contains("ws 1/2, desk 0/1, agent 0/0, total 1/6");
         assertThat(table.out()).contains("claude:PRESENT kimi:ABSENT");
 
         Result json = run("targets", "list", "-o", "json");
@@ -130,17 +130,17 @@ class TargetsCommandsTest {
     void aReservationIsNotALimit() {
         // workspace uses 5 over 1 reserved while shared slots are free.
         String target = target("PRESENT", null)
-                .replace("\"reservations\":{\"ci\":2,\"workspace\":2,\"desk\":1}",
-                        "\"reservations\":{\"ci\":0,\"workspace\":1,\"desk\":1}")
-                .replace("\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0}",
-                        "\"used\":{\"ci\":0,\"workspace\":5,\"desk\":0}")
+                .replace("\"reservations\":{\"workspace\":2,\"desk\":1}",
+                        "\"reservations\":{\"workspace\":1,\"desk\":1}")
+                .replace("\"used\":{\"workspace\":1,\"desk\":0}",
+                        "\"used\":{\"workspace\":5,\"desk\":0}")
                 .replace("\"slotsTotal\":6", "\"slotsTotal\":8");
         platform.answer("GET", "/system/api/targets", "[" + target + "]");
 
         Result table = run("targets", "list");
 
         assertThat(table.exit()).as(table.err()).isZero();
-        assertThat(table.out()).contains("ci 0/0, ws 5/1, desk 0/1, agent 0/0, total 5/8");
+        assertThat(table.out()).contains("ws 5/1, desk 0/1, agent 0/0, total 5/8");
     }
 
     @Test
@@ -271,33 +271,33 @@ class TargetsCommandsTest {
     void updateSendsOnlyWhatIsGiven() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--reserved-ci", "3", "--description",
+        Result updated = run("targets", "update", "--target", TARGET, "--reserved-workspace", "3", "--description",
                 "new text");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
         assertThat(sent.path("description").asText()).isEqualTo("new text");
-        assertThat(sent.path("reservations").path("ci").asInt()).isEqualTo(3);
-        assertThat(sent.path("reservations").has("workspace")).isFalse();
+        assertThat(sent.path("reservations").path("workspace").asInt()).isEqualTo(3);
+        assertThat(sent.path("reservations").has("desk")).isFalse();
         assertThat(updated.out()).contains("(used/reserved[≤max], total used/total)");
     }
 
     // --- maximums (qits-1813) ---
 
     private static String targetWithMaximums(String maximumsJson) {
-        return target("PRESENT", null).replace("\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0},",
-                "\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0},\"maximums\":" + maximumsJson + ",");
+        return target("PRESENT", null).replace("\"used\":{\"workspace\":1,\"desk\":0},",
+                "\"used\":{\"workspace\":1,\"desk\":0},\"maximums\":" + maximumsJson + ",");
     }
 
     @Test
     void showRendersAMaximumWhereSetAndNothingWhenNullOrAbsent() {
         platform.answer("GET", "/system/api/targets/" + TARGET,
-                targetWithMaximums("{\"ci\":2,\"workspace\":null,\"desk\":0}"));
+                targetWithMaximums("{\"workspace\":2,\"desk\":0}"));
 
         Result show = run("targets", "show", "--target", TARGET);
 
         assertThat(show.exit()).as(show.err()).isZero();
-        assertThat(show.out()).contains("ci 1/2≤2, ws 0/2, desk 0/1≤0, agent 0/0, total 1/6");
+        assertThat(show.out()).contains("ws 1/2≤2, desk 0/1≤0, agent 0/0, total 1/6");
     }
 
     @Test
@@ -307,18 +307,31 @@ class TargetsCommandsTest {
         Result show = run("targets", "show", "--target", TARGET);
 
         assertThat(show.exit()).as(show.err()).isZero();
-        assertThat(show.out()).contains("ci 1/2, ws 0/2, desk 0/1, agent 0/0, total 1/6");
+        assertThat(show.out()).contains("ws 1/2, desk 0/1, agent 0/0, total 1/6");
+    }
+
+    @Test
+    void anOlderServersCiSlotsAreNotShownButCountInTheTotal() {
+        // qits-4010: the ci slot type is gone; a server from before it still sends a ci member.
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null)
+                .replace("\"reservations\":{", "\"reservations\":{\"ci\":2,")
+                .replace("\"used\":{", "\"used\":{\"ci\":1,"));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).contains("ws 1/2, desk 0/1, agent 0/0, total 2/6").doesNotContain("ci ");
     }
 
     @Test
     void listRendersAMaximumTheSameWay() {
         platform.answer("GET", "/system/api/targets",
-                "[" + targetWithMaximums("{\"ci\":2,\"workspace\":null,\"desk\":null}") + "]");
+                "[" + targetWithMaximums("{\"workspace\":2,\"desk\":null}") + "]");
 
         Result table = run("targets", "list");
 
         assertThat(table.exit()).as(table.err()).isZero();
-        assertThat(table.out()).contains("ci 1/2≤2, ws 0/2, desk 0/1, agent 0/0, total 1/6");
+        assertThat(table.out()).contains("ws 1/2≤2, desk 0/1, agent 0/0, total 1/6");
     }
 
     // --- agent slot type (qits-2591) ---
@@ -326,17 +339,17 @@ class TargetsCommandsTest {
     @Test
     void showRendersAnAgentReservationMaximumAndUsedAndCountsItInTheTotal() {
         String agentTarget = target("PRESENT", null)
-                .replace("\"reservations\":{\"ci\":2,\"workspace\":2,\"desk\":1}",
-                        "\"reservations\":{\"ci\":2,\"workspace\":2,\"desk\":1,\"agent\":3}")
-                .replace("\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0}",
-                        "\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0,\"agent\":1},\"maximums\":{\"agent\":2}")
+                .replace("\"reservations\":{\"workspace\":2,\"desk\":1}",
+                        "\"reservations\":{\"workspace\":2,\"desk\":1,\"agent\":3}")
+                .replace("\"used\":{\"workspace\":1,\"desk\":0}",
+                        "\"used\":{\"workspace\":1,\"desk\":0,\"agent\":1},\"maximums\":{\"agent\":2}")
                 .replace("\"slotsTotal\":6", "\"slotsTotal\":10");
         platform.answer("GET", "/system/api/targets/" + TARGET, agentTarget);
 
         Result show = run("targets", "show", "--target", TARGET);
 
         assertThat(show.exit()).as(show.err()).isZero();
-        assertThat(show.out()).contains("ci 1/2, ws 0/2, desk 0/1, agent 1/3≤2, total 2/10");
+        assertThat(show.out()).contains("ws 1/2, desk 0/1, agent 1/3≤2, total 2/10");
     }
 
     @Test
@@ -359,9 +372,9 @@ class TargetsCommandsTest {
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
         assertThat(sent.path("reservations").path("agent").asInt()).isEqualTo(1);
-        assertThat(sent.path("reservations").has("ci")).isFalse();
+        assertThat(sent.path("reservations").has("workspace")).isFalse();
         assertThat(sent.path("maximums").path("agent").asInt()).isEqualTo(2);
-        assertThat(sent.path("maximums").has("ci")).isFalse();
+        assertThat(sent.path("maximums").has("workspace")).isFalse();
     }
 
     @Test
@@ -380,7 +393,7 @@ class TargetsCommandsTest {
     void updateWithNeitherReservedAgentNorMaxAgentOmitsAgentEntirely() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--reserved-ci", "3");
+        Result updated = run("targets", "update", "--target", TARGET, "--reserved-workspace", "3");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
@@ -400,39 +413,39 @@ class TargetsCommandsTest {
     void updateSendsMaximumsOnlyWhenGiven() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "5");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-workspace", "5");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
         assertThat(sent.has("reservations")).isFalse();
         assertThat(sent.has("description")).isFalse();
-        assertThat(sent.path("maximums").path("ci").asInt()).isEqualTo(5);
-        assertThat(sent.path("maximums").has("workspace")).isFalse();
+        assertThat(sent.path("maximums").path("workspace").asInt()).isEqualTo(5);
         assertThat(sent.path("maximums").has("desk")).isFalse();
+        assertThat(sent.path("maximums").has("agent")).isFalse();
     }
 
     @Test
     void updateMaxZeroIsARealCeilingNotOmitted() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "0");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-desk", "0");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
-        assertThat(sent.path("maximums").has("ci")).isTrue();
-        assertThat(sent.path("maximums").path("ci").asInt()).isZero();
+        assertThat(sent.path("maximums").has("desk")).isTrue();
+        assertThat(sent.path("maximums").path("desk").asInt()).isZero();
     }
 
     @Test
     void updateNoneSendsAnExplicitNullForTheMaximum() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "none");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-desk", "none");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
-        assertThat(sent.path("maximums").has("ci")).isTrue();
-        assertThat(sent.path("maximums").get("ci").isNull()).isTrue();
+        assertThat(sent.path("maximums").has("desk")).isTrue();
+        assertThat(sent.path("maximums").get("desk").isNull()).isTrue();
     }
 
     @Test
@@ -450,22 +463,22 @@ class TargetsCommandsTest {
     void updateWithAllThreeMaximumsSendsAllThree() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2", "--max-workspace", "none",
-                "--max-desk", "1");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-workspace", "2", "--max-desk", "none",
+                "--max-agent", "1");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
-        assertThat(sent.path("maximums").path("ci").asInt()).isEqualTo(2);
-        assertThat(sent.path("maximums").get("workspace").isNull()).isTrue();
-        assertThat(sent.path("maximums").path("desk").asInt()).isEqualTo(1);
+        assertThat(sent.path("maximums").path("workspace").asInt()).isEqualTo(2);
+        assertThat(sent.path("maximums").get("desk").isNull()).isTrue();
+        assertThat(sent.path("maximums").path("agent").asInt()).isEqualTo(1);
     }
 
     @Test
     void updateWithAnInvalidMaximumIsAUsageErrorBeforeAnyRequest() {
-        Result invalid = run("targets", "update", "--target", TARGET, "--max-ci", "not-a-number");
+        Result invalid = run("targets", "update", "--target", TARGET, "--max-workspace", "not-a-number");
 
         assertThat(invalid.exit()).isEqualTo(2);
-        assertThat(invalid.err()).contains("--max-ci must be a whole number >= 0, or `none`");
+        assertThat(invalid.err()).contains("--max-workspace must be a whole number >= 0, or `none`");
         assertThat(platform.requests).isEmpty();
     }
 
@@ -474,19 +487,20 @@ class TargetsCommandsTest {
         Result help = run("targets", "update", "--help");
 
         assertThat(help.exit()).as(help.err()).isZero();
-        assertThat(help.out()).contains("--max-ci").contains("--max-workspace").contains("--max-desk")
+        assertThat(help.out()).doesNotContain("--max-ci").doesNotContain("--reserved-ci")
+                .contains("--max-workspace").contains("--max-desk").contains("--max-agent")
                 .contains("MAXIMUM_BELOW_RESERVATION").contains("none").contains("ws-proof");
     }
 
     @Test
     void updateRefusedForMemoryPrintsTheServicesMessageAndExitsOne() {
         // qits-2581: the service names the limit, and the CLI says it as given.
-        String message = "target workstation holds at most 3 CI lease(s) of 6 GiB"
+        String message = "target workstation holds at most 3 workspace lease(s) of 6 GiB"
                 + " (29.2 GiB less the 8 GiB builder), not 6";
         platform.answer("PATCH", "/system/api/targets/" + TARGET, 400,
                 "{\"code\":\"SLOTS_EXCEED_MEMORY\",\"message\":\"" + message + "\"}");
 
-        Result refused = run("targets", "update", "--target", TARGET, "--max-ci", "6");
+        Result refused = run("targets", "update", "--target", TARGET, "--max-workspace", "6");
 
         assertThat(refused.exit()).isEqualTo(1);
         assertThat(refused.err()).contains("400").contains(message);
@@ -541,7 +555,7 @@ class TargetsCommandsTest {
     void updateWithoutNodeMemoryReserveOmitsIt() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-workspace", "2");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
@@ -757,7 +771,7 @@ class TargetsCommandsTest {
     void updateWithoutGitMirrorOmitsIt() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-workspace", "2");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
@@ -851,7 +865,7 @@ class TargetsCommandsTest {
     void updateWithoutArtifactsMirrorOmitsIt() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-workspace", "2");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
@@ -945,7 +959,7 @@ class TargetsCommandsTest {
     void updateWithoutImageMirrorOmitsIt() throws Exception {
         platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
 
-        Result updated = run("targets", "update", "--target", TARGET, "--max-ci", "2");
+        Result updated = run("targets", "update", "--target", TARGET, "--max-workspace", "2");
 
         assertThat(updated.exit()).as(updated.err()).isZero();
         JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
@@ -1126,8 +1140,8 @@ class TargetsCommandsTest {
     // --- memory and OOM kills (qits-1818) ---
 
     private static String targetWithMemory(String memoryJson) {
-        return target("PRESENT", null).replace("\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0},",
-                "\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0},\"memory\":" + memoryJson + ",");
+        return target("PRESENT", null).replace("\"used\":{\"workspace\":1,\"desk\":0},",
+                "\"used\":{\"workspace\":1,\"desk\":0},\"memory\":" + memoryJson + ",");
     }
 
     @Test
@@ -1255,7 +1269,7 @@ class TargetsCommandsTest {
                 [{"id":"00000000-0000-4000-8000-000000000040","slotType":"WORKSPACE","ownerApp":"qits-workspaces",
                   "ownerRef":"42","targetId":"%s","state":"RUNNING","detail":null,"requestedAt":"2026-10-23T09:00:00Z",
                   "resolvers":[]},
-                 {"id":"00000000-0000-4000-8000-000000000041","slotType":"CI","ownerApp":"qits-ci",
+                 {"id":"00000000-0000-4000-8000-000000000041","slotType":"DESK","ownerApp":"qits-projects",
                   "ownerRef":"7","targetId":"%s","state":"RUNNING","detail":null,"requestedAt":"2026-10-23T09:00:00Z"}]
                 """.formatted(TARGET, TARGET));
 
@@ -1263,7 +1277,7 @@ class TargetsCommandsTest {
 
         assertThat(leases.exit()).as(leases.err()).isZero();
         assertThat(leases.out()).containsPattern("qits-workspaces/42\\s+-\\s+RUNNING\\s+-\\s+-\\s+default\\s+\\S");
-        assertThat(leases.out()).containsPattern("qits-ci/7\\s+-\\s+RUNNING\\s+-\\s+-\\s+-\\s+\\S");
+        assertThat(leases.out()).containsPattern("qits-projects/7\\s+-\\s+RUNNING\\s+-\\s+-\\s+-\\s+\\S");
     }
 
     // --- leases show and end (qits-1644) ---
@@ -1272,7 +1286,7 @@ class TargetsCommandsTest {
 
     private static String lease(String state, String detail) {
         return """
-                {"id":"%s","slotType":"CI","ownerApp":"qits-ci","ownerRef":"run-7","projectId":null,"workKey":null,
+                {"id":"%s","slotType":"AGENT","ownerApp":"qits-agents","ownerRef":"run-7","projectId":null,"workKey":null,
                  "pinTargetId":null,"targetId":"%s","priority":5,"state":"%s","spec":{},"specHash":"abc",
                  "adopt":null,"exitCode":null,"detail":%s,"requestedAt":"2026-10-23T09:00:00Z",
                  "grantedAt":"2026-10-23T09:00:05Z","startedAt":"2026-10-23T09:00:10Z","endedAt":null}
@@ -1286,7 +1300,7 @@ class TargetsCommandsTest {
         Result shown = run("targets", "leases", "show", LEASE);
 
         assertThat(shown.exit()).as(shown.err()).isZero();
-        assertThat(shown.out()).contains(LEASE).contains("qits-ci/run-7").contains("RUNNING").contains(TARGET);
+        assertThat(shown.out()).contains(LEASE).contains("qits-agents/run-7").contains("RUNNING").contains(TARGET);
         assertThat(platform.requests("GET", "/system/api/leases")).isEmpty();
 
         Result json = run("targets", "-o", "json", "leases", "show", LEASE);
@@ -1389,7 +1403,7 @@ class TargetsCommandsTest {
         assertThat(shown.out()).containsPattern("oom kills\\s+-");
         assertThat(shown.out()).containsPattern("memory peak\\s+-");
         // Every field printed before this ticket is unaffected.
-        assertThat(shown.out()).contains(LEASE).contains("qits-ci/run-7").contains("RUNNING").contains(TARGET);
+        assertThat(shown.out()).contains(LEASE).contains("qits-agents/run-7").contains("RUNNING").contains(TARGET);
     }
 
     @Test
@@ -1633,8 +1647,8 @@ class TargetsCommandsTest {
         return target(claude, null).replace(TARGET, "00000000-0000-4000-8000-000000000031")
                 .replace("\"name\":\"localhost\"", "\"name\":\"buildbox\"")
                 .replace("\"kimi\":\"ABSENT\"", "\"kimi\":\"" + kimi + "\"")
-                .replace("\"used\":{\"ci\":1,\"workspace\":0,\"desk\":0}",
-                        "\"used\":{\"ci\":0,\"workspace\":2,\"desk\":0}");
+                .replace("\"used\":{\"workspace\":1,\"desk\":0}",
+                        "\"used\":{\"workspace\":2,\"desk\":0}");
     }
 
     @Test
@@ -1647,9 +1661,9 @@ class TargetsCommandsTest {
 
         assertThat(listed.exit()).as(listed.err()).isZero();
         assertThat(listed.out()).startsWith("2 targets are not signed in for claude:")
-                .contains("localhost  login ABSENT, slots ci 1/2, ws 0/2, desk 0/1, agent 0/0, total 1/6")
+                .contains("localhost  login ABSENT, slots ws 1/2, desk 0/1, agent 0/0, total 1/6")
                 .contains("    qits targets sign-in --target localhost --harness claude")
-                .contains("spare  login UNKNOWN, slots ci 0/2, ws 2/2, desk 0/1, agent 0/0, total 2/6")
+                .contains("spare  login UNKNOWN, slots ws 2/2, desk 0/1, agent 0/0, total 2/6")
                 .contains("    qits targets sign-in --target spare --harness claude")
                 .doesNotContain("buildbox")
                 .doesNotContain("Paste the code");
@@ -1755,7 +1769,7 @@ class TargetsCommandsTest {
         platform.answer("POST", "/system/api/targets", 201, registration());
 
         Result created = run("targets", "create", "--name", "localhost", "--description", "the build box",
-                "--reserved-ci", "2", "--reserved-desk", "1");
+                "--reserved-workspace", "2", "--reserved-desk", "1");
 
         assertThat(created.exit()).as(created.err()).isZero();
         assertThat(created.out()).isEqualTo(INSTALL_LINE + System.lineSeparator());
@@ -1764,9 +1778,9 @@ class TargetsCommandsTest {
         JsonNode sent = JSON.readTree(platform.requests("POST", "/system/api/targets").getFirst().body());
         assertThat(sent.path("name").asText()).isEqualTo("localhost");
         assertThat(sent.path("description").asText()).isEqualTo("the build box");
-        assertThat(sent.path("reservations").path("ci").asInt()).isEqualTo(2);
+        assertThat(sent.path("reservations").path("workspace").asInt()).isEqualTo(2);
         assertThat(sent.path("reservations").path("desk").asInt()).isEqualTo(1);
-        assertThat(sent.path("reservations").has("workspace")).isFalse();
+        assertThat(sent.path("reservations").has("agent")).isFalse();
     }
 
     @Test
@@ -2279,9 +2293,9 @@ class TargetsCommandsTest {
 
         assertThat(table.exit()).as(table.err()).isZero();
         assertThat(table.out()).contains("RELEASE MEMORY (leased/offered)");
-        assertThat(table.out()).containsPattern("localhost\\s+yes\\s+2026.1023.1\\s+ci 1/2, ws 0/2, desk 0/1, "
+        assertThat(table.out()).containsPattern("localhost\\s+yes\\s+2026.1023.1\\s+ws 1/2, desk 0/1, "
                 + "agent 0/0, total 1/6\\s+-\\s+claude:PRESENT");
-        assertThat(table.out()).containsPattern("older\\s+yes\\s+2026.1023.1\\s+ci 1/2, ws 0/2, desk 0/1, "
+        assertThat(table.out()).containsPattern("older\\s+yes\\s+2026.1023.1\\s+ws 1/2, desk 0/1, "
                 + "agent 0/0, total 1/6\\s+-\\s+claude:PRESENT");
         assertThat(table.out()).doesNotContain("queue");
         assertThat(platform.requests("GET", CAPACITY)).isEmpty();
@@ -2581,7 +2595,7 @@ class TargetsCommandsTest {
         assertThat(leases.out()).containsPattern(RELEASE_LEASE
                 + "\\s+RELEASE\\s+qits-release/rr-7-build\\s+rel-qits-rr-7\\s+RUNNING\\s+4000 MB\\s+-");
         assertThat(leases.out()).containsPattern("rel-qits-rr-7\\s+QUEUED\\s+4000 MB");
-        assertThat(leases.out()).containsPattern("qits-ci/run-7\\s+-\\s+RUNNING\\s+-\\s+-");
+        assertThat(leases.out()).containsPattern("qits-agents/run-7\\s+-\\s+RUNNING\\s+-\\s+-");
     }
 
     @Test
@@ -2624,12 +2638,12 @@ class TargetsCommandsTest {
         platform.answer("GET", "/system/api/leases/" + LEASE, lease("RUNNING", null));
 
         Result release = run("targets", "leases", "show", RELEASE_LEASE);
-        Result ci = run("targets", "leases", "show", LEASE);
+        Result agent = run("targets", "leases", "show", LEASE);
 
         assertThat(release.exit()).as(release.err()).isZero();
         assertThat(release.out()).containsPattern("work\\s+rel-qits-rr-7").containsPattern("release memory\\s+4000 MB");
-        assertThat(ci.exit()).as(ci.err()).isZero();
-        assertThat(ci.out()).doesNotContain("release memory");
+        assertThat(agent.exit()).as(agent.err()).isZero();
+        assertThat(agent.out()).doesNotContain("release memory");
     }
 
     @Test
@@ -2637,6 +2651,6 @@ class TargetsCommandsTest {
         Result help = run("targets", "leases", "--help");
 
         assertThat(help.exit()).as(help.err()).isZero();
-        assertThat(help.out()).contains("ci|workspace|desk|agent|release").contains("--type release");
+        assertThat(help.out()).contains("workspace|desk|agent|release").contains("--type release");
     }
 }
