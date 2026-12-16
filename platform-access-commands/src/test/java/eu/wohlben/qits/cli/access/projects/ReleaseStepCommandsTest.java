@@ -490,11 +490,11 @@ class ReleaseStepCommandsTest {
 
         assertThat(r.exit()).as(r.err()).isZero();
         List<String> lines = r.out().lines().toList();
-        assertThat(lines.getFirst()).startsWith("ID").contains("REPOSITORY", "QUEUE", "ENDS", "STATE");
+        assertThat(lines.getFirst()).startsWith("ID").contains("REPOSITORY", "QUEUE", "NODE", "NOW", "ENDS", "STATE");
         assertThat(lines.subList(1, lines.size())).satisfiesExactly(
                 l -> assertThat(l).startsWith("zeta-rr-3").contains("RUNNING", "~"),
-                l -> assertThat(l).startsWith("alpha-rr-9").contains("NEXT #1: target workstation is full"),
-                l -> assertThat(l).startsWith("beta-rr-1").contains("WAITING: approval by a person"),
+                l -> assertThat(l).startsWith("alpha-rr-9").containsPattern("NEXT #1\\s+-\\s+target workstation is full"),
+                l -> assertThat(l).startsWith("beta-rr-1").containsPattern("WAITING\\s+-\\s+approval by a person"),
                 l -> assertThat(l).startsWith("alpha-rr-8").contains("FINISHED"));
     }
 
@@ -512,7 +512,7 @@ class ReleaseStepCommandsTest {
         assertThat(r.exit()).as(r.err()).isZero();
         List<String> ids = new ArrayList<>(r.out().lines().skip(1).map(l -> l.split("\\s+")[0]).toList());
         assertThat(ids).containsExactly("qits-ci-service-rr-14", "qits-ci-service-rr-13");
-        assertThat(r.out().lines().toList().get(2)).contains("NEXT #1: behind rr-14");
+        assertThat(r.out().lines().toList().get(2)).containsPattern("NEXT #1\\s+-\\s+behind rr-14");
     }
 
     @Test
@@ -524,6 +524,44 @@ class ReleaseStepCommandsTest {
         Result r = run("release-request", "--project", "qits", "list");
 
         assertThat(r.exit()).as(r.err()).isZero();
-        assertThat(r.out().lines().toList().get(1)).matches("alpha-rr-1\\s+alpha\\s+-\\s+-\\s+PENDING.*");
+        assertThat(r.out().lines().toList().get(1)).matches("alpha-rr-1\\s+alpha\\s+-\\s+-\\s+-\\s+-\\s+PENDING.*");
+    }
+
+    @Test
+    void theListShowsWhereEachRequestRunsAndWhatItDoes() {
+        // qits-3961: the node, its container's memory, and the step it runs or what it waits for.
+        platform.answer("GET", "/release/api/projects/" + QITS + "/release-requests", """
+                {"requests":[
+                 {"id":"c","qualifiedId":"zeta-rr-3","repoName":"zeta","state":"FOLDED","sources":[],
+                  "queue":{"group":"RUNNING","position":null,"reason":null,"predictedStartAt":null,"predictedFinishAt":null},
+                  "placement":{"targetId":"t1","node":"laptop","volume":"HELD","containerId":"l1",
+                   "containerState":"RUNNING","memoryMb":6000,"requestedMb":null,"stepRunId":4,"phase":"build",
+                   "step":"npm test","since":"2026-12-15T10:00:00Z","wait":null,"waitNode":null,"detail":null}},
+                 {"id":"a","qualifiedId":"alpha-rr-9","repoName":"alpha","state":"FOLDED","sources":[],
+                  "queue":{"group":"NEXT","position":1,"reason":"build/test: Waiting","predictedStartAt":null,"predictedFinishAt":null},
+                  "placement":{"targetId":"t1","node":"laptop","volume":"HELD","containerId":"l2",
+                   "containerState":"RUNNING","memoryMb":1000,"requestedMb":6000,"stepRunId":5,"phase":"build",
+                   "step":"test","since":null,"wait":"MEMORY","waitNode":"laptop","detail":"build/test: Waiting"}},
+                 {"id":"b","qualifiedId":"beta-rr-1","repoName":"beta","state":"FOLDED","sources":[],
+                  "queue":{"group":"WAITING","position":null,"reason":"Waits for approval by a person.","predictedStartAt":null,"predictedFinishAt":null},
+                  "placement":{"targetId":null,"node":null,"volume":null,"containerId":null,"containerState":null,
+                   "memoryMb":null,"requestedMb":null,"stepRunId":null,"phase":null,"step":null,"since":null,
+                   "wait":"APPROVAL","waitNode":null,"detail":"Waits for approval by a person."}}]}
+                """);
+
+        Result r = run("release-request", "--project", "qits", "list");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        List<String> lines = r.out().lines().toList();
+        assertThat(lines.subList(1, lines.size())).satisfiesExactly(
+                l -> assertThat(l).startsWith("zeta-rr-3").containsPattern("RUNNING\\s+laptop 6000 MB\\s+build/npm test since "),
+                l -> assertThat(l).startsWith("alpha-rr-9")
+                        .containsPattern("NEXT #1\\s+laptop 1000->6000 MB\\s+MEMORY on laptop: build/test: Waiting"),
+                l -> assertThat(l).startsWith("beta-rr-1").containsPattern("WAITING\\s+-\\s+APPROVAL: Waits for approval"));
+
+        Result json = run("release-request", "--project", "qits", "list", "-o", "json");
+
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(json.out()).contains("\"placement\"", "\"node\" : \"laptop\"", "\"wait\" : \"MEMORY\"");
     }
 }
