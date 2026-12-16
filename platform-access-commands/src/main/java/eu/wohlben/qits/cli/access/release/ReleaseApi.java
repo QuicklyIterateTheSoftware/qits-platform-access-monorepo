@@ -236,6 +236,24 @@ public final class ReleaseApi {
     }
 
     /**
+     * {@code {"requestId","qualifiedId","from","to","waitsForStep","detail"}}: the request moves to
+     * {@code target} (a node's name or id; null for the node with the most room), at once, or with
+     * {@code force} once the step that runs ended (qits-3964).
+     */
+    public JsonNode relocateReleaseRequest(String repoId, String requestId, String target, boolean force)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        if (target != null && !target.isBlank()) {
+            body.put("target", target.strip());
+        }
+        if (force) {
+            body.put("force", true);
+        }
+        return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
+                + segment(requestId) + "/relocate"), body);
+    }
+
+    /**
      * {@code {"branch", "everywhere", "deliveries":[…]}}: how far a branch has come in each
      * repository that knows it.
      */

@@ -54,7 +54,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 TargetsCommand.HealthcheckCommand.class, TargetsCommand.LoginCheckCommand.class,
                 TargetsCommand.DeleteCommand.class, TargetsCommand.LeasesCommand.class,
                 TargetsCommand.SignInCommand.class, TargetDockerCommand.class,
-                TargetWorkVolumesCommand.class, TargetSwarmServicesCommand.class},
+                TargetWorkVolumesCommand.class, TargetSwarmServicesCommand.class,
+                TargetUsageCommand.class},
         description = {"The execution targets qits-system-runner runs on, and their leases: list them with their "
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
                 + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
@@ -63,7 +64,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "target or a slot type holds, show one or end one; sign a target in; read or handle a "
                 + "target's own docker containers and volumes without a shell on it; and read or purge the "
                 + "volumes that hold a lease's state to one target. `swarm-services` lists the services of the "
-                + "platform's own swarm, which qits-system reads beside the targets.",
+                + "platform's own swarm, which qits-system reads beside the targets. `usage` shows every "
+                + "target's live CPU, memory and storage use, whether it is online, and its leases.",
                 "A target is named by its name or its id (`qits targets list` shows both)."},
         footerHeading = "%nNotes:%n",
         footer = {"- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a "

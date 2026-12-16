@@ -9,7 +9,7 @@ Commands:
 - `qits session-daemon` keeps that session fresh for as long as it runs.
 - `qits projects list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
-  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|dependencies|comments|steps|step|cancel-step|rerun-step` read from and ask the release service;
+  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|relocate|dependencies|comments|steps|step|cancel-step|rerun-step` read from and ask the release service;
   `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects|loc`, and every
   lookup of a repository by name, read the githost, which follows the projects service's repositories
   up to a minute late (qits-3387); the repository writes (create, delete, reconcile, archive,
@@ -1315,6 +1315,14 @@ then `: <reason>` where the platform sends `deployHoldReason`) is shown wherever
 issue it files for the held deploy (qits-2803), and a longer or multi-line one is the door's 400. A
 409 (the request has released or is done for) is the door's own sentence, exit 1.
 
+`relocate --request <id> [--target <node>] [--force]` (qits-3964) POSTs `{"target", "force"}` to
+`/release/api/repositories/{repoId}/release-requests/{requestId}/relocate`: the request moves to the
+node named (its name or id), else to the node with the most room. Its work volume is made again
+there, its branches are checked out again, and its steps run from the first one whose output the
+volume held; a passed publish and a pushed image are not done again. While a step runs the door
+answers 409; with `--force` the move is made once that step ended. The first line says from where to
+where, and whether it waits. The request page's Move button does the same.
+
 `dependencies` (qits-2997) shows the dependency bumps a request's fold carries: for each dependency
 it bumped, every version between the old one and the new one, with the release request that shipped
 that version and the tickets it names. Without `--request` it takes the repository's one open
@@ -1346,6 +1354,8 @@ it sends one. `-o json` is the service's answer as it came.
     qits release-request --project qits --repository qits-ci-service hold-deploy
     qits release-request --project qits --repository qits-ci-service hold-deploy \
         --request qits-ci-service-rr-12 --off
+    qits release-request --project qits --repository qits-ci-service relocate \
+        --request qits-ci-service-rr-12 --target qits-laptop --force
     qits release-request --project qits --repository qits-ci-service dependencies
     qits release-request --project qits --repository qits-ci-service dependencies \
         --request qits-ci-service-rr-12 -o json

@@ -46,6 +46,7 @@ public final class ReleaseContract {
 
     static final String FAILED = "a mirrored release request whose build failed";
     static final String STEPS = "a project with steps running, next and waiting";
+    static final String MEMORY = "a mirrored release request waiting for release memory";
 
     /** What the step table and the step view read of a step row (qits-3953). */
     static final List<String> STEP_VIEW = List.of("id", "requestId", "requestQualifiedId", "requestState", "repoId",
@@ -87,7 +88,8 @@ public final class ReleaseContract {
     /** Every command that finds a release request among the repository's requests. */
     static final List<String> REQUEST_SCOPED = List.of("qits release-request join", "qits release-request move",
             "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
-            "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies");
+            "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
+            "qits release-request relocate");
 
     static final List<String> REQUEST_VIEW = List.of("id", "qualifiedId", "repoName", "state",
             "featureFreeze.features", "featureFreeze.threshold", "featureFreeze.frozen", "featureFreeze.source",
@@ -286,6 +288,17 @@ public final class ReleaseContract {
         assertRequest(held);
         assertThat(held.path("deployHold").asBoolean()).isEqualTo(hold);
         assertThat(ProjectsApi.text(held, "deployHoldBy")).isNotBlank();
+    };
+
+    /** qits-3964: where the request moves, and whether it waits for a step. */
+    private static final Call RELOCATE = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        String target = b != null && b.hasNonNull("target") ? b.path("target").asText() : null;
+        boolean force = b != null && b.path("force").asBoolean();
+        JsonNode answer = api.relocateReleaseRequest(params.get("repoId"), params.get("requestId"), target, force);
+        assertThat(ProjectsApi.text(answer, "from")).isNotBlank();
+        assertThat(ProjectsApi.text(answer, "to")).isNotBlank();
+        assertThat(answer.path("waitsForStep").isBoolean()).isTrue();
     };
 
     private static final Call DEPENDENCY_CHANGES = (api, params, recorded) -> {
@@ -509,6 +522,8 @@ public final class ReleaseContract {
                 .consumes(held(FOLDED, "setReleaseRequestDeployHold",
                         prefixed("request.", concat(REQUEST_VIEW, DEPLOY_HOLD))))
                 .anyLength(openEndedRequest()));
+        rows.add(row("qits release-request relocate", MEMORY, "relocateReleaseRequest", "relocateReleaseRequest",
+                RELOCATE).consumes("from", "to", "waitsForStep", "detail"));
         rows.add(row("qits release-request dependencies", BUMP, "listReleaseRequestDependencyChanges",
                 "releaseRequestDependencyChanges", DEPENDENCY_CHANGES)
                 .consumes(held(BUMP, "listReleaseRequestDependencyChanges", DEPENDENCY_CHANGES_FIELDS)));

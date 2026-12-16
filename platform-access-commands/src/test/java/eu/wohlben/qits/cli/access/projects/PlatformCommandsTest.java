@@ -2119,6 +2119,64 @@ class PlatformCommandsTest {
                 """.formatted(id, CI, hold));
     }
 
+    private static String relocateOf(String id) {
+        return REQUESTS + "/" + id + "/relocate";
+    }
+
+    /** qits-3964: relocate names the node and force, and says where the request goes. */
+    @Test
+    void relocateSendsTheTargetAndForceAndSaysWhereTheRequestGoes() throws Exception {
+        platform.answer("POST", relocateOf(PENDING_ID), 202, """
+                {"requestId":"%s","qualifiedId":"qits-ci-service-rr-1","from":"workstation","to":"qits-laptop",
+                 "waitsForStep":true,"detail":"It moves once the step that runs ended."}
+                """.formatted(PENDING_ID));
+
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "relocate",
+                "--request", "1111", "--target", " qits-laptop ", "--force");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(JSON.readTree(platform.requests("POST", relocateOf(PENDING_ID)).getFirst().body()))
+                .isEqualTo(JSON.readTree("{\"target\":\"qits-laptop\",\"force\":true}"));
+        assertThat(r.out()).startsWith(PENDING_ID + " moves from workstation to qits-laptop once the step that "
+                + "runs ended.\nIt moves once the step that runs ended.\nFollow it:  qits release-request --project ");
+    }
+
+    @Test
+    void relocateWithoutATargetSendsAnEmptyBody() throws Exception {
+        platform.answer("POST", relocateOf(PENDING_ID), 202, """
+                {"requestId":"%s","qualifiedId":"qits-ci-service-rr-1","from":"workstation","to":"ws-proof",
+                 "waitsForStep":false,"detail":""}
+                """.formatted(PENDING_ID));
+
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "relocate", "--request", "1111");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(JSON.readTree(platform.requests("POST", relocateOf(PENDING_ID)).getFirst().body()))
+                .isEqualTo(JSON.readTree("{}"));
+        assertThat(r.out()).startsWith(PENDING_ID + " moves from workstation to ws-proof now.\nFollow it:");
+    }
+
+    @Test
+    void a409OnRelocateSaysItDoesNotMove() {
+        platform.answer("POST", relocateOf(PENDING_ID), 409,
+                "{\"code\":\"STEP_RUNS\",\"message\":\"qits-ci-service-rr-1 does not move: build/test runs; ask with force\"}");
+
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "relocate", "--request", "1111");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("does not move now (HTTP 409)").contains("ask with force");
+    }
+
+    @Test
+    void relocateRefusesAnEmptyTarget() {
+        Result r = run("release-request", "--project", "qits", "--repository", CI, "relocate", "--request", "1111",
+                "--target", " ");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(r.err()).contains("--target must not be empty.");
+        assertThat(platform.requests).noneMatch(req -> req.method().equals("POST"));
+    }
+
     @Test
     void holdDeployFindsTheRequestByTheStartOfItsIdAndSendsHoldTrue() throws Exception {
         answerDeployHold(PENDING_ID, true);

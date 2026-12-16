@@ -3082,7 +3082,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. comments lists a request's review threads and writes to them.
 
 steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again.
 
@@ -3557,6 +3557,48 @@ qits release-request --project qits --repository qits-ci-service hold-deploy --r
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
+## qits release-request relocate
+
+Move a release request to another node, then say where it goes.
+
+A request's work volume ties every step of it to one node. When that node is full and another has room, the request moves: its volume is made again on the node named with --target, else on the node with the most room, its branches are checked out again there, and its steps run from the first one whose output the volume held. A publish that passed and an image already pushed are not done again.
+
+A step that runs is never stopped. While one runs the platform refuses the move (HTTP 409); with --force the move is made once that step ended, and no other step starts before.
+
+A request also moves by itself when it waited a minute for memory or a builder on its node while another node has room for its next step. This command is for moving it sooner, or to a node of your choice.
+
+```
+qits release-request relocate --request <id> [--force] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--target <node>]
+```
+
+| Name | What it does |
+|---|---|
+| `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. |
+| `--force` | While a step runs, move once it ended instead of refusing. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--target <node>` | The node to move to: its name or id. Default: the node with the most room. |
+
+### Examples
+
+```
+qits release-request --project qits --repository qits-ci-service relocate --request qits-ci-service-rr-12
+qits release-request --project qits --repository qits-ci-service relocate --request qits-ci-service-rr-12 --target qits-laptop --force
+```
+
+- --target is a node's name, as `qits targets list` shows it, or its id.
+- HTTP 409 means a step runs (ask again with --force), the request has ended or holds no volume on a node yet, it is on that node already, or no other node has room. HTTP 400 means no node has that name. HTTP 404 means no such request.
+
+### Exit codes
+
+- `0` The move is asked; the first line says from where to where, and whether it waits for a step.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example a --request that fits no request), not signed in, or the session ended.
 
 ## qits release-request dependencies
 
@@ -6563,7 +6605,7 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets. `usage` shows every target's live CPU, memory and storage use, whether it is online, and its leases.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
@@ -7546,6 +7588,39 @@ qits targets swarm-services -o json
 ```
 
 - Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets usage
+
+Every target's live use, one row per node: whether its runner is online, CPU busy (the share of all its cores, and how many), memory used of total, release memory leased of offered, storage used of total (the disk docker keeps its data on), its running and queued leases, and when its runner sent the figures. Each runner sends them every 5 seconds; an offline target shows its last.
+
+Running leases are its granted, running and ending ones, its standing release preparer left out. Queued leases are the ones that can only run there. A line under the table counts the queued leases any target may take.
+
+GET /system/api/targets/usage. Any credential may call it, qits:agent included.
+
+```
+qits targets usage [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets usage
+qits targets usage -o json
+```
+
+- A dash is a figure the runner could not read or has not sent since qits-system started.
+- -o json prints the service's answer as it is, in bytes and MB.
 
 ### Exit codes
 
