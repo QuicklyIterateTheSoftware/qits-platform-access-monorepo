@@ -661,7 +661,7 @@
  │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
  │   agent-capabilities  Show what each agent harness can do, as the agent containers last reporte │
  │   agent-sessions      List the agent sessions a project's desk container ran, as the refinement │
- │                                                                                                 │
+ │   reconcile           Reconcile a project's own configuration: read its wrapper's .config/qits/ │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
@@ -692,7 +692,7 @@
  │   refinements         List a project's open refinement rooms, as the Refinement page does: id,  │
  │   agent-capabilities  Show what each agent harness can do, as the agent containers last reporte │
  │   agent-sessions      List the agent sessions a project's desk container ran, as the refinement │
- │                                                                                                 │
+ │   reconcile           Reconcile a project's own configuration: read its wrapper's .config/qits/ │
  │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
