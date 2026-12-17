@@ -131,6 +131,9 @@ contracts:
         getTelemetryTrace: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
+      # qits-3398: qits-landing-app moves its pact with qits-projects to the Go service's name first;
+      # the CLI follows in its next release, which drops this line.
+      qits-projects-goservice: "qits-3398: qits-landing-app pacts with qits-projects under this name before the CLI does"
       qits-projects-service:
         getProject: "landing open-project (ui); the qits CLI has no command for it yet"
         listProjectWorkBriefs: "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet"
