@@ -788,7 +788,9 @@ pinned by `qits.<app>-golden-masters.version` in the root pom and bumped by qits
 row names a provider state the provider records. A row binds only what the command reads of the
 answer (`consumes`), and sends exactly the recorded request, body and query included, but for the
 top-level body members it names with `sendsWithout`: a field the provider has deprecated and ignores
-but still records its own request with (qits-1673: `create`'s `summary`). A row whose
+but still records its own request with (qits-1673: `create`'s `summary`). A path the row names
+with `notAnId` is matched by type where the provider's index freezes it as an id but records
+values that are no UUID (qits-4069: a lease's `ownerRef`). A row whose
 state the provider has not recorded yet stays in the table, skipped with the state it needs and
 its door, and out of the file until a newer pin records it. Every interaction carries `qits-call`
 and a `qits-trigger` of kind `command` naming the command (`qits work details`), but the MCP

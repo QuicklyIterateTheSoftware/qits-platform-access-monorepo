@@ -2030,8 +2030,7 @@
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },

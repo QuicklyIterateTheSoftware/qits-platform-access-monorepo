@@ -38,9 +38,12 @@ import java.util.Objects;
  * @param unsent members of a recorded JSON request body the command does not send, a nested one
  *     by its dotted path: see {@link #sendsWithout}
  * @param orNull consumed paths of the answer that may also be null: see {@link #orNull(String...)}
+ * @param notAnId consumed paths of the answer the recording freezes as ids that are any string: see
+ *     {@link #notAnId(String...)}
  */
 public record CliRow(GoldenInteraction interaction, String reaches, String request, Call call,
-        Map<String, String> fieldsMatching, java.util.List<String> unsent, java.util.List<String> orNull) {
+        Map<String, String> fieldsMatching, java.util.List<String> unsent, java.util.List<String> orNull,
+        java.util.List<String> notAnId) {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -51,13 +54,14 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     }
 
     public CliRow(GoldenInteraction interaction, String reaches, String request, Call call) {
-        this(interaction, reaches, request, call, Map.of(), java.util.List.of(), java.util.List.of());
+        this(interaction, reaches, request, call, Map.of(), java.util.List.of(), java.util.List.of(), java.util.List.of());
     }
 
     public CliRow {
         fieldsMatching = Map.copyOf(fieldsMatching);
         unsent = java.util.List.copyOf(unsent);
         orNull = java.util.List.copyOf(orNull);
+        notAnId = java.util.List.copyOf(notAnId);
         Objects.requireNonNull(interaction, "interaction");
         Objects.requireNonNull(call, "call");
         if (reaches == null && "command".equals(interaction.trigger().kind())) {
@@ -91,37 +95,37 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
 
     /** The same row, reading {@code paths} of the answer: see {@link GoldenInteraction#consumes}. */
     public CliRow consumes(String... paths) {
-        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull);
+        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
     }
 
     /** {@link #consumes(String...)} over a list. */
     public CliRow consumes(java.util.List<String> paths) {
-        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull);
+        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
     }
 
     /** The same row, not pinning the length of the arrays at {@code patterns}. */
     public CliRow anyLength(String... patterns) {
-        return new CliRow(interaction.anyLength(patterns), reaches, request, call, fieldsMatching, unsent, orNull);
+        return new CliRow(interaction.anyLength(patterns), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
     }
 
     /** The same row, binding the recorded values at {@code paths} exactly. */
     public CliRow exact(String... paths) {
-        return new CliRow(interaction.exact(paths), reaches, request, call, fieldsMatching, unsent, orNull);
+        return new CliRow(interaction.exact(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
     }
 
     /** The same row, sending {@code name: value}; a {@code {param}} in the value comes from the state. */
     public CliRow header(String name, String value) {
-        return new CliRow(interaction.header(name, value), reaches, request, call, fieldsMatching, unsent, orNull);
+        return new CliRow(interaction.header(name, value), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
     }
 
     /** The same row, reading the response headers {@code names}. */
     public CliRow readsHeader(String... names) {
-        return new CliRow(interaction.readsHeader(names), reaches, request, call, fieldsMatching, unsent, orNull);
+        return new CliRow(interaction.readsHeader(names), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
     }
 
     /** The same row, naming its door: {@code GET /ci/api/runs/{runId}}. Required while it is not recorded. */
     public CliRow request(String door) {
-        return new CliRow(interaction, reaches, door, call, fieldsMatching, unsent, orNull);
+        return new CliRow(interaction, reaches, door, call, fieldsMatching, unsent, orNull, notAnId);
     }
 
     /**
@@ -133,7 +137,7 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow fieldMatches(String name, String regex) {
         java.util.LinkedHashMap<String, String> all = new java.util.LinkedHashMap<>(fieldsMatching);
         all.put(name, regex);
-        return new CliRow(interaction, reaches, request, call, all, unsent, orNull);
+        return new CliRow(interaction, reaches, request, call, all, unsent, orNull, notAnId);
     }
 
     /**
@@ -147,7 +151,7 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow sendsWithout(String... names) {
         java.util.List<String> all = new java.util.ArrayList<>(unsent);
         all.addAll(java.util.List.of(names));
-        return new CliRow(interaction, reaches, request, call, fieldsMatching, all, orNull);
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, all, orNull, notAnId);
     }
 
     /**
@@ -161,7 +165,21 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow orNull(String... paths) {
         java.util.List<String> all = new java.util.ArrayList<>(orNull);
         all.addAll(java.util.List.of(paths));
-        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, all);
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, all, notAnId);
+    }
+
+    /**
+     * The same row, accepting any string at the consumed answer {@code paths} ({@code [].ownerRef})
+     * where the recording's index freezes them as ids, which the pact holds to a UUID regex. For a
+     * field whose recorded values are not all UUIDs: a lease's {@code ownerRef} is an agent's id, a
+     * workspace's number ({@code 17}) or a run key, and qits-system-goservice's index named it an id
+     * without naming it a string too (qits-4069). A path the index does not freeze as an id is left
+     * as it is, so the row holds once the pin reaches a corrected index.
+     */
+    public CliRow notAnId(String... paths) {
+        java.util.List<String> all = new java.util.ArrayList<>(notAnId);
+        all.addAll(java.util.List.of(paths));
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, orNull, all);
     }
 
     /** {@link #exampleBody}, without the members {@link #sendsWithout} names: what the command sends. */
