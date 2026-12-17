@@ -54,7 +54,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         footerHeading = "%nNotes:%n",
         footer = {
                 "- --entity, --output and --projects-url may come before or after the command.",
-                "- --entity is the idea's id, as list and create print it.",
+                "- --entity is the idea's logical id (<project slug>-i-<n>, such as qits-i-12), as list and create "
+                        + "print it, or its UUID.",
                 "- Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, "
                         + "spawn) takes the project's delivery desk, in its own project, or an admin.",
                 "- An agent does not write ideas: it files a ticket or an epic with qits work create, and asks the "
@@ -70,7 +71,7 @@ public class IdeasCommand implements Runnable {
     ProjectsOptions options;
 
     @CommandLine.Option(names = "--entity", paramLabel = "<idea>", scope = CommandLine.ScopeType.INHERIT,
-            description = "The idea: its id, passed to the service as it is.")
+            description = "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is.")
     String entity;
 
     @CommandLine.Spec
@@ -93,7 +94,7 @@ public class IdeasCommand implements Runnable {
 
     @CommandLine.Command(name = "list", mixinStandardHelpOptions = true,
             description = {"A project's ideas in rank order: the highest priority first, the unranked after "
-                    + "them, and oldest first among equals. Each row is the id, status, whether archived, "
+                    + "them, and oldest first among equals. Each row is the logical id (such as qits-i-12), status, whether archived, "
                     + "priority (empty when unranked), title and when it last changed. The archived ones are "
                     + "left out unless --archived is given, which adds them beside the rest."},
             footerHeading = HelpText.EXAMPLES,
@@ -154,8 +155,8 @@ public class IdeasCommand implements Runnable {
                     + "archived, a hint line says so."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
-                    "  qits ideas details --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3",
-                    "  qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 details -o json",
+                    "  qits ideas details --entity qits-i-12",
+                    "  qits ideas --entity qits-i-12 details -o json",
                     "",
                     "- -o json prints the service's answer: the idea with inspired, enables and enabledByIdea. "
                             + "Control characters are written as escapes."},
@@ -191,7 +192,7 @@ public class IdeasCommand implements Runnable {
                             + "slug. The title is one line (no line break, at most one '.', fewer than 20 whitespace "
                             + "characters); the description at most 3 paragraphs and 600 characters; \"enabledBy\" "
                             + "names one idea of the same project that is not itself enabled by another. The idea "
-                            + "starts PLANNED. The command prints it, its id first.",
+                            + "starts PLANNED. The command prints it, its logical id first.",
                     "With nothing on stdin (a terminal, or empty) it sends nothing, prints this usage and the "
                             + "payload's JSON schema from the service's OpenAPI document (/projects/q/openapi), and "
                             + "exits with 0."},
@@ -247,8 +248,8 @@ public class IdeasCommand implements Runnable {
             footer = {
                     "  qits ideas update </dev/null",
                     "  echo '{\"title\":\"Share the build cache across runners\"}' "
-                            + "| qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 update",
-                    "  echo '{\"enabledBy\":null}' | qits ideas update --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3"},
+                            + "| qits ideas --entity qits-i-12 update",
+                    "  echo '{\"enabledBy\":null}' | qits ideas update --entity qits-i-12"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The idea is edited, or nothing was put in and the schema is printed.",
                     "1:The platform refused (for example a patch it does not take, HTTP 400, an agent, or the desk "
@@ -284,7 +285,7 @@ public class IdeasCommand implements Runnable {
                     "Sends {\"reason\":\"...\"} to POST /projects/api/ideas/{idea}/archive. Allowed at every status, "
                             + "and the status does not change. Archiving an archived idea states the reason again."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 archive "
+            footer = {"  qits ideas --entity qits-i-12 archive "
                     + "--reason 'Folded into the cache epic.'"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The idea is archived.",
@@ -315,7 +316,7 @@ public class IdeasCommand implements Runnable {
                     "Sends POST /projects/api/ideas/{idea}/unarchive, which clears the archive and its reason. An "
                             + "idea that is not archived is answered as it is."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 unarchive"},
+            footer = {"  qits ideas --entity qits-i-12 unarchive"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The idea is not archived.",
                     "1:The platform refused (for example an agent, or the desk in another project, HTTP 403, or an "
@@ -341,18 +342,18 @@ public class IdeasCommand implements Runnable {
             description = {"Move an idea in its project's rank order: directly above or directly below another.",
                     "Sends {\"above\":\"<idea>\"} or {\"below\":\"<idea>\"} to PUT "
                             + "/projects/api/ideas/{idea}/priority, and prints each idea whose priority the move "
-                            + "wrote, highest first: its id and its new priority. list then answers in the new "
+                            + "wrote, highest first: its logical id and its new priority. list then answers in the new "
                             + "order.",
                     "Only rankable ideas move or anchor a move: not archived and not DONE. Give exactly one of "
                             + "--above and --below."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
-                    "  qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 rank "
-                            + "--above 6c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
-                    "  qits ideas rank --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 "
-                            + "--below 6c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f -o json",
+                    "  qits ideas --entity qits-i-12 rank "
+                            + "--above qits-i-7",
+                    "  qits ideas rank --entity qits-i-12 "
+                            + "--below qits-i-7 -o json",
                     "",
-                    "- -o json prints the service's answer: {\"items\":[{\"id\",\"priority\"},...]}."},
+                    "- -o json prints the service's answer: {\"items\":[{\"id\",\"qualifiedId\",\"priority\"},...]}."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The idea is moved.",
                     "1:The platform refused (for example an anchor that is the idea itself, unknown, of another "
@@ -369,11 +370,11 @@ public class IdeasCommand implements Runnable {
         IdeasCommand ideas;
 
         @CommandLine.Option(names = "--above", paramLabel = "<idea>",
-                description = "The idea this one then sits directly above: its id.")
+                description = "The idea this one then sits directly above: its logical id or its UUID.")
         String above;
 
         @CommandLine.Option(names = "--below", paramLabel = "<idea>",
-                description = "The idea this one then sits directly below: its id.")
+                description = "The idea this one then sits directly below: its logical id or its UUID.")
         String below;
 
         @Override
@@ -413,10 +414,10 @@ public class IdeasCommand implements Runnable {
                             + "with 0. Pipe in {} to file the item as the idea fills it."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
-                    "  qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 spawn --archetype epic </dev/null",
-                    "  echo '{}' | qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 spawn --archetype epic",
+                    "  qits ideas --entity qits-i-12 spawn --archetype epic </dev/null",
+                    "  echo '{}' | qits ideas --entity qits-i-12 spawn --archetype epic",
                     "  echo '{\"ticketType\":\"IMPROVEMENT\",\"impetus\":\"Builds wait on downloads.\"}' "
-                            + "| qits ideas spawn --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 --archetype ticket",
+                            + "| qits ideas spawn --entity qits-i-12 --archetype ticket",
                     "",
                     "- The first one prints the schema: nothing is sent."},
             exitCodeListHeading = HelpText.EXIT_CODES,
@@ -503,7 +504,7 @@ public class IdeasCommand implements Runnable {
     /** ID, STATUS, ARCHIVED, PRIORITY, TITLE, UPDATED. */
     static void printRows(PrintStream out, String indent, List<JsonNode> ideas) {
         Table.print(out, indent, List.of("ID", "STATUS", "ARCHIVED", "PRIORITY", "TITLE", "UPDATED"), ideas.stream()
-                .map(i -> List.of(WorkEntities.cell(text(i, "id"), 40), WorkEntities.cell(text(i, "status"), 8),
+                .map(i -> List.of(WorkEntities.cell(label(i), 40), WorkEntities.cell(text(i, "status"), 8),
                         archivedCell(i), priorityCell(i), WorkEntities.cell(text(i, "title"), 70),
                         Table.time(text(i, "updatedAt"))))
                 .toList());
@@ -516,7 +517,7 @@ public class IdeasCommand implements Runnable {
             return;
         }
         Table.print(out, "", List.of("ID", "PRIORITY"), rows.stream()
-                .map(i -> List.of(WorkEntities.cell(text(i, "id"), 40), priorityCell(i)))
+                .map(i -> List.of(WorkEntities.cell(label(i), 40), priorityCell(i)))
                 .toList());
     }
 
@@ -532,13 +533,16 @@ public class IdeasCommand implements Runnable {
 
     /** One idea in full: its fields, a hint when its enabler is archived, its description, what it enables and inspired. */
     static void printDetails(PrintStream out, JsonNode idea) {
-        out.println("IDEA " + SafeText.line(text(idea, "id")));
+        out.println("IDEA " + SafeText.line(label(idea)));
         List<List<String>> rows = new ArrayList<>();
+        if (!text(idea, "qualifiedId").isEmpty()) {
+            rows.add(row("uuid", text(idea, "id")));
+        }
         rows.add(row("title", text(idea, "title")));
         rows.add(row("status", text(idea, "status")));
         rows.add(row("archived", archived(idea)));
         JsonNode enabler = idea.path("enabledByIdea");
-        String enabledBy = text(idea, "enabledBy");
+        String enabledBy = enabledBy(idea, enabler);
         if (!enabledBy.isEmpty()) {
             String title = text(enabler, "title");
             rows.add(row("enabled by", title.isEmpty() ? enabledBy : enabledBy + " (" + title + ")"));
@@ -564,7 +568,7 @@ public class IdeasCommand implements Runnable {
         } else {
             out.println("Enables (" + enables.size() + "), the ideas naming this one as their enabledBy:");
             Table.print(out, "  ", List.of("ID", "STATUS", "ARCHIVED", "TITLE"), enables.stream()
-                    .map(i -> List.of(WorkEntities.cell(text(i, "id"), 40), WorkEntities.cell(text(i, "status"), 8),
+                    .map(i -> List.of(WorkEntities.cell(label(i), 40), WorkEntities.cell(text(i, "status"), 8),
                             archivedCell(i), WorkEntities.cell(text(i, "title"), 70)))
                     .toList());
         }
@@ -597,10 +601,30 @@ public class IdeasCommand implements Runnable {
         return archived.toString();
     }
 
-    /** The qualified id, which is what a person types; the id when the service sent none. */
-    private static String label(JsonNode work) {
-        String qualified = text(work, "qualifiedId");
-        return qualified.isEmpty() ? text(work, "id") : qualified;
+    /**
+     * The qualified id, which is what a person types: a work item's {@code qits-123}, an idea's
+     * logical id {@code qits-i-12} (qits-3611); the id when the service sent none.
+     */
+    static String label(JsonNode entity) {
+        String qualified = text(entity, "qualifiedId");
+        return qualified.isEmpty() ? text(entity, "id") : qualified;
+    }
+
+    /**
+     * The idea enabling this one, by its logical id where the service sent one ({@code
+     * enabledByQualifiedId}, or the qualifiedId of {@code enabledByIdea}), else by {@code enabledBy};
+     * empty when nothing enables it.
+     */
+    private static String enabledBy(JsonNode idea, JsonNode enabler) {
+        String id = text(idea, "enabledBy");
+        if (id.isEmpty()) {
+            return "";
+        }
+        String qualified = text(idea, "enabledByQualifiedId");
+        if (qualified.isEmpty()) {
+            qualified = text(enabler, "qualifiedId");
+        }
+        return qualified.isEmpty() ? id : qualified;
     }
 
     private static List<String> row(String name, String value) {

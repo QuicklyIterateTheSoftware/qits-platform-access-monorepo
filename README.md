@@ -1540,6 +1540,13 @@ door takes no filter), `-o json` prints the whole answer, and `--project` is ref
 
     qits maintenance artifacts --repository qits-eventstream-javalib
 
+`bumps` (qits-4019) reads `GET /maintenance/api/bumps/standing`, the same answer the landing app's
+bumps menu shows: the dispatcher's sentence, how many repositories are owed a bump and how many a
+release request carries, then REPOSITORY, STATE (IN FLIGHT, WAITING or OWED), WAITS ON and CHANGES
+for each owed repository. `-o json` prints the whole answer.
+
+    qits maintenance bumps
+
 ### qits userflows trace
 
 What a repository's UI interactions set off on the platform (qits-3317, epic qits-3178), from

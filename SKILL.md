@@ -2501,13 +2501,13 @@ A write reads its payload, a JSON document, on stdin. With nothing on stdin (a t
 ### Notes
 
 - --entity, --output and --projects-url may come before or after the command.
-- --entity is the idea's id, as list and create print it.
+- --entity is the idea's logical id (<project slug>-i-<n>, such as qits-i-12), as list and create print it, or its UUID.
 - Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn) takes the project's delivery desk, in its own project, or an admin.
 - An agent does not write ideas: it files a ticket or an epic with qits work create, and asks the desk with an @desk comment to file or link an idea.
 
 ## qits ideas list
 
-A project's ideas in rank order: the highest priority first, the unranked after them, and oldest first among equals. Each row is the id, status, whether archived, priority (empty when unranked), title and when it last changed. The archived ones are left out unless --archived is given, which adds them beside the rest.
+A project's ideas in rank order: the highest priority first, the unranked after them, and oldest first among equals. Each row is the logical id (such as qits-i-12), status, whether archived, priority (empty when unranked), title and when it last changed. The archived ones are left out unless --archived is given, which adds them beside the rest.
 
 ```
 qits ideas list [--archived] [--entity <idea>] [--output table|json] [--project <project>] [--projects-url <url>] [--status <status>]
@@ -2516,7 +2516,7 @@ qits ideas list [--archived] [--entity <idea>] [--output table|json] [--project 
 | Name | What it does |
 |---|---|
 | `--archived` | Show the archived ideas too, beside the others. |
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project (required): its id or its slug. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
@@ -2547,15 +2547,15 @@ qits ideas details [--entity <idea>] [--output table|json] [--projects-url <url>
 
 | Name | What it does |
 |---|---|
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 
 ### Examples
 
 ```
-qits ideas details --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3
-qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 details -o json
+qits ideas details --entity qits-i-12
+qits ideas --entity qits-i-12 details -o json
 ```
 
 - -o json prints the service's answer: the idea with inspired, enables and enabledByIdea. Control characters are written as escapes.
@@ -2570,7 +2570,7 @@ qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 details -o json
 
 Write a new idea of a project.
 
-Reads the payload, a JSON object such as {"project":"qits","title":"..."}, on stdin and sends it unchanged to POST /projects/api/ideas. "project" is the project's id or slug. The title is one line (no line break, at most one '.', fewer than 20 whitespace characters); the description at most 3 paragraphs and 600 characters; "enabledBy" names one idea of the same project that is not itself enabled by another. The idea starts PLANNED. The command prints it, its id first.
+Reads the payload, a JSON object such as {"project":"qits","title":"..."}, on stdin and sends it unchanged to POST /projects/api/ideas. "project" is the project's id or slug. The title is one line (no line break, at most one '.', fewer than 20 whitespace characters); the description at most 3 paragraphs and 600 characters; "enabledBy" names one idea of the same project that is not itself enabled by another. The idea starts PLANNED. The command prints it, its logical id first.
 
 With nothing on stdin (a terminal, or empty) it sends nothing, prints this usage and the payload's JSON schema from the service's OpenAPI document (/projects/q/openapi), and exits with 0.
 
@@ -2580,7 +2580,7 @@ qits ideas create [--entity <idea>] [--output table|json] [--projects-url <url>]
 
 | Name | What it does |
 |---|---|
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 
@@ -2614,7 +2614,7 @@ qits ideas update [--entity <idea>] [--output table|json] [--projects-url <url>]
 
 | Name | What it does |
 |---|---|
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 
@@ -2622,8 +2622,8 @@ qits ideas update [--entity <idea>] [--output table|json] [--projects-url <url>]
 
 ```
 qits ideas update </dev/null
-echo '{"title":"Share the build cache across runners"}' | qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 update
-echo '{"enabledBy":null}' | qits ideas update --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3
+echo '{"title":"Share the build cache across runners"}' | qits ideas --entity qits-i-12 update
+echo '{"enabledBy":null}' | qits ideas update --entity qits-i-12
 ```
 
 ### Exit codes
@@ -2644,7 +2644,7 @@ qits ideas archive [--entity <idea>] [--output table|json] [--projects-url <url>
 
 | Name | What it does |
 |---|---|
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 | `--reason <text>` | Why the idea is archived (required). |
@@ -2652,7 +2652,7 @@ qits ideas archive [--entity <idea>] [--output table|json] [--projects-url <url>
 ### Examples
 
 ```
-qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 archive --reason 'Folded into the cache epic.'
+qits ideas --entity qits-i-12 archive --reason 'Folded into the cache epic.'
 ```
 
 ### Exit codes
@@ -2673,14 +2673,14 @@ qits ideas unarchive [--entity <idea>] [--output table|json] [--projects-url <ur
 
 | Name | What it does |
 |---|---|
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 
 ### Examples
 
 ```
-qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 unarchive
+qits ideas --entity qits-i-12 unarchive
 ```
 
 ### Exit codes
@@ -2693,7 +2693,7 @@ qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 unarchive
 
 Move an idea in its project's rank order: directly above or directly below another.
 
-Sends {"above":"<idea>"} or {"below":"<idea>"} to PUT /projects/api/ideas/{idea}/priority, and prints each idea whose priority the move wrote, highest first: its id and its new priority. list then answers in the new order.
+Sends {"above":"<idea>"} or {"below":"<idea>"} to PUT /projects/api/ideas/{idea}/priority, and prints each idea whose priority the move wrote, highest first: its logical id and its new priority. list then answers in the new order.
 
 Only rankable ideas move or anchor a move: not archived and not DONE. Give exactly one of --above and --below.
 
@@ -2703,20 +2703,20 @@ qits ideas rank [--above <idea>] [--below <idea>] [--entity <idea>] [--output ta
 
 | Name | What it does |
 |---|---|
-| `--above <idea>` | The idea this one then sits directly above: its id. |
-| `--below <idea>` | The idea this one then sits directly below: its id. |
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--above <idea>` | The idea this one then sits directly above: its logical id or its UUID. |
+| `--below <idea>` | The idea this one then sits directly below: its logical id or its UUID. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 
 ### Examples
 
 ```
-qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 rank --above 6c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f
-qits ideas rank --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 --below 6c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f -o json
+qits ideas --entity qits-i-12 rank --above qits-i-7
+qits ideas rank --entity qits-i-12 --below qits-i-7 -o json
 ```
 
-- -o json prints the service's answer: {"items":[{"id","priority"},...]}.
+- -o json prints the service's answer: {"items":[{"id","qualifiedId","priority"},...]}.
 
 ### Exit codes
 
@@ -2739,16 +2739,16 @@ qits ideas spawn [--archetype <archetype>] [--entity <idea>] [--output table|jso
 | Name | What it does |
 |---|---|
 | `--archetype <archetype>` | The new item's archetype (required): EPIC or TICKET. Case-insensitive. |
-| `--entity <idea>` | The idea: its id, passed to the service as it is. |
+| `--entity <idea>` | The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
 
 ### Examples
 
 ```
-qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 spawn --archetype epic </dev/null
-echo '{}' | qits ideas --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 spawn --archetype epic
-echo '{"ticketType":"IMPROVEMENT","impetus":"Builds wait on downloads."}' | qits ideas spawn --entity 45a14f8e-f550-45bb-a117-6b34d8c472e3 --archetype ticket
+qits ideas --entity qits-i-12 spawn --archetype epic </dev/null
+echo '{}' | qits ideas --entity qits-i-12 spawn --archetype epic
+echo '{"ticketType":"IMPROVEMENT","impetus":"Builds wait on downloads."}' | qits ideas spawn --entity qits-i-12 --archetype ticket
 ```
 
 - The first one prints the schema: nothing is sent.
@@ -4849,7 +4849,7 @@ curl -x http://127.0.0.1:3128 https://example.com
 
 ## qits maintenance
 
-Jobs of qits-maintenance: bump shows how one job went, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
+Jobs of qits-maintenance: bump shows how one job went, bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
 
 ### Notes
 
@@ -4878,6 +4878,39 @@ qits maintenance bump 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
 ```
 
 - Run it again to follow a job: REQUESTED and RUNNING are not finished.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits maintenance bumps
+
+List the owed version bumps: every repository owed a bump, whether a release request carries it (IN FLIGHT), it waits on other owed repositories (WAITING), or it waits for room (OWED), and what its bump moves.
+
+GET /maintenance/api/bumps/standing (HTTP 200, {outcome, summary, capacity, free, owed, held, standing:[{repository, reason, blockedBy, changes}]}). The first line is the dispatcher's own sentence; -o json is the whole answer.
+
+```
+qits maintenance bumps [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
+| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits maintenance bumps
+qits maintenance bumps -o json
+```
+
+- A row's CHANGES names its first change and how many more there are.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.
 
 ### Exit codes
 

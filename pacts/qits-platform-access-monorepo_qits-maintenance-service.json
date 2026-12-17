@@ -520,6 +520,425 @@
         "references": {
           "qits-call": {
             "app": "qits-maintenance-service",
+            "operationId": "getBumpStanding"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits maintenance bumps",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits maintenance bumps: getBumpStanding",
+      "key": "aaa472ce",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "bumps held and blocked"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/maintenance/api/bumps/standing"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "held": 1,
+            "owed": 2,
+            "standing": [
+              {
+                "blockedBy": [
+                  "contract-javalib"
+                ],
+                "changes": [
+                  {
+                    "from": "2026.811.1",
+                    "name": "eu.wohlben.qits:contract-core",
+                    "to": "2026.821.1"
+                  }
+                ],
+                "reason": "BLOCKED",
+                "repository": "contract-service"
+              }
+            ],
+            "summary": "all 2 owed bump(s) wait, directly or through another owed bump, on a release already on its way"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.held": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.owed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.standing": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.standing[*].blockedBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.standing[*].blockedBy[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].changes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.standing[*].changes[*].from": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].changes[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].changes[*].to": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.summary": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
+            "operationId": "getBumpStanding"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits maintenance bumps",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits maintenance bumps: getBumpStanding",
+      "key": "90bee1b8",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "bumps owed to a repository",
+          "params": {
+            "repoName": "contract-service"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/maintenance/api/bumps/standing"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "held": 0,
+            "owed": 1,
+            "standing": [
+              {
+                "blockedBy": [],
+                "changes": [
+                  {
+                    "from": "2026.811.1",
+                    "name": "eu.wohlben.qits:qits-eventstream",
+                    "to": "2026.821.3"
+                  }
+                ],
+                "reason": "READY",
+                "repository": "contract-service"
+              }
+            ],
+            "summary": "the next bump is contract-service (4 of 5 release request(s) free for bumps, 1 per node kept for normal development)"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.held": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.owed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.standing": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.standing[*].changes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.standing[*].changes[*].from": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].changes[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].changes[*].to": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.standing[*].repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.summary": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
+            "operationId": "getBumpStanding"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits maintenance bumps",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits maintenance bumps: getBumpStanding",
+      "key": "2e5f7b4e",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "nothing owed a bump"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/maintenance/api/bumps/standing"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "held": 0,
+            "owed": 0,
+            "standing": [],
+            "summary": "nothing is owed a bump"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.held": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.owed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.summary": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
             "operationId": "ingestArtifactSbom"
           },
           "qits-trigger": {
