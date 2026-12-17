@@ -827,7 +827,10 @@
                         ]
                       }
                     ],
-                    "sha": "0000000000000000000000000000000000000001"
+                    "sha": "0000000000000000000000000000000000000001",
+                    "worktreeKind": "FOLD",
+                    "worktreeLabel": "rel/csa-rr-1/fold",
+                    "worktreeName": "rel/csa-rr-1/fold"
                   }
                 ]
               }
@@ -985,6 +988,30 @@
               ]
             },
             "$.folds[*].pipelines[*].sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.folds[*].pipelines[*].worktreeKind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.folds[*].pipelines[*].worktreeLabel": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.folds[*].pipelines[*].worktreeName": {
               "combine": "AND",
               "matchers": [
                 {

@@ -7157,6 +7157,9 @@
                 "name": "lab",
                 "releaseMemory": {
                   "free": 4000,
+                  "provisioned": 1,
+                  "requestsAtOnce": 2,
+                  "requestsFree": 1,
                   "total": 8000,
                   "used": 4000
                 },
@@ -7253,6 +7256,30 @@
               ]
             },
             "$.targets[*].releaseMemory.free": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.targets[*].releaseMemory.provisioned": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.targets[*].releaseMemory.requestsAtOnce": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.targets[*].releaseMemory.requestsFree": {
               "combine": "AND",
               "matchers": [
                 {
