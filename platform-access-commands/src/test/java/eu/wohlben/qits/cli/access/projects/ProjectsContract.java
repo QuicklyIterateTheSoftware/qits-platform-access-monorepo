@@ -1124,6 +1124,13 @@ public final class ProjectsContract {
         rooms.forEach(ProjectsContract::session);
     };
 
+    /** {@code qits projects reconcile} (qits-3385): the dns outcome and its detail, null when there is none. */
+    private static final Call RECONCILE = (api, params, recorded) -> {
+        JsonNode answer = api.reconcileProject(params.get("projectId"));
+        assertThat(ProjectsApi.text(answer, "domain")).isNotBlank();
+        assertThat(answer.path("domainDetail").isTextual() || answer.path("domainDetail").isNull()).isTrue();
+    };
+
     private static final Call CAPABILITIES = (api, params, recorded) ->
             assertThat(api.agentCapabilities().path("harnesses")).isNotEmpty().allSatisfy(h -> {
                 assertThat(ProjectsApi.text(h, "harness")).isNotBlank();
@@ -1143,7 +1150,7 @@ public final class ProjectsContract {
             "qits repositories commit-changes", "qits repositories commit-diff", "qits repositories commit-subjects",
             "qits repositories archive", "qits repositories unarchive", "qits repositories backup reset",
             "qits repositories delete", "qits repositories reconcile", "qits projects refinements",
-            "qits projects agent-sessions",
+            "qits projects agent-sessions", "qits projects reconcile",
             "qits release-request list", "qits release-request create", "qits release-request join",
             "qits release-request move", "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
             "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
@@ -1158,7 +1165,8 @@ public final class ProjectsContract {
             .filter(c -> !c.equals("qits repositories list") && !c.equals("qits repositories create")
                     && !c.equals("qits release-request approve") && !c.equals("qits release-request decline")
                     && !c.equals("qits wait branch") && !c.equals("qits repositories reconcile")
-                    && !c.equals("qits projects refinements") && !c.equals("qits projects agent-sessions"))
+                    && !c.equals("qits projects refinements") && !c.equals("qits projects agent-sessions")
+                    && !c.equals("qits projects reconcile"))
             .toList();
 
     /** Every command that takes a release request and finds it among the repository's requests of every state. */
@@ -1401,6 +1409,8 @@ public final class ProjectsContract {
         rows.add(row("qits projects refinements", TICKET_WITH_A_DESIGN, "listProjectRefinements",
                 "projectRefinements", PROJECT_ROOMS).consumes(prefixed("refinements[].", List.of("id", "entityId",
                 "label", "runtimeStatus", "deskStatus"))));
+        rows.add(row("qits projects reconcile", A_PROJECT, "reconcileProject", "reconcileProject", RECONCILE)
+                .consumes("domain", "domainDetail"));
         rows.add(row("qits projects agent-capabilities", HARNESS_CAPABILITIES, "getAgentCapabilities",
                 "agentCapabilities", CAPABILITIES).consumes(held(HARNESS_CAPABILITIES, "getAgentCapabilities",
                 prefixed("harnesses[].", List.of("harness", "harnessVersion", "models", "authenticated",

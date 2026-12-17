@@ -365,7 +365,7 @@ qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract
 
 ## qits projects
 
-The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran. Other commands take a project's id, slug or name as --project.
+The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran. Other commands take a project's id, slug or name as --project.
 
 ## qits projects list
 
@@ -739,9 +739,45 @@ qits projects agent-sessions --project qits -o json
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly (for example no --project, or one the platform does not know), not signed in, or the session ended.
 
+## qits projects reconcile
+
+Reconcile a project's own configuration: read its wrapper's .config/qits/project.yml again and store any value that moved, and assert its dns record again through the registrar. Prints the dns outcome and its detail.
+
+Sends POST /projects/api/projects/{id}/reconcile. Reading project.yml is best effort and is not in the answer. A failed dns assertion is still exit 0: the outcome says FAILED and why.
+
+The repository rows are not touched here: `qits repositories reconcile` brings them in line with the wrapper, and asks the githost.
+
+```
+qits projects reconcile [--output table|json] [--project <project>] [--projects-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project (required): its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits projects reconcile --project qits
+qits projects reconcile --project qits -o json
+```
+
+- -o json prints the service's answer: {domain, domainDetail}, domain one of REGISTERED, NOT_CONFIGURED (the project stores no dns record) or FAILED.
+- A plain agent may not run it: the service answers 403.
+
+### Exit codes
+
+- `0` The reconcile ran; the DOMAIN column says how the dns half went.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example no --project, or one the platform does not know), not signed in, or the session ended.
+
 ## qits repositories
 
 The repositories of one project: list shows them, create stands a new one up, delete removes one the wrapper no longer declares, reconcile brings the rows in line with the wrapper. Release requests take a repository's id or name as --repository.
+
+reconcile here is the repository rows alone; the project's own configuration (project.yml) and its dns record are `qits projects reconcile`.
 
 branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git history; each takes the repository as --repository <id or name>.
 
@@ -872,6 +908,8 @@ qits repositories --project qits delete --repository qits-old-service
 Bring the project's repository rows in line with what its wrapper declares on main, as the Repositories page's Reconcile does: an entry with no row gets one, a row's archetype and component follow the repository's own declaration.
 
 Sends POST /githost/api/projects/{id}/repositories/reconcile and prints each wrapper entry with what was done to it.
+
+It asks the githost and touches only the repository rows. The project's own configuration (project.yml) and its dns record are `qits projects reconcile`, which asks the projects service.
 
 ```
 qits repositories reconcile [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]

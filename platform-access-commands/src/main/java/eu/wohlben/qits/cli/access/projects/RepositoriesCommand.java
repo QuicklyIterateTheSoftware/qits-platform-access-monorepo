@@ -34,6 +34,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         description = {"The repositories of one project: list shows them, create stands a new one up, delete "
                 + "removes one the wrapper no longer declares, reconcile brings the rows in line with the wrapper. "
                 + "Release requests take a repository's id or name as --repository.",
+                "reconcile here is the repository rows alone; the project's own configuration (project.yml) and "
+                        + "its dns record are `qits projects reconcile`.",
                 "branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git "
                         + "history; each takes the repository as --repository <id or name>.",
                 "Every repository read and write (list, create, delete, reconcile, archive, unarchive, the "
@@ -378,7 +380,10 @@ public class RepositoriesCommand implements Runnable {
                     + "the Repositories page's Reconcile does: an entry with no row gets one, a row's archetype and "
                     + "component follow the repository's own declaration.",
                     "Sends POST /githost/api/projects/{id}/repositories/reconcile and prints each wrapper entry "
-                            + "with what was done to it."},
+                            + "with what was done to it.",
+                    "It asks the githost and touches only the repository rows. The project's own configuration "
+                            + "(project.yml) and its dns record are `qits projects reconcile`, which asks the "
+                            + "projects service."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits repositories --project qits reconcile",
                     "  qits repositories reconcile --project qits -o json"},

@@ -49,7 +49,7 @@
          commands jar the program is built from. -->
     <groupId>eu.wohlben</groupId>
     <artifactId>qits</artifactId>
-    <version>2026.1217.134617</version>
+    <version>2026.1217.155614</version>
     <packaging>pom</packaging>
     <name>qits-platform-access-cli</name>
 
@@ -96,7 +96,7 @@
         <qits.artifacts-goservice-golden-masters.version>2026.1213.221827</qits.artifacts-goservice-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1215.110042</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
-        <qits.maintenance-golden-masters.version>2026.1216.220434</qits.maintenance-golden-masters.version>
+        <qits.maintenance-golden-masters.version>2026.1217.174603</qits.maintenance-golden-masters.version>
         <!-- qits-orchestrator's recordings, for `qits orchestrator` (qits-2490). Bumped by qits-maintenance
              like the others. -->
         <qits.orchestrator-golden-masters.version>2026.1216.170938</qits.orchestrator-golden-masters.version>
@@ -117,7 +117,7 @@
         <!-- qits-toggles' recordings, for `qits toggles` (qits-2704, epic qits-2542): the landing
              app's Toggles section's three doors. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
-        <qits.toggles-golden-masters.version>2026.1216.165729</qits.toggles-golden-masters.version>
+        <qits.toggles-golden-masters.version>2026.1217.141757</qits.toggles-golden-masters.version>
         <!-- qits-certificates' recordings, for `qits certificate` (qits-2761, epic qits-2626): the
              workload certificate door. Pinned by hand once, as a first adoption gets no maintenance
              bump; bumped by qits-maintenance like the others from here on. -->

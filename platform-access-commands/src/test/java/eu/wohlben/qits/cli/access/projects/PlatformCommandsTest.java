@@ -2976,6 +2976,42 @@ class PlatformCommandsTest {
                 .containsExactly("Project qits: the desk container ran no agent sessions.");
     }
 
+    private static final String RECONCILE_PROJECT = "/projects/api/projects/" + QITS + "/reconcile";
+
+    @Test
+    void projectsReconcilePostsToTheProjectAndPrintsTheDnsOutcome() throws Exception {
+        answerProjects();
+        platform.answer("POST", RECONCILE_PROJECT, """
+                {"domain":"FAILED","domainDetail":"No registrar\\u001b[31m is wired."}""");
+
+        Result r = run("projects", "reconcile", "--project", "qits");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out().lines().toList()).containsExactly(
+                "Project qits: reconciled",
+                "DOMAIN  DETAIL",
+                "FAILED  No registrar is wired.");
+        assertThat(platform.requests("POST", RECONCILE_PROJECT)).hasSize(1);
+        assertThat(platform.requests("POST", RECONCILE_PROJECT).getFirst().authorization())
+                .isEqualTo("Bearer " + FakeIdp.SECRET + "access-0");
+
+        platform.answer("POST", RECONCILE_PROJECT, "{\"domain\":\"REGISTERED\",\"domainDetail\":null}");
+        Result plain = run("projects", "reconcile", "--project", "qits");
+        assertThat(plain.out().lines().toList()).contains("REGISTERED  -");
+
+        JsonNode json = JSON.readTree(run("projects", "-o", "json", "reconcile", "--project", "qits").out());
+        assertThat(json.path("domain").asText()).isEqualTo("REGISTERED");
+        assertThat(json.path("domainDetail").isNull()).isTrue();
+    }
+
+    @Test
+    void projectsReconcileNeedsAProject() {
+        Result noProject = run("projects", "reconcile");
+        assertThat(noProject.exit()).isEqualTo(2);
+        assertThat(noProject.err()).contains("Name the project: --project <id, slug or name>.");
+        assertThat(platform.requests).isEmpty();
+    }
+
     @Test
     void agentsListNeedsAProjectAndSaysWhenThereAreNone() {
         Result noProject = run("projects", "agents", "list");

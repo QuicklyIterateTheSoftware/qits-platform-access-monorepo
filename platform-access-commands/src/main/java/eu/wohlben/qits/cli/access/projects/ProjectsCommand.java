@@ -25,9 +25,10 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         subcommands = {ProjectsCommand.ListCommand.class, ProjectsCommand.DeliveryCommand.class,
                 ProjectsCommand.DeskCommand.class, ProjectsCommand.AgentsCommand.class,
                 ProjectsCommand.RefinementsCommand.class, ProjectsCommand.AgentCapabilitiesCommand.class,
-                ProjectsCommand.AgentSessionsCommand.class},
+                ProjectsCommand.AgentSessionsCommand.class, ProjectsCommand.ReconcileCommand.class},
         description = "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to "
                 + "one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, "
+                + "reconcile reads one's project.yml again and re-asserts its domain, "
                 + "agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent "
                 + "sessions one's desk container ran. Other commands take a project's id, slug or name as --project.")
 public class ProjectsCommand implements Runnable {
@@ -262,6 +263,60 @@ public class ProjectsCommand implements Runnable {
         private static String count(JsonNode node) {
             JsonNode count = node.path("messageCount");
             return count.isNumber() ? Long.toString(count.asLong()) : "-";
+        }
+    }
+
+    /**
+     * {@code qits projects reconcile} (qits-3385): qits-projects' {@code reconcileProject}, the
+     * project's own reconcile. The repository rows are the githost's, {@code qits repositories
+     * reconcile}; this one is the project's configuration and its dns record. The answer carries the
+     * dns half only: the configuration half is best effort on the service, and says nothing back.
+     */
+    @CommandLine.Command(name = "reconcile", mixinStandardHelpOptions = true,
+            description = {"Reconcile a project's own configuration: read its wrapper's .config/qits/project.yml "
+                    + "again and store any value that moved, and assert its dns record again through the "
+                    + "registrar. Prints the dns outcome and its detail.",
+                    "Sends POST /projects/api/projects/{id}/reconcile. Reading project.yml is best effort and "
+                            + "is not in the answer. A failed dns assertion is still exit 0: the outcome says "
+                            + "FAILED and why.",
+                    "The repository rows are not touched here: `qits repositories reconcile` brings them in "
+                            + "line with the wrapper, and asks the githost."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits projects reconcile --project qits", "  qits projects reconcile --project qits -o json",
+                    "",
+                    "- -o json prints the service's answer: {domain, domainDetail}, domain one of REGISTERED, "
+                            + "NOT_CONFIGURED (the project stores no dns record) or FAILED.",
+                    "- A plain agent may not run it: the service answers 403."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The reconcile ran; the DOMAIN column says how the dns half went.", HelpText.REFUSED,
+                    "2:Used wrongly (for example no --project, or one the platform does not know), not signed in, "
+                            + "or the session ended."})
+    public static class ReconcileCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ProjectsCommand parent;
+
+        @Completes(ProjectSource.class)
+        @CommandLine.Option(names = "--project", paramLabel = "<project>",
+                description = "The project (required): its id, slug or name.")
+        String project;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            String wanted = RepositoriesCommand.required(project, RepositoriesCommand.NAME_THE_PROJECT);
+            ProjectsApi api = ProjectsApi.connect(context, parent.options.projectsUrl);
+            JsonNode found = api.project(wanted);
+            JsonNode answer = api.reconcileProject(text(found, "id"));
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            context.out().println("Project " + SafeText.line(ProjectsApi.projectLabel(found)) + ": reconciled");
+            Table.print(context.out(), "", List.of("DOMAIN", "DETAIL"),
+                    List.of(List.of(Table.cell(text(answer, "domain"), 20),
+                            Table.cell(text(answer, "domainDetail"), 200))));
+            return 0;
         }
     }
 
