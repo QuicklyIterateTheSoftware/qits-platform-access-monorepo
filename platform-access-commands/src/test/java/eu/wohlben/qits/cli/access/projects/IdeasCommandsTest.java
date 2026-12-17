@@ -540,4 +540,119 @@ class IdeasCommandsTest {
         assertThat(r.exit()).as(r.err()).isZero();
         assertThat(sent("POST", WORK).path("inspiredBy").asText()).isEqualTo(IDEA);
     }
+
+    // --- the logical id (qits-3611) ---
+
+    /** The logical ids the service sends beside the UUIDs since qits-projects-goservice 2026.1217.113821. */
+    private static final String LOGICAL = "qits-i-12";
+    private static final String LOGICAL_ENABLER = "qits-i-3";
+    private static final String LOGICAL_ENABLED = "qits-i-14";
+
+    private static String withLogicalIds(String answer) {
+        return answer.replace("{\"id\":\"" + IDEA + "\"", "{\"id\":\"" + IDEA + "\",\"qualifiedId\":\"" + LOGICAL + "\"")
+                .replace("{\"id\":\"" + ENABLER + "\"",
+                        "{\"id\":\"" + ENABLER + "\",\"qualifiedId\":\"" + LOGICAL_ENABLER + "\"")
+                .replace("{\"id\":\"" + ENABLED + "\"",
+                        "{\"id\":\"" + ENABLED + "\",\"qualifiedId\":\"" + LOGICAL_ENABLED + "\"")
+                .replace("\"enabledBy\":\"" + ENABLER + "\"",
+                        "\"enabledBy\":\"" + ENABLER + "\",\"enabledByQualifiedId\":\"" + LOGICAL_ENABLER + "\"");
+    }
+
+    @Test
+    void listPrintsTheLogicalIdFirstAndNotTheUuid() {
+        platform.answer("GET", IDEAS, withLogicalIds("{\"ideas\":[" + IDEA_ROW + "," + ARCHIVED_ROW + "]}"));
+
+        Result r = run("ideas", "list", "--project", "qits");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        List<String> lines = r.out().lines().toList();
+        assertThat(lines.getFirst()).startsWith("ID");
+        assertThat(lines.get(1)).startsWith(LOGICAL + " ").contains("QUEUED");
+        assertThat(lines.get(2)).startsWith(LOGICAL_ENABLER + " ").contains("Nightly rebuilds");
+        assertThat(r.out()).doesNotContain(IDEA).doesNotContain(ENABLER);
+    }
+
+    @Test
+    void detailsTakesTheLogicalIdAndShowsTheRelatedIdeasByTheirs() {
+        platform.answer("GET", IDEAS + "/" + LOGICAL, withLogicalIds(IDEA_DETAIL));
+
+        Result r = run("ideas", "details", "--entity", LOGICAL);
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(platform.requests("GET", IDEAS + "/" + LOGICAL)).hasSize(1);
+        assertThat(r.out()).contains("IDEA " + LOGICAL)
+                .contains("uuid").contains(IDEA)
+                .contains(LOGICAL_ENABLER + " (Nightly rebuilds)")
+                .contains("hint: enabled by an archived idea " + LOGICAL_ENABLER)
+                .contains("Enables (1)").contains(LOGICAL_ENABLED)
+                .doesNotContain(ENABLER).doesNotContain(ENABLED);
+    }
+
+    @Test
+    void detailsFallsBackToTheEnablersQualifiedIdInBrief() {
+        platform.answer("GET", IDEAS + "/" + LOGICAL, withLogicalIds(IDEA_DETAIL)
+                .replace(",\"enabledByQualifiedId\":\"" + LOGICAL_ENABLER + "\"", ""));
+
+        Result r = run("ideas", "details", "--entity", LOGICAL);
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out()).contains(LOGICAL_ENABLER + " (Nightly rebuilds)").doesNotContain(ENABLER);
+    }
+
+    @Test
+    void theWritesTakeTheLogicalIdAsItIs() throws Exception {
+        platform.answer("PATCH", IDEAS + "/" + LOGICAL, withLogicalIds(IDEA_ROW));
+        platform.answer("POST", IDEAS + "/" + LOGICAL + "/archive", withLogicalIds(ARCHIVED_ROW.replace(ENABLER, IDEA)));
+        platform.answer("POST", IDEAS + "/" + LOGICAL_ENABLER + "/unarchive", withLogicalIds(IDEA_ROW.replace(IDEA, ENABLER)));
+
+        Result update = runWithInput("{\"enabledBy\":\"" + LOGICAL_ENABLER + "\"}", "ideas", "--entity", LOGICAL, "update");
+        Result archive = run("ideas", "--entity", LOGICAL, "archive", "--reason", "Done elsewhere.");
+        Result unarchive = run("ideas", "--entity", LOGICAL_ENABLER, "unarchive");
+
+        assertThat(update.exit()).as(update.err()).isZero();
+        assertThat(sent("PATCH", IDEAS + "/" + LOGICAL).path("enabledBy").asText()).isEqualTo(LOGICAL_ENABLER);
+        assertThat(update.out()).contains(LOGICAL).doesNotContain(IDEA);
+        assertThat(archive.exit()).as(archive.err()).isZero();
+        assertThat(platform.requests("POST", IDEAS + "/" + LOGICAL + "/archive")).hasSize(1);
+        assertThat(unarchive.exit()).as(unarchive.err()).isZero();
+        assertThat(unarchive.out()).contains(LOGICAL_ENABLER);
+    }
+
+    @Test
+    void rankTakesLogicalIdsAndPrintsTheWrittenRowsByTheirs() throws Exception {
+        platform.answer("PUT", IDEAS + "/" + LOGICAL + "/priority", withLogicalIds(PRIORITIES));
+
+        Result r = run("ideas", "--entity", LOGICAL, "rank", "--above", LOGICAL_ENABLED);
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(sent("PUT", IDEAS + "/" + LOGICAL + "/priority"))
+                .isEqualTo(JSON.readTree("{\"above\":\"" + LOGICAL_ENABLED + "\"}"));
+        List<String> lines = r.out().lines().toList();
+        assertThat(lines.get(1).strip()).startsWith(LOGICAL_ENABLED + " ").endsWith(" 2");
+        assertThat(lines.get(2).strip()).startsWith(LOGICAL + " ").endsWith(" 1");
+    }
+
+    @Test
+    void spawnTakesTheLogicalIdAndNamesTheIdeaAsItsInspiredBy() throws Exception {
+        platform.answer("GET", IDEAS + "/" + LOGICAL, withLogicalIds(IDEA_DETAIL));
+
+        Result r = runWithInput("{}", "ideas", "--entity", LOGICAL, "spawn", "--archetype", "epic");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(sent("POST", WORK).path("inspiredBy").asText()).isEqualTo(IDEA);
+    }
+
+    @Test
+    void workDetailsShowsTheInspiringIdeasLogicalId() {
+        platform.answer("GET", WORK + "/qits-901", EPIC_ROW.replace("\"inspiredBy\":\"" + IDEA + "\"",
+                "\"inspiredBy\":\"" + IDEA + "\",\"inspiredByQualifiedId\":\"" + LOGICAL + "\""));
+        platform.answer("GET", WORK + "/qits-901/comments", "{\"entries\":[]}");
+        platform.answer("GET", WORK + "/qits-901/children", "{\"children\":[]}");
+        platform.answer("GET", "/projects/api/projects/" + PROJECT + "/work", "{\"entities\":[]}");
+
+        Result r = run("work", "--entity", "qits-901", "details");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out()).contains("inspired by").contains(LOGICAL).doesNotContain(IDEA);
+    }
 }
