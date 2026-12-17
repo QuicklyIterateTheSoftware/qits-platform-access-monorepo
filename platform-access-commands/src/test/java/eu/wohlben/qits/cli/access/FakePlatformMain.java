@@ -396,7 +396,7 @@ public final class FakePlatformMain {
     }
 
     private static String projects(String state, String operation) {
-        return golden("qits-projects-service", "qits-projects", state, operation);
+        return golden("qits-projects-goservice", "qits-projects", state, operation);
     }
 
     private static String golden(String repository, String application, String state, String operation) {
