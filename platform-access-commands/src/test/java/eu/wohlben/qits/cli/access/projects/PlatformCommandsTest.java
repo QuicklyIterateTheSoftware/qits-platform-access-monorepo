@@ -680,6 +680,40 @@ class PlatformCommandsTest {
         assertThat(r.out()).contains("11111111").doesNotContain("22222222");
     }
 
+    // qits-4014: --last reads each repository's last release request in one read.
+    @Test
+    void lastListsEachRepositorysLastReleaseRequestInOneRead() throws Exception {
+        String last = "/release/api/projects/" + QITS + "/last-releases";
+        platform.answer("GET", last, """
+                {"requests":[
+                  {"id":"55555555-2222-3333-4444-555555555555","qualifiedId":"qits-ci-frontend-rr-4","repoId":"%s",
+                   "repoName":"qits-ci-frontend","state":"PENDING","version":null,
+                   "items":[{"source":"feature/x","label":"Dark theme","workItem":null}],"updatedAt":"2026-09-12T09:30:00Z"},
+                  {"id":"77777777-2222-3333-4444-555555555555","qualifiedId":"qits-ci-service-rr-9","repoId":"%s",
+                   "repoName":"qits-ci-service","state":"FINALIZED","version":"2026.910.1",
+                   "items":[{"source":"feature/x","label":"Old release","workItem":null}],"updatedAt":"2026-09-10T09:00:00Z"}]}
+                """.formatted(CI_FRONTEND, CI));
+
+        Result r = run("release-request", "--project", "qits", "list", "--last");
+        assertThat(r.exit()).isZero();
+        assertThat(r.out())
+                .contains("ID                     REPOSITORY        STATE      VERSION     ITEMS")
+                .contains("qits-ci-frontend-rr-4  qits-ci-frontend  PENDING    -           Dark theme")
+                .contains("qits-ci-service-rr-9   qits-ci-service   FINALIZED  2026.910.1  Old release");
+        assertThat(platform.requests("GET", last)).hasSize(1);
+        assertThat(platform.requests("GET", PROJECT_REQUESTS)).isEmpty();
+        assertThat(platform.requests("GET", GITHOST_REPOSITORIES)).isEmpty();
+
+        Result one = run("release-request", "--project", "qits", "--repository", "qits-ci-service", "list", "--last",
+                "-o", "json");
+        assertThat(JSON.readTree(one.out()).path("requests")).extracting(n -> n.path("qualifiedId").asText())
+                .containsExactly("qits-ci-service-rr-9");
+
+        Result refused = run("release-request", "--project", "qits", "list", "--last", "--state", "all");
+        assertThat(refused.exit()).isEqualTo(2);
+        assertThat(refused.err()).contains("--last takes no --state");
+    }
+
     @Test
     void anEmptyProjectListNamesTheProjectAndALimitBelowOneIsRefused() {
         platform.answer("GET", PROJECT_REQUESTS, "{\"requests\":[]}");

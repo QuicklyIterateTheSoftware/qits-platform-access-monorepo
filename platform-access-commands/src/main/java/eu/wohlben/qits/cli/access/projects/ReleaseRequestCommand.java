@@ -244,13 +244,17 @@ public class ReleaseRequestCommand implements Runnable {
                     "The FREEZE column is the soft feature freeze: counted branches of the threshold in force "
                             + "(1/3), 3/3 frozen once the request takes no more new branches, off when the "
                             + "threshold is 0, and queued for the request that waits behind a frozen one. A dash "
-                            + "means the platform sent no freeze."},
+                            + "means the platform sent no freeze.",
+                    "--last lists each repository's last release request instead, one per repository, as the "
+                            + "Components page shows it: its open request, else its newest released one. With "
+                            + "--repository it shows that repository's alone. It takes no --state."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits list",
                     "  qits release-request --project qits list --state all --limit 20",
                     "  qits release-request --project qits --repository qits-ci-service list",
-                    "  qits release-request --project qits --repository qits-ci-service list --state all -o json"},
+                    "  qits release-request --project qits --repository qits-ci-service list --state all -o json",
+                    "  qits release-request --project qits list --last"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     @TuiCommand(effect = Effect.READ)
@@ -270,11 +274,19 @@ public class ReleaseRequestCommand implements Runnable {
                         + "came back.")
         Integer limit;
 
+        @CommandLine.Option(names = "--last",
+                description = "Each repository's last release request: its open one, else its newest released "
+                        + "one.")
+        boolean last;
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.options.output);
             if (limit != null && limit < 1) {
                 throw new CliFailure("--limit must be 1 or more.", CliFailure.USAGE);
+            }
+            if (last) {
+                return lastReleases(context, json);
             }
             boolean openOnly = state == null || state.isBlank();
             boolean wholeProject = parent.repository == null || parent.repository.isBlank();
@@ -337,6 +349,45 @@ public class ReleaseRequestCommand implements Runnable {
                             Table.cell(text(r, "priority"), 10),
                             Table.cell(ReleaseRequestRefs.items(r), 60),
                             Table.cell(text(r, "version"), 24),
+                            Table.time(text(r, "updatedAt")))).toList());
+            return 0;
+        }
+
+        /**
+         * Each repository's last release request (qits-4011), in one read of the project's; with
+         * --repository, the one whose name or id it gives.
+         */
+        private int lastReleases(CliContext context, boolean json) throws CliFailure, InterruptedException {
+            if (state != null && !state.isBlank()) {
+                throw new CliFailure("--last takes no --state: it shows each repository's last release request.",
+                        CliFailure.USAGE);
+            }
+            InProject in = parent.inProject(context);
+            JsonNode answer = in.api().release().projectLastReleases(text(in.project(), "id"));
+            String repository = parent.repository == null ? "" : parent.repository.strip();
+            if (!repository.isEmpty()) {
+                answer = keep(answer, Integer.MAX_VALUE,
+                        r -> repository.equals(text(r, "repoName")) || repository.equals(text(r, "repoId")));
+            }
+            answer = limited(answer, limit);
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            List<JsonNode> requests = new ArrayList<>();
+            answer.path("requests").forEach(requests::add);
+            if (requests.isEmpty()) {
+                context.out().println("No release requests for "
+                        + (repository.isEmpty() ? "project " + in.label() : repository) + ".");
+                return 0;
+            }
+            Table.print(context.out(), "", List.of("ID", "REPOSITORY", "STATE", "VERSION", "ITEMS", "UPDATED"),
+                    requests.stream().map(r -> List.of(
+                            Table.cell(ReleaseRequestRefs.label(r), 60),
+                            Table.cell(text(r, "repoName"), 40),
+                            Table.cell(text(r, "state"), 12),
+                            Table.cell(text(r, "version"), 24),
+                            Table.cell(ReleaseRequestRefs.items(r), 60),
                             Table.time(text(r, "updatedAt")))).toList());
             return 0;
         }
@@ -1219,9 +1270,15 @@ public class ReleaseRequestCommand implements Runnable {
                     "A step that runs is never stopped. While one runs the platform refuses the move (HTTP 409); "
                             + "with --force the move is made once that step ended, and no other step starts "
                             + "before.",
+                    "A node is given no more requests than it builds at once, and a move goes only to a node "
+                            + "with a free place. When the node named with --target holds as many requests as it "
+                            + "builds at once, the platform refuses the move (HTTP 409); with --force the request "
+                            + "goes there anyway, which only a person's own sign-in may ask (HTTP 403 for an "
+                            + "agent). If the node fills up before the move is made, the request waits in the "
+                            + "queue at its place, holding no node, for the next free place anywhere.",
                     "A request also moves by itself when it waited a minute for memory or a builder on its "
-                            + "node while another node has room for its next step. This command is for moving it "
-                            + "sooner, or to a node of your choice."},
+                            + "node while another node has room and a free place for its next step. This command "
+                            + "is for moving it sooner, or to a node of your choice."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits --repository qits-ci-service relocate --request "
@@ -1231,8 +1288,9 @@ public class ReleaseRequestCommand implements Runnable {
                     "",
                     "- --target is a node's name, as `qits targets list` shows it, or its id.",
                     "- HTTP 409 means a step runs (ask again with --force), the request has ended or holds no "
-                            + "volume on a node yet, it is on that node already, or no other node has room. HTTP "
-                            + "400 means no node has that name. HTTP 404 means no such request."},
+                            + "volume on a node yet, it is on that node already, no other node has room and a "
+                            + "free place, or the node named is full (ask again with --force). HTTP 400 means no "
+                            + "node has that name. HTTP 404 means no such request."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The move is asked; the first line says from where to where, and whether it waits "
                     + "for a step.", HelpText.REFUSED,
@@ -1250,11 +1308,14 @@ public class ReleaseRequestCommand implements Runnable {
         String request;
 
         @CommandLine.Option(names = "--target", paramLabel = "<node>",
-                description = "The node to move to: its name or id. Default: the node with the most room.")
+                description = "The node to move to: its name or id. Default: the node with the most room and a "
+                        + "free place.")
         String target;
 
         @CommandLine.Option(names = "--force",
-                description = "While a step runs, move once it ended instead of refusing.")
+                description = "While a step runs, move once it ended instead of refusing. With --target, also "
+                        + "move to that node when it holds as many requests as it builds at once (a person's "
+                        + "sign-in only).")
         boolean force;
 
         @Override

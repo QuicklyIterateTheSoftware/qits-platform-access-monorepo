@@ -131,6 +131,9 @@ contracts:
         getTelemetryTrace: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
+      # qits-3398: qits-landing-app moves its pact with qits-projects to the Go service's name first;
+      # the CLI follows in its next release, which drops this line.
+      qits-projects-goservice: "qits-3398: qits-landing-app pacts with qits-projects under this name before the CLI does"
       qits-projects-service:
         getProject: "landing open-project (ui); the qits CLI has no command for it yet"
         listProjectWorkBriefs: "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet"
@@ -144,7 +147,6 @@ contracts:
         getReleaseRequestChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         getReleaseRequestSubmoduleChangeDiff: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         getReleaseRequestSubmoduleChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
-        listProjectLastReleases: "landing show-component-facts (ui); the qits CLI has no command for it yet (qits-4014)"
         listReleaseRequestChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         setReleaseSourcePriority: "landing set-release-source-priority (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
