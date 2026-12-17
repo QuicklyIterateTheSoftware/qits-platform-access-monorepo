@@ -60,7 +60,7 @@ contracts:
     qits-workspace-daemon: { packages: [maven] }
     qits-artifacts-goservice: { packages: [maven] }
     qits-maintenance-service: { packages: [maven] }
-    qits-observability-service: { packages: [maven] }
+    qits-observability-goservice: { packages: [maven] }
     qits-events-service: { packages: [maven] }
     qits-idp-service: { packages: [maven] }
     qits-deployments-service: { packages: [maven] }
@@ -69,7 +69,7 @@ contracts:
     qits-agents-service: { packages: [maven] }
     qits-toggles-service: { packages: [maven] }
     qits-certificates-service: { packages: [maven] }
-    qits-system-service: { packages: [maven] }
+    qits-system-goservice: { packages: [maven] }
     qits-projects-daemon: { packages: [maven] }
     qits-dns-service: { packages: [maven] }
     # The repository reads that moved from qits-projects (qits-3387): every --repository lookup,
@@ -126,7 +126,8 @@ contracts:
         listRepositories: "landing search-project-dependencies (ui); the qits CLI has no command for it yet"
         listRepositoryDependents: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
       qits-mirror-service: "the qits CLI calls no qits-mirror-service door; landing pages: show-mirror-repositories, show-mirror-repository, show-mirror-upstreams"
-      qits-observability-service:
+      qits-observability-service: "the retired Java provider (qits-4041): qits-landing-app's released pact still names it until its own pact moves to qits-observability-goservice"
+      qits-observability-goservice:
         getTelemetryStore: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         getTelemetryTrace: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
@@ -150,7 +151,8 @@ contracts:
         listReleaseRequestChanges: "landing show-release-request-changes (ui); the qits CLI has no command for it yet"
         setReleaseSourcePriority: "landing set-release-source-priority (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
-      qits-system-service:
+      qits-system-service: "the retired Java provider (qits-4040): qits-landing-app's released pact still names it until its own pact moves to qits-system-goservice"
+      qits-system-goservice:
         closeTerminal: "landing terminate-system-terminal (ui); the qits CLI has no command for it yet"
         getContainerLogs: "landing show-swarm-node-container-logs (ui); the qits CLI has no command for it yet"
         getSwarmConfig: "landing show-swarm-config (ui); the qits CLI has no command for it yet"

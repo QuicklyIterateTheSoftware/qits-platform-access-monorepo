@@ -334,7 +334,7 @@ public final class FakePlatformMain {
     // --- qits-observability: the stream and the search, on the socket server --------------------------
 
     private void observe() {
-        JsonNode recorded = goldenTree("qits-observability-service", "qits-observability",
+        JsonNode recorded = goldenTree("qits-observability-goservice", "qits-observability",
                 "telemetry records of every kind", "searchTelemetryRecords");
         List<String> frames = new ArrayList<>();
         recorded.path("records").forEach(frame -> frames.add(frame.toString()));
@@ -370,7 +370,7 @@ public final class FakePlatformMain {
     // --- qits-system --------------------------------------------------------------------------------
 
     private void targets() {
-        JsonNode targets = goldenTree("qits-system-service", "qits-system", "a connected target with leases",
+        JsonNode targets = goldenTree("qits-system-goservice", "qits-system", "a connected target with leases",
                 "listTargets");
         platform.answer("GET", "/system/api/targets", targets.toString());
         for (JsonNode target : targets) {

@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * <b>What {@code qits targets} asks qits-system, and why</b> (qits-2942, epic qits-1481), through
- * {@link TargetsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-system-service.json}.
+ * {@link TargetsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-system-goservice.json}.
  * <p>
  * <b>Each row runs the command itself</b>, in the test's process against the pact mock
  * ({@link InPlatformCli}, {@code QITS_SYSTEM_URL} at the mock), and asserts what it prints. Every
@@ -128,7 +128,7 @@ public final class SystemContract {
      */
     static final String REPORTING_USAGE = "a target reporting its usage";
 
-    private static final CliPact BASE = CliPact.of("qits-system-service", "qits-system");
+    private static final CliPact BASE = CliPact.of("qits-system-goservice", "qits-system");
 
     // --- what each command prints ---------------------------------------------------------------
 
@@ -280,11 +280,11 @@ public final class SystemContract {
                         "node memory reserve"))
                 .consumes(BASE.held(DECLARED, "getTarget", TARGET)));
         rows.add(row("qits targets show", SIZED_BY_MEMORY, "getTarget", "target",
-                prints(args("show", "--target", "{targetId}"), "(memory; setting -, by memory 3, reported 6)"))
+                prints(args("show", "--target", "{targetId}"), "(memory; setting -, by memory 5, reported 6)"))
                 .consumes(BASE.held(SIZED_BY_MEMORY, "getTarget", TARGET))
                 .request("GET /system/api/targets/{targetId}"));
         rows.add(row("qits targets recalculate", SIZED_BY_MEMORY, "recalculateTargetSlots", "recalculateTargetSlots",
-                prints(args("recalculate", "--target", "{targetId}"), "(memory; setting -, by memory 3, reported 6)"))
+                prints(args("recalculate", "--target", "{targetId}"), "(memory; setting -, by memory 5, reported 6)"))
                 .consumes(BASE.held(SIZED_BY_MEMORY, "recalculateTargetSlots", TARGET))
                 .request("POST /system/api/targets/{targetId}/slots/recalculate"));
 
