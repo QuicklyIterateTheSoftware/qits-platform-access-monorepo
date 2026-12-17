@@ -516,6 +516,16 @@ public final class ProjectsApi {
         return client.get(uri("/projects/api/projects/" + segment(projectId) + "/refinements"));
     }
 
+    /**
+     * {@code {"domain":"REGISTERED","domainDetail":null}}: the project's dns record asserted again
+     * through the registrar, and its wrapper's {@code .config/qits/project.yml} read again
+     * ({@code reconcileProject}, qits-3385). The configuration half is best effort and not in the
+     * answer; the repository rows are the githost's reconcile, {@link GithostApi#reconcileRepositories}.
+     */
+    public JsonNode reconcileProject(String projectId) throws CliFailure, InterruptedException {
+        return client.post(uri("/projects/api/projects/" + segment(projectId) + "/reconcile"));
+    }
+
     /** {@code {"refinement":{…}}}: the room, with the agent session in it started (or kept running). */
     public JsonNode ensureRefinementSession(String refinementId) throws CliFailure, InterruptedException {
         return client.post(uri(refinementPath(refinementId) + "/ensure"));
