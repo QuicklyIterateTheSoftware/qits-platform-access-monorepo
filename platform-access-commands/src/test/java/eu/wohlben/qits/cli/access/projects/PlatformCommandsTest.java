@@ -1822,6 +1822,75 @@ class PlatformCommandsTest {
     }
 
     @Test
+    void approveSendsNoKindUnlessGivenAndSendsAGivenKindInCapitals() throws Exception {
+        answerProjectRequest(DECIDED, FOLD);
+        platform.answer("POST", decisionOf("approve"), decided("PENDING", "APPROVED", FOLD));
+
+        Result none = run("release-request", "--project", "qits", "approve", "--request", DECIDED);
+        Result request = run("release-request", "--project", "qits", "approve", "--request", DECIDED,
+                "--kind", " Request ");
+        Result sha = run("release-request", "--project", "qits", "approve", "--request", DECIDED, "--kind", "sha");
+
+        assertThat(List.of(none, request, sha)).allSatisfy(r -> assertThat(r.exit()).as(r.err()).isZero());
+        List<FakePlatform.Request> sent = platform.requests("POST", decisionOf("approve"));
+        assertThat(JSON.readTree(sent.get(0).body())).isEqualTo(JSON.readTree("{\"mergedSha\":\"" + FOLD + "\"}"));
+        assertThat(JSON.readTree(sent.get(1).body()))
+                .isEqualTo(JSON.readTree("{\"mergedSha\":\"" + FOLD + "\",\"kind\":\"REQUEST\"}"));
+        assertThat(JSON.readTree(sent.get(2).body()))
+                .isEqualTo(JSON.readTree("{\"mergedSha\":\"" + FOLD + "\",\"kind\":\"SHA\"}"));
+        assertThat(none.out()).startsWith("Approved " + DECIDED + " at " + FOLD + ".\n");
+        assertThat(request.out())
+                .startsWith("Approved " + DECIDED + " at " + FOLD + " and every later fold of the request.\n");
+        assertThat(sha.out()).startsWith("Approved " + DECIDED + " at " + FOLD + ".\n");
+    }
+
+    @Test
+    void anUnknownKindIsRefusedHereAndNothingIsSent() {
+        answerProjectRequest(DECIDED, FOLD);
+
+        Result r = run("release-request", "--project", "qits", "approve", "--request", DECIDED, "--kind", "forever");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(r.err()).contains("--kind must be sha or request, not 'forever'.");
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void declineHasNoKind() {
+        answerProjectRequest(DECIDED, FOLD);
+
+        Result r = run("release-request", "--project", "qits", "decline", "--request", DECIDED, "--kind", "request");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(platform.requests).noneMatch(req -> req.method().equals("POST"));
+    }
+
+    @Test
+    void aSatisfiedRequirementShowsItsKindAndTheFoldItWasCarriedFrom() throws Exception {
+        String earlier = "ccc3333333333333333333333333333333333333";
+        platform.answer("GET", PROJECT_REQUESTS + "/" + DECIDED, """
+                {"request":{"id":"%s","qualifiedId":"%s","repoId":"%s","repoName":"qits-ci-service",
+                  "state":"PENDING","approvalState":"APPROVED","mergedSha":"%s","items":[],
+                  "approvalRequirements":[
+                    {"id":"manual-review","reason":"configured by manual-review","admits":["person"],
+                     "excludesAuthors":false,"detail":null,"satisfied":true,
+                     "satisfiedBy":{"approver":"dev","roles":["person"],"at":"2026-09-12T10:00:00Z",
+                                    "kind":"REQUEST","mergedSha":"%s"}},
+                    {"id":"agent-review","reason":"configured by agent-review","admits":["agent"],
+                     "excludesAuthors":false,"detail":null,"satisfied":true,
+                     "satisfiedBy":{"approver":"desk","roles":["agent"],"at":"2026-09-12T10:00:00Z",
+                                    "kind":"SHA","mergedSha":"%s"}}]}}
+                """.formatted(DECIDED_ID, DECIDED, CI, FOLD, earlier, FOLD));
+        platform.answer("POST", decisionOf("approve"), decided("PENDING", "APPROVED", FOLD));
+
+        Result r = run("release-request", "--project", "qits", "approve", "--request", DECIDED);
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out()).containsPattern("manual-review\\s+.*dev \\(person\\) at .*, REQUEST, carried from ccc3333333\n");
+        assertThat(r.out()).containsPattern("agent-review\\s+.*desk \\(agent\\) at .*, SHA\n");
+    }
+
+    @Test
     void jsonWithRequirementsPrintsTheServicesAnswerUnchanged() throws Exception {
         answerProjectRequestAwaitingApproval();
         String answer = approvedWithRequirement();

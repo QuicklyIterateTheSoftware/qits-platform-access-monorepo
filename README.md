@@ -742,7 +742,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits release-request --project <project> --repository <repository> withdraw \
         --request <id> [--reason <text>]
     qits release-request --project <project> approve|decline \
-        --request <id> [--sha <merged sha>] [--note <text>]
+        --request <id> [--sha <merged sha>] [--note <text>]   # approve also: [--kind sha|request]
     qits release-request --project <project> --repository <repository> regenerate \
         --kind <kind> [--request <id>]
     qits release-request --project <project> --repository <repository> rerun \
@@ -1262,7 +1262,14 @@ form prints `Approved <id> at <sha>.` (or `Declined …`) and then the request, 
 json` is the service's answer as it came.
 
 - A decision names one fold. A push that folds the request again leaves it behind, and the new fold
-  waits for a decision of its own.
+  waits for a decision of its own. The exception is `approve --kind request` (qits-4032): the
+  approval is given at the fold it names and carries to every later fold of the same request (the
+  build and the other gates still run on each). `--kind sha`, any case, is the platform's default,
+  and without `--kind` the command sends none. A decline always holds for its fold only and takes no
+  `--kind`.
+- The requirement table's SATISFIED BY cell names the approval's kind (SHA or REQUEST) when the
+  service sends it, and `carried from <sha>` when the approval was given at an earlier fold than the
+  one the request is on now (`satisfiedBy.mergedSha`).
 - `decline` is not `withdraw`: a declined request goes REJECTED and comes back with the next push to
   one of its branches; WITHDRAWN is final.
 - Only a person's own `qits` CLI sign-in holding qits:admin is accepted. Agents, CI and service
