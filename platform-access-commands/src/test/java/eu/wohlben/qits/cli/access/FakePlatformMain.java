@@ -158,11 +158,13 @@ public final class FakePlatformMain {
      * The repository list is the githost's since qits-3387, and the githost follows qits-projects'
      * rows: it answers the same entries. The githost's own recording names another project and other
      * ids, which every other answer here (the release requests, the runs) would no longer match, so the
-     * githost's path answers qits-projects' recording. qits-projects' path answers no read any more:
-     * `remote-login`'s backups read is the githost's too (qits-3753), and so is create (qits-3841).
+     * githost's path answers the retired Java qits-projects-service's last recording of it, kept as a
+     * fixture: qits-projects-goservice does not serve the list (qits-3398). qits-projects' path answers
+     * no read any more: `remote-login`'s backups read is the githost's too (qits-3753), and so is
+     * create (qits-3841).
      */
     private void repositories() {
-        String repositories = projects("a project with 3 repositories", "listProjectRepositories");
+        String repositories = fixture("project-repositories.json");
         platform.answer("GET", "/githost/api/projects/" + PROJECT + "/repositories", repositories);
         refuse("POST", "/githost/api/projects/" + PROJECT + "/repositories");
     }
@@ -192,10 +194,15 @@ public final class FakePlatformMain {
         refuse("DELETE", credentials + "/env.GITHUB_TOKEN");
     }
 
+    /**
+     * qits-release serves these lists, but its recordings name other projects and ids. Like the
+     * repository list, they answer the retired Java qits-projects-service's last recordings, kept as
+     * fixtures (qits-3398).
+     */
     private void releaseRequests() {
         platform.answer("GET", "/release/api/projects/" + PROJECT + "/release-requests",
-                projects("a project with release requests in every state", "listProjectReleaseRequests"));
-        String requests = projects("a frozen release request with a queued next request", "listRepositoryReleaseRequests");
+                fixture("project-release-requests.json"));
+        String requests = fixture("repository-release-requests.json");
         for (String repository : List.of(WRAPPER_REPOSITORY, SERVICE_REPOSITORY)) {
             platform.answer("GET", "/release/api/repositories/" + repository + "/release-requests", requests);
             refuse("POST", "/release/api/repositories/" + repository + "/release-requests");
@@ -396,7 +403,7 @@ public final class FakePlatformMain {
     }
 
     private static String projects(String state, String operation) {
-        return golden("qits-projects-service", "qits-projects", state, operation);
+        return golden("qits-projects-goservice", "qits-projects", state, operation);
     }
 
     private static String golden(String repository, String application, String state, String operation) {

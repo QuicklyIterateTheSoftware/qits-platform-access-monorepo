@@ -25,7 +25,7 @@ public final class AgentMcpContract {
     /** The catalog with one stored credential; {@code credentialKey} ({@code env.<VAR>}) is that one. */
     static final String WITH_CREDENTIALS = "an external MCP server in the catalog";
 
-    private static final CliPact MASTERS = CliPact.of("qits-projects-service", "qits-projects");
+    private static final CliPact MASTERS = CliPact.of("qits-projects-goservice", "qits-projects");
 
     @FunctionalInterface
     interface Call {

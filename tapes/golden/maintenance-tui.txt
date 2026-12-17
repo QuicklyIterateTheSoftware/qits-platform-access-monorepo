@@ -592,7 +592,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
- │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, sbom lists an arti │
+ │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, bumps lists every  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -623,7 +623,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
- │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, sbom lists an arti │
+ │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, bumps lists every  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -655,9 +655,9 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ maintenance ────────────────────────────────────────────────────────────────────────────────────┐
  │   bump              ▸ Show one qits-maintenance job: its mode, status, the sentence about how i │
+ │   bumps               List the owed version bumps: every repository owed a bump, whether a rele │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -686,9 +686,9 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ maintenance ────────────────────────────────────────────────────────────────────────────────────┐
  │   bump              ▸ Show one qits-maintenance job: its mode, status, the sentence about how i │
+ │   bumps               List the owed version bumps: every repository owed a bump, whether a rele │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
- │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

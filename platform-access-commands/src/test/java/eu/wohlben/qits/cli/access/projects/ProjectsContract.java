@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * <b>What the commands ask qits-projects, and why</b> (epic qits-965, ticket qits-1149): the one
  * table {@code ProjectsConsumerPactTest} runs row by row against a pact mock server and writes to
- * {@code pacts/qits-platform-access-monorepo_qits-projects-service.json}, so the file and the verified
+ * {@code pacts/qits-platform-access-monorepo_qits-projects-goservice.json}, so the file and the verified
  * behaviour cannot drift apart.
  * <p>
  * <b>One row per (command, call).</b> Each row runs the {@link ProjectsApi} method the command
@@ -68,7 +68,7 @@ public final class ProjectsContract {
      * {@code qits release-request dependencies} (qits-2997): the provider records a request whose
      * fold bumped a dependency, with one in-between version it skipped (a pact-via dependency, read)
      * and one external dependency (no versions recorded for it), in this state. Pinned since
-     * qits-maintenance bumped {@code qits.projects-golden-masters.version} to
+     * qits-maintenance bumped {@code qits.projects-goservice-golden-masters.version} to
      * qits-projects-service 2026.1201.221321, which records it.
      */
     static final String DEPENDENCY_BUMP = "a release request whose fold carries a dependency bump";
@@ -114,7 +114,7 @@ public final class ProjectsContract {
      * The front desk doors of {@code qits projects desk} (qits-1572). Pending on the provider: the
      * golden masters pinned in the root pom record no such state yet, so both rows are skipped with
      * this state and their door, and stay out of the pact file. They go live with no change here
-     * once qits-maintenance bumps {@code qits.qits-projects-golden-masters.version} past the release
+     * once qits-maintenance bumps {@code qits.qits.projects-goservice-golden-masters.version} past the release
      * that records this state under the operation ids {@link #DESK_PROMPT_OPERATION} and {@link
      * #DESK_ANSWER_OPERATION}: write the pact again with {@code -Dgolden.update=true} on that bump. If
      * the provider records them under other operation ids, the ids here follow.
@@ -127,7 +127,7 @@ public final class ProjectsContract {
      * qits-1613): pending on the provider the same way the two rows above are. The golden masters
      * pinned in the root pom record no such state yet, so the row is skipped with this state and
      * its door, and stays out of the pact file. It goes live with no change here once
-     * qits-maintenance bumps {@code qits.qits-projects-golden-masters.version} past the release
+     * qits-maintenance bumps {@code qits.qits.projects-goservice-golden-masters.version} past the release
      * that records this state under the operation id {@link #DESK_TRIGGERS_OPERATION}: write the
      * pact again with {@code -Dgolden.update=true} on that bump. If the provider records it under
      * another operation id, the id here follows.
@@ -140,7 +140,7 @@ public final class ProjectsContract {
      * the same way {@link #DESK_RUNNING} is: the golden masters pinned in the root pom record no
      * such state yet, so all three rows are skipped with this state and their door, and stay out
      * of the pact file. They go live with no change here once qits-maintenance bumps {@code
-     * qits.projects-golden-masters.version} past the qits-projects-service release that records
+     * qits.projects-goservice-golden-masters.version} past the qits-projects-service release that records
      * this state under the operation ids {@link #LIST_AGENTS_OPERATION}, {@link
      * #PROMPT_AGENT_OPERATION} and {@link #AGENT_ANSWER_OPERATION}: write the pact again with
      * {@code -Dgolden.update=true} on that bump. If the provider records them under other
@@ -159,7 +159,7 @@ public final class ProjectsContract {
     /**
      * {@code qits ideas} (epic qits-888): the provider records the idea doors in this state, and
      * {@code createIdea} in {@link #NO_WORK} too. Pending until qits-maintenance bumps {@code
-     * qits.projects-golden-masters.version} to a release that records it (qits-projects-service
+     * qits.projects-goservice-golden-masters.version} to a release that records it (qits-projects-service
      * 2026.1030.185452 does); on that bump write the pact again with {@code -Dgolden.update=true}.
      */
     static final String IDEAS = "a project with ideas";
@@ -169,7 +169,7 @@ public final class ProjectsContract {
      * provider records the drop door, {@code reprioritizeIdea}, as a {@code below} drop, and {@code
      * patchIdea} with {@code {"priority":5}}, in this state (qits-projects-service
      * 2026.1031.205956). Pending until qits-maintenance bumps {@code
-     * qits.projects-golden-masters.version} to that release or a later one; on that bump write the
+     * qits.projects-goservice-golden-masters.version} to that release or a later one; on that bump write the
      * pact again with {@code -Dgolden.update=true}.
      */
     static final String IDEAS_ONE_RANKED = "a project with three ideas, one with a priority";
@@ -196,7 +196,7 @@ public final class ProjectsContract {
      * createPitch} and {@code addPitchVersion} are recorded with that agent's bearer ({@code
      * authorization}), since only a named agent pitches and only the pitch's agent adds a version, so
      * those rows send it as their {@code Authorization} header; {@code archivePitch} as the admin
-     * caller. Pending until qits-maintenance bumps {@code qits.projects-golden-masters.version} past
+     * caller. Pending until qits-maintenance bumps {@code qits.projects-goservice-golden-masters.version} past
      * the qits-projects-service release that records this state; on that bump write the pact again
      * with {@code -Dgolden.update=true}.
      */
@@ -243,7 +243,7 @@ public final class ProjectsContract {
      */
     static final String TAGS_ENUM = "properties.tags.items.enum";
 
-    private static final CliPact BASE = CliPact.of("qits-projects-service", "qits-projects");
+    private static final CliPact BASE = CliPact.of("qits-projects-goservice", "qits-projects");
 
     // --- what the commands read -----------------------------------------------------------------
 
@@ -363,7 +363,7 @@ public final class ProjectsContract {
     /**
      * {@code qits release-request move} (qits-1665): the provider records it in {@link
      * #FROZEN_WITH_A_QUEUED_NEXT}. Pending on the provider until qits-maintenance bumps {@code
-     * qits.projects-golden-masters.version} past the qits-projects-service release that records it;
+     * qits.projects-goservice-golden-masters.version} past the qits-projects-service release that records it;
      * the row is skipped until then and stays out of the pact file. Write the pact again with {@code
      * -Dgolden.update=true} on that bump.
      * <p>

@@ -1,0 +1,945 @@
+{
+  "requests": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "qualifiedId": "contract-suite-app-rr-1",
+      "repoId": "00000000-0000-4000-8000-000000000002",
+      "repoName": "contract-suite-app",
+      "backingBranch": "release/contract-suite-app-rr-1",
+      "sources": [
+        {
+          "kind": "BRANCH",
+          "name": "main",
+          "ref": "refs/heads/main",
+          "implicit": false,
+          "priority": "MEDIUM",
+          "addedBy": "contract-seeder",
+          "feature": false,
+          "explicitJoin": false
+        },
+        {
+          "kind": "BRANCH",
+          "name": "bump/contract-service",
+          "ref": "refs/heads/bump/contract-service",
+          "implicit": false,
+          "priority": "BLOCKING",
+          "addedBy": "contract-seeder",
+          "feature": false,
+          "explicitJoin": false
+        }
+      ],
+      "priority": "BLOCKING",
+      "mergedSha": "0000000000000000000000000000000000000007",
+      "state": "PENDING",
+      "unattended": false,
+      "gateTicketId": null,
+      "detail": "Waiting for a person to approve 0000000000",
+      "approvalRequired": true,
+      "approvalState": "WAITING",
+      "approvedBy": null,
+      "approvedAt": null,
+      "approvalNote": null,
+      "approvalRequirements": [
+        {
+          "id": "manual-review",
+          "reason": "configured by manual-review",
+          "admits": [
+            "person"
+          ],
+          "excludesAuthors": false,
+          "detail": null,
+          "satisfied": false,
+          "satisfiedBy": null
+        }
+      ],
+      "gates": [
+        {
+          "kind": "AUTOMATIONS",
+          "state": "PENDING",
+          "detail": null
+        },
+        {
+          "kind": "CI",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "APPROVAL",
+          "state": "PENDING",
+          "detail": "configured by manual-review"
+        }
+      ],
+      "automations": [
+        {
+          "kind": "estate-pins",
+          "label": "Estate pins",
+          "state": "FRESH",
+          "foldSha": "0000000000000000000000000000000000000007",
+          "runId": "bump-00000000-0000-4000-8000-000000000004",
+          "branch": "maintenance/estate-pins",
+          "detail": null,
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "failure": null
+        },
+        {
+          "kind": "screenshot-baselines",
+          "label": "Screenshot baselines",
+          "state": "FRESH",
+          "foldSha": "0000000000000000000000000000000000000007",
+          "runId": "bump-00000000-0000-4000-8000-000000000005",
+          "branch": "maintenance/screenshot-baselines",
+          "detail": null,
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "failure": null
+        },
+        {
+          "kind": "entity-diagram",
+          "label": "Entity diagram",
+          "state": "PENDING",
+          "foldSha": "0000000000000000000000000000000000000007",
+          "runId": "bump-00000000-0000-4000-8000-000000000006",
+          "branch": "maintenance/entity-diagram",
+          "detail": "Run in flight",
+          "updatedAt": "2026-01-01T00:00:00Z",
+          "failure": null
+        }
+      ],
+      "conflict": null,
+      "version": null,
+      "supersededBy": null,
+      "supersededByQualifiedId": null,
+      "releasedSha": null,
+      "mergedToMainAt": null,
+      "retryable": false,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z",
+      "pipeline": {
+        "phases": [
+          {
+            "phase": "QA",
+            "state": "WAITING_FOR_PRE_RUN",
+            "runId": null,
+            "startedAt": null,
+            "finishedAt": null,
+            "detail": "QA starts once every automation is fresh or waived at this fold"
+          }
+        ],
+        "gates": [
+          {
+            "between": "PRE_RUN_QA",
+            "kind": "AUTOMATIONS",
+            "state": "PENDING",
+            "detail": null
+          },
+          {
+            "between": "QA_PUBLISH",
+            "kind": "CI",
+            "state": "PASSED",
+            "detail": null
+          },
+          {
+            "between": "QA_PUBLISH",
+            "kind": "APPROVAL",
+            "state": "PENDING",
+            "detail": "configured by manual-review"
+          }
+        ]
+      },
+      "qualityGates": [
+        {
+          "kind": "automations",
+          "label": "Automations",
+          "position": "pre-run-qa",
+          "state": "PENDING",
+          "detail": "Waiting for: Entity diagram",
+          "checks": [
+            {
+              "name": "Estate pins",
+              "state": "PASSED",
+              "detail": "FRESH",
+              "runId": "bump-00000000-0000-4000-8000-000000000004"
+            },
+            {
+              "name": "Screenshot baselines",
+              "state": "PASSED",
+              "detail": "FRESH",
+              "runId": "bump-00000000-0000-4000-8000-000000000005"
+            },
+            {
+              "name": "Entity diagram",
+              "state": "PENDING",
+              "detail": "PENDING: Run in flight",
+              "runId": "bump-00000000-0000-4000-8000-000000000006"
+            }
+          ],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "ci",
+          "label": "CI build",
+          "position": "qa-publish",
+          "state": "PASSED",
+          "detail": "Run 00000000-0000-4000-8000-000000000007 passed for 0000000000",
+          "checks": [
+            {
+              "name": "Run 00000000-0000-4000-8000-000000000007",
+              "state": "PASSED",
+              "detail": "SUCCESS on release/contract-suite-app-rr-1",
+              "runId": "00000000-0000-4000-8000-000000000007"
+            }
+          ],
+          "runId": "00000000-0000-4000-8000-000000000007",
+          "link": null
+        },
+        {
+          "kind": "approval",
+          "label": "Approval",
+          "position": "qa-publish",
+          "state": "PENDING",
+          "detail": "configured by manual-review (person)",
+          "checks": [],
+          "runId": null,
+          "link": null
+        }
+      ],
+      "preRun": {
+        "state": "PENDING"
+      },
+      "queuedBehind": null,
+      "queuedBehindQualifiedId": null,
+      "queuedNext": null,
+      "queuedNextQualifiedId": null,
+      "featureFreeze": {
+        "features": 0,
+        "threshold": 3,
+        "frozen": false,
+        "source": "PLATFORM"
+      },
+      "participants": [
+        "contract-seeder"
+      ],
+      "items": [
+        {
+          "source": "bump/contract-service",
+          "label": "bump/contract-service",
+          "workItem": null
+        }
+      ],
+      "sourceMoves": [],
+      "deployHold": false,
+      "deployHoldBy": null,
+      "deployHoldAt": null,
+      "deployHoldReason": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "qualifiedId": "contract-service-rr-3",
+      "repoId": "00000000-0000-4000-8000-000000000009",
+      "repoName": "contract-service",
+      "backingBranch": "release/contract-service-rr-3",
+      "sources": [],
+      "priority": "MEDIUM",
+      "mergedSha": "0000000000000000000000000000000000000006",
+      "state": "READY",
+      "unattended": false,
+      "gateTicketId": null,
+      "detail": null,
+      "approvalRequired": false,
+      "approvalState": "NOT_REQUIRED",
+      "approvedBy": null,
+      "approvedAt": null,
+      "approvalNote": null,
+      "approvalRequirements": [],
+      "gates": [
+        {
+          "kind": "AUTOMATIONS",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "CI",
+          "state": "PASSED",
+          "detail": null
+        }
+      ],
+      "automations": null,
+      "conflict": null,
+      "version": null,
+      "supersededBy": null,
+      "supersededByQualifiedId": null,
+      "releasedSha": null,
+      "mergedToMainAt": null,
+      "retryable": false,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z",
+      "pipeline": null,
+      "qualityGates": [
+        {
+          "kind": "automations",
+          "label": "Automations",
+          "position": "pre-run-qa",
+          "state": "PASSED",
+          "detail": null,
+          "checks": [],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "ci",
+          "label": "CI build",
+          "position": "qa-publish",
+          "state": "PASSED",
+          "detail": "Run 00000000-0000-4000-8000-00000000000a passed for 0000000000",
+          "checks": [
+            {
+              "name": "Run 00000000-0000-4000-8000-00000000000a",
+              "state": "PASSED",
+              "detail": "SUCCESS on release/contract-service-rr-3",
+              "runId": "00000000-0000-4000-8000-00000000000a"
+            }
+          ],
+          "runId": "00000000-0000-4000-8000-00000000000a",
+          "link": null
+        }
+      ],
+      "preRun": {
+        "state": "PASSED"
+      },
+      "queuedBehind": null,
+      "queuedBehindQualifiedId": null,
+      "queuedNext": null,
+      "queuedNextQualifiedId": null,
+      "featureFreeze": {
+        "features": 0,
+        "threshold": 3,
+        "frozen": false,
+        "source": "PLATFORM"
+      },
+      "participants": [
+        "contract-seeder"
+      ],
+      "items": [],
+      "sourceMoves": [],
+      "deployHold": false,
+      "deployHoldBy": null,
+      "deployHoldAt": null,
+      "deployHoldReason": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "qualifiedId": "contract-service-rr-2",
+      "repoId": "00000000-0000-4000-8000-000000000009",
+      "repoName": "contract-service",
+      "backingBranch": "release/contract-service-rr-2",
+      "sources": [],
+      "priority": "MEDIUM",
+      "mergedSha": "0000000000000000000000000000000000000005",
+      "state": "REJECTED",
+      "unattended": false,
+      "gateTicketId": null,
+      "detail": "Run 00000000-0000-4000-8000-00000000000c finished FAILURE for 0000000000000000000000000000000000000005",
+      "approvalRequired": false,
+      "approvalState": "NOT_REQUIRED",
+      "approvedBy": null,
+      "approvedAt": null,
+      "approvalNote": null,
+      "approvalRequirements": [],
+      "gates": [
+        {
+          "kind": "AUTOMATIONS",
+          "state": "PENDING",
+          "detail": null
+        },
+        {
+          "kind": "CI",
+          "state": "FAILED",
+          "detail": null
+        }
+      ],
+      "automations": null,
+      "conflict": null,
+      "version": null,
+      "supersededBy": null,
+      "supersededByQualifiedId": null,
+      "releasedSha": null,
+      "mergedToMainAt": null,
+      "retryable": false,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z",
+      "pipeline": null,
+      "qualityGates": [
+        {
+          "kind": "automations",
+          "label": "Automations",
+          "position": "pre-run-qa",
+          "state": "PENDING",
+          "detail": "Waiting for the automations to answer",
+          "checks": [],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "ci",
+          "label": "CI build",
+          "position": "qa-publish",
+          "state": "FAILED",
+          "detail": "Run 00000000-0000-4000-8000-00000000000c finished FAILURE for 0000000000",
+          "checks": [
+            {
+              "name": "Run 00000000-0000-4000-8000-00000000000c",
+              "state": "FAILED",
+              "detail": "FAILURE on release/contract-service-rr-2",
+              "runId": "00000000-0000-4000-8000-00000000000c"
+            }
+          ],
+          "runId": "00000000-0000-4000-8000-00000000000c",
+          "link": null
+        }
+      ],
+      "preRun": {
+        "state": "PENDING"
+      },
+      "queuedBehind": null,
+      "queuedBehindQualifiedId": null,
+      "queuedNext": null,
+      "queuedNextQualifiedId": null,
+      "featureFreeze": {
+        "features": 0,
+        "threshold": 3,
+        "frozen": false,
+        "source": "PLATFORM"
+      },
+      "participants": [
+        "contract-seeder"
+      ],
+      "items": [],
+      "sourceMoves": [],
+      "deployHold": false,
+      "deployHoldBy": null,
+      "deployHoldAt": null,
+      "deployHoldReason": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000000d",
+      "qualifiedId": "contract-frontend-rr-3",
+      "repoId": "00000000-0000-4000-8000-00000000000e",
+      "repoName": "contract-frontend",
+      "backingBranch": "release/contract-frontend-rr-3",
+      "sources": [
+        {
+          "kind": "RELEASED_TAG",
+          "name": "2026.101.100200",
+          "ref": "refs/tags/2026.101.100200",
+          "implicit": true,
+          "priority": null,
+          "addedBy": null,
+          "feature": false,
+          "explicitJoin": false
+        }
+      ],
+      "priority": "MEDIUM",
+      "mergedSha": null,
+      "state": "CONFLICTED",
+      "unattended": false,
+      "gateTicketId": null,
+      "detail": "The sources cannot be folded: src/theme.css",
+      "approvalRequired": false,
+      "approvalState": "NOT_REQUIRED",
+      "approvedBy": null,
+      "approvedAt": null,
+      "approvalNote": null,
+      "approvalRequirements": [],
+      "gates": [
+        {
+          "kind": "AUTOMATIONS",
+          "state": "PENDING",
+          "detail": null
+        },
+        {
+          "kind": "CI",
+          "state": "PENDING",
+          "detail": null
+        },
+        {
+          "kind": "DEPLOYMENT",
+          "state": "PENDING",
+          "detail": null
+        }
+      ],
+      "automations": null,
+      "conflict": {
+        "target": "release/contract-frontend-rr-3",
+        "conflicts": [
+          {
+            "path": "src/theme.css",
+            "head": "refs/heads/feature/dark-theme",
+            "headSha": "0000000000000000000000000000000000000029",
+            "reason": "content",
+            "kind": "file",
+            "base": "0000000000000000000000000000000000000028",
+            "ours": "000000000000000000000000000000000000002a",
+            "theirs": "0000000000000000000000000000000000000029"
+          }
+        ]
+      },
+      "version": null,
+      "supersededBy": null,
+      "supersededByQualifiedId": null,
+      "releasedSha": null,
+      "mergedToMainAt": null,
+      "retryable": false,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z",
+      "pipeline": null,
+      "qualityGates": [
+        {
+          "kind": "automations",
+          "label": "Automations",
+          "position": "pre-run-qa",
+          "state": "PENDING",
+          "detail": "Waiting for the automations to answer",
+          "checks": [],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "ci",
+          "label": "CI build",
+          "position": "qa-publish",
+          "state": "PENDING",
+          "detail": "Nothing is folded yet",
+          "checks": [],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "deployment-not-rolled-back",
+          "label": "Deployment not rolled back",
+          "position": "deploy-finalized",
+          "state": "PENDING",
+          "detail": "Nothing is released yet",
+          "checks": [],
+          "runId": null,
+          "link": null
+        }
+      ],
+      "preRun": {
+        "state": "PENDING"
+      },
+      "queuedBehind": null,
+      "queuedBehindQualifiedId": null,
+      "queuedNext": null,
+      "queuedNextQualifiedId": null,
+      "featureFreeze": {
+        "features": 0,
+        "threshold": 3,
+        "frozen": false,
+        "source": "PLATFORM"
+      },
+      "participants": [
+        "contract-seeder"
+      ],
+      "items": [],
+      "sourceMoves": [],
+      "deployHold": false,
+      "deployHoldBy": null,
+      "deployHoldAt": null,
+      "deployHoldReason": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000000f",
+      "qualifiedId": "contract-frontend-rr-2",
+      "repoId": "00000000-0000-4000-8000-00000000000e",
+      "repoName": "contract-frontend",
+      "backingBranch": "release/contract-frontend-rr-2",
+      "sources": [
+        {
+          "kind": "RELEASED_TAG",
+          "name": "2026.101.100200",
+          "ref": "refs/tags/2026.101.100200",
+          "implicit": true,
+          "priority": null,
+          "addedBy": null,
+          "feature": false,
+          "explicitJoin": false
+        }
+      ],
+      "priority": "MEDIUM",
+      "mergedSha": "0000000000000000000000000000000000000003",
+      "state": "FAILED",
+      "unattended": false,
+      "gateTicketId": null,
+      "detail": "The release could not push its tag: the git host refused the push.",
+      "approvalRequired": false,
+      "approvalState": "NOT_REQUIRED",
+      "approvedBy": null,
+      "approvedAt": null,
+      "approvalNote": null,
+      "approvalRequirements": [],
+      "gates": [
+        {
+          "kind": "AUTOMATIONS",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "CI",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "DEPLOYMENT",
+          "state": "PENDING",
+          "detail": null
+        }
+      ],
+      "automations": null,
+      "conflict": null,
+      "version": null,
+      "supersededBy": null,
+      "supersededByQualifiedId": null,
+      "releasedSha": null,
+      "mergedToMainAt": null,
+      "retryable": true,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z",
+      "pipeline": null,
+      "qualityGates": [
+        {
+          "kind": "automations",
+          "label": "Automations",
+          "position": "pre-run-qa",
+          "state": "PASSED",
+          "detail": null,
+          "checks": [],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "ci",
+          "label": "CI build",
+          "position": "qa-publish",
+          "state": "PASSED",
+          "detail": "Run 00000000-0000-4000-8000-000000000010 passed for 0000000000",
+          "checks": [
+            {
+              "name": "Run 00000000-0000-4000-8000-000000000010",
+              "state": "PASSED",
+              "detail": "SUCCESS on release/contract-frontend-rr-2",
+              "runId": "00000000-0000-4000-8000-000000000010"
+            }
+          ],
+          "runId": "00000000-0000-4000-8000-000000000010",
+          "link": null
+        },
+        {
+          "kind": "deployment-not-rolled-back",
+          "label": "Deployment not rolled back",
+          "position": "deploy-finalized",
+          "state": "PENDING",
+          "detail": "Nothing is released yet",
+          "checks": [],
+          "runId": null,
+          "link": null
+        }
+      ],
+      "preRun": {
+        "state": "PASSED"
+      },
+      "queuedBehind": null,
+      "queuedBehindQualifiedId": null,
+      "queuedNext": null,
+      "queuedNextQualifiedId": null,
+      "featureFreeze": {
+        "features": 0,
+        "threshold": 3,
+        "frozen": false,
+        "source": "PLATFORM"
+      },
+      "participants": [
+        "contract-seeder"
+      ],
+      "items": [],
+      "sourceMoves": [],
+      "deployHold": false,
+      "deployHoldBy": null,
+      "deployHoldAt": null,
+      "deployHoldReason": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "qualifiedId": "contract-frontend-rr-1",
+      "repoId": "00000000-0000-4000-8000-00000000000e",
+      "repoName": "contract-frontend",
+      "backingBranch": "release/contract-frontend-rr-1",
+      "sources": [
+        {
+          "kind": "RELEASED_TAG",
+          "name": "2026.101.100200",
+          "ref": "refs/tags/2026.101.100200",
+          "implicit": true,
+          "priority": null,
+          "addedBy": null,
+          "feature": false,
+          "explicitJoin": false
+        }
+      ],
+      "priority": "MEDIUM",
+      "mergedSha": "0000000000000000000000000000000000000002",
+      "state": "RELEASED",
+      "unattended": false,
+      "gateTicketId": null,
+      "detail": null,
+      "approvalRequired": false,
+      "approvalState": "NOT_REQUIRED",
+      "approvedBy": null,
+      "approvedAt": null,
+      "approvalNote": null,
+      "approvalRequirements": [],
+      "gates": [
+        {
+          "kind": "AUTOMATIONS",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "CI",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "PUBLISH",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "DEPLOYMENT",
+          "state": "PENDING",
+          "detail": null
+        }
+      ],
+      "automations": null,
+      "conflict": null,
+      "version": "2026.101.100200",
+      "supersededBy": null,
+      "supersededByQualifiedId": null,
+      "releasedSha": "0000000000000000000000000000000000000014",
+      "mergedToMainAt": null,
+      "retryable": false,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z",
+      "pipeline": {
+        "phases": [
+          {
+            "phase": "QA",
+            "state": "SUCCESS",
+            "runId": "00000000-0000-4000-8000-000000000012",
+            "startedAt": "2026-01-01T00:00:00Z",
+            "finishedAt": "2026-01-01T00:00:00Z",
+            "detail": null
+          },
+          {
+            "phase": "PUBLISH",
+            "state": "SUCCESS",
+            "runId": "00000000-0000-4000-8000-000000000013",
+            "startedAt": "2026-01-01T00:00:00Z",
+            "finishedAt": "2026-01-01T00:00:00Z",
+            "detail": null
+          }
+        ],
+        "gates": [
+          {
+            "between": "PRE_RUN_QA",
+            "kind": "AUTOMATIONS",
+            "state": "PASSED",
+            "detail": null
+          },
+          {
+            "between": "QA_PUBLISH",
+            "kind": "CI",
+            "state": "PASSED",
+            "detail": null
+          },
+          {
+            "between": "PUBLISH_DEPLOY",
+            "kind": "PUBLISH",
+            "state": "PASSED",
+            "detail": null
+          },
+          {
+            "between": "DEPLOY_FINALIZED",
+            "kind": "DEPLOYMENT",
+            "state": "PENDING",
+            "detail": null
+          }
+        ]
+      },
+      "qualityGates": [
+        {
+          "kind": "automations",
+          "label": "Automations",
+          "position": "pre-run-qa",
+          "state": "PASSED",
+          "detail": null,
+          "checks": [],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "ci",
+          "label": "CI build",
+          "position": "qa-publish",
+          "state": "PASSED",
+          "detail": "Run 00000000-0000-4000-8000-000000000014 passed for 0000000000",
+          "checks": [
+            {
+              "name": "Run 00000000-0000-4000-8000-000000000014",
+              "state": "PASSED",
+              "detail": "SUCCESS on release/contract-frontend-rr-1",
+              "runId": "00000000-0000-4000-8000-000000000014"
+            }
+          ],
+          "runId": "00000000-0000-4000-8000-000000000014",
+          "link": null
+        },
+        {
+          "kind": "publish",
+          "label": "Publish run",
+          "position": "publish-deploy",
+          "state": "PASSED",
+          "detail": null,
+          "checks": [],
+          "runId": "00000000-0000-4000-8000-000000000013",
+          "link": null
+        },
+        {
+          "kind": "deployment-not-rolled-back",
+          "label": "Deployment not rolled back",
+          "position": "deploy-finalized",
+          "state": "PASSED",
+          "detail": "2026.101.100200 went live; a list read does not check for a rollback",
+          "checks": [],
+          "runId": null,
+          "link": null
+        }
+      ],
+      "preRun": {
+        "state": "PASSED"
+      },
+      "queuedBehind": null,
+      "queuedBehindQualifiedId": null,
+      "queuedNext": null,
+      "queuedNextQualifiedId": null,
+      "featureFreeze": {
+        "features": 0,
+        "threshold": 3,
+        "frozen": false,
+        "source": "PLATFORM"
+      },
+      "participants": [
+        "contract-seeder"
+      ],
+      "items": [],
+      "sourceMoves": [],
+      "deployHold": false,
+      "deployHoldBy": null,
+      "deployHoldAt": null,
+      "deployHoldReason": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "qualifiedId": "contract-service-rr-1",
+      "repoId": "00000000-0000-4000-8000-000000000009",
+      "repoName": "contract-service",
+      "backingBranch": "release/contract-service-rr-1",
+      "sources": [],
+      "priority": "MEDIUM",
+      "mergedSha": "0000000000000000000000000000000000000001",
+      "state": "FINALIZED",
+      "unattended": false,
+      "gateTicketId": null,
+      "detail": null,
+      "approvalRequired": false,
+      "approvalState": "NOT_REQUIRED",
+      "approvedBy": null,
+      "approvedAt": null,
+      "approvalNote": null,
+      "approvalRequirements": [],
+      "gates": [
+        {
+          "kind": "AUTOMATIONS",
+          "state": "PASSED",
+          "detail": null
+        },
+        {
+          "kind": "CI",
+          "state": "PASSED",
+          "detail": null
+        }
+      ],
+      "automations": null,
+      "conflict": null,
+      "version": "2026.101.100100",
+      "supersededBy": null,
+      "supersededByQualifiedId": null,
+      "releasedSha": null,
+      "mergedToMainAt": null,
+      "retryable": false,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z",
+      "pipeline": null,
+      "qualityGates": [
+        {
+          "kind": "automations",
+          "label": "Automations",
+          "position": "pre-run-qa",
+          "state": "PASSED",
+          "detail": null,
+          "checks": [],
+          "runId": null,
+          "link": null
+        },
+        {
+          "kind": "ci",
+          "label": "CI build",
+          "position": "qa-publish",
+          "state": "PASSED",
+          "detail": "Run 00000000-0000-4000-8000-000000000016 passed for 0000000000",
+          "checks": [
+            {
+              "name": "Run 00000000-0000-4000-8000-000000000016",
+              "state": "PASSED",
+              "detail": "SUCCESS on release/contract-service-rr-1",
+              "runId": "00000000-0000-4000-8000-000000000016"
+            }
+          ],
+          "runId": "00000000-0000-4000-8000-000000000016",
+          "link": null
+        }
+      ],
+      "preRun": {
+        "state": "PASSED"
+      },
+      "queuedBehind": null,
+      "queuedBehindQualifiedId": null,
+      "queuedNext": null,
+      "queuedNextQualifiedId": null,
+      "featureFreeze": {
+        "features": 0,
+        "threshold": 3,
+        "frozen": false,
+        "source": "PLATFORM"
+      },
+      "participants": [
+        "contract-seeder"
+      ],
+      "items": [],
+      "sourceMoves": [],
+      "deployHold": false,
+      "deployHoldBy": null,
+      "deployHoldAt": null,
+      "deployHoldReason": null
+    }
+  ]
+}

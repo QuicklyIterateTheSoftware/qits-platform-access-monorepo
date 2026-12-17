@@ -55,7 +55,7 @@ contracts:
   # deployments.yml application or the repository name here, and the old name is neither.
   application: qits-platform-access-monorepo
   pacts:
-    qits-projects-service: { packages: [maven] }
+    qits-projects-goservice: { packages: [maven] }
     qits-workspaces-goservice: { packages: [maven] }
     qits-workspace-daemon: { packages: [maven] }
     qits-artifacts-goservice: { packages: [maven] }
@@ -131,10 +131,10 @@ contracts:
         getTelemetryTrace: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
-      # qits-3398: qits-landing-app moves its pact with qits-projects to the Go service's name first;
-      # the CLI follows in its next release, which drops this line.
-      qits-projects-goservice: "qits-3398: qits-landing-app pacts with qits-projects under this name before the CLI does"
-      qits-projects-service:
+      # qits-3398: the pacts with qits-projects name its Go service now. The old name stays excluded
+      # until both the CLI and qits-landing-app have released their pacts under the new one.
+      qits-projects-service: "renamed qits-projects-goservice (qits-3398): the calls of qits-projects are pacted under that name"
+      qits-projects-goservice:
         getProject: "landing open-project (ui); the qits CLI has no command for it yet"
         listProjectWorkBriefs: "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet"
         listWorkDossierAssets: "landing show-work-item (ui); the qits CLI has no command for it yet"

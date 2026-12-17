@@ -328,7 +328,9 @@ final class WorkEntities {
         optional(rows, e, "parent", "parent");
         optional(rows, e, "position", "position");
         optional(rows, e, "repository", "repositoryId");
-        optional(rows, e, "inspired by", "inspiredBy");
+        // The idea's logical id (qits-i-12, qits-3611) where the service sent it, else its UUID.
+        optional(rows, e, "inspired by",
+                text(e, "inspiredByQualifiedId").isEmpty() ? "inspiredBy" : "inspiredByQualifiedId");
         optional(rows, e, "error issue", "errorIssue");
         optional(rows, e, supersededByLabel(e), "supersededBy");
         if (!text(e, "implementedAt").isEmpty()) {
