@@ -3117,13 +3117,16 @@ With --repository it shows that repository's open requests only. Open means ever
 
 The FREEZE column is the soft feature freeze: counted branches of the threshold in force (1/3), 3/3 frozen once the request takes no more new branches, off when the threshold is 0, and queued for the request that waits behind a frozen one. A dash means the platform sent no freeze.
 
+--last lists each repository's last release request instead, one per repository, as the Components page shows it: its open request, else its newest released one. With --repository it shows that repository's alone. It takes no --state.
+
 ```
-qits release-request list [--githost-url <url>] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--state <STATE|all>]
+qits release-request list [--githost-url <url>] [--last] [--limit <n>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--state <STATE|all>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--last` | Each repository's last release request: its open one, else its newest released one. |
 | `--limit <n>` | Show at most this many requests, the first in the list's order. Default: all that came back. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3139,6 +3142,7 @@ qits release-request --project qits list
 qits release-request --project qits list --state all --limit 20
 qits release-request --project qits --repository qits-ci-service list
 qits release-request --project qits --repository qits-ci-service list --state all -o json
+qits release-request --project qits list --last
 ```
 
 ### Exit codes
