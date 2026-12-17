@@ -190,11 +190,13 @@ public final class ReleaseApi {
     }
 
     /**
-     * {@code {"request":{…}}}: the request, approved at {@code mergedSha}.
+     * {@code {"request":{…}}}: the request, approved at {@code mergedSha}. {@code kind} is SHA (this
+     * fold only) or REQUEST (this fold and every later one of the request, qits-4032); null sends no
+     * kind, so the service's default, SHA, applies.
      */
-    public JsonNode approveReleaseRequest(String repoId, String requestId, String mergedSha, String note)
-            throws CliFailure, InterruptedException {
-        return decideReleaseRequest(repoId, requestId, "approve", mergedSha, note);
+    public JsonNode approveReleaseRequest(String repoId, String requestId, String mergedSha, String note,
+            String kind) throws CliFailure, InterruptedException {
+        return decideReleaseRequest(repoId, requestId, "approve", mergedSha, note, kind);
     }
 
     /**
@@ -202,15 +204,18 @@ public final class ReleaseApi {
      */
     public JsonNode declineReleaseRequest(String repoId, String requestId, String mergedSha, String note)
             throws CliFailure, InterruptedException {
-        return decideReleaseRequest(repoId, requestId, "decline", mergedSha, note);
+        return decideReleaseRequest(repoId, requestId, "decline", mergedSha, note, null);
     }
 
-    private JsonNode decideReleaseRequest(String repoId, String requestId, String verb, String mergedSha, String note)
-            throws CliFailure, InterruptedException {
+    private JsonNode decideReleaseRequest(String repoId, String requestId, String verb, String mergedSha, String note,
+            String kind) throws CliFailure, InterruptedException {
         ObjectNode body = JSON.createObjectNode();
         body.put("mergedSha", mergedSha);
         if (note != null && !note.isBlank()) {
             body.put("note", note.strip());
+        }
+        if (kind != null) {
+            body.put("kind", kind);
         }
         return client.post(uri(REQUESTS_OF + segment(repoId) + "/release-requests/"
                 + segment(requestId) + "/" + verb), body, false);

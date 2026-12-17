@@ -279,8 +279,9 @@ public final class ReleaseContract {
     private static final Call APPROVE = (api, params, recorded) -> {
         JsonNode b = body(recorded);
         String note = b.hasNonNull("note") ? b.path("note").asText() : null;
+        String kind = b.hasNonNull("kind") ? b.path("kind").asText() : null;
         JsonNode request = api.approveReleaseRequest(params.get("repoId"), params.get("requestId"),
-                b.path("mergedSha").asText(), note).path("request");
+                b.path("mergedSha").asText(), note, kind).path("request");
         assertRequest(request);
         assertThat(ProjectsApi.text(request, "approvalState")).isEqualTo("APPROVED");
     };

@@ -252,10 +252,12 @@ final class ReleaseStepCommands {
                             + "a step that waits is followed from its start. Terminal control characters are "
                             + "taken out of every line.",
                     "While the step runs, its log comes from its container, page after page. Once the "
-                            + "container is gone, a failed step keeps the end of its log (at most 64 KiB) and any "
-                            + "other step keeps none. --follow prints that kept end once the container is gone, "
-                            + "under a line that says so, from after the lines it already printed where it can "
-                            + "tell."},
+                            + "container is gone, the log kept when the step ended is read instead: every step "
+                            + "that ended, cancelled ones too, keeps its whole log up to 8 MiB; past that its "
+                            + "head, its error lines and its end, a line marking each cut. A step from before "
+                            + "qits-4008 keeps only the end of a failed one. --follow prints the kept log once "
+                            + "the container is gone, under a line that says so, from after the lines it "
+                            + "already printed where it can tell."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits step 104",
@@ -344,7 +346,7 @@ final class ReleaseStepCommands {
                 if (!any[0]) {
                     out.println(noLog(found.step()));
                 } else if ("STORED".equals(log.source())) {
-                    out.println("--- the end of the log, as kept when the step failed ---");
+                    out.println("--- the log, as kept when the step ended ---");
                 }
                 if (log.cut()) {
                     out.println("--- stopped after " + MAX_PAGES + " pages ---");
@@ -363,8 +365,7 @@ final class ReleaseStepCommands {
             if (!ReleaseStepView.ended(step)) {
                 return "(no output yet)";
             }
-            return "FAILED".equalsIgnoreCase(text(step, "state")) ? "(no output kept)"
-                    : "(no output kept: only a failed step keeps its log once its container is gone)";
+            return "(no output kept)";
         }
 
         /** The last lines of a failed step's log; a log that cannot be read is a note, not a failure. */
@@ -391,20 +392,22 @@ final class ReleaseStepCommands {
     /**
      * {@code step --follow}: asks for the step's state, then for every page of the log written since
      * the last one, every {@link #POLL}, until a read after the step ended has printed the rest.
-     * Reading the state first is what makes that last read complete. A stored tail (the container is
-     * gone) is the END of the log, not the page after the cursor asked (qits-4003), and is printed
-     * once, under a line that says it is the stored end: a log whose lines carry timestamps (a lease's
-     * own) from after the last line already printed, so no line comes twice; a command's log, whose
-     * lines carry none, from after the last lines printed when the tail holds them, else whole.
+     * Reading the state first is what makes that last read complete. Once the container is gone the
+     * service answers the log kept when the step ended, from its start, not the page after the cursor
+     * asked (qits-4003): it is read to its last page and printed once, under a line that says so. A log
+     * whose lines carry timestamps (a lease's own) from after the last line already printed, so no line
+     * comes twice; a command's log, whose lines carry none, from after as many lines as were printed
+     * when it holds them there (qits-4038), else from after the last lines printed when it holds them,
+     * else whole. A step from before qits-4008 keeps only the end of a failed one.
      */
     static final class Follower {
 
-        /** How many of the last lines printed a stored tail with no timestamps holds to pick up after them. */
+        /** How many of the last lines printed a stored log with no timestamps holds to pick up after them. */
         static final int OVERLAP = 20;
 
-        /** The line before what a stored tail adds to the lines already printed. */
+        /** The line before what a stored log adds to the lines already printed. */
         static final String REST =
-                "--- the container is gone; the rest of the log, as kept when the step failed ---";
+                "--- the container is gone; the rest of the log, as kept when the step ended ---";
 
         private final Found found;
         private final CliContext context;
@@ -413,8 +416,10 @@ final class ReleaseStepCommands {
         private String after;
         private Instant lastStamp;
         private boolean printed;
+        /** How many lines were printed: where a whole stored log with no timestamps picks up. */
+        private int count;
         private boolean storedShown;
-        /** The last {@link #OVERLAP} lines printed, raw: where a stored tail with no timestamps picks up. */
+        /** The last {@link #OVERLAP} lines printed, raw: where a stored log with no timestamps picks up. */
         private final ArrayDeque<String> recent = new ArrayDeque<>();
 
         Follower(Found found, CliContext context) {
@@ -466,7 +471,7 @@ final class ReleaseStepCommands {
                 if ("STORED".equals(text(answer, "source"))) {
                     if (!storedShown) {
                         storedShown = true;
-                        printNew(text);
+                        printNew(stored(answer));
                     }
                     return;
                 }
@@ -484,6 +489,22 @@ final class ReleaseStepCommands {
             }
         }
 
+        /** The stored log whole: its first page, then each next one while a page says truncated. */
+        private String stored(JsonNode answer) throws CliFailure, InterruptedException {
+            StringBuilder all = new StringBuilder(text(answer, "text"));
+            String at = after;
+            for (int page = 1; page < MAX_PAGES && !stopped; page++) {
+                String next = text(answer, "next");
+                if (!answer.path("truncated").asBoolean(false) || next.isEmpty() || next.equals(at)) {
+                    break;
+                }
+                at = next;
+                answer = found.api().stepLog(found.repoId(), found.requestId(), found.id(), at);
+                all.append(text(answer, "text"));
+            }
+            return all.toString();
+        }
+
         private void print(String text) {
             for (String line : ReleaseStepView.split(text)) {
                 Instant stamp = ReleaseStepView.stamp(line);
@@ -492,6 +513,7 @@ final class ReleaseStepCommands {
                 }
                 out.println(SafeText.line(line));
                 printed = true;
+                count++;
                 recent.addLast(line);
                 if (recent.size() > OVERLAP) {
                     recent.removeFirst();
@@ -500,7 +522,7 @@ final class ReleaseStepCommands {
             out.flush();
         }
 
-        /** The stored tail: every line once nothing was printed, else only the lines after the last one. */
+        /** The stored log: every line once nothing was printed, else only the lines after the last one. */
         private void printNew(String text) {
             if (!printed) {
                 print(text);
@@ -529,24 +551,35 @@ final class ReleaseStepCommands {
         }
 
         /**
-         * A stored tail with no timestamps (a command's log) after lines were printed: where it picks
-         * up cannot be read from a cursor, so it is found by content. The tail is printed from after
-         * the first place that ends with the last lines printed (all {@link #OVERLAP} of them, or the
-         * tail's start onwards); with no such place it is printed whole, saying it may repeat lines.
+         * A stored log with no timestamps (a command's log) after lines were printed: where it picks
+         * up cannot be read from a cursor, so it is found by content. A whole log holds the lines
+         * printed at its start: it is printed from after as many lines (qits-4038). Else it is printed
+         * from after the first place that ends with the last lines printed (all {@link #OVERLAP} of
+         * them, or the log's start onwards); with no such place it is printed whole, saying it may
+         * repeat lines.
          */
         private void printUnstamped(List<String> tail) {
-            int from = overlapEnd(tail);
+            int from = holdsPrinted(tail) ? count : overlapEnd(tail);
             if (from == tail.size()) {
                 return;
             }
             out.println(from < 0
-                    ? "--- the container is gone; the end of the log, as kept when the step failed (it may "
-                            + "repeat lines above) ---"
+                    ? "--- the container is gone; the log, as kept when the step ended (it may repeat "
+                            + "lines above) ---"
                     : REST);
             for (String line : tail.subList(Math.max(from, 0), tail.size())) {
                 out.println(SafeText.line(line));
             }
             out.flush();
+        }
+
+        /** Whether the log's first lines are the ones printed: the last {@link #OVERLAP} of them end there. */
+        private boolean holdsPrinted(List<String> log) {
+            if (count > log.size()) {
+                return false;
+            }
+            List<String> last = new ArrayList<>(recent);
+            return log.subList(count - last.size(), count).equals(last);
         }
 
         /** The index after the first place in tail that ends with the lines printed last, or -1. */

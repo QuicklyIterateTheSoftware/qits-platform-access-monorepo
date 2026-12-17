@@ -850,12 +850,22 @@ public class ReleaseRequestCommand implements Runnable {
         abstract JsonNode decide(ReleaseApi api, String repoId, String requestId, String mergedSha, String note)
                 throws CliFailure, InterruptedException;
 
+        /** What the decision holds for beyond its fold, as the first line ends: nothing by default. */
+        String holds() {
+            return "";
+        }
+
+        /** Refuses a malformed option of the subclass's own before anything is read; nothing by default. */
+        void check() throws CliFailure {
+        }
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.options.output);
             if (request.isBlank() || (sha != null && sha.isBlank())) {
                 throw new CliFailure("--request and --sha must not be empty.", CliFailure.USAGE);
             }
+            check();
             InProject in = parent.inProject(context);
             ReleaseApi release = in.api().release();
             JsonNode found = release.projectReleaseRequest(text(in.project(), "id"), request.strip())
@@ -874,7 +884,7 @@ public class ReleaseRequestCommand implements Runnable {
                 SafeJson.print(context.out(), answer);
                 return 0;
             }
-            context.out().println(done() + " " + name + " at " + fold + ".");
+            context.out().println(done() + " " + name + " at " + fold + holds() + ".");
             printRequest(context.out(), answer.path("request"));
             printRequirements(context.out(), "Requirements after " + verb() + ":", answer.path("request"));
             return 0;
@@ -883,19 +893,28 @@ public class ReleaseRequestCommand implements Runnable {
 
     @CommandLine.Command(name = "approve", mixinStandardHelpOptions = true,
             description = {"Approve the fold a release request is on, so it may release once its gates are green.",
-                    "The approval is for one fold, the request's merged sha. A push that folds the request again "
-                            + "leaves it behind, and the new fold needs an approval of its own. It prints the "
-                            + "request's approval requirements, with their admitted roles and whether each is "
-                            + "satisfied, before the decision and again after, then the request that came back."},
+                    "The approval is given at one fold, the request's merged sha. With --kind sha, the default, it "
+                            + "holds for that fold only: a push that folds the request again leaves it behind, and "
+                            + "the new fold needs an approval of its own. With --kind request it carries to every "
+                            + "later fold of the same request; the build and every other gate still run again on "
+                            + "each fold. It prints the request's approval requirements, with their admitted roles "
+                            + "and whether each is satisfied, and by whom, of which kind, and whether carried from "
+                            + "an earlier fold, before the decision and again after, then the request that came "
+                            + "back."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits approve --request qits-ci-service-rr-221 "
                             + "--sha 3f9c2e1a7b8d4c6e5f0a1b2c3d4e5f6a7b8c9d0e",
                     "  qits release-request --project qits approve --request qits-ci-service-rr-221 "
                             + "--note \"Read the diff: the pin moves to the export release.\"",
+                    "  qits release-request --project qits approve --request qits-ci-service-rr-221 "
+                            + "--sha 3f9c2e1a7b8d4c6e5f0a1b2c3d4e5f6a7b8c9d0e --kind request",
                     "",
                     "- Give --sha to approve exactly the fold you read. Without it the command approves whatever "
                             + "fold the request is on when it reads it.",
+                    "- --kind request approves what the request will become, not only what you read: a later join, "
+                            + "dependency bump or automation commit releases on it without anybody reading that "
+                            + "fold. Give it only when that is what you mean.",
                     "- A person holding qits:admin may satisfy a requirement that admits person. An agent may "
                             + "satisfy a requirement that admits agent or agent@<its project>, including one on "
                             + "the very request it asked for, unless that requirement excludes the request's own "
@@ -913,9 +932,33 @@ public class ReleaseRequestCommand implements Runnable {
                     HelpText.USAGE})
     public static class ApproveCommand extends DecisionCommand {
 
+        @CommandLine.Option(names = "--kind", paramLabel = "sha|request",
+                description = "What the approval holds for. sha: this fold only; the request folds again and the "
+                        + "approval lapses. request: this fold and every later fold of the request. In any case. "
+                        + "Default: the platform's (sha).")
+        String kind;
+
         @Override
         String verb() {
             return "approve";
+        }
+
+        @Override
+        void check() throws CliFailure {
+            if (kind != null && !List.of("SHA", "REQUEST").contains(kind.strip().toUpperCase(Locale.ROOT))) {
+                throw new CliFailure("--kind must be sha or request, not '" + SafeText.line(kind) + "'.",
+                        CliFailure.USAGE);
+            }
+        }
+
+        /** The kind as the door takes it, or null so the service's default applies. */
+        private String kind() {
+            return kind == null ? null : kind.strip().toUpperCase(Locale.ROOT);
+        }
+
+        @Override
+        String holds() {
+            return "REQUEST".equals(kind()) ? " and every later fold of the request" : "";
         }
 
         @Override
@@ -926,13 +969,14 @@ public class ReleaseRequestCommand implements Runnable {
         @Override
         JsonNode decide(ReleaseApi api, String repoId, String requestId, String mergedSha, String note)
                 throws CliFailure, InterruptedException {
-            return api.approveReleaseRequest(repoId, requestId, mergedSha, note);
+            return api.approveReleaseRequest(repoId, requestId, mergedSha, note, kind());
         }
     }
 
     @CommandLine.Command(name = "decline", mixinStandardHelpOptions = true,
             description = {"Decline the fold a release request is on, so it does not release.",
-                    "The request goes REJECTED and comes back by itself when one of its branches gets a new push, "
+                    "A decline holds for the fold it names only; there is no --kind. The request goes REJECTED and "
+                            + "comes back by itself when one of its branches gets a new push, "
                             + "which makes a new fold to judge. It is not withdraw: WITHDRAWN is final. It prints "
                             + "the request's approval requirements, with their admitted roles and whether each is "
                             + "satisfied, before the decision and again after, then the request that came back."},
@@ -1907,7 +1951,7 @@ public class ReleaseRequestCommand implements Runnable {
                 Table.cell(admits(requirement), 30),
                 requirement.path("excludesAuthors").asBoolean() ? "yes" : "no",
                 requirement.path("satisfied").asBoolean() ? "yes" : "no",
-                Table.cell(satisfiedBy(requirement), 60))));
+                Table.cell(satisfiedBy(requirement, text(request, "mergedSha")), 100))));
         Table.print(out, "  ", List.of("ID", "REASON", "ADMITS", "EXCLUDES AUTHORS", "SATISFIED", "SATISFIED BY"),
                 rows);
     }
@@ -1919,14 +1963,29 @@ public class ReleaseRequestCommand implements Runnable {
         return String.join(", ", roles);
     }
 
-    /** Who satisfied the requirement, holding which roles, and when; a dash when nobody has. */
-    private static String satisfiedBy(JsonNode requirement) {
+    /**
+     * Who satisfied the requirement, holding which roles, and when; a dash when nobody has. Then the
+     * approval's kind (qits-4032), SHA or REQUEST, and, when it was given at another fold than the
+     * one the request is on, which: "carried from <short sha>". A service older than the kind sends
+     * neither field, and the cell is what it was.
+     */
+    private static String satisfiedBy(JsonNode requirement, String requestFold) {
         JsonNode by = requirement.path("satisfiedBy");
         if (!by.isObject()) {
             return "-";
         }
         List<String> roles = new ArrayList<>();
         by.path("roles").forEach(role -> roles.add(role.asText()));
-        return text(by, "approver") + " (" + String.join(", ", roles) + ") at " + Table.time(text(by, "at"));
+        StringBuilder cell = new StringBuilder(text(by, "approver") + " (" + String.join(", ", roles) + ") at "
+                + Table.time(text(by, "at")));
+        String kind = text(by, "kind");
+        if (!kind.isBlank()) {
+            cell.append(", ").append(kind);
+        }
+        String givenAt = text(by, "mergedSha");
+        if (!givenAt.isBlank() && !requestFold.isBlank() && !givenAt.equals(requestFold)) {
+            cell.append(", carried from ").append(shortSha(givenAt));
+        }
+        return cell.toString();
     }
 }

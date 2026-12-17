@@ -3320,16 +3320,17 @@ qits release-request --project qits --repository qits-ci-service withdraw --requ
 
 Approve the fold a release request is on, so it may release once its gates are green.
 
-The approval is for one fold, the request's merged sha. A push that folds the request again leaves it behind, and the new fold needs an approval of its own. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, before the decision and again after, then the request that came back.
+The approval is given at one fold, the request's merged sha. With --kind sha, the default, it holds for that fold only: a push that folds the request again leaves it behind, and the new fold needs an approval of its own. With --kind request it carries to every later fold of the same request; the build and every other gate still run again on each fold. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, and by whom, of which kind, and whether carried from an earlier fold, before the decision and again after, then the request that came back.
 
 ```
-qits release-request approve --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--sha <merged sha>]
+qits release-request approve --request <id> [--githost-url <url>] [--kind sha|request] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--sha <merged sha>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--request <id>` | Required. The request: its id as list shows it (qits-ci-service-rr-221), in any case, or its whole uuid. It is found in the project, so --repository is not needed. |
 | `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--kind sha\|request` | What the approval holds for. sha: this fold only; the request folds again and the approval lapses. request: this fold and every later fold of the request. In any case. Default: the platform's (sha). |
 | `--note <text>` | Why, in a sentence, for the record. A decline's note becomes the request's detail, the first thing whoever answers the decline reads. Default: none. |
 | `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
 | `--project <project>` | The project: its id, slug or name. |
@@ -3343,9 +3344,11 @@ qits release-request approve --request <id> [--githost-url <url>] [--note <text>
 ```
 qits release-request --project qits approve --request qits-ci-service-rr-221 --sha 3f9c2e1a7b8d4c6e5f0a1b2c3d4e5f6a7b8c9d0e
 qits release-request --project qits approve --request qits-ci-service-rr-221 --note "Read the diff: the pin moves to the export release."
+qits release-request --project qits approve --request qits-ci-service-rr-221 --sha 3f9c2e1a7b8d4c6e5f0a1b2c3d4e5f6a7b8c9d0e --kind request
 ```
 
 - Give --sha to approve exactly the fold you read. Without it the command approves whatever fold the request is on when it reads it.
+- --kind request approves what the request will become, not only what you read: a later join, dependency bump or automation commit releases on it without anybody reading that fold. Give it only when that is what you mean.
 - A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project>, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each open requirement and the roles it admits.
 - HTTP 409 means the request is on another fold than the one sent (the message names the one it is on now), has no fold, has concluded or is being released, or every requirement at the fold is already satisfied. Read it again and judge the fold it is on.
 
@@ -3359,7 +3362,7 @@ qits release-request --project qits approve --request qits-ci-service-rr-221 --n
 
 Decline the fold a release request is on, so it does not release.
 
-The request goes REJECTED and comes back by itself when one of its branches gets a new push, which makes a new fold to judge. It is not withdraw: WITHDRAWN is final. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, before the decision and again after, then the request that came back.
+A decline holds for the fold it names only; there is no --kind. The request goes REJECTED and comes back by itself when one of its branches gets a new push, which makes a new fold to judge. It is not withdraw: WITHDRAWN is final. It prints the request's approval requirements, with their admitted roles and whether each is satisfied, before the decision and again after, then the request that came back.
 
 ```
 qits release-request decline --request <id> [--githost-url <url>] [--note <text>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--sha <merged sha>]
@@ -3920,7 +3923,7 @@ Show one release step with every field: its place in the queue and what it waits
 
 A FAILED step also shows the last lines of its log, enough to see why. --logs prints the whole log instead. --follow prints the log as it is written, until the step ends; a step that waits is followed from its start. Terminal control characters are taken out of every line.
 
-While the step runs, its log comes from its container, page after page. Once the container is gone, a failed step keeps the end of its log (at most 64 KiB) and any other step keeps none. --follow prints that kept end once the container is gone, under a line that says so, from after the lines it already printed where it can tell.
+While the step runs, its log comes from its container, page after page. Once the container is gone, the log kept when the step ended is read instead: every step that ended, cancelled ones too, keeps its whole log up to 8 MiB; past that its head, its error lines and its end, a line marking each cut. A step from before qits-4008 keeps only the end of a failed one. --follow prints the kept log once the container is gone, under a line that says so, from after the lines it already printed where it can tell.
 
 ```
 qits release-request step [--follow] [--githost-url <url>] [--logs] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] <step id>

@@ -375,7 +375,7 @@ class ReleaseStepCommandsTest {
                 "2026-12-15T09:58:01Z one",
                 "2026-12-15T09:58:02Z two",
                 "2026-12-15T09:58:03Z three",
-                "--- the container is gone; the rest of the log, as kept when the step failed ---",
+                "--- the container is gone; the rest of the log, as kept when the step ended ---",
                 "2026-12-15T09:58:04Z four",
                 "--- step 104 ended: SUCCEEDED, exit 0, took 1m00s / ~3m00s ---");
         assertThat(sent("GET", STEP_BASE + "104/log")).extracting(FakePlatform.Request::query)
@@ -410,7 +410,7 @@ class ReleaseStepCommandsTest {
                 "--- following the log of step 104; Ctrl-C stops ---",
                 "[INFO] Scanning for projects...",
                 "WARN pact",
-                "--- the container is gone; the rest of the log, as kept when the step failed ---",
+                "--- the container is gone; the rest of the log, as kept when the step ended ---",
                 "[ERROR] Tests run: 9, Failures: 1",
                 "[INFO] BUILD FAILURE",
                 "--- step 104 ended: FAILED #2, exit 1, took 1m00s / ~3m00s ---");
@@ -441,11 +441,42 @@ class ReleaseStepCommandsTest {
         assertThat(log).containsExactly(
                 "--- following the log of step 104; Ctrl-C stops ---",
                 "compiling",
-                "--- the container is gone; the end of the log, as kept when the step failed (it may repeat "
+                "--- the container is gone; the log, as kept when the step ended (it may repeat "
                         + "lines above) ---",
                 "[ERROR] Tests run: 9, Failures: 1",
                 "[INFO] BUILD FAILURE",
                 "--- step 104 ended: FAILED #2, exit 1, took 1m00s / ~3m00s ---");
+    }
+
+    /**
+     * qits-4038: every ended step keeps its whole log, from its start, paged by stored cursors. It is
+     * read to its last page and printed from after as many lines as were printed, though the last
+     * lines printed come earlier in it too.
+     */
+    @Test
+    void followReadsTheWholeStoredLogAndPicksUpAfterTheLinesPrinted() throws Exception {
+        AtomicInteger stateReads = new AtomicInteger();
+        String cancelled = step(104, "FINISHED", null, null, "FAILED", null, "CANCELLED", true);
+        platform.route("GET", STEPS + "/104", request -> ok("{\"step\":"
+                + (stateReads.incrementAndGet() < 2 ? RUNNING_STEP : cancelled) + "}"));
+        String ticks = "tick\n".repeat(25);
+        Map<String, String> pages = Map.of(
+                "", page(ticks, false, "125", "LEASE"),
+                "after=125", page(ticks, true, "stored:125", "STORED"),
+                "after=stored%3A125", page("tick\ntick\ntick\ntick\ntick\ncancelled\n", false, "", "STORED"));
+        platform.route("GET", STEP_BASE + "104/log",
+                request -> ok(pages.get(request.query() == null ? "" : request.query())));
+
+        Result r = run("release-request", "--project", "qits", "step", "104", "--follow");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        List<String> log = r.out().lines().dropWhile(l -> !l.startsWith("--- following")).toList();
+        assertThat(log).hasSize(1 + 25 + 1 + 6 + 1);
+        assertThat(log.subList(26, 33)).containsExactly(
+                "--- the container is gone; the rest of the log, as kept when the step ended ---",
+                "tick", "tick", "tick", "tick", "tick", "cancelled");
+        assertThat(sent("GET", STEP_BASE + "104/log")).extracting(FakePlatform.Request::query)
+                .containsExactly(null, "after=125", "after=stored%3A125");
     }
 
     @Test
