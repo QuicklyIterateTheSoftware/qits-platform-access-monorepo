@@ -780,13 +780,13 @@
  ┌ release-request ▸ list ─────────────────────────────────────────────────────────────────────────┐
  │   --state           ▸ (any)                                                                     │
  │   --limit             (any)                                                                     │
+ │   --last              (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --release-url       (any)                                                                     │
  │   --project           (any)                                                                     │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -811,13 +811,13 @@
  ┌ release-request ▸ list ─────────────────────────────────────────────────────────────────────────┐
  │   --state           ▸ (any)                                                                     │
  │   --limit             (any)                                                                     │
+ │   --last              (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --release-url       (any)                                                                     │
  │   --project           (any)                                                                     │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -1028,13 +1028,13 @@
  ┌ release-request ▸ list ─────────────────────────────────────────────────────────────────────────┐
  │   --state           ▸ (any)                                                                     │
  │   --limit             (any)                                                                     │
+ │   --last              (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --release-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -1059,13 +1059,13 @@
  ┌ release-request ▸ list ─────────────────────────────────────────────────────────────────────────┐
  │   --state           ▸ (any)                                                                     │
  │   --limit             (any)                                                                     │
+ │   --last              (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --release-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -1090,13 +1090,13 @@
  ┌ release-request ▸ list ─────────────────────────────────────────────────────────────────────────┐
  │   --state           ▸ (any)                                                                     │
  │   --limit             (any)                                                                     │
+ │   --last              (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --release-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -1121,13 +1121,13 @@
  ┌ release-request ▸ list ─────────────────────────────────────────────────────────────────────────┐
  │   --state           ▸ (any)                                                                     │
  │   --limit             (any)                                                                     │
+ │   --last              (any)                                                                     │
  │   --projects-url      (any)                                                                     │
  │   --output            (any)                                                                     │
  │   --githost-url       (any)                                                                     │
  │   --release-url       (any)                                                                     │
  │   --project           contract-00000001                                                         │
  │   --repository        (any)                                                                     │
- │                                                                                                 │
  │                                                                                                 │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
