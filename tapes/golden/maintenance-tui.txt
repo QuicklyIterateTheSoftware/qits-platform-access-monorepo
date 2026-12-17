@@ -593,7 +593,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
  │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, bumps lists every  │
- │                                                                                                 │
+ │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -624,7 +624,7 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
  │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, bumps lists every  │
- │                                                                                                 │
+ │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │

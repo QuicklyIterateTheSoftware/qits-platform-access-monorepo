@@ -530,9 +530,9 @@
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
-ed/offered)  LOGIN                       QUARANTINED
+ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE
 lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 0/0, total 2/6         -
-             claude:PRESENT kimi:ABSENT  no
+             claude:PRESENT kimi:ABSENT  no           -
 $
 
 
@@ -561,9 +561,9 @@ $
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
-ed/offered)  LOGIN                       QUARANTINED
+ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE
 lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 0/0, total 2/6         -
-             claude:PRESENT kimi:ABSENT  no
+             claude:PRESENT kimi:ABSENT  no           -
 $
 
 
