@@ -237,6 +237,16 @@ public final class ReleaseContract {
         });
     };
 
+    // qits-4014: list --last, each repository's last release request in one read.
+    private static final Call LAST_RELEASES = (api, params, recorded) -> {
+        JsonNode requests = api.projectLastReleases(params.get("projectId")).path("requests");
+        assertThat(requests).isNotEmpty().allSatisfy(r -> {
+            assertThat(ProjectsApi.text(r, "id")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "repoName")).isNotBlank();
+            assertThat(ProjectsApi.text(r, "state")).isNotBlank();
+        });
+    };
+
     private static final Call CREATE_REQUEST = (api, params, recorded) -> {
         JsonNode b = body(recorded);
         String priority = b.hasNonNull("priority") ? b.path("priority").asText() : null;
@@ -468,6 +478,12 @@ public final class ReleaseContract {
                 "listProjectReleaseRequests", concat(List.of("requests[].id", "requests[].qualifiedId",
                         "requests[].repoName", "requests[].state", "requests[].approvalState", "requests[].priority",
                         "requests[].version", "requests[].updatedAt"), ITEMS, FREEZE)))
+                .anyLength(LIST_OPEN_ENDED));
+        // qits-4014: each repository's last release request.
+        rows.add(row("qits release-request list --last", PROJECT_FINAL, "listProjectLastReleases",
+                "projectLastReleases", LAST_RELEASES).consumes(held(PROJECT_FINAL, "listProjectLastReleases",
+                concat(List.of("requests[].id", "requests[].qualifiedId", "requests[].repoId", "requests[].repoName",
+                        "requests[].state", "requests[].version", "requests[].updatedAt"), ITEMS)))
                 .anyLength(LIST_OPEN_ENDED));
         // qits-3953: the lists in the order the platform runs them, with each request's queue.
         rows.add(row("qits release-request list", STEPS, "listProjectReleaseRequests", "projectReleaseRequests",

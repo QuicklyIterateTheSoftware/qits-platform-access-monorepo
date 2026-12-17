@@ -244,13 +244,17 @@ public class ReleaseRequestCommand implements Runnable {
                     "The FREEZE column is the soft feature freeze: counted branches of the threshold in force "
                             + "(1/3), 3/3 frozen once the request takes no more new branches, off when the "
                             + "threshold is 0, and queued for the request that waits behind a frozen one. A dash "
-                            + "means the platform sent no freeze."},
+                            + "means the platform sent no freeze.",
+                    "--last lists each repository's last release request instead, one per repository, as the "
+                            + "Components page shows it: its open request, else its newest released one. With "
+                            + "--repository it shows that repository's alone. It takes no --state."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits release-request --project qits list",
                     "  qits release-request --project qits list --state all --limit 20",
                     "  qits release-request --project qits --repository qits-ci-service list",
-                    "  qits release-request --project qits --repository qits-ci-service list --state all -o json"},
+                    "  qits release-request --project qits --repository qits-ci-service list --state all -o json",
+                    "  qits release-request --project qits list --last"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
     @TuiCommand(effect = Effect.READ)
@@ -270,11 +274,19 @@ public class ReleaseRequestCommand implements Runnable {
                         + "came back.")
         Integer limit;
 
+        @CommandLine.Option(names = "--last",
+                description = "Each repository's last release request: its open one, else its newest released "
+                        + "one.")
+        boolean last;
+
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
             boolean json = json(parent.options.output);
             if (limit != null && limit < 1) {
                 throw new CliFailure("--limit must be 1 or more.", CliFailure.USAGE);
+            }
+            if (last) {
+                return lastReleases(context, json);
             }
             boolean openOnly = state == null || state.isBlank();
             boolean wholeProject = parent.repository == null || parent.repository.isBlank();
@@ -337,6 +349,45 @@ public class ReleaseRequestCommand implements Runnable {
                             Table.cell(text(r, "priority"), 10),
                             Table.cell(ReleaseRequestRefs.items(r), 60),
                             Table.cell(text(r, "version"), 24),
+                            Table.time(text(r, "updatedAt")))).toList());
+            return 0;
+        }
+
+        /**
+         * Each repository's last release request (qits-4011), in one read of the project's; with
+         * --repository, the one whose name or id it gives.
+         */
+        private int lastReleases(CliContext context, boolean json) throws CliFailure, InterruptedException {
+            if (state != null && !state.isBlank()) {
+                throw new CliFailure("--last takes no --state: it shows each repository's last release request.",
+                        CliFailure.USAGE);
+            }
+            InProject in = parent.inProject(context);
+            JsonNode answer = in.api().release().projectLastReleases(text(in.project(), "id"));
+            String repository = parent.repository == null ? "" : parent.repository.strip();
+            if (!repository.isEmpty()) {
+                answer = keep(answer, Integer.MAX_VALUE,
+                        r -> repository.equals(text(r, "repoName")) || repository.equals(text(r, "repoId")));
+            }
+            answer = limited(answer, limit);
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            List<JsonNode> requests = new ArrayList<>();
+            answer.path("requests").forEach(requests::add);
+            if (requests.isEmpty()) {
+                context.out().println("No release requests for "
+                        + (repository.isEmpty() ? "project " + in.label() : repository) + ".");
+                return 0;
+            }
+            Table.print(context.out(), "", List.of("ID", "REPOSITORY", "STATE", "VERSION", "ITEMS", "UPDATED"),
+                    requests.stream().map(r -> List.of(
+                            Table.cell(ReleaseRequestRefs.label(r), 60),
+                            Table.cell(text(r, "repoName"), 40),
+                            Table.cell(text(r, "state"), 12),
+                            Table.cell(text(r, "version"), 24),
+                            Table.cell(ReleaseRequestRefs.items(r), 60),
                             Table.time(text(r, "updatedAt")))).toList());
             return 0;
         }

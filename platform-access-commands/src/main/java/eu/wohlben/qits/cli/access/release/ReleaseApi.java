@@ -82,6 +82,14 @@ public final class ReleaseApi {
     }
 
     /**
+     * {@code {"requests":[…]}}: each repository's last release request (qits-4011): its open one, or
+     * else its newest released one, one per repository of the project.
+     */
+    public JsonNode projectLastReleases(String projectId) throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/projects/" + segment(projectId) + "/last-releases"));
+    }
+
+    /**
      * {@code {"request":{…}}}: the project's request that {@code ref} names, its uuid or its
      * qualified id ({@code qits-ci-service-rr-12}). Another project's request is a 404.
      */
