@@ -365,7 +365,7 @@ qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract
 
 ## qits projects
 
-The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, reconcile reads one's project.yml again and asserts its dns record again, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran. Other commands take a project's id, slug or name as --project.
+The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran. Other commands take a project's id, slug or name as --project.
 
 ## qits projects list
 

@@ -28,7 +28,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ProjectsCommand.AgentSessionsCommand.class, ProjectsCommand.ReconcileCommand.class},
         description = "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to "
                 + "one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, "
-                + "reconcile reads one's project.yml again and asserts its dns record again, "
+                + "reconcile reads one's project.yml again and re-asserts its domain, "
                 + "agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent "
                 + "sessions one's desk container ran. Other commands take a project's id, slug or name as --project.")
 public class ProjectsCommand implements Runnable {
