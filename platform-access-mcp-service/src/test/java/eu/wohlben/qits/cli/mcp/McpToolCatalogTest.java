@@ -500,7 +500,7 @@ class McpToolCatalogTest {
                 "workspaces_history", "workspaces_log", "workspaces_agents_sign-in_status",
                 "workspaces_agents_plugins_list", "agents_list", "agents_show", "agents_sessions", "agents_transcript",
                 "agents_chat", "agents_files_list", "agents_files_read", "agents_files_detect", "agents_draft_show",
-                "targets_work-volumes_list");
+                "targets_work-volumes_list", "targets_maintenance_schedule_list");
         // The default is what keeps a new command out: no marker, or a marker without an effect, is a write.
         assertThat(TuiCommands.effectOf(new Object())).isEqualTo(Effect.WRITE);
         assertThat(TuiCommands.effectOf(new eu.wohlben.qits.cli.access.projects.WorkCommand.CreateCommand()))

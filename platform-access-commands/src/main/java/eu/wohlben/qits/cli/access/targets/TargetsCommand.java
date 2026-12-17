@@ -24,6 +24,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -55,7 +56,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 TargetsCommand.DeleteCommand.class, TargetsCommand.LeasesCommand.class,
                 TargetsCommand.SignInCommand.class, TargetDockerCommand.class,
                 TargetWorkVolumesCommand.class, TargetSwarmServicesCommand.class,
-                TargetUsageCommand.class},
+                TargetUsageCommand.class, TargetMaintenanceCommand.class},
         description = {"The execution targets qits-system-runner runs on, and their leases: list them with their "
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
                 + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
@@ -65,7 +66,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "target's own docker containers and volumes without a shell on it; and read or purge the "
                 + "volumes that hold a lease's state to one target. `swarm-services` lists the services of the "
                 + "platform's own swarm, which qits-system reads beside the targets. `usage` shows every "
-                + "target's live CPU, memory and storage use, whether it is online, and its leases.",
+                + "target's live CPU, memory and storage use, whether it is online, and its leases. `maintenance` puts a "
+                + "target in maintenance (no new leases; running ones drain or end) now, later or on a weekly "
+                + "schedule.",
                 "A target is named by its name or its id (`qits targets list` shows both)."},
         footerHeading = "%nNotes:%n",
         footer = {"- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a "
@@ -76,6 +79,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "audited, or qits:system, which ends its own.",
                 "- `qits targets docker` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent and "
                         + "qits:system are refused (HTTP 403). Every call is audited; see its own help.",
+                "- `qits targets maintenance` start, end, schedule add and schedule remove need qits:admin, "
+                        + "qits:admin-agent, qits:desk-admin, qits:desk or qits:system; schedule list is open to "
+                        + "qits:agent.",
                 "- `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent "
                         + "alone is refused (HTTP 403). Every purge is audited.",
                 "- create and rotate-token print an install line that carries a one-time token: alone on stdout, "
@@ -623,6 +629,7 @@ public class TargetsCommand implements Runnable {
         rows.add(List.of("git mirror", yesNo(target, "gitMirror")));
         rows.add(List.of("artifacts mirror", yesNo(target, "artifactsMirror")));
         rows.add(List.of("image mirror", yesNo(target, "imageMirror")));
+        rows.addAll(TargetMaintenanceCommand.rows(target));
         rows.add(List.of("created", Table.time(text(target, "createdAt"))));
         Table.print(out, "  ", null, rows);
     }
@@ -672,6 +679,9 @@ public class TargetsCommand implements Runnable {
                     + "used over the target's slot total. A reservation is a floor, not a limit: a type may use "
                     + "more while shared slots are free. A maximum is a limit: a type never runs more leases than "
                     + "its maximum.",
+                    "MAINTENANCE says what holds a target in maintenance now and until when (until ended: until "
+                            + "`qits targets maintenance end`), with its reason; else when its next window starts "
+                            + "(from: its ad hoc window, next: its soonest schedule); else -.",
                     "Release memory is the memory a target offers to release work, in MB: what its release "
                             + "leases take over what it offers (4000/8000 MB), or - when it offers none. When a "
                             + "target offers some, the list also says how many release leases wait for it, if any.",
@@ -700,7 +710,8 @@ public class TargetsCommand implements Runnable {
             boolean releaseOffered = false;
             for (JsonNode target : answer) {
                 rows.add(List.of(cell(target, "name", 30), connection(target), cell(target, "runnerVersion", 20),
-                        slots(target), releaseMemory(target), login(target), yesNo(target, "quarantined")));
+                        slots(target), releaseMemory(target), login(target), yesNo(target, "quarantined"),
+                        TargetMaintenanceCommand.column(target, ZoneId.systemDefault())));
                 releaseOffered |= offersReleaseMemory(target);
             }
             if (rows.isEmpty()) {
@@ -708,7 +719,7 @@ public class TargetsCommand implements Runnable {
                 return 0;
             }
             Table.print(context.out(), "", List.of("NAME", "CONNECTED", "VERSION", "SLOTS (" + SLOTS_LEGEND + ")",
-                    "RELEASE MEMORY (" + RELEASE_LEGEND + ")", "LOGIN", "QUARANTINED"),
+                    "RELEASE MEMORY (" + RELEASE_LEGEND + ")", "LOGIN", "QUARANTINED", TargetMaintenanceCommand.COLUMN),
                     rows);
             if (releaseOffered) {
                 int queued = queuedReleaseLeases(targets.api(context));
@@ -732,7 +743,9 @@ public class TargetsCommand implements Runnable {
                     + "version to which and since when), its node and kernel OOM kill counters with its "
                     + "last reported memory limit, the memory it holds back for the node's own processes, its "
                     + "release memory (offered, leased and free MB) and the release leases that wait for it, and "
-                    + "whether it keeps a git mirror, an artifacts mirror and an image mirror.",
+                    + "whether it keeps a git mirror, an artifacts mirror and an image mirror, and its maintenance: "
+                    + "whether a window holds it now and until when, its ad hoc window, and its recurring "
+                    + "schedules with when each next starts.",
                     "GET /system/api/targets/{id}; when the target offers release memory, then GET "
                             + "/system/api/targets/capacity?slotType=RELEASE. " + Doors.READ},
             footerHeading = HelpText.EXAMPLES,

@@ -151,6 +151,11 @@ contracts:
         setReleaseSourcePriority: "landing set-release-source-priority (ui); the qits CLI has no command for it yet"
         waiveReleaseRequestAutomations: "landing waive-release-automations (ui); the qits CLI has no command for it yet"
       qits-system-service:
+        # qits-3705: `qits targets maintenance` makes these five calls, but its pact rows wait as pending
+        # (only qits-system-goservice-golden-masters records the states; the pinned qits-system-golden-masters
+        # are the retired Java service's), so the CLI's pact does not hold them while landing's may.
+        addTargetMaintenanceSchedule: "qits targets maintenance schedule add (qits-3705); its pact row is pending until the system contract reads qits-system-goservice's golden masters"
+        clearTargetMaintenance: "qits targets maintenance end (qits-3705); its pact row is pending until the system contract reads qits-system-goservice's golden masters"
         closeTerminal: "landing terminate-system-terminal (ui); the qits CLI has no command for it yet"
         getContainerLogs: "landing show-swarm-node-container-logs (ui); the qits CLI has no command for it yet"
         getSwarmConfig: "landing show-swarm-config (ui); the qits CLI has no command for it yet"
@@ -167,7 +172,10 @@ contracts:
         listSwarmNodeTasks: "landing show-swarm-node (ui); the qits CLI has no command for it yet"
         listSwarmNodes: "landing show-swarm-nodes (ui); the qits CLI has no command for it yet"
         listSwarmSecrets: "landing show-swarm-secrets (ui); the qits CLI has no command for it yet"
+        listTargetMaintenanceSchedules: "qits targets maintenance schedule list (qits-3705); its pact row is pending until the system contract reads qits-system-goservice's golden masters"
         openTerminal: "landing open-system-terminal (ui); the qits CLI has no command for it yet"
+        removeTargetMaintenanceSchedule: "qits targets maintenance schedule remove (qits-3705); its pact row is pending until the system contract reads qits-system-goservice's golden masters"
+        setTargetMaintenance: "qits targets maintenance start (qits-3705); its pact row is pending until the system contract reads qits-system-goservice's golden masters"
       qits-workspace-daemon:
         detect: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
         getCommandLog: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"

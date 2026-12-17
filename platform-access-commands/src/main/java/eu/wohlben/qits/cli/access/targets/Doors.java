@@ -81,6 +81,14 @@ final class Doors {
     static final String WORK_VOLUMES = "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's "
             + "token or the delivery desk's carries. qits:agent alone is refused (HTTP 403) by design.";
 
+    /**
+     * setTargetMaintenance, clearTargetMaintenance, addTargetMaintenanceSchedule and
+     * removeTargetMaintenanceSchedule (qits-3705): qits:admin, qits:admin-agent, qits:desk-admin,
+     * qits:desk or qits:system, the roles patchTarget takes. listTargetMaintenanceSchedules is {@link
+     * #READ}'s.
+     */
+    static final String MAINTENANCE = WRITE;
+
     private Doors() {
     }
 }
