@@ -4845,7 +4845,7 @@ curl -x http://127.0.0.1:3128 https://example.com
 
 ## qits maintenance
 
-Jobs of qits-maintenance: bump shows how one job went, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
+Jobs of qits-maintenance: bump shows how one job went, bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
 
 ### Notes
 
@@ -4874,6 +4874,39 @@ qits maintenance bump 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
 ```
 
 - Run it again to follow a job: REQUESTED and RUNNING are not finished.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits maintenance bumps
+
+List the owed version bumps: every repository owed a bump, whether a release request carries it (IN FLIGHT), it waits on other owed repositories (WAITING), or it waits for room (OWED), and what its bump moves.
+
+GET /maintenance/api/bumps/standing (HTTP 200, {outcome, summary, capacity, free, owed, held, standing:[{repository, reason, blockedBy, changes}]}). The first line is the dispatcher's own sentence; -o json is the whole answer.
+
+```
+qits maintenance bumps [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
+| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits maintenance bumps
+qits maintenance bumps -o json
+```
+
+- A row's CHANGES names its first change and how many more there are.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.
 
 ### Exit codes
 

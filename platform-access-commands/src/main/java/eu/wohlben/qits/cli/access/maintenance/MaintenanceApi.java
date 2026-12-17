@@ -27,6 +27,15 @@ public final class MaintenanceApi {
     }
 
     /**
+     * {@code {outcome, summary, capacity, free, owed, held, standing:[{repository, reason (HELD|BLOCKED|
+     * READY), blockedBy, changes:[{ecosystem, name, from, to}]}]}} (qits-4019): where every owed version
+     * bump stands, as the landing app's bumps menu reads it.
+     */
+    public JsonNode bumpStanding() throws CliFailure, InterruptedException {
+        return client.get(uri("/maintenance/api/bumps/standing"));
+    }
+
+    /**
      * {@code [{ecosystem, name, repository, version, latest, occurredAt, sbomStatus, dependentCount,
      * behindCount}]} (qits-3659): every artifact the platform publishes, at its newest released
      * version, with how many repositories pin it and how many of those are behind, as the landing

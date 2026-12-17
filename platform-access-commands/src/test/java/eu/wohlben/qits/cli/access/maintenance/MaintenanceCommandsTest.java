@@ -34,6 +34,7 @@ class MaintenanceCommandsTest {
     private static final String VERSIONS_DOOR = "/maintenance/api/artifacts/versions";
     private static final String INGEST_DOOR = "/maintenance/api/artifacts/ingest";
     private static final String SBOM_JOB = "7f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e60";
+    private static final String STANDING_DOOR = "/maintenance/api/bumps/standing";
 
     @TempDir
     Path home;
@@ -68,6 +69,18 @@ class MaintenanceCommandsTest {
                   "sbomStatus":"FAILED","sbomError":"the sbom answer is not a CycloneDX document","ingestedAt":null}]
                 """);
         platform.answer("POST", INGEST_DOOR, 202, "{\"id\":\"" + SBOM_JOB + "\"}");
+        platform.answer("GET", STANDING_DOOR, """
+                {"outcome":"WAITING_ON_RELEASES","summary":"all 2 owed bump(s) wait on a release already on its way",
+                 "capacity":10,"free":2,"ciQueued":0,"owed":2,"held":1,"picks":[],"refused":[],
+                 "standing":[
+                  {"repository":"qits-agents-daemon","reason":"BLOCKED","blockedBy":["qits-workspace-oci"],
+                   "changes":[{"ecosystem":"docker","name":"qits/workspace","from":"2026.1216.1","to":"2026.1217.1"},
+                              {"ecosystem":"maven","name":"eu.wohlben.qits:qits-eventstream","from":"1","to":"2"}],
+                   "owedSince":"2026-12-16T20:00:00Z"},
+                  {"repository":"qits-workspace-oci","reason":"HELD","blockedBy":[],
+                   "changes":[{"ecosystem":"npm","name":"@qits/cli","from":"2026.1216.1","to":"2026.1217.1"}],
+                   "owedSince":null}]}
+                """);
     }
 
     @AfterEach
@@ -95,11 +108,44 @@ class MaintenanceCommandsTest {
     }
 
     @Test
+    void bumpsListsEveryOwedBumpWithItsStateWhatItWaitsOnAndWhatItMoves() {
+        Result r = run("maintenance", "bumps");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("all 2 owed bump(s) wait on a release already on its way")
+                .contains("2 owed, 1 in flight")
+                .contains("REPOSITORY").contains("STATE").contains("WAITS ON").contains("CHANGES")
+                .contains("qits-agents-daemon").contains("WAITING").contains("qits-workspace-oci")
+                .contains("qits/workspace 2026.1216.1 → 2026.1217.1 (+1 more)")
+                .contains("IN FLIGHT").contains("@qits/cli 2026.1216.1 → 2026.1217.1");
+    }
+
+    @Test
+    void bumpsSaysSoWhenNoneIsOwed() {
+        platform.answer("GET", STANDING_DOOR, """
+                {"outcome":"NOTHING_OWED","summary":"nothing is owed a bump","owed":0,"held":0,"picks":[],
+                 "standing":[],"refused":[]}
+                """);
+        Result r = run("maintenance", "bumps");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("No version bump is owed.").doesNotContain("REPOSITORY");
+    }
+
+    @Test
+    void bumpsJsonPrintsTheAnswerAsIs() {
+        Result r = run("maintenance", "bumps", "-o", "json");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("\"standing\"").contains("\"blockedBy\"");
+    }
+
+    @Test
     void theHelpNamesRemainingCommandsAndNotAutomations() {
         Result r = run("maintenance", "--help");
 
         assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("bump").contains("sbom").contains("artifacts")
+        assertThat(r.out()).contains("bump").contains("bumps").contains("sbom").contains("artifacts")
                 .doesNotContain("automations").doesNotContain("screenshot-baselines");
     }
 

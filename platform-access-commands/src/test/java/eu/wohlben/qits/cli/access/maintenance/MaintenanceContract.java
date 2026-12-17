@@ -32,6 +32,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * {@code qits maintenance artifacts} (qits-3659) is {@code listArtifacts}, in the states the landing
  * app's Components page reads it in: released artifacts, some behind, and none released.
+ * <p>
+ * {@code qits maintenance bumps} (qits-4019) is {@code getBumpStanding}, in the states the landing
+ * app's bumps menu reads it in: a bump in flight beside one waiting on it, one owed, and none owed.
  */
 public final class MaintenanceContract {
 
@@ -49,6 +52,11 @@ public final class MaintenanceContract {
 
     /** listArtifacts: {@code qits maintenance artifacts} (qits-3659), the landing Components page's state. */
     static final String RELEASED_SOME_BEHIND = "released artifacts, some behind";
+
+    /** getBumpStanding: {@code qits maintenance bumps} (qits-4019), the landing bumps menu's states. */
+    static final String BUMPS_HELD_AND_BLOCKED = "bumps held and blocked";
+    static final String BUMPS_OWED = "bumps owed to a repository";
+    static final String NOTHING_OWED = "nothing owed a bump";
 
     private static final CliPact BASE = CliPact.of("qits-maintenance-service", "qits-maintenance");
 
@@ -187,7 +195,44 @@ public final class MaintenanceContract {
         assertThat(answer).isEmpty();
     };
 
+    /** What {@code BumpsCommand.print} reads of the standing. */
+    static final List<String> STANDING = List.of("summary", "owed", "held", "standing[].repository",
+            "standing[].reason", "standing[].blockedBy", "standing[].changes[].name",
+            "standing[].changes[].from", "standing[].changes[].to");
+
+    /** {@code qits maintenance bumps}: the standing printed as the table prints it, one row per owed repository. */
+    private static final Call STANDING_READ = (api, params, recorded) -> {
+        JsonNode answer = api.bumpStanding();
+        assertThat(answer.path("standing")).isNotEmpty();
+        assertThat(BumpsCommand.rows(answer)).hasSize(answer.path("standing").size());
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        BumpsCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("REPOSITORY").contains(" owed, ");
+    };
+
+    /** {@code qits maintenance bumps} where nothing is owed. */
+    private static final Call NOTHING_OWED_READ = (api, params, recorded) -> {
+        JsonNode answer = api.bumpStanding();
+        assertThat(answer.path("standing").isArray()).isTrue();
+        assertThat(answer.path("standing")).isEmpty();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        BumpsCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("No version bump is owed.");
+    };
+
     static final List<CliRow> ROWS = List.of(
+            row("qits maintenance bumps", BUMPS_HELD_AND_BLOCKED, "getBumpStanding", "bumpStanding", STANDING_READ)
+                    .consumes(BASE.held(BUMPS_HELD_AND_BLOCKED, "getBumpStanding", STANDING))
+                    .anyLength("standing", "standing[].blockedBy", "standing[].changes")
+                    .request("GET /maintenance/api/bumps/standing"),
+            row("qits maintenance bumps", BUMPS_OWED, "getBumpStanding", "bumpStanding", STANDING_READ)
+                    .consumes(BASE.held(BUMPS_OWED, "getBumpStanding", STANDING))
+                    // It waits on nothing: blockedBy is recorded empty, so its length is bound as is.
+                    .anyLength("standing", "standing[].changes")
+                    .request("GET /maintenance/api/bumps/standing"),
+            row("qits maintenance bumps", NOTHING_OWED, "getBumpStanding", "bumpStanding", NOTHING_OWED_READ)
+                    .consumes("summary", "owed", "held", "standing")
+                    .request("GET /maintenance/api/bumps/standing"),
             row("qits maintenance bump", PENDING_BUMPS, "getBump", "bump", BUMP_READ)
                     .consumes(BASE.held(PENDING_BUMPS, "getBump", BUMP)),
             CliRow.of("qits artifacts fetch deployed-pacts", DEPLOYED_PACTS, "listDeployedPacts",
