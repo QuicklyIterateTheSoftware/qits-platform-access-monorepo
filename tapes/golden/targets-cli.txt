@@ -531,7 +531,7 @@
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
 ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE
-lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 0/0, total 2/6         -
+lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 1/0, total 2/6         -
              claude:PRESENT kimi:ABSENT  no           -
 $
 
@@ -562,7 +562,7 @@ $
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
 ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE
-lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 0/0, total 2/6         -
+lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 1/0, total 2/6         -
              claude:PRESENT kimi:ABSENT  no           -
 $
 
@@ -603,23 +603,23 @@ $ qits targets list -o json
     "source" : "REPORTED"
   },
   "reservations" : {
-    "ci" : 2,
     "workspace" : 2,
     "desk" : 1,
     "agent" : 0
   },
   "maximums" : {
-    "ci" : null,
     "workspace" : null,
     "desk" : null,
     "agent" : null
   },
   "used" : {
-    "ci" : 1,
     "workspace" : 1,
     "desk" : 0,
-    "agent" : 0
+    "agent" : 1
   },
+  "login" : {
+    "claude" : "PRESENT",
+    "kimi" : "ABSENT",
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets list -o json
 [ {
@@ -634,30 +634,30 @@ $ qits targets list -o json
     "source" : "REPORTED"
   },
   "reservations" : {
-    "ci" : 2,
     "workspace" : 2,
     "desk" : 1,
     "agent" : 0
   },
   "maximums" : {
-    "ci" : null,
     "workspace" : null,
     "desk" : null,
     "agent" : null
   },
   "used" : {
-    "ci" : 1,
     "workspace" : 1,
     "desk" : 0,
-    "agent" : 0
+    "agent" : 1
   },
+  "login" : {
+    "claude" : "PRESENT",
+    "kimi" : "ABSENT",
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets sign-in
 Every target is signed in for claude.
 $ qits targets sign-in --harness kimi
 1 target is not signed in for kimi:
 
-  lab  login ABSENT, slots ws 1/2, desk 0/1, agent 0/0, total 2/6
+  lab  login ABSENT, slots ws 1/2, desk 0/1, agent 1/0, total 2/6
     qits targets sign-in --target lab --harness kimi
 $
 
@@ -688,7 +688,7 @@ Every target is signed in for claude.
 $ qits targets sign-in --harness kimi
 1 target is not signed in for kimi:
 
-  lab  login ABSENT, slots ws 1/2, desk 0/1, agent 0/0, total 2/6
+  lab  login ABSENT, slots ws 1/2, desk 0/1, agent 1/0, total 2/6
     qits targets sign-in --target lab --harness kimi
 $
 

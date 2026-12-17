@@ -529,12 +529,12 @@
 
 ────────────────────────────────────────────────────────────────────────────────
 $ qits toggles list
-SLUG              DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET
-maintenance-go    false    0        1      -          -
-observability-go  false    0        1      -          -
-system-go         false    0        1      -          -
-toggles-smoke     false    0        1      -          -
+SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET
+toggles-smoke  false    0        1      -          -
 $
+
+
+
 
 
 
@@ -560,12 +560,12 @@ $
 
 ────────────────────────────────────────────────────────────────────────────────
 $ qits toggles list
-SLUG              DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET
-maintenance-go    false    0        1      -          -
-observability-go  false    0        1      -          -
-system-go         false    0        1      -          -
-toggles-smoke     false    0        1      -          -
+SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET
+toggles-smoke  false    0        1      -          -
 $
+
+
+
 
 
 
