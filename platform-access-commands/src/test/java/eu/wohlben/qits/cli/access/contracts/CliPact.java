@@ -150,6 +150,9 @@ public record CliPact(
      *   <li>A consumed answer path the row accepts null at ({@link CliRow#orNull}) gets its matchers
      *       OR {@code null}: the recording holds a value there in every element, the provider does
      *       not.</li>
+     *   <li>A consumed answer path the row says is not an id ({@link CliRow#notAnId}) and the index
+     *       freezes as one gets a type matcher for its UUID regex, as {@code frozen.strings} would
+     *       give it: some recorded values there are no UUID.</li>
      * </ul>
      */
     public V4Pact pact(List<CliRow> selected) {
@@ -160,7 +163,7 @@ public record CliPact(
             boolean jsonString = op.binaryBody() == null && op.body() != null && op.body().isTextual()
                     && op.contentType() != null && isJson(op.contentType()) && !parses(op.body().asText());
             if (type == null && !jsonString && row.fieldsMatching().isEmpty() && row.unsent().isEmpty()
-                    && row.orNull().isEmpty()) {
+                    && row.orNull().isEmpty() && row.notAnId().isEmpty()) {
                 continue;
             }
             for (var interaction : pact.getInteractions()) {
@@ -168,6 +171,7 @@ public record CliPact(
                         && http.getDescription().equals(row.description())
                         && http.getProviderStates().getFirst().getName().equals(row.state())) {
                     var request = http.getRequest();
+                    notAnId(http.getResponse(), row.notAnId());
                     orNull(http.getResponse(), row.orNull());
                     if (!row.unsent().isEmpty()) {
                         withoutMembers(request, row.unsent());
@@ -223,6 +227,39 @@ public record CliPact(
             widened.add(au.com.dius.pact.core.model.matchingrules.NullMatcher.INSTANCE);
             rules.put(key, new au.com.dius.pact.core.model.matchingrules.MatchingRuleGroup(widened,
                     au.com.dius.pact.core.model.matchingrules.RuleLogic.OR, existing.getCascaded()));
+        }
+    }
+
+    /** The UUID regex of a frozen id, as pact-jvm's {@code uuid} or qits-pact-consumer writes it. */
+    private static final java.util.regex.Pattern UUID_RULE =
+            java.util.regex.Pattern.compile("\\[0-9a-f(?:A-F)?\\]\\{8\\}-");
+
+    /**
+     * {@code response}'s body rule at each of {@code paths} ({@code [].ownerRef}) with a type matcher
+     * in place of the UUID regex an index's frozen id gets, and every other matcher kept. A path the
+     * pact binds no rule at is an error, as for {@link #orNull}; one bound without a UUID regex is
+     * left as it is.
+     */
+    private static void notAnId(au.com.dius.pact.core.model.HttpResponse response, List<String> paths) {
+        if (paths.isEmpty()) {
+            return;
+        }
+        var rules = response.getMatchingRules().addCategory("body").getMatchingRules();
+        for (String path : paths) {
+            String key = (path.startsWith("[") ? "$" : "$.") + path.replace("[]", "[*]");
+            var existing = rules.get(key);
+            if (existing == null) {
+                throw new IllegalStateException("notAnId " + path + ", but the pact binds no rule at " + key
+                        + ": consume it first");
+            }
+            List<au.com.dius.pact.core.model.matchingrules.MatchingRule> kept = new ArrayList<>();
+            for (var rule : existing.getRules()) {
+                kept.add(rule instanceof au.com.dius.pact.core.model.matchingrules.RegexMatcher regex
+                        && UUID_RULE.matcher(regex.getRegex()).find()
+                        ? au.com.dius.pact.core.model.matchingrules.TypeMatcher.INSTANCE : rule);
+            }
+            rules.put(key, new au.com.dius.pact.core.model.matchingrules.MatchingRuleGroup(kept,
+                    existing.getRuleLogic(), existing.getCascaded()));
         }
     }
 

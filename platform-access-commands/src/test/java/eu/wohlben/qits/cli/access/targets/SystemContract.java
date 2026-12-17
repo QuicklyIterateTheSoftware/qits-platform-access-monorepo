@@ -446,7 +446,10 @@ public final class SystemContract {
         // leases
         rows.add(row("qits targets leases", WITH_LEASES, "listLeases", "leases",
                 prints(args("leases", "--target", "{targetId}"), "ID", "TYPE", "OWNER", "RUNNING"))
-                .consumes(LEASE_LINE).anyLength("$"));
+                .consumes(LEASE_LINE).anyLength("$")
+                // An agent lease's ownerRef is its id, a workspace lease's the workspace's number:
+                // the index at the pin freezes it as an id all the same (qits-4069).
+                .notAnId("[].ownerRef"));
         rows.add(row("qits targets leases", RUNNING_LEASE, "listLeases", "leases",
                 prints(args("leases"), "{leaseId}", "/{ownerRef}", "{workKey}", "RUNNING"))
                 .consumes(LEASE_LINE).anyLength("$")
