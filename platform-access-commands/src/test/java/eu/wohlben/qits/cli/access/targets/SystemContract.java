@@ -128,6 +128,13 @@ public final class SystemContract {
      */
     static final String REPORTING_USAGE = "a target reporting its usage";
 
+    /**
+     * qits-3705's states: a target held by an ad hoc window until it is ended, and one with a recurring
+     * window besides. Recorded by qits-system-goservice from 2026.1217.175428 on.
+     */
+    static final String IN_MAINTENANCE = "a target in maintenance";
+    static final String MAINTENANCE_SCHEDULE = "a target with a maintenance schedule";
+
     private static final CliPact BASE = CliPact.of("qits-system-goservice", "qits-system");
 
     // --- what each command prints ---------------------------------------------------------------
@@ -139,7 +146,26 @@ public final class SystemContract {
 
     /** One line of {@code qits targets list}. */
     static final List<String> TARGET_LINE = concat(List.of("name", "connected", "connectionState", "runnerVersion"), SLOTS,
-            List.of("releaseMemory", "login.claude", "login.kimi", "quarantined"));
+            List.of("releaseMemory", "login.claude", "login.kimi", "quarantined", "maintenance.active",
+                    "maintenance.kind", "maintenance.until", "maintenance.reason", "maintenanceWindow.startsAt",
+                    "maintenanceSchedules[].nextStartsAt"));
+
+    /**
+     * What {@code show} prints of a target's maintenance (qits-3705): the window that holds it now, its
+     * ad hoc window and its schedules. Bound only where the recording holds them, as an older provider
+     * sends none of them.
+     */
+    static final List<String> MAINTENANCE = List.of("maintenance.active", "maintenance.kind",
+            "maintenance.scheduleId", "maintenance.startedAt", "maintenance.until", "maintenance.leases",
+            "maintenance.startedBy", "maintenance.reason", "maintenanceWindow.startsAt", "maintenanceWindow.until",
+            "maintenanceWindow.leases", "maintenanceWindow.active", "maintenanceWindow.setBy",
+            "maintenanceWindow.setAt", "maintenanceWindow.reason", "maintenanceSchedules[].id",
+            "maintenanceSchedules[].days", "maintenanceSchedules[].start", "maintenanceSchedules[].end",
+            "maintenanceSchedules[].zone", "maintenanceSchedules[].nextStartsAt", "maintenanceSchedules[].reason");
+
+    /** What {@code maintenance schedule list} prints of each schedule, and {@code schedule add} of its own. */
+    static final List<String> SCHEDULE = List.of("id", "days", "start", "end", "zone", "nextStartsAt", "reason",
+            "createdBy");
 
     /**
      * {@code TargetsCommand.printTarget}, what {@code show} and {@code recalculate} print. {@code
@@ -155,7 +181,7 @@ public final class SystemContract {
                     "login.claude", "login.kimi", "loginCommand", "kimiLoginCommand", "quarantined",
                     "quarantineReason", "registered", "registeredAt", "lastSeenAt", "lastHealthCheckAt",
                     "lastHealthCheckOk", "memory.nodeOomKills", "memory.kernelOomKills", "memory.reportedAt",
-                    "memory.nodeMemoryReserveBytes", "releaseMemory", "createdAt"));
+                    "memory.nodeMemoryReserveBytes", "releaseMemory", "createdAt"), MAINTENANCE);
 
     /** {@code qits targets update}'s one line: the name, the slots and the description. */
     static final List<String> UPDATED = concat(List.of("name", "description"), SLOTS);
@@ -546,6 +572,62 @@ public final class SystemContract {
                         "targets[].leases.queued", "targets[].sampledAt", "unplacedQueued")))
                 .anyLength("targets")
                 .request("GET /system/api/targets/usage"));
+
+        // maintenance (qits-3705): the ad hoc window and the schedules, and what list and show print of
+        // them. Pending: the pinned golden masters are the retired Java service's, which records none.
+        rows.add(row("qits targets maintenance start", CONNECTED, "setTargetMaintenance", "setTargetMaintenance",
+                prints(args("maintenance", "start", "--target", "{targetId}", "--until", "2099-01-01T00:00:00Z",
+                        "--reason", "kernel upgrade"), "Target lab is in maintenance until ",
+                        "its running leases finish"))
+                .consumes(BASE.held(CONNECTED, "setTargetMaintenance", List.of("name", "maintenance.active",
+                        "maintenanceWindow.startsAt", "maintenanceWindow.until", "maintenanceWindow.leases")))
+                // no --end-leases sends no leases, which the service reads as the DRAIN it recorded
+                .sendsWithout("leases")
+                .request("POST /system/api/targets/{targetId}/maintenance"));
+        rows.add(row("qits targets maintenance end", IN_MAINTENANCE, "clearTargetMaintenance",
+                "clearTargetMaintenance", prints(args("maintenance", "end", "--target", "{targetId}"),
+                        "Ended target lab's ad hoc maintenance window: it is out of maintenance."))
+                .consumes(BASE.held(IN_MAINTENANCE, "clearTargetMaintenance", List.of("name", "maintenance.active",
+                        "maintenance.until")))
+                .request("DELETE /system/api/targets/{targetId}/maintenance"));
+        rows.add(row("qits targets maintenance schedule add", IN_MAINTENANCE, "addTargetMaintenanceSchedule",
+                "addTargetMaintenanceSchedule", prints(args("maintenance", "schedule", "add", "--target",
+                        "{targetId}", "--days", "SAT,SUN", "--start", "22:00", "--end", "06:00", "--zone",
+                        "Europe/Berlin", "--reason", "nightly backups"),
+                        "22:00-06:00 Europe/Berlin, next starts "))
+                .consumes(BASE.held(IN_MAINTENANCE, "addTargetMaintenanceSchedule",
+                        List.of("id", "days", "start", "end", "zone", "nextStartsAt")))
+                .request("POST /system/api/targets/{targetId}/maintenance/schedules"));
+        rows.add(row("qits targets maintenance schedule list", MAINTENANCE_SCHEDULE, "listTargetMaintenanceSchedules",
+                "maintenanceSchedules", prints(args("maintenance", "schedule", "list", "--target", "{targetId}"),
+                        "NEXT START", "{scheduleId}", "Sat", "22:00", "06:00", "Europe/Berlin", "nightly backups"))
+                .consumes(BASE.held(MAINTENANCE_SCHEDULE, "listTargetMaintenanceSchedules", each(SCHEDULE)))
+                .anyLength("$")
+                .request("GET /system/api/targets/{targetId}/maintenance/schedules"));
+        rows.add(row("qits targets maintenance schedule list", IN_MAINTENANCE, "listTargetMaintenanceSchedules",
+                "maintenanceSchedules", prints(args("maintenance", "schedule", "list", "--target", "{targetId}"),
+                        "has no maintenance schedules."))
+                .consumes("$")
+                .request("GET /system/api/targets/{targetId}/maintenance/schedules"));
+        rows.add(row("qits targets maintenance schedule remove", MAINTENANCE_SCHEDULE,
+                "removeTargetMaintenanceSchedule", "removeTargetMaintenanceSchedule",
+                prints(args("maintenance", "schedule", "remove", "--target", "{targetId}", "--schedule",
+                        "{scheduleId}"), "Removed maintenance schedule {scheduleId} from target "))
+                .request("DELETE /system/api/targets/{targetId}/maintenance/schedules/{scheduleId}"));
+        rows.add(row("qits targets show", IN_MAINTENANCE, "getTarget", "target",
+                prints(args("show", "--target", "{targetId}"), "yes, ad hoc since ", "until ended",
+                        "leases drain", "set by an-operator: kernel upgrade", "from ", "active, set by an-operator at "))
+                .consumes(BASE.held(IN_MAINTENANCE, "getTarget", TARGET))
+                .request("GET /system/api/targets/{targetId}"));
+        rows.add(row("qits targets show", MAINTENANCE_SCHEDULE, "getTarget", "target",
+                prints(args("show", "--target", "{targetId}"), "Sat 22:00-06:00 Europe/Berlin, next ",
+                        ": nightly backups ({scheduleId})"))
+                .consumes(BASE.held(MAINTENANCE_SCHEDULE, "getTarget", TARGET))
+                .request("GET /system/api/targets/{targetId}"));
+        rows.add(row("qits targets list", MAINTENANCE_SCHEDULE, "listTargets", "targets",
+                prints(args("list"), "MAINTENANCE", "until ended (kernel upgrade)"))
+                .consumes(BASE.held(MAINTENANCE_SCHEDULE, "listTargets", each(TARGET_LINE))).anyLength("$")
+                .request("GET /system/api/targets"));
         return List.copyOf(rows);
     }
 

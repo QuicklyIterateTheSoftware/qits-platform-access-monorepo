@@ -121,6 +121,49 @@ final class TargetsApi {
                 JsonNodeFactory.instance.objectNode().put("mirror", mirror));
     }
 
+    // --- maintenance (qits-3705) ---
+
+    /**
+     * {@code setTargetMaintenance}: {@code {startsAt?, until?, reason?, leases?}}, a 200 with the target as
+     * it now is. No {@code startsAt} is now; no {@code until} is until cleared; no {@code leases} is DRAIN
+     * (running leases finish, nothing new is granted), END ends them when the window starts. 400 for a
+     * malformed or past instant, an until not after the start, or a reason over 1024 characters.
+     */
+    JsonNode setTargetMaintenance(String id, JsonNode body) throws CliFailure, InterruptedException {
+        return client.post(uri(maintenancePath(id)), body);
+    }
+
+    /**
+     * {@code clearTargetMaintenance}: ends the ad hoc window now, active or still to start, a 200 with
+     * the target as it now is. Its schedules stay; clearing a target with no ad hoc window answers the
+     * same.
+     */
+    JsonNode clearTargetMaintenance(String id) throws CliFailure, InterruptedException {
+        return client.delete(uri(maintenancePath(id)));
+    }
+
+    /**
+     * {@code listTargetMaintenanceSchedules}: the target's recurring windows, oldest first, a bare array
+     * of {@code {id, days, start, end, zone, reason, createdBy, createdAt, nextStartsAt}}.
+     */
+    JsonNode maintenanceSchedules(String id) throws CliFailure, InterruptedException {
+        return client.get(uri(maintenancePath(id) + "/schedules"));
+    }
+
+    /**
+     * {@code addTargetMaintenanceSchedule}: {@code {days?, start, end, zone, reason?}}, a 201 with the
+     * schedule. A scheduled window always drains. 400 for an unknown day, a time not HH:mm, an unknown
+     * zone, or a target that holds 32 schedules already.
+     */
+    JsonNode addTargetMaintenanceSchedule(String id, JsonNode body) throws CliFailure, InterruptedException {
+        return client.post(uri(maintenancePath(id) + "/schedules"), body);
+    }
+
+    /** {@code removeTargetMaintenanceSchedule}: a 204; a window of it active now ends with it. */
+    JsonNode removeTargetMaintenanceSchedule(String id, String scheduleId) throws CliFailure, InterruptedException {
+        return client.delete(uri(maintenancePath(id) + "/schedules/" + segment(scheduleId)));
+    }
+
     /** {@code deleteTarget}: a 204. */
     JsonNode deleteTarget(String id) throws CliFailure, InterruptedException {
         return client.delete(uri(targetPath(id)));
@@ -357,6 +400,10 @@ final class TargetsApi {
 
     private static String targetPath(String id) {
         return API + "/targets/" + segment(id);
+    }
+
+    private static String maintenancePath(String targetId) {
+        return targetPath(targetId) + "/maintenance";
     }
 
     private static String signInsPath(String targetId) {

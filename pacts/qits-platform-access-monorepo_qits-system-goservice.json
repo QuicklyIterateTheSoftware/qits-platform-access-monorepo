@@ -2748,6 +2748,12 @@
                 "claude": "PRESENT",
                 "kimi": "ABSENT"
               },
+              "maintenance": {
+                "active": false,
+                "kind": null,
+                "reason": null,
+                "until": null
+              },
               "maximums": {
                 "agent": null,
                 "desk": null,
@@ -2818,6 +2824,290 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$[*].maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].quarantined": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].runnerVersion": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$[*].used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "listTargets"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets list: listTargets",
+      "key": "9421ae14",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target with a maintenance schedule",
+          "params": {
+            "scheduleId": "00000000-0000-4000-8000-000000000003",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/system/api/targets"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "connected": true,
+              "connectionState": "CONNECTED",
+              "login": {
+                "claude": "UNKNOWN",
+                "kimi": "UNKNOWN"
+              },
+              "maintenance": {
+                "active": true,
+                "kind": "AD_HOC",
+                "reason": "kernel upgrade",
+                "until": null
+              },
+              "maintenanceSchedules": [
+                {
+                  "nextStartsAt": "2026-01-01T00:00:00Z"
+                }
+              ],
+              "maintenanceWindow": {
+                "startsAt": "2026-01-01T00:00:00Z"
+              },
+              "maximums": {
+                "agent": null,
+                "desk": null,
+                "workspace": null
+              },
+              "name": "lab",
+              "quarantined": false,
+              "releaseMemory": null,
+              "reservations": {
+                "agent": 0,
+                "desk": 0,
+                "workspace": 0
+              },
+              "runnerVersion": "frozen-token-1",
+              "slotsTotal": 4,
+              "used": {
+                "agent": 0,
+                "desk": 0,
+                "workspace": 0
+              }
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].connected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].connectionState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].login.claude": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].login.kimi": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].maintenance.kind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].maintenance.reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].maintenanceSchedules": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].maintenanceSchedules[*].nextStartsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$[*].maintenanceWindow.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
                 }
               ]
             },
@@ -3040,6 +3330,651 @@
         "references": {
           "qits-call": {
             "app": "qits-system-goservice",
+            "operationId": "clearTargetMaintenance"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets maintenance end",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets maintenance end: clearTargetMaintenance",
+      "key": "d9943aa7",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target in maintenance",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/maintenance",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "maintenance": {
+              "active": false,
+              "until": null
+            },
+            "name": "lab"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "addTargetMaintenanceSchedule"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets maintenance schedule add",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets maintenance schedule add: addTargetMaintenanceSchedule",
+      "key": "ae0370ff",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target in maintenance",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "days": [
+              "SATURDAY",
+              "SUNDAY"
+            ],
+            "end": "06:00",
+            "reason": "nightly backups",
+            "start": "22:00",
+            "zone": "Europe/Berlin"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/maintenance/schedules",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "days": [
+              "SATURDAY",
+              "SATURDAY"
+            ],
+            "end": "06:00",
+            "id": "00000000-0000-4000-8000-000000000003",
+            "nextStartsAt": "2026-01-01T00:00:00Z",
+            "start": "22:00",
+            "zone": "Europe/Berlin"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.days": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 2,
+                  "min": 2
+                }
+              ]
+            },
+            "$.days[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.end": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.nextStartsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.start": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.zone": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "listTargetMaintenanceSchedules"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets maintenance schedule list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets maintenance schedule list: listTargetMaintenanceSchedules",
+      "key": "c33cd84c",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target in maintenance",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/maintenance/schedules",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules"
+      },
+      "response": {
+        "body": {
+          "content": [],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "listTargetMaintenanceSchedules"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets maintenance schedule list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets maintenance schedule list: listTargetMaintenanceSchedules",
+      "key": "4db7a43c",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target with a maintenance schedule",
+          "params": {
+            "scheduleId": "00000000-0000-4000-8000-000000000003",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/maintenance/schedules",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules"
+      },
+      "response": {
+        "body": {
+          "content": [
+            {
+              "createdBy": "an-operator",
+              "days": [
+                "SATURDAY"
+              ],
+              "end": "06:00",
+              "id": "00000000-0000-4000-8000-000000000003",
+              "nextStartsAt": "2026-01-01T00:00:00Z",
+              "reason": "nightly backups",
+              "start": "22:00",
+              "zone": "Europe/Berlin"
+            }
+          ],
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$[*].createdBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].days": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$[*].days[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].end": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$[*].nextStartsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$[*].reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].start": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$[*].zone": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "removeTargetMaintenanceSchedule"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets maintenance schedule remove",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets maintenance schedule remove: removeTargetMaintenanceSchedule",
+      "key": "584b7e33",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target with a maintenance schedule",
+          "params": {
+            "scheduleId": "00000000-0000-4000-8000-000000000003",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/maintenance/schedules/${scheduleId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules/00000000-0000-4000-8000-000000000003"
+      },
+      "response": {
+        "status": 204
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "setTargetMaintenance"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets maintenance start",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets maintenance start: setTargetMaintenance",
+      "key": "5429486e",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a connected target",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "reason": "kernel upgrade",
+            "until": "2099-01-01T00:00:00Z"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}/maintenance",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "maintenance": {
+              "active": true
+            },
+            "maintenanceWindow": {
+              "leases": "DRAIN",
+              "startsAt": "2026-01-01T00:00:00Z",
+              "until": "2026-01-01T00:00:00Z"
+            },
+            "name": "lab"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.leases": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.maintenanceWindow.until": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
             "operationId": "recalculateTargetSlots"
           },
           "qits-trigger": {
@@ -3090,6 +4025,16 @@
               "kimi": "ABSENT"
             },
             "loginCommand": null,
+            "maintenance": {
+              "active": false,
+              "kind": null,
+              "leases": null,
+              "reason": null,
+              "scheduleId": null,
+              "startedAt": null,
+              "startedBy": null,
+              "until": null
+            },
             "maximums": {
               "agent": null,
               "desk": null,
@@ -3224,6 +4169,14 @@
               ]
             },
             "$.login.kimi": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.active": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4096,6 +5049,16 @@
               "kimi": "ABSENT"
             },
             "loginCommand": null,
+            "maintenance": {
+              "active": false,
+              "kind": null,
+              "leases": null,
+              "reason": null,
+              "scheduleId": null,
+              "startedAt": null,
+              "startedBy": null,
+              "until": null
+            },
             "maximums": {
               "agent": null,
               "desk": null,
@@ -4234,6 +5197,450 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.memory.nodeMemoryReserveBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.quarantined": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.registered": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.registeredAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.runnerVersion": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slots.reported": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.slots.source": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "getTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets show",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets show: getTarget",
+      "key": "58e55cd0",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target in maintenance",
+          "params": {
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "connected": true,
+            "connectedSince": "2026-01-01T00:00:00Z",
+            "connectionState": "CONNECTED",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "credentialVolume": "qits-system-runner-dot-claude-00000000",
+            "description": null,
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kimiLoginCommand": null,
+            "lastHealthCheckAt": null,
+            "lastHealthCheckOk": null,
+            "lastSeenAt": "2026-01-01T00:00:00Z",
+            "login": {
+              "claude": "UNKNOWN",
+              "kimi": "UNKNOWN"
+            },
+            "loginCommand": null,
+            "maintenance": {
+              "active": true,
+              "kind": "AD_HOC",
+              "leases": "DRAIN",
+              "reason": "kernel upgrade",
+              "scheduleId": null,
+              "startedAt": "2026-01-01T00:00:00Z",
+              "startedBy": "an-operator",
+              "until": null
+            },
+            "maintenanceWindow": {
+              "active": true,
+              "leases": "DRAIN",
+              "reason": "kernel upgrade",
+              "setAt": "2026-01-01T00:00:00Z",
+              "setBy": "an-operator",
+              "startsAt": "2026-01-01T00:00:00Z",
+              "until": null
+            },
+            "maximums": {
+              "agent": null,
+              "desk": null,
+              "workspace": null
+            },
+            "memory": {
+              "kernelOomKills": null,
+              "nodeMemoryReserveBytes": 2147483648,
+              "nodeOomKills": null,
+              "reportedAt": null
+            },
+            "name": "lab",
+            "quarantineReason": null,
+            "quarantined": false,
+            "registered": true,
+            "registeredAt": "2026-01-01T00:00:00Z",
+            "releaseMemory": null,
+            "reservations": {
+              "agent": 0,
+              "desk": 0,
+              "workspace": 0
+            },
+            "runnerVersion": "frozen-token-1",
+            "slots": {
+              "byMemory": null,
+              "reported": 4,
+              "setting": null,
+              "source": "REPORTED"
+            },
+            "slotsTotal": 4,
+            "upgradingFrom": null,
+            "upgradingSince": null,
+            "upgradingTo": null,
+            "used": {
+              "agent": 0,
+              "desk": 0,
+              "workspace": 0
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.connected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.connectedSince": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.connectionState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.credentialVolume": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.lastSeenAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.login.claude": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.login.kimi": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.kind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.leases": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.startedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.maintenance.startedBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.leases": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.setAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.maintenanceWindow.setBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
                 }
               ]
             },
@@ -4430,6 +5837,16 @@
               "kimi": "ABSENT"
             },
             "loginCommand": null,
+            "maintenance": {
+              "active": false,
+              "kind": null,
+              "leases": null,
+              "reason": null,
+              "scheduleId": null,
+              "startedAt": null,
+              "startedBy": null,
+              "until": null
+            },
             "maximums": {
               "agent": null,
               "desk": null,
@@ -4571,6 +5988,14 @@
                 }
               ]
             },
+            "$.maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.memory.nodeMemoryReserveBytes": {
               "combine": "AND",
               "matchers": [
@@ -4649,6 +6074,534 @@
               "matchers": [
                 {
                   "match": "number"
+                }
+              ]
+            },
+            "$.slots.reported": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.slots.source": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.slotsTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.used.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "getTarget"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets show",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets show: getTarget",
+      "key": "e36028c0",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target with a maintenance schedule",
+          "params": {
+            "scheduleId": "00000000-0000-4000-8000-000000000003",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/targets/${targetId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "connected": true,
+            "connectedSince": "2026-01-01T00:00:00Z",
+            "connectionState": "CONNECTED",
+            "createdAt": "2026-01-01T00:00:00Z",
+            "credentialVolume": "qits-system-runner-dot-claude-00000000",
+            "description": null,
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kimiLoginCommand": null,
+            "lastHealthCheckAt": null,
+            "lastHealthCheckOk": null,
+            "lastSeenAt": "2026-01-01T00:00:00Z",
+            "login": {
+              "claude": "UNKNOWN",
+              "kimi": "UNKNOWN"
+            },
+            "loginCommand": null,
+            "maintenance": {
+              "active": true,
+              "kind": "AD_HOC",
+              "leases": "DRAIN",
+              "reason": "kernel upgrade",
+              "scheduleId": null,
+              "startedAt": "2026-01-01T00:00:00Z",
+              "startedBy": "an-operator",
+              "until": null
+            },
+            "maintenanceSchedules": [
+              {
+                "days": [
+                  "SATURDAY"
+                ],
+                "end": "06:00",
+                "id": "00000000-0000-4000-8000-000000000003",
+                "nextStartsAt": "2026-01-01T00:00:00Z",
+                "reason": "nightly backups",
+                "start": "22:00",
+                "zone": "Europe/Berlin"
+              }
+            ],
+            "maintenanceWindow": {
+              "active": true,
+              "leases": "DRAIN",
+              "reason": "kernel upgrade",
+              "setAt": "2026-01-01T00:00:00Z",
+              "setBy": "an-operator",
+              "startsAt": "2026-01-01T00:00:00Z",
+              "until": null
+            },
+            "maximums": {
+              "agent": null,
+              "desk": null,
+              "workspace": null
+            },
+            "memory": {
+              "kernelOomKills": null,
+              "nodeMemoryReserveBytes": 2147483648,
+              "nodeOomKills": null,
+              "reportedAt": null
+            },
+            "name": "lab",
+            "quarantineReason": null,
+            "quarantined": false,
+            "registered": true,
+            "registeredAt": "2026-01-01T00:00:00Z",
+            "releaseMemory": null,
+            "reservations": {
+              "agent": 0,
+              "desk": 0,
+              "workspace": 0
+            },
+            "runnerVersion": "frozen-token-1",
+            "slots": {
+              "byMemory": null,
+              "reported": 4,
+              "setting": null,
+              "source": "REPORTED"
+            },
+            "slotsTotal": 4,
+            "upgradingFrom": null,
+            "upgradingSince": null,
+            "upgradingTo": null,
+            "used": {
+              "agent": 0,
+              "desk": 0,
+              "workspace": 0
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.connected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.connectedSince": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.connectionState": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.credentialVolume": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.lastSeenAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.login.claude": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.login.kimi": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.kind": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.leases": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenance.startedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.maintenance.startedBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceSchedules": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].days": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].days[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].end": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].nextStartsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].start": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceSchedules[*].zone": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.active": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.leases": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.setAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.maintenanceWindow.setBy": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.maintenanceWindow.startsAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.memory.nodeMemoryReserveBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.quarantined": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.registered": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.registeredAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.reservations.agent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.desk": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.reservations.workspace": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.runnerVersion": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             },

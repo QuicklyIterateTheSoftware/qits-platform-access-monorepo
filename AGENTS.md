@@ -358,6 +358,17 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                command makes two calls and the mock answers one, so its row runs TargetsApi.volumeSizes
                and VolumesCommand's join (sizesByName, humanSize) rather than the command. A failed
                sizes read falls back to the plain listing with a line on stderr
+               `maintenance start|end` and `maintenance schedule add|list|remove` (TargetMaintenanceCommand,
+               qits-3705) are setTargetMaintenance, clearTargetMaintenance and the three schedule doors;
+               the same class renders list's MAINTENANCE column and show's maintenance rows. `start`
+               sends no `leases` unless --end-leases (END), so its row binds the recorded DRAIN body with
+               `sendsWithout("leases")`. Their rows, and list's and show's in the new states, wait as
+               pending: the states are recorded only in qits-system-goservice-golden-masters (from
+               2026.1217.175428), not in the pinned qits-system-golden-masters of the retired Java service.
+               Checked by hand against that jar: every SystemContract row, the new ones included, passes
+               on it; only the committed pact file differs. Moving the contract onto it is a rename of the
+               pact's provider as well (qits-3560 did the same for artifacts), with landing's parity
+               exclusions moved along with it
     git/       qits git-login and git-credential: the loopback callback, git.json, Git's helper
                protocol, the per-host Git setup
     registry/  qits registry-login and docker-credential: the npm and Maven blocks (ManagedBlocks,

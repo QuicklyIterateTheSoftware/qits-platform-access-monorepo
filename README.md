@@ -54,7 +54,9 @@ Commands:
   again (`recalculate`), resets a node mirror cache (`reset-mirror`), lifts a quarantine, asks for a
   health check or a login check, deletes one, lists leases, and `qits targets sign-in` runs a
   harness's sign-in on the target through the API and waits for it to report signed in (without
-  `--target`, it lists the targets that need one and starts nothing).
+  `--target`, it lists the targets that need one and starts nothing). `qits targets maintenance`
+  puts a target in maintenance (no new leases; running ones drain, or end with `--end-leases`) now,
+  from a time, until a time or until ended, or on a weekly schedule (qits-3705).
   `qits targets list` shows slots per type as used/reserved and then used/total. A reservation
   holds slots for one type and is not a limit: `ws 5/1` is valid while shared slots are free. The
   total is the target's effective slot count (qits-2940): the smaller of the operator's setting and
@@ -815,6 +817,13 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits targets sign-in [--harness claude|kimi]
     qits targets work-volumes list [--owner <app>] [--target <name|id>]
     qits targets work-volumes purge <ownerApp> <workKey>
+    qits targets maintenance start --target <name|id> [--until <instant|duration>] \
+        [--starts-at <instant|duration>] [--reason <text>] [--end-leases]
+    qits targets maintenance end --target <name|id>
+    qits targets maintenance schedule add --target <name|id> [--days MON,TUE,...] --start <HH:mm> \
+        --end <HH:mm> --zone <IANA zone> [--reason <text>]
+    qits targets maintenance schedule list --target <name|id>
+    qits targets maintenance schedule remove --target <name|id> --schedule <id>
 
 They call each platform service at its own host over HTTPS, with the access token from `qits login` as a
 bearer. The options of `projects`, `repositories`, `work` and `release-request` may come before or
@@ -2635,6 +2644,19 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
                                                      GET …/docker/volume-sizes
     qits targets swarm-services                   GET  /system/api/swarm/services (the platform swarm's
                                                      services, not a target's; qits-3659)
+    qits targets maintenance start --target <name|id>
+      [--until <instant|duration>] [--starts-at <instant|duration>] [--reason <text>] [--end-leases]
+                                                   POST /system/api/targets/{id}/maintenance
+                                                     {startsAt?, until?, reason?, leases?}
+    qits targets maintenance end --target <name|id>
+                                                   DELETE /system/api/targets/{id}/maintenance
+    qits targets maintenance schedule add --target <name|id> [--days MON,...] --start <HH:mm>
+      --end <HH:mm> --zone <IANA zone> [--reason <text>]
+                                                   POST /system/api/targets/{id}/maintenance/schedules
+    qits targets maintenance schedule list --target <name|id>
+                                                   GET  /system/api/targets/{id}/maintenance/schedules
+    qits targets maintenance schedule remove --target <name|id> --schedule <id>
+                                                   DELETE …/maintenance/schedules/{scheduleId}
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
 Declaring (`create`), rotating a registration token (`rotate-token`), updating, deleting, `recalculate`
@@ -2648,6 +2670,32 @@ end any lease and are audited (`target_audit`, `LEASE_END`), or `qits:system`, w
 lease already ENDING that an operator ends goes ENDED at once (epic qits-1621). `qits targets work-volumes
 list` and `purge` (qits-3212) need `qits:admin`, `qits:admin-agent` or `qits:desk-admin`; `qits:agent` alone
 is refused with 403 by design. Each command's help names its door and roles.
+
+**Maintenance** (qits-3705). While a maintenance window holds a target it is granted no new lease;
+its running leases finish (DRAIN, the default) or, for an ad hoc window started with `--end-leases`
+(leases END), are ended when the window starts. A target has one ad hoc window: `qits targets
+maintenance start` sets it, now or from `--starts-at`, until `--until` or until `qits targets
+maintenance end` ends it; starting another replaces it. `--until` and `--starts-at` take an instant
+(`2026-12-17T18:00:00Z`, or with an offset) or a duration (`2h`, `90m`, `1d`, `1h30m`, `PT2H`); a
+duration in `--until` counts from `--starts-at` when given, else from now. Without `--end-leases` no
+`leases` field is sent, which the service reads as DRAIN. `end` ends the ad hoc window, active or still
+to start; the target's schedules stay, and the message says when a scheduled window still holds it.
+`qits targets maintenance schedule add` adds a recurring window, which always drains: on `--days`
+(MON..SUN or the whole names, any case; left out, every day), from `--start` to `--end` (HH:mm, local
+time in `--zone`; an end at or before the start runs over midnight). `schedule list` prints each
+schedule with its id, days, times, zone, next start, reason and creator; `schedule remove` removes one
+by id, and a window of it active now ends with it. `qits targets list` has a MAINTENANCE column: what
+holds a target now and until when (`until Dec 17 18:00 UTC (kernel upgrade)`, `until ended (…)`,
+`scheduled until …`), else when its next window starts (`from …` for an ad hoc window still to start,
+`next …` for the soonest schedule), else `-`. `qits targets show` prints `maintenance` (whether a window
+holds it, which, since and until when, leases, who and why), `maintenance window` (the ad hoc window as
+set, or `none`) and one `maintenance schedules` row per schedule with its next start; a target from a
+service that predates maintenance shows none of them. start, end, schedule add and schedule remove need
+`qits:admin`, `qits:admin-agent`, `qits:desk-admin`, `qits:desk` or `qits:system`; schedule list is open to
+`qits:agent`. Their pact rows (`SystemContract`, states `a connected target`, `a target in maintenance`
+and `a target with a maintenance schedule`) wait as pending: only qits-system-goservice records them,
+under `qits-system-goservice-golden-masters`, and the pinned `qits-system-golden-masters` are the retired
+Java service's.
 
 **Work volumes** (qits-3212). A work volume keeps a piece of work's state (an agent's, a workspace's,
 a desk's) on the target its lease ran on, and a lease whose work has one is placed on that volume's

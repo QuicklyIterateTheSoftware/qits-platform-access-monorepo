@@ -6723,7 +6723,7 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets. `usage` shows every target's live CPU, memory and storage use, whether it is online, and its leases.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets. `usage` shows every target's live CPU, memory and storage use, whether it is online, and its leases. `maintenance` puts a target in maintenance (no new leases; running ones drain or end) now, later or on a weekly schedule.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
@@ -6732,6 +6732,7 @@ A target is named by its name or its id (`qits targets list` shows both).
 - Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, deleting and asking for a login check need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or (for all but login-check) qits:system; qits:agent alone is refused (HTTP 403) by design. Each command's help names its door.
 - Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are audited, or qits:system, which ends its own.
 - `qits targets docker` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent and qits:system are refused (HTTP 403). Every call is audited; see its own help.
+- `qits targets maintenance` start, end, schedule add and schedule remove need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system; schedule list is open to qits:agent.
 - `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent alone is refused (HTTP 403). Every purge is audited.
 - create and rotate-token print an install line that carries a one-time token: alone on stdout, shown once, and not served by the qits MCP server.
 - --system-url and --output may come before or after the command.
@@ -6739,6 +6740,8 @@ A target is named by its name or its id (`qits targets list` shows both).
 ## qits targets list
 
 Every target, by name: connected (yes, no, or upgrading: its runner takes no new leases, finishes its running ones, then restarts at the new version), version, slots, login and quarantine. Slots show workspace, desk and agent as used over reserved (with a maximum where set), then all used over the target's slot total. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is a limit: a type never runs more leases than its maximum.
+
+MAINTENANCE says what holds a target in maintenance now and until when (until ended: until `qits targets maintenance end`), with its reason; else when its next window starts (from: its ad hoc window, next: its soonest schedule); else -.
 
 Release memory is the memory a target offers to release work, in MB: what its release leases take over what it offers (4000/8000 MB), or - when it offers none. When a target offers some, the list also says how many release leases wait for it, if any.
 
@@ -6770,7 +6773,7 @@ qits targets list -o json
 
 ## qits targets show
 
-One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection (or, while its runner upgrades, from which version to which and since when), its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror.
+One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection (or, while its runner upgrades, from which version to which and since when), its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror, and its maintenance: whether a window holds it now and until when, its ad hoc window, and its recurring schedules with when each next starts.
 
 GET /system/api/targets/{id}; when the target offers release memory, then GET /system/api/targets/capacity?slotType=RELEASE. Any credential may call it, qits:agent included.
 
@@ -7736,6 +7739,194 @@ qits targets usage -o json
 
 - A dash is a figure the runner could not read or has not sent since qits-system started.
 - -o json prints the service's answer as it is, in bytes and MB.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets maintenance
+
+A target's maintenance windows. While a window holds a target, it is granted no new lease; its running leases finish (drain, the default) or are ended when the window starts (--end-leases). `start` and `end` set and end the target's one ad hoc window, now or from a time, until a time or until ended; `schedule add|list|remove` are its recurring windows (days of the week, a start and an end in a time zone), which always drain.
+
+`qits targets list` and `qits targets show` say which window holds a target, until when, and when its schedules next start.
+
+### Notes
+
+- start, end, schedule add and schedule remove: It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+- schedule list: Any credential may call it, qits:agent included.
+
+## qits targets maintenance start
+
+Put a target in maintenance: set its ad hoc window, now or from --starts-at, until --until or until `qits targets maintenance end`. While it holds, the target is granted no new lease; its running leases finish (drain), or with --end-leases are ended when the window starts. A target has one ad hoc window: starting another replaces it.
+
+POST /system/api/targets/{id}/maintenance with {startsAt?, until?, reason?, leases?} (HTTP 200, the target). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+
+```
+qits targets maintenance start --target <name|id> [--end-leases] [--output table|json] [--reason <text>] [--starts-at <instant|duration>] [--system-url <url>] [--until <instant|duration>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `--end-leases` | End the target's running leases when the window starts (leases END), rather than letting them finish (DRAIN, the default). |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--reason <text>` | Why, at most 1024 characters; shown to whoever reads the target. |
+| `--starts-at <instant\|duration>` | When the window starts: an instant, or a duration from now such as 30m. Left out, now. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+| `--until <instant\|duration>` | When the window ends by itself: an instant, or a duration such as 2h. Left out, it holds until `qits targets maintenance end`. |
+
+### Examples
+
+```
+qits targets maintenance start --target lab --until 2h --reason 'kernel upgrade'
+qits targets maintenance start --target lab --starts-at 2026-12-18T22:00:00Z --until 4h
+qits targets maintenance start --target lab --end-leases
+```
+
+- --until and --starts-at take an instant (2026-12-17T18:00:00Z, or with an offset) or a duration (2h, 90m, 1d, 1h30m, PT2H). A duration in --until counts from --starts-at when given, else from now.
+- Without --end-leases no leases field is sent, which the service reads as DRAIN.
+- HTTP 400: a malformed time, an --until not after the start and now, or a reason over 1024 characters.
+- -o json prints the target as the service answers it.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets maintenance end
+
+End a target's ad hoc maintenance window now, whether it is active or still to start. Its schedules stay: `qits targets maintenance schedule remove` removes one.
+
+DELETE /system/api/targets/{id}/maintenance (HTTP 200, the target). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+
+```
+qits targets maintenance end --target <name|id> [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets maintenance end --target lab
+```
+
+- A target with no ad hoc window is answered the same, and nothing changes.
+- -o json prints the target as the service answers it.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets maintenance schedule
+
+A target's recurring maintenance windows: on the given days of the week, from a start to an end time in a time zone. A scheduled window always drains: running leases finish, and nothing new is granted while it holds.
+
+### Notes
+
+- add and remove: It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+- list: Any credential may call it, qits:agent included.
+
+## qits targets maintenance schedule add
+
+Add a recurring maintenance window to a target: on --days (every day when left out), from --start to --end, local time in --zone. An --end at or before --start ends the next day (22:00 to 06:00 runs over midnight); equal to --start is a whole day.
+
+POST /system/api/targets/{id}/maintenance/schedules with {days?, start, end, zone, reason?} (HTTP 201, the schedule). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+
+```
+qits targets maintenance schedule add --end <HH:mm> --start <HH:mm> --target <name|id> --zone <IANA zone> [--days <day>...] [--output table|json] [--reason <text>] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--end <HH:mm>` | Required. When each window ends, local time in --zone. |
+| `--start <HH:mm>` | Required. When each window starts, local time in --zone. |
+| `--target <name\|id>` | Required. The target's name or id. |
+| `--zone <IANA zone>` | Required. The time zone the times are read in, such as Europe/Berlin or UTC. |
+| `--days <day>...` | The days a window starts on: MON, TUE, WED, THU, FRI, SAT, SUN. Left out, every day. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--reason <text>` | Why, at most 1024 characters. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets maintenance schedule add --target lab --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason 'nightly backups'
+qits targets maintenance schedule add --target lab --start 03:00 --end 04:00 --zone UTC
+```
+
+- --days takes MON..SUN or the whole names, any case, comma-separated.
+- HTTP 400: an unknown zone, or a target that holds 32 schedules already.
+- -o json prints the schedule as the service answers it.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets maintenance schedule list
+
+A target's recurring maintenance windows, oldest first: each one's id, days, start, end, zone, next start, reason and who added it.
+
+GET /system/api/targets/{id}/maintenance/schedules. Any credential may call it, qits:agent included.
+
+```
+qits targets maintenance schedule list --target <name|id> [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets maintenance schedule list --target lab
+qits targets maintenance schedule list --target lab -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets maintenance schedule remove
+
+Remove one of a target's recurring maintenance windows. A window of it that holds the target now ends with it.
+
+DELETE /system/api/targets/{id}/maintenance/schedules/{scheduleId} (HTTP 204). It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+
+```
+qits targets maintenance schedule remove --schedule <id> --target <name|id> [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--schedule <id>` | Required. The schedule's id. |
+| `--target <name\|id>` | Required. The target's name or id. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets maintenance schedule remove --target lab --schedule 3f2a9c1e-0000-4000-8000-000000000003
+```
+
+- `qits targets maintenance schedule list` shows each schedule's id. HTTP 404: no such schedule on that target.
 
 ### Exit codes
 
