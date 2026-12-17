@@ -65,7 +65,7 @@ public final class WhenGrammar {
     public static List<Condition> parse(String group) throws CliFailure {
         List<String> tokens = tokens(group == null ? "" : group);
         if (tokens.isEmpty()) {
-            throw new CliFailure("--when is empty. Give conditions, for example --when 'runId=<id> status=SUCCESS'.",
+            throw new CliFailure("--when is empty. Give conditions, for example --when 'stepRunId=<id> state=SUCCEEDED'.",
                     CliFailure.USAGE);
         }
         if (tokens.size() > MAX_CONDITIONS) {
@@ -209,7 +209,7 @@ public final class WhenGrammar {
 
     private static String path(String token, String path) throws CliFailure {
         if (path.isEmpty()) {
-            throw usage(token, "names no path. Write " + FORMS + ", for example runId=<id> or entities[].status=VERIFIED.");
+            throw usage(token, "names no path. Write " + FORMS + ", for example stepRunId=<id> or entities[].status=VERIFIED.");
         }
         if (path.length() > MAX_PATH_LENGTH) {
             throw usage(token, "has a path longer than " + MAX_PATH_LENGTH + " characters.");

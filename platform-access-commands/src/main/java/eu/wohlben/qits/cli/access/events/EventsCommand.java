@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
 @CommandLine.Command(name = "events", mixinStandardHelpOptions = true, subcommands = EventsQueryCommand.class,
         description = {
                 "Print qits-events domain events as they happen, one JSON object per line on stdout. Use it to watch "
-                        + "the platform: builds (BuildStatusChanged), release requests (ReleaseRequestStateChanged). "
+                        + "the platform: release requests (ReleaseRequestStateChanged) and their steps "
+                        + "(ReleaseRequestStepChanged). "
                         + "To wait for something, do not keep this running: declare it with `qits wait` and end "
                         + "your turn.",
                 "Each line is the event with its payload read as JSON. Live only: the stream has no replay, so start "
@@ -31,7 +32,7 @@ import java.util.stream.Collectors;
                         + "Notes go to stderr. Stops on SIGINT or SIGTERM."},
         footerHeading = HelpText.EXAMPLES,
         footer = {
-                "  qits events --filter=BuildSuccessful,BuildFailed",
+                "  qits events --filter=ReleaseRequestStateChanged,ReleaseRequestStepChanged",
                 "  qits events --filter=ReleaseRequestStateChanged | jq -r '.payload'",
                 "",
                 "--filter takes exact event names. A pattern such as Build* is refused."},
@@ -43,7 +44,7 @@ public class EventsCommand extends PlatformCommand {
 
     @CommandLine.Option(names = "--filter", paramLabel = "<names>", defaultValue = "*",
             description = "Which events, as services subscribe to them: exact event names, comma-separated "
-                    + "(for example BuildSuccessful,BuildFailed), or * for every event. No patterns. "
+                    + "(for example ReleaseRequestStateChanged,EntityTransitioned), or * for every event. No patterns. "
                     + "Default: ${DEFAULT-VALUE}.")
     String filter;
 

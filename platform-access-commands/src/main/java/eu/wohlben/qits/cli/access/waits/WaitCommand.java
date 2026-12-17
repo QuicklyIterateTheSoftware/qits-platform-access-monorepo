@@ -92,13 +92,13 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "  qits wait branch ticket/qits-123 --until released",
                 "  qits wait release-request qits-ci-service-rr-12",
                 "  qits wait work qits-123 --status VERIFIED --timeout 2h",
-                "  qits wait --event BuildFailed --when 'repoName=qits-ci-service branch=main' --label 'main to break'",
+                "  qits wait --event ReleaseRequestStepChanged --when 'stepRunId=108974 state=FAILED' --label 'tests to fail'",
                 "  qits wait --event EntityTransitioned --when 'entities[].status=VERIFIED' --timeout 30m",
                 "  qits wait --after 2h --label 'sweep cancelled runs'",
                 "  qits wait --until 2026-11-18T03:05:00Z --label '03:00 GC run'",
                 "  qits wait list --state OPEN",
                 "  qits wait cancel 7c1e2d3f-0000-4000-8000-000000000001",
-                "  qits wait release-request qits-ci-service-rr-12 --desk qits-ci",
+                "  qits wait release-request qits-ci-service-rr-12 --desk qits",
                 "  qits wait list --work qits-123"},
         exitCodeListHeading = HelpText.EXIT_CODES,
         exitCodeList = {"0:The wait is declared; it is printed. A wait already MATCHED or otherwise closed when "
@@ -124,11 +124,11 @@ public class WaitCommand extends PlatformCommand {
     /** Required for the bare form, but not at picocli's level, which would ask it of every subcommand too. */
     @CommandLine.Option(names = "--event", paramLabel = "<Name>",
             description = "Required, unless a preset is named or the wait is a timer (--after, --until). The "
-                    + "event's name, as the bus carries it: BuildFailed, EntityTransitioned.")
+                    + "event's name, as the bus carries it: ReleaseRequestStepChanged, EntityTransitioned.")
     String event;
 
     @CommandLine.Option(names = "--when", paramLabel = "<conditions>",
-            description = "One group of conditions, for example 'runId=<id> status=SUCCESS'. Give it again for "
+            description = "One group of conditions, for example 'stepRunId=<id> state=SUCCEEDED'. Give it again for "
                     + "another group, up to 16: that is OR, not AND, so an event fitting either fires the wait. "
                     + "Conditions that must all hold go in the one quoted --when. Without one, every event of the "
                     + "name fits.")
@@ -205,7 +205,7 @@ public class WaitCommand extends PlatformCommand {
         }
         String name = event.strip();
         if (name.length() > WhenGrammar.MAX_EVENT_LENGTH || !EVENT.matcher(name).matches()) {
-            throw new CliFailure("--event '" + name + "' is not an event name, like BuildFailed: letters, digits, "
+            throw new CliFailure("--event '" + name + "' is not an event name, like EntityTransitioned: letters, digits, "
                     + "'_', '-' or '.', at most " + WhenGrammar.MAX_EVENT_LENGTH + ".", CliFailure.USAGE);
         }
         List<String> given = when == null ? List.of() : when;

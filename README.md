@@ -845,15 +845,13 @@ refuses prints `Session ended — run `qits login`.` and exits with 2.
 
 A service lives at `<app>.qits.<domain>`. The commands take the session's idp address and swap
 its first label: `https://idp.qits.<QITS_DOMAIN>/idp` gives `https://projects.qits.<QITS_DOMAIN>`,
-`https://ci.qits.<QITS_DOMAIN>`, `https://events.qits.<QITS_DOMAIN>` and
-`https://observability.qits.<QITS_DOMAIN>`. To name the address yourself (a base URL, without
-`/projects`, `/githost`, `/ci`, `/events` or `/observability`):
+`https://events.qits.<QITS_DOMAIN>` and `https://observability.qits.<QITS_DOMAIN>`. To name the
+address yourself (a base URL, without `/projects`, `/githost`, `/events` or `/observability`):
 
 - projects: `--projects-url`, else `QITS_PROJECTS_URL`
 - githost (the repository list and history, and every lookup of a repository by name; qits-3387):
   `--githost-url`, else `QITS_GITHOST_URL`. Git's own address (`qits git-credential`, `qits
   git-login`) is separate: `--git-host`, else `QITS_GIT_HOST_URL`.
-- ci: `--ci-url`, else `QITS_CI_URL`
 - events: `--events-url`, else `QITS_EVENTS_URL`
 - observability: `--observability-url`, else `QITS_OBSERVABILITY_URL`. The stream is a WebSocket,
   so `https` becomes `wss` and `http` becomes `ws`.
@@ -1985,7 +1983,7 @@ every private name answers its service's own address.
 Prints the domain events of qits-events as they happen, one JSON object per line on stdout, each
 line flushed at once, so `| jq` shows an event when it arrives:
 
-    {"id":"…","name":"BuildSuccessful","occurredAt":"…","payload":{"repoName":"qits-ci-service",…},"description":null,"parentId":null,"environment":"dev","publisher":null,"originTraceId":null,"onBehalfOf":null}
+    {"id":"…","name":"ReleaseRequestStepChanged","occurredAt":"…","payload":{"stepRunId":108974,"state":"SUCCEEDED",…},"description":null,"parentId":null,"environment":"dev","publisher":null,"originTraceId":null,"onBehalfOf":null}
 
 `payload` travels as a JSON string; the command reads it into JSON. A payload that is not JSON
 stays a string.
@@ -1993,7 +1991,7 @@ stays a string.
 The filter is written as services write their subscriptions: exact event names, comma-separated,
 or `*` for every event. `*` is the default. There are no patterns and no filter by source.
 
-    qits events --filter=BuildSuccessful,BuildFailed
+    qits events --filter=ReleaseRequestStateChanged,ReleaseRequestStepChanged
     qits events --filter=SCMPublishCommit,SCMDeleteBranch
     qits events --filter=ReleaseRequestStateChanged | jq -r '.payload'
 

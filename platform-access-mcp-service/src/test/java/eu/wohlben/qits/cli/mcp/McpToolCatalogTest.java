@@ -843,7 +843,9 @@ class McpToolCatalogTest {
         Map<String, String> env = ToolRunner.environment(Map.of("QITS_ENV", "prod", "QITS_TOKEN", "x",
                 "HOME", "/root", "QITS_OBSERVABILITY_URL", "http://prod-qits-observability:8080",
                 "QITS_DOMAIN", "wohlben.eu", "QITS_GITHOST_URL", "https://githost.qits.wohlben.eu",
-                "QITS_AGENT_ID", "0a0b0c0d-0000-4000-8000-000000000009")::get);
+                "QITS_AGENT_ID", "0a0b0c0d-0000-4000-8000-000000000009",
+                // qits-4063: qits-ci is retired, so its address is no longer passed on.
+                "QITS_CI_URL", "https://ci.qits.wohlben.eu")::get);
         assertThat(env).containsExactlyInAnyOrderEntriesOf(Map.of("QITS_PLATFORM", "true", "QITS_ENV", "prod",
                 "QITS_DOMAIN", "wohlben.eu", "QITS_GITHOST_URL", "https://githost.qits.wohlben.eu",
                 "QITS_OBSERVABILITY_URL", "http://prod-qits-observability:8080"));

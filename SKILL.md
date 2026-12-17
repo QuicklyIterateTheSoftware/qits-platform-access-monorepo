@@ -5494,7 +5494,7 @@ qits service-clients list -o json
 
 ## qits events
 
-Print qits-events domain events as they happen, one JSON object per line on stdout. Use it to watch the platform: builds (BuildStatusChanged), release requests (ReleaseRequestStateChanged). To wait for something, do not keep this running: declare it with `qits wait` and end your turn.
+Print qits-events domain events as they happen, one JSON object per line on stdout. Use it to watch the platform: release requests (ReleaseRequestStateChanged) and their steps (ReleaseRequestStepChanged). To wait for something, do not keep this running: declare it with `qits wait` and end your turn.
 
 Each line is the event with its payload read as JSON. Live only: the stream has no replay, so start it before the thing you wait for; events that happen while it reconnects are missed. Notes go to stderr. Stops on SIGINT or SIGTERM.
 
@@ -5505,12 +5505,12 @@ qits events [--events-url <url>] [--filter <names>]
 | Name | What it does |
 |---|---|
 | `--events-url <url>` | The events service's base URL, without /events. Default: QITS_EVENTS_URL, else the session's idp address with `idp` swapped for `events`. |
-| `--filter <names>` | Which events, as services subscribe to them: exact event names, comma-separated (for example BuildSuccessful,BuildFailed), or * for every event. No patterns. Default: *. |
+| `--filter <names>` | Which events, as services subscribe to them: exact event names, comma-separated (for example ReleaseRequestStateChanged,EntityTransitioned), or * for every event. No patterns. Default: *. |
 
 ### Examples
 
 ```
-qits events --filter=BuildSuccessful,BuildFailed
+qits events --filter=ReleaseRequestStateChanged,ReleaseRequestStepChanged
 qits events --filter=ReleaseRequestStateChanged | jq -r '.payload'
 ```
 
@@ -5535,7 +5535,7 @@ qits events query [--events-url <url>] [--filter <names>] [--limit <n>] [--outpu
 | Name | What it does |
 |---|---|
 | `--events-url <url>` | The events service's base URL, without /events. Default: QITS_EVENTS_URL, else the session's idp address with `idp` swapped for `events`. |
-| `--filter <names>` | Which events: exact event names, comma-separated (for example BuildSuccessful,BuildFailed), or * for every event. No patterns. Default: *. |
+| `--filter <names>` | Which events: exact event names, comma-separated (for example ReleaseRequestStateChanged,EntityTransitioned), or * for every event. No patterns. Default: *. |
 | `--limit <n>` | At most this many, 1 to 1000. When more match, the newest are kept. Default: 100. |
 | `-o, --output <text\|json>` | text: the window, then one line per event (the default). json: one object with the events, whether the answer was cut, and the window. |
 | `--since <time>` | Where the window starts, inclusive: an ISO-8601 instant (2026-10-01T18:00:00Z) or a time back from now, a whole number with s, m, h or d (90s, 15m, 2h, 7d). Default: 1h. |
@@ -5544,7 +5544,7 @@ qits events query [--events-url <url>] [--filter <names>] [--limit <n>] [--outpu
 ### Examples
 
 ```
-qits events query --filter=BuildFailed --since 1d
+qits events query --filter=ReleaseRequestStepChanged --since 1d
 qits events query --filter=ReleaseRequestChanged --since 2026-10-01T18:00:00Z --until 2026-10-01T19:00:00Z
 qits events query --since 15m -o json | jq -r '.events[].name'
 ```
@@ -5982,12 +5982,12 @@ qits wait [--after <duration>] [--agent <id>] [--desk <project>] [--event <Name>
 | `--after <duration>` | A timer: wake the holder after this long, with no event. 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H), as --timeout; the most is 24h, and the platform refuses a longer one. Not with --event, --when, --timeout or --until. |
 | `--agent <id>` | The agent whose waits these are. Mutually exclusive with --desk. Default: QITS_AGENT_ID (on the MCP server, from the caller's token's agent claim). |
 | `--desk <project>` | The project whose desk's waits these are: its id, slug or name. Mutually exclusive with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's). |
-| `--event <Name>` | Required, unless a preset is named or the wait is a timer (--after, --until). The event's name, as the bus carries it: BuildFailed, EntityTransitioned. |
+| `--event <Name>` | Required, unless a preset is named or the wait is a timer (--after, --until). The event's name, as the bus carries it: ReleaseRequestStepChanged, EntityTransitioned. |
 | `--label <text>` | What the agent waits on, in a few words. The platform shows the agent as `waiting on <label>`. A preset gives one of its own. |
 | `-o, --output table\|json` | table (the default): the wait for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
 | `--timeout <duration>` | Close the wait and wake the agent after this long, if nothing fitted: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H). Default: 8h, the platform's ceiling for an unstated timeout; the most any wait may run is 24h, and the platform refuses a longer one. |
 | `--until <instant>` | A timer: wake the holder at this time, with no event. ISO-8601 with a zone: 2026-11-18T03:05:00Z or 2026-11-18T04:05:00+01:00. It must be in the future and at most 24h away. Not with --event, --when, --timeout or --after. |
-| `--when <conditions>...` | One group of conditions, for example 'runId=<id> status=SUCCESS'. Give it again for another group, up to 16: that is OR, not AND, so an event fitting either fires the wait. Conditions that must all hold go in the one quoted --when. Without one, every event of the name fits. |
+| `--when <conditions>...` | One group of conditions, for example 'stepRunId=<id> state=SUCCEEDED'. Give it again for another group, up to 16: that is OR, not AND, so an event fitting either fires the wait. Conditions that must all hold go in the one quoted --when. Without one, every event of the name fits. |
 | `--work <item>` | The work item this wait is for: a project's long-running agent names one on every wait (qits-2520). Its qualified id (qits-123) or its id. Default: the item of `wait work`, or the <id> of `wait branch ticket/<id>` or `epic/<id>`. With list, only that item's waits. |
 | `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
 
@@ -6003,13 +6003,13 @@ qits wait [--after <duration>] [--agent <id>] [--desk <project>] [--event <Name>
 qits wait branch ticket/qits-123 --until released
 qits wait release-request qits-ci-service-rr-12
 qits wait work qits-123 --status VERIFIED --timeout 2h
-qits wait --event BuildFailed --when 'repoName=qits-ci-service branch=main' --label 'main to break'
+qits wait --event ReleaseRequestStepChanged --when 'stepRunId=108974 state=FAILED' --label 'tests to fail'
 qits wait --event EntityTransitioned --when 'entities[].status=VERIFIED' --timeout 30m
 qits wait --after 2h --label 'sweep cancelled runs'
 qits wait --until 2026-11-18T03:05:00Z --label '03:00 GC run'
 qits wait list --state OPEN
 qits wait cancel 7c1e2d3f-0000-4000-8000-000000000001
-qits wait release-request qits-ci-service-rr-12 --desk qits-ci
+qits wait release-request qits-ci-service-rr-12 --desk qits
 qits wait list --work qits-123
 ```
 

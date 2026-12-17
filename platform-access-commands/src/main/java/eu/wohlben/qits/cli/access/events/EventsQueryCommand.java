@@ -50,7 +50,7 @@ import java.util.List;
                         + "{\"events\": [...], \"truncated\": true|false, \"window\": {\"since\": ..., \"until\": ...}}."},
         footerHeading = HelpText.EXAMPLES,
         footer = {
-                "  qits events query --filter=BuildFailed --since 1d",
+                "  qits events query --filter=ReleaseRequestStepChanged --since 1d",
                 "  qits events query --filter=ReleaseRequestChanged --since 2026-10-01T18:00:00Z --until 2026-10-01T19:00:00Z",
                 "  qits events query --since 15m -o json | jq -r '.events[].name'",
                 "",
@@ -74,7 +74,8 @@ public class EventsQueryCommand extends PlatformCommand {
     private static final List<String> ROW_ONLY_FIELDS = List.of("createdAt", "updatedAt");
 
     @CommandLine.Option(names = "--filter", paramLabel = "<names>", defaultValue = "*",
-            description = "Which events: exact event names, comma-separated (for example BuildSuccessful,BuildFailed), "
+            description = "Which events: exact event names, comma-separated (for example "
+                    + "ReleaseRequestStateChanged,EntityTransitioned), "
                     + "or * for every event. No patterns. Default: ${DEFAULT-VALUE}.")
     String filter;
 
