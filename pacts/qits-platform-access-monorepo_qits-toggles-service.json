@@ -62,7 +62,7 @@
                   "value": false
                 }
               ],
-              "slug": "maintenance-go",
+              "slug": "toggles-smoke",
               "version": 0
             }
           ],

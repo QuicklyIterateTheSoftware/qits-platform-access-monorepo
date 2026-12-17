@@ -8708,13 +8708,14 @@
         }
       },
       "description": "qits release-request relocate: relocateReleaseRequest",
-      "key": "3a5fbef1",
+      "key": "8cb2af88",
       "pending": false,
       "providerStates": [
         {
           "name": "a mirrored release request waiting for release memory",
           "params": {
             "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
             "repoId": "00000000-0000-4000-8000-000000000002",
             "requestId": "00000000-0000-4000-8000-000000000011"
           }
