@@ -1400,8 +1400,11 @@ found through the project (`getProjectReleaseStep`), which names its repository 
 - `step <id>` shows one step with every field. A FAILED step also shows the last 20 lines of its
   log. `--logs` prints the whole log, page after page (`getReleaseRequestStepLog` with `after=next`
   while a page says `truncated`). `--follow` reads the step's state, then every new page, every 2
-  seconds, until a read after the step ended has printed the rest; when the container is gone the
-  stored tail is printed only from after the last line already shown, so no line comes twice. Ctrl-C
+  seconds, until a read after the step ended has printed the rest. Every ended step, a cancelled one
+  too, keeps its whole log up to 8 MiB (past that its head, its error lines and its end, each cut
+  marked by a line); a step from before qits-4008 keeps only the end of a failed one. When the
+  container is gone that kept log is read to its last page and printed only from after the lines
+  already shown, so no line comes twice. Ctrl-C
   stops it. `--follow` takes no `-o json`, and the MCP service refuses it (a tool call cannot stream),
   as it refuses `--attach`. `-o json --logs` adds `log` (`text`, `source`, `cut`) to the answer.
 - `cancel-step <id> [--reason <text>]` stops a live step: it FAILS with failure CANCELLED and the rest
