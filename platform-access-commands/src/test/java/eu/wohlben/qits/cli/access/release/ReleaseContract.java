@@ -7,6 +7,7 @@ import eu.wohlben.qits.cli.access.contracts.Reached;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 import eu.wohlben.qits.cli.access.projects.ReleaseRequestRefs;
+import eu.wohlben.qits.cli.access.signingkeys.SigningKeysRows;
 import eu.wohlben.qits.pact.consumer.GoldenMasters.Operation;
 
 import java.util.ArrayList;
@@ -446,7 +447,9 @@ public final class ReleaseContract {
     public static final CliPact CONTRACT = BASE.client(ReleaseApi.class)
             .excluded("ReleaseApi#openApi", "the served OpenAPI document (GET /release/q/openapi), which the payload"
                     + " commands read a request body's schema from: no operation of the provider, so no recording")
-            .rows(ROWS);
+            .client(SigningKeysRows.CLIENT, SigningKeysRows.DOORS)
+            .rows(ROWS)
+            .rows(SigningKeysRows.ROWS);
 
     private static List<CliRow> rows() {
         List<CliRow> rows = new ArrayList<>();

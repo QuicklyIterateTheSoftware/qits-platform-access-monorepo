@@ -5566,6 +5566,101 @@ qits service-clients list -o json
 - `1` The idp refused (HTTP 403: the caller holds none of the reading roles), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
+## qits signing-keys
+
+The platform's Android signing key. show names the stored key by its fingerprint, generate makes it once, export writes it to a local directory. The key is never replaced.
+
+## qits signing-keys show
+
+Show the Android signing key the platform holds: its certificate fingerprint, whether it was generated or imported, when and by whom. Never the key itself.
+
+```
+qits signing-keys show [--output table|json] [--release-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `-o, --output table\|json` | table (the default) or json: the service's answer. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits signing-keys show
+qits signing-keys show -o json
+```
+
+- Without a stored key it says so and exits 1.
+
+### Exit codes
+
+- `0` Done.
+- `1` No key is stored, or the platform refused.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits signing-keys generate
+
+Generate the platform's Android signing key, once: RSA 4096, a certificate valid 50 years, sealed at rest in qits-release. A key that is stored is never replaced.
+
+Only a person's admin sign-in may do this; an agent's token is refused.
+
+```
+qits signing-keys generate [--release-url <url>] [--yes]
+```
+
+| Name | What it does |
+|---|---|
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--yes` | Do not ask for the confirmation. |
+
+### Examples
+
+```
+qits signing-keys generate
+qits signing-keys generate --yes
+```
+
+- Without --yes it asks for a yes first; the answer comes from standard input.
+- It prints the new key's fingerprint.
+
+### Exit codes
+
+- `0` The key was generated.
+- `1` A key is stored already, the service has no sealing key, the platform refused, or the confirmation was not a yes.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits signing-keys export
+
+Write the Android signing key to <dir>: qits-android-signing.p12 (a PKCS#12 keystore, alias qits-release) and qits-android-signing.password. Both are created readable by you alone (mode 0600), and an existing file is never overwritten.
+
+The key is handed only to a person who names its fingerprint: type it back when asked, or pass it with --confirm. Every export is recorded with your name. An agent's token is refused.
+
+```
+qits signing-keys export --out <dir> [--confirm <sha256>] [--release-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--out <dir>` | Required. Where the two files are written, created when missing. |
+| `--confirm <sha256>` | The stored key's fingerprint, as `qits signing-keys show` prints it. Without it you are asked to type it. |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits signing-keys export --out ~/keys
+qits signing-keys export --out ~/keys --confirm 17:AF:43:...
+```
+
+- --out is created when it is missing.
+- The paths written are printed.
+
+### Exit codes
+
+- `0` Both files were written.
+- `1` No key is stored, the fingerprint did not match, a file exists already, the platform refused or --out could not be written.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
 ## qits events
 
 Print qits-events domain events as they happen, one JSON object per line on stdout. Use it to watch the platform: release requests (ReleaseRequestStateChanged) and their steps (ReleaseRequestStepChanged). To wait for something, do not keep this running: declare it with `qits wait` and end your turn.

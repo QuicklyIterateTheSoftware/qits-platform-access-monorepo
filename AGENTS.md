@@ -14,6 +14,7 @@ qits-2490), `qits userflows trace` (what a repository's UI interactions set off:
 and reactions, from qits-maintenance's trace door; qits-3317), `qits users` (the idp's users: invite, register, list,
 subjects, delete), `qits remembered-devices` (the signed-in person's remembered browsers at the idp: list,
 revoke; qits-1944), `qits service-clients` (the idp's service clients: list; qits-2531),
+`qits signing-keys` (the platform's Android signing key in qits-release: show, generate, export; epic qits-2397),
 `qits toggles` (qits-toggles' declared feature toggles: list, show, set-rules; qits-2704),
 `qits dns` (qits-dns' records and shadow report; qits-3268),
 `qits network-access` (this workstation onto the private network through a

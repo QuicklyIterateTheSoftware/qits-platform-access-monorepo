@@ -27,24 +27,27 @@ class TapesCoverageTest {
     /**
      * Top-level commands that are not a platform integration a person looks at, and so have no tape.
      */
-    static final Map<String, String> NOT_AN_INTEGRATION = Map.of(
-            "tui", "the screen itself: every integration's -tui tape plays it",
-            "session-daemon", "keeps a workstation's session fresh against the idp; nothing to show but a sleep",
-            "agents", "the platform's agents are driven by agents; `agents claude` is Claude Code's hook and "
-                    + "status line, run by Claude Code rather than typed",
-            "database", "a CI step's entity diagram, generated from a repository's compiled classes",
-            "contracts", "a CI step's golden-master coverage, read from a repository's own files",
-            "help", "the help, which every tape's commands already show; `help guide` is the platform's guide text",
-            "network-access", "runs Docker on a workstation (the companion container), and the tapes' kit has no "
-                    + "docker; NetworkAccessCommandsTest drives it against a recording fake docker instead",
-            "pitches", "a named agent's mock snapshots (qits-2155), written and read by that agent; a person "
+    static final Map<String, String> NOT_AN_INTEGRATION = Map.ofEntries(
+            Map.entry("tui", "the screen itself: every integration's -tui tape plays it"),
+            Map.entry("session-daemon", "keeps a workstation's session fresh against the idp; nothing to show but a sleep"),
+            Map.entry("agents", "the platform's agents are driven by agents; `agents claude` is Claude Code's hook and "
+                    + "status line, run by Claude Code rather than typed"),
+            Map.entry("database", "a CI step's entity diagram, generated from a repository's compiled classes"),
+            Map.entry("contracts", "a CI step's golden-master coverage, read from a repository's own files"),
+            Map.entry("help", "the help, which every tape's commands already show; `help guide` is the platform's guide text"),
+            Map.entry("network-access", "runs Docker on a workstation (the companion container), and the tapes' kit has no "
+                    + "docker; NetworkAccessCommandsTest drives it against a recording fake docker instead"),
+            Map.entry("pitches", "a named agent's mock snapshots (qits-2155), written and read by that agent; a person "
                     + "looks at a pitch in the UI builder's Pitched tab, and PitchesCommandsTest drives the "
-                    + "commands",
-            "ui-builder", "reads for the ui-builder named agent (qits-2156); a person sees the same in the UI "
-                    + "builder page",
-            "certificate", "a workload's own client certificate (qits-2761), written to files and renewed by a "
+                    + "commands"),
+            Map.entry("ui-builder", "reads for the ui-builder named agent (qits-2156); a person sees the same in the UI "
+                    + "builder page"),
+            Map.entry("certificate", "a workload's own client certificate (qits-2761), written to files and renewed by a "
                     + "container's init hook rather than typed; the tapes' fake refuses every write, and "
-                    + "CertificateCommandsTest drives both commands against a signing fake");
+                    + "CertificateCommandsTest drives both commands against a signing fake"),
+            Map.entry("signing-keys", "the platform's Android signing key (epic qits-2397): show reads it, generate and "
+                    + "export are a person's acts that make and write a key, and the tapes' fake holds none; "
+                    + "SigningKeysCommandTest drives all three against a fake release service"));
 
     /** Integrations with a CLI tape only, and why there is no screen to show. */
     static final Map<String, String> CLI_ONLY = Map.of(
