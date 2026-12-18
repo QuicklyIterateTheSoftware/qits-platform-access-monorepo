@@ -91,9 +91,6 @@ contracts:
     excluded:
       qits-artifacts-service: "the retired Java provider (qits-3560): qits-landing-app's released pact still names it until its own pact moves to qits-artifacts-goservice"
       qits-artifacts-goservice:
-        getApk: "qits artifacts apk download (epic qits-2397); the landing page links the anonymous public latest download instead, which is no pacted door"
-        listApkVersions: "qits artifacts apk list --name (epic qits-2397); the landing page reads only the public latest.json, which is no pacted door"
-        listApks: "qits artifacts apk list (epic qits-2397); the landing page shows one app, from the public latest.json"
         listDaemonVersions: "landing show-artifact-daemon (ui); the qits CLI has no command for it yet"
         listDocsVersionSummaries: "landing show-artifact-docs-site (ui); the qits CLI has no command for it yet"
         listImageManifestSummaries: "landing show-artifact-image (ui); the qits CLI has no command for it yet"
