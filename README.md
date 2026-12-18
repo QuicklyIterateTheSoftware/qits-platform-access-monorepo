@@ -554,6 +554,7 @@ directly, with its own TLS.
 | --- | --- |
 | no `tls` key | Plain HTTP on 8080, no gate. |
 | `tls: wildcard` (now) | The deployer hands over the platform certificate. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. |
+| `tls: own` (now) | The deployer registers the service's served hosts (the same names as `QITS_SERVED_HOSTS`) with qits-certificates and hands the service a certificate for those names only, instead of the shared wildcard: a temporary platform-CA certificate until Let's Encrypt has issued it. `ingress: direct` and `certificate_reload` work with either value. qits-certificates itself must stay on `tls: wildcard`. Switching back to `wildcard` drops the own certificate. |
 | `tls: wildcard` and `ingress: direct` (now) | qits-dns points the name at the service. Nothing changes inside it. |
 
 **The gate** accepts a `qits-platform` JWT, a `qits_tok_` (as a bearer or a Basic password,
@@ -584,7 +585,7 @@ code sends:
 The gate's idp calls are in the idp pact, made by the library's own `IdpCalls` in
 `IngressIdpPactTest`.
 
-**Revert:** delete `tls: wildcard`, or set `QITS_INGRESS_TLS_ENABLED=false` with `qits deployments
+**Revert:** delete the `tls` key, or set `QITS_INGRESS_TLS_ENABLED=false` with `qits deployments
 settings set` and deploy again.
 
 ## qits login
