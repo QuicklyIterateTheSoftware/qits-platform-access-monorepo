@@ -47,7 +47,7 @@
         <!-- The house's Jandex plugin (qits-integrations-quarkus-javalib, qits-registries-javalib). -->
         <jandex-plugin.version>3.4.0</jandex-plugin.version>
         <!-- qits-containers-javalib's driver jar, the house's docker layer: a released calver. -->
-        <qits.containers-driver.version>2026.1215.205453</qits.containers-driver.version>
+        <qits.containers-driver.version>2026.1218.184809</qits.containers-driver.version>
 
         <maven.deploy.skip>true</maven.deploy.skip>
     </properties>
