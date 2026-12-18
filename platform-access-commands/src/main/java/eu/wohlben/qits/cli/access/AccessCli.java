@@ -32,6 +32,7 @@ import eu.wohlben.qits.cli.access.projects.RepositoriesCommand;
 import eu.wohlben.qits.cli.access.projects.WorkCommand;
 import eu.wohlben.qits.cli.access.remembered.RememberedDevicesCommand;
 import eu.wohlben.qits.cli.access.serviceclients.ServiceClientsCommand;
+import eu.wohlben.qits.cli.access.signingkeys.SigningKeysCommand;
 import eu.wohlben.qits.cli.access.targets.TargetsCommand;
 import eu.wohlben.qits.cli.access.certificate.CertificateCommand;
 import eu.wohlben.qits.cli.access.toggles.TogglesCommand;
@@ -64,7 +65,7 @@ import picocli.CommandLine;
                 ProjectsCommand.class,
                 RepositoriesCommand.class, WorkCommand.class, IdeasCommand.class, PitchesCommand.class, UiBuilderCommand.class,
                 ReleaseRequestCommand.class, DatabaseCommand.class, ContractsCommand.class, DeploymentsCommand.class, EgressCommand.class, MaintenanceCommand.class, UserflowsCommand.class, OrchestratorCommand.class, UsersCommand.class,
-                RememberedDevicesCommand.class, ServiceClientsCommand.class,
+                RememberedDevicesCommand.class, ServiceClientsCommand.class, SigningKeysCommand.class,
                 EventsCommand.class,
                 ObserveCommand.class, WaitCommand.class, WorkspacesCommand.class, TargetsCommand.class, TogglesCommand.class, DnsCommand.class, CertificateCommand.class, GitLoginCommand.class, GitCredentialCommand.class, RegistryLoginCommand.class,
                 DockerCredentialCommand.class,

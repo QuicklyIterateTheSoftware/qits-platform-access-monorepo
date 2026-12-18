@@ -632,6 +632,40 @@ public class TargetsCommand implements Runnable {
         rows.addAll(TargetMaintenanceCommand.rows(target));
         rows.add(List.of("created", Table.time(text(target, "createdAt"))));
         Table.print(out, "  ", null, rows);
+        List<List<String>> capabilities = capabilityRows(target);
+        if (!capabilities.isEmpty()) {
+            out.println("capabilities");
+            Table.print(out, "  ", null, capabilities);
+        }
+    }
+
+    /** The {@code capabilities} map as {@code key, value} rows in the service's order; empty when absent or empty. */
+    static List<List<String>> capabilityRows(JsonNode target) {
+        List<List<String>> rows = new ArrayList<>();
+        JsonNode capabilities = target.path("capabilities");
+        if (capabilities.isObject()) {
+            capabilities.fields().forEachRemaining(e -> rows.add(List.of(e.getKey(),
+                    e.getValue().isValueNode() ? e.getValue().asText() : e.getValue().toString())));
+        }
+        return rows;
+    }
+
+    /**
+     * The CAPABILITIES column: the keys of {@code capabilities} whose value is boolean true, sorted and
+     * comma-separated; {@code -} when there are none or the service sends no map.
+     */
+    static String capabilityTags(JsonNode target) {
+        List<String> tags = new ArrayList<>();
+        JsonNode capabilities = target.path("capabilities");
+        if (capabilities.isObject()) {
+            capabilities.fields().forEachRemaining(e -> {
+                if (e.getValue().isBoolean() && e.getValue().asBoolean()) {
+                    tags.add(e.getKey());
+                }
+            });
+        }
+        java.util.Collections.sort(tags);
+        return tags.isEmpty() ? "-" : String.join(", ", tags);
     }
 
     /**
@@ -711,7 +745,8 @@ public class TargetsCommand implements Runnable {
             for (JsonNode target : answer) {
                 rows.add(List.of(cell(target, "name", 30), connection(target), cell(target, "runnerVersion", 20),
                         slots(target), releaseMemory(target), login(target), yesNo(target, "quarantined"),
-                        TargetMaintenanceCommand.column(target, ZoneId.systemDefault())));
+                        TargetMaintenanceCommand.column(target, ZoneId.systemDefault()),
+                        capabilityTags(target)));
                 releaseOffered |= offersReleaseMemory(target);
             }
             if (rows.isEmpty()) {
@@ -719,7 +754,8 @@ public class TargetsCommand implements Runnable {
                 return 0;
             }
             Table.print(context.out(), "", List.of("NAME", "CONNECTED", "VERSION", "SLOTS (" + SLOTS_LEGEND + ")",
-                    "RELEASE MEMORY (" + RELEASE_LEGEND + ")", "LOGIN", "QUARANTINED", TargetMaintenanceCommand.COLUMN),
+                    "RELEASE MEMORY (" + RELEASE_LEGEND + ")", "LOGIN", "QUARANTINED", TargetMaintenanceCommand.COLUMN,
+                    "CAPABILITIES"),
                     rows);
             if (releaseOffered) {
                 int queued = queuedReleaseLeases(targets.api(context));
