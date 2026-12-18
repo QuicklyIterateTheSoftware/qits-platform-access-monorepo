@@ -128,10 +128,10 @@ ARG QITS_MAVEN_CENTRAL_URL=
 # - additional-build-args-APPEND: the pom's native profile sets additional-build-args (Pkce's
 #   run-time initialisation), and a second value for that key would replace it, not add to it.
 # - container-build=false: this is already the container Quarkus would start.
-# - native-image-xmx bounds the compile: 3g for the CLI, whose image qits-release's cli-tapes
-#   automation also builds, in a container held to 4000 MB. A 4g heap plus the builder's own native
-#   memory outgrew that and was OOM-killed (exit 137, epic qits-2397); the service keeps 4g, as the
-#   sibling daemons do.
+# - native-image-xmx bounds the compile: 2560m for the CLI, whose image qits-release's cli-tapes
+#   automation also builds, in a container held to 4000 MB that Maven and BuildKit share. Its used
+#   heap peaks near 1.8 GiB; 4g and 3g let the whole container reach 4000 MB at "Creating image"
+#   and be OOM-killed (exit 137, epic qits-2397). The service keeps 4g, as the sibling daemons do.
 # - `ldd`, not `file`: GraalVM writes a static-pie executable, and `file` never says "statically
 #   linked". A glibc-linked binary does not start on an alpine image, so the check fails the build.
 # - makeBom on the same call: the document describes the very resolve that made the bytes.
@@ -162,7 +162,7 @@ RUN --mount=type=secret,id=qits-client-id \
       -pl platform-access-cli -am \
       -Dquarkus.native.container-build=false \
       -Dquarkus.native.additional-build-args-append=--static,--libc=musl \
-      -Dquarkus.native.native-image-xmx=3g \
+      -Dquarkus.native.native-image-xmx=2560m \
       org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom \
       -DoutputFormat=json -DoutputName=sbom -DschemaVersion=1.6 \
       -Dcyclonedx.skipNotDeployed=false \
