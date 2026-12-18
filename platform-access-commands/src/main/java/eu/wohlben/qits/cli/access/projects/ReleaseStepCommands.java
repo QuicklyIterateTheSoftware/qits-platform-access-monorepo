@@ -146,7 +146,8 @@ final class ReleaseStepCommands {
                     "Every repository of the project by default; --repository, --request and --state narrow it. "
                             + "Live steps are always all listed; --limit caps the ended ones.",
                     "Columns: QUEUE (RUNNING; NEXT #n, its place in the scheduler's order, which waits for a target "
-                            + "or release memory; WAITING, which waits for something else; FINISHED), the step's "
+                            + "or release memory; WAITING, which waits for something else; STOPPED, which waits on a request that "
+                            + "does not move by itself, REJECTED for one; FINISHED), the step's "
                             + "ID (what `step`, `cancel-step` and `rerun-step` take), its REQUEST and REPOSITORY, "
                             + "STEP (phase/step), STATE (with the attempt after a retry: FAILED #2), EXIT (the exit "
                             + "code), TARGET (where it runs), MEMORY MB (release memory held now / asked for), "
@@ -162,7 +163,7 @@ final class ReleaseStepCommands {
                     "  qits release-request --project qits --repository qits-ci-service steps --state FAILED --limit 5",
                     "  qits release-request --project qits steps --request qits-ci-service-rr-12 -o json",
                     "",
-                    "- --state takes groups (RUNNING, NEXT, WAITING, FINISHED, and LIVE for the first three) or step "
+                    "- --state takes groups (RUNNING, NEXT, WAITING, STOPPED, FINISHED, and LIVE for the first three) or step "
                             + "states (QUEUED, STARTING, LEASED, RUNNING, ENDING, SUCCEEDED, FAILED, SKIPPED, "
                             + "SUPERSEDED, OWED), comma separated.",
                     "- The order is the service's, kept as it came: nothing here sorts the rows again.",
@@ -181,7 +182,7 @@ final class ReleaseStepCommands {
 
         @CommandLine.Option(names = "--state", paramLabel = "<STATE,...>",
                 description = "Only these groups or step states, comma separated: RUNNING, NEXT, WAITING, "
-                        + "FINISHED, LIVE, or QUEUED, LEASED, FAILED and the other step states. Default: every "
+                        + "STOPPED, FINISHED, LIVE, or QUEUED, LEASED, FAILED and the other step states. Default: every "
                         + "live step and the newest ended ones.")
         String state;
 

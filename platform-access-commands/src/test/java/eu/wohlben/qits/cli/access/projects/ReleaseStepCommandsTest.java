@@ -188,6 +188,26 @@ class ReleaseStepCommandsTest {
     }
 
     @Test
+    void aStoppedStepIsShownAndCountedApart() {
+        // qits-3973: the waiting steps of a REJECTED request are STOPPED, counted apart from WAITING.
+        platform.answer("GET", STEPS, """
+                {"steps":[%s,%s],"counts":{"running":0,"next":0,"waiting":1,"stopped":1,"finished":0}}
+                """.formatted(
+                step(7, "WAITING", null, "its step build-6 runs first", "QUEUED", null, null, false),
+                step(8, "STOPPED", null, "The request is REJECTED: an automation failed", "QUEUED", null, null, false)));
+
+        Result r = run("release-request", "--project", "qits", "steps", "--state", "waiting,stopped");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        List<String> lines = r.out().lines().toList();
+        assertThat(lines.subList(1, 3)).satisfiesExactly(
+                l -> assertThat(l).startsWith("WAITING").contains(" 7 "),
+                l -> assertThat(l).startsWith("STOPPED").contains(" 8 ", "The request is REJECTED: an automation failed"));
+        assertThat(lines.getLast()).isEqualTo("0 running, 0 next, 1 waiting, 1 stopped, 0 finished shown.");
+        assertThat(sent("GET", STEPS).getFirst().query()).isEqualTo("state=WAITING%2CSTOPPED");
+    }
+
+    @Test
     void theFiltersGoToTheService() {
         platform.answer("GET", STEPS, "{\"steps\":[],\"counts\":{\"running\":0,\"next\":0,\"waiting\":0,\"finished\":0}}");
 

@@ -33,7 +33,7 @@ final class ReleaseStepView {
     private ReleaseStepView() {
     }
 
-    /** RUNNING, NEXT #2, WAITING or FINISHED; a dash when the service sent no queue. */
+    /** RUNNING, NEXT #2, WAITING, STOPPED or FINISHED, as the service names it; a dash when it sent no queue. */
     static String queue(JsonNode queue) {
         String group = text(queue, "group").toUpperCase(Locale.ROOT);
         if (group.isEmpty()) {
@@ -129,10 +129,15 @@ final class ReleaseStepView {
                         Table.cell(reason(s), 80))).toList());
     }
 
-    /** The counts line under the table: what the filters match, of each group. */
+    /**
+     * The counts line under the table: what the filters match, of each group. STOPPED (qits-3973), the
+     * waiting steps of a request that does not move by itself, is counted apart when the service sends it.
+     */
     static String counts(JsonNode counts) {
+        String stopped = counts.path("stopped").isNumber() ? counts.path("stopped").asInt() + " stopped, " : "";
         return counts.path("running").asInt() + " running, " + counts.path("next").asInt() + " next, "
-                + counts.path("waiting").asInt() + " waiting, " + counts.path("finished").asInt() + " finished shown.";
+                + counts.path("waiting").asInt() + " waiting, " + stopped + counts.path("finished").asInt()
+                + " finished shown.";
     }
 
     /** One step with every field, as rows of name and value. */

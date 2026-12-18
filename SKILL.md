@@ -3915,7 +3915,7 @@ List the steps of the project's release requests in the order the platform runs 
 
 Every repository of the project by default; --repository, --request and --state narrow it. Live steps are always all listed; --limit caps the ended ones.
 
-Columns: QUEUE (RUNNING; NEXT #n, its place in the scheduler's order, which waits for a target or release memory; WAITING, which waits for something else; FINISHED), the step's ID (what `step`, `cancel-step` and `rerun-step` take), its REQUEST and REPOSITORY, STEP (phase/step), STATE (with the attempt after a retry: FAILED #2), EXIT (the exit code), TARGET (where it runs), MEMORY MB (release memory held now / asked for), SINCE (when it started, or was queued), TOOK (so far, while it runs; after the slash how long it usually takes), ENDS (when it ended, or ~ the predicted end) and REASON (what it waits for; why it failed).
+Columns: QUEUE (RUNNING; NEXT #n, its place in the scheduler's order, which waits for a target or release memory; WAITING, which waits for something else; STOPPED, which waits on a request that does not move by itself, REJECTED for one; FINISHED), the step's ID (what `step`, `cancel-step` and `rerun-step` take), its REQUEST and REPOSITORY, STEP (phase/step), STATE (with the attempt after a retry: FAILED #2), EXIT (the exit code), TARGET (where it runs), MEMORY MB (release memory held now / asked for), SINCE (when it started, or was queued), TOOK (so far, while it runs; after the slash how long it usually takes), ENDS (when it ended, or ~ the predicted end) and REASON (what it waits for; why it failed).
 
 The last line counts the steps of each group the filters match.
 
@@ -3933,7 +3933,7 @@ qits release-request steps [--githost-url <url>] [--limit <n>] [--output table|j
 | `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
 | `--repository <repository>` | The repository: its id or name. |
 | `--request <id>` | Only the steps of this release request: its id as list shows it (qits-ci-service-rr-12), or its uuid. |
-| `--state <STATE,...>` | Only these groups or step states, comma separated: RUNNING, NEXT, WAITING, FINISHED, LIVE, or QUEUED, LEASED, FAILED and the other step states. Default: every live step and the newest ended ones. |
+| `--state <STATE,...>` | Only these groups or step states, comma separated: RUNNING, NEXT, WAITING, STOPPED, FINISHED, LIVE, or QUEUED, LEASED, FAILED and the other step states. Default: every live step and the newest ended ones. |
 
 ### Examples
 
@@ -3945,7 +3945,7 @@ qits release-request --project qits --repository qits-ci-service steps --state F
 qits release-request --project qits steps --request qits-ci-service-rr-12 -o json
 ```
 
-- --state takes groups (RUNNING, NEXT, WAITING, FINISHED, and LIVE for the first three) or step states (QUEUED, STARTING, LEASED, RUNNING, ENDING, SUCCEEDED, FAILED, SKIPPED, SUPERSEDED, OWED), comma separated.
+- --state takes groups (RUNNING, NEXT, WAITING, STOPPED, FINISHED, and LIVE for the first three) or step states (QUEUED, STARTING, LEASED, RUNNING, ENDING, SUCCEEDED, FAILED, SKIPPED, SUPERSEDED, OWED), comma separated.
 - The order is the service's, kept as it came: nothing here sorts the rows again.
 - `qits release-request --project <p> step <id> --logs` shows a step's log; --follow follows a running one.
 
