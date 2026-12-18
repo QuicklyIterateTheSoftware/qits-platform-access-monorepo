@@ -49,7 +49,7 @@
          commands jar the program is built from. -->
     <groupId>eu.wohlben</groupId>
     <artifactId>qits</artifactId>
-    <version>2026.1218.131707</version>
+    <version>2026.1218.143711</version>
     <packaging>pom</packaging>
     <name>qits-platform-access-cli</name>
 
@@ -87,7 +87,7 @@
              this repository the way every pin does — as a qits-maintenance bump on this property,
              gated here, where a changed answer the CLI cannot read goes red before it ships. Do not
              hand-edit it to chase a release. -->
-        <qits.projects-goservice-golden-masters.version>2026.1217.124034</qits.projects-goservice-golden-masters.version>
+        <qits.projects-goservice-golden-masters.version>2026.1218.131615</qits.projects-goservice-golden-masters.version>
         <!-- The other providers' golden masters, one per service the commands call (ticket
              qits-1149): each pact under pacts/ is written from its provider's recordings. Bumped by
              qits-maintenance like the one above. -->
@@ -141,7 +141,7 @@
              (qits-3548, qits-3639), which replaced the hand-written stand-in (qits-3669). Pinned by
              hand once, as a first adoption gets no maintenance bump; bumped by qits-maintenance like
              the others from here on. -->
-        <qits.release-golden-masters.version>2026.1217.155608</qits.release-golden-masters.version>
+        <qits.release-golden-masters.version>2026.1218.124032</qits.release-golden-masters.version>
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->
