@@ -3473,6 +3473,18 @@ release still publishes the binary as `qits-platform-access-cli`; a step that st
 `qits-publish` needs only that name on its `PATH`, as a copy or a symlink of `qits`. New pipelines
 should call `qits artifacts publish` directly.
 
+## qits artifacts apk
+
+    qits artifacts apk list [--name <apk>] [-o json]
+    qits artifacts apk download --name <apk> [--version <v>] --out <dir>
+
+The Android packages in qits-artifacts' apk store (epic qits-2397). `list` without `--name` names each
+package with its newest version (`listApks`); with `--name` it lists that package's versions, newest first,
+with VERSION, VERSION CODE, SIZE, CERTIFICATE SHA-256 and PUBLISHED (`listApkVersions`). `download` writes
+`<dir>/<name>-<version>.apk` (the newest version unless `--version` names one; `getApk`) after checking its
+SHA-256 against the digest the versions list names, and keeps nothing when they differ. `download` writes
+local files, so it is not an MCP tool.
+
 ## qits artifacts fetch deployed-pacts
 
     qits artifacts fetch deployed-pacts --provider <provider repository> --out <dir> [-o json]

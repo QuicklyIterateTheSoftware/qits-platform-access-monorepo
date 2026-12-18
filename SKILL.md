@@ -8697,7 +8697,7 @@ qits network-access edge
 
 ## qits artifacts
 
-The platform's artifacts store. `qits artifacts publish` is a CI release step's publish client: a maven module, an npm package, a contract package, an sbom, a docs bundle or a daemon binary. `qits artifacts fetch` writes published artifacts to a local directory: the consumer pacts a provider's deployed consumers were built against. `qits artifacts baselines` keeps test baselines in the store instead of git: push uploads them from a CI step, pull puts them in place.
+The platform's artifacts store. `qits artifacts publish` is a CI release step's publish client: a maven module, an npm package, a contract package, an sbom, a docs bundle or a daemon binary. `qits artifacts fetch` writes published artifacts to a local directory: the consumer pacts a provider's deployed consumers were built against. `qits artifacts baselines` keeps test baselines in the store instead of git: push uploads them from a CI step, pull puts them in place. `qits artifacts apk` lists the Android packages in the store and downloads one version.
 
 ## qits artifacts publish
 
@@ -9292,6 +9292,74 @@ qits artifacts baselines pull --root web --include 'src/testing/browser/freezes/
 - `0` Every referenced file is in place.
 - `1` Refused, and re-running will not help: invalid arguments, a malformed reference, a blob the store does not hold or that does not match its reference, or a 4xx.
 - `2` Could not ask, or could not be answered: the store unreachable, an I/O failure, a 5xx, or QITS_DOMAIN not set. Retrying may help.
+
+## qits artifacts apk
+
+The Android packages in the artifacts store. list names them, or one package's versions; download writes one version to a local directory.
+
+## qits artifacts apk list
+
+List the Android packages in the store, or with --name one package's versions, newest first: its version, version code, size, the SHA-256 of the signing certificate and when it was published.
+
+```
+qits artifacts apk list [--artifacts-url <url>] [--name <apk>] [--output table|json]
+```
+
+| Name | What it does |
+|---|---|
+| `--artifacts-url <url>` | qits-artifacts' base URL, without /artifacts. Default: QITS_ARTIFACTS_URL, else https://registry.qits.<domain>. |
+| `--name <apk>` | The package's name, as the list without --name gives it. |
+| `-o, --output table\|json` | table (the default) or json: the service's answer. |
+
+### Examples
+
+```
+qits artifacts apk list
+qits artifacts apk list --name qits-landing-kotlinapp
+qits artifacts apk list --name qits-landing-kotlinapp -o json
+```
+
+- Without --name: each package with its newest version. An empty store prints a line saying so.
+- -o json prints the service's answer as it is.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits artifacts apk download
+
+Download one version of an Android package to <dir>/<name>-<version>.apk, newest version unless --version names one, after checking its SHA-256 against the digest the store lists.
+
+A file whose digest differs is not kept.
+
+```
+qits artifacts apk download --name <apk> --out <dir> [--artifacts-url <url>] [--version <version>]
+```
+
+| Name | What it does |
+|---|---|
+| `--name <apk>` | Required. The package's name, as `qits artifacts apk list` gives it. |
+| `--out <dir>` | Required. Where the apk is written, created when missing. |
+| `--artifacts-url <url>` | qits-artifacts' base URL, without /artifacts. Default: QITS_ARTIFACTS_URL, else https://registry.qits.<domain>. |
+| `--version <version>` | The version to download. Default: the newest. |
+
+### Examples
+
+```
+qits artifacts apk download --name qits-landing-kotlinapp --out ~/Downloads
+qits artifacts apk download --name qits-landing-kotlinapp --version 2026.1218.101500 --out .
+```
+
+- --out is created when it is missing; an apk already there under the same name is replaced.
+- The path written is printed.
+
+### Exit codes
+
+- `0` The apk was written and its digest matched.
+- `1` The package or version is unknown, the download failed, the digest differs or --out could not be written.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits changelog
 

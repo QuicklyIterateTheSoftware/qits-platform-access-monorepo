@@ -2,6 +2,7 @@ package eu.wohlben.qits.cli.access.publish;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.wohlben.qits.cli.access.artifacts.ApkRows;
 import eu.wohlben.qits.cli.access.artifacts.FetchRows;
 import eu.wohlben.qits.cli.access.changelog.BumpMessageRows;
 import eu.wohlben.qits.cli.access.contracts.CliPact;
@@ -32,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * and npm registry), {@code qits update}'s daemon reads ({@link UpdateRows}), {@code qits
  * changelog bump-message}'s changelog read ({@link BumpMessageRows}) and {@code qits artifacts fetch
  * deployed-pacts}' pact jar ({@link FetchRows}), {@code qits ui-builder}'s docs store reads ({@link
- * UiBuilderRows}) and {@code qits artifacts baselines}' blob doors (qits-3013: pending until the provider
+ * UiBuilderRows}), {@code qits artifacts apk}'s apk store reads ({@link ApkRows}) and {@code qits artifacts baselines}' blob doors (qits-3013: pending until the provider
  * names and records them), written to {@code
  * pacts/qits-platform-access-monorepo_qits-artifacts-goservice.json}.
  * <p>
@@ -412,12 +413,14 @@ public final class ArtifactsContract {
             .client(BumpMessageRows.CLIENT, BumpMessageRows.DOORS)
             .client(FetchRows.CLIENT, FetchRows.DOORS)
             .client(UiBuilderRows.CLIENT, UiBuilderRows.DOORS)
+            .client(ApkRows.CLIENT, ApkRows.DOORS)
             .client(BaselineStore.class, "has", "upload", "download")
             .rows(ROWS)
             .rows(UpdateRows.ROWS)
             .rows(BumpMessageRows.ROWS)
             .rows(FetchRows.ROWS)
             .rows(UiBuilderRows.ROWS)
+            .rows(ApkRows.ROWS)
             .rows(baselineRows());
 
     private static List<CliRow> rows() {

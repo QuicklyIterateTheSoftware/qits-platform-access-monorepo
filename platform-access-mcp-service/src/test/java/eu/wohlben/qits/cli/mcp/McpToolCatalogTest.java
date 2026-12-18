@@ -497,7 +497,7 @@ class McpToolCatalogTest {
                 "observe_slow-spans", "observe_metrics", "observe_issues_list", "observe_issues_show", "observe_rules_list",
                 "observe_rules_show", "help_skill", "help_guide", "agents_claude_hook_work-links",
                 "agents_claude_statusline_work-items", "artifacts_publish_exists", "artifacts_fetch_deployed-pacts",
-                "artifacts_baselines_pull",
+                "artifacts_baselines_pull", "artifacts_apk_list", "artifacts_apk_download",
                 "changelog_bump-message",
                 "workspaces_list", "workspaces_show", "workspaces_active-process", "workspaces_items",
                 "workspaces_history", "workspaces_log", "workspaces_agents_sign-in_status",
