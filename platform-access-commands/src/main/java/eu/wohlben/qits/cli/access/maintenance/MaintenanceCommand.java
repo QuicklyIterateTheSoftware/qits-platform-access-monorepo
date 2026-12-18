@@ -23,10 +23,11 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
 
 @CommandLine.Command(name = "maintenance", mixinStandardHelpOptions = true,
         subcommands = {MaintenanceCommand.BumpCommand.class, BumpsCommand.class, SbomCommand.class,
-                ArtifactsCommand.class},
+                ArtifactsCommand.class, AdoptionCommand.class},
         description = {"Jobs of qits-maintenance: bump shows how one job went, bumps lists every owed version "
                         + "bump and where it stands, sbom lists an artifact's released versions and their SBOM "
-                        + "ingestion, and artifacts lists every released artifact at its newest version."},
+                        + "ingestion, artifacts lists every released artifact at its newest version, and adoption shows "
+                        + "how far the libraries' releases got adopted."},
         footerHeading = "%nNotes:%n",
         footer = {"- --project, --repository, --output and --maintenance-url may come before or after the command."})
 public class MaintenanceCommand implements Runnable {

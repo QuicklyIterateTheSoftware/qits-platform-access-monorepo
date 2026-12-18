@@ -4890,7 +4890,7 @@ curl -x http://127.0.0.1:3128 https://example.com
 
 ## qits maintenance
 
-Jobs of qits-maintenance: bump shows how one job went, bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, and artifacts lists every released artifact at its newest version.
+Jobs of qits-maintenance: bump shows how one job went, bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, artifacts lists every released artifact at its newest version, and adoption shows how far the libraries' releases got adopted.
 
 ### Notes
 
@@ -5053,6 +5053,80 @@ qits maintenance artifacts -o json
 ```
 
 - SBOM is PENDING, INGESTED, MISSING or FAILED.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits maintenance adoption
+
+How far the libraries' releases got adopted. `latest` lists each library's newest release and how many downstream repositories adopted it; `release` follows one release through every downstream repository.
+
+## qits maintenance adoption latest
+
+List each library's newest release and how far it got: how many of the repositories downstream of it adopted it, of how many there are.
+
+GET /maintenance/api/adoption/latest (HTTP 200, {repositories:[{repository, catalogId, version, adopted, adopters}]}). --project narrows it to that project's libraries; -o json is the whole answer.
+
+```
+qits maintenance adoption latest [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
+| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits maintenance adoption latest
+qits maintenance adoption latest --project qits
+qits maintenance adoption latest -o json
+```
+
+- A library no repository consumes is not listed.
+- `qits maintenance adoption release <repository> <version>` shows who has not adopted it yet.
+- Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits maintenance adoption release
+
+Follow one release through every repository downstream of it: whether each one adopted it, how far downstream it is, which repositories it reaches it through, and the version of it that adopted the release.
+
+GET /maintenance/api/adoption/by-release (HTTP 200, {repository, catalogId, version, packages:[{ecosystem, name}], adopters:[{repository, catalogId, repositoryStatus, archetype, depth, via, state, adoptedVersion, adoptedAt}]}). -o json is the whole answer.
+
+```
+qits maintenance adoption release [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>] <repository> <version>
+```
+
+| Name | What it does |
+|---|---|
+| `<repository>` | The repository that released it, by name (qits-eventstream-javalib). |
+| `<version>` | The released version. |
+| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
+| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits maintenance adoption release qits-eventstream-javalib 2026.1217.120000
+qits maintenance adoption release qits-ui-components-jslib 2026.1216.90000 -o json
+```
+
+- STATE is ADOPTED or PENDING. DEPTH 1 consumes the release itself; deeper ones reach it through the repositories VIA names.
 - Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.
 
 ### Exit codes

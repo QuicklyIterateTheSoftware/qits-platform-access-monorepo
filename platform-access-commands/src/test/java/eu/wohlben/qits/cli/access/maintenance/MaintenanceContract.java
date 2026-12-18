@@ -35,6 +35,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * {@code qits maintenance bumps} (qits-4019) is {@code getBumpStanding}, in the states the landing
  * app's bumps menu reads it in: a bump in flight beside one waiting on it, one owed, and none owed.
+ * <p>
+ * {@code qits maintenance adoption latest} and {@code adoption release} (qits-3741) are {@code
+ * listLatestAdoption} and {@code getAdoptionByRelease}, in the states the landing app reads them in:
+ * released libraries some of whose consumers adopted them, a release some consumers adopted, and one
+ * nobody consumes.
  */
 public final class MaintenanceContract {
 
@@ -57,6 +62,12 @@ public final class MaintenanceContract {
     static final String BUMPS_HELD_AND_BLOCKED = "bumps held and blocked";
     static final String BUMPS_OWED = "bumps owed to a repository";
     static final String NOTHING_OWED = "nothing owed a bump";
+
+    /** listLatestAdoption: {@code qits maintenance adoption latest --project} (qits-3741). */
+    static final String RELEASED_LIBRARIES_SOME_ADOPTED = "released libraries, some adopted";
+    /** getAdoptionByRelease: {@code qits maintenance adoption release} (qits-3741). */
+    static final String A_RELEASE_SOME_CONSUMERS_ADOPTED = "a release some consumers adopted";
+    static final String A_RELEASE_NOBODY_CONSUMES = "a release nobody consumes";
 
     private static final CliPact BASE = CliPact.of("qits-maintenance-service", "qits-maintenance");
 
@@ -220,7 +231,68 @@ public final class MaintenanceContract {
         assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("No version bump is owed.");
     };
 
+    /** What {@code AdoptionCommand.LatestCommand} prints of each library. */
+    static final List<String> LATEST = List.of("repositories[].repository", "repositories[].version",
+            "repositories[].adopted", "repositories[].adopters");
+
+    /** {@code qits maintenance adoption latest --project <project>}: the table, one row per library. */
+    private static final Call LATEST_READ = (api, params, recorded) -> {
+        JsonNode answer = api.latestAdoption(params.get("projectId"));
+        assertThat(answer.path("repositories")).isNotEmpty();
+        assertThat(AdoptionCommand.LatestCommand.rows(answer)).hasSize(answer.path("repositories").size());
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        AdoptionCommand.LatestCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer, null);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("ADOPTERS")
+                .contains(answer.path("repositories").get(0).path("repository").asText());
+    };
+
+    /**
+     * What {@code AdoptionCommand.ReleaseCommand} prints of a journey. {@code adoptedVersion} and
+     * {@code adoptedAt} are null for a repository that has not adopted it yet, so they take null too.
+     */
+    static final List<String> JOURNEY = List.of("repository", "version", "packages[].ecosystem", "packages[].name",
+            "adopters[].repository", "adopters[].state", "adopters[].depth", "adopters[].adoptedVersion",
+            "adopters[].adoptedAt", "adopters[].archetype", "adopters[].via");
+
+    /** {@code qits maintenance adoption release <repository> <version>}: the header and one row per adopter. */
+    private static final Call JOURNEY_READ = (api, params, recorded) -> {
+        JsonNode answer = api.adoptionByRelease(params.get("repoName"), params.get("version"));
+        assertThat(answer.path("adopters")).isNotEmpty();
+        assertThat(AdoptionCommand.ReleaseCommand.rows(answer)).hasSize(answer.path("adopters").size());
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        AdoptionCommand.ReleaseCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains(params.get("repoName"))
+                .contains(" downstream repositories adopted it").contains("STATE");
+    };
+
+    /** {@code qits maintenance adoption release} of a release no repository consumes. */
+    private static final Call NOBODY_CONSUMES_READ = (api, params, recorded) -> {
+        JsonNode answer = api.adoptionByRelease(params.get("repoName"), params.get("version"));
+        assertThat(answer.path("adopters").isArray()).isTrue();
+        assertThat(answer.path("adopters")).isEmpty();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        AdoptionCommand.ReleaseCommand.print(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("No repository consumes it.");
+    };
+
     static final List<CliRow> ROWS = List.of(
+            row("qits maintenance adoption latest", RELEASED_LIBRARIES_SOME_ADOPTED, "listLatestAdoption",
+                    "latestAdoption", LATEST_READ)
+                    .consumes(BASE.held(RELEASED_LIBRARIES_SOME_ADOPTED, "listLatestAdoption", LATEST))
+                    .anyLength("repositories")
+                    .request("GET /maintenance/api/adoption/latest"),
+            row("qits maintenance adoption release", A_RELEASE_SOME_CONSUMERS_ADOPTED, "getAdoptionByRelease",
+                    "adoptionByRelease", JOURNEY_READ)
+                    .consumes(BASE.held(A_RELEASE_SOME_CONSUMERS_ADOPTED, "getAdoptionByRelease", JOURNEY))
+                    .orNull("adopters[].adoptedVersion", "adopters[].adoptedAt")
+                    .anyLength("packages", "adopters", "adopters[].via")
+                    .request("GET /maintenance/api/adoption/by-release"),
+            row("qits maintenance adoption release", A_RELEASE_NOBODY_CONSUMES, "getAdoptionByRelease",
+                    "adoptionByRelease", NOBODY_CONSUMES_READ)
+                    .consumes(BASE.held(A_RELEASE_NOBODY_CONSUMES, "getAdoptionByRelease",
+                            List.of("repository", "version", "packages[].ecosystem", "packages[].name", "adopters")))
+                    .anyLength("packages")
+                    .request("GET /maintenance/api/adoption/by-release"),
             row("qits maintenance bumps", BUMPS_HELD_AND_BLOCKED, "getBumpStanding", "bumpStanding", STANDING_READ)
                     .consumes(BASE.held(BUMPS_HELD_AND_BLOCKED, "getBumpStanding", STANDING))
                     .anyLength("standing", "standing[].blockedBy", "standing[].changes")

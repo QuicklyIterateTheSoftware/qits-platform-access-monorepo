@@ -446,8 +446,10 @@ class McpToolCatalogTest {
             // "version" is a real argument on maintenance_sbom_reread (the released version to read
             // again) and deployments_rollback (the version to put back, qits-2779), never the binary's
             // own -V/--version: that is exactly why those commands cannot use mixinStandardHelpOptions
-            // (AGENTS.md), so nothing named "version" there is ever the mixin's.
-            Set<String> forbidden = Set.of("maintenance_sbom_reread", "deployments_rollback").contains(tool.name())
+            // (AGENTS.md), so nothing named "version" there is ever the mixin's. The same holds for
+            // maintenance_adoption_release's <version> parameter, the release to follow (qits-3741).
+            Set<String> forbidden = Set.of("maintenance_sbom_reread", "deployments_rollback",
+                    "maintenance_adoption_release").contains(tool.name())
                     ? Set.of("help") : Set.of("help", "version");
             assertThat(properties(tool).keySet()).as(tool.name())
                     .noneSatisfy(name -> assertThat(name).endsWith("-url"))
@@ -482,7 +484,8 @@ class McpToolCatalogTest {
                 "release-request_list", "release-request_dependencies", "release-request_builds",
                 "release-request_comments",
                 "release-request_steps", "release-request_step",
-                "maintenance_bump", "maintenance_bumps", "maintenance_sbom_versions", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
+                "maintenance_bump", "maintenance_bumps", "maintenance_sbom_versions", "maintenance_adoption_latest",
+                "maintenance_adoption_release", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow",
                 "deployments_settings_list", "deployments_settings_preview",
                 "deployments_database_moves", "deployments_database_move-status", "deployments_resolver-drift",

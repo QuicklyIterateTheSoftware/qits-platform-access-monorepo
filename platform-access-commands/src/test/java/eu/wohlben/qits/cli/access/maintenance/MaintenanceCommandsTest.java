@@ -35,6 +35,9 @@ class MaintenanceCommandsTest {
     private static final String INGEST_DOOR = "/maintenance/api/artifacts/ingest";
     private static final String SBOM_JOB = "7f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e60";
     private static final String STANDING_DOOR = "/maintenance/api/bumps/standing";
+    private static final String LATEST_DOOR = "/maintenance/api/adoption/latest";
+    private static final String BY_RELEASE_DOOR = "/maintenance/api/adoption/by-release";
+    private static final String PROJECT = "00000000-0000-4000-8000-000000000001";
 
     @TempDir
     Path home;
@@ -54,6 +57,7 @@ class MaintenanceCommandsTest {
         time = new FakeTime(T0);
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_MAINTENANCE_URL", platform.url());
+        env.put("QITS_PROJECTS_URL", platform.url());
         new SessionFile(home.resolve("qits")).write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0",
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
         platform.answer("GET", "/maintenance/api/bumps/" + JOB, """
@@ -80,6 +84,27 @@ class MaintenanceCommandsTest {
                   {"repository":"qits-workspace-oci","reason":"HELD","blockedBy":[],
                    "changes":[{"ecosystem":"npm","name":"@qits/cli","from":"2026.1216.1","to":"2026.1217.1"}],
                    "owedSince":null}]}
+                """);
+        platform.answer("GET", "/projects/api/projects", """
+                {"entries":[{"project":{"id":"%s","slug":"qits","name":"qits"}}]}
+                """.formatted(PROJECT));
+        platform.answer("GET", LATEST_DOOR, """
+                {"repositories":[
+                  {"repository":"contract-events-javalib","catalogId":"c2","version":"2026.905.3","adopted":0,"adopters":1},
+                  {"repository":"contract-ui-jslib","catalogId":"c3","version":"2026.905.1","adopted":1,"adopters":2}]}
+                """);
+        platform.answer("GET", BY_RELEASE_DOOR, """
+                {"repository":"contract-ui-jslib","catalogId":"c1","version":"2026.905.1",
+                 "packages":[{"ecosystem":"npm","name":"@qits/contract-ui"}],
+                 "adopters":[
+                  {"repository":"contract-admin-frontend","catalogId":"c2","repositoryStatus":"OK","archetype":"FRONTEND",
+                   "depth":1,"via":["contract-ui-jslib"],"state":"PENDING","adoptedVersion":null,"adoptedAt":null},
+                  {"repository":"contract-frontend","catalogId":"c3","repositoryStatus":"OK","archetype":"FRONTEND",
+                   "depth":1,"via":["contract-ui-jslib"],"state":"ADOPTED","adoptedVersion":"2026.905.2",
+                   "adoptedAt":"2026-01-01T00:00:00Z"},
+                  {"repository":"contract-service","catalogId":"c4","repositoryStatus":"OK","archetype":"SERVICE",
+                   "depth":2,"via":["contract-admin-frontend","contract-frontend"],"state":"PENDING",
+                   "adoptedVersion":null,"adoptedAt":null}]}
                 """);
     }
 
@@ -141,11 +166,111 @@ class MaintenanceCommandsTest {
     }
 
     @Test
+    void adoptionLatestListsEachLibrarysNewestReleaseWithAdoptedOfAdopters() {
+        Result r = run("maintenance", "adoption", "latest");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("REPOSITORY").contains("VERSION").contains("ADOPTED").contains("ADOPTERS")
+                .contains("contract-events-javalib").contains("2026.905.3")
+                .contains("contract-ui-jslib").contains("2026.905.1");
+        assertThat(platform.requests("GET", LATEST_DOOR).getFirst().query()).isNull();
+    }
+
+    @Test
+    void adoptionLatestOfAProjectSendsTheProjectsId() {
+        Result r = run("maintenance", "--project", "qits", "adoption", "latest");
+
+        assertThat(r.exit()).isZero();
+        assertThat(platform.requests("GET", LATEST_DOOR).getFirst().query()).isEqualTo("project=" + PROJECT);
+    }
+
+    @Test
+    void adoptionLatestSaysSoWhenNothingIsConsumed() {
+        platform.answer("GET", LATEST_DOOR, "{\"repositories\":[]}");
+        Result r = run("maintenance", "adoption", "latest", "--project", "qits");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("No released library of project qits is consumed by another repository.")
+                .doesNotContain("REPOSITORY");
+    }
+
+    @Test
+    void adoptionLatestJsonPrintsTheAnswerAsIs() {
+        Result r = run("maintenance", "adoption", "latest", "-o", "json");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("\"repositories\"").contains("\"adopters\" : 2");
+    }
+
+    @Test
+    void adoptionReleaseFollowsTheReleaseThroughEveryDownstreamRepository() {
+        Result r = run("maintenance", "adoption", "release", "contract-ui-jslib", "2026.905.1");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("contract-ui-jslib 2026.905.1 (npm @qits/contract-ui)")
+                .contains("1 of 3 downstream repositories adopted it")
+                .contains("STATE").contains("DEPTH").contains("ADOPTED IN").contains("VIA")
+                .contains("contract-frontend").contains("ADOPTED").contains("2026.905.2")
+                .contains("contract-service").contains("PENDING")
+                .contains("contract-admin-frontend, contract-frontend");
+        assertThat(platform.requests("GET", BY_RELEASE_DOOR).getFirst().query())
+                .isEqualTo("repository=contract-ui-jslib&version=2026.905.1");
+    }
+
+    @Test
+    void adoptionReleaseNobodyConsumesSaysSo() {
+        platform.answer("GET", BY_RELEASE_DOOR, """
+                {"repository":"contract-ui-jslib","catalogId":"c1","version":"2026.905.1",
+                 "packages":[{"ecosystem":"npm","name":"@qits/contract-ui"}],"adopters":[]}
+                """);
+        Result r = run("maintenance", "adoption", "release", "contract-ui-jslib", "2026.905.1");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("contract-ui-jslib 2026.905.1").contains("No repository consumes it.")
+                .doesNotContain("STATE");
+    }
+
+    @Test
+    void adoptionReleaseJsonPrintsTheAnswerAsIs() {
+        Result r = run("maintenance", "adoption", "release", "contract-ui-jslib", "2026.905.1", "-o", "json");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("\"adopters\"").contains("\"adoptedVersion\"");
+    }
+
+    @Test
+    void adoptionReleaseWithoutAVersionIsAUsageError() {
+        Result r = run("maintenance", "adoption", "release", "contract-ui-jslib");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(platform.requests("GET", BY_RELEASE_DOOR)).isEmpty();
+    }
+
+    @Test
+    void adoptionReleaseRefusesTheInheritedRepositoryOption() {
+        Result r = run("maintenance", "--repository", "contract-ui-jslib", "adoption", "release",
+                "contract-ui-jslib", "2026.905.1");
+
+        assertThat(r.exit()).isEqualTo(2);
+        assertThat(r.err()).contains("name the repository as the first parameter");
+        assertThat(platform.requests("GET", BY_RELEASE_DOOR)).isEmpty();
+    }
+
+    @Test
+    void adoptionReleaseHelpWorksDespiteItsVersionParameter() {
+        Result r = run("maintenance", "adoption", "release", "--help");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).contains("Usage:").contains("<repository>").contains("<version>");
+        assertThat(r.err()).isEmpty();
+    }
+
+    @Test
     void theHelpNamesRemainingCommandsAndNotAutomations() {
         Result r = run("maintenance", "--help");
 
         assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("bump").contains("bumps").contains("sbom").contains("artifacts")
+        assertThat(r.out()).contains("bump").contains("bumps").contains("sbom").contains("artifacts").contains("adoption")
                 .doesNotContain("automations").doesNotContain("screenshot-baselines");
     }
 

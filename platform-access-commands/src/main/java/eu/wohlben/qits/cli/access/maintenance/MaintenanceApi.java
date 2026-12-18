@@ -46,6 +46,31 @@ public final class MaintenanceApi {
     }
 
     /**
+     * {@code {repositories:[{repository, catalogId, version, adopted, adopters}]}} (qits-3741): each
+     * library's newest release and how many of the repositories downstream of it have adopted it, as
+     * the landing app's component facts read it. A library nothing consumes is left out. {@code
+     * projectId} narrows it to one project's libraries; null or blank lists every project's.
+     */
+    public JsonNode latestAdoption(String projectId) throws CliFailure, InterruptedException {
+        String query = projectId == null || projectId.isBlank() ? ""
+                : "?project=" + URLEncoder.encode(projectId.strip(), StandardCharsets.UTF_8);
+        return client.get(uri("/maintenance/api/adoption/latest" + query));
+    }
+
+    /**
+     * {@code {repository, catalogId, version, packages:[{ecosystem, name}], adopters:[{repository,
+     * catalogId, repositoryStatus, archetype, depth, via, state (ADOPTED|PENDING), adoptedVersion,
+     * adoptedAt}]}} (qits-3741): how far one released version of {@code repository} got, every
+     * repository downstream of it with its depth, the repositories it reaches it through, and the
+     * version that adopted it. HTTP 400 without both a repository and a version.
+     */
+    public JsonNode adoptionByRelease(String repository, String version) throws CliFailure, InterruptedException {
+        String query = "?repository=" + URLEncoder.encode(repository.strip(), StandardCharsets.UTF_8)
+                + "&version=" + URLEncoder.encode(version.strip(), StandardCharsets.UTF_8);
+        return client.get(uri("/maintenance/api/adoption/by-release" + query));
+    }
+
+    /**
      * {@code [{version, repository, occurredAt, sbomStatus (PENDING|INGESTED|MISSING|FAILED),
      * sbomError, ingestedAt}]}, newest first: one artifact's released versions and each one's SBOM
      * ingestion. Empty for an artifact the platform has never seen released. HTTP 400 for an

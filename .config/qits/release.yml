@@ -115,13 +115,11 @@ contracts:
         listRepositories: "landing show-stored-repositories (ui); the qits CLI has no command for it yet"
         listTags: "landing show-repository-tags (ui); the qits CLI has no command for it yet"
       qits-maintenance-service:
-        getAdoptionByRelease: "landing show-adoption (ui); the qits CLI has no command for it yet"
         getRepository: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         getRepositoryDownstream: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         listBumps: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
         listDependencies: "landing search-project-dependencies (ui); the qits CLI has no command for it yet"
         listDependencyDependents: "landing show-artifact-dependents (ui); the qits CLI has no command for it yet"
-        listLatestAdoption: "landing show-component-facts (ui); the qits CLI has no command for it yet"
         listPendingBumps: "landing open-version-bumps (ui); the qits CLI has no command for it yet"
         listRepositories: "landing search-project-dependencies (ui); the qits CLI has no command for it yet"
         listRepositoryDependents: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"

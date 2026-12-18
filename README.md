@@ -1565,6 +1565,21 @@ for each owed repository. `-o json` prints the whole answer.
 
     qits maintenance bumps
 
+`adoption latest` (qits-3741) reads `GET /maintenance/api/adoption/latest`, what the landing app's
+component facts show: each library's newest release with REPOSITORY, VERSION, ADOPTED and ADOPTERS
+(how many of the repositories downstream of it adopted it, of how many). `--project` narrows it to one
+project's libraries (looked up by id, slug or name; the door takes the id). A library nothing consumes
+is not listed.
+
+`adoption release <repository> <version>` reads `GET /maintenance/api/adoption/by-release`, the
+landing app's adoption page: the release and the packages it carries, how many downstream
+repositories adopted it, then REPOSITORY, STATE (ADOPTED or PENDING), DEPTH, ADOPTED IN (the
+repository's version that adopted it), ADOPTED AT, ARCHETYPE and VIA (the repositories it reaches the
+release through). `-o json` prints either answer whole.
+
+    qits maintenance adoption latest --project qits
+    qits maintenance adoption release qits-eventstream-javalib 2026.1217.120000
+
 ### qits userflows trace
 
 What a repository's UI interactions set off on the platform (qits-3317, epic qits-3178), from

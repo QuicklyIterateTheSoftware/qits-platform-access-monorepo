@@ -162,6 +162,494 @@
         "references": {
           "qits-call": {
             "app": "qits-maintenance-service",
+            "operationId": "listLatestAdoption"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits maintenance adoption latest",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits maintenance adoption latest: listLatestAdoption",
+      "key": "629847a8",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "released libraries, some adopted",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "project": {
+              "dataType": "RAW",
+              "expression": "${projectId}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/maintenance/api/adoption/latest",
+        "query": {
+          "project": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "repositories": [
+              {
+                "adopted": 0,
+                "adopters": 1,
+                "repository": "contract-events-javalib",
+                "version": "2026.905.3"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.repositories": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.repositories[*].adopted": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.repositories[*].adopters": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.repositories[*].repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repositories[*].version": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
+            "operationId": "getAdoptionByRelease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits maintenance adoption release",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits maintenance adoption release: getAdoptionByRelease",
+      "key": "f0d7ec23",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release nobody consumes",
+          "params": {
+            "repoName": "contract-ui-jslib",
+            "version": "2026.905.1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "repository": {
+              "dataType": "RAW",
+              "expression": "${repoName}",
+              "type": "ProviderState"
+            },
+            "version": {
+              "dataType": "RAW",
+              "expression": "${version}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/maintenance/api/adoption/by-release",
+        "query": {
+          "repository": [
+            "contract-ui-jslib"
+          ],
+          "version": [
+            "2026.905.1"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "adopters": [],
+            "packages": [
+              {
+                "ecosystem": "npm",
+                "name": "@qits/contract-ui"
+              }
+            ],
+            "repository": "contract-ui-jslib",
+            "version": "2026.905.1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.packages": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.packages[*].ecosystem": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.packages[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.version": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
+            "operationId": "getAdoptionByRelease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits maintenance adoption release",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits maintenance adoption release: getAdoptionByRelease",
+      "key": "a087ad47",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release some consumers adopted",
+          "params": {
+            "repoName": "contract-ui-jslib",
+            "version": "2026.905.1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "repository": {
+              "dataType": "RAW",
+              "expression": "${repoName}",
+              "type": "ProviderState"
+            },
+            "version": {
+              "dataType": "RAW",
+              "expression": "${version}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/maintenance/api/adoption/by-release",
+        "query": {
+          "repository": [
+            "contract-ui-jslib"
+          ],
+          "version": [
+            "2026.905.1"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "adopters": [
+              {
+                "adoptedAt": "2026-01-01T00:00:00Z",
+                "adoptedVersion": "2026.905.2",
+                "archetype": "FRONTEND",
+                "depth": 1,
+                "repository": "contract-admin-frontend",
+                "state": "PENDING",
+                "via": [
+                  "contract-ui-jslib"
+                ]
+              }
+            ],
+            "packages": [
+              {
+                "ecosystem": "npm",
+                "name": "@qits/contract-ui"
+              }
+            ],
+            "repository": "contract-ui-jslib",
+            "version": "2026.905.1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.adopters": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.adopters[*].adoptedAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.adopters[*].adoptedVersion": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.adopters[*].archetype": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.adopters[*].depth": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.adopters[*].repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.adopters[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.adopters[*].via": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.adopters[*].via[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.packages": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.packages[*].ecosystem": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.packages[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.version": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
             "operationId": "listArtifacts"
           },
           "qits-trigger": {
