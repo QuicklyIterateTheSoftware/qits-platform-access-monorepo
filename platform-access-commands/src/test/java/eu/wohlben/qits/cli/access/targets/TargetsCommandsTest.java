@@ -144,6 +144,33 @@ class TargetsCommandsTest {
     }
 
     @Test
+    void listShowsTheTrueCapabilityKeysSortedAndADashWhenThereAreNone() {
+        String caps = "\"capabilities\":{\"arch\":\"amd64\",\"kvm\":true,\"docker\":true,\"buildkit\":true,"
+                + "\"releaseIsolation\":true,\"slots\":2,\"labels\":{}},";
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null).replace("{\"id\"", "{" + caps + "\"id\"")
+                + "," + target("PRESENT", null).replace(TARGET, "other").replace("localhost", "other")
+                        .replace("{\"id\"", "{\"capabilities\":{\"kvm\":false,\"arch\":\"arm64\"},\"id\"") + "]");
+
+        Result table = run("targets", "list");
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).contains("CAPABILITIES");
+        assertThat(table.out()).containsPattern("localhost.*buildkit, docker, kvm, releaseIsolation");
+        assertThat(table.out()).containsPattern("other.*\\s-\\s*\\n");
+    }
+
+    @Test
+    void showPrintsTheWholeCapabilitiesMapUnderAHeading() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null).replace("{\"id\"",
+                "{\"capabilities\":{\"arch\":\"amd64\",\"kvm\":true,\"slots\":2},\"id\""));
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("capabilities\\n\\s+arch\\s+amd64\\n\\s+kvm\\s+true\\n\\s+slots\\s+2");
+    }
+
+    @Test
     void listWithNoTargetsSaysSo() {
         platform.answer("GET", "/system/api/targets", "[]");
         Result empty = run("targets", "list");
