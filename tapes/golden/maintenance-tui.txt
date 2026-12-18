@@ -658,7 +658,7 @@
  │   bumps               List the owed version bumps: every repository owed a bump, whether a rele │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
- │                                                                                                 │
+ │   adoption            How far the libraries' releases got adopted. `latest` lists each library' │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -689,7 +689,7 @@
  │   bumps               List the owed version bumps: every repository owed a bump, whether a rele │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
- │                                                                                                 │
+ │   adoption            How far the libraries' releases got adopted. `latest` lists each library' │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
