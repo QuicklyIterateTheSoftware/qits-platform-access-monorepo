@@ -109,7 +109,7 @@
         <!-- qits-network-access's recordings, for `qits network-access` (epic qits-1977). The first pin
              is 2026.1110.191501, whose getCompanion answers the entrypoint and user the CLI runs the
              companion with. Bumped by qits-maintenance like the others. -->
-        <qits.network-access-golden-masters.version>2026.1216.171526</qits.network-access-golden-masters.version>
+        <qits.network-access-golden-masters.version>2026.1219.204628</qits.network-access-golden-masters.version>
         <!-- qits-toggles' recordings, for `qits toggles` (qits-2704, epic qits-2542): the landing
              app's Toggles section's three doors. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
@@ -132,7 +132,7 @@
              repository's branches, commits, changes, diff and commit subjects. Pinned by hand once,
              as a first adoption gets no maintenance bump; bumped by qits-maintenance like the
              others from here on. -->
-        <qits.githost-golden-masters.version>2026.1217.92235</qits.githost-golden-masters.version>
+        <qits.githost-golden-masters.version>2026.1219.203635</qits.githost-golden-masters.version>
         <!-- qits-release-service's recordings, for `qits release-request shadow` and `comments`
              (qits-3548, qits-3639), which replaced the hand-written stand-in (qits-3669). Pinned by
              hand once, as a first adoption gets no maintenance bump; bumped by qits-maintenance like
