@@ -96,6 +96,9 @@ contracts:
         listImageTagSummaries: "landing show-artifact-image (ui); the qits CLI has no command for it yet"
         listImages: "landing show-artifact-image (ui); the qits CLI has no command for it yet"
         listMavenVersionSummaries: "landing show-maven-package (ui); the qits CLI has no command for it yet"
+        listMirrorRepositories: "landing show-mirror-repositories (ui); the qits CLI has no command for it yet"
+        listMirrorRepositoryPackages: "landing show-mirror-repository (ui); the qits CLI has no command for it yet"
+        listMirrorUpstreams: "landing show-mirror-upstreams (ui); the qits CLI has no command for it yet"
         listNpmVersionSummaries: "landing show-npm-package (ui); the qits CLI has no command for it yet"
         listSbomVersions: "landing show-maven-package (ui); the qits CLI has no command for it yet"
       qits-deployments-service:
