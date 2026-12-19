@@ -164,10 +164,10 @@ class DockerfileSbomTest {
   void aGlobalArgResolvesInsideAFromReference() throws IOException {
     Path dockerfile = work.resolve("global.Dockerfile");
     Files.writeString(
-        dockerfile, "ARG QITS_DOMAIN=wohlben.eu\nFROM mirror.qits.${QITS_DOMAIN}/quay/quarkus/x:jdk-25\n");
+        dockerfile, "ARG QITS_DOMAIN=wohlben.eu\nFROM registry.qits.${QITS_DOMAIN}/quay/quarkus/x:jdk-25\n");
 
     List<DockerfileSbom.Base> bases = DockerfileSbom.bases(List.of(dockerfile), Map.of());
-    assertEquals("mirror.qits.wohlben.eu/quay/quarkus/x", bases.get(0).name());
+    assertEquals("registry.qits.wohlben.eu/quay/quarkus/x", bases.get(0).name());
     assertEquals("jdk-25", bases.get(0).version());
   }
 

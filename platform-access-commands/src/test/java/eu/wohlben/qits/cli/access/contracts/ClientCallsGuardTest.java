@@ -70,9 +70,9 @@ class ClientCallsGuardTest {
             Map.entry("ObserveStream", "qits observe: the live telemetry stream, a WebSocket"),
             Map.entry("TerminalAttach", "a terminal attached over a WebSocket (workspaces attach, repositories remote-login)"),
             Map.entry("WorkspacesCommand$LogCommand", "qits workspaces log: a technical process's log, Server-Sent Events"),
-            Map.entry("RegistryDiscovery", "qits registry-login --configure (qits-1675): two list reads, qits-artifacts' and "
-                    + "qits-mirror's GET .../api/repositories; any failure falls back to the default registries. "
-                    + "qits-mirror has no contract with the CLI yet; add rows once it has"),
+            Map.entry("RegistryDiscovery", "qits registry-login --configure (qits-1675): two list reads, qits-artifacts' "
+                    + "GET /artifacts/api/repositories and GET /artifacts/api/mirror/repositories; any failure falls "
+                    + "back to the default registries. Add pact rows once the mirror golden masters are wired"),
             Map.entry("CompanionHealth", "qits network-access up and status (epic qits-1977): GET /healthz of the "
                     + "network-access companion on this machine's loopback, never a platform service"),
             Map.entry("EgressForward", "qits egress forward (qits-2655): a byte pipe over a WebSocket to qits-egress's "

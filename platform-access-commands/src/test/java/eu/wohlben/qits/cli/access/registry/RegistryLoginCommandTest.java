@@ -65,7 +65,7 @@ class RegistryLoginCommandTest {
         platform.answer("GET", "/artifacts/api/repositories", """
                 {"repositories":[{"name":"npm","type":"npm-packages"},{"name":"maven","type":"maven-packages"},
                  {"name":"qits","type":"oci-images"}]}""");
-        platform.answer("GET", "/mirror/api/repositories", """
+        platform.answer("GET", "/artifacts/api/mirror/repositories", """
                 {"repositories":[{"name":"central","type":"maven-proxy"},{"name":"npmjs","type":"npm-proxy"}]}""");
     }
 
@@ -159,7 +159,7 @@ class RegistryLoginCommandTest {
                 .contains("Updated " + home.resolve(".m2/settings.xml"));
         assertThat(Files.readString(home.resolve(".npmrc")))
                 .contains(key() + "/artifacts/npm/npm/:_authToken=" + FakeIdp.SECRET)
-                .contains(key() + "/npm/npmjs/:_authToken=" + FakeIdp.SECRET)
+                .contains(key() + "/artifacts/npm/npmjs/:_authToken=" + FakeIdp.SECRET)
                 .doesNotContain("central").doesNotContain("qits/");
         assertThat(Files.readString(home.resolve(".m2/settings.xml")))
                 .contains("<url>" + platform.url() + "/artifacts/maven/maven</url>")
@@ -182,13 +182,13 @@ class RegistryLoginCommandTest {
 
     @Test
     void anUnreadableListFallsBackToTheDefaults() throws Exception {
-        platform.answer("GET", "/mirror/api/repositories", 500, "{}");
+        platform.answer("GET", "/artifacts/api/mirror/repositories", 500, "{}");
 
         Result result = run("registry-login", "--configure");
 
         assertThat(result.exit()).isZero();
         assertThat(result.err()).contains("using the default registries");
-        assertThat(Files.readString(home.resolve(".npmrc"))).contains(key() + "/npm/npmjs/:_authToken=");
+        assertThat(Files.readString(home.resolve(".npmrc"))).contains(key() + "/artifacts/npm/npmjs/:_authToken=");
     }
 
     @Test
@@ -478,7 +478,7 @@ class RegistryLoginCommandTest {
         Result result = run("registry-login", "--configure");
 
         assertThat(result.exit()).isZero();
-        String proxy = platform.url() + "/artifacts/go/go," + platform.url() + "/mirror/go/golang,off";
+        String proxy = platform.url() + "/artifacts/go/go," + platform.url() + "/artifacts/go/golang,off";
         assertThat(Files.readString(home.resolve(".config/go/env"))).contains("GOPROXY=" + proxy + "\n")
                 .contains("GONOSUMDB=qits.example.test\n").contains("GOAUTH=netrc\n");
         String host = java.net.URI.create(platform.url()).getHost();

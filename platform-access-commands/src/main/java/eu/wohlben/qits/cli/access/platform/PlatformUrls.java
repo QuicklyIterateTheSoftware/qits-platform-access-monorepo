@@ -103,9 +103,16 @@ public final class PlatformUrls {
         return resolve("registry", "--artifacts-url", "QITS_ARTIFACTS_URL", flag, env, idpUrl);
     }
 
-    /** qits-mirror, the pull-through caches of npmjs and Maven Central: {@code https://mirror.qits.<QITS_DOMAIN>}. */
+    /** Pull-through caches on qits-artifacts (legacy qits-mirror alias): {@code https://registry.qits.<QITS_DOMAIN>}. */
     public static String mirror(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
-        return resolve("mirror", "--mirror-url", "QITS_MIRROR_URL", flag, env, idpUrl);
+        if (!blank(flag)) {
+            return trim(flag);
+        }
+        String configured = env.get("QITS_MIRROR_URL");
+        if (!blank(configured)) {
+            return trim(configured);
+        }
+        return artifacts(null, env, idpUrl);
     }
 
     /**

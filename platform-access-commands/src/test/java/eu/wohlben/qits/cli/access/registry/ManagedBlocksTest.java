@@ -319,7 +319,7 @@ class ManagedBlocksTest {
     // ---------------------------------------------------------------- Go
 
     private static final String GOPROXY = "https://registry.qits.example/artifacts/go/go,"
-            + "https://mirror.qits.example/mirror/go/golang,off";
+            + "https://registry.qits.example/artifacts/go/golang,off";
 
     @Test
     void goEnvKeepsForeignKeysAndReplacesItsBlock() {
@@ -331,7 +331,7 @@ class ManagedBlocksTest {
                 GOFLAGS=-mod=readonly
 
                 # >>> qits registry-login: managed by the qits CLI, edits here are replaced >>>
-                GOPROXY=https://registry.qits.example/artifacts/go/go,https://mirror.qits.example/mirror/go/golang,off
+                GOPROXY=https://registry.qits.example/artifacts/go/go,https://registry.qits.example/artifacts/go/golang,off
                 GONOSUMDB=qits.example
                 GOAUTH=netrc
                 # <<< qits registry-login <<<

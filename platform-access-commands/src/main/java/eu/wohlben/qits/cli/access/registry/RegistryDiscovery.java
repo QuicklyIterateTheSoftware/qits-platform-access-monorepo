@@ -11,8 +11,8 @@ import java.util.List;
 
 /**
  * Which registries the blocks name, as the platform lists them: qits-artifacts'
- * {@code GET /artifacts/api/repositories} (hosted npm and Maven) and qits-mirror's
- * {@code GET /mirror/api/repositories} (the npmjs cache). A listing that cannot be read falls back
+ * {@code GET /artifacts/api/repositories} (hosted npm and Maven) and
+ * {@code GET /artifacts/api/mirror/repositories} (the npmjs cache). A listing that cannot be read falls back
  * to the registries every deployment ships, and says so.
  */
 final class RegistryDiscovery {
@@ -45,13 +45,13 @@ final class RegistryDiscovery {
                 }
             }
         }
-        JsonNode cached = list(client, mirror + "/mirror/api/repositories", err);
+        JsonNode cached = list(client, mirror + "/artifacts/api/mirror/repositories", err);
         if (cached == null) {
-            npm.add(key(mirror) + "/npm/npmjs/");
+            npm.add(key(mirror) + "/artifacts/npm/npmjs/");
         } else {
             for (JsonNode repository : cached) {
                 if (NPM_PROXY.equals(repository.path("type").asText())) {
-                    npm.add(key(mirror) + "/npm/" + repository.path("name").asText() + "/");
+                    npm.add(key(mirror) + "/artifacts/npm/" + repository.path("name").asText() + "/");
                 }
             }
         }

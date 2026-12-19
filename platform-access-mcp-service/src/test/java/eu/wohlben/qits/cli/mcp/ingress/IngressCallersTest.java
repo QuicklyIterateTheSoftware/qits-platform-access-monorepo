@@ -110,7 +110,7 @@ class IngressCallersTest extends IngressCallers {
                                 "/q/health/ready",
                                 Map.of(),
                                 null,
-                                "mirror.qits.example.test")
+                                "other.qits.example.test")
                         .status());
     }
 }

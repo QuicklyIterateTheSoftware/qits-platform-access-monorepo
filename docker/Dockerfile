@@ -58,7 +58,6 @@
 # The platform's public domain; the release recipes pass `--opt build-arg:QITS_DOMAIN`. Global, so
 # the FROM lines and the ARG defaults below can read it. REQUIRED, no default: qits-ci now injects
 # this build arg into every step unconditionally, and a hand build must pass it too (the header's
-# example does). An unset QITS_DOMAIN makes the `FROM mirror.qits.${QITS_DOMAIN}/...` lines below
 # (TOOLCHAIN_BASE and the service runtime base) resolve to an invalid image reference, which
 # BuildKit already refuses on its own; the `: "${QITS_DOMAIN:?...}"` guards on the RUN steps below
 # exist to fail loudly at the step that actually needs the value, rather than let an empty
@@ -69,8 +68,8 @@ ARG QITS_MAVEN_REPOSITORY_URL=
 ARG TOOLCHAIN_MAVEN_ROOT=${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.${QITS_DOMAIN}/artifacts/maven/maven}
 ARG MUSL_URL=${TOOLCHAIN_MAVEN_ROOT}/eu/wohlben/qits/toolchain/x86_64-linux-musl-native/11.2.1/x86_64-linux-musl-native-11.2.1.tgz
 ARG ZLIB_URL=${TOOLCHAIN_MAVEN_ROOT}/eu/wohlben/qits/toolchain/zlib/1.3.1/zlib-1.3.1.tar.gz
-# mirror.qits.$QITS_DOMAIN is qits-mirror's pull-through cache, on the edge.
-ARG TOOLCHAIN_BASE=mirror.qits.${QITS_DOMAIN}/quay/quarkus/ubi10-quarkus-graalvmce-builder-image:jdk-25
+# registry.qits.$QITS_DOMAIN is qits-artifacts' pull-through cache, on the edge.
+ARG TOOLCHAIN_BASE=registry.qits.${QITS_DOMAIN}/quay/quarkus/ubi10-quarkus-graalvmce-builder-image:jdk-25
 # A stage name by default. An image name instead skips the two toolchain stages.
 ARG BUILDER_IMAGE=toolchain
 
@@ -155,7 +154,7 @@ RUN --mount=type=secret,id=qits-client-id \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/central}"; \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml package -Dnative -DskipTests \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
@@ -220,7 +219,7 @@ RUN --mount=type=secret,id=qits-client-id \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/central}"; \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml package -Dnative -DskipTests \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
@@ -268,7 +267,7 @@ RUN --mount=type=secret,id=qits-client-id \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/central}"; \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml -Dnative \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
@@ -300,7 +299,7 @@ RUN --mount=type=secret,id=qits-client-id \
     : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
     export QITS_MAVEN_AUTH_USR="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
     export QITS_MAVEN_AUTH_PSW="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
-    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://mirror.qits.$QITS_DOMAIN/mirror/maven/central}"; \
+    export QITS_MAVEN_CENTRAL_URL="${QITS_MAVEN_CENTRAL_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/central}"; \
     export QITS_MAVEN_REPOSITORY_URL="${QITS_MAVEN_REPOSITORY_URL:-https://registry.qits.$QITS_DOMAIN/artifacts/maven/maven}"; \
     ./mvnw -B -ntp -s .qits-maven-settings.xml \
       -Dqits.maven.repository.url="$QITS_MAVEN_REPOSITORY_URL" \
@@ -326,11 +325,11 @@ COPY --from=service-build /qits-build/platform-access-mcp-service/target/sbom.js
 
 # THE IMAGE: qits/qits-platform-access-mcp-service, deployed as the application of the same name
 # (`.config/qits/deployments.yml`). The runtime base and its shape are qits-ci-service's final
-# stage: `mirror.qits.${QITS_DOMAIN}/redhat/…` is qits-mirror's pull-through cache pointed at
+# stage: `registry.qits.${QITS_DOMAIN}/redhat/…` is qits-artifacts' pull-through cache pointed at
 # registry.access.redhat.com, /work, user 1001, nothing installed. The runner keeps its
 # `quarkus.package.output-name`, so `ps` shows what the edge routes to. It comes from `service-it`,
 # not `service-build`: the same bytes, and the reason the tests run at all (see that stage).
-FROM mirror.qits.${QITS_DOMAIN}/redhat/ubi9/ubi-minimal:9.6 AS service
+FROM registry.qits.${QITS_DOMAIN}/redhat/ubi9/ubi-minimal:9.6 AS service
 WORKDIR /work
 COPY --from=service-it --chown=1001:root \
      /qits-build/platform-access-mcp-service/target/qits-platform-access-mcp-service \
