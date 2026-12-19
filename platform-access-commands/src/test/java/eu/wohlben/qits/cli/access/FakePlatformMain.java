@@ -260,7 +260,7 @@ public final class FakePlatformMain {
     }
 
     private static String orchestrator(String state, String operation) {
-        return golden("qits-orchestrator-service", "qits-orchestrator", state, operation);
+        return golden("qits-orchestrator-goservice", "qits-orchestrator", state, operation);
     }
 
     private void users() {
