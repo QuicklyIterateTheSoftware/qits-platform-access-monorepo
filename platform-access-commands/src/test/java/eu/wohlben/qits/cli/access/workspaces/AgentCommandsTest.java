@@ -134,13 +134,13 @@ class AgentCommandsTest {
 
     @Test
     void workWithSeveralActiveAgentsListsThemAndPicksNone() {
-        onTheTicket(agent(AGENT, "RUNNING"), agent(OTHER, "YIELDED"));
+        onTheTicket(agent(AGENT, "RUNNING"), agent(OTHER, "STOPPED"));
 
         Result several = run("agents", "interrupt", "--work", "qits-123");
 
         assertThat(several.exit()).isEqualTo(1);
         assertThat(several.err()).contains("2 active agents work on qits-123")
-                .contains(AGENT + " (slot 1, RUNNING)").contains(OTHER + " (slot 1, YIELDED)");
+                .contains(AGENT + " (slot 1, RUNNING)").contains(OTHER + " (slot 1, STOPPED)");
         assertThat(platform.requests("POST", API + "/interrupt")).isEmpty();
     }
 
@@ -352,7 +352,7 @@ class AgentCommandsTest {
     void aReadyAgentOrAnOlderServicesAnswerShowsTheRunState() {
         platform.answer("GET", "/workspaces/api/agents", "{\"agents\":["
                 + phased(AGENT, "RUNNING", "\"phase\":\"READY\",\"phaseSince\":null,\"phaseDetail\":null") + ","
-                + agent(OTHER, "YIELDED") + "]}");
+                + agent(OTHER, "QUEUED") + "]}");
         platform.answer("GET", API, agent(AGENT, "STOPPED"));
 
         Result table = run("agents", "list");
@@ -360,7 +360,7 @@ class AgentCommandsTest {
 
         assertThat(table.exit()).as(table.err()).isZero();
         assertThat(table.out()).containsPattern("ACTIVE\\s+RUNNING\\s+CLAUDE")
-                .containsPattern("ACTIVE\\s+YIELDED\\s+CLAUDE");
+                .containsPattern("ACTIVE\\s+QUEUED\\s+CLAUDE");
         assertThat(shown.out()).containsPattern("run\\s+STOPPED").containsPattern("phase\\s+-")
                 .containsPattern("waiting for\\s+-");
     }
@@ -438,12 +438,11 @@ class AgentCommandsTest {
     }
 
     @Test
-    void stopRestartAndYieldPostNoBodyAndPrintTheRunState() {
+    void stopAndRestartPostNoBodyAndPrintTheRunState() {
         platform.answer("POST", API + "/stop", agent(AGENT, "STOPPED"));
-        platform.answer("POST", API + "/restart", agent(AGENT, "YIELDED"));
-        platform.answer("POST", API + "/yield", agent(AGENT, "YIELDED"));
+        platform.answer("POST", API + "/restart", agent(AGENT, "RUNNING"));
 
-        for (String[] verb : new String[][] {{"stop", "STOPPED"}, {"restart", "YIELDED"}, {"yield", "YIELDED"}}) {
+        for (String[] verb : new String[][] {{"stop", "STOPPED"}, {"restart", "RUNNING"}}) {
             Result done = run("agents", verb[0], AGENT);
             assertThat(done.exit()).as(done.err()).isZero();
             assertThat(done.out()).contains("Agent " + AGENT + ": " + verb[1] + ".");

@@ -142,7 +142,7 @@ public final class WorkspacesApi {
     }
 
     /**
-     * {@code interruptAgent}, {@code stopAgent}, {@code restartAgent}, {@code yieldAgent}: no body,
+     * {@code interruptAgent}, {@code stopAgent}, {@code restartAgent}: no body,
      * as the provider records each (epic qits-1667).
      */
     JsonNode agentVerb(String agentId, String verb) throws CliFailure, InterruptedException {

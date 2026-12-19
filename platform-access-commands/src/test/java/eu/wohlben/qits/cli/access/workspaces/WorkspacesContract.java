@@ -221,7 +221,7 @@ public final class WorkspacesContract {
         assertThat(answer.path("interrupted").isBoolean()).isTrue();
     };
 
-    /** stop, restart and yield: the agent as it now is, its run state printed. */
+    /** stop and restart: the agent as it now is, its run state printed. */
     private static Call runVerb(String verb) {
         return (api, params, recorded) ->
                 assertThat(api.agentVerb(params.get("agentId"), verb).path("runState").asText()).isNotBlank();
@@ -340,9 +340,6 @@ public final class WorkspacesContract {
         rows.add(row("qits agents restart", STOPPED_SLOT, "restartAgent", "agentVerb", runVerb("restart"))
                 .consumes("runState")
                 .request("POST /workspaces/api/agents/{agentId}/restart"));
-        rows.add(row("qits agents yield", WORKING_ON_A_TICKET, "yieldAgent", "agentVerb", runVerb("yield"))
-                .consumes("runState")
-                .request("POST /workspaces/api/agents/{agentId}/yield"));
         rows.add(row("qits agents sessions", ARCHIVED_SESSION, "listAgentSessions", "agentSessions", SESSIONS)
                 .consumes(held(ARCHIVED_SESSION, "listAgentSessions", prefixed("sessions[].", SESSION)))
                 .request("GET /workspaces/api/agents/{agentId}/sessions"));

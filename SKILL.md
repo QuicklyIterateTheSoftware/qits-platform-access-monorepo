@@ -9500,7 +9500,7 @@ qits changelog bump-message --group targeted --applied applied.tsv --body body.t
 
 ## qits agents
 
-The platform's agents: list them, show one, prompt, interrupt, stop, restart or yield it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it. Each on qits-workspaces' agent doors.
+The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it. Each on qits-workspaces' agent doors.
 
 An agent is named by its id (`qits agents list` shows it), or by --work <qits-123>: the one active agent working on that item; none, or several, is refused (exit 1).
 
@@ -9508,13 +9508,13 @@ An agent is named by its id (`qits agents list` shows it), or by --work <qits-12
 
 ### Notes
 
-- The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; yield also takes qits:agent for its own agent; discard and draft save|discard need qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.
+- The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; discard and draft save|discard need qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.
 - chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed in now, so none of them takes the slot. qits:agent reaches only its own agent there.
 - --workspaces-url, --projects-url and --output are each verb's own: they come after the verb.
 
 ## qits agents list
 
-Agents, newest first: what each works on, its slot, how it runs (RUNNING, YIELDED, STOPPED, ...; QUEUED, PROVISIONING or STARTING until its slot is READY), what it waits on and what it needs a person for. Bare, every agent; --work, one item's; --workspace, one slot's; --state ACTIVE, the live ones; --project, one project's.
+Agents, newest first: what each works on, its slot, how it runs (RUNNING, STOPPED, ...; QUEUED, PROVISIONING or STARTING until its slot is READY), what it waits on and what it needs a person for. Bare, every agent; --work, one item's; --workspace, one slot's; --state ACTIVE, the live ones; --project, one project's.
 
 WAITING ON is built from each open wait's subject: a release request or work item shows its qualified id and state, a CI run the first 8 characters of its id and state, a comments wait "comments on <item>", anything else its label; several are joined with "; ". With no waits array (an older service), it falls back to waitingOn. ATTENTION is attention.reason, a dash when there is none.
 
@@ -9582,7 +9582,7 @@ qits agents show --work qits-123 -o json
 
 ## qits agents prompt
 
-Say a turn to one agent: it hears it once its current turn ends (at once if it is idle), as its first turn, or, yielded or stopped, it starts again to hear it.
+Say a turn to one agent: it hears it once its current turn ends (at once if it is idle), as its first turn, or, stopped, it starts again to hear it; an agent whose workspace stopped starts that workspace again to hear it.
 
 POST /workspaces/api/agents/{id}/prompt with {text, compactFirst}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project), or qits:system. qits:agent alone is refused (HTTP 403) by design.
 
@@ -9682,7 +9682,7 @@ qits agents stop 00000000-0000-4000-8000-0000000000a1
 
 ## qits agents restart
 
-Restart the agent's harness: a RUNNING agent's is stopped and started again on its session; a STOPPED or YIELDED agent goes back to the scheduler as YIELDED.
+Restart the agent's harness: a RUNNING agent's is stopped and started again on its session, or its workspace is started again if it stopped; a STOPPED agent goes back to the scheduler as RUNNING (QUEUED without a workspace).
 
 POST /workspaces/api/agents/{id}/restart, no body. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project), or qits:system. qits:agent alone is refused (HTTP 403) by design.
 
@@ -9705,38 +9705,6 @@ qits agents restart --work qits-123
 ```
 
 - HTTP 409 AGENT_REMOVED, or AGENT_NOT_STARTED for a queued agent; HTTP 503 AGENT_DAEMON_UNREACHABLE when a running agent's daemon does not answer.
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), cannot be reached, or --work names no active agent or several.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits agents yield
-
-Give up the agent's slot: YIELDED. The slot is free at once and the harness keeps running; anything the agent should hear brings it back.
-
-POST /workspaces/api/agents/{id}/yield, no body. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project), or qits:system; qits:agent may yield only its own agent.
-
-```
-qits agents yield [--output table|json] [--projects-url <url>] [--work <work>] [--workspaces-url <url>] [<agent>]
-```
-
-| Name | What it does |
-|---|---|
-| `<agent>` | The agent's id, as `qits agents list` shows it. Leave it out with --work. |
-| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--projects-url <url>` | The projects service's base URL, without /projects, where a work item's qualified id (qits-123) is looked up. Default: QITS_PROJECTS_URL, else derived from the idp address. |
-| `--work <work>` | Instead of <agent>: the work item whose one active agent is meant, by its qualified id (qits-123) or its id. No active agent, or more than one, is refused (exit 1). |
-| `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces. Default: QITS_WORKSPACES_URL, else derived from the idp address, like the other services. |
-
-### Examples
-
-```
-qits agents yield 00000000-0000-4000-8000-0000000000a1
-```
-
-- Only a running agent yields: HTTP 409 AGENT_NOT_RUNNING otherwise.
 
 ### Exit codes
 

@@ -62,7 +62,7 @@ public final class AgentCommands {
     // --- the agents ---
 
     @CommandLine.Command(name = "list", mixinStandardHelpOptions = true,
-            description = {"Agents, newest first: what each works on, its slot, how it runs (RUNNING, YIELDED, "
+            description = {"Agents, newest first: what each works on, its slot, how it runs (RUNNING, "
                     + "STOPPED, ...; QUEUED, PROVISIONING or STARTING until its slot is READY), what it waits on and what it needs a person for. Bare, every agent; --work, "
                     + "one item's; --workspace, one slot's; --state ACTIVE, the live ones; --project, one project's.",
                     "WAITING ON is built from each open wait's subject: a release request or work item shows its "
@@ -138,7 +138,8 @@ public final class AgentCommands {
 
     @CommandLine.Command(name = "prompt", mixinStandardHelpOptions = true,
             description = {"Say a turn to one agent: it hears it once its current turn ends (at once if it is idle), "
-                    + "as its first turn, or, yielded or stopped, it starts again to hear it.",
+                    + "as its first turn, or, stopped, it starts again to hear it; an agent whose workspace stopped starts "
+                    + "that workspace again to hear it.",
                     "POST /workspaces/api/agents/{id}/prompt with {text, compactFirst}. " + Doors.CONTROL},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits agents prompt 00000000-0000-4000-8000-0000000000a1 'Check the rounding first.'",
@@ -212,7 +213,7 @@ public final class AgentCommands {
         }
     }
 
-    /** stop, restart and yield: no body, each answered with the agent as it now is. */
+    /** stop and restart: no body, each answered with the agent as it now is. */
     abstract static class RunVerb extends OnAgent {
 
         @CommandLine.Parameters(paramLabel = "<agent>", arity = "0..1", description = AGENT)
@@ -255,7 +256,8 @@ public final class AgentCommands {
 
     @CommandLine.Command(name = "restart", mixinStandardHelpOptions = true,
             description = {"Restart the agent's harness: a RUNNING agent's is stopped and started again on its "
-                    + "session; a STOPPED or YIELDED agent goes back to the scheduler as YIELDED.",
+                    + "session, or its workspace is started again if it stopped; a STOPPED agent goes back to the "
+                    + "scheduler as RUNNING (QUEUED without a workspace).",
                     "POST /workspaces/api/agents/{id}/restart, no body. " + Doors.CONTROL},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits agents restart --work qits-123",
@@ -269,24 +271,6 @@ public final class AgentCommands {
         @Override
         String verb() {
             return "restart";
-        }
-    }
-
-    @CommandLine.Command(name = "yield", mixinStandardHelpOptions = true,
-            description = {"Give up the agent's slot: YIELDED. The slot is free at once and the harness keeps "
-                    + "running; anything the agent should hear brings it back.",
-                    "POST /workspaces/api/agents/{id}/yield, no body. " + Doors.YIELD},
-            footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits agents yield 00000000-0000-4000-8000-0000000000a1",
-                    "",
-                    "- Only a running agent yields: HTTP 409 AGENT_NOT_RUNNING otherwise."},
-            exitCodeListHeading = HelpText.EXIT_CODES,
-            exitCodeList = {HelpText.DONE, "1:The platform refused (the message names the status), cannot be "
-                    + "reached, or --work names no active agent or several.", HelpText.USAGE})
-    public static class YieldCommand extends RunVerb {
-        @Override
-        String verb() {
-            return "yield";
         }
     }
 

@@ -879,7 +879,7 @@ replaced a hand-written stand-in; `pacts/qits-platform-access-monorepo_qits-rele
 
 The qits-workspaces table (`workspaces/WorkspacesContract`) has the `qits agents` rows of epic
 qits-1667; the deprecated `qits workspaces agents` rows they replaced went with the aliases
-(qits-1749). `getAgent` (`show`) is pinned and live; prompt, interrupt, stop, restart, yield,
+(qits-1749). `getAgent` (`show`) is pinned and live; prompt, interrupt, stop, restart,
 sessions, transcript and `qits workspaces show`'s `listWorkspaceAgents` are recorded on the
 provider's epic branch and pending until a pin carries them; `--work`'s lookup (`listAgents` with
 `workId` and `state=ACTIVE`) is recorded in no state yet and waits in `an agent working on a

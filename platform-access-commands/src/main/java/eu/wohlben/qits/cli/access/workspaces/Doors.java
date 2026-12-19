@@ -37,10 +37,6 @@ final class Doors {
     static final String CONTROL = "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, "
             + "within its own project), or qits:system. qits:agent alone is refused (HTTP 403) by design.";
 
-    /** {@code yieldAgent}: the control roles, and an agent for itself. */
-    static final String YIELD = "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, "
-            + "within its own project), or qits:system; qits:agent may yield only its own agent.";
-
     /**
      * The agent proxy, {@code /workspaces/agent/{id}/…} (epic qits-1667): checked against the agent,
      * not the slot. The desk roles read every agent's daemon there but open no socket.
