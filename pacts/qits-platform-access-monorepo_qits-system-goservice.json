@@ -2754,7 +2754,6 @@
                 "until": null
               },
               "maximums": {
-                "agent": null,
                 "desk": null,
                 "workspace": null
               },
@@ -2762,14 +2761,12 @@
               "quarantined": false,
               "releaseMemory": null,
               "reservations": {
-                "agent": 0,
                 "desk": 1,
                 "workspace": 2
               },
               "runnerVersion": "2026.1023.1",
               "slotsTotal": 6,
               "used": {
-                "agent": 0,
                 "desk": 0,
                 "workspace": 0
               }
@@ -2850,14 +2847,6 @@
                 }
               ]
             },
-            "$[*].reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$[*].reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -2883,14 +2872,6 @@
               ]
             },
             "$[*].slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -2986,7 +2967,6 @@
                 "startsAt": "2026-01-01T00:00:00Z"
               },
               "maximums": {
-                "agent": null,
                 "desk": null,
                 "workspace": null
               },
@@ -2994,14 +2974,12 @@
               "quarantined": false,
               "releaseMemory": null,
               "reservations": {
-                "agent": 0,
                 "desk": 0,
                 "workspace": 0
               },
               "runnerVersion": "frozen-token-1",
               "slotsTotal": 4,
               "used": {
-                "agent": 0,
                 "desk": 0,
                 "workspace": 0
               }
@@ -3126,14 +3104,6 @@
                 }
               ]
             },
-            "$[*].reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$[*].reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -3159,14 +3129,6 @@
               ]
             },
             "$[*].slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4035,7 +3997,6 @@
               "until": null
             },
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
@@ -4052,7 +4013,6 @@
             "registeredAt": "2026-01-01T00:00:00Z",
             "releaseMemory": null,
             "reservations": {
-              "agent": 0,
               "desk": 0,
               "workspace": 1
             },
@@ -4068,7 +4028,6 @@
             "upgradingSince": null,
             "upgradingTo": null,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -4224,14 +4183,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -4281,14 +4232,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -5059,7 +5002,6 @@
               "until": null
             },
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
@@ -5076,7 +5018,6 @@
             "registeredAt": "2026-01-01T00:00:00Z",
             "releaseMemory": null,
             "reservations": {
-              "agent": 0,
               "desk": 1,
               "workspace": 2
             },
@@ -5092,7 +5033,6 @@
             "upgradingSince": null,
             "upgradingTo": null,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -5248,14 +5188,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -5297,14 +5229,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -5420,7 +5344,6 @@
               "until": null
             },
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
@@ -5437,7 +5360,6 @@
             "registeredAt": "2026-01-01T00:00:00Z",
             "releaseMemory": null,
             "reservations": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             },
@@ -5453,7 +5375,6 @@
             "upgradingSince": null,
             "upgradingTo": null,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -5684,14 +5605,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -5733,14 +5646,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -5847,7 +5752,6 @@
               "until": null
             },
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
@@ -5864,7 +5768,6 @@
             "registeredAt": "2026-01-01T00:00:00Z",
             "releaseMemory": null,
             "reservations": {
-              "agent": 0,
               "desk": 0,
               "workspace": 1
             },
@@ -5880,7 +5783,6 @@
             "upgradingSince": null,
             "upgradingTo": null,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -6036,14 +5938,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -6093,14 +5987,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -6230,7 +6116,6 @@
               "until": null
             },
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
@@ -6247,7 +6132,6 @@
             "registeredAt": "2026-01-01T00:00:00Z",
             "releaseMemory": null,
             "reservations": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             },
@@ -6263,7 +6147,6 @@
             "upgradingSince": null,
             "upgradingTo": null,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -6572,14 +6455,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -6621,14 +6496,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -7196,19 +7063,16 @@
                 "kimi": "ABSENT"
               },
               "maximums": {
-                "agent": null,
                 "desk": null,
                 "workspace": null
               },
               "name": "lab",
               "reservations": {
-                "agent": 0,
                 "desk": 1,
                 "workspace": 2
               },
               "slotsTotal": 6,
               "used": {
-                "agent": 0,
                 "desk": 0,
                 "workspace": 0
               }
@@ -7249,14 +7113,6 @@
                 }
               ]
             },
-            "$[*].reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$[*].reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -7274,14 +7130,6 @@
               ]
             },
             "$[*].slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -7766,19 +7614,16 @@
           "content": {
             "description": null,
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             },
             "slotsTotal": 4,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -7801,14 +7646,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -7826,14 +7663,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -7930,19 +7759,16 @@
           "content": {
             "description": "the lab box, rebuilt",
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 0,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -7973,14 +7799,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -7998,14 +7816,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -8099,19 +7909,16 @@
           "content": {
             "description": "the lab box",
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -8142,14 +7949,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -8167,14 +7966,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -8268,19 +8059,16 @@
           "content": {
             "description": "the lab box",
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 0,
               "workspace": 1
             },
             "slotsTotal": 2,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -8311,14 +8099,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -8336,14 +8116,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -8437,19 +8209,16 @@
           "content": {
             "description": "the lab box",
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -8480,14 +8249,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -8505,14 +8266,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -8606,19 +8359,16 @@
           "content": {
             "description": "the lab box",
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -8649,14 +8399,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -8674,14 +8416,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -8775,19 +8509,16 @@
           "content": {
             "description": "the lab box",
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -8818,14 +8549,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -8843,14 +8566,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -8944,19 +8659,16 @@
           "content": {
             "description": "the lab box",
             "maximums": {
-              "agent": null,
               "desk": null,
               "workspace": null
             },
             "name": "lab",
             "reservations": {
-              "agent": 0,
               "desk": 1,
               "workspace": 2
             },
             "slotsTotal": 6,
             "used": {
-              "agent": 0,
               "desk": 0,
               "workspace": 0
             }
@@ -8987,14 +8699,6 @@
                 }
               ]
             },
-            "$.reservations.agent": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
             "$.reservations.desk": {
               "combine": "AND",
               "matchers": [
@@ -9012,14 +8716,6 @@
               ]
             },
             "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.agent": {
               "combine": "AND",
               "matchers": [
                 {
@@ -9303,239 +8999,6 @@
           }
         },
         "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listWorkVolumes"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets work-volumes list",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets work-volumes list: listWorkVolumes",
-      "key": "facb5dad",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "an unused agent work volume",
-          "params": {
-            "authorization": "Bearer qits_tok_contract-qits-agents",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "ownerApp": "qits-agents",
-            "ownerRef": "00000000-0000-4000-8000-000000000003",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "workKey": "agent-00000000-0000-4000-8000-000000000003"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/system/api/work-volumes"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "ownerApp": "qits-agents",
-              "purgeRequestedAt": null,
-              "targetId": "00000000-0000-4000-8000-000000000001",
-              "volumeName": "qits-system-runner-work-agent-00000000-0000-4000-8000-000000000003-00000000",
-              "workKey": "agent-00000000-0000-4000-8000-000000000003"
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].ownerApp": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].targetId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$[*].volumeName": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].workKey": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "purgeWorkVolumeAsOperator"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets work-volumes purge",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets work-volumes purge: purgeWorkVolumeAsOperator",
-      "key": "8ce8821c",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "an unused agent work volume",
-          "params": {
-            "authorization": "Bearer qits_tok_contract-qits-agents",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "ownerApp": "qits-agents",
-            "ownerRef": "00000000-0000-4000-8000-000000000003",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "workKey": "agent-00000000-0000-4000-8000-000000000003"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/work-volumes/${ownerApp}/${workKey}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "DELETE",
-        "path": "/system/api/work-volumes/qits-agents/agent-00000000-0000-4000-8000-000000000003"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "ownerApp": "qits-agents",
-            "purgeRequestedAt": "2026-01-01T00:00:00Z",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "volumeName": "qits-system-runner-work-agent-00000000-0000-4000-8000-000000000003-00000000",
-            "workKey": "agent-00000000-0000-4000-8000-000000000003"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.ownerApp": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.purgeRequestedAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.targetId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.volumeName": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.workKey": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 202
       },
       "type": "Synchronous/HTTP"
     }

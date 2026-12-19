@@ -65,9 +65,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * image}. Below that pin these rows wait as pending. {@code --image-mirror} (qits-3005) is recorded in
  * {@link #WITHOUT_IMAGE_MIRROR} the same way, on the same pin.
  * <p>
- * <b>{@code qits targets work-volumes list}</b> and <b>{@code purge}</b> (qits-3212) are recorded in
- * {@link #UNUSED_AGENT_WORK_VOLUME} with the operator's bearer, so the rows send no header of their
- * own. The list prints each target by its name, which it reads from {@code listTargets} after the
+ * <b>{@code qits targets work-volumes list}</b> and <b>{@code purge}</b> (qits-3212, updated
+ * qits-4213) are recorded in {@link #UNUSED_WORKSPACE_WORK_VOLUME} with the operator's bearer, so
+ * the rows send no header of their own. The list prints each target by its name, which it reads from {@code listTargets} after the
  * list; the mock answers one request, so that row runs {@link TargetsApi#workVolumes} and the
  * command's own table rows with no names, which print the target's id. Both wait as pending until
  * {@code qits.system-golden-masters.version} reaches the qits-system-service release that records
@@ -112,8 +112,8 @@ public final class SystemContract {
     static final String KEEPING_ARTIFACTS_MIRROR = "a target keeping an artifacts mirror";
     /** qits-3005's state: a target's image mirror option. Pending until the pin reaches it. */
     static final String WITHOUT_IMAGE_MIRROR = "a target without an image mirror";
-    /** qits-3212's state: an agent's work volume no lease holds. Pending until the pin reaches it. */
-    static final String UNUSED_AGENT_WORK_VOLUME = "an unused agent work volume";
+    /** qits-4213: a workspace's work volume no lease holds. Pending until the pin records it. */
+    static final String UNUSED_WORKSPACE_WORK_VOLUME = "an unused workspace work volume (pending qits-system-goservice golden master)";
     /** qits-3371's states: a release lease, running on a target or queued for release memory. */
     static final String RUNNING_RELEASE_LEASE = "a running release lease";
     static final String QUEUED_RELEASE_LEASE = "a queued release lease";
@@ -140,8 +140,8 @@ public final class SystemContract {
     // --- what each command prints ---------------------------------------------------------------
 
     /** {@code TargetsCommand.slots}: used over reserved, a maximum where set, then the total. */
-    static final List<String> SLOTS = List.of("reservations.workspace", "reservations.desk", "reservations.agent",
-            "maximums.workspace", "maximums.desk", "maximums.agent", "used.workspace", "used.desk", "used.agent",
+    static final List<String> SLOTS = List.of("reservations.workspace", "reservations.desk",
+            "maximums.workspace", "maximums.desk", "used.workspace", "used.desk",
             "slotsTotal");
 
     /** One line of {@code qits targets list}. */
@@ -297,7 +297,7 @@ public final class SystemContract {
 
         // list, show (and its lookup by name), recalculate
         rows.add(row("qits targets list", DECLARED, "listTargets", "targets",
-                prints(args("list"), "NAME", "lab", "ws 0/2, desk 0/1, agent 0/0, total 0/6",
+                prints(args("list"), "NAME", "lab", "ws 0/2, desk 0/1, total 0/6",
                         "claude:PRESENT kimi:ABSENT"))
                 .consumes(BASE.held(DECLARED, "listTargets", each(TARGET_LINE))).anyLength("$"));
         rows.add(lookupRow("qits targets show", DECLARED).consumes("[].id", "[].name").anyLength("$"));
@@ -534,8 +534,8 @@ public final class SystemContract {
                 prints(args("docker", "audit", "--target", "{targetId}"), "an-operator", "DOCKER_LOGS"))
                 .consumes("[].at", "[].actor", "[].operation", "[].outcome", "[].detail").anyLength("$"));
 
-        // work volumes (qits-3212): the operator's list and purge
-        rows.add(apiRow("qits targets work-volumes list", UNUSED_AGENT_WORK_VOLUME, "listWorkVolumes", "workVolumes",
+        // work volumes (qits-3212, updated qits-4213): the operator's list and purge
+        rows.add(apiRow("qits targets work-volumes list", UNUSED_WORKSPACE_WORK_VOLUME, "listWorkVolumes", "workVolumes",
                 (api, params, recorded) -> {
                     var answer = api.workVolumes(null, null);
                     var printed = TargetWorkVolumesCommand.rows(answer, Map.of());
@@ -543,12 +543,12 @@ public final class SystemContract {
                     assertThat(printed.getFirst()).containsExactly(params.get("ownerApp"), params.get("workKey"),
                             params.get("targetId"), answer.get(0).path("volumeName").asText(), "-");
                 })
-                .consumes(BASE.held(UNUSED_AGENT_WORK_VOLUME, "listWorkVolumes", each(WORK_VOLUME))).anyLength("$")
+                .consumes(BASE.held(UNUSED_WORKSPACE_WORK_VOLUME, "listWorkVolumes", each(WORK_VOLUME))).anyLength("$")
                 .request("GET /system/api/work-volumes"));
-        rows.add(row("qits targets work-volumes purge", UNUSED_AGENT_WORK_VOLUME, "purgeWorkVolumeAsOperator",
+        rows.add(row("qits targets work-volumes purge", UNUSED_WORKSPACE_WORK_VOLUME, "purgeWorkVolumeAsOperator",
                 "purgeWorkVolume", prints(args("work-volumes", "purge", "{ownerApp}", "{workKey}"),
                         "({ownerApp} {workKey}) on target {targetId} is marked for purge since "))
-                .consumes(BASE.held(UNUSED_AGENT_WORK_VOLUME, "purgeWorkVolumeAsOperator", WORK_VOLUME))
+                .consumes(BASE.held(UNUSED_WORKSPACE_WORK_VOLUME, "purgeWorkVolumeAsOperator", WORK_VOLUME))
                 .request("DELETE /system/api/work-volumes/{ownerApp}/{workKey}"));
 
         // the platform swarm's services (qits-3659), as the landing app's Components page reads them;

@@ -72,7 +72,7 @@ public class TargetWorkVolumesCommand implements Runnable {
                     "GET /system/api/work-volumes?ownerApp=&targetId=. " + Doors.WORK_VOLUMES},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets work-volumes list",
-                    "  qits targets work-volumes list --owner qits-agents",
+                    "  qits targets work-volumes list --owner qits-workspaces",
                     "  qits targets work-volumes list --target localhost -o json",
                     "",
                     "- The TARGET column names the target when `qits targets list` can read it, and shows its id "
@@ -85,7 +85,7 @@ public class TargetWorkVolumesCommand implements Runnable {
         TargetWorkVolumesCommand volumes;
 
         @CommandLine.Option(names = "--owner", paramLabel = "<app>",
-                description = "Only this owner's volumes: qits-workspaces, qits-projects or qits-agents.")
+                description = "Only this owner's volumes: qits-workspaces or qits-projects.")
         String owner;
 
         @CommandLine.Option(names = "--target", paramLabel = "<name|id>",
@@ -134,7 +134,7 @@ public class TargetWorkVolumesCommand implements Runnable {
                             + Doors.WORK_VOLUMES + " Every call is audited (target_audit, WORK_VOLUME_PURGE), a "
                             + "refused one too."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits targets work-volumes purge qits-agents agent-00000000-0000-4000-8000-000000000003",
+            footer = {"  qits targets work-volumes purge qits-workspaces ws-17",
                     "  qits targets work-volumes purge qits-workspaces ws-17 -o json",
                     "",
                     "- A purge is the un-pin: a lease whose work has a volume is placed on that volume's target "
@@ -151,7 +151,7 @@ public class TargetWorkVolumesCommand implements Runnable {
         TargetWorkVolumesCommand volumes;
 
         @CommandLine.Parameters(index = "0", paramLabel = "<ownerApp>",
-                description = "The volume's owner: qits-workspaces, qits-projects or qits-agents.")
+                description = "The volume's owner: qits-workspaces or qits-projects.")
         String ownerApp;
 
         @CommandLine.Parameters(index = "1", paramLabel = "<workKey>",
