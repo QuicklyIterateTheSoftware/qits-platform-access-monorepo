@@ -61,7 +61,7 @@ class WorktreeCommandsTest {
         env.put("QITS_PROJECTS_URL", platform.url());
         env.put("QITS_GITHOST_URL", platform.url());
         env.put("QITS_RELEASE_URL", platform.url());
-        env.put("QITS_AGENTS_URL", platform.url());
+        env.put("QITS_WORKSPACES_URL", platform.url());
         env.put("HOME", scratch.resolve("home").toString());
         env.put("GIT_CONFIG_GLOBAL", scratch.resolve("gitconfig").toString());
         env.put("GIT_CONFIG_NOSYSTEM", "1");
@@ -91,8 +91,10 @@ class WorktreeCommandsTest {
         root = workspace.resolve("worktrees");
         env.put("QITS_WORKTREE_CHECKOUT", checkout.toString());
 
-        platform.answer("GET", "/agents/api/me",
-                "{\"project\":\"qits\",\"projectId\":\"" + PROJECT + "\",\"name\":\"developer\",\"generation\":2}");
+        platform.answer("GET", "/workspaces/api/agents/me",
+                "{\"id\":\"00000000-0000-4000-8000-0000000000a1\",\"kind\":\"STANDING\","
+                        + "\"project\":\"qits\",\"projectId\":\"" + PROJECT
+                        + "\",\"name\":\"developer\",\"workId\":null}");
         platform.answer("GET", "/githost/api/projects/" + PROJECT + "/repositories", """
                 {"entries":[{"repository":{"id":"%s","name":"qits-qits"}},
                             {"repository":{"id":"%s","name":"%s"}}]}
@@ -467,6 +469,37 @@ class WorktreeCommandsTest {
                  "status":"%s","assignee":%s,"repositoryId":"%s"}
                 """.formatted(TICKET, archetype, PROJECT, status, assignee == null ? "null" : "\"" + assignee + "\"",
                 SERVICE_ID);
+    }
+
+    // --- Layout ---
+
+    @Test
+    void layoutUsesWorktreeWrapperOverCheckoutBasenameAndFallsBackToLegacyEnv() throws Exception {
+        Path ws = scratch.resolve("layout-ws");
+        Path base = ws.resolve("base");
+        Files.createDirectories(base.resolve(".git"));
+
+        Layout withWrapper = Layout.of(null, Map.of(
+                "QITS_WORKTREE_CHECKOUT", base.toString(),
+                "QITS_WORKTREE_WRAPPER", "qits-qits"));
+        assertThat(withWrapper.checkout).isEqualTo(base.toAbsolutePath().normalize());
+        assertThat(withWrapper.wrapper).isEqualTo("qits-qits");
+        assertThat(withWrapper.root).isEqualTo(ws.resolve("worktrees").toAbsolutePath().normalize());
+
+        Layout withLegacy = Layout.of(null, Map.of(
+                "QITS_WORKTREE_CHECKOUT", base.toString(),
+                "QITS_AGENTS_DAEMON_WRAPPER", "qits-qits"));
+        assertThat(withLegacy.wrapper).isEqualTo("qits-qits");
+        assertThat(withLegacy.root).isEqualTo(ws.resolve("worktrees").toAbsolutePath().normalize());
+
+        Layout preferred = Layout.of(null, Map.of(
+                "QITS_WORKTREE_CHECKOUT", base.toString(),
+                "QITS_WORKTREE_WRAPPER", "qits-new",
+                "QITS_AGENTS_DAEMON_WRAPPER", "qits-old"));
+        assertThat(preferred.wrapper).isEqualTo("qits-new");
+
+        Layout fromDir = Layout.of(null, Map.of("QITS_WORKTREE_CHECKOUT", checkout.toString()));
+        assertThat(fromDir.wrapper).isEqualTo("qits-qits");
     }
 
     private void deliveries(String rows) {

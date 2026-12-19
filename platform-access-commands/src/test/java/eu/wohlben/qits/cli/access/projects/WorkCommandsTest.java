@@ -258,7 +258,7 @@ class WorkCommandsTest {
         SessionFile store = new SessionFile(home.resolve("qits"));
         env.put("XDG_CONFIG_HOME", home.toString());
         env.put("QITS_PROJECTS_URL", platform.url());
-        env.put("QITS_AGENTS_URL", platform.url());
+        env.put("QITS_WORKSPACES_URL", platform.url());
         store.write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0", T0.plus(Duration.ofMinutes(10)),
                 idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
 
@@ -895,13 +895,14 @@ class WorkCommandsTest {
 
     // --- a project's long-running agent (epic qits-2520) ---
 
-    private static final String ME = "/agents/api/me";
+    private static final String ME = "/workspaces/api/agents/me";
     private static final String OWN_PROJECT = "00000000-0000-4000-8000-000000000002";
     private static final String OWN_LIST = "/projects/api/projects/" + OWN_PROJECT + "/work";
 
     private void anAgentCallsAsItself() {
         platform.answer("GET", ME, """
-                {"project":"qits","projectId":"%s","name":"developer","generation":2}
+                {"id":"00000000-0000-4000-8000-0000000000a1","kind":"STANDING","project":"qits",
+                 "projectId":"%s","name":"developer","workId":null}
                 """.formatted(OWN_PROJECT));
     }
 
@@ -948,8 +949,8 @@ class WorkCommandsTest {
         Result r = run("work", "list", "--assigned-to-me");
 
         assertThat(r.exit()).isEqualTo(2);
-        assertThat(r.err()).contains("--assigned-to-me is for a project's long-running agent; GET /agents/api/me does "
-                + "not know this bearer");
+        assertThat(r.err()).contains("--assigned-to-me is for a project's long-running agent; GET /workspaces/api/agents/me "
+                + "does not know this bearer");
         assertThat(platform.requests("GET", LIST)).isEmpty();
     }
 

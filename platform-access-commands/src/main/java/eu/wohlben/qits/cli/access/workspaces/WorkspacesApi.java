@@ -3,8 +3,11 @@ package eu.wohlben.qits.cli.access.workspaces;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
+import eu.wohlben.qits.cli.access.platform.PlatformUrls;
+import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -22,7 +25,14 @@ import java.util.Locale;
  * and the page that offers the same action are one call apart, never two shapes. The answers are
  * read as JSON trees.
  */
-final class WorkspacesApi {
+public final class WorkspacesApi {
+
+    /**
+     * Caller identity returned by {@code GET /workspaces/api/agents/me}: a standing agent or a
+     * workspace agent. Missing or null fields are empty strings.
+     */
+    public record Me(String id, String kind, String project, String projectId, String name, String workId) {
+    }
 
     static final String API = "/workspaces/api";
     static final String CONTAINER = "/workspaces/container/";
@@ -32,9 +42,16 @@ final class WorkspacesApi {
     private final PlatformClient client;
     private final String base;
 
-    WorkspacesApi(PlatformClient client, String base) {
+    public WorkspacesApi(PlatformClient client, String base) {
         this.client = client;
         this.base = base;
+    }
+
+    /** Takes this home's credential and finds the service: --workspaces-url, else QITS_WORKSPACES_URL, else the idp's sibling. */
+    public static WorkspacesApi connect(CliContext context, String workspacesUrl)
+            throws CliFailure, InterruptedException {
+        return new WorkspacesApi(new PlatformClient(context.credential()),
+                PlatformUrls.workspaces(workspacesUrl, context.env(), context.idpUrl()));
     }
 
     // --- slots ---
@@ -80,6 +97,23 @@ final class WorkspacesApi {
     }
 
     // --- agents ---
+
+    /**
+     * Who the calling bearer is, when it is a project's standing agent (or a workspace agent):
+     * {@code GET /workspaces/api/agents/me} returning {@code {id, kind, project, projectId, name, workId}}.
+     * HTTP 404 for any other bearer.
+     */
+    public Me me() throws CliFailure, InterruptedException {
+        // No role hint on a refusal: the door answers every bearer, and 404 is its "not one of mine".
+        JsonNode node = client.get(uri(API + "/agents/me"), false);
+        return new Me(
+                ProjectsApi.text(node, "id"),
+                ProjectsApi.text(node, "kind"),
+                ProjectsApi.text(node, "project"),
+                ProjectsApi.text(node, "projectId"),
+                ProjectsApi.text(node, "name"),
+                ProjectsApi.text(node, "workId"));
+    }
 
     /** {@code listAgents}: newest first; each filter is left out when it is null. */
     JsonNode agents(String workId, Long slot, String state, String projectId) throws CliFailure, InterruptedException {

@@ -1,7 +1,7 @@
 package eu.wohlben.qits.cli.access.projects;
 
 import eu.wohlben.qits.cli.tui.api.Effect;
-import eu.wohlben.qits.cli.access.agents.AgentsApi;
+import eu.wohlben.qits.cli.access.workspaces.WorkspacesApi;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
@@ -157,8 +157,8 @@ public class WorkCommand implements Runnable {
                     "Each filter narrows the list; without one it shows everything.",
                     "A project's long-running agent finds its work with --unassigned --by-priority (what it could "
                             + "take next, in the backlog order) and --assigned-to-me (what it holds). Both may leave "
-                            + "out --project: --assigned-to-me always, --unassigned when GET /agents/api/me knows the "
-                            + "caller; the project is then the agent's own."},
+                            + "out --project: --assigned-to-me always, --unassigned when GET /workspaces/api/agents/me "
+                            + "knows the caller; the project is then the agent's own."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
                     "  qits work list --project qits",
@@ -173,7 +173,7 @@ public class WorkCommand implements Runnable {
                     "- --archetype, --status and --outcome are case-insensitive. --parent lists the children of "
                             + "one item. --tag takes the tag's display form (reserved-for-human) or its enum name "
                             + "(RESERVED_FOR_HUMAN), either case.",
-                    "- --assigned-to-me asks GET /agents/api/me for the agent's name and project, then lists the "
+                    "- --assigned-to-me asks GET /workspaces/api/agents/me for the agent's name and project, then lists the "
                             + "items assigned to that name that are not at an end. It is for a project's "
                             + "long-running agent; any other caller gets exit 2.",
                     "- --assigned-to-me, --assignee and --unassigned exclude each other."},
@@ -187,9 +187,9 @@ public class WorkCommand implements Runnable {
     @TuiCommand(effect = Effect.READ)
     public static class ListCommand extends PlatformCommand {
 
-        /** What --assigned-to-me says to a bearer {@code /agents/api/me} does not know (HTTP 404). */
+        /** What --assigned-to-me says to a bearer {@code /workspaces/api/agents/me} does not know (HTTP 404). */
         static final String NOT_A_PROJECT_AGENT = "--assigned-to-me is for a project's long-running agent; "
-                + "GET /agents/api/me does not know this bearer.";
+                + "GET /workspaces/api/agents/me does not know this bearer.";
 
         @CommandLine.ParentCommand
         WorkCommand work;
@@ -242,14 +242,14 @@ public class WorkCommand implements Runnable {
         @CommandLine.Option(names = "--assigned-to-me",
                 description = "Only the items you hold: assigned to your name and not yet at an end. For a "
                         + "project's long-running agent: the name and the default project come from GET "
-                        + "/agents/api/me. Not with --assignee or --unassigned.")
+                        + "/workspaces/api/agents/me. Not with --assignee or --unassigned.")
         boolean assignedToMe;
 
-        @CommandLine.Option(names = "--agents-url", paramLabel = "<url>",
-                description = "The agents service's base URL, without /agents, which --assigned-to-me and "
-                        + "--unassigned ask who the caller is. Default: QITS_AGENTS_URL, else the session's idp "
-                        + "address with `idp` swapped for `agents`.")
-        String agentsUrl;
+        @CommandLine.Option(names = "--workspaces-url", paramLabel = "<url>",
+                description = "The workspaces service's base URL, without /workspaces, which --assigned-to-me and "
+                        + "--unassigned ask who the caller is. Default: QITS_WORKSPACES_URL, else the session's "
+                        + "idp address with `idp` swapped for `workspaces`.")
+        String workspacesUrl;
 
         @Override
         protected int execute(CliContext context) throws CliFailure, InterruptedException {
@@ -282,17 +282,17 @@ public class WorkCommand implements Runnable {
             }
             boolean active = false;
             if (assignedToMe) {
-                JsonNode me = me(context);
-                named = RepositoriesCommand.required(text(me, "name"),
-                        "GET /agents/api/me answered without the agent's name.");
+                WorkspacesApi.Me me = me(context);
+                named = RepositoriesCommand.required(me.name(),
+                        "GET /workspaces/api/agents/me answered without the agent's name.");
                 active = true;
                 wanted = wanted != null ? wanted : RepositoriesCommand.required(ownProject(me),
-                        "GET /agents/api/me answered without the agent's project.");
+                        "GET /workspaces/api/agents/me answered without the agent's project.");
             } else if (wanted == null) {
                 // --unassigned with no --project: the agent's own project, when /me knows the caller.
                 wanted = RepositoriesCommand.required(ownProjectOrNull(context), RepositoriesCommand.NAME_THE_PROJECT
                         + " Without it, --unassigned is for a project's long-running agent, and GET "
-                        + "/agents/api/me does not know this caller.");
+                        + "/workspaces/api/agents/me does not know this caller.");
             }
             ProjectsApi api = work.api(context);
             String parentEntity = parent == null || parent.isBlank() ? null : parent.strip();
@@ -325,9 +325,9 @@ public class WorkCommand implements Runnable {
         }
 
         /** Who the caller is, as a project's long-running agent; a usage failure on HTTP 404 (any other bearer). */
-        private JsonNode me(CliContext context) throws CliFailure, InterruptedException {
+        private WorkspacesApi.Me me(CliContext context) throws CliFailure, InterruptedException {
             try {
-                return AgentsApi.connect(context, agentsUrl).me();
+                return WorkspacesApi.connect(context, workspacesUrl).me();
             } catch (CliFailure refused) {
                 if (refused.status() == 404) {
                     throw new CliFailure(NOT_A_PROJECT_AGENT, CliFailure.USAGE);
@@ -336,19 +336,18 @@ public class WorkCommand implements Runnable {
             }
         }
 
-        /** The agent's own project, or null when {@code /agents/api/me} does not answer for this caller. */
+        /** The agent's own project, or null when {@code /workspaces/api/agents/me} does not answer for this caller. */
         private String ownProjectOrNull(CliContext context) throws InterruptedException {
             try {
-                return ownProject(AgentsApi.connect(context, agentsUrl).me());
+                return ownProject(WorkspacesApi.connect(context, workspacesUrl).me());
             } catch (CliFailure notAnAgent) {
                 return null;
             }
         }
 
         /** {@code /me}'s project: its id, which the path takes as it is, else its slug. */
-        public static String ownProject(JsonNode me) {
-            String id = text(me, "projectId");
-            return id.isBlank() ? text(me, "project") : id;
+        public static String ownProject(WorkspacesApi.Me me) {
+            return me.projectId().isBlank() ? me.project() : me.projectId();
         }
     }
 

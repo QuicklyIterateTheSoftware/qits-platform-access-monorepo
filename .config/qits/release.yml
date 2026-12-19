@@ -66,7 +66,6 @@ contracts:
     qits-deployments-service: { packages: [maven] }
     qits-network-access-service: { packages: [maven] }
     qits-orchestrator-service: { packages: [maven] }
-    qits-agents-service: { packages: [maven] }
     qits-toggles-service: { packages: [maven] }
     qits-certificates-service: { packages: [maven] }
     qits-system-goservice: { packages: [maven] }

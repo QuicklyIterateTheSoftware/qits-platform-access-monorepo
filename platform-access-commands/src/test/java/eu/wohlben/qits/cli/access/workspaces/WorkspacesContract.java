@@ -247,6 +247,13 @@ public final class WorkspacesContract {
      * daemon of the agent's slot, as the container proxy is, and neither qits-workspaces nor the
      * daemon records it. The daemon's own doors behind it are {@link WorkspaceDaemonContract}'s.
      */
+    private static final String CALLING_AS_ITSELF = "a standing agent calling as itself";
+
+    private static final Call ME = (api, params, recorded) -> {
+        WorkspacesApi.Me me = api.me();
+        assertThat(me.name()).isNotBlank();
+    };
+
     private static final String AGENT_PROXY = "qits agents chat|files: the agent proxy /workspaces/agent/{id}/..., "
             + "forwarded raw to the daemon of the agent's slot and recorded by no provider (epic qits-1667)";
 
@@ -309,6 +316,9 @@ public final class WorkspacesContract {
             rows.add(row("qits agents list", state, "listAgents", "agents", AGENTS)
                     .consumes(held(state, "listAgents", prefixed("agents[].", AGENT))));
         }
+        rows.add(row("qits work list", CALLING_AS_ITSELF, "getMe", "me", ME)
+                .consumes("id", "kind", "project", "projectId", "name", "workId")
+                .request("GET /workspaces/api/agents/me"));
         rows.add(row("qits agents list", AGENTS_NEEDING_ATTENTION, "listAgents", "agents", AGENTS)
                 .consumes(held(AGENTS_NEEDING_ATTENTION, "listAgents", prefixed("agents[].", AGENT_STATUS))));
         rows.add(row("qits agents prompt", WORKING_ON_A_TICKET, "listAgents", "agents", ACTIVE_AGENT_ON_WORK)

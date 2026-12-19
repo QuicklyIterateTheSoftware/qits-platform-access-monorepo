@@ -62,6 +62,19 @@ final class AgentViews {
         return 0;
     }
 
+    /** Whether this row is a standing agent: blank {@code workId} and non-blank {@code name}. */
+    static boolean isStanding(JsonNode agent) {
+        return text(agent, "workId").isBlank() && !text(agent, "name").isBlank();
+    }
+
+    /**
+     * What the agent works on: its item ({@code entityId}), or for a standing agent (blank {@code
+     * workId} and non-blank {@code name}) its {@code name} (e.g. {@code developer}).
+     */
+    static String itemLabel(JsonNode agent) {
+        return isStanding(agent) ? text(agent, "name") : text(agent, "entityId");
+    }
+
     /** The agents table, ATTENTION column included; {@code none} when there are none. */
     static void printAgents(PrintStream out, List<JsonNode> list, String none) {
         if (list.isEmpty()) {
@@ -71,7 +84,7 @@ final class AgentViews {
         List<List<String>> rows = new ArrayList<>();
         for (JsonNode agent : list) {
             rows.add(List.of(cell(agent, "agentId", 40), cell(agent, "workspaceRowId", 8),
-                    cell(agent, "entityId", 30), cell(agent, "state", 10), Table.cell(run(agent), 12),
+                    Table.cell(itemLabel(agent), 30), cell(agent, "state", 10), Table.cell(run(agent), 12),
                     cell(agent, "harness", 8), Table.cell(waitingOn(agent), 40), cell(agent, "entityTitle", 50),
                     Table.cell(attentionReason(agent), 80)));
         }
@@ -84,9 +97,16 @@ final class AgentViews {
         out.println("Agent " + SafeText.line(text(agent, "agentId")));
         List<List<String>> rows = new ArrayList<>();
         String status = text(agent, "entityStatus");
-        rows.add(List.of("item", cell(agent, "entityId", 40) + (status.isEmpty() ? "" : " (" + SafeText.line(status)
-                + ")")));
-        rows.add(List.of("title", cell(agent, "entityTitle", 120)));
+        if (isStanding(agent)) {
+            rows.add(List.of("name", cell(agent, "name", 40)));
+            if (!text(agent, "entityTitle").isEmpty()) {
+                rows.add(List.of("title", cell(agent, "entityTitle", 120)));
+            }
+        } else {
+            rows.add(List.of("item", cell(agent, "entityId", 40) + (status.isEmpty() ? "" : " (" + SafeText.line(status)
+                    + ")")));
+            rows.add(List.of("title", cell(agent, "entityTitle", 120)));
+        }
         rows.add(List.of("state", cell(agent, "state", 20)));
         rows.add(List.of("run", Table.cell(run(agent), 20)));
         String since = text(agent, "phaseSince");

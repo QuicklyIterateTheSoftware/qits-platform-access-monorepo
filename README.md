@@ -799,7 +799,6 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits agents attach <agent> | --work <work>
     qits agents files list|read|detect <agent> [--path <dir>] | --work <work>
     qits agents draft show|save|discard <agent> | --work <work>
-    qits agents migrate --project <slug|id> --name <agent> [--target <name|id>] [--force] | --status
     qits targets list | show --target <name|id>
     qits targets create --name <name> [--description <text>] [--reserved-workspace <n>] [--reserved-desk <n>] \
         [--reserved-agent <n>]
@@ -2237,9 +2236,11 @@ for it. Local git state only, plus the assignment `take` makes (the same `PATCH 
 free of local side effects.
 
 **Where.** The checkout is `--checkout`, else `QITS_WORKTREE_CHECKOUT`, else
-`/workspace/<QITS_AGENTS_DAEMON_WRAPPER>` (`/workspace/qits-qits` for the qits developer). The
+`/workspace/<QITS_WORKTREE_WRAPPER>` (falling back to `QITS_AGENTS_DAEMON_WRAPPER`; `/workspace/qits-qits`
+for the qits developer). The
 worktrees go beside it, `<checkout parent>/worktrees/<qualified id>/<repository>`, the wrapper's
-named after the checkout directory, and the item's own Maven repository is
+named after `QITS_WORKTREE_WRAPPER` (or `QITS_AGENTS_DAEMON_WRAPPER`, else the checkout directory),
+and the item's own Maven repository is
 `<checkout parent>/worktrees/<qualified id>/.m2/repository`. A submodule's worktree is made through
 the submodule's clone in the checkout (`git -C <checkout>/<path> worktree add`), the path read from
 the wrapper's `.gitmodules` by the repository's name. The checkout's working tree is never written;
@@ -2254,7 +2255,7 @@ new one starts at `origin/main`.
 branch's deliveries know (`GET /projects/api/branch-deliveries`: it is in a release request), and
 each `--repo`. `remove` and `finish` act on the worktree directories under the item's.
 
-- `take` reads `GET /agents/api/me` for your name, refuses an item somebody else holds (exit 1,
+- `take` reads `GET /workspaces/api/agents/me` for your name, refuses an item somebody else holds (exit 1,
   nothing made), assigns it, then makes the worktrees and the Maven repository. One line per step;
   a worktree already there on the branch is `reused`, so taking twice is harmless; a worktree that
   cannot be made is named and the others are still made (exit 1).
@@ -2412,9 +2413,10 @@ door too, `list` narrowed to `--work` when it is given; the door answers 403 to 
 and a ninth OPEN wait on one item 409.
 
 `qits work list --assigned-to-me` and `--unassigned` are that agent's view of the backlog: what it
-holds, and what it could take next (`--by-priority`, `--limit`). Both ask qits-agents-service's `GET
-/agents/api/me` who the caller is (`--agents-url`, else `QITS_AGENTS_URL`, else the idp's sibling
-`agents`) when no `--project` is given, and `--assigned-to-me` always, for the name it lists by.
+holds, and what it could take next (`--by-priority`, `--limit`). Both ask qits-workspaces' `GET
+/workspaces/api/agents/me` who the caller is (`--workspaces-url`, else `QITS_WORKSPACES_URL`, else
+the idp's sibling `workspaces`) when no `--project` is given, and `--assigned-to-me` always, for the
+name it lists by.
 
 `--agent` takes the agent's id as `qits agents list` shows it; `qits agents show --work qits-123` names
 the one active agent on an item. A wait that fires for a STOPPED agent (`qits agents stop`) does not
@@ -3237,11 +3239,6 @@ agent harness runs on this machine (`qits agents claude …`, below).
                                                        detection
     qits agents discard <agent> [--force]         POST /workspaces/api/agents/{id}/discard {"force":…}
     qits agents draft show|save|discard <agent>   GET|PUT|DELETE /workspaces/api/agents/{id}/prompt-draft
-    qits agents migrate --project <slug|id> --name <agent> [--target <name|id>] [--force]
-                                                  POST /agents/api/projects/{project}/agents/{name}/migration
-                                                       {targetId?, force?}
-    qits agents migrate --project <slug|id> --name <agent> --status
-                                                  GET  /agents/api/projects/{project}/agents/{name}/migration
 
 **Naming the agent.** Every verb but `list` takes `<agent>`, the agent's id, **or** `--work
 <qits-123|uuid>`, never both. `--work` looks a qualified id up in the projects service, then asks
@@ -3275,26 +3272,6 @@ verb.
 
 The consumer pact holds the JSON API's doors (`WorkspacesContract`); the agent proxy is forwarded raw
 to the daemon and, like the container proxy, is no row of qits-workspaces' contract.
-
-**`qits agents migrate`** (qits-3212) is the one verb that is not about qits-workspaces' per-ticket
-agents: it moves a project's long-running agent (such as `developer`), which qits-agents-service runs,
-to another execution target. The agent is named by `--project` (the slug or id, put on the path as
-given, since the service takes either) and `--name`. `--target` takes a target's name or id and is
-resolved as `qits targets show` resolves it (`listTargets` on qits-system, `--system-url`); left
-out, the agent goes anywhere but where it runs now. The body carries only what is given:
-`{"targetId": "<uuid>"}`, `{"force": true}`, both, or `{}`. The answer (HTTP 202) is the move, printed
-one labelled line per field that is set, each finding on a line of its own; `-o json` prints it as
-it came. The move is asynchronous: REQUESTED, PACKED, MOVING, RESTORING, then DONE, REFUSED or FAILED;
-`--status` reads the newest move (and with none yet prints `No migration of <name> yet.`, exit 1). A
-refusal is HTTP 409 with its code first, printed as the service words it, exit 1: AGENT_RETIRED,
-MIGRATION_IN_PROGRESS, ALREADY_THERE, AGENT_BUSY, AGENT_NOT_RUNNING. `--force` skips the busy and
-not-running refusals and the refusal over leftover work; a REFUSED move lists what is at risk in its
-findings. The move needs `qits:admin` or `qits:desk-admin`; an agent with `qits:agent` alone is
-refused (403) by design, and `--status` is open to every reader. It takes `--agents-url` and
-`--system-url`, not the other verbs' URLs, and stays a write for the MCP catalog (one command, two
-modes). Its rows are `AgentsContract`'s, in `a running agent to migrate` and `a running agent with a
-requested migration`, pending until `qits.agents-golden-masters.version` reaches the
-qits-agents-service release that records them.
 
 `qits agents claude …` is what an agent harness runs on this machine: `qits agents <harness> …`.
 Claude Code is the one harness today. It alone is `Interaction.LOCAL`, so the MCP service does not

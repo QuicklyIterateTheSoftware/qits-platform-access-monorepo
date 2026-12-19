@@ -31,8 +31,10 @@ final class Layout {
 
     /** The variable that names the checkout when --checkout does not. */
     static final String CHECKOUT_ENV = "QITS_WORKTREE_CHECKOUT";
-    /** The long-running agent's wrapper name, set by qits-agents-daemon: the checkout is {@code /workspace/<it>}. */
-    static final String WRAPPER_ENV = "QITS_AGENTS_DAEMON_WRAPPER";
+    /** The standing agent's wrapper repository name, set by qits-workspaces' workspace-daemon. */
+    static final String WRAPPER_ENV = "QITS_WORKTREE_WRAPPER";
+    /** Legacy wrapper name set by qits-agents-daemon, kept as a fallback during transition. */
+    static final String LEGACY_WRAPPER_ENV = "QITS_AGENTS_DAEMON_WRAPPER";
     static final String MAVEN_DIR = ".m2";
 
     /** A qualified id: the project's slug, a dash, the number. */
@@ -46,9 +48,9 @@ final class Layout {
     private final Map<String, String> env;
     private Map<String, String> submodules;
 
-    private Layout(Path checkout, Map<String, String> env) {
+    private Layout(Path checkout, String wrapperName, Map<String, String> env) {
         this.checkout = checkout;
-        this.wrapper = checkout.getFileName().toString();
+        this.wrapper = wrapperName != null ? wrapperName : checkout.getFileName().toString();
         Path parent = checkout.getParent();
         this.root = (parent == null ? checkout : parent).resolve("worktrees");
         this.env = env;
@@ -56,12 +58,16 @@ final class Layout {
 
     /** The layout around the checkout --checkout names, else {@value #CHECKOUT_ENV}, else {@code /workspace/<wrapper>}. */
     static Layout of(String option, Map<String, String> env) throws CliFailure {
+        String wrapperName = blankToNull(env.get(WRAPPER_ENV));
+        if (wrapperName == null) {
+            wrapperName = blankToNull(env.get(LEGACY_WRAPPER_ENV));
+        }
         String named = blankToNull(option);
         if (named == null) {
             named = blankToNull(env.get(CHECKOUT_ENV));
         }
-        if (named == null && blankToNull(env.get(WRAPPER_ENV)) != null) {
-            named = "/workspace/" + env.get(WRAPPER_ENV).strip();
+        if (named == null && wrapperName != null) {
+            named = "/workspace/" + wrapperName;
         }
         if (named == null) {
             throw new CliFailure("Name the checkout the worktrees are made from: --checkout <wrapper clone>, or set "
@@ -72,7 +78,7 @@ final class Layout {
             throw new CliFailure(SafeText.line(checkout.toString()) + " is not a clone of a wrapper: it has no .git.",
                     CliFailure.USAGE);
         }
-        return new Layout(checkout, env);
+        return new Layout(checkout, wrapperName, env);
     }
 
     /** The qualified id as given, or a usage failure: the local commands find an item's directory by it. */

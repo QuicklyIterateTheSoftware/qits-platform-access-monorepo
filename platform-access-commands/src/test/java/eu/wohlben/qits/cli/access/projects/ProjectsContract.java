@@ -473,7 +473,7 @@ public final class ProjectsContract {
     /** The request as {@code printRequest} prints it: its name, state and sources. */
     /**
      * {@code qits work list --unassigned --by-priority --limit 10}, and {@code --assigned-to-me} (its
-     * {@code assignee=<name>&active=true}, the name {@code /agents/api/me} answered): the recorded
+     * {@code assignee=<name>&active=true}, the name {@code /workspaces/api/agents/me} answered): the recorded
      * query, the same table.
      */
     private static Call longRunning(ProjectsApi.WorkQuery query) {

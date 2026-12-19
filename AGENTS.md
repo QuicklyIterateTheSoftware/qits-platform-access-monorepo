@@ -540,15 +540,9 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                to the CLI`) are pending until a pinned qits-idp-golden-masters records them
     agents/    qits agents: the group (AgentsCommand), whose verbs are workspaces/AgentCommands; only
                its `claude` group is Interaction.LOCAL.
-               AgentsApi (epic qits-2520) is qits-agents-service's client, one door: GET /agents/api/me,
-               which `qits work list --assigned-to-me` (and `--unassigned` without --project) asks who
-               the caller is. Its row is AgentsContract (`a running agent calling as itself`); the
-               golden-masters pin `qits.agents-golden-masters.version` was a first adoption, set by hand.
-               `qits agents migrate` (MigrateCommand, qits-3212) is its first write: requestMigration
-               and, with --status, migration, on /agents/api/projects/{project}/agents/{name}/migration;
-               --target is resolved by targets/'s TargetsCommand.targetId(context, systemUrl, given).
-               Its rows (`a running agent to migrate`, `a running agent with a requested migration`)
-               are pending until the pin records them
+               Caller identity (`qits work list --assigned-to-me`, `--unassigned` without --project,
+               and `qits worktree take`) uses WorkspacesApi#me (`GET /workspaces/api/agents/me`,
+               qits-4213), whose row in WorkspacesContract is pending the golden-masters release.
                qits agents claude: what Claude Code runs. hook work-links (WorkLinks, the id matching;
                LinkProjects, the slug cache, refreshed by the same command's hidden --refresh started
                detached). The hook path never waits for the network and never fails: errors print nothing

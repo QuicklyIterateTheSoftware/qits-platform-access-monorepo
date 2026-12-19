@@ -129,8 +129,8 @@ public class TargetsCommand implements Runnable {
     }
 
     /**
-     * {@code --target} for a command outside this group ({@code qits agents migrate}, qits-3212): the
-     * same reading, with that command's own {@code --system-url}.
+     * {@code --target} for a command outside this group: the same reading, with that command's own
+     * {@code --system-url}.
      */
     public static String targetId(CliContext context, String systemUrl, String given)
             throws CliFailure, InterruptedException {

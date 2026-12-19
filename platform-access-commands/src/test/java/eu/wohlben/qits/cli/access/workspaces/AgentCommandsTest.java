@@ -612,6 +612,42 @@ class AgentCommandsTest {
     }
 
     @Test
+    void standingAgentDisplaysItsNameInListAndShow() {
+        String standing = """
+                {"agentId":"%s","workspaceRowId":2,"entityId":null,"entityStatus":null,"workId":null,
+                 "name":"developer","state":"ACTIVE","runState":"RUNNING","harness":"CLAUDE","entityTitle":null,
+                 "wrapperBranch":"main","sessionId":null,"waits":[],"attention":null,
+                 "lastActivityAt":"2026-10-29T09:00:00Z","createdAt":"2026-10-28T09:00:00Z"}""".formatted(AGENT);
+        platform.answer("GET", "/workspaces/api/agents", "{\"agents\":[" + standing + "]}");
+        platform.answer("GET", API, standing);
+
+        Result table = run("agents", "list");
+        Result shown = run("agents", "show", AGENT);
+
+        assertThat(table.exit()).as(table.err()).isZero();
+        assertThat(table.out()).containsPattern(AGENT + "\\s+2\\s+developer\\s+ACTIVE\\s+RUNNING\\s+CLAUDE");
+        assertThat(shown.exit()).as(shown.err()).isZero();
+        assertThat(shown.out()).contains("Agent " + AGENT)
+                .containsPattern("name\\s+developer")
+                .doesNotContainPattern("item\\s+-");
+    }
+
+    @Test
+    void workspacesApiMeReadsTheCallerIdentityShape() throws Exception {
+        platform.answer("GET", "/workspaces/api/agents/me", """
+                {"id":"%s","kind":"STANDING","project":"qits","projectId":"%s","name":"developer","workId":null}
+                """.formatted(AGENT, TICKET));
+
+        CliContext context = new CliContext(Map.copyOf(env), InputStream.nullInputStream(),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
+                time, time, TokenClient::new, stop -> { });
+        WorkspacesApi.Me me = WorkspacesApi.connect(context, null).me();
+
+        assertThat(me).isEqualTo(new WorkspacesApi.Me(AGENT, "STANDING", "qits", TICKET, "developer", ""));
+    }
+
+    @Test
     void theClaudeCommandsAreStillThere() {
         assertThat(run("agents").exit()).isEqualTo(2);
         assertThat(run("agents", "claude").exit()).isEqualTo(2);

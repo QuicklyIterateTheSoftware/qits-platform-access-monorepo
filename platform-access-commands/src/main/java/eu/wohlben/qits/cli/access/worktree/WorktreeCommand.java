@@ -3,7 +3,7 @@ package eu.wohlben.qits.cli.access.worktree;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import eu.wohlben.qits.cli.access.agents.AgentsApi;
+import eu.wohlben.qits.cli.access.workspaces.WorkspacesApi;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
@@ -59,7 +59,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "  qits worktree show qits-123",
                 "  qits worktree finish qits-123",
                 "",
-                "- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>.",
+                "- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> "
+                        + "(falling back to QITS_AGENTS_DAEMON_WRAPPER).",
                 "- qits work update and qits work status never touch a worktree: these commands are the only ones "
                         + "that do."})
 public class WorktreeCommand implements Runnable {
@@ -91,7 +92,7 @@ public class WorktreeCommand implements Runnable {
 
         @CommandLine.Option(names = "--checkout", paramLabel = "<dir>",
                 description = "The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, "
-                        + "else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>.")
+                        + "else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER).")
         String checkout;
 
         private int failed;
@@ -175,7 +176,7 @@ public class WorktreeCommand implements Runnable {
                     "  qits worktree take qits-123",
                     "  qits worktree take qits-123 --repo qits-ci-service --repo qits-ci-frontend",
                     "",
-                    "- Your name is what GET /agents/api/me answers, so take is for a project's long-running agent.",
+                    "- Your name is what GET /workspaces/api/agents/me answers, so take is for a project's long-running agent.",
                     "- An item somebody else holds is refused before anything is made.",
                     "- A new branch starts at origin/main, fetched first; a branch that is on origin already is "
                             + "tracked, and a local one is checked out as it is."},
@@ -183,8 +184,8 @@ public class WorktreeCommand implements Runnable {
             exitCodeList = {"0:The item is yours and every worktree is there.",
                     "1:The platform refused or cannot be reached, somebody else holds the item, or a worktree could "
                             + "not be made (every other one was still made).",
-                    "2:Used wrongly (an item that is not a ticket or an epic, a caller GET /agents/api/me does not "
-                            + "know, no checkout), or turned off by QITS_WORKTREE_COMMANDS."})
+                    "2:Used wrongly (an item that is not a ticket or an epic, a caller GET /workspaces/api/agents/me "
+                            + "does not know, no checkout), or turned off by QITS_WORKTREE_COMMANDS."})
     public static class TakeCommand extends Leaf {
 
         @CommandLine.Parameters(index = "0", paramLabel = "<item>", description = "The item: its qualified id, like qits-123.")
@@ -220,20 +221,20 @@ public class WorktreeCommand implements Runnable {
         }
 
         private static String me(CliContext context) throws CliFailure, InterruptedException {
-            JsonNode me;
+            WorkspacesApi.Me me;
             try {
-                me = AgentsApi.connect(context, null).me();
+                me = WorkspacesApi.connect(context, null).me();
             } catch (CliFailure refused) {
                 if (refused.status() == 404) {
                     throw new CliFailure("take assigns the item to a project's long-running agent, and GET "
-                            + "/agents/api/me does not know this caller. `qits worktree create` makes the worktrees "
-                            + "without the assignment.", CliFailure.USAGE);
+                            + "/workspaces/api/agents/me does not know this caller. `qits worktree create` makes the "
+                            + "worktrees without the assignment.", CliFailure.USAGE);
                 }
                 throw refused;
             }
-            String name = text(me, "name");
+            String name = me.name();
             if (name.isBlank()) {
-                throw new CliFailure("GET /agents/api/me answered without the agent's name.", CliFailure.FAILED);
+                throw new CliFailure("GET /workspaces/api/agents/me answered without the agent's name.", CliFailure.FAILED);
             }
             return name;
         }

@@ -182,7 +182,7 @@ qits worktree show qits-123
 qits worktree finish qits-123
 ```
 
-- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>.
+- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER).
 - qits work update and qits work status never touch a worktree: these commands are the only ones that do.
 
 ## qits worktree take
@@ -200,7 +200,7 @@ qits worktree take [--checkout <dir>] [--repo <repository>...] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
 | `--repo <repository>...` | Another repository to make a worktree of, by name. Repeatable. |
 
 ### Examples
@@ -210,7 +210,7 @@ qits worktree take qits-123
 qits worktree take qits-123 --repo qits-ci-service --repo qits-ci-frontend
 ```
 
-- Your name is what GET /agents/api/me answers, so take is for a project's long-running agent.
+- Your name is what GET /workspaces/api/agents/me answers, so take is for a project's long-running agent.
 - An item somebody else holds is refused before anything is made.
 - A new branch starts at origin/main, fetched first; a branch that is on origin already is tracked, and a local one is checked out as it is.
 
@@ -218,7 +218,7 @@ qits worktree take qits-123 --repo qits-ci-service --repo qits-ci-frontend
 
 - `0` The item is yours and every worktree is there.
 - `1` The platform refused or cannot be reached, somebody else holds the item, or a worktree could not be made (every other one was still made).
-- `2` Used wrongly (an item that is not a ticket or an epic, a caller GET /agents/api/me does not know, no checkout), or turned off by QITS_WORKTREE_COMMANDS.
+- `2` Used wrongly (an item that is not a ticket or an epic, a caller GET /workspaces/api/agents/me does not know, no checkout), or turned off by QITS_WORKTREE_COMMANDS.
 
 ## qits worktree create
 
@@ -233,7 +233,7 @@ qits worktree create [--checkout <dir>] [--repo <repository>...] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
 | `--repo <repository>...` | Only this repository (and the wrapper), by name. Repeatable. |
 
 ### Examples
@@ -262,7 +262,7 @@ qits worktree remove [--checkout <dir>] [--repo <repository>...] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
 | `--repo <repository>...` | Only this repository's worktree, by name. Repeatable. |
 
 ### Examples
@@ -295,7 +295,7 @@ qits worktree finish [--checkout <dir>] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
 
 ### Examples
 
@@ -323,7 +323,7 @@ qits worktree show [--checkout <dir>] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
 
 ### Examples
 
@@ -348,7 +348,7 @@ qits worktree drop-artifact [--checkout <dir>] <item> <coordinate>
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
 | `<coordinate>` | <groupId>:<artifactId>[:<version>], as Maven names it. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_AGENTS_DAEMON_WRAPPER>. |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
 
 ### Examples
 
@@ -1318,17 +1318,16 @@ A project's work items, every archetype, in the service's order: id (qualified),
 
 Each filter narrows the list; without one it shows everything.
 
-A project's long-running agent finds its work with --unassigned --by-priority (what it could take next, in the backlog order) and --assigned-to-me (what it holds). Both may leave out --project: --assigned-to-me always, --unassigned when GET /agents/api/me knows the caller; the project is then the agent's own.
+A project's long-running agent finds its work with --unassigned --by-priority (what it could take next, in the backlog order) and --assigned-to-me (what it holds). Both may leave out --project: --assigned-to-me always, --unassigned when GET /workspaces/api/agents/me knows the caller; the project is then the agent's own.
 
 ```
-qits work list [--agents-url <url>] [--archetype <archetype>] [--assigned-to-me] [--assignee <text>] [--by-priority] [--entity <entity>] [--limit <n>] [--outcome <outcome>] [--output table|json] [--parent <entity>] [--project <project>] [--projects-url <url>] [--status <status>] [--tag <tag>] [--unassigned]
+qits work list [--archetype <archetype>] [--assigned-to-me] [--assignee <text>] [--by-priority] [--entity <entity>] [--limit <n>] [--outcome <outcome>] [--output table|json] [--parent <entity>] [--project <project>] [--projects-url <url>] [--status <status>] [--tag <tag>] [--unassigned] [--workspaces-url <url>]
 ```
 
 | Name | What it does |
 |---|---|
-| `--agents-url <url>` | The agents service's base URL, without /agents, which --assigned-to-me and --unassigned ask who the caller is. Default: QITS_AGENTS_URL, else the session's idp address with `idp` swapped for `agents`. |
 | `--archetype <archetype>` | Only items of this archetype: EPIC, TICKET, FEATURE, TASK or ISSUE. |
-| `--assigned-to-me` | Only the items you hold: assigned to your name and not yet at an end. For a project's long-running agent: the name and the default project come from GET /agents/api/me. Not with --assignee or --unassigned. |
+| `--assigned-to-me` | Only the items you hold: assigned to your name and not yet at an end. For a project's long-running agent: the name and the default project come from GET /workspaces/api/agents/me. Not with --assignee or --unassigned. |
 | `--assignee <text>` | Only items assigned to this name, such as a project's long-running agent's (developer). Not with --unassigned or --assigned-to-me. |
 | `--by-priority` | The backlog order: bugs first, then priority (highest first), then oldest. |
 | `--entity <entity>` | The work entity: its id or its qualified id (qits-100), passed to the service as it is. |
@@ -1341,6 +1340,7 @@ qits work list [--agents-url <url>] [--archetype <archetype>] [--assigned-to-me]
 | `--status <status>` | Only items in this status, such as REFINED or OPEN. |
 | `--tag <tag>` | Only items carrying this tag: reserved-for-human (RESERVED_FOR_HUMAN). |
 | `--unassigned` | Only work you could take: an unassigned epic or ticket in a status an agent can move, not blocked, not reserved for a human, every need met. |
+| `--workspaces-url <url>` | The workspaces service's base URL, without /workspaces, which --assigned-to-me and --unassigned ask who the caller is. Default: QITS_WORKSPACES_URL, else the session's idp address with `idp` swapped for `workspaces`. |
 
 ### Examples
 
@@ -1356,7 +1356,7 @@ qits work list --assigned-to-me
 ```
 
 - --archetype, --status and --outcome are case-insensitive. --parent lists the children of one item. --tag takes the tag's display form (reserved-for-human) or its enum name (RESERVED_FOR_HUMAN), either case.
-- --assigned-to-me asks GET /agents/api/me for the agent's name and project, then lists the items assigned to that name that are not at an end. It is for a project's long-running agent; any other caller gets exit 2.
+- --assigned-to-me asks GET /workspaces/api/agents/me for the agent's name and project, then lists the items assigned to that name that are not at an end. It is for a project's long-running agent; any other caller gets exit 2.
 - --assigned-to-me, --assignee and --unassigned exclude each other.
 
 ### Exit codes
@@ -9504,16 +9504,13 @@ The platform's agents: list them, show one, prompt, interrupt, stop, restart or 
 
 An agent is named by its id (`qits agents list` shows it), or by --work <qits-123>: the one active agent working on that item; none, or several, is refused (exit 1).
 
-`qits agents migrate` is the exception: it moves a project's long-running agent (such as developer), named by --project and --name, on qits-agents-service's doors.
-
 `qits agents claude ...` is what Claude Code runs on this machine; a person does not run those.
 
 ### Notes
 
 - The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; yield also takes qits:agent for its own agent; discard and draft save|discard need qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.
 - chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed in now, so none of them takes the slot. qits:agent reaches only its own agent there.
-- migrate needs qits:admin or qits:desk-admin; qits:agent alone is refused (HTTP 403) by design. Its --status is open to every reader.
-- --workspaces-url, --projects-url and --output are each verb's own: they come after the verb. migrate takes --agents-url and --system-url instead.
+- --workspaces-url, --projects-url and --output are each verb's own: they come after the verb.
 
 ## qits agents list
 
@@ -10106,49 +10103,6 @@ qits agents draft discard 00000000-0000-4000-8000-0000000000a1
 
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
-
-## qits agents migrate
-
-Move a project's long-running agent (such as developer) to another execution target, or read how its newest move stands. Unlike the other verbs here, this is not a per-ticket agent: it is the agent qits-agents-service runs for the project.
-
-POST /agents/api/projects/{project}/agents/{name}/migration with {targetId?, force?} (HTTP 202, the move); with --status, GET on the same path. The move needs qits:admin or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403) by design. --status is open to every reader.
-
-Without --target the agent goes anywhere but where it runs now. --target takes a target's name or id, as `qits targets show` does.
-
-```
-qits agents migrate --name <agent> --project <project> [--agents-url <url>] [--force] [--output table|json] [--status] [--system-url <url>] [--target <name|id>]
-```
-
-| Name | What it does |
-|---|---|
-| `--name <agent>` | Required. The agent's name in the project, such as developer. |
-| `--project <project>` | Required. The project: its slug or id. |
-| `--agents-url <url>` | qits-agents-service's base URL, without /agents. Default: QITS_AGENTS_URL, else derived from the idp address, like the other services. |
-| `--force` | Move it even while it is busy, not running, or holds work not yet pushed. |
-| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
-| `--status` | Read the agent's newest move instead of asking for one. |
-| `--system-url <url>` | qits-system-service's base URL, without /system, where --target by name is looked up. Default: QITS_SYSTEM_URL, else derived from the idp address. |
-| `--target <name\|id>` | The execution target to move it to: its name or id. Left out: anywhere but where it runs now. |
-
-### Examples
-
-```
-qits agents migrate --project qits --name developer
-qits agents migrate --project qits --name developer --target buildbox
-qits agents migrate --project qits --name developer --target buildbox --force
-qits agents migrate --project qits --name developer --status
-```
-
-- The move is asynchronous: it goes REQUESTED, PACKED, MOVING, RESTORING, then DONE, REFUSED or FAILED. Read where it stands with --status.
-- HTTP 409 names its code first: AGENT_RETIRED, MIGRATION_IN_PROGRESS, ALREADY_THERE, AGENT_BUSY or AGENT_NOT_RUNNING. --force skips the busy and not-running refusals, and the refusal over leftover work.
-- A REFUSED move lists what is at risk in its findings: read them with --status.
-- --status with no move yet says so and exits 1.
-
-### Exit codes
-
-- `0` The move was asked for, or (--status) read; it is printed.
-- `1` The platform refused (the message names the status and its code), cannot be reached, or (--status) the agent was never moved.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits agents claude

@@ -198,11 +198,6 @@
         </dependency>
         <dependency>
             <groupId>eu.wohlben.qits</groupId>
-            <artifactId>qits-agents-golden-masters</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>eu.wohlben.qits</groupId>
             <artifactId>qits-toggles-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>
