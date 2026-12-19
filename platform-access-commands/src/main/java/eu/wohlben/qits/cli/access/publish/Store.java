@@ -39,8 +39,8 @@ public final class Store {
   /** qits-artifacts' host label, {@code host: registry} in its deployments.yml. */
   public static final String REGISTRY_HOST = "registry";
 
-  /** qits-mirror's host label. */
-  static final String MIRROR_HOST = "mirror";
+  /** qits-artifacts' host label. */
+  static final String MIRROR_HOST = "registry";
 
   /** qits-artifacts' hosted npm repository, the one {@code @qits/*} is published to. */
   public static final String NPM_HOSTED_PATH = "/artifacts/npm/npm";
@@ -51,8 +51,8 @@ public final class Store {
   /** qits-artifacts' hosted Go modules, the GOPROXY the platform's own modules are published to. */
   static final String GO_HOSTED_PATH = "/artifacts/go/go";
 
-  /** qits-mirror's Maven Central pull-through, where an external parent or BOM is read. */
-  static final String MAVEN_CENTRAL_MIRROR_PATH = "/mirror/maven/central";
+  /** qits-artifacts' Maven Central pull-through, where an external parent or BOM is read. */
+  static final String MAVEN_CENTRAL_MIRROR_PATH = "/artifacts/maven/central";
 
   /** qits-artifacts' docs repository, its {@code docs} namespace segment included. */
   public static final String DOCS_PATH = "/artifacts/docs/docs";
@@ -67,7 +67,7 @@ public final class Store {
    */
   record Hosts(String registry, String mirror) {
 
-    /** {@code https://registry.qits.<domain>} and {@code https://mirror.qits.<domain>}. */
+    /** {@code https://registry.qits.<domain>} for both hosted and pull-through caches. */
     static Hosts of(Env env) throws CliFailure {
       String domain = domain(env.get("QITS_DOMAIN"));
       return new Hosts(origin(REGISTRY_HOST, domain), origin(MIRROR_HOST, domain));
@@ -208,7 +208,7 @@ public final class Store {
   }
 
   /**
-   * Where a pom outside the reactor is read, in order: the hosted repository, then qits-mirror's
+   * Where a pom outside the reactor is read, in order: the hosted repository, then qits-artifacts'
    * Maven Central cache.
    */
   List<String> mavenReadRoots() {

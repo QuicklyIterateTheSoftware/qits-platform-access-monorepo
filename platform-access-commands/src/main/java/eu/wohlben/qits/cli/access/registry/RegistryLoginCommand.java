@@ -52,8 +52,8 @@ import java.util.function.Supplier;
                         + "other files than the recorded setup, it names each one it replaces.",
                 "For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the "
                         + "file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,"
-                        + "https://mirror.qits.<domain>/mirror/go/golang,off (the platform's own modules, then the "
-                        + "mirror's cache of proxy.golang.org), GONOSUMDB=qits.<domain> (the platform's module prefix, "
+                        + "https://registry.qits.<domain>/artifacts/go/golang,off (the platform's own modules, then the "
+                        + "pull-through cache of proxy.golang.org), GONOSUMDB=qits.<domain> (the platform's module prefix, "
                         + "which the public checksum database does not know) and GOAUTH=netrc. The token goes to "
                         + "$NETRC, else ~/.netrc, as `machine <host> login oauth2 password <token>` for both hosts. "
                         + "The module prefix comes from the platform's own address (https://qits.<domain>, or "
@@ -152,8 +152,8 @@ public class RegistryLoginCommand extends PlatformCommand {
     String artifactsUrl;
 
     @CommandLine.Option(names = "--mirror-url", paramLabel = "<url>",
-            description = "With --configure or a one-off login: qits-mirror. Default: QITS_MIRROR_URL, else "
-                    + "https://mirror.qits.<domain of the session's idp>.")
+            description = "With --configure or a one-off login: pull-through cache base. Default: QITS_MIRROR_URL, else "
+                    + "https://registry.qits.<domain of the session's idp>.")
     String mirrorUrl;
 
     @CommandLine.Option(names = "--install-daemon",
@@ -558,7 +558,7 @@ public class RegistryLoginCommand extends PlatformCommand {
         }
         Path goEnvFile = path(goEnv, defaultGoEnv(env));
         Path netrcFile = path(netrc, defaultNetrc(env));
-        String goProxy = artifacts + "/artifacts/go/go," + mirror + "/mirror/go/golang,off";
+        String goProxy = artifacts + "/artifacts/go/go," + mirror + "/artifacts/go/golang,off";
         return new GoSetup(goEnvFile, netrcFile, goProxy, prefix);
     }
 

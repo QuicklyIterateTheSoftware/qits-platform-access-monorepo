@@ -608,12 +608,12 @@ $ qits projects list -o json
         "enabled" : false,
         "startRefined" : false,
         "approves" : [ ]
-      }
+      },
+      "standingAgents" : [ ]
     }
   } ]
 }
 $
-
 
 
 
@@ -639,12 +639,12 @@ $ qits projects list -o json
         "enabled" : false,
         "startRefined" : false,
         "approves" : [ ]
-      }
+      },
+      "standingAgents" : [ ]
     }
   } ]
 }
 $
-
 
 
 

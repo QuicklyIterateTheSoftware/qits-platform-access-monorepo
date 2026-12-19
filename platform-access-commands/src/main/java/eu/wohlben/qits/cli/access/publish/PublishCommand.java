@@ -34,8 +34,8 @@ import picocli.CommandLine;
                 "- Started under the name `qits-publish` (its own file, or a symlink to `qits`), any command runs "
                         + "exactly as `qits artifacts publish <command>`: `qits-publish sbom submit ...` behaves as "
                         + "`qits artifacts publish sbom submit ...`. A hand-written pipeline may still call it that way.",
-                "- The store is https://registry.qits.$QITS_DOMAIN and the Maven Central cache "
-                        + "https://mirror.qits.$QITS_DOMAIN; without QITS_DOMAIN a command refuses (exit 2). No other variable "
+                "- The store and pull-through caches live at https://registry.qits.$QITS_DOMAIN; without QITS_DOMAIN "
+                        + "a command refuses (exit 2). No other variable "
                         + "names an address: the hosted npm, maven and go repositories, the docs, sbom and daemon "
                         + "stores are fixed paths under the store's host."},
         exitCodeListHeading = "%nExit codes:%n",

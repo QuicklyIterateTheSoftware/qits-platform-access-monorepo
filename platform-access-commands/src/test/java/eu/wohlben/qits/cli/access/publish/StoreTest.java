@@ -45,7 +45,7 @@ class StoreTest {
     assertEquals(
         List.of(
             "https://registry.qits.example.org/artifacts/maven/maven",
-            "https://mirror.qits.example.org/mirror/maven/central"),
+            "https://registry.qits.example.org/artifacts/maven/central"),
         store.mavenReadRoots());
   }
 

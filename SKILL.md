@@ -8431,7 +8431,7 @@ Give npm, Maven, Go and Docker on this workstation a login for the platform's re
 
 A one-off login: --npmrc, --maven-settings, --go-env, --netrc and --docker-config without --configure write the current token once into the files they name, and only those, and record nothing, so `qits session-daemon` never renews them. Use this form for scratch files, such as a private login for one build. --configure refuses a path inside a temporary directory ($TMPDIR, /tmp, /var/tmp, the JVM's java.io.tmpdir): it would make the daemon renew the scratch files instead of the real ones. When --configure records other files than the recorded setup, it names each one it replaces.
 
-For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,https://mirror.qits.<domain>/mirror/go/golang,off (the platform's own modules, then the mirror's cache of proxy.golang.org), GONOSUMDB=qits.<domain> (the platform's module prefix, which the public checksum database does not know) and GOAUTH=netrc. The token goes to $NETRC, else ~/.netrc, as `machine <host> login oauth2 password <token>` for both hosts. The module prefix comes from the platform's own address (https://qits.<domain>, or QITS_URL_LANDING); when that cannot be told, Go is left out, with a warning.
+For Go, --configure writes a block of the go env file ($GOENV, else $XDG_CONFIG_HOME/go/env, the file `go env -w` writes): GOPROXY=https://registry.qits.<domain>/artifacts/go/go,https://registry.qits.<domain>/artifacts/go/golang,off (the platform's own modules, then the pull-through cache of proxy.golang.org), GONOSUMDB=qits.<domain> (the platform's module prefix, which the public checksum database does not know) and GOAUTH=netrc. The token goes to $NETRC, else ~/.netrc, as `machine <host> login oauth2 password <token>` for both hosts. The module prefix comes from the platform's own address (https://qits.<domain>, or QITS_URL_LANDING); when that cannot be told, Go is left out, with a warning.
 
 Only the blocks change; the rest of each file stays as it is. Each file is replaced atomically with mode 0600. The Maven blocks are the mirror `qits-maven-host` for the repository `qits-maven`, and servers for both ids with an `Authorization: Bearer` header.
 
@@ -8456,7 +8456,7 @@ qits registry-login [--artifacts-url <url>] [--configure] [--docker-config <file
 | `--go-env <file>` | The go env file. Default with --configure: GOENV, else $XDG_CONFIG_HOME/go/env, else ~/.config/go/env. Without --configure: a one-off login into this file. |
 | `--install-daemon` | With --configure: install and start `qits session-daemon` as a systemd user service, unless its unit file exists. |
 | `--maven-settings <file>` | The Maven user settings. Default with --configure: ~/.m2/settings.xml. Without --configure: a one-off login into this file. |
-| `--mirror-url <url>` | With --configure or a one-off login: qits-mirror. Default: QITS_MIRROR_URL, else https://mirror.qits.<domain of the session's idp>. |
+| `--mirror-url <url>` | With --configure or a one-off login: pull-through cache base. Default: QITS_MIRROR_URL, else https://registry.qits.<domain of the session's idp>. |
 | `--netrc <file>` | The netrc go reads the token from. Default with --configure: NETRC, else ~/.netrc. Without --configure: a one-off login into this file. |
 | `--npmrc <file>` | The npm user config. Default with --configure: NPM_CONFIG_USERCONFIG, else ~/.npmrc. Without --configure: a one-off login into this file. |
 | `--remove-stale` | Also drop *.dev.localhost registries and duplicates of the blocks' entries, and with --configure the Docker config's auths logins for those and the platform's registry. |
@@ -8809,7 +8809,7 @@ Every publish follows one rule, for every surface: absent, PUT it and say what l
 - This command never signs in and never reads or writes what `qits login` keeps: it runs in a CI step container with no person. `qits login` and `qits git-login` do not apply to it.
 - Only a CI run may publish to qits-artifacts, so every request carries a bearer. The token comes from the first of these the environment has: QITS_PUBLISH_TOKEN_COMMAND (an executable that prints a fresh token, re-run for every request), else QITS_PUBLISH_TOKEN (a token). With neither of them the request still goes out, unauthenticated, and the store answers 401: the store decides who may write, not this client.
 - Started under the name `qits-publish` (its own file, or a symlink to `qits`), any command runs exactly as `qits artifacts publish <command>`: `qits-publish sbom submit ...` behaves as `qits artifacts publish sbom submit ...`. A hand-written pipeline may still call it that way.
-- The store is https://registry.qits.$QITS_DOMAIN and the Maven Central cache https://mirror.qits.$QITS_DOMAIN; without QITS_DOMAIN a command refuses (exit 2). No other variable names an address: the hosted npm, maven and go repositories, the docs, sbom and daemon stores are fixed paths under the store's host.
+- The store and pull-through caches live at https://registry.qits.$QITS_DOMAIN; without QITS_DOMAIN a command refuses (exit 2). No other variable names an address: the hosted npm, maven and go repositories, the docs, sbom and daemon stores are fixed paths under the store's host.
 
 ### Exit codes
 
