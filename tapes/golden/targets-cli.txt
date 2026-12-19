@@ -531,7 +531,7 @@
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
 ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  CAPABILITIES
-lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 1/0, total 2/6         -
+lab   yes        frozen-token-1  ws 1/2, desk 0/1, total 2/6                    -
              claude:PRESENT kimi:ABSENT  no           -            buildkit, docker, releaseIsolatio
 n
 $
@@ -562,7 +562,7 @@ $
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
 ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  CAPABILITIES
-lab   yes        frozen-token-1  ws 1/2, desk 0/1, agent 1/0, total 2/6         -
+lab   yes        frozen-token-1  ws 1/2, desk 0/1, total 2/6                    -
              claude:PRESENT kimi:ABSENT  no           -            buildkit, docker, releaseIsolatio
 n
 $
@@ -657,7 +657,7 @@ Every target is signed in for claude.
 $ qits targets sign-in --harness kimi
 1 target is not signed in for kimi:
 
-  lab  login ABSENT, slots ws 1/2, desk 0/1, agent 1/0, total 2/6
+  lab  login ABSENT, slots ws 1/2, desk 0/1, total 2/6
     qits targets sign-in --target lab --harness kimi
 $
 
@@ -688,7 +688,7 @@ Every target is signed in for claude.
 $ qits targets sign-in --harness kimi
 1 target is not signed in for kimi:
 
-  lab  login ABSENT, slots ws 1/2, desk 0/1, agent 1/0, total 2/6
+  lab  login ABSENT, slots ws 1/2, desk 0/1, total 2/6
     qits targets sign-in --target lab --harness kimi
 $
 
