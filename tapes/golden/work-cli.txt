@@ -720,18 +720,18 @@ Usage: qits work list [-hV] [--assigned-to-me] [--by-priority] [--unassigned]
                       [--entity=<entity>] [--limit=<n>] [-o=table|json]
                       [--outcome=<outcome>] [--parent=<entity>]
                       [--project=<project>] [--projects-url=<url>]
-                      [--status=<status>] [--tag=<tag>] [--workspaces-url=<url>]
 --
 A project's long-running agent finds its work with --unassigned --by-priority
 (what it could take next, in the backlog order) and --assigned-to-me (what it
 holds). Both may leave out --project: --assigned-to-me always, --unassigned
 when GET /workspaces/api/agents/me knows the caller; the project is then the
 agent's own.
+--
       --assigned-to-me       Only the items you hold: assigned to your name and
                                not yet at an end. For a project's long-running
                                agent: the name and the default project come
 --
-                               --unassigned.
+                               --assignee or --unassigned.
       --assignee=<text>      Only items assigned to this name, such as a
                                project's long-running agent's (developer). Not
                                with --unassigned or --assigned-to-me.
@@ -741,6 +741,9 @@ agent's own.
 --
       --limit=<n>            At most this many items, 1 to 200.
   -o, --output=table|json    table (the default): aligned columns. json: the
+                               service's answer, pretty-printed.
+--
+                               with --assigned-to-me, and with --unassigned for
 ────────────────────────────────────────────────────────────────────────────────
 $ qits work list --help | grep -A 2 -E -- '--(unassigned|by-priority|limit|assigned-to-me)'
 Usage: qits work list [-hV] [--assigned-to-me] [--by-priority] [--unassigned]
@@ -748,18 +751,18 @@ Usage: qits work list [-hV] [--assigned-to-me] [--by-priority] [--unassigned]
                       [--entity=<entity>] [--limit=<n>] [-o=table|json]
                       [--outcome=<outcome>] [--parent=<entity>]
                       [--project=<project>] [--projects-url=<url>]
-                      [--status=<status>] [--tag=<tag>] [--workspaces-url=<url>]
 --
 A project's long-running agent finds its work with --unassigned --by-priority
 (what it could take next, in the backlog order) and --assigned-to-me (what it
 holds). Both may leave out --project: --assigned-to-me always, --unassigned
 when GET /workspaces/api/agents/me knows the caller; the project is then the
 agent's own.
+--
       --assigned-to-me       Only the items you hold: assigned to your name and
                                not yet at an end. For a project's long-running
                                agent: the name and the default project come
 --
-                               --unassigned.
+                               --assignee or --unassigned.
       --assignee=<text>      Only items assigned to this name, such as a
                                project's long-running agent's (developer). Not
                                with --unassigned or --assigned-to-me.
@@ -769,4 +772,7 @@ agent's own.
 --
       --limit=<n>            At most this many items, 1 to 200.
   -o, --output=table|json    table (the default): aligned columns. json: the
+                               service's answer, pretty-printed.
+--
+                               with --assigned-to-me, and with --unassigned for
 ────────────────────────────────────────────────────────────────────────────────
