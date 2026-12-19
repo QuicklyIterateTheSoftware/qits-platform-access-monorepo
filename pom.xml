@@ -100,7 +100,7 @@
         <!-- qits-orchestrator's recordings, for `qits orchestrator` (qits-2490). Bumped by qits-maintenance
              like the others. -->
         <qits.orchestrator-golden-masters.version>2026.1219.161225</qits.orchestrator-golden-masters.version>
-        <qits.observability-golden-masters.version>2026.1217.182057</qits.observability-golden-masters.version>
+        <qits.observability-golden-masters.version>2026.1219.210944</qits.observability-golden-masters.version>
         <!-- qits-system's recordings, for `qits targets`' consumer pact (SystemContract, qits-2942)
              and the targets the VHS tapes' fake platform answers with (FakePlatformMain, epic
              qits-881). Bumped by qits-maintenance like the others. -->
