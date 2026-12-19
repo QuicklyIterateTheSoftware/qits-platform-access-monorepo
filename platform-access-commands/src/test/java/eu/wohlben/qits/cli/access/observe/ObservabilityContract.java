@@ -23,6 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code observe rules list|show} and {@code observe metrics --history} (qits-3215) read the metric rules and a
  * metric's series, recorded since qits-observability-service 2026.1210.170745.
  * <p>
+ * {@code observe memory} (qits-3830) reads the daily memory table, recorded since the
+ * qits-observability-goservice release carrying qits-3830.
+ * <p>
  * {@code observe issues list|show|dismiss} (epic qits-2538) read and dismiss the stored error
  * issues in {@link #STORED_ISSUES}, pending until the pin reaches qits-observability-service
  * 2026.1126.34016. Each sends only the options given, as the recordings carry no query. {@code
@@ -38,6 +41,7 @@ public final class ObservabilityContract {
     static final String STORED_ISSUES = "stored error issues";
     static final String METRIC_HISTORY = "metric history from one platform service";
     static final String METRIC_RULES = "metric rules of a deployed repository";
+    static final String DAILY_MEMORY = "daily memory of two platform services";
     /** Where {@code observe issues show} looks for the tickets in a row: a closed port, so the read fails at once. */
     static final String NO_PROJECTS = "http://127.0.0.1:9";
 
@@ -106,6 +110,15 @@ public final class ObservabilityContract {
                             "transitions[].from", "transitions[].to", "transitions[].value", "points[].at",
                             "points[].value", "points[].state")))
                     .anyLength("transitions", "points"),
+            CliRow.of("qits observe memory", DAILY_MEMORY, "getMemoryReport",
+                            "ObserveTelemetryCommands$TelemetryRead#memory",
+                            command("observe", "memory", "--days", "{days}"))
+                    .consumes(BASE.held(DAILY_MEMORY, "getMemoryReport", List.of("from", "until",
+                            "services[].service", "services[].limitBytes", "services[].peakBytes",
+                            "services[].peakDay", "services[].oomKills", "services[].limitHits",
+                            "services[].versions")))
+                    .anyLength("services", "services[].versions", "services[].daily")
+                    .orNull("services[].limitBytes"),
             issues("qits observe issues list", "listErrorIssues", "issues", command("observe", "issues", "list"))
                     .consumes(BASE.held(STORED_ISSUES, "listErrorIssues", List.of("issues[].fingerprint",
                             "issues[].state", "issues[].serviceName", "issues[].occurrences", "issues[].lastSeen",
@@ -126,7 +139,7 @@ public final class ObservabilityContract {
 
     public static final CliPact CONTRACT = BASE
             .client(ObserveQueryCommand.class, "execute")
-            .client(ObserveTelemetryCommands.TelemetryRead.class, "get", "issues", "rules", "dismiss")
+            .client(ObserveTelemetryCommands.TelemetryRead.class, "get", "issues", "rules", "memory", "dismiss")
             .rows(ROWS);
 
     private static CliRow read(String command, String state, String operationId, CliRow.Call call) {

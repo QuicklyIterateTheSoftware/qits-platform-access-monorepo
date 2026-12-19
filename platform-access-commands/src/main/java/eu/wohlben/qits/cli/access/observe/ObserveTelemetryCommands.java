@@ -44,6 +44,7 @@ final class ObserveTelemetryCommands {
     static final String TELEMETRY = "/observability/api/telemetry";
     static final String ERROR_ISSUES = "/observability/api/error-issues";
     static final String RULES = "/observability/api/rules";
+    static final String MEMORY = "/observability/api/memory";
 
     /** What every read takes: where the service is and how to answer. */
     abstract static class TelemetryRead extends PlatformCommand {
@@ -70,6 +71,11 @@ final class ObserveTelemetryCommands {
         /** A read of the metric rules (qits-3215), under {@code /observability/api/rules}. */
         JsonNode rules(CliContext context, String path, List<String> query) throws CliFailure, InterruptedException {
             return new PlatformClient(context.credential()).get(uri(context, RULES + path, query));
+        }
+
+        /** A read of the daily memory table (qits-3830), {@code /observability/api/memory}. */
+        JsonNode memory(CliContext context, List<String> query) throws CliFailure, InterruptedException {
+            return new PlatformClient(context.credential()).get(uri(context, MEMORY, query));
         }
 
         /** Dismisses one error issue: a person's decision, so the agent credential gets 403. */

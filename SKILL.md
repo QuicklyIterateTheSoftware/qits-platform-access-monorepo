@@ -5740,7 +5740,7 @@ Conditions: F=V equal and F^=V starts with (both match case: status=ERROR, not s
 
 Fields: kind service trace span level body name status event attr.<key> resource.<key>. attr.<key> is the record's own attribute, resource.<key> its resource's. Quote a value that holds spaces: body~"connection refused".
 
-Subcommands read what the buffer holds now and do not wait: query searches it with these filters, sources lists its buckets, and errors, slow-spans and metrics sum up one bucket. issues reads the stored error issues, which outlive the buffer.
+Subcommands read what the buffer holds now and do not wait: query searches it with these filters, sources lists its buckets, and errors, slow-spans and metrics sum up one bucket. issues reads the stored error issues, which outlive the buffer, and memory each service's container memory peak, limit and OOM kills over the last days.
 
 ```
 qits observe [--filter <conditions>...] [--observability-url <url>] [--output <text|json>]
@@ -6127,6 +6127,38 @@ qits observe rules show <repositoryId> <ruleId> -o json
 - `0` Done.
 - `1` The platform refused (for example an unknown rule, HTTP 404), or cannot be reached.
 - `2` Used wrongly (for example a rule id with a slash), not signed in, or the session ended.
+
+## qits observe memory
+
+Container memory per service, from the daily memory table qits-observability keeps for 35 days: the limit in force, the peak over the last --days days (container.memory.peak, the cgroup's high-water mark), how much of the limit that is, the day of the peak, the OOM kills and how often the limit was hit (memory.events max). Every service container is read, Java and Go alike.
+
+With --service, also that service's deployed versions (peak, limit, kills and hits each) and its days. Reads GET /observability/api/memory; -o json prints the service's answer.
+
+```
+qits observe memory [--days <n>] [--observability-url <url>] [--output <text|json>] [--service <name>]
+```
+
+| Name | What it does |
+|---|---|
+| `--days <n>` | How many UTC days back, today included: 1 to 35. Default: 10. |
+| `--observability-url <url>` | The observability service's base URL, without /observability. Default: QITS_OBSERVABILITY_URL, else the session's idp address with `idp` swapped for `observability`. |
+| `-o, --output <text\|json>` | text: aligned columns (the default). json: the service's answer. |
+| `--service <name>` | Only this service (its service.name, such as qits-agents), with its versions and days. |
+
+### Examples
+
+```
+qits observe memory
+qits observe memory --days 3
+qits observe memory --service qits-agents
+qits observe memory --service qits-agents -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example --days outside 1 to 35), not signed in, or the session ended.
 
 ## qits wait
 
