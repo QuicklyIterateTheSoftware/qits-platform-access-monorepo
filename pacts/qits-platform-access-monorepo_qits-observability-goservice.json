@@ -612,6 +612,259 @@
         "references": {
           "qits-call": {
             "app": "qits-observability-goservice",
+            "operationId": "getMemoryReport"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits observe memory",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits observe memory: getMemoryReport",
+      "key": "ee7152af",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "daily memory of two platform services",
+          "params": {
+            "days": "10"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "days": {
+              "dataType": "RAW",
+              "expression": "${days}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/observability/api/memory",
+        "query": {
+          "days": [
+            "10"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "from": "2025-12-23",
+            "services": [
+              {
+                "limitBytes": 536870912,
+                "limitHits": 7,
+                "oomKills": 1,
+                "peakBytes": 260000000,
+                "peakDay": "2025-12-31",
+                "service": "qits-example",
+                "versions": [
+                  {
+                    "firstDay": "2026-01-01",
+                    "lastDay": "2026-01-01",
+                    "limitBytes": 536870912,
+                    "limitHits": 0,
+                    "oomEvents": 0,
+                    "oomKills": 0,
+                    "peakBytes": 150000000,
+                    "version": "2026.1231.120000"
+                  }
+                ]
+              }
+            ],
+            "until": "2026-01-01"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.from": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.services[*].limitBytes": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.services[*].limitHits": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.services[*].oomKills": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.services[*].peakBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.services[*].peakDay": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services[*].service": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services[*].versions": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.services[*].versions[*].firstDay": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services[*].versions[*].lastDay": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.services[*].versions[*].limitBytes": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.services[*].versions[*].limitHits": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.services[*].versions[*].oomEvents": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.services[*].versions[*].oomKills": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.services[*].versions[*].peakBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.services[*].versions[*].version": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.until": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-observability-goservice",
             "operationId": "listTelemetryMetricSeries"
           },
           "qits-trigger": {

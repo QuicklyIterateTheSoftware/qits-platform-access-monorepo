@@ -23,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code observe rules list|show} and {@code observe metrics --history} (qits-3215) read the metric rules and a
  * metric's series, recorded since qits-observability-service 2026.1210.170745.
  * <p>
- * {@code observe memory} (qits-3830) reads the daily memory table, recorded since the
- * qits-observability-goservice release carrying qits-3830.
+ * {@code observe memory} (qits-3830) reads the daily memory table, recorded since
+ * qits-observability-goservice 2026.1219.210944.
  * <p>
  * {@code observe issues list|show|dismiss} (epic qits-2538) read and dismiss the stored error
  * issues in {@link #STORED_ISSUES}, pending until the pin reaches qits-observability-service
