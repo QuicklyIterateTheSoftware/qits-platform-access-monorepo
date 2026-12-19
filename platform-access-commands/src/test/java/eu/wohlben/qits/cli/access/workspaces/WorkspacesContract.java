@@ -247,7 +247,7 @@ public final class WorkspacesContract {
      * daemon of the agent's slot, as the container proxy is, and neither qits-workspaces nor the
      * daemon records it. The daemon's own doors behind it are {@link WorkspaceDaemonContract}'s.
      */
-    private static final String CALLING_AS_ITSELF = "a running standing agent";
+    private static final String CALLING_AS_ITSELF = "a running standing agent (pending qits-landing-app mirror exclusion)";
 
     private static final Call ME = (api, params, recorded) -> {
         WorkspacesApi.Me me = api.me();
