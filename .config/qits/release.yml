@@ -65,7 +65,7 @@ contracts:
     qits-idp-service: { packages: [maven] }
     qits-deployments-service: { packages: [maven] }
     qits-network-access-service: { packages: [maven] }
-    qits-orchestrator-service: { packages: [maven] }
+    qits-orchestrator-goservice: { packages: [maven] }
     qits-agents-service: { packages: [maven] }
     qits-toggles-service: { packages: [maven] }
     qits-certificates-service: { packages: [maven] }
@@ -129,6 +129,7 @@ contracts:
         getTelemetryTrace: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
+      qits-orchestrator-service: "the retired Java provider (qits-4212): qits-landing-app's released pact still names it until its own pact moves to qits-orchestrator-goservice"
       qits-projects-goservice:
         getProject: "landing open-project (ui); the qits CLI has no command for it yet"
         listProjectWorkBriefs: "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet"

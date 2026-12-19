@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * <b>What {@code qits orchestrator} asks qits-orchestrator, and why</b> (qits-2490), through {@link
- * OrchestratorApi}, written to {@code pacts/qits-platform-access-monorepo_qits-orchestrator-service.json}.
+ * OrchestratorApi}, written to {@code pacts/qits-platform-access-monorepo_qits-orchestrator-goservice.json}.
  * <p>
  * Exactly the five operations the landing app's Orchestrator pages call (listProcesses,
  * listProcessRuns, startProcessRun, getProcessRun, getProcessRunStep): qits-ci's pact parity check
@@ -40,7 +40,7 @@ public final class OrchestratorContract {
     static final String FINISHED_SCAN = "a finished scan run";
     static final String FINISHED_GC_DRY_RUN = "a finished gc dry run";
 
-    private static final CliPact BASE = CliPact.of("qits-orchestrator-service", "qits-orchestrator");
+    private static final CliPact BASE = CliPact.of("qits-orchestrator-goservice", "qits-orchestrator");
 
     /** The processes table: kind, name, dry run, and the steps (counted; -o json prints them). */
     static final List<String> PROCESSES = List.of("[].kind", "[].name", "[].dryRunnable", "[].steps");
