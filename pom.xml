@@ -93,13 +93,13 @@
              qits-maintenance like the one above. -->
         <qits.workspaces-golden-masters.version>2026.1219.153538</qits.workspaces-golden-masters.version>
         <qits.workspace-daemon-golden-masters.version>2026.1111.190934</qits.workspace-daemon-golden-masters.version>
-        <qits.artifacts-goservice-golden-masters.version>2026.1219.135313</qits.artifacts-goservice-golden-masters.version>
+        <qits.artifacts-goservice-golden-masters.version>2026.1219.154657</qits.artifacts-goservice-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1218.200539</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
         <qits.maintenance-golden-masters.version>2026.1217.174603</qits.maintenance-golden-masters.version>
         <!-- qits-orchestrator's recordings, for `qits orchestrator` (qits-2490). Bumped by qits-maintenance
              like the others. -->
-        <qits.orchestrator-golden-masters.version>2026.1219.133324</qits.orchestrator-golden-masters.version>
+        <qits.orchestrator-golden-masters.version>2026.1219.161225</qits.orchestrator-golden-masters.version>
         <qits.observability-golden-masters.version>2026.1217.182057</qits.observability-golden-masters.version>
         <!-- qits-system's recordings, for `qits targets`' consumer pact (SystemContract, qits-2942)
              and the targets the VHS tapes' fake platform answers with (FakePlatformMain, epic
@@ -141,7 +141,7 @@
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->
-        <qits.pact-consumer.version>2026.1205.2328</qits.pact-consumer.version>
+        <qits.pact-consumer.version>2026.1219.153740</qits.pact-consumer.version>
         <!-- pact-jvm, test scope only: the consumer half of the qits-projects contract. An external
              library, so it moves by hand, not by a maintenance bump; the same version as the
              provider's verifier and every other consumer on the estate. -->
