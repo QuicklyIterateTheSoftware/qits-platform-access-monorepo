@@ -151,7 +151,8 @@ public class RemoteLoginCommand extends PlatformCommand {
         context.sleeper().sleep(REFRESH_DELAY);
         List<List<String>> rows = new ArrayList<>();
         // The githost's rows, where the backups it was just asked for land their lastBackup.
-        for (JsonNode r : ProjectsApi.entries(api.githost().projectRepositories(projectId), "repository")) {
+        JsonNode answer = api.githost().projectRepositories(projectId);
+        for (JsonNode r : ProjectsApi.entries(answer, "repository")) {
             if (text(r, "backupUrl").isEmpty()) {
                 continue;
             }
@@ -165,6 +166,7 @@ public class RemoteLoginCommand extends PlatformCommand {
         if (!rows.isEmpty()) {
             Table.print(context.out(), "", List.of("REPOSITORY", "LAST BACKUP", "AT", "DETAIL"), rows);
         }
+        BackupToken.hint(answer, SafeText.line(text(project, "slug"))).forEach(context.out()::println);
         context.out().println("The pushes run in the background, and the githost follows each backup up to a "
                 + "minute late, so a backup may still read as before. Ask again with `qits repositories --project "
                 + label + " list -o json` (each repository's lastBackup).");

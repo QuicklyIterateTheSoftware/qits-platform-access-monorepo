@@ -787,6 +787,8 @@ archive runs safety pre-checks, renames the repository to archived_<name> in the
 
 remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for the credentials the project's backups push with.
 
+The backups push to GitHub through qits-egress-goservice with the project's token, the setting QITS_EGRESS_SECRET_PROJECT_<SLUG>_GITHUB_BACKUP. When it is missing or rejected, list prints a prefilled link to GitHub's fine-grained token form for the backup organisation and the qits deployments settings set command that stores it.
+
 loc lists every repository's lines of code per language, as the githost counts them at its main branch's tip.
 
 backup reset makes a repository's backup twin ours when its main shares no history with ours (a forge's seed commit).
@@ -802,6 +804,8 @@ With --all instead of --project it lists every project's repositories, as the pl
 Archived repositories are hidden unless --archived is given, which includes them alongside live ones and adds an ARCHIVED column to the table.
 
 The githost follows the projects service's rows: a repository made a moment ago shows up within about a minute.
+
+When a repository's last backup says the project's GitHub backup token is missing or rejected (AUTH_REQUIRED, or the egress answering 502 for a secret it does not hold), the table is followed by GitHub's fine-grained token form prefilled for the backup organisation (https://github.com/settings/personal-access-tokens/new?name=qits-backup-<org>&description=...&target_name=<org>&contents=write&administration=write&expires_in=365) and the command that stores it: qits deployments settings set --application qits-egress-goservice --environment dev --key QITS_EGRESS_SECRET_PROJECT_<SLUG>_GITHUB_BACKUP --secret. Select All repositories on the form, and redeploy qits-egress-goservice after storing the token.
 
 ```
 qits repositories list [--all] [--archived] [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>]

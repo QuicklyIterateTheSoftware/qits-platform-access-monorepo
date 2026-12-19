@@ -218,6 +218,45 @@ class PlatformCommandsTest {
     }
 
     @Test
+    void listFollowsTheTableWithThePrefilledTokenFormWhenABackupTokenIsRejected() {
+        platform.answer("GET", GITHOST_REPOSITORIES, """
+                {"entries":[
+                  {"repository":{"id":"w","name":"qits-qits","archetype":"PROJECT","component":null,
+                    "backupUrl":"https://github.com/QuicklyIterateTheSoftware/qits-qits.git",
+                    "lastBackup":{"outcome":"SUCCEEDED"}}},
+                  {"repository":{"id":"%s","name":"qits-ci-service","archetype":"QUARKUS_SERVICE","component":"qits-ci",
+                    "backupUrl":"../qits-ci-service.git","lastBackup":{"outcome":"AUTH_REQUIRED"}}}],
+                 "wrapper":{"repositoryId":"w"}}
+                """.formatted(CI));
+
+        Result r = run("repositories", "--project", "qits", "list");
+
+        assertThat(r.exit()).isZero();
+        List<String> lines = r.out().lines().toList();
+        assertThat(lines.subList(lines.size() - 3, lines.size())).containsExactly(
+                "The project's GitHub backup token is missing or was rejected. Create a fine-grained token, select "
+                        + "All repositories, store it and redeploy qits-egress-goservice:",
+                "  https://github.com/settings/personal-access-tokens/new?name=qits-backup-QuicklyIterateTheSoftware"
+                        + "&description=qits-egress+backup+git+push+and+archive+twin+rename+for+project+qits"
+                        + "&target_name=QuicklyIterateTheSoftware&contents=write&administration=write&expires_in=365",
+                "  qits deployments settings set --application qits-egress-goservice --environment dev "
+                        + "--key QITS_EGRESS_SECRET_PROJECT_QITS_GITHUB_BACKUP --secret");
+    }
+
+    @Test
+    void listInJsonPrintsNoTokenHint() {
+        platform.answer("GET", GITHOST_REPOSITORIES, """
+                {"entries":[{"repository":{"id":"w","name":"qits-qits","backupUrl":"https://github.com/acme/w.git",
+                  "lastBackup":{"outcome":"AUTH_REQUIRED"}}}],"wrapper":{"repositoryId":"w"}}
+                """);
+
+        Result r = run("repositories", "--project", "qits", "list", "-o", "json");
+
+        assertThat(r.exit()).isZero();
+        assertThat(r.out()).doesNotContain("personal-access-tokens");
+    }
+
+    @Test
     void anUnknownProjectNamesTheOnesThereAre() {
         Result r = run("repositories", "--project", "nope", "list");
 
