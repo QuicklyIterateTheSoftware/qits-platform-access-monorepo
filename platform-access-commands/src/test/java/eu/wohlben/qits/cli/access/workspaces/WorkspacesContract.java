@@ -247,7 +247,7 @@ public final class WorkspacesContract {
      * daemon of the agent's slot, as the container proxy is, and neither qits-workspaces nor the
      * daemon records it. The daemon's own doors behind it are {@link WorkspaceDaemonContract}'s.
      */
-    private static final String CALLING_AS_ITSELF = "a standing agent calling as itself";
+    private static final String CALLING_AS_ITSELF = "a running standing agent";
 
     private static final Call ME = (api, params, recorded) -> {
         WorkspacesApi.Me me = api.me();
@@ -317,7 +317,7 @@ public final class WorkspacesContract {
                     .consumes(held(state, "listAgents", prefixed("agents[].", AGENT))));
         }
         rows.add(row("qits work list", CALLING_AS_ITSELF, "getMe", "me", ME)
-                .consumes("id", "kind", "project", "projectId", "name", "workId")
+                .consumes("id", "kind", "project", "projectId", "name")
                 .request("GET /workspaces/api/agents/me"));
         rows.add(row("qits agents list", AGENTS_NEEDING_ATTENTION, "listAgents", "agents", AGENTS)
                 .consumes(held(AGENTS_NEEDING_ATTENTION, "listAgents", prefixed("agents[].", AGENT_STATUS))));
