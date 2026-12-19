@@ -16,12 +16,12 @@ import picocli.CommandLine;
 @CommandLine.Command(name = "agents", mixinStandardHelpOptions = true,
         subcommands = {AgentCommands.ListCommand.class, AgentCommands.ShowCommand.class,
                 AgentCommands.PromptCommand.class, AgentCommands.InterruptCommand.class,
-                AgentCommands.StopCommand.class, AgentCommands.RestartCommand.class, AgentCommands.YieldCommand.class,
+                AgentCommands.StopCommand.class, AgentCommands.RestartCommand.class,
                 AgentCommands.SessionsCommand.class, AgentCommands.TranscriptCommand.class,
                 AgentCommands.ChatCommand.class, AgentCommands.AttachCommand.class, AgentCommands.FilesCommand.class,
                 AgentCommands.DiscardCommand.class, AgentCommands.DraftCommand.class,
                 AgentsCommand.ClaudeCommand.class},
-        description = {"The platform's agents: list them, show one, prompt, interrupt, stop, restart or yield it, "
+        description = {"The platform's agents: list them, show one, prompt, interrupt, stop or restart it, "
                         + "read its sessions, its chat and its worktree, attach to its terminal, keep its prompt "
                         + "draft, and discard it. Each on qits-workspaces' agent doors.",
                 "An agent is named by its id (`qits agents list` shows it), or by --work <qits-123>: the one active "
@@ -30,7 +30,7 @@ import picocli.CommandLine;
         footerHeading = "%nNotes:%n",
         footer = {"- The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart "
                 + "need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or "
-                + "qits:system; yield also takes qits:agent for its own agent; discard and draft save|discard need "
+                + "qits:system; discard and draft save|discard need "
                 + "qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.",
                 "- chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed "
                         + "in now, so none of them takes the slot. qits:agent reaches only its own agent there.",

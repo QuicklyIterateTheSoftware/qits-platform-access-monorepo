@@ -70,7 +70,7 @@ Commands:
   the platform's registries, in blocks of `~/.npmrc`, `~/.m2/settings.xml`, the go env file and
   `~/.netrc` that `qits session-daemon` keeps fresh, and for Docker a `credHelpers` entry naming `qits docker-credential`
   — see below.
-- `qits agents list|show|prompt|interrupt|stop|restart|yield|sessions|transcript|chat|attach|files|
+- `qits agents list|show|prompt|interrupt|stop|restart|sessions|transcript|chat|attach|files|
   discard|draft` are the platform's agents, each named by its id or by `--work qits-123` — see below.
 - `qits agents claude hook work-links` is a Claude Code hook that shows work ids such as `qits-111`
   as links to the landing app, and `qits agents claude statusline work-items` a Claude
@@ -792,7 +792,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits agents list [--project <project>] [--work <work>] [--workspace <n>] [--state ACTIVE|REMOVED]
     qits agents show|discard [--force] <agent> | --work <work>
     qits agents prompt <agent> <text> [--compact-first] | --work <work> <text>
-    qits agents interrupt|stop|restart|yield <agent> | --work <work>
+    qits agents interrupt|stop|restart <agent> | --work <work>
     qits agents sessions <agent> | --work <work>
     qits agents transcript <agent> <session> | --work <work> <session>
     qits agents chat <agent> | --work <work>
@@ -2421,7 +2421,8 @@ name it lists by.
 `--agent` takes the agent's id as `qits agents list` shows it; `qits agents show --work qits-123` names
 the one active agent on an item. A wait that fires for a STOPPED agent (`qits agents stop`) does not
 start it: its turn is kept and heard once the agent is restarted (`qits agents restart`) or prompted
-(`qits agents prompt`). One that fires for a YIELDED agent brings it back, as any turn does.
+(`qits agents prompt`). One that fires for an agent whose workspace stopped starts that workspace
+again, as any turn does.
 
 Each `--when` is one group of conditions that must all hold; an event that fits any group matches,
 and with no `--when` every event of the name does. The conditions are those of `qits observe`, on
@@ -3230,7 +3231,7 @@ agent harness runs on this machine (`qits agents claude …`, below).
     qits agents prompt <agent> <text> [--compact-first]
                                                   POST /workspaces/api/agents/{id}/prompt {text, compactFirst}
     qits agents interrupt <agent>                 POST /workspaces/api/agents/{id}/interrupt (no body)
-    qits agents stop|restart|yield <agent>        POST /workspaces/api/agents/{id}/stop, restart, yield (no body)
+    qits agents stop|restart <agent>              POST /workspaces/api/agents/{id}/stop, restart (no body)
     qits agents sessions <agent>                  GET  /workspaces/api/agents/{id}/sessions
     qits agents transcript <agent> <session>      GET  /workspaces/api/agents/{id}/sessions/{sid}/transcript
     qits agents chat <agent>                      GET  /workspaces/agent/{id}/log?channel=TRANSCRIPT
@@ -3247,11 +3248,13 @@ works on qits-123.`; more than one is exit 1 too, listing each with its slot and
 CLI never picks one (`AgentRef`). With `--work`, a verb's second positional moves up: `qits agents
 prompt --work qits-123 'Go on.'`, `qits agents transcript --work qits-123 <session>`.
 
-**Run states.** `list` and `show` print how each agent runs: QUEUED, RUNNING, YIELDED, and now STOPPED,
-which `stop` puts it in. Nothing places, resumes or drives a stopped agent; `restart` hands it back to
-the scheduler as YIELDED (a running agent's harness is restarted on its session instead), and
-`prompt` starts it again with that turn. `yield` frees the slot of a running agent and keeps its
-harness. `interrupt` presses ESC in a running harness and changes no state.
+**Run states.** `list` and `show` print how each agent runs: QUEUED, RUNNING, and STOPPED, which
+`stop` puts it in. Nothing places, resumes or drives a stopped agent; `restart` hands it back to the
+scheduler as RUNNING (a running agent's harness is restarted on its session instead, or its stopped
+workspace started again), and `prompt` starts it again with that turn. An agent whose workspace
+stopped stays RUNNING and starts that workspace again only when a turn arrives. There is no yield
+(qits-4237): it kept the workspace's lease and freed nothing. `interrupt` presses ESC in a running
+harness and changes no state.
 
 **Which doors.** The JSON API's agent doors for the agent itself; for what its daemon holds (`chat`,
 `attach`, `files`), the agent proxy `/workspaces/agent/{id}/…`, which finds the slot the agent is
@@ -3263,7 +3266,7 @@ service carries this CLI.
 
 Who may: every read is open to every credential, `qits:agent` included. `prompt`, `interrupt`, `stop`
 and `restart` need `qits:admin`, `qits:admin-agent`, `qits:desk-admin`, `qits:desk` (a desk within
-its own project) or `qits:system`; `yield` takes those and `qits:agent` for its own agent; `discard`
+its own project) or `qits:system`; `discard`
 and `draft save|discard` need `qits:admin`, `qits:admin-agent` or `qits:desk-admin`. The agent proxy
 admits `qits:system`, `qits:admin` and `qits:admin-agent` to every agent, `qits:agent` to its own,
 and the desk roles to every agent's reads and no socket. `-o json` prints the service's answer, as
