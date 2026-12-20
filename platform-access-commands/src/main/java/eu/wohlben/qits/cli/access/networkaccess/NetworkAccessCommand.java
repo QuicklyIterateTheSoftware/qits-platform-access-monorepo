@@ -61,7 +61,7 @@ import java.util.regex.Pattern;
                 "A browser reaches the same tunnel through the companion's proxy auto-config file: set its "
                         + "proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
                 "peers, nodes, edge and config read what the network-access page shows: the peers in three "
-                        + "lists (platform managed, CLI connections, managed by hand), the joined execution "
+                        + "lists (platform managed, qits clients, managed by hand), the joined execution "
                         + "targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.",
                 "delete-edge deletes one stale tunnel endpoint row."},
         footerHeading = "%nNotes:%n",
@@ -117,8 +117,17 @@ public class NetworkAccessCommand implements Runnable {
                     + "|no basic auth credentials");
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** The management of a peer this CLI keeps (qits-3503): it brings the companion onto each new config. */
+    /**
+     * The management of a peer a qits client keeps current (qits-3503): this CLI, which brings the companion
+     * onto each new config, or the qits Android app. network-access answers it as CLIENT (qits-2749) and
+     * still accepts the old name CLI for ever; {@link #management} reads both as this value. createPeer
+     * keeps SENDING "CLI", which every network-access release accepts; switch to CLIENT once the release
+     * that accepts it is the oldest one in use.
+     */
     static final String CLI = "CLI";
+
+    /** The name network-access answers the client management by since qits-2749. */
+    static final String CLIENT = "CLIENT";
 
     /** This CLI's version, written to access.json by `up`; a test names its own. */
     static Supplier<Optional<String>> CLI_VERSION = QitsVersion::current;
@@ -293,10 +302,14 @@ public class NetworkAccessCommand implements Runnable {
 
     /**
      * Who keeps {@code peer}'s config current: its {@code management}, or for a service older than
-     * qits-3503, PLATFORM for a NODE and MANUAL for anything else.
+     * qits-3503, PLATFORM for a NODE and MANUAL for anything else. CLI and CLIENT are one management
+     * (a qits client keeps the config current) and both read as {@link #CLI}.
      */
     static String management(JsonNode peer) {
         String management = peer.path("management").asText("");
+        if (CLIENT.equals(management)) {
+            return CLI;
+        }
         if (!management.isBlank()) {
             return management;
         }
@@ -304,8 +317,9 @@ public class NetworkAccessCommand implements Runnable {
     }
 
     /**
-     * {@code peer}, claimed as a CLI connection when it is not one yet (qits-3503): a device this CLI
-     * registered before peers carried their management. A refusal is one warning: the tunnel works
+     * {@code peer}, claimed as a client connection when it is not one yet (qits-3503): a device this CLI
+     * registered before peers carried their management. A peer managed as CLI or as CLIENT is already
+     * kept by a qits client and is not claimed. A refusal is one warning: the tunnel works
      * either way, and the next run tries again.
      */
     static JsonNode claimed(CliContext context, NetworkAccessApi api, JsonNode peer) throws InterruptedException {
@@ -933,7 +947,7 @@ public class NetworkAccessCommand implements Runnable {
     static String managementLabel(String management) {
         return switch (management) {
             case "PLATFORM" -> "platform managed";
-            case CLI -> "CLI connection";
+            case CLI, CLIENT -> "a qits client (this CLI or the qits app)";
             case "MANUAL" -> "managed by hand";
             default -> SafeText.line(management);
         };
