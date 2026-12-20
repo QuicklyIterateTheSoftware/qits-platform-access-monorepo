@@ -62,7 +62,7 @@
                   "value": false
                 }
               ],
-              "slug": "toggles-smoke",
+              "slug": "deployments-go-active",
               "version": 0
             }
           ],
