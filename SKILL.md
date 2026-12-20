@@ -6143,15 +6143,15 @@ qits observe memory [--days <n>] [--observability-url <url>] [--output <text|jso
 | `--days <n>` | How many UTC days back, today included: 1 to 35. Default: 10. |
 | `--observability-url <url>` | The observability service's base URL, without /observability. Default: QITS_OBSERVABILITY_URL, else the session's idp address with `idp` swapped for `observability`. |
 | `-o, --output <text\|json>` | text: aligned columns (the default). json: the service's answer. |
-| `--service <name>` | Only this service (its service.name, such as qits-agents), with its versions and days. |
+| `--service <name>` | Only this service (its service.name, such as qits-workspaces-goservice), with its versions and days. |
 
 ### Examples
 
 ```
 qits observe memory
 qits observe memory --days 3
-qits observe memory --service qits-agents
-qits observe memory --service qits-agents -o json
+qits observe memory --service qits-workspaces-goservice
+qits observe memory --service qits-workspaces-goservice -o json
 ```
 
 ### Exit codes

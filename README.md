@@ -800,16 +800,15 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits agents files list|read|detect <agent> [--path <dir>] | --work <work>
     qits agents draft show|save|discard <agent> | --work <work>
     qits targets list | show --target <name|id>
-    qits targets create --name <name> [--description <text>] [--reserved-workspace <n>] [--reserved-desk <n>] \
-        [--reserved-agent <n>]
+    qits targets create --name <name> [--description <text>] [--reserved-workspace <n>] [--reserved-desk <n>]
     qits targets rotate-token --target <name|id>
     qits targets update --target <name|id> [--reserved-workspace <n>] [--reserved-desk <n>] \
-        [--reserved-agent <n>] [--max-workspace|--max-desk|--max-agent <n>|none] \
+        [--max-workspace|--max-desk <n>|none] \
         [--node-memory-reserve <size>|none] [--slots <n>|none] [--release-memory <MB>|none] \
         [--description <text>]
     qits targets recalculate|greenlight|healthcheck|login-check|delete --target <name|id>
     qits targets reset-mirror --target <name|id> --mirror git|artifacts|images
-    qits targets leases [--target <name|id>] [--type workspace|desk|agent|release] [--state <state>]
+    qits targets leases [--target <name|id>] [--type workspace|desk|release] [--state <state>]
     qits targets leases show <lease id>
     qits targets leases end <lease id> [--reason <text>]
     qits targets sign-in --target <name|id> [--harness claude|kimi] [--timeout <duration>]
@@ -2626,13 +2625,13 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
     qits targets show --target <name|id>          GET  /system/api/targets/{id} (then the same
                                                     capacity read when it offers release memory)
     qits targets create --name <name>             POST /system/api/targets
-      [--description <text>] [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
+      [--description <text>] [--reserved-workspace <n>] [--reserved-desk <n>]
       [--slots <n>]
     qits targets rotate-token --target <name|id>  POST /system/api/targets/{id}/registration-token
       [--slots <n>]
     qits targets update --target <name|id>        PATCH /system/api/targets/{id}
-      [--reserved-workspace <n>] [--reserved-desk <n>] [--reserved-agent <n>]
-      [--max-workspace|--max-desk|--max-agent <n>|none]
+      [--reserved-workspace <n>] [--reserved-desk <n>]
+      [--max-workspace|--max-desk <n>|none]
       [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
       [--artifacts-mirror on|off] [--image-mirror on|off] [--release-memory <MB>|none]
       [--description <text>]

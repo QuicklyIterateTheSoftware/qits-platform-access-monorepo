@@ -38,8 +38,8 @@ import static eu.wohlben.qits.cli.access.observe.ObserveTelemetryCommands.text;
         footerHeading = HelpText.EXAMPLES,
         footer = {"  qits observe memory",
                 "  qits observe memory --days 3",
-                "  qits observe memory --service qits-agents",
-                "  qits observe memory --service qits-agents -o json"},
+                "  qits observe memory --service qits-workspaces-goservice",
+                "  qits observe memory --service qits-workspaces-goservice -o json"},
         exitCodeListHeading = HelpText.EXIT_CODES,
         exitCodeList = {HelpText.DONE,
                 "1:The platform refused (the message names the status), or cannot be reached.",
@@ -53,7 +53,7 @@ public class ObserveMemoryCommand extends ObserveTelemetryCommands.TelemetryRead
     int days;
 
     @CommandLine.Option(names = "--service", paramLabel = "<name>",
-            description = "Only this service (its service.name, such as qits-agents), with its versions and days.")
+            description = "Only this service (its service.name, such as qits-workspaces-goservice), with its versions and days.")
     String service;
 
     @Override
