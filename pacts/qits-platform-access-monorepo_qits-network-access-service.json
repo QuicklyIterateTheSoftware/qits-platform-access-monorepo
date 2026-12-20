@@ -645,7 +645,7 @@
           "content": {
             "configCurrent": true,
             "id": "00000000-0000-4000-8000-000000000001",
-            "management": "CLI",
+            "management": "CLIENT",
             "name": "laptop",
             "publicKey": "AAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=",
             "status": "ACTIVE",
@@ -783,7 +783,7 @@
           "content": {
             "configCurrent": true,
             "id": "00000000-0000-4000-8000-000000000001",
-            "management": "CLI",
+            "management": "CLIENT",
             "name": "workstation",
             "publicKey": "AAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=",
             "status": "ACTIVE",

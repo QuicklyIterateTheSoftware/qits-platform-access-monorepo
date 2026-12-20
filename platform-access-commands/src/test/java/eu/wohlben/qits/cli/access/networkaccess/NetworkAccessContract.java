@@ -73,12 +73,13 @@ public final class NetworkAccessContract {
         JsonNode peer = api.createPeer(sent.path("name").asText(), sent.path("publicKey").asText(),
                 NetworkAccessCommand.CLI);
         assertThat(peer.path("id").asText()).isNotBlank();
-        assertThat(peer.path("management").asText()).isEqualTo(NetworkAccessCommand.CLI);
+        // network-access answers a qits client's peer as CLIENT since qits-2749, CLI before it.
+        assertThat(peer.path("management").asText()).isIn(NetworkAccessCommand.CLI, NetworkAccessCommand.CLIENT);
     };
 
     private static final Call CLAIM = (api, params, recorded) ->
             assertThat(api.claimPeer(params.get("peerId")).path("management").asText())
-                    .isEqualTo(NetworkAccessCommand.CLI);
+                    .isIn(NetworkAccessCommand.CLI, NetworkAccessCommand.CLIENT);
 
     private static final Call TUNNEL = (api, params, recorded) -> {
         JsonNode tunnel = api.peerTunnel(params.get("peerId"));
