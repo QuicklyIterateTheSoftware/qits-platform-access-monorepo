@@ -69,7 +69,6 @@ contracts:
     qits-toggles-service: { packages: [maven] }
     qits-certificates-service: { packages: [maven] }
     qits-system-goservice: { packages: [maven] }
-    qits-projects-daemon: { packages: [maven] }
     qits-dns-service: { packages: [maven] }
     # The repository reads that moved from qits-projects (qits-3387): every --repository lookup,
     # `qits repositories list` and the history reads (branches, commits, commit-changes, commit-diff,

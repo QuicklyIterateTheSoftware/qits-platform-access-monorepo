@@ -169,7 +169,7 @@ public class ProjectsCommand implements Runnable {
 
     /**
      * {@code qits projects agent-sessions} (qits-3038): the session lineage of the project's desk daemon,
-     * qits-projects-daemon's {@code listAgentSessions}, as the landing app's refinement room reads it,
+     * qits-workspace-daemon's {@code listAgentSessions}, as the landing app's refinement room reads it,
      * through qits-projects' container proxy ({@link ProjectsDaemonApi}). The table is the tree read
      * depth first: each session, then the sub-agents it spawned, then the sessions forked from it.
      */
@@ -230,7 +230,7 @@ public class ProjectsCommand implements Runnable {
                 "DETAIL");
 
         /** The lineage as table rows, depth first: a session, its sub-agents, then its forks. */
-        static List<List<String>> sessionRows(JsonNode answer) {
+        public static List<List<String>> sessionRows(JsonNode answer) {
             List<List<String>> rows = new ArrayList<>();
             for (JsonNode session : answer.path("sessions")) {
                 addSession(rows, session, "");

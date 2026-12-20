@@ -92,7 +92,7 @@
              qits-1149): each pact under pacts/ is written from its provider's recordings. Bumped by
              qits-maintenance like the one above. -->
         <qits.workspaces-golden-masters.version>2026.1220.40351</qits.workspaces-golden-masters.version>
-        <qits.workspace-daemon-golden-masters.version>2026.1111.190934</qits.workspace-daemon-golden-masters.version>
+        <qits.workspace-daemon-golden-masters.version>2026.1220.155923</qits.workspace-daemon-golden-masters.version>
         <qits.artifacts-goservice-golden-masters.version>2026.1219.154657</qits.artifacts-goservice-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1219.212634</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
@@ -122,11 +122,6 @@
              report and the target override. Pinned by hand once, as a first adoption gets no
              maintenance bump; bumped by qits-maintenance like the others from here on. -->
         <qits.dns-golden-masters.version>2026.1210.184851</qits.dns-golden-masters.version>
-        <!-- qits-projects-daemon's recordings, for `qits projects agent-sessions` (qits-3038): the
-             desk daemon's session lineage, which the landing app's refinement room reads through
-             qits-projects' container proxy. Pinned by hand once, as a first adoption gets no
-             maintenance bump; bumped by qits-maintenance like the others from here on. -->
-        <qits.projects-daemon-golden-masters.version>2026.1129.204100</qits.projects-daemon-golden-masters.version>
         <!-- qits-githost-goservice's recordings, for the repository reads that moved there from
              qits-projects (qits-3387): a project's repositories, every repository, and a
              repository's branches, commits, changes, diff and commit subjects. Pinned by hand once,
@@ -260,11 +255,6 @@
                 <groupId>eu.wohlben.qits</groupId>
                 <artifactId>qits-release-golden-masters</artifactId>
                 <version>${qits.release-golden-masters.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>eu.wohlben.qits</groupId>
-                <artifactId>qits-projects-daemon-golden-masters</artifactId>
-                <version>${qits.projects-daemon-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>eu.wohlben.qits</groupId>

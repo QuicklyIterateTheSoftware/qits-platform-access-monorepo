@@ -5,6 +5,9 @@ import eu.wohlben.qits.cli.access.contracts.CliPact;
 import eu.wohlben.qits.cli.access.contracts.CliRow;
 import eu.wohlben.qits.cli.access.contracts.Reached;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
+import eu.wohlben.qits.cli.access.projects.ProjectsCommand;
+import eu.wohlben.qits.cli.access.projects.ProjectsDaemonApi;
+import eu.wohlben.qits.cli.session.Credential;
 import eu.wohlben.qits.pact.consumer.GoldenMasters.Operation;
 
 import java.util.ArrayList;
@@ -14,21 +17,35 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * <b>What {@code qits workspaces agents} asks a slot's daemon, and why</b> (ticket qits-1149): the
- * doors qits-workspace-daemon answers through qits-workspaces' container proxy, {@code
- * /workspaces/container/{slot}/…}. The daemon's golden masters record the paths with that prefix,
- * as the landing app's tabs call them, so the pact names the daemon as the provider.
+ * <b>What {@code qits workspaces agents} and {@code qits projects agent-sessions} ask a daemon, and why</b>
+ * (tickets qits-1149, qits-3038, qits-4214): the doors qits-workspace-daemon answers through qits-workspaces'
+ * container proxy ({@code /workspaces/container/{slot}/…}) and through qits-projects' container proxy
+ * ({@code /projects/container/{projectId}/…}, via {@link ProjectsDaemonApi}). The daemon's golden masters record
+ * the paths with those prefixes, as the landing app's tabs call them, so the pact names qits-workspace-daemon as
+ * the provider.
  * <p>
  * The agent's own chat, files and harness doors moved to {@code qits agents}, through the agent
  * proxy (epic qits-1667), which forwards raw to the daemon and is recorded by no provider
  * ({@link WorkspacesContract}'s {@code AGENT_PROXY} exclusion); their rows here, on the container
  * proxy's slot-addressed aliases, went with those aliases.
+ * <p>
+ * For {@code listAgentSessions}, the daemon demands {@code Authorization: Bearer <apiToken>}, a state param: on the
+ * platform the proxy swaps the caller's bearer for that token, so the row sends the state's token as its bearer,
+ * as qits-projects-service's own pact with the daemon does.
  */
 public final class WorkspaceDaemonContract {
 
     static final String HARNESS_NOBODY_SIGNED_IN = "a workspace daemon with a harness nobody signed in";
     static final String SIGNED_IN_HARNESS = "a workspace daemon with a signed-in harness";
     static final String PLUGINS_INSTALLED = "a workspace daemon with plugins installed";
+    static final String DROVE_ONE_SESSION = "a daemon that drove one agent session";
+
+    /** Everything the table and the JSON form's reader take of a session: the landing app's list. */
+    static final List<String> SESSION_FIELDS = List.of("sessions[].sessionId", "sessions[].firstRecordedAt",
+            "sessions[].forkedFromSessionId", "sessions[].messageCount", "sessions[].newestCommandId",
+            "sessions[].sessionKey", "sessions[].subagents[].agentId", "sessions[].subagents[].messageCount",
+            "sessions[].subagents[].agentType", "sessions[].subagents[].description",
+            "sessions[].subagents[].firstTimestamp", "sessions[].children[]");
 
     private static final CliPact BASE = CliPact.of("qits-workspace-daemon", "qits-workspace-daemon");
 
@@ -78,10 +95,26 @@ public final class WorkspaceDaemonContract {
             assertThat(api.installPlugin(slot(params), segmentAfter(recorded, "/agent-plugins/")).path("installed"))
                     .isNotEmpty();
 
+    private static final CliRow.Call AGENT_SESSIONS = (url, recorded) -> {
+        String token = recorded.params().get("apiToken");
+        Credential credential = () -> {
+            Reached.CREDENTIAL.bearer();
+            return token;
+        };
+        JsonNode answer = new ProjectsDaemonApi(new PlatformClient(credential), url)
+                .agentSessions(recorded.params().get("projectId"));
+        JsonNode first = answer.path("sessions").path(0);
+        assertThat(first.path("sessionId").asText()).isNotBlank();
+        List<List<String>> rows = ProjectsCommand.AgentSessionsCommand.sessionRows(answer);
+        assertThat(rows).isNotEmpty();
+        assertThat(rows.getFirst()).startsWith("session", first.path("sessionId").asText());
+    };
+
     // --- the table ------------------------------------------------------------------------------
 
     public static final CliPact CONTRACT = BASE
             .client(WorkspacesApi.class)
+            .client(ProjectsDaemonApi.class)
             .excluded("WorkspacesApi#terminalSocket", "qits workspaces attach: the daemon's terminal, a WebSocket")
             .rows(rows());
 
@@ -100,6 +133,12 @@ public final class WorkspaceDaemonContract {
                 .consumes("installed[].pluginId", "installed[].enabled"));
         rows.add(row("qits workspaces agents plugins install", PLUGINS_INSTALLED, "installPlugin", "installPlugin",
                 INSTALL).consumes("installed[].pluginId", "installed[].enabled"));
+        rows.add(CliRow.of("qits projects agent-sessions", DROVE_ONE_SESSION, "listAgentSessions",
+                        "ProjectsDaemonApi#agentSessions", AGENT_SESSIONS)
+                .header("Authorization", "Bearer {apiToken}")
+                .consumes(BASE.held(DROVE_ONE_SESSION, "listAgentSessions", SESSION_FIELDS))
+                // Sessions come and go with every run the desk makes.
+                .anyLength("sessions"));
         return List.copyOf(rows);
     }
 
