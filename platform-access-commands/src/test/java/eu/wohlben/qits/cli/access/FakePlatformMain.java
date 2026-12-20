@@ -127,6 +127,7 @@ public final class FakePlatformMain {
         ideas();
         agentMcp();
         releaseRequests();
+        parity();
         deployments();
         maintenance();
         orchestrator();
@@ -207,6 +208,18 @@ public final class FakePlatformMain {
             platform.answer("GET", "/release/api/repositories/" + repository + "/release-requests", requests);
             refuse("POST", "/release/api/repositories/" + repository + "/release-requests");
         }
+    }
+
+    /**
+     * qits parity (qits-3721): the project's parity, qits-release's recording of it, and a ticket and an
+     * ignore it refuses (an ignore is a person's with qits:admin; the tapes show the refusal).
+     */
+    private void parity() {
+        String parity = "/release/api/projects/" + PROJECT + "/parity";
+        platform.answer("GET", parity, golden("qits-release-service", "qits-release",
+                "a project whose mirrored apps released parity reports", "getProjectParity"));
+        refuse("POST", parity + "/tickets");
+        refuse("POST", parity + "/ignores");
     }
 
     // --- qits-deployments, qits-maintenance, the idp ------------------------------------------------
