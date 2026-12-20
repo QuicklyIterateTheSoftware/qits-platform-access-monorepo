@@ -22,7 +22,7 @@ import java.util.Locale;
 @CommandLine.Command(name = "observe", mixinStandardHelpOptions = true, subcommands = {ObserveQueryCommand.class,
         ObserveTelemetryCommands.SourcesCommand.class, ObserveTelemetryCommands.ErrorsCommand.class,
         ObserveTelemetryCommands.SlowSpansCommand.class, ObserveTelemetryCommands.MetricsCommand.class,
-        ObserveIssuesCommand.class, ObserveRulesCommand.class},
+        ObserveIssuesCommand.class, ObserveRulesCommand.class, ObserveMemoryCommand.class},
         description = {
                 "Print what qits-observability takes in (logs, spans with their events, metrics) as it arrives. "
                         + "Use it to watch a service's errors or to follow one trace live. The service applies the "
@@ -40,7 +40,8 @@ import java.util.Locale;
                 "",
                 "Subcommands read what the buffer holds now and do not wait: query searches it with these filters, "
                         + "sources lists its buckets, and errors, slow-spans and metrics sum up one bucket. issues "
-                        + "reads the stored error issues, which outlive the buffer."},
+                        + "reads the stored error issues, which outlive the buffer, and memory each service's container "
+                        + "memory peak, limit and OOM kills over the last days."},
         footerHeading = HelpText.EXAMPLES,
         footer = {
                 "  qits observe --filter 'kind=log level>=ERROR' --filter 'kind=span event=exception'",
