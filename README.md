@@ -3224,7 +3224,7 @@ warning. See "npm, Maven and Docker registries on this workstation".
   image `GET /companion` names against access.json's, and the qits version that ran `up` against
   this one. When one differs it prints why and that the tunnel restarts, then does what `up` does;
   `--no-refresh` only reports (exit 1). It also claims an older device as a CLI connection.
-- `peers` prints three lists, never one: platform managed (nodes), CLI connections and managed by
+- `peers` prints three lists, never one: platform managed (nodes), qits clients (this CLI, or the qits app; network-access answers CLIENT, formerly CLI, and both are read alike) and managed by
   hand, each row with its config state. Only a row managed by hand says to download the config
   again; `-o json` prints `{platform, cli, manual}`.
 - Exit 3 means Docker is missing or not running, or the registry refused the pull (`unauthorized`,

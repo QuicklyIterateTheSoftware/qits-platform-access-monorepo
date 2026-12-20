@@ -8686,7 +8686,7 @@ The companion's state is the Docker volume qits-network-access-companion (its pr
 
 A browser reaches the same tunnel through the companion's proxy auto-config file: set its proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.
 
-peers, nodes, edge and config read what the network-access page shows: the peers in three lists (platform managed, CLI connections, managed by hand), the joined execution targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.
+peers, nodes, edge and config read what the network-access page shows: the peers in three lists (platform managed, qits clients, managed by hand), the joined execution targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.
 
 delete-edge deletes one stale tunnel endpoint row.
 
@@ -8811,7 +8811,7 @@ qits network-access status --no-refresh
 
 ## qits network-access peers
 
-List the network's peers you may see in three lists, by who keeps each one's config current: platform managed (joined nodes, kept by their runner), CLI connections (kept by the qits CLI on that machine) and managed by hand (a config a person downloaded). Each row says whether the peer's config is current; only a peer managed by hand asks a person to download it again.
+List the network's peers you may see in three lists, by who keeps each one's config current: platform managed (joined nodes, kept by their runner), qits clients (kept by the qits CLI on that machine or the qits app) and managed by hand (a config a person downloaded). Each row says whether the peer's config is current; only a peer managed by hand asks a person to download it again.
 
 -o json prints the same three lists as {platform, cli, manual}.
 

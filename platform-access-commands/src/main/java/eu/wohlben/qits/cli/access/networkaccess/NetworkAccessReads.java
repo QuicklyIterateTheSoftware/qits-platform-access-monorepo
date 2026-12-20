@@ -67,8 +67,8 @@ final class NetworkAccessReads {
 
     @CommandLine.Command(name = "peers", mixinStandardHelpOptions = true,
             description = {"List the network's peers you may see in three lists, by who keeps each one's config "
-                    + "current: platform managed (joined nodes, kept by their runner), CLI connections (kept by "
-                    + "the qits CLI on that machine) and managed by hand (a config a person downloaded). Each row "
+                    + "current: platform managed (joined nodes, kept by their runner), qits clients (kept by "
+                    + "the qits CLI on that machine or the qits app) and managed by hand (a config a person downloaded). Each row "
                     + "says whether the peer's config is current; only a peer managed by hand asks a person to "
                     + "download it again.",
                     "-o json prints the same three lists as {platform, cli, manual}.",
@@ -83,7 +83,7 @@ final class NetworkAccessReads {
         /** The three lists, in the order they print: management, JSON key, heading. */
         static final List<List<String>> LISTS = List.of(
                 List.of("PLATFORM", "platform", "Platform managed (nodes; their runner keeps the config current)"),
-                List.of("CLI", "cli", "CLI connections (the qits CLI keeps the config current)"),
+                List.of("CLI", "cli", "qits clients (the qits CLI or the qits app keeps the config current)"),
                 List.of("MANUAL", "manual", "Managed by hand (download the config again when it is not current)"));
 
         @Override
@@ -139,7 +139,7 @@ final class NetworkAccessReads {
             }
             return switch (management) {
                 case "PLATFORM" -> "not current: its runner updates it";
-                case "CLI" -> "not current: the CLI on that machine updates it at its next up or status";
+                case "CLI" -> "not current: the qits client on that machine updates it (the CLI at its next up or status)";
                 default -> "not current: download it again";
             };
         }
