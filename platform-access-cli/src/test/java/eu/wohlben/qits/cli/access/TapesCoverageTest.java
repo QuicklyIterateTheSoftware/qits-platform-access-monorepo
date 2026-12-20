@@ -37,6 +37,10 @@ class TapesCoverageTest {
             Map.entry("help", "the help, which every tape's commands already show; `help guide` is the platform's guide text"),
             Map.entry("network-access", "runs Docker on a workstation (the companion container), and the tapes' kit has no "
                     + "docker; NetworkAccessCommandsTest drives it against a recording fake docker instead"),
+            Map.entry("onboarding", "bare, it joins a workstation by running Docker (the network-access companion), "
+                    + "which the tapes' kit has not; its token reads would need a tape of their own on qits-onboarding's "
+                    + "golden masters, and OnboardingCommandsTest drives the join and the admin commands against "
+                    + "fakes instead"),
             Map.entry("pitches", "a named agent's mock snapshots (qits-2155), written and read by that agent; a person "
                     + "looks at a pitch in the UI builder's Pitched tab, and PitchesCommandsTest drives the "
                     + "commands"),

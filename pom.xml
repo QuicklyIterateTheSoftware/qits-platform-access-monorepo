@@ -138,6 +138,11 @@
              hand once, as a first adoption gets no maintenance bump; bumped by qits-maintenance like
              the others from here on. -->
         <qits.release-golden-masters.version>2026.1218.200555</qits.release-golden-masters.version>
+        <!-- qits-onboarding's recordings, for `qits onboarding` (qits-4233, epic qits-2749): the
+             tokens' mint, list and revoke, the audit, and the public redeem. Pinned by hand once, as
+             a first adoption gets no maintenance bump; bumped by qits-maintenance like the others
+             from here on. -->
+        <qits.onboarding-golden-masters.version>2026.1219.221500</qits.onboarding-golden-masters.version>
         <!-- The estate's golden-master reader and pact row builder (qits-integrations), test scope:
              it reads every provider's recordings off the classpath and binds only what a command
              reads. -->
@@ -260,6 +265,11 @@
                 <groupId>eu.wohlben.qits</groupId>
                 <artifactId>qits-release-golden-masters</artifactId>
                 <version>${qits.release-golden-masters.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>eu.wohlben.qits</groupId>
+                <artifactId>qits-onboarding-golden-masters</artifactId>
+                <version>${qits.onboarding-golden-masters.version}</version>
             </dependency>
             <dependency>
                 <groupId>eu.wohlben.qits</groupId>

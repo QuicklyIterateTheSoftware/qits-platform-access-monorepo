@@ -80,6 +80,10 @@ class ClientCallsGuardTest {
             Map.entry("CompanionImage", "qits network-access up (qits-2810): the companion's image over the OCI "
                     + "distribution API of the platform's registry (manifests, blobs, its token realm), "
                     + "a protocol docker defines, not a qits service's door"),
+            Map.entry("PublicCompanion", "qits onboarding (qits-4233): the newest companion image from qits-artifacts' "
+                    + "anonymous public downloads on qits-public (GET /artifacts/public/companion/latest.json and "
+                    + "/latest, owner decision 2026-12-20), which no pinned golden masters record yet. Add rows once "
+                    + "qits-artifacts-golden-masters records them"),
             Map.entry("GoPublisher", "qits artifacts publish go (qits-3109): the PUTs of a module's .mod and .zip "
                     + "on qits-artifacts' GOPROXY wire, raw Vert.x routes (qits-3108) its golden masters do not "
                     + "record yet; its content-hash reads go through ContentHashes, which is pacted. Add rows "

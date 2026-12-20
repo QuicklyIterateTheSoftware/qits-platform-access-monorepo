@@ -70,6 +70,15 @@ public final class PlatformUrls {
     }
 
     /**
+     * qits-onboarding's private API under {@code /onboarding/api}, on the host {@code onboarding}: the
+     * one-time onboarding tokens and their audit (qits-4233, epic qits-2749). Its public redeem is on
+     * qits-public instead, and {@code qits onboarding} resolves that address itself.
+     */
+    public static String onboarding(String flag, Map<String, String> env, String idpUrl) throws CliFailure {
+        return resolve("onboarding", "--onboarding-url", "QITS_ONBOARDING_URL", flag, env, idpUrl);
+    }
+
+    /**
      * qits-release-service, under {@code /release/api} on the host {@code release}: {@code
      * https://release.qits.<QITS_DOMAIN>}. The release requests' review threads (qits-3639), and the
      * requests themselves with their standing checkouts, step logs and the shadow run's comparison

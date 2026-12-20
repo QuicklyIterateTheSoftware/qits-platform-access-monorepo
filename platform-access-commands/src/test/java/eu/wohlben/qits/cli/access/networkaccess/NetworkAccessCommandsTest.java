@@ -248,7 +248,7 @@ class NetworkAccessCommandsTest {
         assertThat(created.authorization()).startsWith("Bearer " + FakeIdp.SECRET);
         assertThat(accessJson()).isEqualTo(JSON.readTree("""
                 {"peerId":"%s","proxy":"%s","image":"registry.qits.wohlben.eu/qits/qits-network-access",
-                 "version":"2026.1110.191501","cli":"%s"}""".formatted(PEER_ID, platform.url(), CLI_VERSION)));
+                 "version":"2026.1110.191501","cli":"%s","domain":"wohlben.eu"}""".formatted(PEER_ID, platform.url(), CLI_VERSION)));
         assertThat(Files.getPosixFilePermissions(home.resolve(".config/qits/access.json")))
                 .isEqualTo(PosixFilePermissions.fromString("rw-------"));
         assertThat(result.out()).contains("peer " + PEER_ID + " (laptop), tunnel IP 100.96.0.10")

@@ -81,6 +81,10 @@ contracts:
     # (qits-3669). Unresolve stays pending, out of the file, until the provider records a thread being
     # reopened. Nothing verifies the file until the service declares its provider side.
     qits-release-service: { packages: [maven] }
+    # qits-4233 (epic qits-2749): `qits onboarding` (the join's anonymous public redeem) and `qits
+    # onboarding tokens mint|list|revoke` and `audit`, written by onboarding/OnboardingConsumerPactTest
+    # from qits-onboarding's published golden masters.
+    qits-onboarding-goservice: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An
   # operation landing makes that the CLI does not must be listed here with a reason.
@@ -131,11 +135,6 @@ contracts:
         getTelemetryTrace: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
-      qits-onboarding-goservice:
-        listAudit: "landing onboarding (ui); qits onboarding audit arrives with qits-4233 (epic qits-2749)"
-        listTokens: "landing onboarding (ui); qits onboarding tokens list arrives with qits-4233 (epic qits-2749)"
-        mintToken: "landing onboarding (ui); qits onboarding tokens mint arrives with qits-4233 (epic qits-2749)"
-        revokeToken: "landing onboarding (ui); qits onboarding tokens revoke arrives with qits-4233 (epic qits-2749)"
       qits-projects-goservice:
         getProject: "landing open-project (ui); the qits CLI has no command for it yet"
         listProjectWorkBriefs: "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet"

@@ -3105,6 +3105,33 @@ realm takes it as HTTP Basic `oauth2:<token>`. For any other registry, without a
 fails says why on stderr and gives the same answer. `store` and `erase` read and discard stdin and
 exit 0; `list` prints `{}`.
 
+### qits onboarding
+
+`qits onboarding` joins a workstation with a one-time onboarding token, with no sign-in (qits-4233):
+the token from `--token`, else `QITS_ONBOARDING_TOKEN`, else a prompt that does not echo it, and the
+public base from `--public-url`, else `QITS_ONBOARDING_PUBLIC_BASE`, else
+`https://public.qits.<QITS_DOMAIN>/onboarding`. It checks Docker, the companion's image and the
+companion's key first, then redeems the token (`POST <base>/redeem`, `{token, publicKey, name,
+client: "qits-cli"}`, no Authorization) and brings the companion up on the peer exactly as `qits
+network-access up` does, sharing its code. A refusal (403 token refused, 409 name taken, 503 try
+again, 400) exits 1 and leaves nothing installed; a target token is refused before anything runs.
+Before the join, network-access (GET /companion) and the registry are out of reach, so the
+companion's image comes from the public host instead (owner decision 2026-12-20): `GET
+https://public.qits.<domain>/artifacts/public/companion/latest.json` names its `reference`,
+`sha256` and `sizeBytes`; when `docker image inspect <reference>` finds nothing, `…/companion/latest`
+(a `docker save` archive) is streamed to a private temporary file with progress lines on stderr,
+held to that size and sha256, `docker load`ed, required to carry the reference, and deleted. The
+companion runs from it with its fixed entrypoint and user. `--companion-image <image>:<version>`
+(an image already in Docker) overrides this, and a session that reaches network-access asks GET
+/companion first. Any failure on the way stops before the redeem: the token stays unused.
+access.json then records the edge's domain, so `qits login --idp-url <idp>`
+(the line it prints last) reaches the private idp through the companion before any session exists.
+
+`qits onboarding tokens mint|list|revoke` and `qits onboarding audit` are the admin's, on
+`https://onboarding.qits.<domain>/onboarding/api` with the signed-in bearer (`--onboarding-url`,
+`QITS_ONBOARDING_URL`). mint prints the token, its page and its line once, on stdout only, and is
+not an MCP tool; list, revoke and audit are.
+
 ## The private network from this workstation
 
     qits network-access up [--name <label>] [--dry-run]

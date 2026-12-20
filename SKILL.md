@@ -8958,6 +8958,186 @@ qits network-access edge
 - `1` The platform refused (for example your roles, HTTP 403, or no such row, HTTP 404), or cannot be reached.
 - `2` Used wrongly (for example no application), not signed in, or the session ended.
 
+## qits onboarding
+
+Join this workstation to the platform's private network with a one-time onboarding token, and manage those tokens.
+
+Bare, `qits onboarding` redeems the token (no sign-in needed) and brings the network-access companion up on the new device, exactly as `qits network-access up` does: the companion's key is made on this machine and never leaves it, and from then on `qits network-access status` keeps it current. Then sign in with `qits login`.
+
+The token comes from --token, else QITS_ONBOARDING_TOKEN, else a prompt that does not echo it. A device, workstation or person token works here; a target token does not (a target joins with its install line).
+
+tokens mint, list and revoke and audit are the admin's: they need a sign-in.
+
+```
+qits onboarding [--companion-image <image>:<version>] [--name <label>] [--onboarding-url <url>] [--output table|json] [--public-url <url>] [--token <token>]
+```
+
+| Name | What it does |
+|---|---|
+| `--companion-image <image>:<version>` | The companion's image, already in Docker, instead of the one network-access or the public host names. |
+| `--name <label>` | The device's name, a DNS label. Default: this machine's short host name. |
+| `--onboarding-url <url>` | The onboarding service's base URL, without /onboarding. Default: QITS_ONBOARDING_URL, else the session's idp address with `idp` swapped for `onboarding`. |
+| `-o, --output table\|json` | table (the default): for people. json: the answer as JSON, pretty-printed. |
+| `--public-url <url>` | The public onboarding base, with /onboarding. Default: QITS_ONBOARDING_PUBLIC_BASE, else https://public.qits.<QITS_DOMAIN>/onboarding. |
+| `--token <token>` | The onboarding token. Default: QITS_ONBOARDING_TOKEN, else asked for on the terminal. |
+
+### Examples
+
+```
+QITS_ONBOARDING_TOKEN=<token> qits onboarding
+qits onboarding --name laptop
+qits onboarding --companion-image <image>:<version>
+```
+
+- Needs Docker, checked before the token is spent: a token is single-use. The token is used only after Docker, the companion's image and its key are ready; a refusal (used, expired or revoked token, a name already taken, the platform busy) leaves nothing installed.
+- The companion's image: --companion-image when given (an image already in Docker); else the one network-access names, when a session can ask it; else the newest one on the public host (https://public.qits.<domain>/artifacts/public/companion/latest.json), downloaded, held to its sha256 and size, and loaded into Docker unless Docker has it already.
+- The public address is --public-url, else QITS_ONBOARDING_PUBLIC_BASE, else https://public.qits.<QITS_DOMAIN>/onboarding.
+- Prefer QITS_ONBOARDING_TOKEN or the prompt over --token: a command line is visible to every user of this machine. The token is never printed or logged.
+- --output and --onboarding-url apply to tokens and audit, before or after the command.
+
+### Exit codes
+
+- `0` Joined: the companion is up and healthy.
+- `1` The token was refused, the name is taken, the platform is busy (try again), docker failed, or the companion did not become healthy.
+- `2` Used wrongly: no token, not a token, a target token, no public address, or not on a workstation, or joined already.
+- `3` Docker is missing or not running.
+
+## qits onboarding tokens
+
+The one-time onboarding tokens: mint one, list them, revoke one that is still active.
+
+## qits onboarding tokens mint
+
+Mint a one-time onboarding token, and print it with its page and its line, once.
+
+PERSON: someone new, sponsored by you until they register. DEVICE and WORKSTATION: a machine of yours (or of --owner-user-id). TARGET: an execution target qits-system knows (--target-id); its install line from System, Targets carries such a token already.
+
+The token, the page (the token in its #t= fragment) and the line are printed on stdout and nowhere else: hand them over privately. Single use; it expires after --ttl. Needs qits:admin.
+
+```
+qits onboarding tokens mint --kind person|device|workstation|target --label <label> [--onboarding-url <url>] [--output table|json] [--owner-user-id <user id>] [--target-id <id>] [--ttl <duration>]
+```
+
+| Name | What it does |
+|---|---|
+| `--kind person\|device\|workstation\|target` | Required. Who or what the token is for. |
+| `--label <label>` | Required. What the token is for, as lists show it: 1 to 64 characters. |
+| `--onboarding-url <url>` | The onboarding service's base URL, without /onboarding. Default: QITS_ONBOARDING_URL, else the session's idp address with `idp` swapped for `onboarding`. |
+| `-o, --output table\|json` | table (the default): for people. json: the answer as JSON, pretty-printed. |
+| `--owner-user-id <user id>` | DEVICE and WORKSTATION only: whose device it is. Default: yours. |
+| `--target-id <id>` | TARGET only, and required there: the target the token joins. |
+| `--ttl <duration>` | How long the token lasts, from 1h to 168h (e.g. 24h). Default: the service's, 24h. |
+
+### Examples
+
+```
+qits onboarding tokens mint --kind device --label laptop
+qits onboarding tokens mint --kind person --label jan --ttl 72h
+qits onboarding tokens mint --kind target --label lab --target-id <target id>
+qits onboarding tokens mint --kind device --label phone -o json
+```
+
+- -o json prints the service's answer: id, kind, label, state, expiresAt, token, pageUrl, redeemUrl and line.
+- Not served by the qits MCP server: the token would land in a transcript.
+
+### Exit codes
+
+- `0` Done.
+- `1` The service refused (HTTP 400 names the broken rule, 403: not qits:admin), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits onboarding tokens list
+
+List the onboarding tokens, newest first: label, kind, state, who minted it and when, when it expires, and the device it was redeemed for. Never the token itself.
+
+Needs qits:admin, qits:system or qits:agent.
+
+```
+qits onboarding tokens list [--kind person|device|workstation|target] [--limit <n>] [--onboarding-url <url>] [--output table|json] [--state active|redeemed|expired|revoked]
+```
+
+| Name | What it does |
+|---|---|
+| `--kind person\|device\|workstation\|target` | Only the tokens of this kind. |
+| `--limit <n>` | At most this many, 1 to 1000. Default: the service's, 100. |
+| `--onboarding-url <url>` | The onboarding service's base URL, without /onboarding. Default: QITS_ONBOARDING_URL, else the session's idp address with `idp` swapped for `onboarding`. |
+| `-o, --output table\|json` | table (the default): for people. json: the answer as JSON, pretty-printed. |
+| `--state active\|redeemed\|expired\|revoked` | Only the tokens in this state. |
+
+### Examples
+
+```
+qits onboarding tokens list
+qits onboarding tokens list --state active --kind device
+qits onboarding tokens list -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits onboarding tokens revoke
+
+Revoke an onboarding token that is still active, so it can never be redeemed.
+
+A token already redeemed is not revoked here: revoke its device on the network-access page (or with `qits network-access`). Needs qits:admin.
+
+```
+qits onboarding tokens revoke [--onboarding-url <url>] [--output table|json] <id>
+```
+
+| Name | What it does |
+|---|---|
+| `<id>` | The token's id, as list shows it. |
+| `--onboarding-url <url>` | The onboarding service's base URL, without /onboarding. Default: QITS_ONBOARDING_URL, else the session's idp address with `idp` swapped for `onboarding`. |
+| `-o, --output table\|json` | table (the default): for people. json: the answer as JSON, pretty-printed. |
+
+### Examples
+
+```
+qits onboarding tokens revoke <id>
+qits onboarding tokens revoke <id> -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` No such token, the token is not active (redeemed, expired or revoked), the service refused, or it cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits onboarding audit
+
+Show the onboarding audit, newest first: every mint, revoke, redeem and hand-over, who did it and how it ended.
+
+Needs qits:admin or qits:system.
+
+```
+qits onboarding audit [--limit <n>] [--onboarding-url <url>] [--output table|json] [--token-id <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--limit <n>` | At most this many, 1 to 1000. Default: the service's, 100. |
+| `--onboarding-url <url>` | The onboarding service's base URL, without /onboarding. Default: QITS_ONBOARDING_URL, else the session's idp address with `idp` swapped for `onboarding`. |
+| `-o, --output table\|json` | table (the default): for people. json: the answer as JSON, pretty-printed. |
+| `--token-id <id>` | Only this token's entries. |
+
+### Examples
+
+```
+qits onboarding audit
+qits onboarding audit --token-id <id>
+qits onboarding audit --limit 20 -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
 ## qits artifacts
 
 The platform's artifacts store. `qits artifacts publish` is a CI release step's publish client: a maven module, an npm package, a contract package, an sbom, a docs bundle or a daemon binary. `qits artifacts fetch` writes published artifacts to a local directory: the consumer pacts a provider's deployed consumers were built against. `qits artifacts baselines` keeps test baselines in the store instead of git: push uploads them from a CI step, pull puts them in place. `qits artifacts apk` lists the Android packages in the store and downloads one version.
