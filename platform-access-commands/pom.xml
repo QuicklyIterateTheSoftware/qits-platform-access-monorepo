@@ -188,7 +188,7 @@
         </dependency>
         <dependency>
             <groupId>eu.wohlben.qits</groupId>
-            <artifactId>qits-deployments-golden-masters</artifactId>
+            <artifactId>qits-deployments-goservice-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

@@ -7,7 +7,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listApplications"
           },
           "qits-trigger": {
@@ -135,7 +135,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "abortDatabaseMove"
           },
           "qits-trigger": {
@@ -355,7 +355,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "getDatabaseMove"
           },
           "qits-trigger": {
@@ -631,7 +631,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "moveDatabase"
           },
           "qits-trigger": {
@@ -825,7 +825,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listDatabaseMoves"
           },
           "qits-trigger": {
@@ -1017,7 +1017,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "decommissionApplication"
           },
           "qits-trigger": {
@@ -1186,7 +1186,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listApplications"
           },
           "qits-trigger": {
@@ -1291,7 +1291,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listApplications"
           },
           "qits-trigger": {
@@ -1396,7 +1396,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listDecommissions"
           },
           "qits-trigger": {
@@ -1561,7 +1561,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listDeployments"
           },
           "qits-trigger": {
@@ -1709,7 +1709,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listApplications"
           },
           "qits-trigger": {
@@ -1814,7 +1814,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "redeployApplication"
           },
           "qits-trigger": {
@@ -1921,7 +1921,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "approveDeploymentRequest"
           },
           "qits-trigger": {
@@ -2106,7 +2106,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "declineDeploymentRequest"
           },
           "qits-trigger": {
@@ -2263,7 +2263,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "alignResolvers"
           },
           "qits-trigger": {
@@ -2446,7 +2446,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "getResolverDrift"
           },
           "qits-trigger": {
@@ -2629,7 +2629,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listApplications"
           },
           "qits-trigger": {
@@ -2734,7 +2734,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "retireApplication"
           },
           "qits-trigger": {
@@ -2840,7 +2840,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "rollbackApplication"
           },
           "qits-trigger": {
@@ -2989,7 +2989,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "deleteSetting"
           },
           "qits-trigger": {
@@ -3032,7 +3032,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "listSettings"
           },
           "qits-trigger": {
@@ -3195,7 +3195,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "previewSettings"
           },
           "qits-trigger": {
@@ -3422,7 +3422,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "putSetting"
           },
           "qits-trigger": {
@@ -3558,7 +3558,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "getEgressGrants"
           },
           "qits-trigger": {
@@ -3716,7 +3716,7 @@
       "comments": {
         "references": {
           "qits-call": {
-            "app": "qits-deployments-service",
+            "app": "qits-deployments-goservice",
             "operationId": "getEgressGrants"
           },
           "qits-trigger": {
@@ -3751,6 +3751,6 @@
     "plugins": []
   },
   "provider": {
-    "name": "qits-deployments-service"
+    "name": "qits-deployments-goservice"
   }
 }
