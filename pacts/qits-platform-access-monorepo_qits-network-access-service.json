@@ -906,7 +906,7 @@
         "body": {
           "content": {
             "entrypoint": "/work/companion/qits-access-companion",
-            "image": "registry.qits.wohlben.eu/qits/qits-network-access",
+            "image": "registry.qits.wohlben.eu/qits/qits-network-access-goservice",
             "user": "65532:65532",
             "version": "2026.1110.120000"
           },
