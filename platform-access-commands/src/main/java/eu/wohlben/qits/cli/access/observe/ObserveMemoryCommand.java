@@ -1,9 +1,12 @@
 package eu.wohlben.qits.cli.access.observe;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import eu.wohlben.qits.cli.access.maintenance.MaintenanceApi;
 import eu.wohlben.qits.cli.access.platform.CliContext;
 import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.HelpText;
+import eu.wohlben.qits.cli.access.platform.PlatformClient;
+import eu.wohlben.qits.cli.access.platform.PlatformUrls;
 import eu.wohlben.qits.cli.access.platform.Table;
 import eu.wohlben.qits.cli.tui.api.Interaction;
 import eu.wohlben.qits.cli.tui.api.Effect;
@@ -39,11 +42,15 @@ import static eu.wohlben.qits.cli.access.observe.ObserveTelemetryCommands.text;
         footer = {"  qits observe memory",
                 "  qits observe memory --days 3",
                 "  qits observe memory --service qits-workspaces-goservice",
-                "  qits observe memory --service qits-workspaces-goservice -o json"},
+                "  qits observe memory --service qits-workspaces-goservice -o json",
+                "  qits observe memory --limits",
+                "  qits observe memory --limits --repository qits-artifacts-goservice",
+                "  qits observe memory --limits --service qits-containers -o json"},
         exitCodeListHeading = HelpText.EXIT_CODES,
         exitCodeList = {HelpText.DONE,
                 "1:The platform refused (the message names the status), or cannot be reached.",
-                "2:Used wrongly (for example --days outside 1 to 35), not signed in, or the session ended."})
+                "2:Used wrongly (for example --days outside 1 to 35, or --repository without --limits), not "
+                        + "signed in, or the session ended."})
 public class ObserveMemoryCommand extends ObserveTelemetryCommands.TelemetryRead {
 
     static final int MAX_DAYS = 35;
@@ -56,9 +63,37 @@ public class ObserveMemoryCommand extends ObserveTelemetryCommands.TelemetryRead
             description = "Only this service (its service.name, such as qits-workspaces-goservice), with its versions and days.")
     String service;
 
+    @CommandLine.Option(names = "--limits",
+            description = "Instead of the daily table, qits-maintenance's memory-limit decision per deployed "
+                    + "application (qits-3831): the declared limit, the ten-day working-set peak the rule judges, "
+                    + "the headroom, and the decision (raise, lower, keep, held) with its reason. The rule's window "
+                    + "is always ten days, so --days does not apply. --service narrows it to one application. "
+                    + "Reads GET /maintenance/api/memory-limits.")
+    boolean limits;
+
+    @CommandLine.Option(names = "--repository", paramLabel = "<name>",
+            description = "With --limits, only the applications this repository deploys, such as "
+                    + "qits-artifacts-goservice.")
+    String repository;
+
+    @CommandLine.Option(names = "--maintenance-url", paramLabel = "<url>",
+            description = "With --limits, the maintenance service's base URL, without /maintenance. Default: "
+                    + "QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`.")
+    String maintenanceUrl;
+
+    @CommandLine.Spec
+    CommandLine.Model.CommandSpec spec;
+
     @Override
     protected int execute(CliContext context) throws CliFailure, InterruptedException {
         boolean json = json();
+        if (limits) {
+            return limits(context, json);
+        }
+        if (repository != null) {
+            throw new CliFailure("--repository narrows --limits; give --limits too, or --service for the daily "
+                    + "table.", CliFailure.USAGE);
+        }
         if (days < 1 || days > MAX_DAYS) {
             throw new CliFailure("--days must be 1 to " + MAX_DAYS + ", not " + days + ".", CliFailure.USAGE);
         }
@@ -71,6 +106,24 @@ public class ObserveMemoryCommand extends ObserveTelemetryCommands.TelemetryRead
             return 0;
         }
         print(context.out(), answer, service != null && !service.isBlank());
+        return 0;
+    }
+
+    /** {@code --limits} (qits-3831): the memory-limit decisions, out of qits-maintenance. */
+    private int limits(CliContext context, boolean json) throws CliFailure, InterruptedException {
+        CommandLine.ParseResult parsed = spec == null ? null : spec.commandLine().getParseResult();
+        if (parsed != null && parsed.hasMatchedOption("--days")) {
+            throw new CliFailure("--days does not apply to --limits: the memory-limit rule always judges ten days.",
+                    CliFailure.USAGE);
+        }
+        MaintenanceApi maintenance = new MaintenanceApi(new PlatformClient(context.credential()),
+                PlatformUrls.maintenance(maintenanceUrl, context.env(), context.idpUrl()));
+        JsonNode answer = ObserveMemoryLimits.only(maintenance.memoryLimits(repository), service);
+        if (json) {
+            printJson(context.out(), answer);
+        } else {
+            ObserveMemoryLimits.print(context.out(), answer);
+        }
         return 0;
     }
 

@@ -122,6 +122,22 @@ public final class MaintenanceApi {
         return client.get(uri("/maintenance/api/userflows/traces" + query));
     }
 
+    /**
+     * {@code {evaluatedAt, window:{from, until}, budget:{nodeBytes, percent, budgetBytes, declaredBytes,
+     * afterRaisesBytes, maxLimitBytes}, decisions:[{repository, application, file, current, currentBytes,
+     * proposed, proposedBytes, step, reason, heldBecause, explanation, problem, peakBytes,
+     * workingSetPeakBytes, effectivePeakBytes, headroomBytes, oomKills, limitHits, squeezedDays, window,
+     * version, versionFirstSeenAt, firstSeenEstimated, gateOpensAt, floor}], unclaimed:[{service,
+     * limitBytes, peakBytes, workingSetPeakBytes, lastDay}]}} (qits-3831): the memory-limit rule's
+     * decision for each deployed application, as the landing app's component Memory card reads it.
+     * {@code repository} narrows it to one repository's applications; null or blank decides them all.
+     */
+    public JsonNode memoryLimits(String repository) throws CliFailure, InterruptedException {
+        String query = repository == null || repository.isBlank() ? ""
+                : "?repository=" + URLEncoder.encode(repository.strip(), StandardCharsets.UTF_8);
+        return client.get(uri("/maintenance/api/memory-limits" + query));
+    }
+
     private URI uri(String path) throws CliFailure {
         try {
             URI uri = URI.create(base + path);

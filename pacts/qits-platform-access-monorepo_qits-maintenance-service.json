@@ -1741,6 +1741,293 @@
         "references": {
           "qits-call": {
             "app": "qits-maintenance-service",
+            "operationId": "getMemoryLimits"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits observe memory --limits",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits observe memory --limits: getMemoryLimits",
+      "key": "393c392a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the memory-limit decision of one repository",
+          "params": {
+            "repository": "contract-service"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "query": {
+            "repository": {
+              "dataType": "RAW",
+              "expression": "${repository}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/maintenance/api/memory-limits",
+        "query": {
+          "repository": [
+            "contract-service"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "budget": {
+              "afterRaisesBytes": 939524096,
+              "budgetBytes": 10307921510,
+              "declaredBytes": 805306368,
+              "maxLimitBytes": 2147483648,
+              "nodeBytes": 17179869184,
+              "percent": 60
+            },
+            "decisions": [
+              {
+                "application": "contract-service",
+                "current": "256m",
+                "currentBytes": 268435456,
+                "explanation": "OOM-killed at 256m within 2025-12-23..2026-01-01: a peak at the limit +10% asks for 384m",
+                "file": ".config/qits/deployments.yml",
+                "headroomBytes": 16777216,
+                "oomKills": 1,
+                "proposed": "384m",
+                "reason": "RAISE_OOM",
+                "repository": "contract-service",
+                "workingSetPeakBytes": 251658240
+              }
+            ],
+            "evaluatedAt": "2026-01-01T00:00:00Z",
+            "window": {
+              "from": "2025-12-23",
+              "until": "2026-01-01"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.budget.afterRaisesBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.budget.budgetBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.budget.declaredBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.budget.maxLimitBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.budget.nodeBytes": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.budget.percent": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.decisions": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.decisions[*].application": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.decisions[*].current": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.decisions[*].currentBytes": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.decisions[*].explanation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.decisions[*].file": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.decisions[*].headroomBytes": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.decisions[*].oomKills": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.decisions[*].proposed": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.decisions[*].reason": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.decisions[*].repository": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.decisions[*].workingSetPeakBytes": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.evaluatedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.window.from": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.window.until": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-maintenance-service",
             "operationId": "listUserflowTraces"
           },
           "qits-trigger": {

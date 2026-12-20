@@ -6135,14 +6135,17 @@ Container memory per service, from the daily memory table qits-observability kee
 With --service, also that service's deployed versions (peak, limit, kills and hits each) and its days. Reads GET /observability/api/memory; -o json prints the service's answer.
 
 ```
-qits observe memory [--days <n>] [--observability-url <url>] [--output <text|json>] [--service <name>]
+qits observe memory [--days <n>] [--limits] [--maintenance-url <url>] [--observability-url <url>] [--output <text|json>] [--repository <name>] [--service <name>]
 ```
 
 | Name | What it does |
 |---|---|
 | `--days <n>` | How many UTC days back, today included: 1 to 35. Default: 10. |
+| `--limits` | Instead of the daily table, qits-maintenance's memory-limit decision per deployed application (qits-3831): the declared limit, the ten-day working-set peak the rule judges, the headroom, and the decision (raise, lower, keep, held) with its reason. The rule's window is always ten days, so --days does not apply. --service narrows it to one application. Reads GET /maintenance/api/memory-limits. |
+| `--maintenance-url <url>` | With --limits, the maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
 | `--observability-url <url>` | The observability service's base URL, without /observability. Default: QITS_OBSERVABILITY_URL, else the session's idp address with `idp` swapped for `observability`. |
 | `-o, --output <text\|json>` | text: aligned columns (the default). json: the service's answer. |
+| `--repository <name>` | With --limits, only the applications this repository deploys, such as qits-artifacts-goservice. |
 | `--service <name>` | Only this service (its service.name, such as qits-workspaces-goservice), with its versions and days. |
 
 ### Examples
@@ -6152,13 +6155,16 @@ qits observe memory
 qits observe memory --days 3
 qits observe memory --service qits-workspaces-goservice
 qits observe memory --service qits-workspaces-goservice -o json
+qits observe memory --limits
+qits observe memory --limits --repository qits-artifacts-goservice
+qits observe memory --limits --service qits-containers -o json
 ```
 
 ### Exit codes
 
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly (for example --days outside 1 to 35), not signed in, or the session ended.
+- `2` Used wrongly (for example --days outside 1 to 35, or --repository without --limits), not signed in, or the session ended.
 
 ## qits wait
 

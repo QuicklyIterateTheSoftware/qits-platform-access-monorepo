@@ -40,6 +40,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * listLatestAdoption} and {@code getAdoptionByRelease}, in the states the landing app reads them in:
  * released libraries some of whose consumers adopted them, a release some consumers adopted, and one
  * nobody consumes.
+ * <p>
+ * {@code qits observe memory --limits} (qits-3831) is {@code getMemoryLimits}, in the state the landing
+ * app's component Memory card reads it in: the decision of one repository's one application.
  */
 public final class MaintenanceContract {
 
@@ -68,6 +71,9 @@ public final class MaintenanceContract {
     /** getAdoptionByRelease: {@code qits maintenance adoption release} (qits-3741). */
     static final String A_RELEASE_SOME_CONSUMERS_ADOPTED = "a release some consumers adopted";
     static final String A_RELEASE_NOBODY_CONSUMES = "a release nobody consumes";
+
+    /** getMemoryLimits: {@code qits observe memory --limits --repository} (qits-3831), the landing Memory card's state. */
+    static final String ONE_REPOSITORY_MEMORY_LIMIT = "the memory-limit decision of one repository";
 
     private static final CliPact BASE = CliPact.of("qits-maintenance-service", "qits-maintenance");
 
@@ -275,6 +281,33 @@ public final class MaintenanceContract {
         assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("No repository consumes it.");
     };
 
+    /**
+     * What {@code ObserveMemoryLimits.print} reads of the decisions. {@code heldBecause}, {@code problem}
+     * and {@code floor} are printed when set but not bound: they are null in every recording, as is
+     * every element of {@code unclaimed}, which is recorded empty here.
+     */
+    static final List<String> MEMORY_LIMITS = List.of("evaluatedAt", "window.from", "window.until",
+            "decisions[].application", "decisions[].repository", "decisions[].file", "decisions[].current",
+            "decisions[].currentBytes", "decisions[].proposed", "decisions[].reason", "decisions[].explanation",
+            "decisions[].workingSetPeakBytes", "decisions[].headroomBytes", "decisions[].oomKills",
+            "budget.declaredBytes", "budget.afterRaisesBytes", "budget.budgetBytes", "budget.percent",
+            "budget.nodeBytes", "budget.maxLimitBytes");
+
+    /** {@code qits observe memory --limits --repository <repository>}: one row per application, then why. */
+    private static final Call MEMORY_LIMITS_READ = (api, params, recorded) -> {
+        JsonNode answer = api.memoryLimits(params.get("repository"));
+        assertThat(answer.path("decisions")).isNotEmpty();
+        assertThat(eu.wohlben.qits.cli.access.observe.ObserveMemoryLimits.rows(answer))
+                .hasSize(answer.path("decisions").size());
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        eu.wohlben.qits.cli.access.observe.ObserveMemoryLimits.print(
+                new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
+        JsonNode first = answer.path("decisions").get(0);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("DECISION").contains("HEADROOM")
+                .contains(first.path("application").asText()).contains(first.path("explanation").asText())
+                .contains("Budget: declared limits ");
+    };
+
     static final List<CliRow> ROWS = List.of(
             row("qits maintenance adoption latest", RELEASED_LIBRARIES_SOME_ADOPTED, "listLatestAdoption",
                     "latestAdoption", LATEST_READ)
@@ -305,6 +338,14 @@ public final class MaintenanceContract {
             row("qits maintenance bumps", NOTHING_OWED, "getBumpStanding", "bumpStanding", NOTHING_OWED_READ)
                     .consumes("summary", "owed", "held", "standing")
                     .request("GET /maintenance/api/bumps/standing"),
+            row("qits observe memory --limits", ONE_REPOSITORY_MEMORY_LIMIT, "getMemoryLimits", "memoryLimits",
+                    MEMORY_LIMITS_READ)
+                    .consumes(BASE.held(ONE_REPOSITORY_MEMORY_LIMIT, "getMemoryLimits", MEMORY_LIMITS))
+                    // An application with no limit or no history answers these null; the command prints that.
+                    .orNull("decisions[].current", "decisions[].currentBytes", "decisions[].proposed",
+                            "decisions[].workingSetPeakBytes", "decisions[].headroomBytes")
+                    .anyLength("decisions")
+                    .request("GET /maintenance/api/memory-limits"),
             row("qits maintenance bump", PENDING_BUMPS, "getBump", "bump", BUMP_READ)
                     .consumes(BASE.held(PENDING_BUMPS, "getBump", BUMP)),
             CliRow.of("qits artifacts fetch deployed-pacts", DEPLOYED_PACTS, "listDeployedPacts",
