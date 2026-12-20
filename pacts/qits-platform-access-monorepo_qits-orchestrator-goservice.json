@@ -46,7 +46,7 @@
                   ],
                   "id": "usage.before",
                   "name": "Disk usage before",
-                  "target": "containers"
+                  "target": "system"
                 }
               ]
             }

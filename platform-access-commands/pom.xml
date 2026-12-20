@@ -7,7 +7,7 @@
     <parent>
         <groupId>eu.wohlben</groupId>
         <artifactId>qits</artifactId>
-        <version>2026.1220.150605</version>
+        <version>2026.1220.193456</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -47,7 +47,7 @@
         <!-- The house's Jandex plugin (qits-integrations-quarkus-javalib, qits-registries-javalib). -->
         <jandex-plugin.version>3.4.0</jandex-plugin.version>
         <!-- qits-containers-javalib's driver jar, the house's docker layer: a released calver. -->
-        <qits.containers-driver.version>2026.1218.184809</qits.containers-driver.version>
+        <qits.containers-driver.version>2026.1220.170942</qits.containers-driver.version>
 
         <maven.deploy.skip>true</maven.deploy.skip>
     </properties>
@@ -188,7 +188,7 @@
         </dependency>
         <dependency>
             <groupId>eu.wohlben.qits</groupId>
-            <artifactId>qits-deployments-golden-masters</artifactId>
+            <artifactId>qits-deployments-goservice-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -224,11 +224,6 @@
         <dependency>
             <groupId>eu.wohlben.qits</groupId>
             <artifactId>qits-onboarding-golden-masters</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>eu.wohlben.qits</groupId>
-            <artifactId>qits-projects-daemon-golden-masters</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

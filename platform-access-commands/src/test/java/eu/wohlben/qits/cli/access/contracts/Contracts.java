@@ -11,7 +11,6 @@ import eu.wohlben.qits.cli.access.observe.ObservabilityContract;
 import eu.wohlben.qits.cli.access.onboarding.OnboardingContract;
 import eu.wohlben.qits.cli.access.orchestrator.OrchestratorContract;
 import eu.wohlben.qits.cli.access.projects.ProjectsContract;
-import eu.wohlben.qits.cli.access.projects.ProjectsDaemonContract;
 import eu.wohlben.qits.cli.access.publish.ArtifactsContract;
 import eu.wohlben.qits.cli.access.release.ReleaseContract;
 import eu.wohlben.qits.cli.access.targets.SystemContract;
@@ -45,7 +44,6 @@ public final class Contracts {
             CertificatesContract.CONTRACT,
             DnsContract.CONTRACT,
             SystemContract.CONTRACT,
-            ProjectsDaemonContract.CONTRACT,
             GithostContract.CONTRACT,
             ReleaseContract.CONTRACT,
             OnboardingContract.CONTRACT);
