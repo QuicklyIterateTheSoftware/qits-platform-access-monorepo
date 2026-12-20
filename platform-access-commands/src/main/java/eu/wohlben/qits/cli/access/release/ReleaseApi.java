@@ -126,6 +126,58 @@ public final class ReleaseApi {
     }
 
     /**
+     * {@code {"sha", "parity"}}: the reports stored for the request's fold (getReleaseRequestReports,
+     * qits-3721). {@code parity} is null until the fold's {@code check pact parity} step stored one;
+     * otherwise its entries (each unmatched or ignored, with the commit and tickets that introduced
+     * it when they could be traced), its counts, the newest release it is compared with ({@code
+     * main}, null when there is none) and what the fold {@code added} and {@code closed}.
+     */
+    public JsonNode releaseRequestReports(String repoId, String requestId) throws CliFailure, InterruptedException {
+        return client.get(uri(REQUESTS_OF + segment(repoId) + "/release-requests/" + segment(requestId) + "/reports"));
+    }
+
+    /**
+     * {@code {"repositories":[…]}}: the project's parity (getProjectParity, qits-3721): each mirrored
+     * app's report at its newest release, its own operations only, with its counts and, per entry,
+     * what was done about it ({@code actions.add|remove|ignore}, each null until done).
+     */
+    public JsonNode projectParity(String projectId) throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/projects/" + segment(projectId) + "/parity"));
+    }
+
+    /**
+     * The action row (fileParityTicket, qits-3721): a ticket filed through qits-projects to make the
+     * operation in the app that lacks it ({@code add}) or to stop making it in {@code madeBy}
+     * ({@code remove}). A repeat answers the row the first call made, and files nothing.
+     */
+    public JsonNode fileParityTicket(String projectId, String provider, String operationId, String madeBy,
+            String kind) throws CliFailure, InterruptedException {
+        ObjectNode body = parityEntry(provider, operationId, madeBy);
+        body.put("kind", kind);
+        return client.post(uri("/release/api/projects/" + segment(projectId) + "/parity/tickets"), body);
+    }
+
+    /**
+     * The action row (ignoreParityEntry, qits-3721): the exclusion committed to the lacking app's
+     * {@code .config/qits/release.yml} on a maintenance branch, put on that app's release request.
+     * qits:admin only: any other caller is a 403 with no body; an entry already ignored is a 409.
+     */
+    public JsonNode ignoreParityEntry(String projectId, String provider, String operationId, String madeBy,
+            String reason) throws CliFailure, InterruptedException {
+        ObjectNode body = parityEntry(provider, operationId, madeBy);
+        body.put("reason", reason);
+        return client.post(uri("/release/api/projects/" + segment(projectId) + "/parity/ignores"), body);
+    }
+
+    private static ObjectNode parityEntry(String provider, String operationId, String madeBy) {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("provider", provider);
+        body.put("operationId", operationId);
+        body.put("madeBy", madeBy);
+        return body;
+    }
+
+    /**
      * {@code {"request":{…}}}: new, or the open request that already holds or joined the branch.
      */
     public JsonNode createReleaseRequest(String repoId, String branch, String priority)

@@ -2545,14 +2545,32 @@ deciding a wait can never fire (qits-1961), with a `brokenReason`; `list` adds a
 it and the single-wait view (`qits wait cancel`, and every preset's own declaration) a `broken`
 line, both empty otherwise.
 
+### qits parity
+
+CLI/landing feature parity on qits-release-service (qits-3721), the same reads and actions as the
+landing app's Feature parity route. Parity is a report, never a gate.
+
+    qits release-request parity [--request <id>]  GET  /release/api/repositories/{repoId}/release-requests/{requestId}/reports
+      --repository <name>                              (getReleaseRequestReports: the fold's report, what it adds and closes)
+    qits parity list [--repository <name>]        GET  /release/api/projects/{projectId}/parity
+      [--unmatched]                                    (getProjectParity: each app at its newest release, with actions)
+    qits parity ticket --kind add|remove          POST /release/api/projects/{projectId}/parity/tickets
+      --provider --operation --made-by                 (fileParityTicket; a repeat answers the first ticket)
+    qits parity ignore --provider --operation     POST /release/api/projects/{projectId}/parity/ignores
+      --made-by --reason                               (ignoreParityEntry: qits:admin only, any other caller 403)
+
+All take `--project` and `-o table|json`. An entry's commit and tickets print as a dash when they
+could not be traced, and an action as pending while it runs.
+
 ### qits workspaces
 
 Every action the landing app's workspace pages offer is a command here, and each calls the door the
 page calls, with the same method, path, query and body, and the caller's own credential (qits-1261).
-Pact parity with the landing app is qits-ci's job (qits-2465): `.config/qits/release.yml`'s
-`contracts.mirror` names `qits-landing-app` as this repository's mirror counterpart, checked on
-every release request, and a landing call no command makes must be listed in its `excluded`, with
-a reason.
+Pact parity with the landing app (qits-2465) is checked on every release request:
+`.config/qits/release.yml`'s `contracts.mirror` names `qits-landing-app` as this repository's
+mirror counterpart. Since qits-3721 drift is reported, never refused: a landing call no command
+makes shows as unmatched in the request's parity report (`qits release-request parity`) and in
+`qits parity list`, where it is turned into an add or remove ticket, or ignored by a person.
 
     qits workspaces list --repository <id|name>   GET  /workspaces/api/workspaces?repositoryId=
       [--project <project>]

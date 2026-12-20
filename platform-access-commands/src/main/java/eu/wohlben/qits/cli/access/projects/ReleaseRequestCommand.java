@@ -42,6 +42,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.RerunCommand.class, ReleaseRequestCommand.HoldDeployCommand.class,
                 ReleaseRequestCommand.RelocateCommand.class,
                 ReleaseRequestCommand.DependenciesCommand.class, ReleaseRequestCommand.BuildsCommand.class,
+                ReleaseRequestCommand.ParityCommand.class,
                 ReleaseRequestCommentsCommand.class,
                 ReleaseStepCommands.StepsCommand.class, ReleaseStepCommands.StepCommand.class,
                 ReleaseStepCommands.CancelStepCommand.class, ReleaseStepCommands.RerunStepCommand.class},
@@ -59,7 +60,9 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "fold carries: every version between the old one and the new one, each with the "
                         + "release request that shipped it and the tickets it names. builds shows the request's "
                         + "history by fold: every commit it folded onto, each with its build verdict, its "
-                        + "release, its phases and its build attempts. comments lists a request's "
+                        + "release, its phases and its build attempts. parity shows the CLI/landing parity report of "
+                        + "the request's fold: the operations one app makes and the other does not, and what the "
+                        + "fold adds or closes compared with the newest release. comments lists a request's "
                         + "review threads and writes to them.",
                 "steps lists the steps of the project's requests in the order the platform runs them: what "
                         + "runs now, what runs next, what waits and why, then the ended ones. step shows one step "
@@ -1511,6 +1514,56 @@ public class ReleaseRequestCommand implements Runnable {
             }
         });
         return ids.isEmpty() ? "-" : String.join(" ", ids);
+    }
+
+    @CommandLine.Command(name = "parity", mixinStandardHelpOptions = true,
+            description = {"Show the CLI/landing parity report of a release request's fold (qits-3721): every "
+                            + "operation one of the two mirrored apps (qits-platform-access-monorepo and "
+                            + "qits-landing-app) makes and the other does not, each unmatched or ignored (with the "
+                            + "exclusion's reason), with the commit and tickets that introduced it.",
+                    "It also says what the fold adds or closes compared with the repository's newest release. "
+                            + "The report is information only: parity never fails a release request.",
+                    "A fold whose `check pact parity` step has not run, or a repository that mirrors no other "
+                            + "app, has no report yet. Without --request it takes the repository's one open "
+                            + "request. `qits parity list` shows each app's parity at its newest release, and its "
+                            + "ticket and ignore actions."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {
+                    "  qits release-request --project qits --repository qits-landing-app parity",
+                    "  qits release-request --project qits --repository qits-platform-access-monorepo parity "
+                            + "--request qits-platform-access-monorepo-rr-75 -o json"},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED,
+                    "2:Used wrongly (for example no --request when the repository has no open request or more "
+                            + "than one, or a --request that fits no request), not signed in, or the session ended."})
+    @TuiCommand(effect = Effect.READ)
+    public static class ParityCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ReleaseRequestCommand parent;
+
+        @Completes(ReleaseRequestSource.class)
+        @CommandLine.Option(names = "--request", paramLabel = "<id>",
+                description = "The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start "
+                        + "of the uuid. Default: the repository's one open request.")
+        String request;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            if (request != null && request.isBlank()) {
+                throw new CliFailure("--request must not be empty.", CliFailure.USAGE);
+            }
+            Target target = parent.target(context);
+            JsonNode found = request == null ? onlyOpen(target) : find(target, request.strip());
+            JsonNode answer = target.api().release().releaseRequestReports(target.repoId(), text(found, "id"));
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            ParityTables.printReport(context.out(), SafeText.line(ReleaseRequestRefs.label(found)), answer);
+            return 0;
+        }
     }
 
     @CommandLine.Command(name = "builds", mixinStandardHelpOptions = true,

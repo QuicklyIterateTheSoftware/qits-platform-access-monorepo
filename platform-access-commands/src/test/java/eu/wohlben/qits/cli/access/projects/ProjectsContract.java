@@ -1157,7 +1157,8 @@ public final class ProjectsContract {
             "qits release-request approve", "qits release-request decline",
             "qits release-request comments", "qits release-request comments create",
             "qits release-request comments update", "qits release-request comments resolve",
-            "qits release-request comments unresolve",
+            "qits release-request comments unresolve", "qits release-request parity",
+            "qits parity list", "qits parity ticket", "qits parity ignore",
             "qits workspaces list", "qits tui", "qits wait branch");
 
     /** Of those, every command that then looks a repository up by its id or name, on the githost (qits-3387). */
@@ -1166,7 +1167,7 @@ public final class ProjectsContract {
                     && !c.equals("qits release-request approve") && !c.equals("qits release-request decline")
                     && !c.equals("qits wait branch") && !c.equals("qits repositories reconcile")
                     && !c.equals("qits projects refinements") && !c.equals("qits projects agent-sessions")
-                    && !c.equals("qits projects reconcile"))
+                    && !c.equals("qits projects reconcile") && !c.startsWith("qits parity "))
             .toList();
 
     /** Every command that takes a release request and finds it among the repository's requests of every state. */

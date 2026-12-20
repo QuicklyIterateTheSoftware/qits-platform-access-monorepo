@@ -495,6 +495,7 @@ class McpToolCatalogTest {
                 "projects_agent-capabilities", "projects_agent-sessions", "network-access_peers", "network-access_nodes",
                 "network-access_edge", "network-access_config",
                 "release-request_list", "release-request_dependencies", "release-request_builds",
+                "release-request_parity", "parity_list",
                 "release-request_comments",
                 "release-request_steps", "release-request_step",
                 "maintenance_bump", "maintenance_bumps", "maintenance_sbom_versions", "maintenance_adoption_latest",

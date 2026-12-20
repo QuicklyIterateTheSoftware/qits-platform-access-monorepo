@@ -3124,7 +3124,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 ## qits release-request
 
-Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. builds shows the request's history by fold: every commit it folded onto, each with its build verdict, its release, its phases and its build attempts. comments lists a request's review threads and writes to them.
+Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. builds shows the request's history by fold: every commit it folded onto, each with its build verdict, its release, its phases and its build attempts. parity shows the CLI/landing parity report of the request's fold: the operations one app makes and the other does not, and what the fold adds or closes compared with the newest release. comments lists a request's review threads and writes to them.
 
 steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again.
 
@@ -3721,6 +3721,41 @@ qits release-request --project qits --repository qits-ci-service builds --reques
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
 
+## qits release-request parity
+
+Show the CLI/landing parity report of a release request's fold (qits-3721): every operation one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not, each unmatched or ignored (with the exclusion's reason), with the commit and tickets that introduced it.
+
+It also says what the fold adds or closes compared with the repository's newest release. The report is information only: parity never fails a release request.
+
+A fold whose `check pact parity` step has not run, or a repository that mirrors no other app, has no report yet. Without --request it takes the repository's one open request. `qits parity list` shows each app's parity at its newest release, and its ticket and ignore actions.
+
+```
+qits release-request parity [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--request <id>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+| `--request <id>` | The request: its id as list shows it (qits-ci-service-rr-12), its uuid, or the start of the uuid. Default: the repository's one open request. |
+
+### Examples
+
+```
+qits release-request --project qits --repository qits-landing-app parity
+qits release-request --project qits --repository qits-platform-access-monorepo parity --request qits-platform-access-monorepo-rr-75 -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly (for example no --request when the repository has no open request or more than one, or a --request that fits no request), not signed in, or the session ended.
+
 ## qits release-request comments
 
 A release request's review threads: comments on the request, each thread either on the request as a whole or anchored to lines of one file. An unresolved thread holds the request's approval back (HTTP 409 THREADS_UNRESOLVED on approve).
@@ -4079,6 +4114,132 @@ qits release-request --project qits steps --request qits-ci-service-rr-12 --stat
 - `0` The pipeline runs again; the step is printed.
 - `1` The platform refused: its pipeline still runs, the step is of an older move, or the request is queued or ended (HTTP 409), there is no such step (HTTP 404), or your roles do not allow it (HTTP 403). Or it cannot be reached.
 - `2` Used wrongly (for example a step id that is no number), not signed in, or the session ended.
+
+## qits parity
+
+CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not, from each app's parity report at its newest release. list shows them, ticket files a ticket to add the operation to the app that lacks it or to remove it from the app that makes it, and ignore excludes it from the parity check with a reason.
+
+Parity is reported, never a gate: a release request's own report is `qits release-request parity`.
+
+### Notes
+
+- An entry is named by --provider, --operation and --made-by, as list shows them.
+- ticket is open to people and agents. ignore is for a person holding qits:admin: it commits the exclusion to the lacking app's .config/qits/release.yml on a maintenance branch and puts that on the app's release request; any other caller is refused (HTTP 403).
+- Asking again for an action already done answers what the first call did, and does nothing.
+- --project, --output and the *-url options may come before or after the command.
+
+## qits parity list
+
+List the project's parity: for each mirrored app, its report at its newest release, with the operations it makes that the other app does not.
+
+A row per entry: its status (unmatched, or ignored with the exclusion's reason), the operation, the app that makes it and the one that lacks it, the commit and tickets that introduced it (a dash when they could not be traced), and the actions already taken on it (add or remove with their ticket, ignore with its release request; pending while it runs).
+
+--repository shows one app only; --unmatched leaves the ignored entries out. -o json prints the service's answer whole.
+
+Sends GET /release/api/projects/{projectId}/parity.
+
+```
+qits parity list [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>] [--unmatched]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | Only this app: its repository name or id. Applied here, not to the json form. |
+| `--unmatched` | Only the unmatched entries; the ignored ones are left out. Not applied to the json form. |
+
+### Examples
+
+```
+qits parity --project qits list
+qits parity --project qits list --repository qits-landing-app --unmatched
+qits parity --project qits list -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits parity ticket
+
+File a ticket for an unmatched parity entry, through qits-projects, in the project: --kind add asks to make the operation in the app that lacks it, --kind remove asks to stop making it in the app that makes it. The ticket names the commit and tickets that introduced the interaction.
+
+It prints the ticket's qualified id. Asking again answers the ticket the first call filed, and files nothing.
+
+Sends POST /release/api/projects/{projectId}/parity/tickets.
+
+```
+qits parity ticket --kind add|remove --made-by <repository> --operation <operationId> --provider <service> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--kind add\|remove` | Required. add: make the operation in the app that lacks it. remove: stop making it in the app that makes it. |
+| `--made-by <repository>` | Required. The app that makes the operation, by repository name, as list's MADE BY shows it. |
+| `--operation <operationId>` | Required. The operation's operationId, as list shows it (getMemoryReport). |
+| `--provider <service>` | Required. The provider service of the operation, as list shows it (qits-observability-goservice). |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits parity --project qits ticket --kind add --provider qits-observability-goservice --operation getMemoryReport --made-by qits-landing-app
+qits parity --project qits ticket --kind remove --provider qits-artifacts-goservice --operation getApk --made-by qits-platform-access-monorepo -o json
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (for example no such unmatched entry, HTTP 404, or the same action still running, HTTP 409), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits parity ignore
+
+Ignore an unmatched parity entry, with a reason: the platform commits the exclusion to the release config (.config/qits/release.yml, contracts.mirror.excluded) of the app that lacks the operation, on the maintenance branch maintenance/automations/parity-ignore/<provider>/<operationId>, and puts that branch on the app's release request. The entry reads ignored once that request releases.
+
+Only a person holding qits:admin may ignore an entry: any other caller, every agent included, is refused with HTTP 403. An agent files a ticket instead, or asks a person.
+
+Asking again answers the ignore the first call made. An entry already ignored is HTTP 409.
+
+Sends POST /release/api/projects/{projectId}/parity/ignores.
+
+```
+qits parity ignore --made-by <repository> --operation <operationId> --provider <service> --reason <text> [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--made-by <repository>` | Required. The app that makes the operation, by repository name, as list's MADE BY shows it. |
+| `--operation <operationId>` | Required. The operation's operationId, as list shows it (getMemoryReport). |
+| `--provider <service>` | Required. The provider service of the operation, as list shows it (qits-observability-goservice). |
+| `--reason <text>` | Required. Why the other app does not make the operation: written into the exclusion, at most 500 characters. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+
+### Examples
+
+```
+qits parity --project qits ignore --provider qits-observability-goservice --operation getMemoryReport --made-by qits-landing-app --reason "the CLI shows no memory report yet"
+```
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (HTTP 403 for anyone but a person holding qits:admin, HTTP 404 for no such unmatched entry, HTTP 409 when it is already ignored or the same ignore still runs), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits database
 

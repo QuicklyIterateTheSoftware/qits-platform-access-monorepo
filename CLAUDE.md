@@ -228,10 +228,10 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                WorkspacesApi is every door, with the method, path, query and body the page sends;
                the daemon's doors go through the container proxy, /workspaces/container/{slot}/…;
                Doors is who may call each kind of door, in the help's words. Pact parity with the
-               landing app (qits-2465) is qits-ci's job, not a local test: `.config/qits/
-               release.yml`'s `contracts.mirror` names qits-landing-app as this repository's
-               mirror counterpart, and a landing call no command makes must be listed in its
-               `excluded`, with a reason. Register runner and rotate token are
+               landing app (qits-2465) is not a local test: `.config/qits/release.yml`'s
+               `contracts.mirror` names qits-landing-app as this repository's mirror
+               counterpart, and since qits-3721 drift is reported, not refused (`qits parity`,
+               `qits release-request parity`; projects/ParityCommand). Register runner and rotate token are
                left out: they answer a one-time token. `attach` is the Terminal tab, on terminal/'s
                TerminalAttach; `--attach` on `workspaces agents sign-in open` does the same for the
                sign-in terminal.

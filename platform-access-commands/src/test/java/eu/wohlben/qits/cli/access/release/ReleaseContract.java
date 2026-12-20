@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import eu.wohlben.qits.cli.access.contracts.CliPact;
 import eu.wohlben.qits.cli.access.contracts.CliRow;
 import eu.wohlben.qits.cli.access.contracts.Reached;
+import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 import eu.wohlben.qits.cli.access.projects.ReleaseRequestRefs;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * <b>What the commands ask qits-release-service, and why</b> (qits-3639, qits-3381), through {@link
@@ -49,6 +51,27 @@ public final class ReleaseContract {
     static final String STEPS = "a project with steps running, next and waiting";
     static final String MEMORY = "a mirrored release request waiting for release memory";
     static final String FOLDED_AGAIN = "a release request folded again after its release failed";
+
+    // qits-3721: CLI/landing parity, its report and its actions.
+    static final String PARITY = "a project whose mirrored apps released parity reports";
+    static final String PARITY_NO_REPORT = "a release request whose fold has no parity report";
+    static final String PARITY_TICKET_FILED = "a parity entry whose add ticket is filed";
+    static final String PARITY_IGNORED = "a parity entry its lacking app already ignores";
+    static final String PARITY_AGENT_IGNORES = "a parity entry an agent asks to ignore";
+
+    /**
+     * What both parity tables read of an entry. {@code introduction} is absent where its commit could
+     * not be traced, which the recordings never are; the command reads a missing one as a dash.
+     */
+    static final List<String> PARITY_ENTRY = List.of("provider", "operationId", "madeBy", "lackedBy", "status",
+            "reason", "introduction.shortSha", "introduction.tickets");
+
+    /**
+     * What ticket and ignore print of the action row. {@code ticket} (null for an ignore) and {@code
+     * branch}, {@code commit}, {@code request}, {@code reason} (null for add and remove) are read but
+     * not bound: each is null in the other kind's rows.
+     */
+    static final List<String> PARITY_ACTION = List.of("kind", "state", "actor", "at");
 
     /**
      * What `qits release-request builds` reads of each fold (qits-3979). It also prints a fold's
@@ -112,7 +135,7 @@ public final class ReleaseContract {
     static final List<String> REQUEST_SCOPED = List.of("qits release-request join", "qits release-request move",
             "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
             "qits release-request rerun", "qits release-request hold-deploy", "qits release-request dependencies",
-            "qits release-request builds", "qits release-request relocate");
+            "qits release-request builds", "qits release-request relocate", "qits release-request parity");
 
     static final List<String> REQUEST_VIEW = List.of("id", "qualifiedId", "repoName", "state",
             "featureFreeze.features", "featureFreeze.threshold", "featureFreeze.frozen", "featureFreeze.source",
@@ -442,6 +465,63 @@ public final class ReleaseContract {
         return answer.has("comment") ? answer.get("comment") : answer;
     }
 
+    // qits-3721: the parity report of a request's fold, the project's parity and its actions.
+    private static final Call REPORTS = (api, params, recorded) -> {
+        JsonNode answer = api.releaseRequestReports(params.get("repoId"), params.get("requestId"));
+        assertThat(ProjectsApi.text(answer, "sha")).isNotBlank();
+        JsonNode parity = answer.path("parity");
+        assertThat(ProjectsApi.text(parity, "repository")).isNotBlank();
+        assertThat(parity.path("entries")).isNotEmpty().allSatisfy(ReleaseContract::assertParityEntry);
+        assertThat(parity.path("unmatched").isNumber()).isTrue();
+    };
+
+    /** A fold with no report: the command reads no parity object (null; unbound here, so absent) as none. */
+    private static final Call NO_REPORT = (api, params, recorded) ->
+            assertThat(api.releaseRequestReports(params.get("repoId"), params.get("requestId")).path("parity")
+                    .isObject()).isFalse();
+
+    private static final Call PROJECT_PARITY = (api, params, recorded) -> {
+        JsonNode repositories = api.projectParity(params.get("projectId")).path("repositories");
+        assertThat(repositories).isNotEmpty().allSatisfy(r -> {
+            assertThat(ProjectsApi.text(r, "version")).isNotBlank();
+            assertThat(r.path("unmatched").isNumber()).isTrue();
+            assertThat(r.path("entries")).isNotEmpty().allSatisfy(ReleaseContract::assertParityEntry);
+        });
+    };
+
+    private static final Call FILE_TICKET = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        JsonNode action = api.fileParityTicket(params.get("projectId"), b.path("provider").asText(),
+                b.path("operationId").asText(), b.path("madeBy").asText(), b.path("kind").asText());
+        assertThat(ProjectsApi.text(action, "kind")).isEqualTo(b.path("kind").asText());
+        assertThat(ProjectsApi.text(action, "ticket")).isNotBlank();
+    };
+
+    private static final Call IGNORE = (api, params, recorded) -> {
+        JsonNode b = body(recorded);
+        JsonNode action = api.ignoreParityEntry(params.get("projectId"), b.path("provider").asText(),
+                b.path("operationId").asText(), b.path("madeBy").asText(), b.path("reason").asText());
+        assertThat(ProjectsApi.text(action, "kind")).isEqualTo("ignore");
+        assertThat(ProjectsApi.text(action, "branch")).startsWith("maintenance/automations/parity-ignore/");
+    };
+
+    /** An ignore the service refuses: the client fails with the status, which the command reports. */
+    private static Call ignoreRefused(int status) {
+        return (api, params, recorded) -> {
+            JsonNode b = body(recorded);
+            assertThatThrownBy(() -> api.ignoreParityEntry(params.get("projectId"), b.path("provider").asText(),
+                    b.path("operationId").asText(), b.path("madeBy").asText(), b.path("reason").asText()))
+                    .isInstanceOfSatisfying(CliFailure.class, f -> assertThat(f.status()).isEqualTo(status));
+        };
+    }
+
+    private static void assertParityEntry(JsonNode e) {
+        assertThat(ProjectsApi.text(e, "provider")).isNotBlank();
+        assertThat(ProjectsApi.text(e, "operationId")).isNotBlank();
+        assertThat(ProjectsApi.text(e, "madeBy")).isNotBlank();
+        assertThat(ProjectsApi.text(e, "status")).isIn("unmatched", "ignored");
+    }
+
     static final List<CliRow> ROWS = rows();
 
     public static final CliPact CONTRACT = BASE.client(ReleaseApi.class)
@@ -598,6 +678,32 @@ public final class ReleaseContract {
         rows.add(row("qits worktree", FOLDED, "getBranchDeliveries", "branchDeliveries", BRANCH_DELIVERIES)
                 .consumes(held(FOLDED, "getBranchDeliveries", BRANCH_DELIVERIES_FIELDS))
                 .anyLength("deliveries"));
+        // qits-3721: parity.
+        rows.add(row("qits release-request parity", PARITY, "getReleaseRequestReports", "releaseRequestReports",
+                REPORTS).consumes(concat(List.of("sha", "parity.repository", "parity.counterpart",
+                        "parity.counterpartAt", "parity.unmatched", "parity.ignored"),
+                prefixed("parity.entries[].", PARITY_ENTRY), prefixed("parity.added[].", PARITY_ENTRY),
+                prefixed("parity.closed[].", List.of("now", "provider", "operationId", "madeBy",
+                        "introduction.shortSha", "introduction.tickets"))))
+                .anyLength("parity.entries", "parity.added", "parity.closed", "parity.entries[].introduction.tickets",
+                        "parity.added[].introduction.tickets", "parity.closed[].introduction.tickets"));
+        rows.add(row("qits release-request parity", PARITY_NO_REPORT, "getReleaseRequestReports",
+                "releaseRequestReports", NO_REPORT).consumes("sha"));
+        rows.add(row("qits parity list", PARITY, "getProjectParity", "projectParity", PROJECT_PARITY)
+                .consumes(concat(prefixed("repositories[].", List.of("repoId", "version", "counterpart",
+                        "counterpartAt", "unmatched", "ignored")),
+                        prefixed("repositories[].entries[].", PARITY_ENTRY)))
+                .anyLength("repositories", "repositories[].entries", "repositories[].entries[].introduction.tickets"));
+        rows.add(row("qits parity ticket", PARITY, "fileParityTicket", "fileParityTicket", FILE_TICKET)
+                .consumes(concat(PARITY_ACTION, List.of("ticket"))));
+        rows.add(row("qits parity ticket", PARITY_TICKET_FILED, "fileParityTicket", "fileParityTicket",
+                FILE_TICKET).consumes(concat(PARITY_ACTION, List.of("ticket"))));
+        rows.add(row("qits parity ignore", PARITY, "ignoreParityEntry", "ignoreParityEntry", IGNORE)
+                .consumes(concat(PARITY_ACTION, List.of("branch", "commit", "request", "reason"))));
+        rows.add(row("qits parity ignore", PARITY_IGNORED, "ignoreParityEntry", "ignoreParityEntry",
+                ignoreRefused(409)).consumes("message"));
+        rows.add(row("qits parity ignore", PARITY_AGENT_IGNORES, "ignoreParityEntry", "ignoreParityEntry",
+                ignoreRefused(403)));
         return List.copyOf(rows);
     }
 
