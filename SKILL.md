@@ -182,7 +182,7 @@ qits worktree show qits-123
 qits worktree finish qits-123
 ```
 
-- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER).
+- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>.
 - qits work update and qits work status never touch a worktree: these commands are the only ones that do.
 
 ## qits worktree take
@@ -200,7 +200,7 @@ qits worktree take [--checkout <dir>] [--repo <repository>...] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. |
 | `--repo <repository>...` | Another repository to make a worktree of, by name. Repeatable. |
 
 ### Examples
@@ -233,7 +233,7 @@ qits worktree create [--checkout <dir>] [--repo <repository>...] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. |
 | `--repo <repository>...` | Only this repository (and the wrapper), by name. Repeatable. |
 
 ### Examples
@@ -262,7 +262,7 @@ qits worktree remove [--checkout <dir>] [--repo <repository>...] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. |
 | `--repo <repository>...` | Only this repository's worktree, by name. Repeatable. |
 
 ### Examples
@@ -295,7 +295,7 @@ qits worktree finish [--checkout <dir>] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. |
 
 ### Examples
 
@@ -323,7 +323,7 @@ qits worktree show [--checkout <dir>] <item>
 | Name | What it does |
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. |
 
 ### Examples
 
@@ -348,13 +348,13 @@ qits worktree drop-artifact [--checkout <dir>] <item> <coordinate>
 |---|---|
 | `<item>` | The item: its qualified id, like qits-123. |
 | `<coordinate>` | <groupId>:<artifactId>[:<version>], as Maven names it. |
-| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER). |
+| `--checkout <dir>` | The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. |
 
 ### Examples
 
 ```
-qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract:2026.1130.222625
-qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract
+qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-coding-agents:2026.1130.222625
+qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-coding-agents
 ```
 
 ### Exit codes

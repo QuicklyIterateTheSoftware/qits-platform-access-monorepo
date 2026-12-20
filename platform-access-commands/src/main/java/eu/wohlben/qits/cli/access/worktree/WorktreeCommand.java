@@ -59,8 +59,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "  qits worktree show qits-123",
                 "  qits worktree finish qits-123",
                 "",
-                "- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER> "
-                        + "(falling back to QITS_AGENTS_DAEMON_WRAPPER).",
+                "- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>.",
                 "- qits work update and qits work status never touch a worktree: these commands are the only ones "
                         + "that do."})
 public class WorktreeCommand implements Runnable {
@@ -92,7 +91,7 @@ public class WorktreeCommand implements Runnable {
 
         @CommandLine.Option(names = "--checkout", paramLabel = "<dir>",
                 description = "The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, "
-                        + "else /workspace/<QITS_WORKTREE_WRAPPER> (falling back to QITS_AGENTS_DAEMON_WRAPPER).")
+                        + "else /workspace/<QITS_WORKTREE_WRAPPER>.")
         String checkout;
 
         private int failed;
@@ -550,8 +549,8 @@ public class WorktreeCommand implements Runnable {
                             + "Maven repository is never touched."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
-                    "  qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract:2026.1130.222625",
-                    "  qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-agents-contract"},
+                    "  qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-coding-agents:2026.1130.222625",
+                    "  qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-coding-agents"},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:Deleted, or it was not there.",
                     "1:It could not be deleted.",

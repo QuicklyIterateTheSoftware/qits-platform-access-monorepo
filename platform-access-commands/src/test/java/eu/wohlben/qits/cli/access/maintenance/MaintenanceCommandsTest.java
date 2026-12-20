@@ -77,7 +77,7 @@ class MaintenanceCommandsTest {
                 {"outcome":"WAITING_ON_RELEASES","summary":"all 2 owed bump(s) wait on a release already on its way",
                  "capacity":10,"free":2,"ciQueued":0,"owed":2,"held":1,"picks":[],"refused":[],
                  "standing":[
-                  {"repository":"qits-agents-daemon","reason":"BLOCKED","blockedBy":["qits-workspace-oci"],
+                  {"repository":"qits-workspace-daemon","reason":"BLOCKED","blockedBy":["qits-workspace-oci"],
                    "changes":[{"ecosystem":"docker","name":"qits/workspace","from":"2026.1216.1","to":"2026.1217.1"},
                               {"ecosystem":"maven","name":"eu.wohlben.qits:qits-eventstream","from":"1","to":"2"}],
                    "owedSince":"2026-12-16T20:00:00Z"},
@@ -140,7 +140,7 @@ class MaintenanceCommandsTest {
         assertThat(r.out()).contains("all 2 owed bump(s) wait on a release already on its way")
                 .contains("2 owed, 1 in flight")
                 .contains("REPOSITORY").contains("STATE").contains("WAITS ON").contains("CHANGES")
-                .contains("qits-agents-daemon").contains("WAITING").contains("qits-workspace-oci")
+                .contains("qits-workspace-daemon").contains("WAITING").contains("qits-workspace-oci")
                 .contains("qits/workspace 2026.1216.1 → 2026.1217.1 (+1 more)")
                 .contains("IN FLIGHT").contains("@qits/cli 2026.1216.1 → 2026.1217.1");
     }

@@ -112,8 +112,8 @@ public final class SystemContract {
     static final String KEEPING_ARTIFACTS_MIRROR = "a target keeping an artifacts mirror";
     /** qits-3005's state: a target's image mirror option. Pending until the pin reaches it. */
     static final String WITHOUT_IMAGE_MIRROR = "a target without an image mirror";
-    /** qits-4213: a workspace's work volume no lease holds. Pending until the pin records it. */
-    static final String UNUSED_WORKSPACE_WORK_VOLUME = "an unused workspace work volume (pending qits-system-goservice golden master)";
+    /** qits-4213: a workspace's work volume no lease holds. */
+    static final String UNUSED_WORKSPACE_WORK_VOLUME = "an unused workspace work volume";
     /** qits-3371's states: a release lease, running on a target or queued for release memory. */
     static final String RUNNING_RELEASE_LEASE = "a running release lease";
     static final String QUEUED_RELEASE_LEASE = "a queued release lease";

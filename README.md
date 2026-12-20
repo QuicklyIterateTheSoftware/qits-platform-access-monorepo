@@ -2236,10 +2236,10 @@ for it. Local git state only, plus the assignment `take` makes (the same `PATCH 
 free of local side effects.
 
 **Where.** The checkout is `--checkout`, else `QITS_WORKTREE_CHECKOUT`, else
-`/workspace/<QITS_WORKTREE_WRAPPER>` (falling back to `QITS_AGENTS_DAEMON_WRAPPER`; `/workspace/qits-qits`
+`/workspace/<QITS_WORKTREE_WRAPPER>` (`/workspace/qits-qits`
 for the qits developer). The
 worktrees go beside it, `<checkout parent>/worktrees/<qualified id>/<repository>`, the wrapper's
-named after `QITS_WORKTREE_WRAPPER` (or `QITS_AGENTS_DAEMON_WRAPPER`, else the checkout directory),
+named after `QITS_WORKTREE_WRAPPER` (else the checkout directory),
 and the item's own Maven repository is
 `<checkout parent>/worktrees/<qualified id>/.m2/repository`. A submodule's worktree is made through
 the submodule's clone in the checkout (`git -C <checkout>/<path> worktree add`), the path read from
@@ -2725,8 +2725,7 @@ there is no re-pin. A QUEUED lease of that work does not block it: it waits and 
 once the volume is gone. HTTP 409 `WORK_VOLUME_IN_USE` while a lease of that work is GRANTED,
 RUNNING, EXITED, FAILED or ENDING; HTTP 404 when that owner has no such volume. A volume on an
 offline target stays marked until its runner reports again. Its rows (`SystemContract`, state `an
-unused agent work volume`) wait as pending until `qits.system-golden-masters.version` reaches the
-qits-system-service release that records it.
+unused workspace work volume`) are verified against `qits-system-golden-masters`.
 
 **Disk use** (qits-3677). `qits targets docker df --target <name|id>` is the target's `docker system df`:
 one row per type (images, containers, local volumes, build cache) with TYPE, TOTAL, ACTIVE, SIZE and

@@ -349,7 +349,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                `work-volumes list|purge` (TargetWorkVolumesCommand, qits-3212) are the operator's
                listWorkVolumes and purgeWorkVolumeAsOperator; list names each target from listTargets
                after its own read, so its row runs TargetsApi.workVolumes and the command's table rows
-               rather than the command. Both rows wait in `an unused agent work volume`
+               rather than the command. Both rows use `an unused workspace work volume`
                `docker df` (TargetDockerCommand.DfCommand, qits-3677) is targetDiskUsage in `a connected
                target with a lease container`; TargetsApi.diskUsage gives that one GET 150 s
                (PlatformClient.get(uri, timeout)), because the service waits up to 135 s on the runner.
@@ -542,7 +542,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                its `claude` group is Interaction.LOCAL.
                Caller identity (`qits work list --assigned-to-me`, `--unassigned` without --project,
                and `qits worktree take`) uses WorkspacesApi#me (`GET /workspaces/api/agents/me`,
-               qits-4213), whose row in WorkspacesContract is pending the golden-masters release.
+               qits-4213), verified in WorkspacesContract.
                qits agents claude: what Claude Code runs. hook work-links (WorkLinks, the id matching;
                LinkProjects, the slug cache, refreshed by the same command's hidden --refresh started
                detached). The hook path never waits for the network and never fails: errors print nothing

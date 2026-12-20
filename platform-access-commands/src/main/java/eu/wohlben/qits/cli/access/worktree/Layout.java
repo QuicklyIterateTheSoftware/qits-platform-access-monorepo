@@ -33,8 +33,6 @@ final class Layout {
     static final String CHECKOUT_ENV = "QITS_WORKTREE_CHECKOUT";
     /** The standing agent's wrapper repository name, set by qits-workspaces' workspace-daemon. */
     static final String WRAPPER_ENV = "QITS_WORKTREE_WRAPPER";
-    /** Legacy wrapper name set by qits-agents-daemon, kept as a fallback during transition. */
-    static final String LEGACY_WRAPPER_ENV = "QITS_AGENTS_DAEMON_WRAPPER";
     static final String MAVEN_DIR = ".m2";
 
     /** A qualified id: the project's slug, a dash, the number. */
@@ -59,9 +57,6 @@ final class Layout {
     /** The layout around the checkout --checkout names, else {@value #CHECKOUT_ENV}, else {@code /workspace/<wrapper>}. */
     static Layout of(String option, Map<String, String> env) throws CliFailure {
         String wrapperName = blankToNull(env.get(WRAPPER_ENV));
-        if (wrapperName == null) {
-            wrapperName = blankToNull(env.get(LEGACY_WRAPPER_ENV));
-        }
         String named = blankToNull(option);
         if (named == null) {
             named = blankToNull(env.get(CHECKOUT_ENV));

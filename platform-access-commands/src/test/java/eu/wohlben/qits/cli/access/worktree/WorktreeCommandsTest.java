@@ -431,22 +431,22 @@ class WorktreeCommandsTest {
 
     @Test
     void dropArtifactDeletesOneVersionOrEveryVersionFromTheItemsRepositoryOnly() throws Exception {
-        Path artifact = root.resolve("qits-7/.m2/repository/eu/wohlben/qits/qits-agents-contract");
+        Path artifact = root.resolve("qits-7/.m2/repository/eu/wohlben/qits/qits-coding-agents");
         Files.createDirectories(artifact.resolve("2026.1130.222625"));
         Files.writeString(artifact.resolve("2026.1130.222625/a.jar"), "jar");
         Files.createDirectories(artifact.resolve("2026.1201.1"));
 
-        Result one = run("worktree", "drop-artifact", "qits-7", "eu.wohlben.qits:qits-agents-contract:2026.1130.222625");
+        Result one = run("worktree", "drop-artifact", "qits-7", "eu.wohlben.qits:qits-coding-agents:2026.1130.222625");
         assertThat(one.exit()).as(one.err()).isZero();
         assertThat(one.out()).contains("dropped " + artifact.resolve("2026.1130.222625"));
         assertThat(artifact.resolve("2026.1130.222625")).doesNotExist();
         assertThat(artifact.resolve("2026.1201.1")).isDirectory();
 
-        Result again = run("worktree", "drop-artifact", "qits-7", "eu.wohlben.qits:qits-agents-contract:2026.1130.222625");
+        Result again = run("worktree", "drop-artifact", "qits-7", "eu.wohlben.qits:qits-coding-agents:2026.1130.222625");
         assertThat(again.exit()).isZero();
         assertThat(again.out()).contains("nothing to drop");
 
-        assertThat(run("worktree", "drop-artifact", "qits-7", "eu.wohlben.qits:qits-agents-contract").exit()).isZero();
+        assertThat(run("worktree", "drop-artifact", "qits-7", "eu.wohlben.qits:qits-coding-agents").exit()).isZero();
         assertThat(artifact).doesNotExist();
 
         for (String bad : List.of("..:x", "a", "a:b:c:d", "a/b:c")) {
@@ -474,7 +474,7 @@ class WorktreeCommandsTest {
     // --- Layout ---
 
     @Test
-    void layoutUsesWorktreeWrapperOverCheckoutBasenameAndFallsBackToLegacyEnv() throws Exception {
+    void layoutUsesWorktreeWrapperOverCheckoutBasename() throws Exception {
         Path ws = scratch.resolve("layout-ws");
         Path base = ws.resolve("base");
         Files.createDirectories(base.resolve(".git"));
@@ -485,18 +485,6 @@ class WorktreeCommandsTest {
         assertThat(withWrapper.checkout).isEqualTo(base.toAbsolutePath().normalize());
         assertThat(withWrapper.wrapper).isEqualTo("qits-qits");
         assertThat(withWrapper.root).isEqualTo(ws.resolve("worktrees").toAbsolutePath().normalize());
-
-        Layout withLegacy = Layout.of(null, Map.of(
-                "QITS_WORKTREE_CHECKOUT", base.toString(),
-                "QITS_AGENTS_DAEMON_WRAPPER", "qits-qits"));
-        assertThat(withLegacy.wrapper).isEqualTo("qits-qits");
-        assertThat(withLegacy.root).isEqualTo(ws.resolve("worktrees").toAbsolutePath().normalize());
-
-        Layout preferred = Layout.of(null, Map.of(
-                "QITS_WORKTREE_CHECKOUT", base.toString(),
-                "QITS_WORKTREE_WRAPPER", "qits-new",
-                "QITS_AGENTS_DAEMON_WRAPPER", "qits-old"));
-        assertThat(preferred.wrapper).isEqualTo("qits-new");
 
         Layout fromDir = Layout.of(null, Map.of("QITS_WORKTREE_CHECKOUT", checkout.toString()));
         assertThat(fromDir.wrapper).isEqualTo("qits-qits");

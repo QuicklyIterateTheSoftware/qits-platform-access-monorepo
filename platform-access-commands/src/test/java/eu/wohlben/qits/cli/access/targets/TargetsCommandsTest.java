@@ -1272,7 +1272,7 @@ class TargetsCommandsTest {
 
     private static String lease(String state, String detail) {
         return """
-                {"id":"%s","slotType":"AGENT","ownerApp":"qits-agents","ownerRef":"run-7","projectId":null,"workKey":null,
+                {"id":"%s","slotType":"WORKSPACE","ownerApp":"qits-workspaces","ownerRef":"run-7","projectId":null,"workKey":null,
                  "pinTargetId":null,"targetId":"%s","priority":5,"state":"%s","spec":{},"specHash":"abc",
                  "adopt":null,"exitCode":null,"detail":%s,"requestedAt":"2026-10-23T09:00:00Z",
                  "grantedAt":"2026-10-23T09:00:05Z","startedAt":"2026-10-23T09:00:10Z","endedAt":null}
@@ -1286,7 +1286,7 @@ class TargetsCommandsTest {
         Result shown = run("targets", "leases", "show", LEASE);
 
         assertThat(shown.exit()).as(shown.err()).isZero();
-        assertThat(shown.out()).contains(LEASE).contains("qits-agents/run-7").contains("RUNNING").contains(TARGET);
+        assertThat(shown.out()).contains(LEASE).contains("qits-workspaces/run-7").contains("RUNNING").contains(TARGET);
         assertThat(platform.requests("GET", "/system/api/leases")).isEmpty();
 
         Result json = run("targets", "-o", "json", "leases", "show", LEASE);
@@ -1389,7 +1389,7 @@ class TargetsCommandsTest {
         assertThat(shown.out()).containsPattern("oom kills\\s+-");
         assertThat(shown.out()).containsPattern("memory peak\\s+-");
         // Every field printed before this ticket is unaffected.
-        assertThat(shown.out()).contains(LEASE).contains("qits-agents/run-7").contains("RUNNING").contains(TARGET);
+        assertThat(shown.out()).contains(LEASE).contains("qits-workspaces/run-7").contains("RUNNING").contains(TARGET);
     }
 
     @Test
@@ -2581,7 +2581,7 @@ class TargetsCommandsTest {
         assertThat(leases.out()).containsPattern(RELEASE_LEASE
                 + "\\s+RELEASE\\s+qits-release/rr-7-build\\s+rel-qits-rr-7\\s+RUNNING\\s+4000 MB\\s+-");
         assertThat(leases.out()).containsPattern("rel-qits-rr-7\\s+QUEUED\\s+4000 MB");
-        assertThat(leases.out()).containsPattern("qits-agents/run-7\\s+-\\s+RUNNING\\s+-\\s+-");
+        assertThat(leases.out()).containsPattern("qits-workspaces/run-7\\s+-\\s+RUNNING\\s+-\\s+-");
     }
 
     @Test
