@@ -1,0 +1,716 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits parity --project contract-00000001 list
+contract-suite-app at 2026.1209.104500: 2 unmatched, 1 ignored, compared with contract-suite-cli at
+release 2026.1208.170000.
+  STATUS     PROVIDER                      OPERATION                  MADE BY             LACKED BY
+          INTRODUCED           ACTIONS       REASON
+  ignored    qits-artifacts-goservice      listDaemonVersions         contract-suite-app  contract-s
+uite-cli  c7310f16d qits-3560  -             the qits CLI has no command for the daemon versions yet
+  unmatched  qits-observability-goservice  getMemoryReport            contract-suite-app  contract-s
+uite-cli  4539b547c qits-3830  add qits-900  -
+  unmatched  qits-release-service          listReleaseRequestThreads  contract-suite-app  contract-s
+uite-cli  f35b1c22d qits-3639  -             -
+
+contract-suite-cli at 2026.1208.170000: 1 unmatched, 1 ignored, compared with contract-suite-app at
+release 2026.1208.120000.
+  STATUS     PROVIDER                  OPERATION           MADE BY             LACKED BY           I
+NTRODUCED           ACTIONS  REASON
+  ignored    qits-artifacts-goservice  getApk              contract-suite-cli  contract-suite-app  d
+13fe522a qits-2397  -        the landing offers no APK download
+  unmatched  qits-projects-goservice   getWorkDossierPage  contract-suite-cli  contract-suite-app  e
+24a0b11c qits-3700  -        -
+$
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits parity --project contract-00000001 list
+contract-suite-app at 2026.1209.104500: 2 unmatched, 1 ignored, compared with contract-suite-cli at
+release 2026.1208.170000.
+  STATUS     PROVIDER                      OPERATION                  MADE BY             LACKED BY
+          INTRODUCED           ACTIONS       REASON
+  ignored    qits-artifacts-goservice      listDaemonVersions         contract-suite-app  contract-s
+uite-cli  c7310f16d qits-3560  -             the qits CLI has no command for the daemon versions yet
+  unmatched  qits-observability-goservice  getMemoryReport            contract-suite-app  contract-s
+uite-cli  4539b547c qits-3830  add qits-900  -
+  unmatched  qits-release-service          listReleaseRequestThreads  contract-suite-app  contract-s
+uite-cli  f35b1c22d qits-3639  -             -
+
+contract-suite-cli at 2026.1208.170000: 1 unmatched, 1 ignored, compared with contract-suite-app at
+release 2026.1208.120000.
+  STATUS     PROVIDER                  OPERATION           MADE BY             LACKED BY           I
+NTRODUCED           ACTIONS  REASON
+  ignored    qits-artifacts-goservice  getApk              contract-suite-cli  contract-suite-app  d
+13fe522a qits-2397  -        the landing offers no APK download
+  unmatched  qits-projects-goservice   getWorkDossierPage  contract-suite-cli  contract-suite-app  e
+24a0b11c qits-3700  -        -
+$
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits parity --project contract-00000001 list -o json
+{
+  "repositories" : [ {
+    "repoId" : "00000000-0000-4000-8000-000000000002",
+    "repoName" : "contract-suite-app",
+    "version" : "2026.1209.104500",
+    "sha" : "0000000000000000000000000000000000000001",
+    "counterpart" : "contract-suite-cli",
+    "counterpartAt" : "release 2026.1208.170000",
+    "unmatched" : 2,
+    "ignored" : 1,
+    "entries" : [ {
+      "provider" : "qits-artifacts-goservice",
+      "operationId" : "listDaemonVersions",
+      "madeBy" : "contract-suite-app",
+      "lackedBy" : "contract-suite-cli",
+      "status" : "ignored",
+      "reason" : "the qits CLI has no command for the daemon versions yet",
+      "pact" : "pacts/contract-suite-app_qits-artifacts-goservice.json",
+      "introduction" : {
+        "sha" : "0000000000000000000000000000000000000002",
+        "shortSha" : "c7310f16d",
+        "subject" : "chore(qits-3560): the artifacts page lists the daemon versions",
+        "author" : "A Person",
+        "date" : "2026-01-01T00:00:00Z",
+        "tickets" : [ "qits-3560" ]
+      },
+      "actions" : {
+        "add" : null,
+        "remove" : null,
+────────────────────────────────────────────────────────────────────────────────
+$ qits parity --project contract-00000001 list -o json
+{
+  "repositories" : [ {
+    "repoId" : "00000000-0000-4000-8000-000000000002",
+    "repoName" : "contract-suite-app",
+    "version" : "2026.1209.104500",
+    "sha" : "0000000000000000000000000000000000000001",
+    "counterpart" : "contract-suite-cli",
+    "counterpartAt" : "release 2026.1208.170000",
+    "unmatched" : 2,
+    "ignored" : 1,
+    "entries" : [ {
+      "provider" : "qits-artifacts-goservice",
+      "operationId" : "listDaemonVersions",
+      "madeBy" : "contract-suite-app",
+      "lackedBy" : "contract-suite-cli",
+      "status" : "ignored",
+      "reason" : "the qits CLI has no command for the daemon versions yet",
+      "pact" : "pacts/contract-suite-app_qits-artifacts-goservice.json",
+      "introduction" : {
+        "sha" : "0000000000000000000000000000000000000002",
+        "shortSha" : "c7310f16d",
+        "subject" : "chore(qits-3560): the artifacts page lists the daemon versions",
+        "author" : "A Person",
+        "date" : "2026-01-01T00:00:00Z",
+        "tickets" : [ "qits-3560" ]
+      },
+      "actions" : {
+        "add" : null,
+        "remove" : null,
+────────────────────────────────────────────────────────────────────────────────
+$ qits parity --project contract-00000001 ignore --provider qits-observability-goservice --operation
+ getMemoryReport --made-by contract-suite-app --reason 'no memory report yet'
+403 - this credential is qits:agent, which reads but does not write
+Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/release/api/projects/00000000-0
+000-4000-8000-000000000001/parity/ignores
+Ignoring a parity entry is for a person holding qits:admin. File a ticket instead (`qits parity tick
+et --kind add|remove ...`), or ask a person to ignore it.
+$ echo $?
+1
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+$ qits parity --project contract-00000001 ignore --provider qits-observability-goservice --operation
+ getMemoryReport --made-by contract-suite-app --reason 'no memory report yet'
+403 - this credential is qits:agent, which reads but does not write
+Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/release/api/projects/00000000-0
+000-4000-8000-000000000001/parity/ignores
+Ignoring a parity entry is for a person holding qits:admin. File a ticket instead (`qits parity tick
+et --kind add|remove ...`), or ask a person to ignore it.
+$ echo $?
+1
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
