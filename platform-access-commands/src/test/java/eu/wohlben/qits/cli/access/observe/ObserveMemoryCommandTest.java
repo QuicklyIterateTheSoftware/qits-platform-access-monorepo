@@ -79,18 +79,18 @@ class ObserveMemoryCommandTest {
 
     private static final String REPORT = """
             {"days":10,"from":"2025-12-23","until":"2026-01-01","services":[
-             {"service":"qits-example","peakBytes":260000000,"limitBytes":536870912,"oomKills":1,"limitHits":7,
+             {"service":"qits-example","peakBytes":260000000,"workingSetPeakBytes":250000000,"limitBytes":536870912,"oomKills":1,"limitHits":7,
               "oomEvents":1,"peakDay":"2025-12-31",
               "versions":[
-               {"version":"2026.1231.120000","peakBytes":150000000,"limitBytes":536870912,"oomKills":0,"limitHits":0,
+               {"version":"2026.1231.120000","peakBytes":150000000,"workingSetPeakBytes":80000000,"limitBytes":536870912,"oomKills":0,"limitHits":0,
                 "oomEvents":0,"firstDay":"2026-01-01","lastDay":"2026-01-01"},
-               {"version":"2026.1230.100000\\u001b[2J","peakBytes":260000000,"limitBytes":268435456,"oomKills":1,
-                "limitHits":7,"oomEvents":1,"firstDay":"2025-12-30","lastDay":"2025-12-31"}],
+               {"version":"2026.1230.100000\\u001b[2J","peakBytes":260000000,"workingSetPeakBytes":250000000,
+                "limitBytes":268435456,"oomKills":1,"limitHits":7,"oomEvents":1,"firstDay":"2025-12-30","lastDay":"2025-12-31"}],
               "daily":[
-               {"day":"2025-12-30","peakBytes":200000000,"limitBytes":268435456,"oomKills":0,"limitHits":3,"oomEvents":0},
-               {"day":"2025-12-31","peakBytes":260000000,"limitBytes":268435456,"oomKills":1,"limitHits":4,"oomEvents":1},
-               {"day":"2026-01-01","peakBytes":150000000,"limitBytes":536870912,"oomKills":0,"limitHits":0,"oomEvents":0}]},
-             {"service":"qits-other","peakBytes":50000000,"limitBytes":null,"oomKills":0,"limitHits":0,"oomEvents":0,
+               {"day":"2025-12-30","peakBytes":200000000,"workingSetPeakBytes":null,"limitBytes":268435456,"oomKills":0,"limitHits":3,"oomEvents":0},
+               {"day":"2025-12-31","peakBytes":260000000,"workingSetPeakBytes":250000000,"limitBytes":268435456,"oomKills":1,"limitHits":4,"oomEvents":1},
+               {"day":"2026-01-01","peakBytes":150000000,"workingSetPeakBytes":80000000,"limitBytes":536870912,"oomKills":0,"limitHits":0,"oomEvents":0}]},
+             {"service":"qits-other","peakBytes":50000000,"workingSetPeakBytes":null,"limitBytes":null,"oomKills":0,"limitHits":0,"oomEvents":0,
               "peakDay":"2026-01-01","versions":[],"daily":[]}]}
             """;
 
@@ -101,11 +101,14 @@ class ObserveMemoryCommandTest {
         assertThat(run("observe", "memory")).as(err()).isZero();
         assertThat(platform.requests("GET", MEMORY).getFirst().query()).isEqualTo("days=10");
         assertThat(out()).contains("Container memory 2025-12-23 to 2026-01-01 (UTC):")
-                .contains("SERVICE").contains("LIMIT").contains("PEAK").contains("OF LIMIT").contains("PEAK DAY")
-                .contains("OOM KILLS").contains("LIMIT HITS")
-                .contains("qits-example").contains("512.0 MiB").contains("248.0 MiB").contains("48%")
-                .contains("2025-12-31")
-                .contains("qits-other").contains("none").contains("47.7 MiB")
+                .contains("SERVICE").contains("LIMIT").contains("PEAK ANON").contains("OF LIMIT")
+                .contains("CGROUP PEAK (INCL. PAGE CACHE)").contains("CGROUP PEAK DAY")
+                .contains("OOM KILLS").contains("LIMIT HITS (INCL. CACHE RECLAIM)")
+                .contains("qits-example").contains("512.0 MiB").contains("238.4 MiB").contains("47%")
+                .contains("248.0 MiB").contains("2025-12-31")
+                .contains("qits-other").contains("none").contains("47.7 MiB").contains("unknown")
+                .contains("OF LIMIT is judged on it")
+                .doesNotContain("48%")
                 .doesNotContain("versions of");
     }
 
@@ -116,9 +119,38 @@ class ObserveMemoryCommandTest {
         assertThat(run("observe", "memory", "--service", "qits-example", "--days", "3")).as(err()).isZero();
         assertThat(platform.requests("GET", MEMORY).getFirst().query()).isEqualTo("days=3&service=qits-example");
         assertThat(out()).contains("versions of qits-example:").contains("2026.1231.120000")
-                .contains("2025-12-30 to 2025-12-31").contains("256.0 MiB").contains("97%")
+                .contains("2025-12-30 to 2025-12-31").contains("256.0 MiB").contains("93%")
                 .contains("days:").contains("2025-12-30")
+                .contains("unknown: no anon memory was kept")
                 .doesNotContain(String.valueOf(ESC));
+    }
+
+    @Test
+    void aServiceWithLittleAnonMemoryIsNotNearItsLimitWhenTheCacheFillsIt() {
+        // qits-4289: the cgroup peak reaches the limit because the page cache fills it, while the
+        // process itself uses 16 MiB of 256 MiB.
+        platform.answer("GET", MEMORY, """
+                {"days":10,"from":"2025-12-23","until":"2026-01-01","services":[
+                 {"service":"qits-githost-goservice","peakBytes":268435456,"workingSetPeakBytes":16777216,
+                  "limitBytes":268435456,"oomKills":0,"limitHits":1490000,"oomEvents":0,"peakDay":"2025-12-31",
+                  "versions":[],"daily":[]}]}
+                """);
+
+        assertThat(run("observe", "memory")).as(err()).isZero();
+        assertThat(out()).contains("16.0 MiB").contains("6%").contains("256.0 MiB").contains("1490000")
+                .doesNotContain("100%");
+    }
+
+    @Test
+    void anUnknownAnonPeakIsNeverZeroPercent() {
+        platform.answer("GET", MEMORY, """
+                {"days":10,"from":"2025-12-23","until":"2026-01-01","services":[
+                 {"service":"qits-old","peakBytes":200000000,"workingSetPeakBytes":null,"limitBytes":268435456,
+                  "oomKills":0,"limitHits":0,"oomEvents":0,"peakDay":"2025-12-31","versions":[],"daily":[]}]}
+                """);
+
+        assertThat(run("observe", "memory")).as(err()).isZero();
+        assertThat(out()).contains("unknown").contains("unknown: no anon memory was kept").doesNotContain("0%");
     }
 
     @Test

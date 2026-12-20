@@ -24,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * metric's series, recorded since qits-observability-service 2026.1210.170745.
  * <p>
  * {@code observe memory} (qits-3830) reads the daily memory table, recorded since
- * qits-observability-goservice 2026.1219.210944.
+ * qits-observability-goservice 2026.1219.210944, and its peak anon memory ({@code workingSetPeakBytes},
+ * qits-4289, recorded since 2026.1220.160711), which a service whose days predate it answers null.
  * <p>
  * {@code observe issues list|show|dismiss} (epic qits-2538) read and dismiss the stored error
  * issues in {@link #STORED_ISSUES}, pending until the pin reaches qits-observability-service
@@ -115,10 +116,10 @@ public final class ObservabilityContract {
                             command("observe", "memory", "--days", "{days}"))
                     .consumes(BASE.held(DAILY_MEMORY, "getMemoryReport", List.of("from", "until",
                             "services[].service", "services[].limitBytes", "services[].peakBytes",
-                            "services[].peakDay", "services[].oomKills", "services[].limitHits",
+                            "services[].workingSetPeakBytes", "services[].peakDay", "services[].oomKills", "services[].limitHits",
                             "services[].versions")))
                     .anyLength("services", "services[].versions", "services[].daily")
-                    .orNull("services[].limitBytes"),
+                    .orNull("services[].limitBytes", "services[].workingSetPeakBytes"),
             issues("qits observe issues list", "listErrorIssues", "issues", command("observe", "issues", "list"))
                     .consumes(BASE.held(STORED_ISSUES, "listErrorIssues", List.of("issues[].fingerprint",
                             "issues[].state", "issues[].serviceName", "issues[].occurrences", "issues[].lastSeen",

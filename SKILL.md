@@ -6130,9 +6130,9 @@ qits observe rules show <repositoryId> <ruleId> -o json
 
 ## qits observe memory
 
-Container memory per service, from the daily memory table qits-observability keeps for 35 days: the limit in force, the peak over the last --days days (container.memory.peak, the cgroup's high-water mark), how much of the limit that is, the day of the peak, the OOM kills and how often the limit was hit (memory.events max). Every service container is read, Java and Go alike.
+Container memory per service, from the daily memory table qits-observability keeps for 35 days: the limit in force, the peak anon memory over the last --days days (container.memory.anon, the process's own memory) and how much of the limit that is, the cgroup peak (container.memory.peak, which includes the page cache) and its day, the OOM kills and how often the limit was hit (memory.events max, which counts page cache reclaim too). Days kept before the table recorded anon memory show it as unknown. Every service container is read, Java and Go alike.
 
-With --service, also that service's deployed versions (peak, limit, kills and hits each) and its days. Reads GET /observability/api/memory; -o json prints the service's answer.
+With --service, also that service's deployed versions (peak anon, cgroup peak, limit, kills and hits each) and its days. Reads GET /observability/api/memory; -o json prints the service's answer.
 
 ```
 qits observe memory [--days <n>] [--observability-url <url>] [--output <text|json>] [--service <name>]

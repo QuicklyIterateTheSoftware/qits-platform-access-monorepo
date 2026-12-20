@@ -675,7 +675,8 @@
                     "version": "2026.1231.120000",
                     "workingSetPeakBytes": 80000000
                   }
-                ]
+                ],
+                "workingSetPeakBytes": 250000000
               }
             ],
             "until": "2026-01-01"
@@ -854,6 +855,20 @@
               "matchers": [
                 {
                   "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.services[*].workingSetPeakBytes": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 },
                 {
                   "match": "null"
