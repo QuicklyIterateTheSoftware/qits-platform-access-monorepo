@@ -665,13 +665,15 @@
                 "versions": [
                   {
                     "firstDay": "2026-01-01",
+                    "firstSeenAt": "2026-01-01T00:00:00Z",
                     "lastDay": "2026-01-01",
                     "limitBytes": 536870912,
                     "limitHits": 0,
                     "oomEvents": 0,
                     "oomKills": 0,
                     "peakBytes": 150000000,
-                    "version": "2026.1231.120000"
+                    "version": "2026.1231.120000",
+                    "workingSetPeakBytes": 80000000
                   }
                 ]
               }
@@ -776,6 +778,18 @@
                 }
               ]
             },
+            "$.services[*].versions[*].firstSeenAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
             "$.services[*].versions[*].lastDay": {
               "combine": "AND",
               "matchers": [
@@ -832,6 +846,17 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.services[*].versions[*].workingSetPeakBytes": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             },
@@ -1484,6 +1509,7 @@
                   "description": "",
                   "epochNanos": 1767225601000000000,
                   "max": null,
+                  "metadata": {},
                   "min": null,
                   "name": "jvm.memory.used",
                   "negative": null,
@@ -1515,6 +1541,7 @@
                   "description": "",
                   "epochNanos": 1767225601000000000,
                   "max": null,
+                  "metadata": {},
                   "min": null,
                   "name": "http.server.requests",
                   "negative": null,
