@@ -40,10 +40,12 @@ import java.util.Objects;
  * @param orNull consumed paths of the answer that may also be null: see {@link #orNull(String...)}
  * @param notAnId consumed paths of the answer the recording freezes as ids that are any string: see
  *     {@link #notAnId(String...)}
+ * @param added top-level members the command sends that the recorded JSON request body lacks, each with
+ *     its value: see {@link #sendsWith}
  */
 public record CliRow(GoldenInteraction interaction, String reaches, String request, Call call,
         Map<String, String> fieldsMatching, java.util.List<String> unsent, java.util.List<String> orNull,
-        java.util.List<String> notAnId) {
+        java.util.List<String> notAnId, Map<String, String> added) {
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -54,7 +56,7 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     }
 
     public CliRow(GoldenInteraction interaction, String reaches, String request, Call call) {
-        this(interaction, reaches, request, call, Map.of(), java.util.List.of(), java.util.List.of(), java.util.List.of());
+        this(interaction, reaches, request, call, Map.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), Map.of());
     }
 
     public CliRow {
@@ -62,6 +64,7 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
         unsent = java.util.List.copyOf(unsent);
         orNull = java.util.List.copyOf(orNull);
         notAnId = java.util.List.copyOf(notAnId);
+        added = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(added));
         Objects.requireNonNull(interaction, "interaction");
         Objects.requireNonNull(call, "call");
         if (reaches == null && "command".equals(interaction.trigger().kind())) {
@@ -95,37 +98,37 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
 
     /** The same row, reading {@code paths} of the answer: see {@link GoldenInteraction#consumes}. */
     public CliRow consumes(String... paths) {
-        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
+        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId, added);
     }
 
     /** {@link #consumes(String...)} over a list. */
     public CliRow consumes(java.util.List<String> paths) {
-        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
+        return new CliRow(interaction.consumes(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId, added);
     }
 
     /** The same row, not pinning the length of the arrays at {@code patterns}. */
     public CliRow anyLength(String... patterns) {
-        return new CliRow(interaction.anyLength(patterns), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
+        return new CliRow(interaction.anyLength(patterns), reaches, request, call, fieldsMatching, unsent, orNull, notAnId, added);
     }
 
     /** The same row, binding the recorded values at {@code paths} exactly. */
     public CliRow exact(String... paths) {
-        return new CliRow(interaction.exact(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
+        return new CliRow(interaction.exact(paths), reaches, request, call, fieldsMatching, unsent, orNull, notAnId, added);
     }
 
     /** The same row, sending {@code name: value}; a {@code {param}} in the value comes from the state. */
     public CliRow header(String name, String value) {
-        return new CliRow(interaction.header(name, value), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
+        return new CliRow(interaction.header(name, value), reaches, request, call, fieldsMatching, unsent, orNull, notAnId, added);
     }
 
     /** The same row, reading the response headers {@code names}. */
     public CliRow readsHeader(String... names) {
-        return new CliRow(interaction.readsHeader(names), reaches, request, call, fieldsMatching, unsent, orNull, notAnId);
+        return new CliRow(interaction.readsHeader(names), reaches, request, call, fieldsMatching, unsent, orNull, notAnId, added);
     }
 
     /** The same row, naming its door: {@code GET /ci/api/runs/{runId}}. Required while it is not recorded. */
     public CliRow request(String door) {
-        return new CliRow(interaction, reaches, door, call, fieldsMatching, unsent, orNull, notAnId);
+        return new CliRow(interaction, reaches, door, call, fieldsMatching, unsent, orNull, notAnId, added);
     }
 
     /**
@@ -137,7 +140,7 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow fieldMatches(String name, String regex) {
         java.util.LinkedHashMap<String, String> all = new java.util.LinkedHashMap<>(fieldsMatching);
         all.put(name, regex);
-        return new CliRow(interaction, reaches, request, call, all, unsent, orNull, notAnId);
+        return new CliRow(interaction, reaches, request, call, all, unsent, orNull, notAnId, added);
     }
 
     /**
@@ -151,7 +154,20 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow sendsWithout(String... names) {
         java.util.List<String> all = new java.util.ArrayList<>(unsent);
         all.addAll(java.util.List.of(names));
-        return new CliRow(interaction, reaches, request, call, fieldsMatching, all, orNull, notAnId);
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, all, orNull, notAnId, added);
+    }
+
+    /**
+     * The same row, sending {@code name: value} in the JSON request body besides what the recording
+     * holds: a top-level member the provider takes but recorded its state without, for a caller that
+     * names itself (qits-4233: the redeem's {@code client}, {@code qits-cli}, which the provider records
+     * only for the qits app). The pact holds the body with it, so the provider is verified against the
+     * request the command really sends, and the mock refuses a command that leaves it out.
+     */
+    public CliRow sendsWith(String name, String value) {
+        java.util.LinkedHashMap<String, String> all = new java.util.LinkedHashMap<>(added);
+        all.put(name, value);
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, orNull, notAnId, all);
     }
 
     /**
@@ -165,7 +181,7 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow orNull(String... paths) {
         java.util.List<String> all = new java.util.ArrayList<>(orNull);
         all.addAll(java.util.List.of(paths));
-        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, all, notAnId);
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, all, notAnId, added);
     }
 
     /**
@@ -179,16 +195,20 @@ public record CliRow(GoldenInteraction interaction, String reaches, String reque
     public CliRow notAnId(String... paths) {
         java.util.List<String> all = new java.util.ArrayList<>(notAnId);
         all.addAll(java.util.List.of(paths));
-        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, orNull, all);
+        return new CliRow(interaction, reaches, request, call, fieldsMatching, unsent, orNull, all, added);
     }
 
-    /** {@link #exampleBody}, without the members {@link #sendsWithout} names: what the command sends. */
+    /**
+     * {@link #exampleBody}, without the members {@link #sendsWithout} names and with those {@link
+     * #sendsWith} adds: what the command sends.
+     */
     public JsonNode sentBody(Operation recorded) {
         JsonNode body = exampleBody(recorded);
         if (body != null && body.isObject()) {
             for (String name : unsent) {
                 remove((com.fasterxml.jackson.databind.node.ObjectNode) body, name);
             }
+            added.forEach(((com.fasterxml.jackson.databind.node.ObjectNode) body)::put);
         }
         return body;
     }

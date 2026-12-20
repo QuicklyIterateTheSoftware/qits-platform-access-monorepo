@@ -216,7 +216,7 @@ public final class FakePlatformMain {
         platform.answer("GET", "/deployments/api/settings", fixture("deployment-settings.json"));
         refuse("DELETE", "/deployments/api/settings/qits-ci/dev/WEBHOOK_URL");
         platform.answer("GET", "/deployments/api/egress-grants", fixture("egress-grants.json"));
-        platform.answer("GET", "/deployments/api/resolver-drift", golden("qits-deployments-service",
+        platform.answer("GET", "/deployments/api/resolver-drift", golden("qits-deployments-goservice",
                 "qits-deployments", "a private service whose resolvers drift", "getResolverDrift"));
         refuse("POST", "/deployments/api/resolver-drift/align");
     }

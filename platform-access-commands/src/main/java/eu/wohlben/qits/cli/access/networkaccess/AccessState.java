@@ -28,11 +28,15 @@ import java.util.Optional;
  * @param version that image's tag
  * @param cli     the qits CLI version that last set the companion up (qits-3503); null when unknown
  *                or written by an older CLI
+ * @param domain  the platform's domain as the tunnel's edge names it ({@code wohlben.eu}); null when
+ *                written by an older CLI. It is how the companion's proxy knows the platform's hosts
+ *                before anyone signed in: right after {@code qits onboarding} joined, {@code qits
+ *                login} itself must go through the companion (qits-4233)
  */
 @RegisterForReflection
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record AccessState(String peerId, String proxy, String image, String version, String cli) {
+public record AccessState(String peerId, String proxy, String image, String version, String cli, String domain) {
 
     public static final String FILE_NAME = "access.json";
 

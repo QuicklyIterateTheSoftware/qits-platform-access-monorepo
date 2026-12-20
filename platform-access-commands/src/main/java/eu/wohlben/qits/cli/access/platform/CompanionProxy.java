@@ -1,5 +1,6 @@
 package eu.wohlben.qits.cli.access.platform;
 
+import eu.wohlben.qits.cli.access.idp.IdpUrl;
 import eu.wohlben.qits.cli.access.networkaccess.AccessState;
 import eu.wohlben.qits.cli.access.session.Session;
 import eu.wohlben.qits.cli.access.session.SessionFile;
@@ -202,12 +203,21 @@ public final class CompanionProxy extends ProxySelector {
         }
     }
 
-    /** {@code .qits.<domain>}, from the session's idp ({@code https://idp.qits.<domain>/idp}); null without one. */
+    /**
+     * {@code .qits.<domain>}, from the session's idp ({@code https://idp.qits.<domain>/idp}); without a
+     * session, from the domain access.json names (qits-4233): a workstation {@code qits onboarding}
+     * just joined has a companion and no session yet, and its {@code qits login} reaches the private
+     * idp only through the companion. Null with neither.
+     */
     static String suffix(SessionFile session) {
         try {
             Optional<Session> read = session.read();
             if (read.isEmpty()) {
-                return null;
+                return AccessState.readQuietly(session.directory()).map(AccessState::domain)
+                        .map(d -> d.strip().toLowerCase(Locale.ROOT))
+                        .filter(d -> d.matches("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+"))
+                        .map(d -> "." + IdpUrl.PROJECT + "." + d)
+                        .orElse(null);
             }
             String host = URI.create(read.get().idpUrl().strip()).getHost();
             if (host == null || !host.toLowerCase(Locale.ROOT).startsWith("idp.")) {

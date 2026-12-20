@@ -147,6 +147,8 @@ public record CliPact(
      *   <li>A member of a JSON request body the row does not send ({@link CliRow#sendsWithout}) is
      *       left out of the body, with any rule or generator of its own: the provider still records
      *       its request with a field it has deprecated, and the pact must not demand it.</li>
+     *   <li>A top-level member the row sends besides the recorded ones ({@link CliRow#sendsWith}) is
+     *       added to the body: the provider takes it but recorded the state without it.</li>
      *   <li>A consumed answer path the row accepts null at ({@link CliRow#orNull}) gets its matchers
      *       OR {@code null}: the recording holds a value there in every element, the provider does
      *       not.</li>
@@ -163,7 +165,7 @@ public record CliPact(
             boolean jsonString = op.binaryBody() == null && op.body() != null && op.body().isTextual()
                     && op.contentType() != null && isJson(op.contentType()) && !parses(op.body().asText());
             if (type == null && !jsonString && row.fieldsMatching().isEmpty() && row.unsent().isEmpty()
-                    && row.orNull().isEmpty() && row.notAnId().isEmpty()) {
+                    && row.added().isEmpty() && row.orNull().isEmpty() && row.notAnId().isEmpty()) {
                 continue;
             }
             for (var interaction : pact.getInteractions()) {
@@ -175,6 +177,9 @@ public record CliPact(
                     orNull(http.getResponse(), row.orNull());
                     if (!row.unsent().isEmpty()) {
                         withoutMembers(request, row.unsent());
+                    }
+                    if (!row.added().isEmpty()) {
+                        withMembers(request, row.added());
                     }
                     if (jsonString) {
                         request.setBody(OptionalBody.body(
@@ -290,6 +295,25 @@ public record CliPact(
             if (generators != null) {
                 generators.remove("$." + name);
             }
+        }
+    }
+
+    /** {@code request}'s JSON body with the top-level members {@code added} besides the recorded ones. */
+    private static void withMembers(au.com.dius.pact.core.model.HttpRequest request, Map<String, String> added) {
+        OptionalBody body = request.getBody();
+        if (!body.isPresent()) {
+            throw new IllegalStateException("sendsWith " + added.keySet() + ", but the recorded request has no body");
+        }
+        try {
+            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            var json = mapper.readTree(body.unwrap());
+            if (!(json instanceof com.fasterxml.jackson.databind.node.ObjectNode object)) {
+                throw new IllegalStateException("sendsWith " + added.keySet() + ", but the recorded body is no object");
+            }
+            added.forEach(object::put);
+            request.setBody(OptionalBody.body(mapper.writeValueAsBytes(object), body.getContentType()));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 

@@ -61,7 +61,7 @@ import java.util.regex.Pattern;
                 "A browser reaches the same tunnel through the companion's proxy auto-config file: set its "
                         + "proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
                 "peers, nodes, edge and config read what the network-access page shows: the peers in three "
-                        + "lists (platform managed, CLI connections, managed by hand), the joined execution "
+                        + "lists (platform managed, qits clients, managed by hand), the joined execution "
                         + "targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.",
                 "delete-edge deletes one stale tunnel endpoint row."},
         footerHeading = "%nNotes:%n",
@@ -117,8 +117,17 @@ public class NetworkAccessCommand implements Runnable {
                     + "|no basic auth credentials");
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** The management of a peer this CLI keeps (qits-3503): it brings the companion onto each new config. */
+    /**
+     * The management of a peer a qits client keeps current (qits-3503): this CLI, which brings the companion
+     * onto each new config, or the qits Android app. network-access answers it as CLIENT (qits-2749) and
+     * still accepts the old name CLI for ever; {@link #management} reads both as this value. createPeer
+     * keeps SENDING "CLI", which every network-access release accepts; switch to CLIENT once the release
+     * that accepts it is the oldest one in use.
+     */
     static final String CLI = "CLI";
+
+    /** The name network-access answers the client management by since qits-2749. */
+    static final String CLIENT = "CLIENT";
 
     /** This CLI's version, written to access.json by `up`; a test names its own. */
     static Supplier<Optional<String>> CLI_VERSION = QitsVersion::current;
@@ -293,10 +302,14 @@ public class NetworkAccessCommand implements Runnable {
 
     /**
      * Who keeps {@code peer}'s config current: its {@code management}, or for a service older than
-     * qits-3503, PLATFORM for a NODE and MANUAL for anything else.
+     * qits-3503, PLATFORM for a NODE and MANUAL for anything else. CLI and CLIENT are one management
+     * (a qits client keeps the config current) and both read as {@link #CLI}.
      */
     static String management(JsonNode peer) {
         String management = peer.path("management").asText("");
+        if (CLIENT.equals(management)) {
+            return CLI;
+        }
         if (!management.isBlank()) {
             return management;
         }
@@ -304,8 +317,9 @@ public class NetworkAccessCommand implements Runnable {
     }
 
     /**
-     * {@code peer}, claimed as a CLI connection when it is not one yet (qits-3503): a device this CLI
-     * registered before peers carried their management. A refusal is one warning: the tunnel works
+     * {@code peer}, claimed as a client connection when it is not one yet (qits-3503): a device this CLI
+     * registered before peers carried their management. A peer managed as CLI or as CLIENT is already
+     * kept by a qits client and is not claimed. A refusal is one warning: the tunnel works
      * either way, and the next run tries again.
      */
     static JsonNode claimed(CliContext context, NetworkAccessApi api, JsonNode peer) throws InterruptedException {
@@ -331,6 +345,24 @@ public class NetworkAccessCommand implements Runnable {
             return image + ":" + version;
         }
 
+        /**
+         * {@code <image>:<version>}, loaded into Docker by hand, as a companion run with the entrypoint
+         * and user every companion image has (qits-network-access-service's README, "The companion"):
+         * what {@code qits onboarding --companion-image} runs, since before the join nothing answers
+         * GET /companion (qits-4233).
+         */
+        static Companion byHand(String reference) throws CliFailure {
+            String ref = reference == null ? "" : reference.strip();
+            int colon = ref.lastIndexOf(':');
+            if (colon <= ref.lastIndexOf('/') || colon == ref.length() - 1
+                    || !ref.matches("[A-Za-z0-9._:/@+-]+")) {
+                throw new CliFailure("--companion-image must be <image>:<version>, e.g. "
+                        + "registry.qits.<domain>/qits/qits-network-access:<version>.", CliFailure.USAGE);
+            }
+            return new Companion(ref.substring(0, colon), ref.substring(colon + 1), COMPANION_ENTRYPOINT,
+                    COMPANION_USER);
+        }
+
         static Companion of(JsonNode answer) throws CliFailure {
             List<String> values = new ArrayList<>();
             for (String field : List.of("image", "version", "entrypoint", "user")) {
@@ -343,6 +375,112 @@ public class NetworkAccessCommand implements Runnable {
             }
             return new Companion(values.get(0), values.get(1), values.get(2), values.get(3));
         }
+    }
+
+    /** Every companion image's entrypoint and user, as GET /companion answers them. */
+    static final String COMPANION_ENTRYPOINT = "/work/companion/qits-access-companion";
+    static final String COMPANION_USER = "65532:65532";
+
+    /**
+     * The peer a companion's key is registered as, and the tunnel its {@code configure} takes ({@code
+     * {peerId, tunnelIp, edge}}): what {@link Enrollment} answers.
+     */
+    public record Enrolled(String peerId, String name, String tunnelIp, JsonNode tunnel) {
+    }
+
+    /**
+     * How a companion's key becomes a peer (qits-4233): {@code up} and {@code status} register it, or
+     * keep the saved one, with the signed-in person's bearer; {@code qits onboarding} redeems a
+     * one-time token for it with none. Everything before (the image, the key) and after (configure,
+     * start, access.json) is {@link UpCommand#connect}'s, the same for both.
+     */
+    @FunctionalInterface
+    public interface Enrollment {
+        Enrolled enroll(String publicKey) throws CliFailure, InterruptedException;
+    }
+
+    /** What every failure before the redeem ends with: the single-use token is still good. */
+    static final String UNUSED = "Nothing was redeemed: the token is still unused.";
+
+    /**
+     * {@code qits onboarding}'s join (qits-4233): {@code up}'s companion on a peer {@code enrollment}
+     * makes, on a workstation that is not joined yet. Docker, the companion and its image are made sure
+     * of before {@code enrollment} runs, because the one-time token it spends cannot be spent twice:
+     * a failure up to there leaves the token unused and nothing behind but the image. The companion is
+     * {@code companionImage} when given (an image in Docker already); else the one GET /companion names
+     * when a session can ask network-access; else the newest one qits-artifacts serves on the public
+     * host {@code publicOrigin} ({@link PublicCompanion}), downloaded and loaded unless Docker has it.
+     * A null {@code device} is this machine's short host name.
+     */
+    public static int join(CliContext context, String device, String companionImage, String publicOrigin,
+            Enrollment enrollment) throws CliFailure, InterruptedException {
+        workstationOnly(context);
+        device = device == null ? defaultName() : device.strip();
+        if (!LABEL.matcher(device).matches()) {
+            throw new CliFailure("--name must be a DNS label: lower-case letters, digits and inner dashes, "
+                    + "at most 63.", CliFailure.USAGE);
+        }
+        Optional<String> joined = state(context).map(AccessState::peerId).filter(id -> !id.isBlank());
+        if (joined.isPresent()) {
+            throw new CliFailure("This workstation has joined already, as peer " + SafeText.line(joined.get())
+                    + " (" + directory(context).resolve(AccessState.FILE_NAME) + "): `qits network-access status` "
+                    + "keeps it current. To join it anew, run `qits network-access down --revoke` first. "
+                    + "The token was not used.", CliFailure.USAGE);
+        }
+        Docker docker = UpCommand.dockerReady(context);
+        Companion companion;
+        try {
+            companion = companionImage != null && !companionImage.isBlank() ? Companion.byHand(companionImage)
+                    : served(context).orElse(null);
+            if (companion == null) {
+                companion = PublicCompanion.ensure(docker, publicOrigin, context.err());
+            }
+        } catch (CliFailure failed) {
+            throw new CliFailure(failed.getMessage() + " " + UNUSED, failed.exitCode());
+        }
+        String[] peerId = new String[1];
+        try {
+            return UpCommand.connect(context, docker, companion, device, publicKey -> {
+                Enrolled enrolled = enrollment.enroll(publicKey);
+                peerId[0] = enrolled.peerId();
+                return enrolled;
+            });
+        } catch (CliFailure failed) {
+            if (peerId[0] == null) {
+                // Nothing joined: the key this run made goes with its volume. Absent or in use is fine.
+                docker.run(DockerArgv.volumeRm(docker.bin(), VOLUME), null, DOCKER_WITHIN);
+                throw failed;
+            }
+            throw new CliFailure(failed.getMessage() + System.lineSeparator() + "The token is spent: peer "
+                    + SafeText.line(peerId[0]) + " is enrolled. Once the cause above is fixed, `qits network-access "
+                    + "up` brings the companion up on it if the companion answers; otherwise ask whoever minted the "
+                    + "token to revoke that peer on the network-access page and mint a fresh one.", failed.exitCode());
+        }
+    }
+
+    /**
+     * The companion GET /companion names, when a session can ask network-access; empty without a
+     * session, or when it does not answer (before a join it is out of reach: a private app).
+     */
+    private static Optional<Companion> served(CliContext context) throws InterruptedException {
+        if (!UpCommand.signedIn(context)) {
+            return Optional.empty();
+        }
+        try {
+            NetworkAccessApi api = new NetworkAccessApi(new PlatformClient(context.credential()),
+                    PlatformUrls.networkAccess(null, context.env(), context.idpUrl()));
+            return Optional.of(Companion.of(api.companion()));
+        } catch (CliFailure unanswered) {
+            context.err().println("network-access does not say which companion to run ("
+                    + SafeText.line(String.valueOf(unanswered.getMessage()).lines().findFirst().orElse(""))
+                    + "); taking the public one");
+            return Optional.empty();
+        }
+    }
+
+    /** {@link #defaultName}, for {@code qits onboarding}, which names the device before the join. */
+    public static String machineName() {
+        return defaultName();
     }
 
     /** {@code hostname -s}, lowercased and made a DNS label. */
@@ -491,6 +629,42 @@ public class NetworkAccessCommand implements Runnable {
          */
         static int connect(CliContext context, NetworkAccessCommand parent, Docker docker, NetworkAccessApi api,
                 Companion companion, String device) throws CliFailure, InterruptedException {
+            return connect(context, docker, companion, device, publicKey -> {
+                Optional<AccessState> saved = state(context);
+                JsonNode peer = saved.map(AccessState::peerId).isPresent()
+                        ? kept(api, saved.get().peerId(), publicKey) : null;
+                if (peer != null) {
+                    peer = claimed(context, api, peer);
+                } else {
+                    try {
+                        peer = api.createPeer(device, publicKey, CLI);
+                    } catch (CliFailure refused) {
+                        if (refused.status() == 409) {
+                            throw new CliFailure(refused.getMessage() + System.lineSeparator()
+                                    + "This companion's key, or the name " + device + ", is already an active "
+                                    + "device. Revoke that device at " + parent.page(context) + ", or pass another "
+                                    + "--name.", CliFailure.FAILED);
+                        }
+                        throw refused;
+                    }
+                }
+                String peerId = peer.path("id").asText("");
+                if (peerId.isBlank()) {
+                    throw new CliFailure("The network-access service answered a peer with no id.", CliFailure.FAILED);
+                }
+                JsonNode tunnel = api.peerTunnel(peerId);
+                return new Enrolled(peerId, peer.path("name").asText(device),
+                        tunnel.path("tunnelIp").asText(peer.path("tunnelIp").asText("")), tunnel);
+            });
+        }
+
+        /**
+         * {@link #connect(CliContext, NetworkAccessCommand, Docker, NetworkAccessApi, Companion, String)}
+         * with the peer coming from {@code enrollment}: the image, the key, the peer, then configure and
+         * start, and access.json. Shared by {@code up}, {@code status} and {@code qits onboarding}.
+         */
+        static int connect(CliContext context, Docker docker, Companion companion, String device,
+                Enrollment enrollment) throws CliFailure, InterruptedException {
             // Rendered before anything runs, so a companion the belts refuse is refused before a pull.
             Runs runs = Runs.of(docker.bin(), companion);
             String ref = companion.reference();
@@ -504,29 +678,9 @@ public class NetworkAccessCommand implements Runnable {
             }
 
             Path directory = directory(context);
-            Optional<AccessState> saved = state(context);
-            JsonNode peer = saved.map(AccessState::peerId).isPresent()
-                    ? kept(api, saved.get().peerId(), publicKey) : null;
-            if (peer != null) {
-                peer = claimed(context, api, peer);
-            } else {
-                try {
-                    peer = api.createPeer(device, publicKey, CLI);
-                } catch (CliFailure refused) {
-                    if (refused.status() == 409) {
-                        throw new CliFailure(refused.getMessage() + System.lineSeparator()
-                                + "This companion's key, or the name " + device + ", is already an active device. "
-                                + "Revoke that device at " + parent.page(context) + ", or pass another --name.",
-                                CliFailure.FAILED);
-                    }
-                    throw refused;
-                }
-            }
-            String peerId = peer.path("id").asText("");
-            if (peerId.isBlank()) {
-                throw new CliFailure("The network-access service answered a peer with no id.", CliFailure.FAILED);
-            }
-            JsonNode tunnel = api.peerTunnel(peerId);
+            Enrolled enrolled = enrollment.enroll(publicKey);
+            String peerId = enrolled.peerId();
+            JsonNode tunnel = enrolled.tunnel();
             Optional<Integer> linkMtu = linkMtu(context, tunnel);
             String tunnelJson;
             try {
@@ -554,14 +708,13 @@ public class NetworkAccessCommand implements Runnable {
             boolean healthy = awaitHealthy(context, address);
             try {
                 new AccessState(peerId, healthy ? address : null, companion.image(), companion.version(),
-                        CLI_VERSION.get().orElse(null)).write(directory);
+                        CLI_VERSION.get().orElse(null), domain(tunnel)).write(directory);
             } catch (IOException e) {
                 throw new CliFailure("Cannot write " + directory.resolve(AccessState.FILE_NAME) + ": "
                         + e.getMessage(), CliFailure.FAILED);
             }
-            String tunnelIp = SafeText.line(tunnel.path("tunnelIp").asText(peer.path("tunnelIp").asText("")));
-            context.out().println("peer " + SafeText.line(peerId) + " (" + SafeText.line(peer.path("name").asText(device))
-                    + "), tunnel IP " + tunnelIp);
+            context.out().println("peer " + SafeText.line(peerId) + " (" + SafeText.line(enrolled.name())
+                    + "), tunnel IP " + SafeText.line(enrolled.tunnelIp()));
             context.out().println("companion " + companion.reference() + " on " + address);
             context.out().println(browsersLine(address));
             if (!healthy) {
@@ -570,9 +723,26 @@ public class NetworkAccessCommand implements Runnable {
                         CliFailure.FAILED);
             }
             context.out().println("platform calls now go through the companion");
-            gitFollows(context, address);
-            registryFollows(context);
+            if (signedIn(context)) {
+                // Right after `qits onboarding` nobody has signed in yet: no Git or registry login to follow.
+                gitFollows(context, address);
+                registryFollows(context);
+            }
             return 0;
+        }
+
+        /** The edge's domain ({@code wohlben.eu}) from a tunnel answer; null when it names none. */
+        private static String domain(JsonNode tunnel) {
+            String domain = tunnel.path("edge").path("domain").asText("").strip();
+            return domain.isEmpty() ? null : domain;
+        }
+
+        static boolean signedIn(CliContext context) {
+            try {
+                return context.sessionFile().read().isPresent();
+            } catch (IOException | RuntimeException unreadable) {
+                return false;
+            }
         }
 
         /**
@@ -780,7 +950,7 @@ public class NetworkAccessCommand implements Runnable {
                     AccessState.delete(directory);
                 } else if (saved.isPresent()) {
                     AccessState s = saved.get();
-                    new AccessState(s.peerId(), null, s.image(), s.version(), s.cli()).write(directory);
+                    new AccessState(s.peerId(), null, s.image(), s.version(), s.cli(), s.domain()).write(directory);
                 }
             } catch (IOException e) {
                 throw new CliFailure("Cannot update " + directory.resolve(AccessState.FILE_NAME) + ": "
@@ -933,7 +1103,7 @@ public class NetworkAccessCommand implements Runnable {
     static String managementLabel(String management) {
         return switch (management) {
             case "PLATFORM" -> "platform managed";
-            case CLI -> "CLI connection";
+            case CLI, CLIENT -> "a qits client (this CLI or the qits app)";
             case "MANUAL" -> "managed by hand";
             default -> SafeText.line(management);
         };

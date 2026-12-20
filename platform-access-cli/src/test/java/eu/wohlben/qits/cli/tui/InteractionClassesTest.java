@@ -289,12 +289,13 @@ class InteractionClassesTest {
         // presets, list and cancel (qits-1153); `targets leases` lists bare and holds show and end
         // (qits-1621); `release-request comments` lists bare and holds create, update, resolve and
         // unresolve (qits-3639); `deployments resolver-drift` reports bare and holds align (qits-3508);
-        // every other parent only leads.
+        // `onboarding` joins this machine bare and holds tokens and audit (qits-4233); every other
+        // parent only leads.
         List<String> runnableParents = new ArrayList<>();
         collectRunnableParents(qits, "", runnableParents);
         assertThat(runnableParents).containsExactlyInAnyOrder(
                 "events", "observe", "wait", "artifacts publish npm", "targets leases",
-                "release-request comments", "deployments resolver-drift");
+                "release-request comments", "deployments resolver-drift", "onboarding");
         assertThat(qits.child("events").child("query").interaction()).isEqualTo(Interaction.PLAIN);
         assertThat(qits.child("observe").child("query").interaction()).isEqualTo(Interaction.PLAIN);
     }

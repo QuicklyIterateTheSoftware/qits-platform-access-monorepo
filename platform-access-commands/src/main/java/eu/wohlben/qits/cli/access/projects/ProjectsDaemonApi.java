@@ -11,14 +11,15 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * A project desk's daemon (qits-projects-daemon, epic qits-770), reached the way the landing app
- * reaches it (qits-3038): through qits-projects' container proxy, whose paths are the daemon's own
- * doors under {@code /projects/container/{projectId}/…} on qits-projects' origin. The proxy takes the
- * caller's bearer and presents the daemon's own token; the pact names the daemon as the provider,
+ * A project desk's daemon (qits-workspace-daemon, formerly qits-projects-daemon, epic qits-770 /
+ * qits-4214), reached the way the landing app reaches it (qits-3038): through qits-projects'
+ * container proxy, whose paths are the daemon's own doors under
+ * {@code /projects/container/{projectId}/…} on qits-projects' origin. The proxy takes the caller's
+ * bearer and presents the daemon's own token; the pact names qits-workspace-daemon as the provider,
  * at the shape its golden masters record.
  * <p>
  * A class of its own rather than more of {@link ProjectsApi}, because its doors are another
- * provider's contract ({@code ProjectsDaemonContract}), however much they share an origin.
+ * provider's contract ({@code WorkspaceDaemonContract}), however much they share an origin.
  */
 public final class ProjectsDaemonApi {
 

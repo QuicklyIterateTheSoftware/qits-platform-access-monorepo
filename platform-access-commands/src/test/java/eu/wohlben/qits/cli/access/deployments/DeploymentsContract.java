@@ -81,7 +81,7 @@ public final class DeploymentsContract {
     /** One ACTIVE deployment of one application in one environment (qits-3659: {@code qits deployments list}). */
     static final String DEPLOYED = "an application deployed in an environment";
 
-    private static final CliPact BASE = CliPact.of("qits-deployments-service", "qits-deployments");
+    private static final CliPact BASE = CliPact.of("qits-deployments-goservice", "qits-deployments");
 
     /** What {@code move}'s line reads of the queued move. */
     static final List<String> MOVE_LINE = List.of("id", "applicationName", "resourceName", "sourceServer",

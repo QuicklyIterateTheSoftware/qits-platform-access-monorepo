@@ -213,11 +213,11 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                named agent's doors, which word their own 403, so they post with no role hint.
                `show --number <n|latest>` prints that version's HTML alone (not --version: the
                MCP catalog refuses a property of that name, and the help mixin owns it)
-               `projects agent-sessions` (qits-3038) is the project desk daemon's session lineage,
-               qits-projects-daemon's listAgentSessions, reached as the landing app reaches it: through
+               `projects agent-sessions` (qits-3038, qits-4214) is the project desk daemon's session lineage,
+               qits-workspace-daemon's listAgentSessions, reached as the landing app reaches it: through
                qits-projects' container proxy, /projects/container/{projectId}/…, on qits-projects'
-               origin (ProjectsDaemonApi). Its row is ProjectsDaemonContract's, a provider of its own
-               (pacts/…_qits-projects-daemon.json), sending the state's apiToken as its bearer, which
+               origin (ProjectsDaemonApi). Its row is in WorkspaceDaemonContract
+               (pacts/…_qits-workspace-daemon.json), sending the state's apiToken as its bearer, which
                is what the proxy presents to the daemon
                What an item needs (epic qits-1899) is its `needs`, written whole by create and
                update; the NEEDS column and the details' needs lines read the work reads' `needs`
@@ -507,6 +507,20 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                live since the pin reached 2026.1207.60848. The companion is published on 127.0.0.1:47813 only, and
                NetworkAccessCommandsTest holds that exact -p argument. platform/CompanionProxy is
                the ProxySelector every HttpClient here is built with; see the README
+               UpCommand.connect takes an Enrollment (how the companion's key becomes a peer), so `up`
+               and `status` (createPeer/claim with the bearer) and `qits onboarding` (the redeem) share
+               everything else; access.json records the edge's domain, which CompanionProxy takes as
+               the platform suffix while no session exists (right after a join, for `qits login`)
+    onboarding/ qits onboarding (qits-4233, epic qits-2749). Bare (Interaction.LOCAL): the join,
+               OnboardingPublicApi's anonymous POST <public base>/redeem with client qits-cli, then
+               NetworkAccessCommand.join, which checks Docker, the companion and its image, and makes
+               the key BEFORE the single-use token is spent. GET /companion is private, so before a join
+               the image is networkaccess/PublicCompanion's: qits-artifacts' anonymous
+               /artifacts/public/companion/latest.json and /latest on the public host, downloaded,
+               held to sha256 and size, docker-loaded (--companion-image overrides). tokens mint (LOCAL: prints the
+               token), tokens list|revoke and audit (PLAIN, MCP tools) on OnboardingApi with the bearer.
+               OnboardingContract's redeem rows add `client` to the recorded body (CliRow.sendsWith):
+               the pinned golden masters record the client only for the qits app
     toggles/   qits toggles list, show and set-rules (qits-2704, epic qits-2542): the landing app's
                Toggles section's three doors (TogglesApi: getToggles, getToggle, putToggleRules),
                so qits-ci's contracts.mirror parity with qits-landing-app holds. set-rules reads its

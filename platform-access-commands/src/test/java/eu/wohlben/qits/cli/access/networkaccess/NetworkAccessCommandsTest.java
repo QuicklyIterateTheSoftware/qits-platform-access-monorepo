@@ -248,7 +248,7 @@ class NetworkAccessCommandsTest {
         assertThat(created.authorization()).startsWith("Bearer " + FakeIdp.SECRET);
         assertThat(accessJson()).isEqualTo(JSON.readTree("""
                 {"peerId":"%s","proxy":"%s","image":"registry.qits.wohlben.eu/qits/qits-network-access",
-                 "version":"2026.1110.191501","cli":"%s"}""".formatted(PEER_ID, platform.url(), CLI_VERSION)));
+                 "version":"2026.1110.191501","cli":"%s","domain":"wohlben.eu"}""".formatted(PEER_ID, platform.url(), CLI_VERSION)));
         assertThat(Files.getPosixFilePermissions(home.resolve(".config/qits/access.json")))
                 .isEqualTo(PosixFilePermissions.fromString("rw-------"));
         assertThat(result.out()).contains("peer " + PEER_ID + " (laptop), tunnel IP 100.96.0.10")
@@ -827,7 +827,7 @@ class NetworkAccessCommandsTest {
         assertThat(up.out()).contains("peer       " + PEER_ID).contains("container  running")
                 .contains("health     HTTP 200")
                 .contains("browsers: set the proxy auto-config URL to " + platform.url() + "/proxy.pac")
-                .contains("managed    CLI connection").contains("config     current")
+                .contains("managed    a qits client (this CLI or the qits app)").contains("config     current")
                 .contains("the companion is current");
         assertThat(dockerCalls()).containsExactly(
                 List.of("inspect", "-f", "{{.State.Status}}", "qits-network-access-companion"));
@@ -1074,6 +1074,31 @@ class NetworkAccessCommandsTest {
     }
 
     @Test
+    void aSecondUpDoesNotClaimADeviceNetworkAccessAnswersAsClientOrCli() throws Exception {
+        for (String management : List.of("CLIENT", "CLI")) {
+            assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
+            platform.answer("GET", "/network-access/api/peers/" + PEER_ID,
+                    PEER.replace("\"CLI\"", "\"" + management + "\""));
+
+            Result again = run("network-access", "up", "--name", "laptop");
+
+            assertThat(again.exit()).as(management + again.err()).isZero();
+            assertThat(platform.requests("POST", "/network-access/api/peers/" + PEER_ID + "/claim"))
+                    .as(management).isEmpty();
+            assertThat(again.out()).as(management).doesNotContain("is now a CLI connection");
+        }
+    }
+
+    @Test
+    void managementLabelNamesCliAndClientAlike() {
+        assertThat(NetworkAccessCommand.managementLabel(NetworkAccessCommand.management(
+                JSON.createObjectNode().put("management", "CLIENT"))))
+                .isEqualTo("a qits client (this CLI or the qits app)")
+                .isEqualTo(NetworkAccessCommand.managementLabel(NetworkAccessCommand.management(
+                        JSON.createObjectNode().put("management", "CLI"))));
+    }
+
+    @Test
     void aRefusedClaimIsAWarningAndUpStillConnects() throws Exception {
         assertThat(run("network-access", "up", "--name", "laptop").exit()).isZero();
         platform.answer("GET", "/network-access/api/peers/" + PEER_ID, MANUAL_PEER);
@@ -1170,7 +1195,7 @@ class NetworkAccessCommandsTest {
         Result status = run("network-access", "status");
 
         assertThat(status.exit()).as(status.out() + status.err()).isZero();
-        assertThat(status.out()).contains("is now a CLI connection").contains("managed    CLI connection")
+        assertThat(status.out()).contains("is now a CLI connection").contains("managed    a qits client (this CLI or the qits app)")
                 .contains("the companion is current");
         assertThat(refreshed()).isEmpty();
     }
@@ -1182,6 +1207,8 @@ class NetworkAccessCommandsTest {
                   "ownerUserId":"anna","status":"ACTIVE","configCurrent":false},
                  {"id":"p2","kind":"DEVICE","management":"CLI","name":"laptop","tunnelIp":"100.96.0.12",
                   "ownerUserId":"anna","status":"ACTIVE","configCurrent":false},
+                 {"id":"p5","kind":"DEVICE","management":"CLIENT","name":"pixel","tunnelIp":"100.96.0.15",
+                  "ownerUserId":"anna","status":"ACTIVE","configCurrent":false},
                  {"id":"p3","kind":"NODE","management":"PLATFORM","name":"node-a","tunnelIp":"100.96.0.11",
                   "status":"ACTIVE","configCurrent":true},
                  {"id":"p4","kind":"DEVICE","name":"tablet","tunnelIp":"100.96.0.14","ownerUserId":"anna",
@@ -1192,14 +1219,14 @@ class NetworkAccessCommandsTest {
         assertThat(table.exit()).as(table.err()).isZero();
         String out = table.out();
         int platformAt = out.indexOf("Platform managed");
-        int cliAt = out.indexOf("CLI connections");
+        int cliAt = out.indexOf("qits clients");
         int manualAt = out.indexOf("Managed by hand");
         assertThat(platformAt).isNotNegative().isLessThan(cliAt);
         assertThat(cliAt).isLessThan(manualAt);
         assertThat(out.substring(platformAt, cliAt)).contains("node-a").contains("current")
                 .doesNotContain("laptop").doesNotContain("phone");
-        assertThat(out.substring(cliAt, manualAt)).contains("laptop")
-                .contains("not current: the CLI on that machine updates it").doesNotContain("download");
+        assertThat(out.substring(cliAt, manualAt)).contains("laptop").contains("pixel")
+                .contains("not current: the qits client on that machine updates it").doesNotContain("download");
         // An older service names no management: a DEVICE is then managed by hand.
         assertThat(out.substring(manualAt)).contains("phone").contains("tablet")
                 .contains("not current: download it again");
@@ -1210,6 +1237,7 @@ class NetworkAccessCommandsTest {
     void peersJsonIsTheThreeListsToo() throws Exception {
         platform.answer("GET", "/network-access/api/peers", """
                 [{"id":"p2","kind":"DEVICE","management":"CLI","name":"laptop","status":"ACTIVE"},
+                 {"id":"p5","kind":"DEVICE","management":"CLIENT","name":"pixel","status":"ACTIVE"},
                  {"id":"p3","kind":"NODE","management":"PLATFORM","name":"node-a","status":"ACTIVE"}]""");
 
         Result json = run("network-access", "peers", "-o", "json");
@@ -1217,7 +1245,7 @@ class NetworkAccessCommandsTest {
         assertThat(json.exit()).as(json.err()).isZero();
         JsonNode lists = JSON.readTree(json.out());
         assertThat(lists.path("platform").findValuesAsText("id")).containsExactly("p3");
-        assertThat(lists.path("cli").findValuesAsText("id")).containsExactly("p2");
+        assertThat(lists.path("cli").findValuesAsText("id")).containsExactly("p2", "p5");
         assertThat(lists.path("manual").isArray()).isTrue();
         assertThat(lists.path("manual")).isEmpty();
     }

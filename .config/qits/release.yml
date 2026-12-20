@@ -63,13 +63,12 @@ contracts:
     qits-observability-goservice: { packages: [maven] }
     qits-events-service: { packages: [maven] }
     qits-idp-service: { packages: [maven] }
-    qits-deployments-service: { packages: [maven] }
+    qits-deployments-goservice: { packages: [maven] }
     qits-network-access-service: { packages: [maven] }
     qits-orchestrator-goservice: { packages: [maven] }
     qits-toggles-service: { packages: [maven] }
     qits-certificates-service: { packages: [maven] }
     qits-system-goservice: { packages: [maven] }
-    qits-projects-daemon: { packages: [maven] }
     qits-dns-service: { packages: [maven] }
     # The repository reads that moved from qits-projects (qits-3387): every --repository lookup,
     # `qits repositories list` and the history reads (branches, commits, commit-changes, commit-diff,
@@ -81,6 +80,10 @@ contracts:
     # (qits-3669). Unresolve stays pending, out of the file, until the provider records a thread being
     # reopened. Nothing verifies the file until the service declares its provider side.
     qits-release-service: { packages: [maven] }
+    # qits-4233 (epic qits-2749): `qits onboarding` (the join's anonymous public redeem) and `qits
+    # onboarding tokens mint|list|revoke` and `audit`, written by onboarding/OnboardingConsumerPactTest
+    # from qits-onboarding's published golden masters.
+    qits-onboarding-goservice: { packages: [maven] }
 
   # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An
   # operation landing makes that the CLI does not must be listed here with a reason.
@@ -101,7 +104,8 @@ contracts:
         listMirrorUpstreams: "landing show-mirror-upstreams (ui); the qits CLI has no command for it yet"
         listNpmVersionSummaries: "landing show-npm-package (ui); the qits CLI has no command for it yet"
         listSbomVersions: "landing show-maven-package (ui); the qits CLI has no command for it yet"
-      qits-deployments-service:
+      qits-deployments-service: "the retired Java provider (qits-4281): qits-landing-app's released pact still names it until its own pact moves to qits-deployments-goservice"
+      qits-deployments-goservice:
         getDeploymentRequest: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
         listDeploymentRequests: "landing show-project-deployment-requests (ui); the qits CLI has no command for it yet"
         listEnvironments: "landing show-deployment-request (ui); the qits CLI has no command for it yet"
@@ -131,11 +135,6 @@ contracts:
         getTelemetryTrace: "landing show-telemetry-trace (ui); the qits CLI has no command for it yet"
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
-      qits-onboarding-goservice:
-        listAudit: "landing onboarding (ui); qits onboarding audit arrives with qits-4233 (epic qits-2749)"
-        listTokens: "landing onboarding (ui); qits onboarding tokens list arrives with qits-4233 (epic qits-2749)"
-        mintToken: "landing onboarding (ui); qits onboarding tokens mint arrives with qits-4233 (epic qits-2749)"
-        revokeToken: "landing onboarding (ui); qits onboarding tokens revoke arrives with qits-4233 (epic qits-2749)"
       qits-projects-goservice:
         getProject: "landing open-project (ui); the qits CLI has no command for it yet"
         listProjectWorkBriefs: "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet"
