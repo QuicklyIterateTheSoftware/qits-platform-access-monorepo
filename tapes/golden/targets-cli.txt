@@ -530,10 +530,10 @@
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
-ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  CAPABILITIES
+ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  HOST CLEANUP  CAPABILITIES
 lab   yes        frozen-token-1  ws 1/2, desk 1/1, total 2/6                    -
-             claude:PRESENT kimi:ABSENT  no           -            buildkit, docker, releaseIsolatio
-n
+             claude:PRESENT kimi:ABSENT  no           -            OWN           buildkit, docker, r
+eleaseIsolation
 $
 
 
@@ -561,10 +561,10 @@ $
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
-ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  CAPABILITIES
+ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  HOST CLEANUP  CAPABILITIES
 lab   yes        frozen-token-1  ws 1/2, desk 1/1, total 2/6                    -
-             claude:PRESENT kimi:ABSENT  no           -            buildkit, docker, releaseIsolatio
-n
+             claude:PRESENT kimi:ABSENT  no           -            OWN           buildkit, docker, r
+eleaseIsolation
 $
 
 
