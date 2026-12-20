@@ -854,9 +854,9 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits toggles list
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ SLUG                   DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                       │
- │ deployments-go-active  false    0        1      -          -                                    │
- │ toggles-smoke          false    0        1      -          -                                    │
+ │ SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                               │
+ │ toggles-smoke  false    0        1      -          -                                            │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -885,9 +885,9 @@
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits toggles list
  ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ SLUG                   DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                       │
- │ deployments-go-active  false    0        1      -          -                                    │
- │ toggles-smoke          false    0        1      -          -                                    │
+ │ SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                               │
+ │ toggles-smoke  false    0        1      -          -                                            │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
