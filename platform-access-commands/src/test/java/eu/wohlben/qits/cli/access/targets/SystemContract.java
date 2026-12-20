@@ -118,6 +118,14 @@ public final class SystemContract {
     static final String RUNNING_RELEASE_LEASE = "a running release lease";
     static final String QUEUED_RELEASE_LEASE = "a queued release lease";
 
+    /**
+     * qits-4262's states, named for what the target does BEFORE the call: one cleaning its whole node (NODE; the
+     * recorded patch sets OWN) and one cleaning only its own resources (OWN; the recorded patch sets NODE).
+     * Recorded by qits-system-goservice; pending until {@code qits.system-golden-masters.version} reaches it.
+     */
+    static final String CLEANING_WHOLE_NODE = "a target cleaning its whole node";
+    static final String CLEANING_OWN = "a target cleaning only its own resources";
+
     /** The platform swarm with two services (qits-3659: {@code qits targets swarm-services}). */
     static final String SINGLE_NODE_SWARM = "a single-node swarm";
     /** The platform swarm with none. */
@@ -146,7 +154,7 @@ public final class SystemContract {
 
     /** One line of {@code qits targets list}. */
     static final List<String> TARGET_LINE = concat(List.of("name", "connected", "connectionState", "runnerVersion"), SLOTS,
-            List.of("releaseMemory", "login.claude", "login.kimi", "quarantined", "maintenance.active",
+            List.of("releaseMemory", "hostCleanup", "login.claude", "login.kimi", "quarantined", "maintenance.active",
                     "maintenance.kind", "maintenance.until", "maintenance.reason", "maintenanceWindow.startsAt",
                     "maintenanceSchedules[].nextStartsAt"));
 
@@ -181,7 +189,7 @@ public final class SystemContract {
                     "login.claude", "login.kimi", "loginCommand", "kimiLoginCommand", "quarantined",
                     "quarantineReason", "registered", "registeredAt", "lastSeenAt", "lastHealthCheckAt",
                     "lastHealthCheckOk", "memory.nodeOomKills", "memory.kernelOomKills", "memory.reportedAt",
-                    "memory.nodeMemoryReserveBytes", "releaseMemory", "createdAt"), MAINTENANCE);
+                    "memory.nodeMemoryReserveBytes", "releaseMemory", "hostCleanup", "createdAt"), MAINTENANCE);
 
     /** {@code qits targets update}'s one line: the name, the slots and the description. */
     static final List<String> UPDATED = concat(List.of("name", "description"), SLOTS);
@@ -366,6 +374,20 @@ public final class SystemContract {
                 .consumes(UPDATED)
                 .request("PATCH /system/api/targets/{targetId}"));
 
+        // host cleanup (qits-4262): --host-cleanup, and what list and show print of it
+        rows.add(row("qits targets update", CLEANING_WHOLE_NODE, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--host-cleanup", "OWN"), "Target "))
+                .consumes(UPDATED)
+                .request("PATCH /system/api/targets/{targetId}"));
+        rows.add(row("qits targets update", CLEANING_OWN, "patchTarget", "patchTarget",
+                prints(args("update", "--target", "{targetId}", "--host-cleanup", "NODE"), "Target "))
+                .consumes(UPDATED)
+                .request("PATCH /system/api/targets/{targetId}"));
+        rows.add(row("qits targets show", CLEANING_WHOLE_NODE, "getTarget", "target",
+                prints(args("show", "--target", "{targetId}"), "host cleanup", "NODE"))
+                .consumes(BASE.held(CLEANING_WHOLE_NODE, "getTarget", TARGET))
+                .request("GET /system/api/targets/{targetId}"));
+
         // reset-mirror (qits-3021): with the option on or off, and an option there is no reset of
         rows.add(row("qits targets reset-mirror", KEEPING_NODE_MIRROR, "resetTargetNodeMirror",
                 "resetTargetNodeMirror", prints(args("reset-mirror", "--target", "{targetId}", "--mirror", "git"),
@@ -517,6 +539,26 @@ public final class SystemContract {
                         "1.4GB (66%)"))
                 .consumes("types[].Type", "types[].TotalCount", "types[].Active", "types[].Size",
                         "types[].Reclaimable").anyLength("types"));
+        // gc (qits-4262): a dry run by default, so each row sends the recorded dryRun: true as it is. The
+        // provider records its request bodies; every member the command sends is one of theirs.
+        rows.add(row("qits targets docker gc images", LEASE_CONTAINER, "gcTargetImages", "gcImages",
+                prints(args("docker", "gc", "images", "--target", "{targetId}", "--min-age", "PT2H", "--keep-prefix",
+                        "registry.qits.wohlben.eu/qits/workspace:2026"), "scope: OWN", "dry run: yes", "examined: 3",
+                        "DANGLING", "IN_USE", "would reclaim: 178.3 MiB"))
+                .consumes("scope", "dryRun", "examined", "removed[].sizeBytes", "removed[].reason", "kept[].reason")
+                .anyLength("removed", "kept", "failed")
+                .request("POST /system/api/targets/{targetId}/docker/gc/images"));
+        rows.add(row("qits targets docker gc volumes", LEASE_CONTAINER, "gcTargetVolumes", "gcVolumes",
+                prints(args("docker", "gc", "volumes", "--target", "{targetId}", "--min-age", "PT1H"), "scope: OWN",
+                        "dry run: yes", "examined: 1", "OUT_OF_SCOPE"))
+                .consumes("scope", "dryRun", "examined", "removedByReason", "keptByReason")
+                .anyLength("removed", "kept", "failed")
+                .request("POST /system/api/targets/{targetId}/docker/gc/volumes"));
+        rows.add(row("qits targets docker gc build-cache", LEASE_CONTAINER, "gcTargetBuildCache", "gcBuildCache",
+                prints(args("docker", "gc", "build-cache", "--target", "{targetId}"), "scope: OWN", "dry run: yes",
+                        "host", "dry run: would prune down to 10737418240 bytes"))
+                .consumes("scope", "dryRun", "host.reclaimedBytes", "host.detail").anyLength("builders")
+                .request("POST /system/api/targets/{targetId}/docker/gc/build-cache"));
         // volumes --size (qits-3677): the command makes two requests and the mock answers one, so this
         // row runs TargetsApi.volumeSizes and the command's own join: SIZE in docker's units, by name
         rows.add(apiRow("qits targets docker volumes", LEASE_CONTAINER, "targetVolumeSizes", "volumeSizes",

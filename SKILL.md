@@ -6946,6 +6946,8 @@ A target is named by its name or its id (`qits targets list` shows both).
 
 Every target, by name: connected (yes, no, or upgrading: its runner takes no new leases, finishes its running ones, then restarts at the new version), version, slots, login and quarantine. Slots show workspace and desk as used over reserved (with a maximum where set), then all used over the target's slot total. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is a limit: a type never runs more leases than its maximum.
 
+HOST CLEANUP is the scope its runner may clean its node within, OWN or NODE (`qits targets docker gc`).
+
 MAINTENANCE says what holds a target in maintenance now and until when (until ended: until `qits targets maintenance end`), with its reason; else when its next window starts (from: its ad hoc window, next: its soonest schedule); else -.
 
 Release memory is the memory a target offers to release work, in MB: what its release leases take over what it offers (4000/8000 MB), or - when it offers none. When a target offers some, the list also says how many release leases wait for it, if any.
@@ -6978,7 +6980,7 @@ qits targets list -o json
 
 ## qits targets show
 
-One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection (or, while its runner upgrades, from which version to which and since when), its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror, and its maintenance: whether a window holds it now and until when, its ad hoc window, and its recurring schedules with when each next starts.
+One target in full: its slots, reservations and maximums, its slots total with where it comes from (the operator's setting, what its memory holds, or what its runner reported) and all three figures, its login state for claude and kimi, its login command for each (the docker run that signs its credential volume in), its quarantine, its newest connection (or, while its runner upgrades, from which version to which and since when), its node and kernel OOM kill counters with its last reported memory limit, the memory it holds back for the node's own processes, its release memory (offered, leased and free MB) and the release leases that wait for it, and whether it keeps a git mirror, an artifacts mirror and an image mirror, its host cleanup scope, and its maintenance: whether a window holds it now and until when, its ad hoc window, and its recurring schedules with when each next starts.
 
 GET /system/api/targets/{id}; when the target offers release memory, then GET /system/api/targets/capacity?slotType=RELEASE. Any credential may call it, qits:agent included.
 
@@ -7087,12 +7089,12 @@ qits targets rotate-token --target buildbox --slots 8
 
 ## qits targets update
 
-Change a target's description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror or release memory. Only what is given is sent; a reservation, maximum, reserve, setting, mirror option or release memory left out keeps its value. --release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. The slots setting is the operator's ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds. `none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory. --git-mirror turns the target's node mirror, a read-only git mirror its runner runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off that same node mirror's caching of container image reads for builds on that node, in front of the registry and the platform's own image mirror; it is reads only, since CI always pushes a built image straight to the registry.
+Change a target's description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror or release memory. Only what is given is sent; a reservation, maximum, reserve, setting, mirror option or release memory left out keeps its value. --release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller. A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than its maximum on that target. The slots setting is the operator's ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds. `none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory. --git-mirror turns the target's node mirror, a read-only git mirror its runner runs beside the leases, on or off. --artifacts-mirror turns on or off that same node mirror's caching of maven and npm reads for builds, workspaces and CI steps on that node; it is reads only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off that same node mirror's caching of container image reads for builds on that node, in front of the registry and the platform's own image mirror; it is reads only, since CI always pushes a built image straight to the registry. --host-cleanup sets what the target's runner may clean on its node (`qits targets docker gc`): OWN, the default, only dangling images and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, for a node the platform has to itself.
 
-PATCH /system/api/targets/{id} with {description?, reservations?: {workspace?, desk?}, maximums?: {workspace?, desk?}, nodeMemoryReserve?, slots?, gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?}. It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
+PATCH /system/api/targets/{id} with {description?, reservations?: {workspace?, desk?}, maximums?: {workspace?, desk?}, nodeMemoryReserve?, slots?, gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?, hostCleanup?}. It needs qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system, which a person's token, the delivery desk's or qits-system's own carries. qits:agent alone is refused (HTTP 403) by design.
 
 ```
-qits targets update --target <name|id> [--artifacts-mirror on|off] [--description <text>] [--git-mirror on|off] [--image-mirror on|off] [--max-desk <n>|none] [--max-workspace <n>|none] [--node-memory-reserve <size>|none] [--output table|json] [--release-memory <MB>|none] [--reserved-desk <n>] [--reserved-workspace <n>] [--slots <n>|none] [--system-url <url>]
+qits targets update --target <name|id> [--artifacts-mirror on|off] [--description <text>] [--git-mirror on|off] [--host-cleanup OWN|NODE] [--image-mirror on|off] [--max-desk <n>|none] [--max-workspace <n>|none] [--node-memory-reserve <size>|none] [--output table|json] [--release-memory <MB>|none] [--reserved-desk <n>] [--reserved-workspace <n>] [--slots <n>|none] [--system-url <url>]
 ```
 
 | Name | What it does |
@@ -7101,6 +7103,7 @@ qits targets update --target <name|id> [--artifacts-mirror on|off] [--descriptio
 | `--artifacts-mirror on\|off` | Whether this target's node mirror also caches maven and npm reads for builds, workspaces and CI steps on that node (qits-3004): reads only, since publishing always goes straight to qits-artifacts. `on` turns the cache on; `off` turns it off but keeps what it has already cached (`qits targets reset-mirror --mirror artifacts` deletes it). Left out, it is unchanged. |
 | `--description <text>` | Free text. |
 | `--git-mirror on\|off` | Whether this target keeps a node mirror (qits-3003): a read-only git mirror its runner runs beside the leases. `on` commissions the mirror's client at qits-idp; `off` gives it back. Left out, it is unchanged. |
+| `--host-cleanup OWN\|NODE` | What this target's runner may clean on its node (qits-4262): OWN, the default, only dangling images and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, for a node the platform has to itself. Left out, it is unchanged. |
 | `--image-mirror on\|off` | Whether this target's node mirror also caches container image reads for builds on that node (qits-3005): reads only, since CI always pushes a built image straight to the registry. `on` turns the cache on; `off` turns it off but keeps what it has already cached (`qits targets reset-mirror --mirror images` deletes it). Left out, it is unchanged. |
 | `--max-desk <n>\|none` | Maximum slots this target ever runs for desk leases; `none` clears it, leaving no ceiling. |
 | `--max-workspace <n>\|none` | Maximum slots this target ever runs for workspace leases; `none` clears it, leaving no ceiling. |
@@ -7124,6 +7127,7 @@ qits targets update --target localhost --slots none
 qits targets update --target localhost --git-mirror on
 qits targets update --target localhost --artifacts-mirror on
 qits targets update --target localhost --image-mirror on
+qits targets update --target localhost --host-cleanup NODE
 qits targets update --target localhost --release-memory 8000
 qits targets update --target localhost --release-memory none
 ```
@@ -7473,7 +7477,7 @@ qits targets sign-in --target localhost --sign-in <id> --code 123456
 
 ## qits targets docker
 
-A target's own docker containers and volumes: list and inspect them, read a container's log (or a lease's own, by its id), run a command in one, stop or remove one, read the target's disk use, and read the target's audit trail.
+A target's own docker containers and volumes: list and inspect them, read a container's log (or a lease's own, by its id), run a command in one, stop or remove one, read the target's disk use, free its disk with the garbage collection doors (gc), and read the target's audit trail.
 
 The runner answers only for resources it owns (named qits-system-runner-*, or labelled qits.system.runner=<targetId>); its own process container refuses exec, stop and rm.
 
@@ -7769,6 +7773,137 @@ qits targets docker df --target localhost -o json
 - The whole docker host's use, not only the runner's own resources: docker system df has no filter. Sizes are docker's own strings (2.1GB, 0B), printed as they come.
 - docker system df walks every image, container and volume, so it can take a while: the service waits up to 135 s for the runner, and this command up to 150 s.
 - HTTP 404: no such target. HTTP 409: the target is not connected. HTTP 502 DOCKER_FAILED: the runner's answer was not docker's. HTTP 504: the runner did not answer in time.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets docker gc
+
+Free a target's disk: remove its unused images, its unused volumes or prune its build cache, as far as the target's host cleanup scope allows (OWN: dangling images and build cache only; NODE: also unused, unpinned tagged images and anonymous unused volumes; `qits targets update --host-cleanup OWN|NODE`).
+
+Every command is a DRY RUN unless given --no-dry-run: it reports what would go and removes nothing.
+
+### Examples
+
+```
+qits targets docker gc images --target localhost
+qits targets docker gc images --target localhost --no-dry-run --min-age PT6H
+qits targets docker gc volumes --target localhost --no-dry-run
+qits targets docker gc build-cache --target localhost --keep-storage-bytes 10737418240
+```
+
+- It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets docker gc images
+
+Remove a target's unused images within its host cleanup scope. OWN removes only dangling images; NODE also removes unused tagged images nothing pins. An image in use, younger than --min-age, or named by --keep or --keep-prefix is always kept.
+
+A DRY RUN unless given --no-dry-run. POST /system/api/targets/{id}/docker/gc/images with {dryRun, minAge?, keep, keepPrefixes}. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
+
+```
+qits targets docker gc images --target <name|id> [--dry-run] [--keep <ref>...] [--keep-prefix <prefix>...] [--min-age <duration>] [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `--dry-run` | Report what would go and remove nothing (the default); --no-dry-run removes. |
+| `--keep <ref>...` | An image reference to keep (PINNED). Repeatable. |
+| `--keep-prefix <prefix>...` | A reference prefix whose images are kept (PINNED). Repeatable. |
+| `--min-age <duration>` | An ISO-8601 duration (PT6H, P1D): an image younger than it is kept TOO_YOUNG. Left out, the runner's default. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets docker gc images --target localhost
+qits targets docker gc images --target localhost --min-age PT6H --keep-prefix registry.qits.wohlben.eu/qits/workspace:2026
+qits targets docker gc images --target localhost --no-dry-run -o json
+```
+
+- Kept reasons: IN_USE, PROTECTED, PINNED, TOO_YOUNG, OUT_OF_SCOPE. Removed: DANGLING, UNPINNED.
+- The table counts by reason; -o json prints the report, every image included.
+- HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s; this command waits up to 620 s.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets docker gc volumes
+
+Remove a target's anonymous unused volumes, within its host cleanup scope: only NODE removes any. A named volume, a volume in use or one younger than --min-age is kept.
+
+A DRY RUN unless given --no-dry-run. POST /system/api/targets/{id}/docker/gc/volumes with {dryRun, minAge?}. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
+
+```
+qits targets docker gc volumes --target <name|id> [--dry-run] [--min-age <duration>] [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `--dry-run` | Report what would go and remove nothing (the default); --no-dry-run removes. |
+| `--min-age <duration>` | An ISO-8601 duration (PT1H, P1D): a volume younger than it is kept TOO_YOUNG. Left out, the runner's default. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets docker gc volumes --target localhost
+qits targets docker gc volumes --target localhost --no-dry-run --min-age PT1H
+```
+
+- Kept reasons: IN_USE, NAMED, TOO_YOUNG, OUT_OF_SCOPE. Removed: ANONYMOUS_UNUSED.
+- The table counts by reason; -o json prints the report, every volume included.
+- HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s; this command waits up to 620 s.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets docker gc build-cache
+
+Prune a target's build cache, the host's and each builder's, down to what --keep-storage-bytes and --builder-keep-storage-bytes leave. It prunes on every host cleanup scope.
+
+A DRY RUN unless given --no-dry-run. POST /system/api/targets/{id}/docker/gc/build-cache with {dryRun, keepStorageBytes?, builderKeepStorageBytes?}. It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back. An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***; the runner redacts its own answer and the service redacts inspect and listing JSON again. The runner only touches its own target's containers and volumes.
+
+```
+qits targets docker gc build-cache --target <name|id> [--builder-keep-storage-bytes <bytes>] [--dry-run] [--keep-storage-bytes <bytes>] [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `--builder-keep-storage-bytes <bytes>` | What each builder's cache is pruned down to, at least 0. Left out, the runner's default. |
+| `--dry-run` | Report what would go and remove nothing (the default); --no-dry-run removes. |
+| `--keep-storage-bytes <bytes>` | What the host's build cache is pruned down to, at least 0. Left out, the runner's default. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets docker gc build-cache --target localhost
+qits targets docker gc build-cache --target localhost --no-dry-run --keep-storage-bytes 10737418240
+```
+
+- Left out, each size is the runner's default. A dry run reports what it would prune down to in the detail and reclaims 0 bytes.
+- HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s; this command waits up to 620 s.
 
 ### Exit codes
 

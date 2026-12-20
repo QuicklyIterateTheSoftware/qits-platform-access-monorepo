@@ -2633,7 +2633,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
       [--reserved-workspace <n>] [--reserved-desk <n>]
       [--max-workspace|--max-desk <n>|none]
       [--node-memory-reserve <size>|none] [--slots <n>|none] [--git-mirror on|off]
-      [--artifacts-mirror on|off] [--image-mirror on|off] [--release-memory <MB>|none]
+      [--artifacts-mirror on|off] [--image-mirror on|off] [--host-cleanup OWN|NODE]
+      [--release-memory <MB>|none]
       [--description <text>]
     qits targets recalculate --target <name|id>   POST /system/api/targets/{id}/slots/recalculate
     qits targets reset-mirror --target <name|id>  POST /system/api/targets/{id}/node-mirror/reset
@@ -2655,6 +2656,8 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
     qits targets work-volumes purge <ownerApp> <workKey>
                                                    DELETE /system/api/work-volumes/{ownerApp}/{workKey}
     qits targets docker df --target <name|id>     GET  /system/api/targets/{id}/docker/disk-usage
+    qits targets docker gc images|volumes|build-cache --target <name|id>
+      [--dry-run|--no-dry-run] …                    POST /system/api/targets/{id}/docker/gc/{images|volumes|build-cache}
     qits targets docker volumes --target <name|id> --size
                                                    GET  /system/api/targets/{id}/docker/volumes, then
                                                      GET …/docker/volume-sizes
@@ -2725,6 +2728,28 @@ once the volume is gone. HTTP 409 `WORK_VOLUME_IN_USE` while a lease of that wor
 RUNNING, EXITED, FAILED or ENDING; HTTP 404 when that owner has no such volume. A volume on an
 offline target stays marked until its runner reports again. Its rows (`SystemContract`, state `an
 unused workspace work volume`) are verified against `qits-system-golden-masters`.
+
+**Host cleanup** (qits-4262, epic qits-3745). `qits targets docker gc images|volumes|build-cache --target
+<name|id>` frees a target's disk through the runner: `images` removes unused images (`--min-age PT6H`,
+`--keep <ref>` and `--keep-prefix <p>`, both repeatable, pin images), `volumes` removes anonymous unused
+volumes (`--min-age`), `build-cache` prunes the host's and each builder's cache (`--keep-storage-bytes`,
+`--builder-keep-storage-bytes`). **Every one is a dry run unless given `--no-dry-run`** (`--dry-run=false`
+too): the flag is a tri-state, so left out it sends `dryRun: true`, never the runner's or picocli's idea
+of a default. What a run may remove is the target's `hostCleanup`: `OWN` (the default) only dangling
+images and build cache, every other image and every volume kept `OUT_OF_SCOPE`; `NODE` also unused,
+unpinned tagged images and anonymous unused volumes. `qits targets update --target <t> --host-cleanup
+OWN|NODE` sets it; `qits targets list` has a HOST CLEANUP column and `show` a `host cleanup` row (a dash
+from a service that sends none). The table prints the scope the runner applied, `dry run: yes|no`, the
+examined count, counts by action and reason, and what was (`would reclaim` in a dry run, `reclaimed`
+otherwise) freed; `-o json` prints the runner's report with `scope` and `targetId`. The calls can run up to
+615 s at the service, so they are given 620 s (`TargetsApi.GC_TIMEOUT`); HTTP 404 no such target, 409
+`TARGET_OFFLINE` or `RUNNER_TOO_OLD`, 400 a bad body, 502 `DOCKER_FAILED`, 504 `DOCKER_TIMEOUT`. They are
+writes: `qits:admin`, `qits:admin-agent`, `qits:desk-admin` or `qits:system`, served over MCP but not in its
+read-only mode (no `@TuiCommand(effect = READ)`). Their rows in `SystemContract` (state `a connected target
+with a lease container`; `update --host-cleanup` in `a target cleaning its whole node` and `a target cleaning
+only its own resources`) wait as pending until `qits.system-golden-masters.version` reaches the
+qits-system-goservice release that records them; the committed pact file gains their interactions with
+that bump (checked by hand against the provider's golden masters: every new row passes).
 
 **Disk use** (qits-3677). `qits targets docker df --target <name|id>` is the target's `docker system df`:
 one row per type (images, containers, local volumes, build cache) with TYPE, TOTAL, ACTIVE, SIZE and

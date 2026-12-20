@@ -2111,6 +2111,164 @@ class TargetsCommandsTest {
         assertThat(JSON.readTree(json.out())).isEqualTo(JSON.readTree(answer));
     }
 
+    // --- docker gc and host cleanup (qits-4262) ---
+
+    private static final String IMAGE_GC = """
+            {"dryRun":true,"examined":3,"bytesReclaimed":0,
+             "removed":[{"id":"sha256:aa","tags":[],"sizeBytes":187000000,"reason":"DANGLING"}],
+             "kept":[{"id":"sha256:bb","tags":["a:1"],"sizeBytes":2100000000,"reason":"IN_USE"},
+                     {"id":"sha256:cc","tags":["a:0"],"sizeBytes":2000000000,"reason":"OUT_OF_SCOPE"}],
+             "failed":[],"scope":"OWN","targetId":"%s"}""".formatted(TARGET);
+
+    @Test
+    void dockerGcImagesIsADryRunUnlessToldOtherwise() throws Exception {
+        platform.answer("POST", DOCKER + "/gc/images", IMAGE_GC);
+
+        Result gc = run("targets", "docker", "gc", "images", "--target", TARGET);
+
+        assertThat(gc.exit()).as(gc.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("POST", DOCKER + "/gc/images").getFirst().body());
+        assertThat(sent.path("dryRun").isBoolean()).isTrue();
+        assertThat(sent.path("dryRun").asBoolean()).isTrue();
+        assertThat(sent.has("minAge")).isFalse();
+        assertThat(sent.path("keep").isArray()).isTrue();
+        assertThat(sent.path("keepPrefixes").isArray()).isTrue();
+        assertThat(gc.out()).contains("scope: OWN").contains("dry run: yes").contains("examined: 3")
+                .contains("ACTION").contains("DANGLING").contains("IN_USE").contains("OUT_OF_SCOPE")
+                .contains("would reclaim: 178.3 MiB");
+    }
+
+    @Test
+    void dockerGcImagesNoDryRunRemovesAndSendsTheOptions() throws Exception {
+        platform.answer("POST", DOCKER + "/gc/images", IMAGE_GC.replace("\"dryRun\":true", "\"dryRun\":false")
+                .replace("\"bytesReclaimed\":0", "\"bytesReclaimed\":187000000"));
+
+        Result gc = run("targets", "docker", "gc", "images", "--target", TARGET, "--no-dry-run", "--min-age", "PT6H",
+                "--keep", "a:1", "--keep", "b:2", "--keep-prefix", "reg/x:");
+
+        assertThat(gc.exit()).as(gc.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("POST", DOCKER + "/gc/images").getFirst().body());
+        assertThat(sent.path("dryRun").asBoolean(true)).isFalse();
+        assertThat(sent.path("minAge").asText()).isEqualTo("PT6H");
+        assertThat(sent.path("keep")).extracting(JsonNode::asText).containsExactly("a:1", "b:2");
+        assertThat(sent.path("keepPrefixes")).extracting(JsonNode::asText).containsExactly("reg/x:");
+        assertThat(gc.out()).contains("dry run: no").contains("reclaimed: 178.3 MiB").doesNotContain("would reclaim");
+    }
+
+    @Test
+    void dockerGcDryRunFalseAlsoRemoves() throws Exception {
+        platform.answer("POST", DOCKER + "/gc/volumes", "{\"dryRun\":false,\"scope\":\"NODE\"}");
+
+        Result gc = run("targets", "docker", "gc", "volumes", "--target", TARGET, "--dry-run=false");
+
+        assertThat(gc.exit()).as(gc.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("POST", DOCKER + "/gc/volumes").getFirst().body());
+        assertThat(sent.path("dryRun").asBoolean(true)).isFalse();
+    }
+
+    @Test
+    void dockerGcImagesJsonIsTheReportAndABadMinAgeIsAUsageErrorBeforeAnyRequest() throws Exception {
+        platform.answer("POST", DOCKER + "/gc/images", IMAGE_GC);
+
+        Result json = run("targets", "docker", "gc", "images", "--target", TARGET, "-o", "json");
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out())).isEqualTo(JSON.readTree(IMAGE_GC));
+
+        platform.requests.clear();
+        Result bad = run("targets", "docker", "gc", "images", "--target", TARGET, "--min-age", "6h");
+        assertThat(bad.exit()).isEqualTo(2);
+        assertThat(bad.err()).contains("--min-age").contains("ISO-8601");
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void dockerGcVolumesCountsByReason() throws Exception {
+        platform.answer("POST", DOCKER + "/gc/volumes", """
+                {"dryRun":true,"examined":3,"removedByReason":{"ANONYMOUS_UNUSED":2},"keptByReason":{"NAMED":1},
+                 "removed":[{"name":"a","reason":"ANONYMOUS_UNUSED"},{"name":"b","reason":"ANONYMOUS_UNUSED"}],
+                 "kept":[{"name":"c","reason":"NAMED"}],
+                 "failed":[{"name":"d","error":"in use"}],"scope":"NODE","targetId":"%s"}""".formatted(TARGET));
+
+        Result gc = run("targets", "docker", "gc", "volumes", "--target", TARGET, "--min-age", "PT1H");
+
+        assertThat(gc.exit()).as(gc.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("POST", DOCKER + "/gc/volumes").getFirst().body());
+        assertThat(sent.path("minAge").asText()).isEqualTo("PT1H");
+        assertThat(sent.path("dryRun").asBoolean()).isTrue();
+        assertThat(gc.out()).contains("scope: NODE").containsPattern("removed\\s+ANONYMOUS_UNUSED\\s+2")
+                .containsPattern("kept\\s+NAMED\\s+1").contains("d: in use");
+    }
+
+    @Test
+    void dockerGcBuildCacheSendsTheSizesAndPrintsTheHostAndEachBuilder() throws Exception {
+        platform.answer("POST", DOCKER + "/gc/build-cache", """
+                {"dryRun":false,"host":{"reclaimedBytes":2147483648,"detail":"pruned","error":null},
+                 "builders":[{"container":"buildkit-1","reclaimedBytes":0,"detail":null,"error":"boom"}],
+                 "scope":"OWN","targetId":"%s"}""".formatted(TARGET));
+
+        Result gc = run("targets", "docker", "gc", "build-cache", "--target", TARGET, "--no-dry-run",
+                "--keep-storage-bytes", "1000", "--builder-keep-storage-bytes", "0");
+
+        assertThat(gc.exit()).as(gc.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("POST", DOCKER + "/gc/build-cache").getFirst().body());
+        assertThat(sent.path("dryRun").asBoolean(true)).isFalse();
+        assertThat(sent.path("keepStorageBytes").asLong(-1)).isEqualTo(1000);
+        assertThat(sent.path("builderKeepStorageBytes").asLong(-1)).isZero();
+        assertThat(gc.out()).containsPattern("host\\s+2.0 GiB\\s+pruned").containsPattern("buildkit-1\\s+0 B\\s+failed: boom");
+
+        platform.requests.clear();
+        Result plain = run("targets", "docker", "gc", "build-cache", "--target", TARGET);
+        JsonNode dry = JSON.readTree(platform.requests("POST", DOCKER + "/gc/build-cache").getFirst().body());
+        assertThat(dry.path("dryRun").asBoolean()).isTrue();
+        assertThat(dry.has("keepStorageBytes")).isFalse();
+        assertThat(dry.has("builderKeepStorageBytes")).isFalse();
+        assertThat(run("targets", "docker", "gc", "build-cache", "--target", TARGET, "--keep-storage-bytes", "-1")
+                .exit()).isEqualTo(2);
+    }
+
+    @Test
+    void dockerGcWaitsLongerThanTheServiceDoes() {
+        assertThat(TargetsApi.GC_TIMEOUT).isGreaterThan(java.time.Duration.ofSeconds(615));
+    }
+
+    @Test
+    void dockerGcBareAsksForACommand() {
+        Result bare = run("targets", "docker", "gc");
+        assertThat(bare.exit()).isEqualTo(2);
+        assertThat(bare.err()).contains("Name a command");
+    }
+
+    @Test
+    void updateHostCleanupSendsTheScopeAndRefusesOthers() throws Exception {
+        platform.answer("PATCH", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result updated = run("targets", "update", "--target", TARGET, "--host-cleanup", "node");
+        assertThat(updated.exit()).as(updated.err()).isZero();
+        JsonNode sent = JSON.readTree(platform.requests("PATCH", "/system/api/targets/" + TARGET).getFirst().body());
+        assertThat(sent.path("hostCleanup").asText()).isEqualTo("NODE");
+        assertThat(sent.size()).isEqualTo(1);
+
+        platform.requests.clear();
+        Result bad = run("targets", "update", "--target", TARGET, "--host-cleanup", "ALL");
+        assertThat(bad.exit()).isEqualTo(2);
+        assertThat(bad.err()).contains("--host-cleanup").contains("OWN or NODE");
+        assertThat(platform.requests).isEmpty();
+    }
+
+    @Test
+    void listAndShowPrintTheHostCleanupScope() {
+        String node = target("PRESENT", null).replace("\"quarantined\":false", "\"hostCleanup\":\"NODE\",\"quarantined\":false");
+        platform.answer("GET", "/system/api/targets", "[" + node + "]");
+        platform.answer("GET", "/system/api/targets/" + TARGET, node);
+
+        Result list = run("targets", "list");
+        assertThat(list.exit()).as(list.err()).isZero();
+        assertThat(list.out()).contains("HOST CLEANUP").containsPattern("\\bNODE\\b");
+        Result show = run("targets", "show", "--target", TARGET);
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).containsPattern("host cleanup\\s+NODE");
+    }
+
     @Test
     void dockerDfWaitsLongerThanTheServiceDoes() {
         // The service waits up to 135 s on the runner; the CLI must still be listening for its 504.

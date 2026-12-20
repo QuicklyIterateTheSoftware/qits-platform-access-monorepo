@@ -123,6 +123,22 @@ public final class PlatformClient {
                 .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)), roleHintOn403);
     }
 
+    /**
+     * A POST given longer than {@link #REQUEST_TIMEOUT} to answer: a write the service itself waits on
+     * for longer than that, such as a target's docker garbage collection (up to 615 s, qits-4262).
+     */
+    public JsonNode post(URI uri, JsonNode body, Duration timeout) throws CliFailure, InterruptedException {
+        String json;
+        try {
+            json = JSON.writeValueAsString(body);
+        } catch (IOException impossible) {
+            throw new CliFailure("cannot write the request body", CliFailure.FAILED);
+        }
+        return send("POST", uri, HttpRequest.newBuilder(uri)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)), true, timeout);
+    }
+
     /** A POST whose address says it all (a retry), with no body. */
     public JsonNode post(URI uri) throws CliFailure, InterruptedException {
         return send("POST", uri, HttpRequest.newBuilder(uri).POST(HttpRequest.BodyPublishers.noBody()));

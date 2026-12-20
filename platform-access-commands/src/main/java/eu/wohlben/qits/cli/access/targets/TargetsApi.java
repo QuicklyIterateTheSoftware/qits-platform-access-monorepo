@@ -394,6 +394,34 @@ final class TargetsApi {
         return client.get(uri(dockerPath(targetId) + "/volume-sizes"), DISK_USAGE_TIMEOUT);
     }
 
+    /**
+     * How long the garbage collection doors wait (qits-4262): the service waits up to 615 s on the
+     * runner, so the CLI outlasts it to hear its own 504 rather than give up first.
+     */
+    static final Duration GC_TIMEOUT = Duration.ofSeconds(620);
+
+    /**
+     * {@code gcTargetImages} (qits-4262): the runner's image report with the {@code scope} it applied and
+     * the {@code targetId}. {@code body} is {@code {dryRun, minAge?, keep, keepPrefixes}}. 404 no such
+     * target, 409 offline or runner too old, 400 a bad body, 502 DOCKER_FAILED, 504 DOCKER_TIMEOUT.
+     */
+    JsonNode gcImages(String targetId, JsonNode body) throws CliFailure, InterruptedException {
+        return client.post(uri(dockerPath(targetId) + "/gc/images"), body, GC_TIMEOUT);
+    }
+
+    /** {@code gcTargetVolumes} (qits-4262): the runner's volume report. {@code body} is {@code {dryRun, minAge?}}. */
+    JsonNode gcVolumes(String targetId, JsonNode body) throws CliFailure, InterruptedException {
+        return client.post(uri(dockerPath(targetId) + "/gc/volumes"), body, GC_TIMEOUT);
+    }
+
+    /**
+     * {@code gcTargetBuildCache} (qits-4262): the runner's build cache report, the host's then each
+     * builder's. {@code body} is {@code {dryRun, keepStorageBytes?, builderKeepStorageBytes?}}.
+     */
+    JsonNode gcBuildCache(String targetId, JsonNode body) throws CliFailure, InterruptedException {
+        return client.post(uri(dockerPath(targetId) + "/gc/build-cache"), body, GC_TIMEOUT);
+    }
+
     private static String dockerPath(String targetId) {
         return targetPath(targetId) + "/docker";
     }

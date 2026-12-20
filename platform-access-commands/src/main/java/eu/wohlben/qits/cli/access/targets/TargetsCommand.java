@@ -454,6 +454,29 @@ public class TargetsCommand implements Runnable {
     }
 
     /**
+     * The host cleanup scope an update sends (qits-4262): {@code OWN} or {@code NODE}, case-insensitive;
+     * anything else is a usage error naming the option. Left out (null), the field is omitted and the
+     * target's scope kept.
+     */
+    static void putHostCleanup(ObjectNode body, String given) throws CliFailure {
+        if (given == null) {
+            return;
+        }
+        String value = given.strip().toUpperCase(Locale.ROOT);
+        if (value.equals("OWN") || value.equals("NODE")) {
+            body.put("hostCleanup", value);
+            return;
+        }
+        throw new CliFailure("--host-cleanup must be OWN or NODE, not '" + given.strip() + "'.", CliFailure.USAGE);
+    }
+
+    /** The HOST CLEANUP column and row: the scope the target's runner cleans within; {@code -} from an older service. */
+    static String hostCleanup(JsonNode target) {
+        String scope = text(target, "hostCleanup");
+        return scope.isEmpty() ? "-" : SafeText.line(scope);
+    }
+
+    /**
      * The slots total with where it comes from (qits-2940): {@code 3 (memory; setting -, by memory 3,
      * reported 6)}. The total is the smaller of the operator's setting and what the target's memory
      * holds, else what its runner reported. An older service sends no {@code slots} object: then the
@@ -621,6 +644,7 @@ public class TargetsCommand implements Runnable {
         rows.add(List.of("git mirror", yesNo(target, "gitMirror")));
         rows.add(List.of("artifacts mirror", yesNo(target, "artifactsMirror")));
         rows.add(List.of("image mirror", yesNo(target, "imageMirror")));
+        rows.add(List.of("host cleanup", hostCleanup(target)));
         rows.addAll(TargetMaintenanceCommand.rows(target));
         rows.add(List.of("created", Table.time(text(target, "createdAt"))));
         Table.print(out, "  ", null, rows);
@@ -705,6 +729,7 @@ public class TargetsCommand implements Runnable {
                     + "used over the target's slot total. A reservation is a floor, not a limit: a type may use "
                     + "more while shared slots are free. A maximum is a limit: a type never runs more leases than "
                     + "its maximum.",
+                    "HOST CLEANUP is the scope its runner may clean its node within, OWN or NODE (`qits targets docker gc`).",
                     "MAINTENANCE says what holds a target in maintenance now and until when (until ended: until "
                             + "`qits targets maintenance end`), with its reason; else when its next window starts "
                             + "(from: its ad hoc window, next: its soonest schedule); else -.",
@@ -738,7 +763,7 @@ public class TargetsCommand implements Runnable {
                 rows.add(List.of(cell(target, "name", 30), connection(target), cell(target, "runnerVersion", 20),
                         slots(target), releaseMemory(target), login(target), yesNo(target, "quarantined"),
                         TargetMaintenanceCommand.column(target, ZoneId.systemDefault()),
-                        capabilityTags(target)));
+                        hostCleanup(target), capabilityTags(target)));
                 releaseOffered |= offersReleaseMemory(target);
             }
             if (rows.isEmpty()) {
@@ -747,7 +772,7 @@ public class TargetsCommand implements Runnable {
             }
             Table.print(context.out(), "", List.of("NAME", "CONNECTED", "VERSION", "SLOTS (" + SLOTS_LEGEND + ")",
                     "RELEASE MEMORY (" + RELEASE_LEGEND + ")", "LOGIN", "QUARANTINED", TargetMaintenanceCommand.COLUMN,
-                    "CAPABILITIES"),
+                    "HOST CLEANUP", "CAPABILITIES"),
                     rows);
             if (releaseOffered) {
                 int queued = queuedReleaseLeases(targets.api(context));
@@ -771,7 +796,7 @@ public class TargetsCommand implements Runnable {
                     + "version to which and since when), its node and kernel OOM kill counters with its "
                     + "last reported memory limit, the memory it holds back for the node's own processes, its "
                     + "release memory (offered, leased and free MB) and the release leases that wait for it, and "
-                    + "whether it keeps a git mirror, an artifacts mirror and an image mirror, and its maintenance: "
+                    + "whether it keeps a git mirror, an artifacts mirror and an image mirror, its host cleanup scope, and its maintenance: "
                     + "whether a window holds it now and until when, its ad hoc window, and its recurring "
                     + "schedules with when each next starts.",
                     "GET /system/api/targets/{id}; when the target offers release memory, then GET "
@@ -973,10 +998,13 @@ public class TargetsCommand implements Runnable {
                     + "only, since publishing always goes straight to qits-artifacts. --image-mirror turns on or off "
                     + "that same node mirror's caching of container image reads for builds on that node, in front "
                     + "of the registry and the platform's own image mirror; it is reads only, since CI always "
-                    + "pushes a built image straight to the registry.",
+                    + "pushes a built image straight to the registry. --host-cleanup sets what the target's runner "
+                    + "may clean on its node (`qits targets docker gc`): OWN, the default, only dangling images "
+                    + "and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, "
+                    + "for a node the platform has to itself.",
                     "PATCH /system/api/targets/{id} with {description?, reservations?: {workspace?, desk?}, "
                             + "maximums?: {workspace?, desk?}, nodeMemoryReserve?, slots?, "
-                            + "gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?}. " + Doors.WRITE},
+                            + "gitMirror?, artifactsMirror?, imageMirror?, releaseMemory?, hostCleanup?}. " + Doors.WRITE},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits targets update --target localhost --reserved-workspace 2 --reserved-desk 1",
                     "  qits targets update --target localhost --description 'The build machine under the desk'",
@@ -987,6 +1015,7 @@ public class TargetsCommand implements Runnable {
                     "  qits targets update --target localhost --git-mirror on",
                     "  qits targets update --target localhost --artifacts-mirror on",
                     "  qits targets update --target localhost --image-mirror on",
+                    "  qits targets update --target localhost --host-cleanup NODE",
                     "  qits targets update --target localhost --release-memory 8000",
                     "  qits targets update --target localhost --release-memory none",
                     "",
@@ -1072,6 +1101,13 @@ public class TargetsCommand implements Runnable {
                         + "it is unchanged.")
         String imageMirror;
 
+        @CommandLine.Option(names = "--host-cleanup", paramLabel = "OWN|NODE",
+                description = "What this target's runner may clean on its node (qits-4262): OWN, the default, "
+                        + "only dangling images and build cache; NODE also unused, unpinned tagged images and "
+                        + "anonymous unused volumes, for a node the platform has to itself. Left out, it is "
+                        + "unchanged.")
+        String hostCleanup;
+
         @CommandLine.Option(names = "--release-memory", paramLabel = "<MB>|none",
                 description = "The memory this target offers to release work, in MB (qits-3371): 8000 is "
                         + "about 8 GB. At most the target's memory less its node memory reserve. `none` or 0 "
@@ -1097,10 +1133,11 @@ public class TargetsCommand implements Runnable {
             putArtifactsMirror(change, artifactsMirror);
             putImageMirror(change, imageMirror);
             putReleaseMemory(change, releaseMemory);
+            putHostCleanup(change, hostCleanup);
             if (change.isEmpty()) {
                 throw new CliFailure("Nothing to change: give --reserved-workspace, --reserved-desk, "
                         + "--max-workspace, --max-desk, --node-memory-reserve, "
-                        + "--slots, --git-mirror, --artifacts-mirror, --image-mirror, --release-memory or --description.",
+                        + "--slots, --git-mirror, --artifacts-mirror, --image-mirror, --host-cleanup, --release-memory or --description.",
                         CliFailure.USAGE);
             }
             JsonNode answer = targets.api(context).patchTarget(id, change);

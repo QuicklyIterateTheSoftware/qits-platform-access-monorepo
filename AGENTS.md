@@ -359,6 +359,13 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                command makes two calls and the mock answers one, so its row runs TargetsApi.volumeSizes
                and VolumesCommand's join (sizesByName, humanSize) rather than the command. A failed
                sizes read falls back to the plain listing with a line on stderr
+               `docker gc images|volumes|build-cache` (TargetDockerCommand.GcCommand, qits-4262) are
+               gcTargetImages, gcTargetVolumes and gcTargetBuildCache, given 620 s (TargetsApi.GC_TIMEOUT,
+               PlatformClient.post(uri, body, timeout)); a DRY RUN unless --no-dry-run: `--dry-run` is a
+               negatable `Boolean`, null meaning dry run, because picocli's `defaultValue = "true"` on a
+               negatable boolean made `--no-dry-run` send true. `update --host-cleanup` and list's and show's
+               hostCleanup have rows pending the same way (states `a target cleaning its whole node`, `a target
+               cleaning only its own resources`), so the committed pact lacks them until the pin moves
                `maintenance start|end` and `maintenance schedule add|list|remove` (TargetMaintenanceCommand,
                qits-3705) are setTargetMaintenance, clearTargetMaintenance and the three schedule doors;
                the same class renders list's MAINTENANCE column and show's maintenance rows. `start`

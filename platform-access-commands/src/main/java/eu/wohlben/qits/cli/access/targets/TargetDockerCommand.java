@@ -43,10 +43,11 @@ import static eu.wohlben.qits.cli.access.targets.TargetsCommand.cell;
                 TargetDockerCommand.LogsCommand.class, TargetDockerCommand.ExecCommand.class,
                 TargetDockerCommand.StopCommand.class, TargetDockerCommand.RmCommand.class,
                 TargetDockerCommand.VolumesCommand.class, TargetDockerCommand.VolumeCommand.class,
-                TargetDockerCommand.DfCommand.class, TargetDockerCommand.AuditCommand.class},
+                TargetDockerCommand.DfCommand.class, TargetDockerCommand.GcCommand.class,
+                TargetDockerCommand.AuditCommand.class},
         description = {"A target's own docker containers and volumes: list and inspect them, read a container's "
                 + "log (or a lease's own, by its id), run a command in one, stop or remove one, read the "
-                + "target's disk use, and read the target's audit trail.",
+                + "target's disk use, free its disk with the garbage collection doors (gc), and read the target's audit trail.",
                 "The runner answers only for resources it owns (named qits-system-runner-*, or labelled "
                         + "qits.system.runner=<targetId>); its own process container refuses exec, stop and rm."},
         footerHeading = "%nNotes:%n",
@@ -564,6 +565,331 @@ public class TargetDockerCommand implements Runnable {
             }
             Table.print(context.out(), "", List.of("TYPE", "TOTAL", "ACTIVE", "SIZE", "RECLAIMABLE"), rows);
             return 0;
+        }
+    }
+
+    // --- garbage collection (qits-4262) ---
+
+    /**
+     * {@code qits targets docker gc}: the host cleanup doors. A group that, bare, refuses and asks for
+     * a command, like {@code docker} above it. What a run may remove is the target's {@code hostCleanup}
+     * (OWN or NODE; {@code qits targets update --host-cleanup}), applied by the runner and reported
+     * back as {@code scope}.
+     */
+    @CommandLine.Command(name = "gc", mixinStandardHelpOptions = true,
+            subcommands = {GcCommand.ImagesCommand.class, GcCommand.VolumesCommand.class,
+                    GcCommand.BuildCacheCommand.class},
+            description = {"Free a target's disk: remove its unused images, its unused volumes or prune its build "
+                    + "cache, as far as the target's host cleanup scope allows (OWN: dangling images and build "
+                    + "cache only; NODE: also unused, unpinned tagged images and anonymous unused volumes; "
+                    + "`qits targets update --host-cleanup OWN|NODE`).",
+                    "Every command is a DRY RUN unless given --no-dry-run: it reports what would go and removes "
+                            + "nothing."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits targets docker gc images --target localhost",
+                    "  qits targets docker gc images --target localhost --no-dry-run --min-age PT6H",
+                    "  qits targets docker gc volumes --target localhost --no-dry-run",
+                    "  qits targets docker gc build-cache --target localhost --keep-storage-bytes 10737418240",
+                    "", "- " + Doors.DOCKER},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+    public static class GcCommand implements Runnable {
+
+        @CommandLine.ParentCommand
+        TargetDockerCommand docker;
+
+        @CommandLine.Spec
+        CommandLine.Model.CommandSpec spec;
+
+        @Override
+        public void run() {
+            throw new CommandLine.ParameterException(spec.commandLine(), "Name a command: images, volumes or build-cache.");
+        }
+
+        private static final String GC_NOTES = "- HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not "
+                + "connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. "
+                + "HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s; "
+                + "this command waits up to 620 s.";
+
+        /** The first line of every report: the scope the runner applied, and whether it removed anything. */
+        private static void header(PrintStream out, JsonNode report) {
+            boolean dry = report.path("dryRun").asBoolean(true);
+            out.println("scope: " + cellOf(report, "scope") + "   dry run: " + (dry ? "yes" : "no")
+                    + (dry ? " (nothing removed; --no-dry-run removes)" : ""));
+        }
+
+        private static String cellOf(JsonNode node, String field) {
+            String value = text(node, field);
+            return value.isEmpty() ? "-" : SafeText.line(value);
+        }
+
+        /** {@code reason -> count} rows of one action, counting each outcome by its {@code reason}. */
+        private static void countByReason(List<List<String>> rows, String action, JsonNode outcomes,
+                                          JsonNode counts) {
+            Map<String, Long> byReason = new java.util.TreeMap<>();
+            if (counts != null && counts.isObject()) {
+                counts.fields().forEachRemaining(e -> byReason.put(e.getKey(), e.getValue().asLong()));
+            } else {
+                for (JsonNode outcome : outcomes) {
+                    byReason.merge(text(outcome, "reason").isEmpty() ? "-" : text(outcome, "reason"), 1L, Long::sum);
+                }
+            }
+            byReason.forEach((reason, count) -> rows.add(List.of(action, SafeText.line(reason), String.valueOf(count))));
+        }
+
+        private static void failures(PrintStream out, JsonNode failed, String idField) {
+            if (!failed.isArray() || failed.isEmpty()) {
+                return;
+            }
+            out.println();
+            out.println("failed:");
+            for (JsonNode failure : failed) {
+                out.println("  " + SafeText.line(text(failure, idField)) + ": " + cellOf(failure, "error"));
+            }
+        }
+
+        private static ObjectNode body(boolean dryRun) {
+            ObjectNode body = JsonNodeFactory.instance.objectNode();
+            body.put("dryRun", dryRun);
+            return body;
+        }
+
+        /** An ISO-8601 duration the service would parse; a refusal here is exit 2 rather than a 400. */
+        private static void putMinAge(ObjectNode body, String minAge) throws CliFailure {
+            if (minAge == null) {
+                return;
+            }
+            try {
+                java.time.Duration.parse(minAge.strip());
+            } catch (java.time.format.DateTimeParseException notADuration) {
+                throw new CliFailure("--min-age must be an ISO-8601 duration such as PT6H or P1D, not '"
+                        + minAge.strip() + "'.", CliFailure.USAGE);
+            }
+            body.put("minAge", minAge.strip());
+        }
+
+        private static void putBytes(ObjectNode body, String field, String option, Long value) throws CliFailure {
+            if (value == null) {
+                return;
+            }
+            if (value < 0) {
+                throw new CliFailure(option + " must be at least 0.", CliFailure.USAGE);
+            }
+            body.put(field, value);
+        }
+
+        // --- images ---
+
+        @CommandLine.Command(name = "images", mixinStandardHelpOptions = true,
+                description = {"Remove a target's unused images within its host cleanup scope. OWN removes only "
+                        + "dangling images; NODE also removes unused tagged images nothing pins. An image in use, "
+                        + "younger than --min-age, or named by --keep or --keep-prefix is always kept.",
+                        "A DRY RUN unless given --no-dry-run. "
+                                + "POST /system/api/targets/{id}/docker/gc/images with {dryRun, minAge?, keep, "
+                                + "keepPrefixes}. " + Doors.DOCKER},
+                footerHeading = HelpText.EXAMPLES,
+                footer = {"  qits targets docker gc images --target localhost",
+                        "  qits targets docker gc images --target localhost --min-age PT6H --keep-prefix "
+                                + "registry.qits.wohlben.eu/qits/workspace:2026",
+                        "  qits targets docker gc images --target localhost --no-dry-run -o json",
+                        "", "- Kept reasons: IN_USE, PROTECTED, PINNED, TOO_YOUNG, OUT_OF_SCOPE. Removed: DANGLING, "
+                                + "UNPINNED.",
+                        "- The table counts by reason; -o json prints the report, every image included.", GC_NOTES},
+                exitCodeListHeading = HelpText.EXIT_CODES,
+                exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+        public static class ImagesCommand extends PlatformCommand {
+
+            @CommandLine.ParentCommand
+            GcCommand gc;
+
+            @CommandLine.Option(names = "--target", paramLabel = "<name|id>", required = true,
+                    description = "The target's name or id.")
+            String target;
+
+            @CommandLine.Option(names = "--dry-run", negatable = true,
+                    description = "Report what would go and remove nothing (the default); --no-dry-run removes.")
+            Boolean dryRun;
+
+            @CommandLine.Option(names = "--min-age", paramLabel = "<duration>",
+                    description = "An ISO-8601 duration (PT6H, P1D): an image younger than it is kept TOO_YOUNG. "
+                            + "Left out, the runner's default.")
+            String minAge;
+
+            @CommandLine.Option(names = "--keep", paramLabel = "<ref>",
+                    description = "An image reference to keep (PINNED). Repeatable.")
+            List<String> keep = new ArrayList<>();
+
+            @CommandLine.Option(names = "--keep-prefix", paramLabel = "<prefix>",
+                    description = "A reference prefix whose images are kept (PINNED). Repeatable.")
+            List<String> keepPrefixes = new ArrayList<>();
+
+            @Override
+            protected int execute(CliContext context) throws CliFailure, InterruptedException {
+                boolean json = gc.docker.targets.json();
+                ObjectNode body = body(dryRun == null || dryRun);
+                putMinAge(body, minAge);
+                ArrayNode kept = body.putArray("keep");
+                keep.forEach(kept::add);
+                ArrayNode prefixes = body.putArray("keepPrefixes");
+                keepPrefixes.forEach(prefixes::add);
+                String id = gc.docker.targets.targetId(context, target);
+                JsonNode report = gc.docker.targets.api(context).gcImages(id, body);
+                if (json) {
+                    TargetsCommand.Json.print(context.out(), report);
+                    return 0;
+                }
+                PrintStream out = context.out();
+                header(out, report);
+                out.println("examined: " + report.path("examined").asLong());
+                List<List<String>> rows = new ArrayList<>();
+                countByReason(rows, "removed", report.path("removed"), null);
+                countByReason(rows, "kept", report.path("kept"), null);
+                countByReason(rows, "failed", report.path("failed"), null);
+                if (!rows.isEmpty()) {
+                    Table.print(out, "", List.of("ACTION", "REASON", "COUNT"), rows);
+                }
+                long size = 0;
+                for (JsonNode image : report.path("removed")) {
+                    size += image.path("sizeBytes").asLong();
+                }
+                boolean dry = report.path("dryRun").asBoolean(true);
+                out.println(dry ? "would reclaim: " + Table.bytes(size)
+                        : "reclaimed: " + Table.bytes(report.path("bytesReclaimed").asLong()));
+                failures(out, report.path("failed"), "id");
+                return 0;
+            }
+        }
+
+        // --- volumes ---
+
+        @CommandLine.Command(name = "volumes", mixinStandardHelpOptions = true,
+                description = {"Remove a target's anonymous unused volumes, within its host cleanup scope: only "
+                        + "NODE removes any. A named volume, a volume in use or one younger than --min-age is "
+                        + "kept.",
+                        "A DRY RUN unless given --no-dry-run. "
+                                + "POST /system/api/targets/{id}/docker/gc/volumes with {dryRun, minAge?}. "
+                                + Doors.DOCKER},
+                footerHeading = HelpText.EXAMPLES,
+                footer = {"  qits targets docker gc volumes --target localhost",
+                        "  qits targets docker gc volumes --target localhost --no-dry-run --min-age PT1H",
+                        "", "- Kept reasons: IN_USE, NAMED, TOO_YOUNG, OUT_OF_SCOPE. Removed: ANONYMOUS_UNUSED.",
+                        "- The table counts by reason; -o json prints the report, every volume included.", GC_NOTES},
+                exitCodeListHeading = HelpText.EXIT_CODES,
+                exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+        public static class VolumesCommand extends PlatformCommand {
+
+            @CommandLine.ParentCommand
+            GcCommand gc;
+
+            @CommandLine.Option(names = "--target", paramLabel = "<name|id>", required = true,
+                    description = "The target's name or id.")
+            String target;
+
+            @CommandLine.Option(names = "--dry-run", negatable = true,
+                    description = "Report what would go and remove nothing (the default); --no-dry-run removes.")
+            Boolean dryRun;
+
+            @CommandLine.Option(names = "--min-age", paramLabel = "<duration>",
+                    description = "An ISO-8601 duration (PT1H, P1D): a volume younger than it is kept TOO_YOUNG. "
+                            + "Left out, the runner's default.")
+            String minAge;
+
+            @Override
+            protected int execute(CliContext context) throws CliFailure, InterruptedException {
+                boolean json = gc.docker.targets.json();
+                ObjectNode body = body(dryRun == null || dryRun);
+                putMinAge(body, minAge);
+                String id = gc.docker.targets.targetId(context, target);
+                JsonNode report = gc.docker.targets.api(context).gcVolumes(id, body);
+                if (json) {
+                    TargetsCommand.Json.print(context.out(), report);
+                    return 0;
+                }
+                PrintStream out = context.out();
+                header(out, report);
+                out.println("examined: " + report.path("examined").asLong());
+                List<List<String>> rows = new ArrayList<>();
+                countByReason(rows, "removed", report.path("removed"), report.path("removedByReason"));
+                countByReason(rows, "kept", report.path("kept"), report.path("keptByReason"));
+                if (report.path("failed").isArray() && !report.path("failed").isEmpty()) {
+                    rows.add(List.of("failed", "-", String.valueOf(report.path("failed").size())));
+                }
+                if (!rows.isEmpty()) {
+                    Table.print(out, "", List.of("ACTION", "REASON", "COUNT"), rows);
+                }
+                failures(out, report.path("failed"), "name");
+                return 0;
+            }
+        }
+
+        // --- build cache ---
+
+        @CommandLine.Command(name = "build-cache", mixinStandardHelpOptions = true,
+                description = {"Prune a target's build cache, the host's and each builder's, down to what "
+                        + "--keep-storage-bytes and --builder-keep-storage-bytes leave. It prunes on every host "
+                        + "cleanup scope.",
+                        "A DRY RUN unless given --no-dry-run. "
+                                + "POST /system/api/targets/{id}/docker/gc/build-cache with {dryRun, "
+                                + "keepStorageBytes?, builderKeepStorageBytes?}. " + Doors.DOCKER},
+                footerHeading = HelpText.EXAMPLES,
+                footer = {"  qits targets docker gc build-cache --target localhost",
+                        "  qits targets docker gc build-cache --target localhost --no-dry-run "
+                                + "--keep-storage-bytes 10737418240",
+                        "", "- Left out, each size is the runner's default. A dry run reports what it would "
+                                + "prune down to in the detail and reclaims 0 bytes.", GC_NOTES},
+                exitCodeListHeading = HelpText.EXIT_CODES,
+                exitCodeList = {HelpText.DONE, HelpText.REFUSED, HelpText.USAGE})
+        public static class BuildCacheCommand extends PlatformCommand {
+
+            @CommandLine.ParentCommand
+            GcCommand gc;
+
+            @CommandLine.Option(names = "--target", paramLabel = "<name|id>", required = true,
+                    description = "The target's name or id.")
+            String target;
+
+            @CommandLine.Option(names = "--dry-run", negatable = true,
+                    description = "Report what would go and remove nothing (the default); --no-dry-run removes.")
+            Boolean dryRun;
+
+            @CommandLine.Option(names = "--keep-storage-bytes", paramLabel = "<bytes>",
+                    description = "What the host's build cache is pruned down to, at least 0. Left out, the "
+                            + "runner's default.")
+            Long keepStorageBytes;
+
+            @CommandLine.Option(names = "--builder-keep-storage-bytes", paramLabel = "<bytes>",
+                    description = "What each builder's cache is pruned down to, at least 0. Left out, the "
+                            + "runner's default.")
+            Long builderKeepStorageBytes;
+
+            @Override
+            protected int execute(CliContext context) throws CliFailure, InterruptedException {
+                boolean json = gc.docker.targets.json();
+                ObjectNode body = body(dryRun == null || dryRun);
+                putBytes(body, "keepStorageBytes", "--keep-storage-bytes", keepStorageBytes);
+                putBytes(body, "builderKeepStorageBytes", "--builder-keep-storage-bytes", builderKeepStorageBytes);
+                String id = gc.docker.targets.targetId(context, target);
+                JsonNode report = gc.docker.targets.api(context).gcBuildCache(id, body);
+                if (json) {
+                    TargetsCommand.Json.print(context.out(), report);
+                    return 0;
+                }
+                PrintStream out = context.out();
+                header(out, report);
+                List<List<String>> rows = new ArrayList<>();
+                rows.add(buildRow("host", report.path("host")));
+                for (JsonNode builder : report.path("builders")) {
+                    rows.add(buildRow(cellOf(builder, "container"), builder));
+                }
+                Table.print(out, "", List.of("CACHE", "RECLAIMED", "DETAIL"), rows);
+                return 0;
+            }
+
+            private static List<String> buildRow(String name, JsonNode row) {
+                String error = text(row, "error");
+                return List.of(name, Table.bytes(row.path("reclaimedBytes").asLong()),
+                        error.isEmpty() ? cell(row, "detail", 100) : "failed: " + Table.cell(error, 100));
+            }
         }
     }
 
