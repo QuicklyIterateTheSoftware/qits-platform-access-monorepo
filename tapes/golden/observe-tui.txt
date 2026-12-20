@@ -661,9 +661,9 @@
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe
@@ -692,9 +692,9 @@
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe
@@ -909,9 +909,9 @@
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -940,9 +940,9 @@
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -971,9 +971,9 @@
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                  │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -1002,9 +1002,9 @@
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            service=qits-example                                                      │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                  │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe --filter service=qits-example
@@ -1219,9 +1219,9 @@ $
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe
@@ -1250,9 +1250,9 @@ $
  │   metrics             The latest value of every metric series in one bucket: name, type, value, │
  │   issues              Stored error issues: every ERROR log of a platform service, folded by its │
  │   rules               Metric rules: the thresholds a deployed repository declares over its own  │
+ │   memory              Container memory per service, from the daily memory table qits-observabil │
  │   --filter            (any)                                                                     │
  │   --observability-url  (any)                                                                    │
- │   --output            text                                                                      │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits observe
