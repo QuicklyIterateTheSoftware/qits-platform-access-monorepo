@@ -531,7 +531,7 @@
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
 ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  CAPABILITIES
-lab   yes        frozen-token-1  ws 1/2, desk 0/1, total 2/6                    -
+lab   yes        frozen-token-1  ws 1/2, desk 1/1, total 2/6                    -
              claude:PRESENT kimi:ABSENT  no           -            buildkit, docker, releaseIsolatio
 n
 $
@@ -562,7 +562,7 @@ $
 $ qits targets list
 NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
 ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  CAPABILITIES
-lab   yes        frozen-token-1  ws 1/2, desk 0/1, total 2/6                    -
+lab   yes        frozen-token-1  ws 1/2, desk 1/1, total 2/6                    -
              claude:PRESENT kimi:ABSENT  no           -            buildkit, docker, releaseIsolatio
 n
 $
@@ -604,22 +604,22 @@ $ qits targets list -o json
   },
   "reservations" : {
     "workspace" : 2,
-    "desk" : 1,
-    "agent" : 0
+    "desk" : 1
   },
   "maximums" : {
     "workspace" : null,
-    "desk" : null,
-    "agent" : null
+    "desk" : null
   },
   "used" : {
     "workspace" : 1,
-    "desk" : 0,
-    "agent" : 1
+    "desk" : 1
   },
   "login" : {
     "claude" : "PRESENT",
     "kimi" : "ABSENT",
+    "checkedAt" : "2026-01-01T00:00:00Z"
+  },
+  "credentialVolume" : "qits-system-runner-dot-claude-00000000",
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets list -o json
 [ {
@@ -635,29 +635,29 @@ $ qits targets list -o json
   },
   "reservations" : {
     "workspace" : 2,
-    "desk" : 1,
-    "agent" : 0
+    "desk" : 1
   },
   "maximums" : {
     "workspace" : null,
-    "desk" : null,
-    "agent" : null
+    "desk" : null
   },
   "used" : {
     "workspace" : 1,
-    "desk" : 0,
-    "agent" : 1
+    "desk" : 1
   },
   "login" : {
     "claude" : "PRESENT",
     "kimi" : "ABSENT",
+    "checkedAt" : "2026-01-01T00:00:00Z"
+  },
+  "credentialVolume" : "qits-system-runner-dot-claude-00000000",
 ────────────────────────────────────────────────────────────────────────────────
 $ qits targets sign-in
 Every target is signed in for claude.
 $ qits targets sign-in --harness kimi
 1 target is not signed in for kimi:
 
-  lab  login ABSENT, slots ws 1/2, desk 0/1, total 2/6
+  lab  login ABSENT, slots ws 1/2, desk 1/1, total 2/6
     qits targets sign-in --target lab --harness kimi
 $
 
@@ -688,7 +688,7 @@ Every target is signed in for claude.
 $ qits targets sign-in --harness kimi
 1 target is not signed in for kimi:
 
-  lab  login ABSENT, slots ws 1/2, desk 0/1, total 2/6
+  lab  login ABSENT, slots ws 1/2, desk 1/1, total 2/6
     qits targets sign-in --target lab --harness kimi
 $
 
