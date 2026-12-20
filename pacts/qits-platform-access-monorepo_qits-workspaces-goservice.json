@@ -2180,7 +2180,7 @@
       "response": {
         "body": {
           "content": {
-            "runState": "YIELDED"
+            "runState": "RUNNING"
           },
           "contentType": "application/json",
           "encoded": false
@@ -5915,7 +5915,7 @@
                 "entityTitle": "Export invoices for the accountants",
                 "harness": "CLAUDE",
                 "phase": "PROVISIONING",
-                "runState": "YIELDED",
+                "runState": "STOPPED",
                 "state": "ACTIVE",
                 "waitingOn": "release-request 00000000-0000-4000-8000-0000000000c1",
                 "waits": [
@@ -5935,7 +5935,7 @@
                 "entityTitle": "Export invoices for the accountants",
                 "harness": "CLAUDE",
                 "phase": "PROVISIONING",
-                "runState": "YIELDED",
+                "runState": "STOPPED",
                 "state": "ACTIVE",
                 "waitingOn": "release-request 00000000-0000-4000-8000-0000000000c1",
                 "waits": [
