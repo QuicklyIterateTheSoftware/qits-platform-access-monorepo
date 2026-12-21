@@ -42,7 +42,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "environment, or nothing was ever deployed for it. HTTP 409: the version never served "
                         + "there or is the one serving now (the answer names the versions that did serve), it "
                         + "updates stop-first or declares no deployment at that version, it is the deployer itself, "
-                        + "a deployment or a database move of it is still in flight, or nothing of it is ACTIVE. "
+                        + "a deployment of it is still in flight, or nothing of it is ACTIVE. "
                         + "HTTP 502: the git host could not be read. Each is exit 1, and nothing was queued.",
                 "- Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused."},
         exitCodeListHeading = HelpText.EXIT_CODES,

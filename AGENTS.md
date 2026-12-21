@@ -434,13 +434,7 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                caller's own credential (AbstractPublishCommand.httpAsCaller), the one exception to
                "never touches the session" below, because it runs in workspaces and on workstations.
     deployments/ qits deployments settings list|set|delete|preview, on qits-deployments' settings doors
-               (DeploymentsApi; epic qits-765), and qits deployments database move|moves|move-status|abort
-               (DatabaseCommand, qits-2175; abort qits-2243), on its database-move doors. Its rows are
-               DeploymentsContract; the database rows (moveDatabase in `an application holding a database`,
-               listDatabaseMoves and getDatabaseMove in `a database move that finished`) are pending until a
-               pinned qits-deployments-golden-masters records those states; abortDatabaseMove is live since
-               2026.1114.112916, in `a database move that is running`, and answers with the move as it stood
-               when the abort was asked (its own running state, not yet ABORTED). qits deployments requests approve
+               (DeploymentsApi; epic qits-765). Its rows are DeploymentsContract. qits deployments requests approve
                (RequestsCommand, qits-2268) is approveDeploymentRequest in `a deployment request held for
                approval`, pending until a pinned qits-deployments-golden-masters records that state; decline
                (qits-2271) is declineDeploymentRequest in `a deployment request held for decline`, pending until

@@ -13,8 +13,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * The qits-deployments doors the CLI calls, read as JSON trees like every platform answer: the
  * settings ({@code /deployments/api/settings}, epic qits-765), the per-application, per-environment
- * values the deployer hands a service, and the database moves ({@code
- * /deployments/api/database-moves}, qits-2175), a held deployment request's approval or decline
+ * values the deployer hands a service, a held deployment request's approval or decline
  * ({@code /deployments/api/deployment-requests/{id}/approve}, qits-2268; {@code .../decline},
  * qits-2271), one application's rollback ({@code
  * /deployments/api/applications/{applicationId}/rollback}, qits-2779), one application's redeploy at its
@@ -76,45 +75,6 @@ public final class DeploymentsApi {
     }
 
     /**
-     * {@code {move: {id, applicationName, resourceName, sourceServer, sourceDatabase, targetServer,
-     * targetDatabase, state, ...}, note}}: the move the service queued (202). {@code note} is not null
-     * when the target overrides the application's spec. A member left null is not sent, so the service
-     * defaults it from the live version's spec.
-     */
-    public JsonNode moveDatabase(String application, String resource, String server, String database)
-            throws CliFailure, InterruptedException {
-        ObjectNode body = JsonNodeFactory.instance.objectNode();
-        body.put("application", application);
-        putIfGiven(body, "resource", resource);
-        putIfGiven(body, "server", server);
-        putIfGiven(body, "database", database);
-        // The door admits qits:agent and names its own refusal: the generic "reads but does not write"
-        // line would say the opposite of what the door decides.
-        return client.post(uri("/deployments/api/database-moves"), body, false);
-    }
-
-    /** {@code {moves: [move, ...]}}, newest first, at most 200: of one application, or of every one. */
-    public JsonNode databaseMoves(String application) throws CliFailure, InterruptedException {
-        return client.get(uri("/deployments/api/database-moves"
-                + (application == null || application.isBlank() ? "" : "?application=" + query(application))));
-    }
-
-    /** {@code {move, note}}: one move in full, its per-table counts included; 404 when there is no such move. */
-    public JsonNode databaseMove(String id) throws CliFailure, InterruptedException {
-        return client.get(uri("/deployments/api/database-moves/" + segment(id)));
-    }
-
-    /**
-     * {@code {move, note}}: the move stopped before its switch, the same shape {@link #databaseMove}
-     * reads (202). 404 when there is no such move; 409 when it is QUEUED, already finished, or at
-     * SWITCHING or later. Unlike {@link #moveDatabase}, this door refuses {@code qits:agent}, so the
-     * generic "reads but does not write" 403 hint is correct here and kept.
-     */
-    public JsonNode abortDatabaseMove(String id) throws CliFailure, InterruptedException {
-        return client.post(uri("/deployments/api/database-moves/" + segment(id) + "/abort"));
-    }
-
-    /**
      * {@code {deploymentRequest: {id, applicationName, version, qualityGate, gateDetail, approvedBy,
      * approvedAt, deploymentId, deploymentStatus, ...}, deployment: {id, status, ...}}} (qits-2268):
      * a deployment request held for a person's approval, approved, and the deployment it queued.
@@ -161,7 +121,7 @@ public final class DeploymentsApi {
      * ({@link #applicationSegment}). 400 without
      * a version or reason or with a reason over 500 characters; 404 when the id names no tier or
      * nothing was deployed; 409 when the version never served there or is serving, the application
-     * is stop-first, undeclared at that tag, the deployer itself, has a deployment or database move
+     * is stop-first, undeclared at that tag, the deployer itself, has a deployment
      * in flight, or nothing of it is ACTIVE; 502 when the git host could not be read. The body is
      * {@code {"version", "reason"}}. The door refuses {@code qits:agent}, so the generic 403 hint
      * is kept.
@@ -197,7 +157,7 @@ public final class DeploymentsApi {
      * 202): one application in one environment queued to be deployed again at {@code version}, the
      * one it is serving, with its current settings; {@code deploymentId} is the new deployment it
      * queued (qits-deployments-service-rr-293). No body. 400 for a malformed id; 404 when the id names no tier or nothing was
-     * deployed; 409 when a deployment or database move of it is in flight, nothing of it is ACTIVE,
+     * deployed; 409 when a deployment of it is in flight, nothing of it is ACTIVE,
      * no request is on record for its version, or it is the deployer itself. The door refuses
      * {@code qits:agent}, so the generic 403 hint is kept.
      */

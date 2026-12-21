@@ -17,21 +17,20 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * <b>What {@code qits deployments settings} and {@code qits deployments database} ask
- * qits-deployments, and why</b> (epic qits-765, qits-1390; qits-2175): settings list, set, delete and
- * preview, database move, moves, move-status and abort (qits-2243), requests approve (qits-2268) and
+ * <b>What {@code qits deployments settings} and the other deployments commands ask
+ * qits-deployments, and why</b> (epic qits-765, qits-1390): settings list, set, delete and
+ * preview, requests approve (qits-2268) and
  * decline (qits-2271), {@code qits deployments rollback} (qits-2779), {@code qits deployments redeploy}
  * and the application listing it resolves a name from (qits-3185), {@code qits deployments
  * decommission} and {@code decommissions} (qits-3529), {@code qits deployments resolver-drift}
  * (qits-3256) and its {@code align} (qits-3508), {@code qits deployments applications} and {@code list}
  * (qits-3659), and {@code qits egress grants list} (qits-2611, qits-2616, qits-2661), through {@link
- * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-service.json}
+ * DeploymentsApi}, written to {@code pacts/qits-platform-access-monorepo_qits-deployments-goservice.json}
  * once the provider records them.
  * <p>
  * Every row is pending until a pinned {@code qits-deployments-golden-masters} records its state.
  * The set row sends the recorded body ({@code {"value", "secret"}}) through the client, so the pact
- * holds the command's own body shape; the move row does the same with {@code {"application",
- * "resource", "server"}}, the members the command sends when they are given.
+ * holds the command's own body shape.
  */
 public final class DeploymentsContract {
 
@@ -39,13 +38,6 @@ public final class DeploymentsContract {
     static final String WITH_SETTINGS = "an application with settings in an environment";
     /** An application deployed in an environment whose settings changed since that deployment. */
     static final String SETTINGS_CHANGED = "an application whose settings changed since its deployment";
-
-    /** An application with one database on the public server, which a move asks onto the private one. */
-    static final String HOLDING_A_DATABASE = "an application holding a database";
-    /** A deployment's move that finished: both sides counted, the source kept until its drop-after. */
-    static final String MOVE_FINISHED = "a database move that finished";
-    /** A move still running, as the golden master names the state abort asks against. */
-    static final String MOVE_RUNNING = "a database move that is running";
 
     /** A deployment request whose release request held its deploy, waiting for a person to approve it (qits-2268). */
     static final String HELD_FOR_APPROVAL = "a deployment request held for approval";
@@ -82,22 +74,6 @@ public final class DeploymentsContract {
     static final String DEPLOYED = "an application deployed in an environment";
 
     private static final CliPact BASE = CliPact.of("qits-deployments-goservice", "qits-deployments");
-
-    /** What {@code move}'s line reads of the queued move. */
-    static final List<String> MOVE_LINE = List.of("id", "applicationName", "resourceName", "sourceServer",
-            "sourceDatabase", "targetServer", "targetDatabase", "state");
-
-    /** What the moves table reads of each move. */
-    static final List<String> MOVE = java.util.stream.Stream.concat(MOVE_LINE.stream(),
-            java.util.stream.Stream.of("startedAt", "finishedAt", "dropAfter")).toList();
-
-    /**
-     * What move-status (and abort, the same {@code printMove}) reads besides {@link #MOVE}: the
-     * counts, the kept copy, who asked, and the disk space a move or its abort reports.
-     */
-    static final List<String> MOVE_IN_FULL = List.of("environmentName", "specServer", "specDatabase",
-            "keptDatabase", "origin", "requestedBy", "detail", "createdAt", "droppedAt", "sourceRows", "targetRows",
-            "sourceCounts", "targetCounts", "sourceBytes", "targetFreeBytes", "volumeFreeBytes");
 
     /** What {@code requests approve} prints of the approved request, and of the deployment it queued. */
     static final List<String> APPROVED = List.of("deploymentRequest.id", "deploymentRequest.applicationName",
@@ -177,47 +153,6 @@ public final class DeploymentsContract {
         assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("unchanged.")
                 .contains("qits deployments redeploy --application " + preview.path("application").asText()
                         + " --environment " + preview.path("environment").asText());
-    };
-
-    private static final Call MOVE_DATABASE = (api, params, recorded) -> {
-        JsonNode sent = CliRow.exampleBody(recorded);
-        JsonNode answer = api.moveDatabase(sent.path("application").asText(), sent.path("resource").asText(null),
-                sent.path("server").asText(null), sent.path("database").asText(null));
-        assertThat(answer.path("move").path("id").asText()).isNotBlank();
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        DatabaseCommand.printQueued(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer);
-        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("move-status --id");
-    };
-
-    private static final Call LIST_MOVES = (api, params, recorded) -> {
-        JsonNode answer = api.databaseMoves(params.get("application"));
-        List<JsonNode> moves = new ArrayList<>();
-        answer.path("moves").forEach(moves::add);
-        assertThat(moves).isNotEmpty().allSatisfy(m -> assertThat(m.path("id").asText()).isNotBlank());
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        DatabaseCommand.printMoves(new PrintStream(bytes, true, StandardCharsets.UTF_8), moves);
-        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("DROP AFTER");
-    };
-
-    private static final Call GET_MOVE = (api, params, recorded) -> {
-        JsonNode answer = api.databaseMove(params.get("id"));
-        assertThat(answer.path("move").path("id").asText()).isEqualTo(params.get("id"));
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        DatabaseCommand.printMove(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer.path("move"));
-        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("TABLE");
-    };
-
-    /**
-     * The door answers with the move as it stood when the abort was asked (its own state here,
-     * not yet ABORTED): the provider undoes the running step after it answers.
-     */
-    private static final Call ABORT_MOVE = (api, params, recorded) -> {
-        JsonNode answer = api.abortDatabaseMove(params.get("id"));
-        assertThat(answer.path("move").path("id").asText()).isEqualTo(params.get("id"));
-        assertThat(answer.path("move").path("state").asText()).isNotEqualTo("ABORTED");
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        DatabaseCommand.printMove(new PrintStream(bytes, true, StandardCharsets.UTF_8), answer.path("move"));
-        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains(answer.path("move").path("state").asText());
     };
 
     /** The approval queues the deployment: the gate is MET, and the deployment the request now names is QUEUED. */
@@ -418,22 +353,6 @@ public final class DeploymentsContract {
                             "changed[].key", "changed[].from", "changed[].to", "changed[].secret", "unchanged",
                             "application", "environment")))
                     .request("GET /deployments/api/settings/preview/{application}/{environment}"),
-            row("qits deployments database move", HOLDING_A_DATABASE, "moveDatabase", "moveDatabase", MOVE_DATABASE)
-                    .consumes(BASE.held(HOLDING_A_DATABASE, "moveDatabase",
-                            java.util.stream.Stream.concat(MOVE_LINE.stream().map(p -> "move." + p), java.util.stream.Stream.of("note"))
-                                    .toList()))
-                    .request("POST /deployments/api/database-moves"),
-            row("qits deployments database moves", MOVE_FINISHED, "listDatabaseMoves", "databaseMoves", LIST_MOVES)
-                    .consumes(BASE.held(MOVE_FINISHED, "listDatabaseMoves", MOVE.stream().map(p -> "moves[]." + p).toList()))
-                    .request("GET /deployments/api/database-moves?application={application}"),
-            row("qits deployments database move-status", MOVE_FINISHED, "getDatabaseMove", "databaseMove", GET_MOVE)
-                    .consumes(BASE.held(MOVE_FINISHED, "getDatabaseMove",
-                            java.util.stream.Stream.concat(MOVE.stream(), MOVE_IN_FULL.stream()).map(p -> "move." + p).toList()))
-                    .request("GET /deployments/api/database-moves/{id}"),
-            row("qits deployments database abort", MOVE_RUNNING, "abortDatabaseMove", "abortDatabaseMove", ABORT_MOVE)
-                    .consumes(BASE.held(MOVE_RUNNING, "abortDatabaseMove",
-                            java.util.stream.Stream.concat(MOVE.stream(), MOVE_IN_FULL.stream()).map(p -> "move." + p).toList()))
-                    .request("POST /deployments/api/database-moves/{id}/abort"),
             row("qits deployments requests approve", HELD_FOR_APPROVAL, "approveDeploymentRequest",
                     "approveDeploymentRequest", APPROVE_REQUEST)
                     .consumes(BASE.held(HELD_FOR_APPROVAL, "approveDeploymentRequest", APPROVED))

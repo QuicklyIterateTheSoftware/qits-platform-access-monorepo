@@ -1644,32 +1644,7 @@ qits:system.
     qits deployments settings set --application qits-ci --environment dev --key API_TOKEN --secret < token.txt
     qits deployments settings preview --application qits-ci --environment dev
 
-### qits deployments database
-
-An application's database moved by qits-deployments to the other postgres server or to another
-name, and the record of every move, a deployment's and an operator's alike (qits-2175). `move
---application <app> [--resource <name>] [--server public|private] [--database <name>]` POSTs
-`/deployments/api/database-moves`, sending only the members given (the service defaults the rest
-from the live version's spec), and prints the queued move: `move <id>: QUEUED`, then `<app>
-<resource>: source -> target` as server/database, then the service's `note:` when the target
-overrides the spec. The move is a redeploy of the live version, so the application's service is
-stopped for the whole move; a target that differs from the spec is moved back by the next
-deployment. A refusal or deferral is a 409, exit 1, with nothing stopped. `moves [--application
-<app>]` prints ID, APPLICATION, RESOURCE, SOURCE, TARGET, STATE, STARTED, FINISHED and DROP AFTER,
-newest first. `move-status --id <id>` prints one move in full and, once either side was counted,
-the per-table counts of both sides, a `!` where they differ. `abort --id <id>` stops a running move
-before its switch: the extract or ingest container is stopped, the move ends ABORTED, and the
-application's service is scaled back up on the source; it prints the move as it stood when the
-abort was asked, the same way `move-status` does, so the state printed is still the one the move
-was in (EXTRACTING or INGESTING) -- run `move-status` once it is done to see it ABORTED. A 404
-means no such move, a 409 means it is QUEUED, already finished, or at SWITCHING or later. Every door
-but `abort` takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:agent;
-qits:system is refused, move included. `abort` also refuses qits:agent.
-
-    qits deployments database move --application qits-ci --server private
-    qits deployments database moves --application qits-ci
-    qits deployments database move-status --id 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
-    qits deployments database abort --id 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
+### qits deployments requests
 
 `qits deployments requests approve --request <id>` (qits-2268) POSTs
 `/deployments/api/deployment-requests/{id}/approve` with no body: a deployment request held for a
@@ -1707,7 +1682,7 @@ segment with its colon as it is (the provider records it so). It prints `Rolling
 version or reason, or a reason over 500 characters; a 404 an id that names no environment or nothing
 ever deployed; a 409 a version that never served there or is serving now (the answer names the
 versions that did), a stop-first application or one undeclared at that version, the deployer itself,
-a deployment or database move still in flight, or nothing ACTIVE; a 502 a git host that could not be
+a deployment still in flight, or nothing ACTIVE; a 502 a git host that could not be
 read. Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused. The
 leaf has its own `--version`, so `-V` is not offered on it.
 
@@ -1725,7 +1700,7 @@ the id is looked up in `GET /deployments/api/applications` by name and environme
 <environment> (queued as deployment <id>)`; `-o json` prints the service's answer (HTTP 202).
 `qits deployments settings preview` names this command on its last line whenever it shows a
 difference. A 404 means an id that names no environment or nothing ever deployed; a 409 a deployment
-or database move still in flight, nothing ACTIVE, or the deployer itself. Takes qits:admin,
+still in flight, nothing ACTIVE, or the deployer itself. Takes qits:admin,
 qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused.
 
     qits deployments redeploy --application qits-ci --environment dev
