@@ -775,15 +775,17 @@ qits projects reconcile --project qits -o json
 
 ## qits repositories
 
-The repositories of one project: list shows them, create stands a new one up, delete removes one the wrapper no longer declares, reconcile brings the rows in line with the wrapper. Release requests take a repository's id or name as --repository.
+The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper. Release requests take a repository's id or name as --repository.
 
 reconcile here is the repository rows alone; the project's own configuration (project.yml) and its dns record are `qits projects reconcile`.
 
 branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git history; each takes the repository as --repository <id or name>.
 
-Every repository read and write (list, create, delete, reconcile, archive, unarchive, the history reads, backup reset, remote-login and every lookup of --repository) asks the githost (qits-githost-goservice). The project itself is still looked up on the projects service.
+Every repository read and write (list, create, delete, reconcile, archive, unarchive, restore, the history reads, backup reset, remote-login and every lookup of --repository) asks the githost (qits-githost-goservice). The project itself is still looked up on the projects service.
 
-archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and its GitHub backup twin, when it has one), opens a wrapper release request to remove the submodule when declared, and with --purge also removes its published packages from qits-artifacts. unarchive strips archived_ and restores it in the catalog without touching the wrapper.
+archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and its GitHub backup twin, when it has one), opens a wrapper release request to remove the submodule when declared, and with --purge also removes its published packages from qits-artifacts. unarchive strips archived_ and restores it in the catalog without touching the wrapper. restore brings back a repository that is gone from the git host, from its GitHub backup twin, straight into the archive as archived_<name>.
+
+To retire a repository, archive it. delete refuses a repository that has history and is not archived (HTTP 409, archive-first), and on an archived one it destroys the history for good.
 
 remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for the credentials the project's backups push with.
 
@@ -877,9 +879,13 @@ qits repositories --project qits create qits-docs-app -o json
 
 ## qits repositories delete
 
-Delete a repository the project's wrapper no longer declares, as the Repositories page's Delete does: its row and its bare repository on the platform's git host. Its history cannot be brought back.
+Delete a repository for good: its row and its bare repository on the platform's git host. Its history is destroyed and cannot be brought back from the git host.
 
-Sends DELETE /githost/api/repositories/{id}. To retire a repository the wrapper still declares, remove its entry from the wrapper first, or archive it instead.
+Delete is not how a repository is retired. To retire a repository, archive it (`qits repositories archive`): its history stays, and unarchive brings it back.
+
+The githost deletes only an archived repository or one with no history. A repository that has history and is not archived is refused (HTTP 409, archive-first), and so is one the wrapper still declares (HTTP 409, still-declared); the service's own sentence is printed. Deleting an archived repository destroys its history for good.
+
+Sends DELETE /githost/api/repositories/{id}.
 
 ```
 qits repositories delete [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--repository <repository>]
@@ -896,7 +902,7 @@ qits repositories delete [--githost-url <url>] [--output table|json] [--project 
 ### Examples
 
 ```
-qits repositories --project qits delete --repository qits-old-service
+qits repositories --project qits delete --repository archived_qits-old-service
 ```
 
 - Needs qits:admin; anybody else gets HTTP 403.
@@ -904,7 +910,7 @@ qits repositories --project qits delete --repository qits-old-service
 ### Exit codes
 
 - `0` The repository is gone.
-- `1` The platform refused (for example your roles, HTTP 403, a repository it does not know, HTTP 404, or one the wrapper still declares, HTTP 409), or cannot be reached.
+- `1` The platform refused (for example your roles, HTTP 403, a repository it does not know, HTTP 404, one with history that is not archived, HTTP 409 archive-first, or one the wrapper still declares, HTTP 409 still-declared), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits repositories reconcile
@@ -1011,6 +1017,46 @@ qits repositories --project qits unarchive --repository archived_qits-ci-service
 
 - `0` The repository is active again (outcome unarchived) or was already active (outcome unchanged).
 - `1` The platform refused (for example the restored name is invalid or already taken, HTTP 409), or cannot be reached (HTTP 502).
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits repositories restore
+
+Bring back a repository that is gone from the platform's git host, from its GitHub backup twin, straight into the archive: the repository comes back as archived_<name>, archived in the catalog, and its twin is renamed to archived_<name>.
+
+--name is the repository's original name, without archived_. Without --url the githost finds the twin by that name; --url names the twin when it lives elsewhere. Take it out of the archive afterwards with unarchive, if it is to live again.
+
+A live repository with that name is refused (HTTP 409, still-present): archive that one instead. A name with no twin is refused (HTTP 404, no-twin). Restoring again answers the archived_<name> repository already there.
+
+POST /githost/api/projects/{id}/repositories/restore.
+
+```
+qits repositories restore [--archetype <archetype>] [--component <component>] [--githost-url <url>] [--name <name>] [--output table|json] [--project <project>] [--projects-url <url>] [--url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--archetype <archetype>` | The kind of component it is: SERVICE, DAEMON, LIBRARY, FRONTEND, APP, CLI or IMAGE, any case. Default: none. |
+| `--component <component>` | The technical component the repository belongs to. Default: none. |
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `--name <name>` | The repository's original name (required), without archived_. |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--url <url>` | The backup twin's url. Default: the githost finds the twin by --name. |
+
+### Examples
+
+```
+qits repositories --project qits restore --name qits-maintenance-service
+qits repositories --project qits restore --name qits-old-service --url https://github.com/example-org/qits-old-service.git --component qits-old --archetype service
+```
+
+- Needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent alone is refused (HTTP 403).
+
+### Exit codes
+
+- `0` The repository is restored into the archive, or was already restored.
+- `1` The platform refused (for example your roles, HTTP 403, no backup twin, HTTP 404 no-twin, a live repository with that name, HTTP 409 still-present, or a refused --url, HTTP 400), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits repositories branches

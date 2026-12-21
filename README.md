@@ -13,7 +13,10 @@ Commands:
   `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects|loc`, and every
   lookup of a repository by name, read the githost, which follows the projects service's repositories
   up to a minute late (qits-3387); the repository writes (create, delete, reconcile, archive,
-  unarchive, backup reset, remote-login) go to the githost too (qits-3841);
+  unarchive, restore, backup reset, remote-login) go to the githost too (qits-3841);
+  a repository is retired by `archive`, never by `delete`, which the githost refuses (409
+  archive-first) for a repository with history that is not archived, and `restore` brings one that
+  is gone back from its GitHub backup twin straight into the archive as archived_<name> (qits-4315);
   `qits repositories remote-login` attaches this terminal to a repository's backup-remote sign-in, and
   `qits repositories backup reset` makes a backup twin whose main holds unrelated history ours.
 - `qits release-request steps|step|cancel-step|rerun-step` (qits-3953) list what the release service
