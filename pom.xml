@@ -96,7 +96,7 @@
         <qits.artifacts-goservice-golden-masters.version>2026.1219.154657</qits.artifacts-goservice-golden-masters.version>
         <qits.idp-golden-masters.version>2026.1219.212634</qits.idp-golden-masters.version>
         <qits.events-golden-masters.version>2026.1210.191756</qits.events-golden-masters.version>
-        <qits.maintenance-golden-masters.version>2026.1220.164214</qits.maintenance-golden-masters.version>
+        <qits.maintenance-golden-masters.version>2026.1221.155214</qits.maintenance-golden-masters.version>
         <!-- qits-orchestrator's recordings, for `qits orchestrator` (qits-2490). Bumped by qits-maintenance
              like the others. -->
         <qits.orchestrator-golden-masters.version>2026.1220.160203</qits.orchestrator-golden-masters.version>
