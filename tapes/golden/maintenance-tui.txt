@@ -592,7 +592,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
- │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, bumps lists every  │
+ │   maintenance       ▸ Jobs of qits-maintenance: bumps lists every owed version bump and where i │
  │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
@@ -623,7 +623,7 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ qits ──────────────────────────────────────────────────────────────────────────── /maintenance  ┐
- │   maintenance       ▸ Jobs of qits-maintenance: bump shows how one job went, bumps lists every  │
+ │   maintenance       ▸ Jobs of qits-maintenance: bumps lists every owed version bump and where i │
  │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
@@ -654,11 +654,11 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ maintenance ────────────────────────────────────────────────────────────────────────────────────┐
- │   bump              ▸ Show one qits-maintenance job: its mode, status, the sentence about how i │
- │   bumps               List the owed version bumps: every repository owed a bump, whether a rele │
+ │   bumps             ▸ List the owed version bumps: every repository owed a bump, whether a rele │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
  │   adoption            How far the libraries' releases got adopted. `latest` lists each library' │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -685,11 +685,11 @@
 ────────────────────────────────────────────────────────────────────────────────
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ maintenance ────────────────────────────────────────────────────────────────────────────────────┐
- │   bump              ▸ Show one qits-maintenance job: its mode, status, the sentence about how i │
- │   bumps               List the owed version bumps: every repository owed a bump, whether a rele │
+ │   bumps             ▸ List the owed version bumps: every repository owed a bump, whether a rele │
  │   sbom                One artifact's released versions and whether qits-maintenance has read ea │
  │   artifacts           List the released artifacts: every package, image and daemon the platform │
  │   adoption            How far the libraries' releases got adopted. `latest` lists each library' │
+ │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
