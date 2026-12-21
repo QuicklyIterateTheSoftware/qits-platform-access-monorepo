@@ -1149,7 +1149,8 @@ public final class ProjectsContract {
             "qits repositories remote-login", "qits repositories branches", "qits repositories commits",
             "qits repositories commit-changes", "qits repositories commit-diff", "qits repositories commit-subjects",
             "qits repositories archive", "qits repositories unarchive", "qits repositories backup reset",
-            "qits repositories delete", "qits repositories reconcile", "qits projects refinements",
+            "qits repositories delete", "qits repositories reconcile", "qits repositories restore",
+            "qits projects refinements",
             "qits projects agent-sessions", "qits projects reconcile",
             "qits release-request list", "qits release-request create", "qits release-request join",
             "qits release-request move", "qits release-request withdraw", "qits release-request regenerate", "qits release-request override",
@@ -1166,6 +1167,7 @@ public final class ProjectsContract {
             .filter(c -> !c.equals("qits repositories list") && !c.equals("qits repositories create")
                     && !c.equals("qits release-request approve") && !c.equals("qits release-request decline")
                     && !c.equals("qits wait branch") && !c.equals("qits repositories reconcile")
+                    && !c.equals("qits repositories restore")
                     && !c.equals("qits projects refinements") && !c.equals("qits projects agent-sessions")
                     && !c.equals("qits projects reconcile") && !c.startsWith("qits parity "))
             .toList();

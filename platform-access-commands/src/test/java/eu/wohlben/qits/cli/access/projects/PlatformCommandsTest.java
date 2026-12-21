@@ -546,6 +546,99 @@ class PlatformCommandsTest {
         assertThat(noRepository.err()).contains("Name the repository: --repository <id or name>.");
     }
 
+    // --- restoring a repository from its backup twin, and deleting one (qits-4315) ---
+
+    private static final String RESTORE = "/githost/api/projects/" + QITS + "/repositories/restore";
+
+    @Test
+    void restoreSendsTheOriginalNameAndPrintsTheArchivedRepository() throws Exception {
+        platform.answer("POST", RESTORE, 201, """
+                {"repository":{"id":"%s","name":"archived_qits-maintenance-service","archived":true,
+                  "archetype":"SERVICE","component":"qits-maintenance","projectId":"%s",
+                  "backupUrl":"https://github.com/example/archived_qits-maintenance-service.git"},
+                 "projectId":"%s"}
+                """.formatted(DOCS_APP, QITS, QITS));
+
+        Result r = run("repositories", "--project", "qits", "restore", "--name", "qits-maintenance-service");
+
+        assertThat(r.exit()).isZero();
+        List<FakePlatform.Request> sent = platform.requests("POST", RESTORE);
+        assertThat(sent).hasSize(1);
+        assertThat(JSON.readTree(sent.getFirst().body()))
+                .isEqualTo(JSON.readTree("{\"name\":\"qits-maintenance-service\"}"));
+        assertThat(r.out().lines().toList()).containsExactly(
+                "Restored repository archived_qits-maintenance-service into the archive.",
+                "  archived   yes",
+                "  archetype  SERVICE",
+                "  component  qits-maintenance",
+                "  backup     https://github.com/example/archived_qits-maintenance-service.git",
+                "  id         " + DOCS_APP);
+    }
+
+    @Test
+    void restoreSendsTheTwinComponentAndArchetypeAndPrintsJsonAsItCame() throws Exception {
+        platform.answer("POST", RESTORE, 200, """
+                {"repository":{"id":"%s","name":"archived_qits-old-service","archived":true},"projectId":"%s"}
+                """.formatted(DOCS_APP, QITS));
+
+        Result r = run("repositories", "--project", "qits", "restore", "--name", "qits-old-service",
+                "--url", "https://github.com/example/qits-old-service.git", "--component", "qits-old",
+                "--archetype", "service", "-o", "json");
+
+        assertThat(r.exit()).isZero();
+        assertThat(JSON.readTree(platform.requests("POST", RESTORE).getFirst().body())).isEqualTo(JSON.readTree("""
+                {"name":"qits-old-service","url":"https://github.com/example/qits-old-service.git",
+                 "component":"qits-old","archetype":"SERVICE"}
+                """));
+        assertThat(JSON.readTree(r.out()).path("repository").path("name").asText())
+                .isEqualTo("archived_qits-old-service");
+    }
+
+    @Test
+    void restoreOfALiveRepositoryPrintsTheServicesSentenceAndExitsOne() {
+        platform.answer("POST", RESTORE, 409, """
+                {"error":"still-present","detail":"qits-ci-service is still on the git host; archive it instead."}
+                """);
+
+        Result r = run("repositories", "--project", "qits", "restore", "--name", "qits-ci-service");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("HTTP 409")
+                .contains("still-present: qits-ci-service is still on the git host; archive it instead.");
+        assertThat(r.out()).isEmpty();
+    }
+
+    @Test
+    void restoringNeedsTheProjectAndTheOriginalName() {
+        Result noProject = run("repositories", "restore", "--name", "qits-old-service");
+        assertThat(noProject.exit()).isEqualTo(2);
+        assertThat(noProject.err()).contains("Name the project: --project <id, slug or name>.");
+
+        Result noName = run("repositories", "--project", "qits", "restore");
+        assertThat(noName.exit()).isEqualTo(2);
+        assertThat(noName.err()).contains("Name the repository: --name <its original name>.");
+
+        Result archivedName = run("repositories", "--project", "qits", "restore", "--name", "archived_qits-old");
+        assertThat(archivedName.exit()).isEqualTo(2);
+        assertThat(archivedName.err()).contains("without archived_: --name qits-old.");
+        assertThat(platform.requests("POST", RESTORE)).isEmpty();
+    }
+
+    @Test
+    void deletingARepositoryThatIsNotArchivedPrintsTheArchiveFirstRefusal() {
+        String path = "/githost/api/repositories/" + CI;
+        platform.answer("DELETE", path, 409, """
+                {"error":"archive-first","detail":"qits-ci-service has history and is not archived; archive it to retire it."}
+                """);
+
+        Result r = run("repositories", "--project", "qits", "delete", "--repository", "qits-ci-service");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.err()).contains("HTTP 409").contains(
+                "archive-first: qits-ci-service has history and is not archived; archive it to retire it.");
+        assertThat(r.out()).isEmpty();
+    }
+
     // --- resetting a backup twin ---
 
     private static final String BACKUP_RESET = "/githost/api/repositories/" + CI + "/backup-reset";
