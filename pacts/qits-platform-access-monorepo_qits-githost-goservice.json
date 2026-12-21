@@ -5139,6 +5139,127 @@
         "references": {
           "qits-call": {
             "app": "qits-githost-goservice",
+            "operationId": "restoreProjectRepository"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits repositories restore",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits repositories restore: restoreProjectRepository",
+      "key": "358cb721",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an archived repository and an active one",
+          "params": {
+            "activeRepositoryId": "00000000-0000-4000-8000-000000000002",
+            "archivedRepositoryId": "00000000-0000-4000-8000-000000000003",
+            "projectId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "name": "contract-archived"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/githost/api/projects/${projectId}/repositories/restore",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/githost/api/projects/00000000-0000-4000-8000-000000000001/repositories/restore"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "repository": {
+              "archetype": "SERVICE",
+              "archived": true,
+              "backupUrl": null,
+              "component": null,
+              "id": "00000000-0000-4000-8000-000000000003",
+              "name": "archived_contract-archived"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.repository.archetype": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repository.archived": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repository.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.repository.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-githost-goservice",
             "operationId": "listProjectRepositoryRecords"
           },
           "qits-trigger": {

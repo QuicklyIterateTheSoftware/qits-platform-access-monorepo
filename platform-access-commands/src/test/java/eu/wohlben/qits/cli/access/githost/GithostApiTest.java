@@ -118,6 +118,37 @@ class GithostApiTest {
     }
 
     @Test
+    void restoreSendsTheNameAndOnlyTheFieldsGiven() throws Exception {
+        String restore = "/githost/api/projects/qits/repositories/restore";
+        platform.answer("POST", restore, 201, """
+                {"repository":{"id":"%s","name":"archived_qits-old-service","archived":true},"projectId":"p"}
+                """.formatted(REPO));
+
+        api.restoreRepository("qits", "qits-old-service", null, null, null);
+        api.restoreRepository("qits", "qits-old-service", " https://github.com/o/qits-old-service.git ",
+                "qits-old", "service");
+
+        var sent = platform.requests("POST", restore);
+        assertThat(sent).hasSize(2);
+        ObjectMapper json = new ObjectMapper();
+        assertThat(json.readTree(sent.get(0).body())).isEqualTo(json.readTree("{\"name\":\"qits-old-service\"}"));
+        assertThat(json.readTree(sent.get(1).body())).isEqualTo(json.readTree("""
+                {"name":"qits-old-service","url":"https://github.com/o/qits-old-service.git",
+                 "component":"qits-old","archetype":"SERVICE"}
+                """));
+    }
+
+    @Test
+    void deletingARepositoryWithHistoryThatIsNotArchivedIsRefusedWithTheGithostsSentence() {
+        platform.answer("DELETE", PATH, 409, "{\"error\":\"archive-first\",\"detail\":\"Archive it first.\"}");
+
+        assertThatThrownBy(() -> api.deleteRepository(REPO)).isInstanceOfSatisfying(CliFailure.class, f -> {
+            assertThat(f.status()).isEqualTo(409);
+            assertThat(f.getMessage()).contains("HTTP 409: archive-first: Archive it first.");
+        });
+    }
+
+    @Test
     void aRepositoryTheGithostDoesNotHoldIsA404WithItsError() {
         platform.answer("GET", PATH + "/branches", 404, "{\"error\":\"no-such-repository\"}");
 

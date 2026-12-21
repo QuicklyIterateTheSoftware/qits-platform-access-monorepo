@@ -27,18 +27,20 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
         subcommands = {RepositoriesCommand.ListCommand.class, RepositoriesCommand.CreateCommand.class,
                 RepositoriesCommand.DeleteCommand.class, RepositoriesCommand.ReconcileCommand.class,
                 RepositoriesCommand.ArchiveCommand.class, RepositoriesCommand.UnarchiveCommand.class,
+                RepositoriesCommand.RestoreCommand.class,
                 RepositoryGitCommands.BranchesCommand.class, RepositoryGitCommands.CommitsCommand.class,
                 RepositoryGitCommands.CommitChangesCommand.class, RepositoryGitCommands.CommitDiffCommand.class,
                 RepositoryGitCommands.CommitSubjectsCommand.class, RemoteLoginCommand.class,
                 RepositoriesCommand.BackupCommand.class, RepositoryLocCommand.class},
-        description = {"The repositories of one project: list shows them, create stands a new one up, delete "
-                + "removes one the wrapper no longer declares, reconcile brings the rows in line with the wrapper. "
+        description = {"The repositories of one project: list shows them, create stands a new one up, archive retires "
+                + "one, delete removes an archived one (or one with no history) for good, reconcile brings the "
+                + "rows in line with the wrapper. "
                 + "Release requests take a repository's id or name as --repository.",
                 "reconcile here is the repository rows alone; the project's own configuration (project.yml) and "
                         + "its dns record are `qits projects reconcile`.",
                 "branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git "
                         + "history; each takes the repository as --repository <id or name>.",
-                "Every repository read and write (list, create, delete, reconcile, archive, unarchive, the "
+                "Every repository read and write (list, create, delete, reconcile, archive, unarchive, restore, the "
                         + "history reads, backup reset, remote-login and every lookup of --repository) asks the "
                         + "githost (qits-githost-goservice). The project itself is still looked up on the projects "
                         + "service.",
@@ -46,7 +48,11 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                         + "its GitHub backup twin, when it has one), opens a wrapper release request to remove "
                         + "the submodule when declared, and with --purge also removes its published packages "
                         + "from qits-artifacts. unarchive strips archived_ and restores it in the catalog "
-                        + "without touching the wrapper.",
+                        + "without touching the wrapper. restore brings back a repository that is gone from the "
+                        + "git host, from its GitHub backup twin, straight into the archive as archived_<name>.",
+                "To retire a repository, archive it. delete refuses a repository that has history and is "
+                        + "not archived (HTTP 409, archive-first), and on an archived one it destroys the "
+                        + "history for good.",
                 "remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for "
                         + "the credentials the project's backups push with.",
                 "The backups push to GitHub through qits-egress-goservice with the project's token, the "
@@ -348,19 +354,24 @@ public class RepositoriesCommand implements Runnable {
     }
 
     @CommandLine.Command(name = "delete", mixinStandardHelpOptions = true,
-            description = {"Delete a repository the project's wrapper no longer declares, as the Repositories "
-                    + "page's Delete does: its row and its bare repository on the platform's git host. Its "
-                    + "history cannot be brought back.",
-                    "Sends DELETE /githost/api/repositories/{id}. To retire a repository the wrapper still "
-                            + "declares, remove its entry from the wrapper first, or archive it instead."},
+            description = {"Delete a repository for good: its row and its bare repository on the platform's git "
+                    + "host. Its history is destroyed and cannot be brought back from the git host.",
+                    "Delete is not how a repository is retired. To retire a repository, archive it (`qits "
+                            + "repositories archive`): its history stays, and unarchive brings it back.",
+                    "The githost deletes only an archived repository or one with no history. A repository that "
+                            + "has history and is not archived is refused (HTTP 409, archive-first), and so is "
+                            + "one the wrapper still declares (HTTP 409, still-declared); the service's own "
+                            + "sentence is printed. Deleting an archived repository destroys its history for good.",
+                    "Sends DELETE /githost/api/repositories/{id}."},
             footerHeading = HelpText.EXAMPLES,
-            footer = {"  qits repositories --project qits delete --repository qits-old-service",
+            footer = {"  qits repositories --project qits delete --repository archived_qits-old-service",
                     "",
                     "- Needs qits:admin; anybody else gets HTTP 403."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {"0:The repository is gone.",
                     "1:The platform refused (for example your roles, HTTP 403, a repository it does not know, HTTP "
-                            + "404, or one the wrapper still declares, HTTP 409), or cannot be reached.",
+                            + "404, one with history that is not archived, HTTP 409 archive-first, or one the "
+                            + "wrapper still declares, HTTP 409 still-declared), or cannot be reached.",
                     HelpText.USAGE})
     public static class DeleteCommand extends PlatformCommand {
 
@@ -577,6 +588,90 @@ public class RepositoriesCommand implements Runnable {
         @Override
         JsonNode call(ProjectsApi api, String repoId) throws CliFailure, InterruptedException {
             return api.githost().unarchiveRepository(repoId);
+        }
+    }
+
+    /**
+     * Brings a repository that is gone from the git host back from its GitHub backup twin, straight
+     * into the archive as {@code archived_<name>} (qits-4315). See {@link GithostApi#restoreRepository}.
+     */
+    @CommandLine.Command(name = "restore", mixinStandardHelpOptions = true,
+            description = {"Bring back a repository that is gone from the platform's git host, from its GitHub "
+                    + "backup twin, straight into the archive: the repository comes back as archived_<name>, "
+                    + "archived in the catalog, and its twin is renamed to archived_<name>.",
+                    "--name is the repository's original name, without archived_. Without --url the githost "
+                            + "finds the twin by that name; --url names the twin when it lives elsewhere. Take "
+                            + "it out of the archive afterwards with unarchive, if it is to live again.",
+                    "A live repository with that name is refused (HTTP 409, still-present): archive that one "
+                            + "instead. A name with no twin is refused (HTTP 404, no-twin). Restoring again "
+                            + "answers the archived_<name> repository already there.",
+                    "POST /githost/api/projects/{id}/repositories/restore."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {"  qits repositories --project qits restore --name qits-maintenance-service",
+                    "  qits repositories --project qits restore --name qits-old-service "
+                            + "--url https://github.com/example-org/qits-old-service.git --component qits-old "
+                            + "--archetype service",
+                    "",
+                    "- Needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent alone is "
+                            + "refused (HTTP 403)."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {"0:The repository is restored into the archive, or was already restored.",
+                    "1:The platform refused (for example your roles, HTTP 403, no backup twin, HTTP 404 no-twin, "
+                            + "a live repository with that name, HTTP 409 still-present, or a refused --url, "
+                            + "HTTP 400), or cannot be reached.",
+                    HelpText.USAGE})
+    public static class RestoreCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        RepositoriesCommand parent;
+
+        @CommandLine.Option(names = "--name", paramLabel = "<name>",
+                description = "The repository's original name (required), without archived_.")
+        String name;
+
+        @CommandLine.Option(names = "--url", paramLabel = "<url>",
+                description = "The backup twin's url. Default: the githost finds the twin by --name.")
+        String url;
+
+        @CommandLine.Option(names = "--component", paramLabel = "<component>",
+                description = "The technical component the repository belongs to. Default: none.")
+        String component;
+
+        @CommandLine.Option(names = "--archetype", paramLabel = "<archetype>",
+                description = "The kind of component it is: SERVICE, DAEMON, LIBRARY, FRONTEND, APP, CLI or "
+                        + "IMAGE, any case. Default: none.")
+        String archetype;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            String wantedProject = required(parent.project, NAME_THE_PROJECT);
+            String wantedName = required(name, "Name the repository: --name <its original name>.");
+            if (wantedName.startsWith("archived_")) {
+                throw new CliFailure("Name the repository by its original name, without archived_: --name "
+                        + SafeText.line(wantedName.substring("archived_".length())) + ".", CliFailure.USAGE);
+            }
+            ProjectsApi api = parent.api(context);
+            JsonNode answer = api.githost().restoreRepository(text(api.project(wantedProject), "id"), wantedName,
+                    url, component, archetype);
+            if (json) {
+                ProjectsApi.printJson(context.out(), answer);
+                return 0;
+            }
+            JsonNode repository = answer.path("repository").isObject() ? answer.path("repository") : answer;
+            context.out().println("Restored repository " + SafeText.line(text(repository, "name"))
+                    + " into the archive.");
+            List<List<String>> rows = new ArrayList<>(List.of(
+                    List.of("archived", repository.path("archived").asBoolean() ? "yes" : "no"),
+                    List.of("archetype", Table.cell(text(repository, "archetype"), 30)),
+                    List.of("component", Table.cell(text(repository, "component"), 40))));
+            String backupUrl = text(repository, "backupUrl");
+            if (!backupUrl.isEmpty()) {
+                rows.add(List.of("backup", Table.cell(backupUrl, 200)));
+            }
+            rows.add(List.of("id", Table.cell(text(repository, "id"), 64)));
+            Table.print(context.out(), "  ", null, rows);
+            return 0;
         }
     }
 

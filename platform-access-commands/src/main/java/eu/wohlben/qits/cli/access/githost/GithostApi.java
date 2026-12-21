@@ -157,6 +157,33 @@ public final class GithostApi {
         return client.post(uri(repositoryPath(repoId) + "/unarchive"));
     }
 
+    /**
+     * {@code {"repository":{…},"projectId":…}}: a repository that is gone from the platform's git
+     * host brought back from its GitHub backup twin straight into the archive, as {@code
+     * archived_<name>} (qits-4315, {@code restoreProjectRepository}): the row is archived and the twin
+     * is renamed to {@code archived_<name>}. A restore already made answers that row again (200).
+     * {@code name} is the repository's original name, never {@code archived_<name>}; a null {@code
+     * url} lets the githost find the twin by that name. A null component or archetype omits the
+     * field. Refusals carry the githost's {@code error} and {@code detail}: {@code no-twin} (404),
+     * {@code still-present} (409, a live repository has that name: archive it instead) and {@code
+     * backup-url-refused} (400). The project is its id or its slug.
+     */
+    public JsonNode restoreRepository(String project, String name, String url, String component, String archetype)
+            throws CliFailure, InterruptedException {
+        ObjectNode body = JSON.createObjectNode();
+        body.put("name", name);
+        if (url != null && !url.isBlank()) {
+            body.put("url", url.strip());
+        }
+        if (component != null && !component.isBlank()) {
+            body.put("component", component.strip());
+        }
+        if (archetype != null && !archetype.isBlank()) {
+            body.put("archetype", archetype.strip().toUpperCase(Locale.ROOT));
+        }
+        return client.post(uri("/githost/api/projects/" + segment(project) + "/repositories/restore"), body);
+    }
+
     // --- the repository writes (qits-3841) ---
 
     /**
@@ -186,7 +213,9 @@ public final class GithostApi {
     /**
      * {@code {"success":true}}: the repository's row, its names and its bare are gone
      * ({@code deleteProjectRepository}). A repository the wrapper still declares is refused (409,
-     * still-declared).
+     * still-declared), and so is one that has history and is not archived (409, archive-first,
+     * qits-4315): retiring a repository is archiving it, and only an archived repository or one with
+     * no history can be deleted.
      */
     public JsonNode deleteRepository(String repoId) throws CliFailure, InterruptedException {
         return client.delete(uri(repositoryPath(repoId)));

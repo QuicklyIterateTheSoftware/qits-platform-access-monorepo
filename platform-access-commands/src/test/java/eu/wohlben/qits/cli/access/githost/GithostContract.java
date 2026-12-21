@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import eu.wohlben.qits.cli.access.contracts.CliPact;
 import eu.wohlben.qits.cli.access.contracts.CliRow;
 import eu.wohlben.qits.cli.access.contracts.Reached;
+import eu.wohlben.qits.cli.access.platform.CliFailure;
 import eu.wohlben.qits.cli.access.platform.PlatformClient;
 import eu.wohlben.qits.cli.access.projects.ProjectsApi;
 import eu.wohlben.qits.cli.access.projects.ProjectsContract;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * <b>What the commands ask qits-githost-goservice, and why</b> (qits-3387, epic qits-3368), through
@@ -34,7 +36,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * project with a wrapper repository} (create addressed by the project's slug, as recorded: the door
  * takes its id or slug, and the command sends the id), {@code remote-login}'s backup sync after the
  * sign-in in {@code a repository with a backup twin}, and {@code qits repositories backup reset} in
- * {@code a repository whose backup twin has other history}. The sign-in terminal itself is a
+ * {@code a repository whose backup twin has other history}. {@code qits repositories restore}
+ * ({@code restoreProjectRepository}, qits-4315) is in {@code an archived repository and an active
+ * one}, pending until the golden-masters pin reaches the githost release that records it, and {@code
+ * delete}'s 409 archive-first waits in {@code a repository with history that is not archived}, which
+ * the githost does not record yet. The sign-in terminal itself is a
  * WebSocket the githost leaves out of its OpenAPI document and records no call for, so {@link
  * GithostApi#remoteLoginSocket} is an exclusion, as it was on qits-projects.
  * <p>
@@ -62,12 +68,18 @@ public final class GithostContract {
     /**
      * {@code qits repositories archive} and {@code unarchive} (epic qits-3743): an already-archived
      * repository and an active one, so both calls answer {@code unchanged}; the CLI reads the same
-     * fields either way.
+     * fields either way. {@code qits repositories restore} (qits-4315) is recorded here too: the
+     * archived repository's original name restored again answers its {@code archived_} row (200).
      */
     static final String ARCHIVED_AND_ACTIVE = "an archived repository and an active one";
     /** What {@code archive} and {@code unarchive} print. */
     /** {@code remote-login}'s backup sync (qits-3841): a repository with a backup twin. */
     static final String BACKUP_TWIN = "a repository with a backup twin";
+    /**
+     * {@code qits repositories delete}'s refusal (qits-4315): a repository with history that is not
+     * archived answers 409 archive-first. Pending until a golden-masters pin records it.
+     */
+    static final String NOT_ARCHIVED_WITH_HISTORY = "a repository with history that is not archived";
     /** {@code qits repositories backup reset} (qits-3841): a twin whose main shares no history with ours. */
     static final String TWIN_WITH_OTHER_HISTORY = "a repository whose backup twin has other history";
     /** What {@code backup reset} prints: the kind, the twin's main before and after, who decided and why. */
@@ -300,6 +312,34 @@ public final class GithostContract {
     private static final Call DELETE_REPOSITORY = (api, params, recorded) ->
             assertThat(api.deleteRepository(params.get("undeclaredRepositoryId")).path("success").asBoolean()).isTrue();
 
+    /**
+     * {@code qits repositories delete} of a repository with history that is not archived: the client
+     * fails with the 409 and the githost's {@code error} and {@code detail}, which the command prints.
+     */
+    private static final Call DELETE_REFUSED_ARCHIVE_FIRST = (api, params, recorded) -> {
+        JsonNode said = BASE.masters().json(recorded.state(), recorded.operationId());
+        assertThatThrownBy(() -> api.deleteRepository(params.get("repositoryId")))
+                .isInstanceOfSatisfying(CliFailure.class, f -> {
+                    assertThat(f.status()).isEqualTo(409);
+                    assertThat(f.getMessage()).contains(ProjectsApi.text(said, "error"))
+                            .contains(ProjectsApi.text(said, "detail"));
+                });
+    };
+
+    /**
+     * {@code qits repositories restore}: the recorded name, url, component and archetype as sent; the
+     * table prints the repository's name, archived, archetype, component, backup url and id.
+     */
+    private static final Call RESTORE_REPOSITORY = (api, params, recorded) -> {
+        JsonNode body = CliRow.exampleBody(recorded);
+        JsonNode repository = api.restoreRepository(params.get("projectId"), body.path("name").asText(),
+                body.path("url").asText(null), body.path("component").asText(null),
+                body.path("archetype").asText(null)).path("repository");
+        assertThat(ProjectsApi.text(repository, "name")).startsWith("archived_");
+        assertThat(repository.path("archived").asBoolean()).isTrue();
+        assertThat(ProjectsApi.text(repository, "id")).isNotBlank();
+    };
+
     /** {@code qits repositories reconcile}: each entry's name, outcome, archetype, path and warning. */
     private static final Call RECONCILE = (api, params, recorded) ->
             assertThat(api.reconcileRepositories(params.get("projectId")).path("entries")).isNotEmpty()
@@ -388,6 +428,15 @@ public final class GithostContract {
                 "repository.id", "wrapperPath"));
         rows.add(row("qits repositories delete", WRAPPER, "deleteProjectRepository", "deleteRepository",
                 DELETE_REPOSITORY).consumes("success"));
+        rows.add(row("qits repositories delete", NOT_ARCHIVED_WITH_HISTORY, "deleteProjectRepository",
+                "deleteRepository", DELETE_REFUSED_ARCHIVE_FIRST).consumes("error", "detail")
+                .request("DELETE /githost/api/repositories/{repositoryId}"));
+        rows.add(row("qits repositories restore", ARCHIVED_AND_ACTIVE, "restoreProjectRepository",
+                "restoreRepository", RESTORE_REPOSITORY)
+                .consumes(held(ARCHIVED_AND_ACTIVE, "restoreProjectRepository", List.of("repository.name",
+                        "repository.archived", "repository.archetype", "repository.component",
+                        "repository.backupUrl", "repository.id")))
+                .request("POST /githost/api/projects/{projectId}/repositories/restore"));
         rows.add(row("qits repositories reconcile", WRAPPER, "reconcileProjectRepositories", "reconcileRepositories",
                 RECONCILE).consumes(prefixed("entries[].", List.of("name", "outcome", "archetype", "path", "warning"))));
         rows.add(row("qits repositories remote-login", BACKUP_TWIN, "backupSyncProjectRepositories",
