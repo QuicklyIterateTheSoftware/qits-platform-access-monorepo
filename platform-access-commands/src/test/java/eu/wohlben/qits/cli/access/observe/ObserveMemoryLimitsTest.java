@@ -160,6 +160,17 @@ class ObserveMemoryLimitsTest {
     }
 
     @Test
+    void stripsTerminalEscapesFromTheWindow() {
+        platform.answer("GET", LIMITS, "{\"evaluatedAt\":\"2026-01-01T00:00:00Z\",\"window\":{\"from\":"
+                + "\"2025-12-23\\u001b[31m\",\"until\":\"2026-01-01\\u001b]0;x\\u0007\"},\"decisions\":[],"
+                + "\"unclaimed\":[]}");
+
+        assertThat(run("observe", "memory", "--limits")).as(err()).isZero();
+        assertThat(out()).contains("No memory-limit decision for 2025-12-23").contains("(UTC)")
+                .doesNotContain(String.valueOf(ESC));
+    }
+
+    @Test
     void refusesARepositoryWithoutLimitsAndDaysWithLimitsWithoutAsking() {
         assertThat(run("observe", "memory", "--repository", "qits-docs")).isEqualTo(2);
         assertThat(err()).contains("--repository narrows --limits");

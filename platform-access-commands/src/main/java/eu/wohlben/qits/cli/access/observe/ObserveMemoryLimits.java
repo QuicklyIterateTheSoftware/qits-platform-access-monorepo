@@ -52,7 +52,7 @@ public final class ObserveMemoryLimits {
 
     public static void print(PrintStream out, JsonNode answer) {
         JsonNode window = answer.path("window");
-        String span = text(window, "from") + " to " + text(window, "until") + " (UTC)";
+        String span = cell(text(window, "from"), 40) + " to " + cell(text(window, "until"), 40) + " (UTC)";
         List<List<String>> rows = rows(answer);
         if (rows.isEmpty()) {
             out.println("No memory-limit decision for " + span + ": no deployment file declares an application.");
