@@ -502,7 +502,7 @@ class McpToolCatalogTest {
                 "maintenance_adoption_release", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow", "onboarding_tokens_list", "onboarding_audit",
                 "deployments_settings_list", "deployments_settings_preview",
-                "deployments_database_moves", "deployments_database_move-status", "deployments_resolver-drift",
+                "deployments_resolver-drift",
                 "deployments_decommissions", "deployments_applications", "deployments_list",
                 "maintenance_artifacts", "repositories_loc", "targets_swarm-services", "targets_usage",
                 "egress_grants_list",

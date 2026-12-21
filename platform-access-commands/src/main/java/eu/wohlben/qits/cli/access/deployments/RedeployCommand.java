@@ -38,7 +38,7 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "  qits deployments redeploy --application 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f:qits-ci",
                 "",
                 "- HTTP 400: not an application id. HTTP 404: the id names no environment, or nothing was ever "
-                        + "deployed for it. HTTP 409: a deployment or a database move of it is still in flight, "
+                        + "deployed for it. HTTP 409: a deployment of it is still in flight, "
                         + "nothing of it is ACTIVE, or it is the deployer itself. Each is exit 1, and nothing was "
                         + "queued.",
                 "- Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent is refused."},
