@@ -655,7 +655,6 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ deployments ────────────────────────────────────────────────────────────────────────────────────┐
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
- │   database            An application's database, moved by qits-deployments to the other postgre │
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
  │   rollback            Put one application in one environment back on an earlier version that al │
  │   redeploy            Deploy one application in one environment again at the version it is serv │
@@ -664,6 +663,7 @@
  │   decommissions       List every decommission run of one application in one environment, oldest │
  │   resolver-drift      Show which private services resolve through other DNS servers than a depl │
  │   applications        List every application the deployer deploys, one row per environment it i │
+ │   list                List one environment's deployments: each application's deployments with t │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits deployments
@@ -686,7 +686,6 @@
  qits tui · qits.example.test · agent (qits:agent) via token tapes
  ┌ deployments ────────────────────────────────────────────────────────────────────────────────────┐
  │   settings          ▸ The settings qits-deployments hands an application in an environment: one │
- │   database            An application's database, moved by qits-deployments to the other postgre │
  │   requests            Deployment requests at qits-deployments: what a release asks to deploy, a │
  │   rollback            Put one application in one environment back on an earlier version that al │
  │   redeploy            Deploy one application in one environment again at the version it is serv │
@@ -695,6 +694,7 @@
  │   decommissions       List every decommission run of one application in one environment, oldest │
  │   resolver-drift      Show which private services resolve through other DNS servers than a depl │
  │   applications        List every application the deployer deploys, one row per environment it i │
+ │   list                List one environment's deployments: each application's deployments with t │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits deployments

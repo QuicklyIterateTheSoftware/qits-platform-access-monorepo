@@ -656,14 +656,14 @@
  ┌ repositories ───────────────────────────────────────────────────────────────────────────────────┐
  │   list              ▸ List the project's repositories: name, archetype, component and id. --pro │
  │   create              Create a repository in the project: a blank one on the platform's git hos │
- │   delete              Delete a repository the project's wrapper no longer declares, as the Repo │
+ │   delete              Delete a repository for good: its row and its bare repository on the plat │
  │   reconcile           Bring the project's repository rows in line with what its wrapper declare │
  │   archive             Archive a repository in the catalog: rename it to archived_<name> and hid │
  │   unarchive           Take a repository out of the archive: strip the archived_ prefix, rename  │
+ │   restore             Bring back a repository that is gone from the platform's git host, from i │
  │   branches            List a repository's branches: each with its parent, how far it is ahead o │
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
- │   commit-diff         Print the unified diff of one file in one commit, against the same base a │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits repositories
@@ -687,14 +687,14 @@
  ┌ repositories ───────────────────────────────────────────────────────────────────────────────────┐
  │   list              ▸ List the project's repositories: name, archetype, component and id. --pro │
  │   create              Create a repository in the project: a blank one on the platform's git hos │
- │   delete              Delete a repository the project's wrapper no longer declares, as the Repo │
+ │   delete              Delete a repository for good: its row and its bare repository on the plat │
  │   reconcile           Bring the project's repository rows in line with what its wrapper declare │
  │   archive             Archive a repository in the catalog: rename it to archived_<name> and hid │
  │   unarchive           Take a repository out of the archive: strip the archived_ prefix, rename  │
+ │   restore             Bring back a repository that is gone from the platform's git host, from i │
  │   branches            List a repository's branches: each with its parent, how far it is ahead o │
  │   commits             List the commits on a branch that are not on its parent, newest first, ea │
  │   commit-changes      List the files one commit changed against its first parent, or against -- │
- │   commit-diff         Print the unified diff of one file in one commit, against the same base a │
  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
  └─────────────────────────────────────────────────────────────────────────────────────────────────┘
  $ qits repositories
