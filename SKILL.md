@@ -8915,6 +8915,8 @@ Stop the network-access companion: platform calls go direct again, and so does G
 
 --revoke also revokes the device at the platform and deletes the key's volume and access.json.
 
+To leave the platform altogether, the device and this machine's sign-in alike, run `qits offboarding` instead: it does what --revoke does, then signs this machine out.
+
 ```
 qits network-access down [--dry-run] [--network-access-url <url>] [--revoke]
 ```
@@ -9304,6 +9306,50 @@ qits onboarding audit --limit 20 -o json
 - `0` Done.
 - `1` The platform refused (the message names the status), or cannot be reached.
 - `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits offboarding
+
+Leave the platform from this workstation in one command, the counterpart of `qits onboarding`.
+
+First it revokes this machine's network-access device (the peer access.json names), through the companion and before the companion goes, then removes the companion's container, its key's volume and access.json, exactly as `qits network-access down --revoke` does.
+
+Then it signs this machine out: it stops and disables the qits-session-daemon user service, takes the qits blocks out of the npm, Maven and Go files `qits registry-login --configure` wrote and its entry out of the Docker config, and deletes registries.json, git.json (the Git sign-in) and t.json (the session of `qits login`) under $XDG_CONFIG_HOME/qits.
+
+To join again, mint a fresh onboarding token and run the one line: curl -fsSL https://public.qits.<domain>/onboarding | QITS_ONBOARDING_TOKEN=<token> sh
+
+```
+qits offboarding [--dry-run] [--force] [--yes]
+```
+
+| Name | What it does |
+|---|---|
+| `--dry-run` | Remove nothing; list what offboarding would do. |
+| `--force` | When the device cannot be revoked, remove this machine's side anyway. |
+| `--yes` | Do not ask for the confirmation. |
+
+### Examples
+
+```
+qits offboarding
+qits offboarding --dry-run
+qits offboarding --yes
+qits offboarding --yes --force
+```
+
+- Without --yes it lists what it removes and asks for a yes on the terminal; with no terminal and no --yes it refuses.
+- When the revoke is refused (not signed in, a 401 or 403, network-access out of reach) it stops before removing anything and says why. --force removes this machine's side anyway and says that the device is still active: revoke it on the network-access page.
+- Revoking takes qits:admin, as `network-access down --revoke` does.
+- --dry-run lists what it would do and does nothing.
+- On a machine that has not joined and is not signed in it says so and exits 0.
+- A workstation command: with QITS_TOKEN or inside the platform it refuses.
+- Left as they are: Git's credential helper line for the git host, docker-credential-qits, the session daemon's unit file, and the qits binary.
+
+### Exit codes
+
+- `0` Left (with --force, also when the device could not be revoked), or nothing to leave.
+- `1` The platform refused the revoke or cannot be reached, docker or a file failed, or the answer to the question was not yes.
+- `2` Used wrongly, not signed in while a device is to be revoked, no terminal to ask on and no --yes, or not on a workstation.
+- `3` Docker is missing or not running while a companion is to be removed.
 
 ## qits artifacts
 

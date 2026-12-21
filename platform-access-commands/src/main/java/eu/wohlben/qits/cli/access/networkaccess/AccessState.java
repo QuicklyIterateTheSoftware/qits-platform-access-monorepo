@@ -70,7 +70,7 @@ public record AccessState(String peerId, String proxy, String image, String vers
         PrivateFiles.writeAtomically(directory, FILE_NAME, JSON.writeValueAsBytes(this));
     }
 
-    static void delete(Path directory) throws IOException {
+    public static void delete(Path directory) throws IOException {
         Files.deleteIfExists(directory.resolve(FILE_NAME));
     }
 }

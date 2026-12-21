@@ -169,6 +169,11 @@ public class NetworkAccessCommand implements Runnable {
     }
 
     NetworkAccessApi api(CliContext context) throws CliFailure, InterruptedException {
+        return api(context, networkAccessUrl);
+    }
+
+    /** {@link #api(CliContext)} for {@code networkAccessUrl}, the --network-access-url of whoever asks. */
+    static NetworkAccessApi api(CliContext context, String networkAccessUrl) throws CliFailure, InterruptedException {
         // Through the companion, as every platform call is: qits-network-access is a private app
         // (qits-2740), so on a workstation it answers only through a companion that is up. With none
         // answering, CompanionProxy goes direct (and never proxies in the token or in-platform home),
@@ -219,7 +224,7 @@ public class NetworkAccessCommand implements Runnable {
      * git-login --configure} set Git up for that host. Never fails the command: the companion is up
      * or down either way, and a Git that cannot be configured is one warning.
      */
-    static void gitFollows(CliContext context, String proxy) {
+    public static void gitFollows(CliContext context, String proxy) {
         try {
             String origin = GitOrigin.normalize(PlatformUrls.gitHost(null, context.env(), context.idpUrl()));
             GitCompanionLine.Result result = GitCompanionLine.sync(origin, proxy, context.env());
@@ -262,7 +267,7 @@ public class NetworkAccessCommand implements Runnable {
         }
     }
 
-    static Optional<AccessState> state(CliContext context) throws CliFailure {
+    public static Optional<AccessState> state(CliContext context) throws CliFailure {
         try {
             return AccessState.read(directory(context));
         } catch (IOException e) {
@@ -424,7 +429,8 @@ public class NetworkAccessCommand implements Runnable {
         if (joined.isPresent()) {
             throw new CliFailure("This workstation has joined already, as peer " + SafeText.line(joined.get())
                     + " (" + directory(context).resolve(AccessState.FILE_NAME) + "): `qits network-access status` "
-                    + "keeps it current. To join it anew, run `qits network-access down --revoke` first. "
+                    + "keeps it current. To join it anew, run `qits network-access down --revoke` (or `qits "
+                    + "offboarding`, which also signs this machine out) first. "
                     + "The token was not used.", CliFailure.USAGE);
         }
         Docker docker = UpCommand.dockerReady(context);
@@ -865,12 +871,87 @@ public class NetworkAccessCommand implements Runnable {
         }
     }
 
+    /**
+     * Revokes {@code peerId} at network-access, the first half of {@code down --revoke} and of {@code qits
+     * offboarding}. Before the companion goes: network-access is private (qits-2740), so the call goes
+     * through the very companion the caller is about to remove. A peer network-access does not know
+     * (404) is gone already, which is what was wanted; any other refusal is thrown, before anything is
+     * removed.
+     */
+    public static void revokePeer(CliContext context, String networkAccessUrl, String peerId)
+            throws CliFailure, InterruptedException {
+        try {
+            api(context, networkAccessUrl).revokePeer(peerId);
+            context.out().println("peer " + SafeText.line(peerId) + " revoked");
+        } catch (CliFailure refused) {
+            if (refused.status() != 404) {
+                throw refused;
+            }
+            context.out().println("peer " + SafeText.line(peerId) + " is gone already");
+        }
+    }
+
+    /**
+     * Fails with exit 3, as {@code down} does, when there is no docker on PATH: checked before the
+     * revoke, so a machine that cannot remove its companion does not lose its peer first.
+     */
+    public static void dockerOnPath(CliContext context) throws CliFailure {
+        Docker.of(context.env());
+    }
+
+    /**
+     * The second half of {@code down}, shared with {@code qits offboarding}: the companion's container
+     * goes (absent is fine), and with {@code revoke} its key's volume and access.json too (absent is
+     * fine); without it access.json stays, without its proxy, so the next {@code up} reuses the peer.
+     */
+    public static void removeCompanion(CliContext context, Optional<AccessState> saved, boolean revoke)
+            throws CliFailure, InterruptedException {
+        Docker docker = Docker.of(context.env());
+        List<String> rm = DockerArgv.rm(docker.bin(), CONTAINER);
+        Docker.Result removed = docker.run(rm, null, DOCKER_WITHIN);
+        if (!removed.ok() && !removed.said().toLowerCase(Locale.ROOT).contains("no such container")) {
+            throw failed(rm, removed);
+        }
+        Path directory = directory(context);
+        try {
+            if (revoke) {
+                List<String> volumeRm = DockerArgv.volumeRm(docker.bin(), VOLUME);
+                Docker.Result volume = docker.run(volumeRm, null, DOCKER_WITHIN);
+                if (!volume.ok() && !volume.said().toLowerCase(Locale.ROOT).contains("no such volume")) {
+                    throw failed(volumeRm, volume);
+                }
+                AccessState.delete(directory);
+            } else if (saved.isPresent()) {
+                AccessState s = saved.get();
+                new AccessState(s.peerId(), null, s.image(), s.version(), s.cli(), s.domain()).write(directory);
+            }
+        } catch (IOException e) {
+            throw new CliFailure("Cannot update " + directory.resolve(AccessState.FILE_NAME) + ": "
+                    + e.getMessage(), CliFailure.FAILED);
+        }
+    }
+
+    /** With the companion gone: when the Docker daemon's HTTPS proxy is still the companion, how to take it out. */
+    public static void daemonProxyReminder(CliContext context, Optional<AccessState> saved)
+            throws InterruptedException {
+        String companion = saved.map(AccessState::proxy).filter(p -> !p.isBlank()).orElse(address(context));
+        DockerDaemonProxy.reminder(DownCommand.DOCKER_INFO, context.env(), companion).ifPresent(context.out()::println);
+    }
+
+    /** The docker commands {@code down --revoke} runs, as a dry run prints them. */
+    public static List<String> revokeDryRunLines(CliContext context) {
+        String bin = Docker.binOrName(context.env());
+        return List.of(Docker.line(DockerArgv.rm(bin, CONTAINER)), Docker.line(DockerArgv.volumeRm(bin, VOLUME)));
+    }
+
     @CommandLine.Command(name = "down", mixinStandardHelpOptions = true,
             description = {"Stop the network-access companion: platform calls go direct again, and so does Git for "
                     + "the git host (its http.<git host>.proxy is unset), and so do npm and Maven (their blocks "
                     + "are written again without the proxy). The device and the "
                     + "companion's key stay, so the next `up` reuses them.",
-                    "--revoke also revokes the device at the platform and deletes the key's volume and access.json."},
+                    "--revoke also revokes the device at the platform and deletes the key's volume and access.json.",
+                    "To leave the platform altogether, the device and this machine's sign-in alike, run `qits "
+                            + "offboarding` instead: it does what --revoke does, then signs this machine out."},
             footerHeading = HelpText.EXAMPLES,
             footer = {"  qits network-access down",
                     "  qits network-access down --revoke",
@@ -919,48 +1000,16 @@ public class NetworkAccessCommand implements Runnable {
                 return 0;
             }
             Optional<AccessState> saved = state(context);
-            Docker docker = Docker.of(context.env());
+            dockerOnPath(context);
             String peerId = saved.map(AccessState::peerId).orElse(null);
             if (revoke && peerId != null) {
-                // Before the container goes: network-access is private (qits-2740), so the call
-                // goes through the companion this command is about to remove.
-                try {
-                    parent.api(context).revokePeer(peerId);
-                    context.out().println("peer " + SafeText.line(peerId) + " revoked");
-                } catch (CliFailure refused) {
-                    if (refused.status() != 404) {
-                        throw refused;
-                    }
-                    context.out().println("peer " + SafeText.line(peerId) + " is gone already");
-                }
+                revokePeer(context, parent.networkAccessUrl, peerId);
             }
-            List<String> rm = DockerArgv.rm(docker.bin(), CONTAINER);
-            Docker.Result removed = docker.run(rm, null, DOCKER_WITHIN);
-            if (!removed.ok() && !removed.said().toLowerCase(Locale.ROOT).contains("no such container")) {
-                throw failed(rm, removed);
-            }
-            Path directory = directory(context);
-            try {
-                if (revoke) {
-                    List<String> volumeRm = DockerArgv.volumeRm(docker.bin(), VOLUME);
-                    Docker.Result volume = docker.run(volumeRm, null, DOCKER_WITHIN);
-                    if (!volume.ok() && !volume.said().toLowerCase(Locale.ROOT).contains("no such volume")) {
-                        throw failed(volumeRm, volume);
-                    }
-                    AccessState.delete(directory);
-                } else if (saved.isPresent()) {
-                    AccessState s = saved.get();
-                    new AccessState(s.peerId(), null, s.image(), s.version(), s.cli(), s.domain()).write(directory);
-                }
-            } catch (IOException e) {
-                throw new CliFailure("Cannot update " + directory.resolve(AccessState.FILE_NAME) + ": "
-                        + e.getMessage(), CliFailure.FAILED);
-            }
+            removeCompanion(context, saved, revoke);
             context.out().println("the companion is stopped; platform calls go direct");
             gitFollows(context, null);
             registryFollows(context);
-            String companion = saved.map(AccessState::proxy).filter(p -> !p.isBlank()).orElse(address(context));
-            DockerDaemonProxy.reminder(DOCKER_INFO, context.env(), companion).ifPresent(context.out()::println);
+            daemonProxyReminder(context, saved);
             if (!revoke) {
                 context.out().println(LATER_UP);
             }

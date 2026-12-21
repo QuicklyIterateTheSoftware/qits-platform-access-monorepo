@@ -10,6 +10,7 @@ import eu.wohlben.qits.cli.access.checkout.CheckoutDaemonCommand;
 import eu.wohlben.qits.cli.access.contracts.ContractsCommand;
 import eu.wohlben.qits.cli.access.maintenance.MaintenanceCommand;
 import eu.wohlben.qits.cli.access.networkaccess.NetworkAccessCommand;
+import eu.wohlben.qits.cli.access.offboarding.OffboardingCommand;
 import eu.wohlben.qits.cli.access.onboarding.OnboardingCommand;
 import eu.wohlben.qits.cli.access.daemon.SessionDaemonCommand;
 import eu.wohlben.qits.cli.access.database.DatabaseCommand;
@@ -71,7 +72,7 @@ import picocli.CommandLine;
                 EventsCommand.class,
                 ObserveCommand.class, WaitCommand.class, WorkspacesCommand.class, TargetsCommand.class, TogglesCommand.class, DnsCommand.class, CertificateCommand.class, GitLoginCommand.class, GitCredentialCommand.class, RegistryLoginCommand.class,
                 DockerCredentialCommand.class,
-                NetworkAccessCommand.class, OnboardingCommand.class,
+                NetworkAccessCommand.class, OnboardingCommand.class, OffboardingCommand.class,
                 ArtifactsCommand.class, ChangelogGroup.class, AgentsCommand.class, AgentMcpCommand.class, UpdateCommand.class,
                 HelpCommand.class},
         description = {

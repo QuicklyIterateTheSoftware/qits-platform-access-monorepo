@@ -266,6 +266,50 @@ public final class ManagedBlocks {
         return String.join("\n", out) + "\n";
     }
 
+    /**
+     * A line file (npm's, the go env file, netrc) without its {@code #}-commented block, for {@code qits
+     * offboarding}: every line outside it stays as it is, and the blank line the block was appended
+     * after goes with it when the block ended the file. {@code existing} itself when there is no block.
+     */
+    public static String withoutLineBlock(String existing) {
+        String text = existing == null ? "" : existing;
+        List<String> lines = new ArrayList<>(text.lines().toList());
+        int begin = -1;
+        int end = -1;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i).strip();
+            if (begin < 0 && line.equals("# " + BEGIN)) {
+                begin = i;
+            } else if (begin >= 0 && line.equals("# " + END)) {
+                end = i;
+                break;
+            }
+        }
+        if (begin < 0 || end < 0) {
+            return text;
+        }
+        boolean last = end == lines.size() - 1;
+        lines.subList(begin, end + 1).clear();
+        if (last) {
+            while (!lines.isEmpty() && lines.getLast().isBlank()) {
+                lines.removeLast();
+            }
+        }
+        return lines.isEmpty() ? "" : String.join("\n", lines) + "\n";
+    }
+
+    /**
+     * {@code settings.xml} without the managed blocks, for {@code qits offboarding}: the mirror, the
+     * servers and the companion's proxy, and a {@code <proxies>} that block was all of. Everything else
+     * stays; {@code existing} itself when there is no block.
+     */
+    public static String withoutMavenBlocks(String existing) {
+        String text = existing == null ? "" : existing;
+        boolean hadProxyBlock = managedProxyBlock(text);
+        String without = removeBlocks(text);
+        return hadProxyBlock ? dropEmptyProxies(without) : without;
+    }
+
     /** {@code ~/.netrc} with every password shown as {@code <token>}. Same lines. */
     static String maskNetrc(String text) {
         return Pattern.compile("(?m)(\\bpassword\\s+)\\S+").matcher(text).replaceAll("$1<token>");

@@ -3148,7 +3148,36 @@ access.json then records the edge's domain, so `qits login --idp-url <idp>`
 `qits onboarding tokens mint|list|revoke` and `qits onboarding audit` are the admin's, on
 `https://onboarding.qits.<domain>/onboarding/api` with the signed-in bearer (`--onboarding-url`,
 `QITS_ONBOARDING_URL`). mint prints the token, its page and its line once, on stdout only, and is
-not an MCP tool; list, revoke and audit are.
+not an MCP tool; list, revoke and audit are. `qits offboarding` leaves again (below).
+
+### qits offboarding
+
+`qits offboarding` (epic qits-2749) is the counterpart of `qits onboarding`: a workstation leaves the
+platform in one command. In order:
+
+1. When access.json names a device: Docker must be on PATH (exit 3 otherwise), then the peer is
+   revoked (`POST /peers/{id}/revoke`, through the companion, before it goes; a 404 is "gone
+   already"), then the container, the key's volume and access.json go. These are `network-access
+   down --revoke`'s own methods (`NetworkAccessCommand.revokePeer`, `removeCompanion`), so the two
+   cannot drift. Git's `http.<git host>.proxy` is unset as `down` does.
+2. The sign-in: the `qits-session-daemon` user service is stopped and disabled (`systemctl --user
+   disable --now`; its unit file stays), the qits blocks come out of the npm, Maven, go env and netrc
+   files `registries.json` names (they hold the session's access token; everything outside them
+   stays) and the `qits` entry out of the Docker config's `credHelpers`, then `registries.json`,
+   `git.json` (the Git sign-in) and `t.json` (the session of `qits login`) are deleted, each under its
+   write lock. The idp has no revocation door this CLI calls, so the session ends by deletion: its
+   refresh token is never presented again and runs out at the idp.
+3. A summary, and the line that joins again with a fresh token: `curl -fsSL
+   https://public.qits.<domain>/onboarding | QITS_ONBOARDING_TOKEN=<token> sh`.
+
+A revoke that is refused (not signed in, 401/403, network-access out of reach) stops the command
+before anything is removed, saying why; `--force` removes this machine's side anyway and says the
+device is still active and must be revoked on the network-access page (exit 0). Without `--yes` it
+lists what it removes and asks for a typed yes on the terminal; with no terminal it refuses (exit 2).
+`--dry-run` lists the steps and does nothing. A machine with nothing joined and nobody signed in is
+told so, exit 0, so a second run is harmless. With `QITS_TOKEN` or inside the platform it refuses
+(exit 2). Left alone: Git's credential helper line, `docker-credential-qits`, the unit file,
+`update.json` and the binary.
 
 ## The private network from this workstation
 
@@ -3262,7 +3291,8 @@ warning. See "npm, Maven and Docker registries on this workstation".
   `up` reuses the device the key is registered as. It says last that such an `up` needs a running
   tunnel, or the by-hand path (qits-network-access-service's README, "Joining by hand"), since
   network-access answers only through one. `down --revoke` revokes it (`POST
-  /peers/{id}/revoke`), removes the volume and deletes access.json.
+  /peers/{id}/revoke`), removes the volume and deletes access.json. To leave the platform
+  altogether, sign-in included, run `qits offboarding` instead (see "qits offboarding").
 - `status` prints the peer, the container state (`docker inspect`) and the `/healthz` answer;
   exit 0 only when healthy. While healthy it also asks network-access whether the companion is
   current (qits-3503): the peer's `configCurrent` (the gateway routes networks its config lacks), the

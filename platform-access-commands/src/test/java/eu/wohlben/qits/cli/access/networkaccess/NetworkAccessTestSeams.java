@@ -23,6 +23,8 @@ public final class NetworkAccessTestSeams {
         NetworkAccessCommand.UpCommand.LINK_MTU = (host, port) -> new LinkMtu.Measurement.Measured("eth0", 1380);
         NetworkAccessCommand.UpCommand.REGISTRY = host -> Optional.empty();
         NetworkAccessCommand.CLI_VERSION = () -> Optional.of("2026.1220.100000");
+        // Never `docker info` on the fake docker: its argv log is what the tests assert on.
+        NetworkAccessCommand.DownCommand.DOCKER_INFO = (environment, format) -> Optional.empty();
     }
 
     public static void reset() {
@@ -30,5 +32,6 @@ public final class NetworkAccessTestSeams {
         NetworkAccessCommand.UpCommand.REGISTRY = CompanionImage.COMPANION;
         NetworkAccessCommand.CLI_VERSION = eu.wohlben.qits.cli.access.update.QitsVersion::current;
         CompanionImage.SCRATCH = null;
+        NetworkAccessCommand.DownCommand.DOCKER_INFO = DockerDaemonProxy.Info.REAL;
     }
 }

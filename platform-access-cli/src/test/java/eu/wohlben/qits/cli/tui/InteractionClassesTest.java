@@ -279,6 +279,8 @@ class InteractionClassesTest {
         assertThat(qits.child("projects").interaction()).isEqualTo(Interaction.PLAIN);
         assertThat(qits.child("git-credential").interaction()).isEqualTo(Interaction.LOCAL);
         assertThat(qits.child("docker-credential").interaction()).isEqualTo(Interaction.LOCAL);
+        // Leaving the platform runs Docker and deletes the caller's own files (epic qits-2749).
+        assertThat(qits.child("offboarding").interaction()).isEqualTo(Interaction.LOCAL);
         // `help` is hidden, so the screen's model leaves it out; the declaration is still read.
         Object skill = new CommandLine(new AccessCli()).getSubcommands().get("help").getSubcommands().get("skill")
                 .getCommandSpec().userObject();

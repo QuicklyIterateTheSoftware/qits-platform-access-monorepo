@@ -382,4 +382,48 @@ class ManagedBlocksTest {
         assertThat(kept.warnings()).hasSize(1);
         assertThat(removed.text()).doesNotContain("password old");
     }
+
+    // ---------------------------------------------------------------- qits offboarding
+
+    @Test
+    void withoutLineBlockGivesBackTheFileAsItWasBeforeTheBlockWasAppended() {
+        String before = "registry=https://registry.npmjs.org/\n";
+        String with = ManagedBlocks.npmrc(before, NPM, "tok-1", "127.0.0.1:47813", false).text();
+
+        assertThat(with).contains("tok-1");
+        assertThat(ManagedBlocks.withoutLineBlock(with)).isEqualTo(before);
+    }
+
+    @Test
+    void withoutLineBlockKeepsTheLinesAfterABlockInTheMiddle() {
+        String with = ManagedBlocks.netrc("machine a login x password y\n", List.of("registry.qits.example"),
+                "tok-1", false).text() + "machine b login x password z\n";
+
+        assertThat(ManagedBlocks.withoutLineBlock(with))
+                .isEqualTo("machine a login x password y\n\nmachine b login x password z\n");
+    }
+
+    @Test
+    void withoutLineBlockLeavesAFileWithNoBlockAsItIs() {
+        assertThat(ManagedBlocks.withoutLineBlock("a=b")).isEqualTo("a=b");
+        assertThat(ManagedBlocks.withoutLineBlock(ManagedBlocks.npmrc("", NPM, "tok-1", null, false).text()))
+                .isEmpty();
+    }
+
+    @Test
+    void withoutMavenBlocksTakesOutTheMirrorTheServersAndTheCompanionsProxies() {
+        String mine = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+                  <localRepository>/data/m2</localRepository>
+                </settings>
+                """;
+        String with = ManagedBlocks.mavenSettings(mine, MAVEN, "tok-1", "127.0.0.1:47813", false).text();
+        assertThat(with).contains("tok-1").contains("<proxies>");
+
+        String without = ManagedBlocks.withoutMavenBlocks(with);
+
+        assertThat(without).doesNotContain("tok-1").doesNotContain("qits-maven").doesNotContain("<proxies>")
+                .doesNotContain("qits registry-login").contains("<localRepository>/data/m2</localRepository>");
+    }
 }

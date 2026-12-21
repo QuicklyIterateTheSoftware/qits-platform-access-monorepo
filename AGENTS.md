@@ -521,6 +521,13 @@ The commands' sources, under `platform-access-commands/src/main/java/eu/wohlben/
                token), tokens list|revoke and audit (PLAIN, MCP tools) on OnboardingApi with the bearer.
                OnboardingContract's redeem rows add `client` to the recorded body (CliRow.sendsWith):
                the pinned golden masters record the client only for the qits app
+    offboarding/ qits offboarding (epic qits-2749, Interaction.LOCAL, workstation only): the counterpart of
+               onboarding. network-access down --revoke's own halves (NetworkAccessCommand.revokePeer, then
+               removeCompanion; a refused revoke removes nothing unless --force), then the sign-in:
+               registry/RegistryLogout (the session daemon's user service disabled, the blocks out of the
+               files registries.json names, the Docker credHelpers entry, registries.json), git.json and
+               t.json under their write locks. No idp revocation door exists, so the session ends by
+               deletion. --yes, else a typed yes on a terminal (OffboardingCommand.TERMINAL is the seam)
     toggles/   qits toggles list, show and set-rules (qits-2704, epic qits-2542): the landing app's
                Toggles section's three doors (TogglesApi: getToggles, getToggle, putToggleRules),
                so qits-ci's contracts.mirror parity with qits-landing-app holds. set-rules reads its

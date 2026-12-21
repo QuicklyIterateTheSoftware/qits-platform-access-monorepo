@@ -41,6 +41,10 @@ class TapesCoverageTest {
                     + "which the tapes' kit has not; its token reads would need a tape of their own on qits-onboarding's "
                     + "golden masters, and OnboardingCommandsTest drives the join and the admin commands against "
                     + "fakes instead"),
+            Map.entry("offboarding", "a workstation leaving the platform (epic qits-2749): it revokes the device and "
+                    + "removes the network-access companion with Docker, which the tapes' kit has not, then deletes "
+                    + "the sign-in's files; OffboardingCommandsTest drives it against a fake network-access and a "
+                    + "recording fake docker instead"),
             Map.entry("pitches", "a named agent's mock snapshots (qits-2155), written and read by that agent; a person "
                     + "looks at a pitch in the UI builder's Pitched tab, and PitchesCommandsTest drives the "
                     + "commands"),

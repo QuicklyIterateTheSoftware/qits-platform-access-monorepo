@@ -148,6 +148,38 @@ final class DockerConfig {
         return new Plan(path, before, after, warnings, List.copyOf(removed));
     }
 
+    /**
+     * The file without the {@code credHelpers} entries that name {@link #HELPER}, for {@code qits
+     * offboarding}: Docker stops asking {@code docker-credential-qits}. Every other entry stays; an
+     * absent file, or one with no such entry, does not change.
+     */
+    static Plan withoutHelper(Path path) throws IOException {
+        String before;
+        try {
+            before = Files.readString(path, StandardCharsets.UTF_8);
+        } catch (NoSuchFileException absent) {
+            return new Plan(path, "", "", List.of(), List.of());
+        }
+        JsonNode read;
+        try {
+            read = before.isBlank() ? JSON.createObjectNode() : JSON.readTree(before);
+        } catch (JsonProcessingException notJson) {
+            throw new IOException(path + " is not valid JSON");
+        }
+        List<String> removed = new ArrayList<>();
+        if (read instanceof ObjectNode config && config.get("credHelpers") instanceof ObjectNode helpers) {
+            for (Iterator<String> names = helpers.fieldNames(); names.hasNext(); ) {
+                String name = names.next();
+                if (HELPER.equals(helpers.path(name).textValue())) {
+                    removed.add(name);
+                }
+            }
+            removed.forEach(helpers::remove);
+        }
+        String after = removed.isEmpty() ? before : write(read) + "\n";
+        return new Plan(path, before, after, List.of(), List.copyOf(removed));
+    }
+
     private static boolean sameHost(String name, String registryHost) {
         try {
             return host(name).equals(registryHost);
