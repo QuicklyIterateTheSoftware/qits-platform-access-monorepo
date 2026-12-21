@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * <b>What the commands ask qits-maintenance, and why</b> (ticket qits-1149): {@code qits maintenance
- * bump}, {@code sbom}, {@code artifacts}, {@code qits userflows trace}, and {@code qits artifacts fetch
+ * sbom}, {@code artifacts}, {@code qits userflows trace}, and {@code qits artifacts fetch
  * deployed-pacts}'s one read (qits-1765), through {@link MaintenanceApi}, written to
  * {@code pacts/qits-platform-access-monorepo_qits-maintenance-service.json}.
  * <p>
@@ -46,7 +46,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 public final class MaintenanceContract {
 
-    static final String PENDING_BUMPS = "pending bumps";
     /** listDeployedPacts for {@code qits artifacts fetch deployed-pacts} (qits-1765). */
     static final String DEPLOYED_PACTS = "a provider whose deployed consumers publish pacts";
     /** listArtifactVersions with a state param (ecosystem, name): {@code qits maintenance sbom versions}. */
@@ -77,10 +76,6 @@ public final class MaintenanceContract {
 
     private static final CliPact BASE = CliPact.of("qits-maintenance-service", "qits-maintenance");
 
-    /** One bump as {@code MaintenanceCommand.printBump} prints it, each field only where the service sends it. */
-    static final List<String> BUMP = List.of("id", "mode", "repository", "branch", "status", "message", "resultSha",
-            "releaseRequestId", "ciRunId", "startedAt", "finishedAt");
-
     @FunctionalInterface
     interface Call {
         void run(MaintenanceApi api, Map<String, String> params, Operation recorded) throws Exception;
@@ -90,15 +85,6 @@ public final class MaintenanceContract {
         return (url, recorded) -> call.run(new MaintenanceApi(new PlatformClient(Reached.CREDENTIAL), url),
                 recorded.params(), recorded);
     }
-
-    private static final Call BUMP_READ = (api, params, recorded) -> {
-        String id = recorded.examplePath().substring(recorded.examplePath().lastIndexOf('/') + 1);
-        JsonNode bump = api.bump(id);
-        assertThat(bump.path("id").asText()).isEqualTo(id);
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        MaintenanceCommand.printBump(new PrintStream(bytes, true, StandardCharsets.UTF_8), bump);
-        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("status");
-    };
 
     /** What {@code qits artifacts fetch deployed-pacts} reads of each pact: the coordinate, where it goes, the line. */
     static final List<String> DEPLOYED = List.of("pacts[].consumerRepository", "pacts[].groupId",
@@ -346,8 +332,6 @@ public final class MaintenanceContract {
                             "decisions[].workingSetPeakBytes", "decisions[].headroomBytes")
                     .anyLength("decisions")
                     .request("GET /maintenance/api/memory-limits"),
-            row("qits maintenance bump", PENDING_BUMPS, "getBump", "bump", BUMP_READ)
-                    .consumes(BASE.held(PENDING_BUMPS, "getBump", BUMP)),
             CliRow.of("qits artifacts fetch deployed-pacts", DEPLOYED_PACTS, "listDeployedPacts",
                             "MaintenanceApi#deployedPacts", api(DEPLOYED_PACTS_READ)).consumes(DEPLOYED)
                     .request("GET /maintenance/api/deployed-pacts"),

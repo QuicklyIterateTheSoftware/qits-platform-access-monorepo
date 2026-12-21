@@ -60,12 +60,6 @@ class MaintenanceCommandsTest {
         env.put("QITS_PROJECTS_URL", platform.url());
         new SessionFile(home.resolve("qits")).write(new Session(idp.url(), "qits-cli", FakeIdp.SECRET + "access-0",
                 T0.plus(Duration.ofMinutes(10)), idp.issueRefreshToken(), T0.plus(Duration.ofDays(30))));
-        platform.answer("GET", "/maintenance/api/bumps/" + JOB, """
-                {"id":"%s","mode":"AUTOMATION","repository":"qits-landing-app",
-                 "branch":"maintenance/automations/screenshot-baselines/%s","status":"SUCCEEDED",
-                 "message":"new baselines on maintenance/automations/screenshot-baselines/%s at abc, joined to release request %s",
-                 "resultSha":"abc","releaseRequestId":"%s"}
-                """.formatted(JOB, REQUEST, REQUEST, REQUEST, REQUEST));
         platform.answer("GET", VERSIONS_DOOR, """
                 [{"version":"2026.1104.1","repository":"qits-eventstream-javalib","occurredAt":"2026-10-01T10:00:00Z",
                   "sbomStatus":"PENDING","sbomError":null,"ingestedAt":null},
@@ -122,14 +116,6 @@ class MaintenanceCommandsTest {
                 time, time, TokenClient::new, stop -> { });
         int exit = TestCli.execute(context, args);
         return new Result(exit, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
-    }
-
-    @Test
-    void bumpShowsTheJob() {
-        Result r = run("maintenance", "bump", JOB);
-
-        assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("AUTOMATION").contains("SUCCEEDED").contains("joined to release request " + REQUEST);
     }
 
     @Test
@@ -270,7 +256,7 @@ class MaintenanceCommandsTest {
         Result r = run("maintenance", "--help");
 
         assertThat(r.exit()).isZero();
-        assertThat(r.out()).contains("bump").contains("bumps").contains("sbom").contains("artifacts").contains("adoption")
+        assertThat(r.out()).contains("bumps").contains("sbom").contains("artifacts").contains("adoption")
                 .doesNotContain("automations").doesNotContain("screenshot-baselines");
     }
 

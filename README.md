@@ -1292,8 +1292,7 @@ and the screenshot baselines and fails when they are stale, but does not regener
 how a person or an agent asks for that. Without `--request` it takes the repository's one open
 request (a REJECTED one counts), and refuses when there is none or more than one. The automation
 commits the output to `maintenance/automations/<kind>/<request id>`, the request folds again with
-it, and QA runs again. It prints the automation job's id; `qits maintenance bump <job id>` shows
-the job, and `qits release-request steps --request <id>` lists the steps it runs. `qits wait
+it, and QA runs again. It prints the automation job's id; `qits release-request steps --request <id>` lists the steps it runs. `qits wait
 release-request <id>` waits for the re-fold's outcome.
 
 - HTTP 409 means a run of that kind is already active for the request, the request is not open or
@@ -1545,12 +1544,8 @@ request's own commits). 404 means the kind or the repository is not one the plat
 means one is already running for this (request, kind), the request takes no branch, or bumping is
 off. Any of the three roles may ask, the agent credential included, as for every maintenance door.
 
-`bump <id>` shows a job: SUCCEEDED (joined, or ff-pushed), NOTHING_TO_DO (unchanged) or FAILED,
-with the reason.
-
     qits maintenance --project qits --repository qits-landing-app automations --request qits-landing-app-rr-7
     qits maintenance --project qits --repository qits-landing-app automation run --request qits-landing-app-rr-7 --kind screenshot-baselines
-    qits maintenance bump 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
 
 `artifacts` (qits-3659) reads `GET /maintenance/api/artifacts`: every released artifact at its newest
 version, with NAME, ECOSYSTEM, REPOSITORY, VERSION, LATEST, RELEASED, SBOM, DEPENDENTS and BEHIND.

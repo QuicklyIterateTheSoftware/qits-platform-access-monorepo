@@ -498,7 +498,7 @@ class McpToolCatalogTest {
                 "release-request_parity", "parity_list",
                 "release-request_comments",
                 "release-request_steps", "release-request_step",
-                "maintenance_bump", "maintenance_bumps", "maintenance_sbom_versions", "maintenance_adoption_latest",
+                "maintenance_bumps", "maintenance_sbom_versions", "maintenance_adoption_latest",
                 "maintenance_adoption_release", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow", "onboarding_tokens_list", "onboarding_audit",
                 "deployments_settings_list", "deployments_settings_preview",

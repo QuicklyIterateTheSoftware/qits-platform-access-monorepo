@@ -1051,8 +1051,7 @@ public class ReleaseRequestCommand implements Runnable {
                             + "request. 503 means qits-maintenance cannot be reached; nothing ran. 504 means it was "
                             + "asked and did not answer in time; whether it ran is unknown, so check `qits "
                             + "maintenance automations --request <id>` before pressing again.",
-                    "- `qits maintenance automations --request <id>` shows each kind's state, and "
-                            + "`qits maintenance bump <job id>` how the job went."},
+                    "- `qits maintenance automations --request <id>` shows each kind's state."},
             exitCodeListHeading = HelpText.EXIT_CODES,
             exitCodeList = {HelpText.DONE, HelpText.REFUSED,
                     "2:Used wrongly (for example no --request when the repository has no open request or more "
@@ -1103,8 +1102,7 @@ public class ReleaseRequestCommand implements Runnable {
                     + ": automation job " + jobId);
             context.out().println("The request folds again when the output is committed to maintenance/automations/"
                     + wantedKind + "/" + requestId + "; QA then runs again.");
-            context.out().println("`qits release-request steps --request " + requestName + "` lists its steps; "
-                    + "`qits maintenance bump " + jobId + "` shows the job.");
+            context.out().println("`qits release-request steps --request " + requestName + "` lists its steps.");
             context.out().println("`qits wait release-request " + requestName + "` waits for the re-fold.");
             return 0;
         }

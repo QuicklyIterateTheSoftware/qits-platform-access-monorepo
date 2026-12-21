@@ -21,11 +21,6 @@ public final class MaintenanceApi {
         this.base = base;
     }
 
-    /** One bump: its mode, status, message and the commit it left. */
-    public JsonNode bump(String id) throws CliFailure, InterruptedException {
-        return client.get(uri("/maintenance/api/bumps/" + segment(id)));
-    }
-
     /**
      * {@code {outcome, summary, capacity, free, owed, held, standing:[{repository, reason (HELD|BLOCKED|
      * READY), blockedBy, changes:[{ecosystem, name, from, to}]}]}} (qits-4019): where every owed version

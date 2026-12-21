@@ -3516,7 +3516,7 @@ qits release-request --project qits --repository qits-platform-access-monorepo r
 
 - Without --request it takes the repository's one open request. A REJECTED request is open: a red QA is the usual reason to regenerate.
 - 409 means a run of this kind is already active for the request, the request is not open or has no fold, or bumping is off. 404 means the platform knows no such kind or request. 503 means qits-maintenance cannot be reached; nothing ran. 504 means it was asked and did not answer in time; whether it ran is unknown, so check `qits maintenance automations --request <id>` before pressing again.
-- `qits maintenance automations --request <id>` shows each kind's state, and `qits maintenance bump <job id>` how the job went.
+- `qits maintenance automations --request <id>` shows each kind's state.
 
 ### Exit codes
 
@@ -4955,41 +4955,11 @@ curl -x http://127.0.0.1:3128 https://example.com
 
 ## qits maintenance
 
-Jobs of qits-maintenance: bump shows how one job went, bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, artifacts lists every released artifact at its newest version, and adoption shows how far the libraries' releases got adopted.
+Jobs of qits-maintenance: bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, artifacts lists every released artifact at its newest version, and adoption shows how far the libraries' releases got adopted.
 
 ### Notes
 
 - --project, --repository, --output and --maintenance-url may come before or after the command.
-
-## qits maintenance bump
-
-Show one qits-maintenance job: its mode, status, the sentence about how it went, and the commit it left.
-
-```
-qits maintenance bump [--maintenance-url <url>] [--output table|json] [--project <project>] [--repository <repository>] <id>
-```
-
-| Name | What it does |
-|---|---|
-| `<id>` | The job's id, as the request printed it. |
-| `--maintenance-url <url>` | The maintenance service's base URL, without /maintenance. Default: QITS_MAINTENANCE_URL, else the session's idp address with `idp` swapped for `maintenance`. |
-| `-o, --output table\|json` | table (the default): one line per field. json: the service's answer, pretty-printed. |
-| `--project <project>` | The project: its id, slug or name. |
-| `--repository <repository>` | The repository: its id or name. |
-
-### Examples
-
-```
-qits maintenance bump 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f
-```
-
-- Run it again to follow a job: REQUESTED and RUNNING are not finished.
-
-### Exit codes
-
-- `0` Done.
-- `1` The platform refused (the message names the status), or cannot be reached.
-- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
 
 ## qits maintenance bumps
 
