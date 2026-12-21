@@ -37,9 +37,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * takes its id or slug, and the command sends the id), {@code remote-login}'s backup sync after the
  * sign-in in {@code a repository with a backup twin}, and {@code qits repositories backup reset} in
  * {@code a repository whose backup twin has other history}. {@code qits repositories restore}
- * ({@code restoreProjectRepository}, qits-4315) waits in {@code a repository gone from the git host
- * with a backup twin}, and {@code delete}'s 409 archive-first in {@code a repository with history that
- * is not archived}, both pending until a golden-masters pin records them. The sign-in terminal itself is a
+ * ({@code restoreProjectRepository}, qits-4315) is in {@code an archived repository and an active
+ * one}, pending until the golden-masters pin reaches the githost release that records it, and {@code
+ * delete}'s 409 archive-first waits in {@code a repository with history that is not archived}, which
+ * the githost does not record yet. The sign-in terminal itself is a
  * WebSocket the githost leaves out of its OpenAPI document and records no call for, so {@link
  * GithostApi#remoteLoginSocket} is an exclusion, as it was on qits-projects.
  * <p>
@@ -67,17 +68,13 @@ public final class GithostContract {
     /**
      * {@code qits repositories archive} and {@code unarchive} (epic qits-3743): an already-archived
      * repository and an active one, so both calls answer {@code unchanged}; the CLI reads the same
-     * fields either way.
+     * fields either way. {@code qits repositories restore} (qits-4315) is recorded here too: the
+     * archived repository's original name restored again answers its {@code archived_} row (200).
      */
     static final String ARCHIVED_AND_ACTIVE = "an archived repository and an active one";
     /** What {@code archive} and {@code unarchive} print. */
     /** {@code remote-login}'s backup sync (qits-3841): a repository with a backup twin. */
     static final String BACKUP_TWIN = "a repository with a backup twin";
-    /**
-     * {@code qits repositories restore} (qits-4315): a repository gone from the git host whose GitHub
-     * backup twin is still there. Pending until a golden-masters pin records it.
-     */
-    static final String GONE_WITH_TWIN = "a repository gone from the git host with a backup twin";
     /**
      * {@code qits repositories delete}'s refusal (qits-4315): a repository with history that is not
      * archived answers 409 archive-first. Pending until a golden-masters pin records it.
@@ -434,9 +431,10 @@ public final class GithostContract {
         rows.add(row("qits repositories delete", NOT_ARCHIVED_WITH_HISTORY, "deleteProjectRepository",
                 "deleteRepository", DELETE_REFUSED_ARCHIVE_FIRST).consumes("error", "detail")
                 .request("DELETE /githost/api/repositories/{repositoryId}"));
-        rows.add(row("qits repositories restore", GONE_WITH_TWIN, "restoreProjectRepository", "restoreRepository",
-                RESTORE_REPOSITORY).consumes(held(GONE_WITH_TWIN, "restoreProjectRepository",
-                List.of("repository.name", "repository.archived", "repository.archetype", "repository.component",
+        rows.add(row("qits repositories restore", ARCHIVED_AND_ACTIVE, "restoreProjectRepository",
+                "restoreRepository", RESTORE_REPOSITORY)
+                .consumes(held(ARCHIVED_AND_ACTIVE, "restoreProjectRepository", List.of("repository.name",
+                        "repository.archived", "repository.archetype", "repository.component",
                         "repository.backupUrl", "repository.id")))
                 .request("POST /githost/api/projects/{projectId}/repositories/restore"));
         rows.add(row("qits repositories reconcile", WRAPPER, "reconcileProjectRepositories", "reconcileRepositories",
