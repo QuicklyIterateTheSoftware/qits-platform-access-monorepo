@@ -59,30 +59,37 @@ func (s *selection) set(name, value string) {
 }
 
 // rows are the positions, then the options, required ones first. One whose
-// list needs another's value stands below that one.
+// list needs another's value stands right below that one.
 func (s *selection) rows() []row {
-	var left, out []row
+	var all, out []row
 	for _, position := range []bool{true, false} {
 		for _, required := range []bool{true, false} {
 			for _, arg := range s.current().Args {
 				if isPosition := len(arg.Options) == 0; isPosition == position && (isPosition && required || !isPosition && arg.Required == required) {
-					left = append(left, row{Arg: arg})
+					all = append(all, row{Arg: arg})
 				}
 			}
 		}
 		if position && s.current().Stdin == "text" {
-			left = append(left, row{Arg: catalog.Arg{Name: stdinRow, Required: true}, secret: true})
+			all = append(all, row{Arg: catalog.Arg{Name: stdinRow, Required: true}, secret: true})
 		}
 	}
-	for len(left) > 0 {
-		ready := slices.IndexFunc(left, func(r row) bool {
-			return !slices.ContainsFunc(s.needs(r.Arg), func(name string) bool {
-				return slices.ContainsFunc(left, func(l row) bool { return l.Name == name })
-			})
-		})
-		ready = max(ready, 0) // two that need each other
-		out = append(out, left[ready])
-		left = slices.Delete(left, ready, ready+1)
+	placed := map[string]bool{}
+	var place func(row)
+	place = func(r row) {
+		if placed[r.Name] {
+			return
+		}
+		placed[r.Name] = true
+		for _, other := range all {
+			if slices.Contains(s.needs(r.Arg), other.Name) {
+				place(other)
+			}
+		}
+		out = append(out, r)
+	}
+	for _, r := range all {
+		place(r)
 	}
 	return out
 }

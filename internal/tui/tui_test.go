@@ -55,7 +55,7 @@ func commands() *catalog.Command {
 		}},
 		leaf("pick", "",
 			with(option("--part"), func(a *catalog.Arg) { a.Completes, a.Column, a.Required = "parts", "THE ID", true }),
-			thing, option("--other")),
+			option("--other"), thing),
 		leaf("things", "", with(option("--output"), func(a *catalog.Arg) { a.Values = []string{"table"} })),
 		leaf("parts", "", with(option("--thing"), func(a *catalog.Arg) { a.Needed = true }), option("--other")),
 		stream, secret, hidden,
