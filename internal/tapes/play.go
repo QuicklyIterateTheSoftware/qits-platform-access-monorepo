@@ -78,7 +78,8 @@ type player struct {
 	environment []string
 	held        []byte // may be the begin of the home's name
 
-	command *exec.Cmd // nil when none runs
+	command *exec.Cmd // nil when none was started
+	ended   bool      // it has, and all its output is on the screen
 	person  *os.File  // the end of the terminal where the keys go in
 	output  chan []byte
 
@@ -147,7 +148,6 @@ func (p *player) step(s step, ends bool) error {
 	if how, ok := p.command.ProcessState.Sys().(syscall.WaitStatus); ok && how.Signaled() {
 		status = 128 + int(how.Signal()) // as a shell says it
 	}
-	p.command = nil
 	p.section(fmt.Sprintf(" (exit %d)", status))
 	return p.platform.faults()
 }
@@ -253,7 +253,7 @@ func (p *player) start(line string) error {
 		person.Close()
 		return err
 	}
-	p.command, p.person, p.output = command, person, make(chan []byte)
+	p.command, p.person, p.output, p.ended = command, person, make(chan []byte), false
 	go func() {
 		defer close(p.output)
 		for {
@@ -271,15 +271,15 @@ func (p *player) start(line string) error {
 // press sends one key. It gives the program a moment to show it, so that a
 // person sees the typing; no result depends on that moment.
 func (p *player) press(key string) error {
-	if p.command == nil {
-		return errors.New("nothing runs")
+	if p.ended {
+		return errEnded
 	}
 	if _, err := p.person.WriteString(key); err != nil {
 		return err
 	}
 	now := *p.screen
 	err := p.wait(100*time.Millisecond, func() bool { return *p.screen != now })
-	if err != nil && !errors.Is(err, errLate) {
+	if err != nil && !errors.Is(err, errLate) && !errors.Is(err, errEnded) {
 		return err
 	}
 	p.frame(typing)
@@ -293,16 +293,16 @@ var (
 
 // wait reads what the program prints until the screen is complete and good.
 func (p *player) wait(most time.Duration, good func() bool) error {
-	if p.command == nil {
-		return errEnded
-	}
 	late := time.After(most)
 	for p.painting || !good() {
+		if p.ended {
+			return errEnded
+		}
 		select {
 		case output, open := <-p.output:
 			if !open {
 				p.show(string(p.held))
-				p.held = nil
+				p.held, p.ended = nil, true
 				p.person.Close()
 				_ = p.command.Wait() // the state says how it ended
 				return errEnded
@@ -333,7 +333,7 @@ func (p *player) nameless(output []byte) []byte {
 
 // kill ends what still runs after a fault.
 func (p *player) kill() {
-	if p.command == nil || p.command.ProcessState != nil {
+	if p.command == nil || p.ended {
 		return
 	}
 	_ = syscall.Kill(-p.command.Process.Pid, syscall.SIGKILL)

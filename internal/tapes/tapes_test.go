@@ -99,6 +99,13 @@ press Ctrl+C
 	}
 }
 
+func TestAKeyThatEndsIt(t *testing.T) {
+	got, err := play(t, "$ stty -echo; echo $((1+1)); read x\nsee 2\npress Enter\n$ true")
+	if err != nil || !strings.Contains(got.Text, "==== press Enter (exit 0)\n  $ stty -echo; echo $((1+1)); read x\n  2\n") {
+		t.Error(err, got)
+	}
+}
+
 func TestFaults(t *testing.T) {
 	before := limit
 	limit = 300 * time.Millisecond
@@ -112,7 +119,7 @@ func TestFaults(t *testing.T) {
 		`$ printf '\033[5n'`:            `does not know the sequence "\x1b[5n"`,
 		`$ printf '\033[31m'`:           `does not know the style "31"`,
 		"$ printf '\\033]0;title\\007'": `does not know the sequence "\x1b]"`,
-		"$ echo $((1+1)); exec cat\nsee 2\npress Ctrl+C\ntype again": "the program ended before",
+		"$ echo $((1+1)); exec cat\nsee 2\npress Ctrl+C\nsee 3": "the program ended before",
 	} {
 		if _, err := play(t, tape); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v", tape, err)
