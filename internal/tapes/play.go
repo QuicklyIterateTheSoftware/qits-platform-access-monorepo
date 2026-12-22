@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/sys/unix"
+
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
@@ -307,6 +309,9 @@ func (p *player) press(key string) error {
 	if p.ended {
 		return errEnded
 	}
+	if err := p.echoInterrupt(key); err != nil {
+		return err
+	}
 	if _, err := p.person.WriteString(key); err != nil {
 		return err
 	}
@@ -316,6 +321,44 @@ func (p *player) press(key string) error {
 		return err
 	}
 	p.frame(typing)
+	return nil
+}
+
+// echoInterrupt shows the ^C of a Ctrl+C itself where the terminal would echo
+// it. The terminal signals first and echoes then, so that the last words of a
+// quick program would come before the ^C now and then (qits-4778).
+func (p *player) echoInterrupt(key string) error {
+	const interrupt = "\x03"
+	if key != interrupt {
+		return nil
+	}
+	person, err := p.person.SyscallConn()
+	if err != nil {
+		return err
+	}
+	var echoes bool
+	var failed error
+	if err := person.Control(func(fd uintptr) {
+		var state *unix.Termios
+		if state, failed = unix.IoctlGetTermios(int(fd), unix.TCGETS); failed != nil {
+			return
+		}
+		if echoes = state.Lflag&unix.ISIG != 0 && state.Lflag&unix.ECHO != 0; echoes {
+			state.Lflag &^= unix.ECHO
+			failed = unix.IoctlSetTermios(int(fd), unix.TCSETS, state)
+		}
+	}); err != nil {
+		return err
+	}
+	if failed != nil || !echoes {
+		return failed
+	}
+	// The end of a line can come after its text. A program that waits in the
+	// middle of a line gets its ^C there.
+	if err := p.wait(100*time.Millisecond, func() bool { return p.col == 0 }); err != nil && !errors.Is(err, errLate) {
+		return err
+	}
+	p.show("^C")
 	return nil
 }
 
