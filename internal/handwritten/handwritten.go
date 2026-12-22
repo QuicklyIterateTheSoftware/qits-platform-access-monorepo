@@ -12,6 +12,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // What a command does when it does not just print and end.
@@ -72,6 +73,18 @@ func (c *Call) Print(v *answer.Value, table func()) error {
 		fmt.Fprintln(c.Out, v.JSON())
 	}
 	return nil
+}
+
+// WriteText writes a text somebody else wrote. A pipe or a file gets every
+// byte; a terminal gets nothing that it obeys, and an ended last line.
+func (c *Call) WriteText(text string) error {
+	if c.Width > 0 {
+		if text = safetext.Text(text); text != "" && !strings.HasSuffix(text, "\n") {
+			text += "\n"
+		}
+	}
+	_, err := io.WriteString(c.Out, text)
+	return err
 }
 
 // Table writes rows below their headings, or says on stderr that there are none.

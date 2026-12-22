@@ -39,6 +39,9 @@ func (t *Text) String() string {
 	return t.b.String()
 }
 
+// Width of the terminal that the next runs believe to write to; 0 is a pipe.
+var Width int
+
 // Run runs one line of words.
 func Run(commands []handwritten.Command, env map[string]string, stdin string, args ...string) Outcome {
 	var out, errs Text
@@ -56,7 +59,7 @@ func RunTo(ctx context.Context, commands []handwritten.Command, env map[string]s
 	if err == nil {
 		for _, c := range commands {
 			if c.Command.Command == line.Node.Command.Command {
-				err = c.Run(ctx, &handwritten.Call{Line: line, In: strings.NewReader(stdin), Out: out, Err: errs,
+				err = c.Run(ctx, &handwritten.Call{Line: line, In: strings.NewReader(stdin), Out: out, Err: errs, Width: Width,
 					Platform: &platform.Platform{Env: env, Err: errs}})
 			}
 		}

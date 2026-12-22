@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -36,10 +38,7 @@ var reference = regexp.MustCompile(`^sha256:([0-9a-f]{64}) (0|[1-9][0-9]{0,17})\
 // pull puts each file in place that a reference names. One that fails stops
 // no other.
 func pull(ctx context.Context, call *handwritten.Call) error {
-	root, repository := call.Text("root"), call.Text("store-repository")
-	if info, err := os.Stat(root); err != nil || !info.IsDir() {
-		return failure.Failedf("--root %s is not a directory", root)
-	}
+	repository := call.Text("store-repository")
 	if !plain(repository) {
 		return failure.Failedf("--store-repository '%s' is not a plain name", repository)
 	}
@@ -47,17 +46,27 @@ func pull(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	refs := filepath.Join(root, call.Text("refs"))
+	// The references are the repository's, and so not to be trusted: all goes
+	// through the root, which no symbolic link and no .. leaves.
+	root, err := os.OpenRoot(call.Text("root"))
+	if err != nil {
+		return failure.Failedf("--root %s is not a directory", call.Text("root"))
+	}
+	defer root.Close()
+	refs := path.Clean(filepath.ToSlash(call.Text("refs")))
+	if !fs.ValidPath(refs) {
+		return failure.Failedf("--refs '%s' must be a folder below --root", refs)
+	}
 	var names []string // of the baselines, relative to the root
-	err = filepath.WalkDir(refs, func(path string, entry fs.DirEntry, err error) error {
+	err = fs.WalkDir(root.FS(), refs, func(at string, entry fs.DirEntry, err error) error {
 		if err != nil {
-			if path == refs && errors.Is(err, fs.ErrNotExist) {
+			if at == refs && errors.Is(err, fs.ErrNotExist) {
 				return nil // no baselines
 			}
 			return err
 		}
-		relative, _ := filepath.Rel(refs, path)
-		if name, ok := strings.CutSuffix(filepath.ToSlash(relative), suffix); ok && name != "" && entry.Type().IsRegular() && wanted(name) {
+		name, ok := strings.CutSuffix(strings.TrimPrefix(at, refs+"/"), suffix)
+		if ok && name != "" && entry.Type().IsRegular() && wanted(name) {
 			names = append(names, name)
 		}
 		return nil
@@ -75,8 +84,7 @@ func pull(ctx context.Context, call *handwritten.Call) error {
 		wait.Go(func() {
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			one := baseline{call: call, repository: repository, name: name, target: filepath.Join(root, filepath.FromSlash(name)),
-				reference: filepath.Join(refs, filepath.FromSlash(name)+suffix)}
+			one := baseline{call: call, repository: repository, name: name, root: root, reference: path.Join(refs, name+suffix)}
 			fetched, err := one.pull(ctx)
 			failed[i] = err
 			switch {
@@ -120,14 +128,15 @@ func later(err error) bool {
 }
 
 type baseline struct {
-	call                                *handwritten.Call
-	repository, name, target, reference string
+	call                        *handwritten.Call
+	root                        *os.Root
+	repository, name, reference string
 }
 
 // pull says whether it had to download the file. An error of this machine is
 // no *failure.Error.
 func (b baseline) pull(ctx context.Context) (bool, error) {
-	text, err := os.ReadFile(b.reference)
+	text, err := b.root.ReadFile(b.reference)
 	if err != nil {
 		return false, err
 	}
@@ -137,28 +146,26 @@ func (b baseline) pull(ctx context.Context) (bool, error) {
 	}
 	digest := found[1]
 	size, _ := strconv.ParseInt(found[2], 10, 64)
-	holds := func(path string) (string, int64, error) {
-		info, err := os.Lstat(path)
-		if err != nil || !info.Mode().IsRegular() {
-			return "", 0, err
+	if err := b.check(); err != nil {
+		return false, err
+	}
+	if file, err := b.root.Open(b.name); err == nil {
+		got, length, err := sum(file)
+		file.Close()
+		if err == nil && got == digest && length == size {
+			return false, nil
 		}
-		return sum(path)
 	}
-	if got, length, err := holds(b.target); err == nil && got == digest && length == size {
-		return false, nil
-	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := b.root.MkdirAll(path.Dir(b.name), 0o777); err != nil {
 		return false, err
 	}
-	if err := os.MkdirAll(filepath.Dir(b.target), 0o777); err != nil {
-		return false, err
-	}
-	path := answer.Path("/artifacts/api/repositories/{}/blobs/{}", b.repository, digest)
+	address := answer.Path("/artifacts/api/repositories/{}/blobs/{}", b.repository, digest)
 	for try := 0; ; try++ {
-		err = replace(b.target, func(file *os.File) error {
-			if err := download(ctx, b.call.Platform, path, file); err != nil {
+		err = replace(b.root, b.name, func(file *os.File) error {
+			if err := download(ctx, b.call.Platform, address, file); err != nil {
 				return err
 			}
-			got, length, err := sum(file.Name())
+			got, length, err := sum(file)
 			if err == nil && (got != digest || length != size) {
 				err = &failure.Error{Exit: failure.Failed, Status: 422, Message: fmt.Sprintf(
 					"the store's blob is sha256:%s, %d bytes, not what the reference names (sha256:%s, %d bytes)", got, length, digest, size)}
@@ -183,6 +190,33 @@ func (b baseline) pull(ctx context.Context) (bool, error) {
 	}
 }
 
+// check refuses a place where no baseline belongs: outside of the root, in
+// git's own folder, or behind a symbolic link.
+func (b baseline) check() error {
+	if !fs.ValidPath(b.name) {
+		return failure.Failedf("%s is no path below --root", b.name)
+	}
+	parts := strings.Split(b.name, "/")
+	if slices.ContainsFunc(parts, func(part string) bool { return strings.EqualFold(part, ".git") }) {
+		return failure.Failedf("%s is in git's own folder", b.name)
+	}
+	at := ""
+	for _, part := range parts {
+		at = path.Join(at, part)
+		info, err := b.root.Lstat(at)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if info.Mode()&fs.ModeSymlink != 0 {
+			return failure.Failedf("%s is a symbolic link; no baseline is written there", at)
+		}
+	}
+	return nil
+}
+
 // includes says whether a path matches one --include; without any, all do.
 func includes(call *handwritten.Call) (func(string) bool, error) {
 	given, _ := call.Line.Values["include"].([]any)
@@ -201,9 +235,9 @@ func includes(call *handwritten.Call) (func(string) bool, error) {
 		}
 		patterns = append(patterns, pattern)
 	}
-	return func(path string) bool {
+	return func(name string) bool {
 		for _, pattern := range patterns {
-			if pattern.MatchString(path) {
+			if pattern.MatchString(name) {
 				return true
 			}
 		}

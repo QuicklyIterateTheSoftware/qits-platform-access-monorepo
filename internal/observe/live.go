@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -57,10 +58,12 @@ type reader struct {
 
 // read prints records until the connection ends.
 func (r *reader) read(ctx context.Context, s *stream.Stream, socket *websocket.Conn) error {
+	var pings sync.WaitGroup
+	defer pings.Wait()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	silent := make(chan struct{})
-	go func() {
+	pings.Go(func() {
 		// An answered ping proves a quiet connection alive, and keeps what
 		// is on the way from closing it.
 		for ctx.Err() == nil {
@@ -77,7 +80,7 @@ func (r *reader) read(ctx context.Context, s *stream.Stream, socket *websocket.C
 			}
 			done()
 		}
-	}()
+	})
 	first := true
 	for {
 		kind, raw, err := socket.Read(ctx)

@@ -10,6 +10,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 func list(call *handwritten.Call, v *answer.Value) {
@@ -34,7 +35,7 @@ func waiting(call *handwritten.Call, targets ...*answer.Value) int64 {
 	}
 	capacity, err := answer.Get(context.Background(), call.Platform, app, "/system/api/targets/capacity?slotType=RELEASE")
 	if err != nil {
-		fmt.Fprintf(call.Err, "The release queue cannot be read: %v\n", err)
+		fmt.Fprintf(call.Err, "The release queue cannot be read: %s\n", safetext.Line(err.Error()))
 		return -1
 	}
 	return capacity.Int("queued")

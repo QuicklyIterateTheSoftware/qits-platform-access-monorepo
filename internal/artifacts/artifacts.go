@@ -6,11 +6,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -122,34 +124,50 @@ func apkDownload(ctx context.Context, call *handwritten.Call) error {
 	if !known || len(digest) != 64 {
 		return failure.Failedf("qits-artifacts listed %s %s without a sha256 digest, so it cannot be checked.", name, version)
 	}
-	if err := os.MkdirAll(folder, 0o777); err != nil {
-		return failure.Failedf("Cannot write in %s: %v", folder, err)
+	root, err := openFolder(folder)
+	if err != nil {
+		return err
 	}
-	target := filepath.Join(folder, name+"-"+version+".apk")
-	err = replace(target, func(file *os.File) error {
+	defer root.Close()
+	target := name + "-" + version + ".apk"
+	err = replace(root, target, func(file *os.File) error {
 		if err := download(ctx, call.Platform, answer.Path("/artifacts/apk/{}/{}", name, version), file); err != nil {
 			return err
 		}
-		got, _, err := sum(file.Name())
+		got, _, err := sum(file)
 		if err == nil && got != digest {
 			err = failure.Failedf("The downloaded %s %s is sha256:%s, not the sha256:%s the store lists; nothing was written.", name, version, got, digest)
 		}
 		return err
 	})
 	if err == nil {
-		fmt.Fprintln(call.Out, target)
+		fmt.Fprintln(call.Out, safetext.Line(filepath.Join(folder, target)))
 	}
 	return err
 }
 
+// openFolder makes the folder a person named, and opens it. What is written
+// below it goes through the root, so no symbolic link in it leads outside.
+func openFolder(folder string) (*os.Root, error) {
+	if err := os.MkdirAll(folder, 0o777); err != nil {
+		return nil, failure.Failedf("Cannot create %s: %v", folder, err)
+	}
+	root, err := os.OpenRoot(folder)
+	if err != nil {
+		return nil, failure.Failedf("Cannot write in %s: %v", folder, err)
+	}
+	return root, nil
+}
+
 // replace fills a new file beside the target and moves it there. Nothing is
 // left of it when fill fails.
-func replace(target string, fill func(*os.File) error) error {
-	file, err := os.CreateTemp(filepath.Dir(target), ".qits-*.part")
+func replace(root *os.Root, target string, fill func(*os.File) error) error {
+	part := path.Join(path.Dir(target), ".qits-"+rand.Text()+".part")
+	file, err := root.OpenFile(part, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o666)
 	if err != nil {
-		return failure.Failedf("Cannot write beside %s: %v", target, err)
+		return failure.Failedf("Cannot write %s: %v", target, err)
 	}
-	defer os.Remove(file.Name()) // after the move there is none
+	defer root.Remove(part) // after the move there is none
 	err = fill(file)
 	if closed := file.Close(); err == nil && closed != nil {
 		err = failure.Failedf("Cannot write %s: %v", target, closed)
@@ -157,17 +175,14 @@ func replace(target string, fill func(*os.File) error) error {
 	if err != nil {
 		return err
 	}
-	if err := os.Chmod(file.Name(), 0o644); err != nil {
-		return failure.Failedf("Cannot write %s: %v", target, err)
-	}
-	if err := os.Rename(file.Name(), target); err != nil {
+	if err := root.Rename(part, target); err != nil {
 		return failure.Failedf("Cannot write %s: %v", target, err)
 	}
 	return nil
 }
 
-func download(ctx context.Context, p *platform.Platform, path string, into io.Writer) error {
-	response, err := p.Do(ctx, platform.Request{App: app, Method: http.MethodGet, Path: path, Header: http.Header{"Accept": {"*/*"}}})
+func download(ctx context.Context, p *platform.Platform, address string, into io.Writer) error {
+	response, err := p.Do(ctx, platform.Request{App: app, Method: http.MethodGet, Path: address, Header: http.Header{"Accept": {"*/*"}}})
 	if err != nil {
 		return err
 	}
@@ -178,13 +193,11 @@ func download(ctx context.Context, p *platform.Platform, path string, into io.Wr
 	return nil
 }
 
-// sum is the sha-256 of the file, in hex, and its size.
-func sum(path string) (string, int64, error) {
-	file, err := os.Open(path)
-	if err != nil {
+// sum is the sha-256 of the whole file, in hex, and its size.
+func sum(file *os.File) (string, int64, error) {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return "", 0, err
 	}
-	defer file.Close()
 	hash := sha256.New()
 	size, err := io.Copy(hash, file)
 	return fmt.Sprintf("%x", hash.Sum(nil)), size, err
@@ -216,11 +229,13 @@ func deployedPacts(ctx context.Context, call *handwritten.Call) error {
 			}
 		}
 	}
-	if err := os.MkdirAll(out, 0o777); err != nil {
-		return failure.Failedf("Cannot create %s: %v", out, err)
+	root, err := openFolder(out)
+	if err != nil {
+		return err
 	}
+	defer root.Close()
 	for _, pact := range pacts {
-		written, err := fetchPact(ctx, call, pact, provider, out)
+		written, err := fetchPact(ctx, call, pact, provider, root)
 		if err != nil {
 			return err
 		}
@@ -244,19 +259,19 @@ func deployedPacts(ctx context.Context, call *handwritten.Call) error {
 }
 
 // fetchPact writes the pact files of one jar to <out>/<consumer>/<version>.
-func fetchPact(ctx context.Context, call *handwritten.Call, pact *answer.Value, provider, out string) ([]string, error) {
+func fetchPact(ctx context.Context, call *handwritten.Call, pact *answer.Value, provider string, root *os.Root) ([]string, error) {
 	group, artifact, version := pact.Text("groupId"), pact.Text("artifactId"), pact.Text("pactVersion")
 	name := group + ":" + artifact + ":" + version
 	var raw bytes.Buffer
-	path := "/artifacts/maven/maven/" + strings.ReplaceAll(group, ".", "/") + "/" + artifact + "/" + version + "/" + artifact + "-" + version + ".jar"
-	if err := download(ctx, call.Platform, path, &raw); err != nil {
+	address := "/artifacts/maven/maven/" + strings.ReplaceAll(group, ".", "/") + "/" + artifact + "/" + version + "/" + artifact + "-" + version + ".jar"
+	if err := download(ctx, call.Platform, address, &raw); err != nil {
 		return nil, failure.Failedf("Cannot download %s: %v", name, err)
 	}
 	jar, err := zip.NewReader(bytes.NewReader(raw.Bytes()), int64(raw.Len()))
 	if err != nil {
 		return nil, failure.Failedf("%s is not a readable jar: %v", name, err)
 	}
-	folder := filepath.Join(out, pact.Text("consumerRepository"), version)
+	folder := path.Join(pact.Text("consumerRepository"), version)
 	var written []string
 	for _, entry := range jar.File {
 		file, ok := strings.CutPrefix(entry.Name, "pacts/")
@@ -264,10 +279,10 @@ func fetchPact(ctx context.Context, call *handwritten.Call, pact *answer.Value, 
 			continue
 		}
 		if written == nil { // what an earlier run wrote goes
-			if err := os.RemoveAll(folder); err != nil {
+			if err := root.RemoveAll(folder); err != nil {
 				return nil, failure.Failedf("Cannot write %s: %v", folder, err)
 			}
-			if err := os.MkdirAll(folder, 0o777); err != nil {
+			if err := root.MkdirAll(folder, 0o777); err != nil {
 				return nil, failure.Failedf("Cannot write %s: %v", folder, err)
 			}
 		}
@@ -280,11 +295,11 @@ func fetchPact(ctx context.Context, call *handwritten.Call, pact *answer.Value, 
 		if err != nil {
 			return nil, failure.Failedf("Cannot read %s: %v", name, err)
 		}
-		target := filepath.Join(folder, file)
-		if err := os.WriteFile(target, text, 0o666); err != nil {
+		target := path.Join(folder, file)
+		if err := root.WriteFile(target, text, 0o666); err != nil {
 			return nil, failure.Failedf("Cannot write %s: %v", target, err)
 		}
-		written = append(written, target)
+		written = append(written, filepath.Join(root.Name(), target))
 	}
 	if written == nil {
 		return nil, failure.Failedf("%s holds no pacts/*_%s.json.", name, provider)

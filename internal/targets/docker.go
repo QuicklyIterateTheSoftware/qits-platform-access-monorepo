@@ -55,7 +55,9 @@ func logs(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	lines(call.Out, text)
+	if err := call.WriteText(text); err != nil {
+		return err
+	}
 	if strings.EqualFold(header.Get("X-Qits-Truncated"), "true") {
 		fmt.Fprintln(call.Err, "The log was cut off at 1 MiB; --since or a smaller --tail reads less of it.")
 	}
@@ -78,7 +80,7 @@ func exec(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	_ = call.Print(v, func() {
-		lines(call.Out, v.Text("stdout"))
+		_ = call.WriteText(v.Text("stdout"))
 		lines(call.Err, v.Text("stderr"))
 		if v.True("truncated") {
 			fmt.Fprintln(call.Err, "stdout or stderr was cut off at 1 MiB.")

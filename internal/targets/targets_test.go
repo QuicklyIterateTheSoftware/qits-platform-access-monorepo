@@ -206,9 +206,14 @@ func TestDocker(t *testing.T) {
 		"POST "+on+"/gc/build-cache", `{"host":{"reclaimedBytes":2097152,"detail":"d"},"builders":[{"container":"b","error":"gone"}]}`,
 	)
 	docker := func(line string) commandtest.Outcome { return run(s, "docker "+line) }
-	if got := docker("logs --target box c"); got.Out != "one\ntwo\n" {
-		t.Errorf("%+v", got)
+	if got := docker("logs --target box c"); got.Out != "one\x1b[31m\ntwo\n" {
+		t.Errorf("a pipe gets every byte: %+v", got)
 	}
+	commandtest.Width = 80
+	if got := docker("logs --target box c"); got.Out != "one\ntwo\n" {
+		t.Errorf("a terminal obeys the log: %+v", got)
+	}
+	commandtest.Width = 0
 	if got := docker("exec --target box c -- false"); got.Exit != 3 || got.Out != "out\n" || got.Err != "err\nstdout or stderr was cut off at 1 MiB.\n" {
 		t.Errorf("%+v", got)
 	}

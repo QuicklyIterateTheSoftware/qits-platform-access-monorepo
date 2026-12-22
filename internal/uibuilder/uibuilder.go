@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -210,8 +209,7 @@ func freeze(ctx context.Context, call *handwritten.Call) error {
 		if err != nil {
 			return b.missing(err, file, "frozen HTML for the screenshot")
 		}
-		_, err = io.WriteString(call.Out, page) // as it was published: it goes to a file
-		return err
+		return call.WriteText(page)
 	}
 	return call.Print(one, func() {
 		b.print(call)
