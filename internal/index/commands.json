@@ -1,6 +1,6 @@
 {
  "format": 1,
- "madeAt": "2026-12-22T11:43:12Z",
+ "madeAt": "2026-12-22T11:53:11Z",
  "services": [
   {
    "service": "certificates",
@@ -82,8 +82,151 @@
   {
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
-   "etag": "\"4e39b6c7f340ea8e30b5cdbcbd1c066bfb95ca7548a98c4cea2f69ecabcaf4f6\"",
-   "commands": []
+   "etag": "\"07f06d962c5a46711f38da047fbe1266f511299509fe15e5ccbd52867e7b9928\"",
+   "commands": [
+    {
+     "command": "orchestrator processes",
+     "summary": "List every technical process the orchestrator knows: its kind, its name, whether it offers a dry rehearsal, and how many steps it has.",
+     "notes": [
+      "-o json adds each one's description and its steps with their targets and dependencies."
+     ],
+     "examples": [
+      "qits orchestrator processes",
+      "qits orchestrator processes -o json"
+     ],
+     "operationId": "listProcesses",
+     "method": "GET",
+     "path": "/orchestrator/api/processes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "kind",
+       "name",
+       "dryRunnable",
+       "steps"
+      ]
+     }
+    },
+    {
+     "command": "orchestrator runs",
+     "summary": "List one kind's executions, newest first: id, status, what started it (a person or the schedule), whether it was a dry rehearsal, when it started and ended, and its summary.",
+     "notes": [
+      "Without --limit the service answers its default, 20. An unknown kind is HTTP 404."
+     ],
+     "examples": [
+      "qits orchestrator runs --kind scan",
+      "qits orchestrator runs --kind gc --limit 5 -o json"
+     ],
+     "operationId": "listProcessRuns",
+     "method": "GET",
+     "path": "/orchestrator/api/processes/{kind}/runs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "kind",
+       "in": "path",
+       "name": "kind",
+       "options": [
+        "--kind"
+       ],
+       "type": "string",
+       "description": "The process's kind, as the processes listing names it: gc, scan, sbom-check.",
+       "required": true,
+       "completes": "orchestrator processes"
+      },
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "At most this many, newest first. Default: the service's, 20."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "status",
+       "trigger",
+       "dryRun",
+       "startedAt",
+       "finishedAt",
+       "summary"
+      ]
+     }
+    },
+    {
+     "command": "orchestrator start",
+     "summary": "Start an execution of one process now, beside its schedule, and print its id.",
+     "notes": [
+      "With --dry-run it rehearses: every step asks its target what it would do and changes nothing, for the kinds that offer that.",
+      "Refusals: 400 a dry rehearsal of a kind without one, 403 a kind not open to the caller (a commissioned agent may not start scan or sbom-check), 404 an unknown kind, 409 one of that kind is still active.",
+      "Follow it with `qits orchestrator run --id <id>` until its status is no longer RUNNING."
+     ],
+     "examples": [
+      "qits orchestrator start --kind scan",
+      "qits orchestrator start --kind gc --dry-run"
+     ],
+     "operationId": "startProcessRun",
+     "method": "POST",
+     "path": "/orchestrator/api/processes/{kind}/runs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.dryRun",
+       "in": "body",
+       "name": "dryRun",
+       "options": [
+        "--dry-run"
+       ],
+       "type": "boolean",
+       "description": "Rehearse: plan every step and change nothing. Only for a kind that offers it."
+      },
+      {
+       "key": "kind",
+       "in": "path",
+       "name": "kind",
+       "options": [
+        "--kind"
+       ],
+       "type": "string",
+       "description": "The process's kind, as the processes listing names it: gc, scan, sbom-check.",
+       "required": true,
+       "completes": "orchestrator processes"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "projects",
