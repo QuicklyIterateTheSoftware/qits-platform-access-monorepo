@@ -642,6 +642,18 @@ allowed:
     is: 'mcp: only (Go|Java) has (kind|state): string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: onboarding tokens list
+    is: "stderr: used wrongly, Go «[^»]*'--(kind|state)' \\(<>\\)[^»]*», Java «[^»]*\\([a-z|]+\\)[^»]*»"
+    why: Java writes the values in place of a name
+    ticket: qits-4686
+  - command: onboarding tokens list
+    is: 'exit: Go 2 after nothing «--limit is at least 1, not .*'
+    why: the spec has the service's bounds
+    ticket: qits-4686
+  - command: onboarding tokens list
+    is: 'stderr: .*tokens\?kind=DEVICE&state=ACTIVE.*, Java .*tokens\?state=ACTIVE&kind=DEVICE.*'
+    why: the parameters stand in another order
+    ticket: qits-4686
   - command: deployments
     is: 'help: only Java has (--application \(required\)|example .*)'
     why: the examples name an environment by its name, not by its id; a line of Java's text begins with an option
@@ -1517,12 +1529,6 @@ data: "line":"two"}
     - { line: "onboarding tokens mint --kind nonsense --label lab" }
     - { line: "onboarding tokens mint" }
     - { line: "onboarding tokens mint --kind device --label lap", says: POST /onboarding/api/tokens 403 }
-  onboarding tokens list:
-    - { line: "onboarding tokens list" }
-    - { line: "onboarding tokens list --state active --kind device --limit 3" }
-    - { line: "onboarding tokens list --state nonsense" }
-    - { line: "onboarding tokens list --kind nonsense" }
-    - { line: "onboarding tokens list", says: GET /onboarding/api/tokens 403 }
   wait:
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned --when entities[].status=VERIFIED --when a=1 --timeout 1h30m --label x" }
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned" }

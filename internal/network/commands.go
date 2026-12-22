@@ -94,7 +94,7 @@ var Commands = []handwritten.Command{
 			"Used wrongly, or not on a workstation.", "It had to be brought current, and Docker is missing or not running."},
 		NoOutput: true, Args: []index.Arg{{Key: "no-refresh", Options: []string{"--no-refresh"}, Type: "boolean", Description: "Only report whether the companion is current; never restart it."}},
 	}},
-	onboarding, mint, tokens, offboarding,
+	onboarding, mint, offboarding,
 }
 
 func up(ctx context.Context, call *handwritten.Call) error {

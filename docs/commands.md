@@ -465,7 +465,7 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 |---|---|---|---|---|---|---|---|---|
 | `onboarding` | `POST /onboarding/redeem`, then the steps of network-access up | the token comes from `--token`, QITS_ONBOARDING_TOKEN or a hidden prompt | text (a hidden prompt) | has no json form | calls without a sign-in; makes a key; writes files | no tool | hand-written | a secret, a prompt, Docker and local files |
 | `onboarding tokens mint` | `POST /onboarding/api/tokens` | `--kind` is upper-cased; `--target-id` exactly with kind target | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `onboarding tokens list` | `GET /onboarding/api/tokens` | the spec lists `--state` and `--kind` in upper case only; the service takes any case, so the generator must not check the enum before sending | none | no | - | read | hand-written | until its action is in the spec |
+| `onboarding tokens list` | `GET /onboarding/api/tokens` | - | none | no | - | read | generated | - |
 | `onboarding tokens revoke` | `DELETE /onboarding/api/tokens/{id}` | - | none | no | own texts for 404 and 409; the service's message replaces them | write | generated | the service's 404 and 409 messages say the same |
 | `onboarding audit` | `GET /onboarding/api/audit` | - | none | no | - | read | generated | - |
 | `offboarding` | `POST /network-access/api/peers/{peerId}/revoke`, plus Docker and local files | `--force`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | Docker, local files, a confirmation that lists a local plan |

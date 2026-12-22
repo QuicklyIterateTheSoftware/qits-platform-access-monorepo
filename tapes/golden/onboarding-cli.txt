@@ -12,9 +12,9 @@
 
 ==== $ qits onboarding tokens list (exit 0)
   $ qits onboarding tokens list
-  ID                                    LABEL   KIND    STATE   MINTED BY  MINTED      EXPIRES     REDEEMED
+  ID                                    LABEL   KIND    STATE   MINTED BY  MINTED AT   EXPIRES AT  REDEEMED AT
   00000000-0000-4000-8000-000000000001  laptop  DEVICE  ACTIVE  operator   2026-01-01  2026-01-01  -
-  Not shown, for the terminal is too narrow: PEER.
+  Not shown, for the terminal is too narrow: PEER NAME, PEER ID.
 
 ==== $ qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001 (exit 1)
   # a revoked device token
@@ -25,7 +25,7 @@
 ==== $ qits onboarding tokens list (exit 0)
   # no onboarding tokens
   $ qits onboarding tokens list
-  No onboarding tokens.
+  Nothing to show.
 
 ==== $ qits onboarding tokens mint --kind device --label phone (exit 0)
   $ qits onboarding tokens mint --kind device --label phone

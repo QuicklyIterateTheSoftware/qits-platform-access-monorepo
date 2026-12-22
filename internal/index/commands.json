@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T19:14:38Z",
+ "madeAt": "2026-12-22T21:00:01Z",
  "services": [
   {
    "service": "certificates",
@@ -3759,7 +3759,6 @@
   {
    "service": "onboarding",
    "specVersion": "1",
-   "etag": "\"ec3c3c2e71589e8a8f7f70f18bf286d3b85443e52c75467bcd547b9a62bd6a50\"",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -3818,6 +3817,88 @@
        "actor",
        "reason",
        "detail"
+      ]
+     }
+    },
+    {
+     "command": "onboarding tokens list",
+     "summary": "Lists the onboarding tokens, newest first: label, kind, state, who minted it and when, when it expires, and the device it was redeemed for. Never the token itself.",
+     "notes": [
+      "Needs qits:admin, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits onboarding tokens list",
+      "qits onboarding tokens list --state active --kind device",
+      "qits onboarding tokens list -o json"
+     ],
+     "operationId": "listTokens",
+     "method": "GET",
+     "path": "/onboarding/api/tokens",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "kind",
+       "in": "query",
+       "name": "kind",
+       "options": [
+        "--kind"
+       ],
+       "type": "string",
+       "description": "Only the tokens of this kind, in upper or lower case.",
+       "enum": [
+        "PERSON",
+        "DEVICE",
+        "WORKSTATION",
+        "TARGET"
+       ]
+      },
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "At most this many, 1 to 1000. Default: the service's, 100.",
+       "minimum": 1,
+       "maximum": 1000
+      },
+      {
+       "key": "state",
+       "in": "query",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "Only the tokens in this state, in upper or lower case.",
+       "enum": [
+        "ACTIVE",
+        "REDEEMED",
+        "EXPIRED",
+        "REVOKED"
+       ]
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "tokens",
+      "columns": [
+       "id",
+       "label",
+       "kind",
+       "state",
+       "mintedBy",
+       "mintedAt",
+       "expiresAt",
+       "redeemedAt",
+       "peerName",
+       "peerId"
       ]
      }
     },

@@ -79,19 +79,15 @@ func TestReads(t *testing.T) {
 	for _, scene := range []machineScene{
 		{name: "tokens", setup: func(m *machine.Machine) {
 			signedIn(m)
-			m.Answers["GET /onboarding/api/tokens"] = `200 {"tokens":[{"id":"t1","label":"a","kind":"DEVICE","state":"REDEEMED","peerName":"lap"},{"id":"t2","label":"b","peerId":"p7"}]}`
 			m.Answers["POST /onboarding/api/tokens"] = `201 {"id":"t1","kind":"DEVICE","token":"secret-once","page":"https://x/#t=1","line":"curl x"}`
 		}, steps: []machineStep{
-			{"", "onboarding tokens list --state REDEEMED --kind device --limit 5", 0, "p7"},
 			{"", "onboarding tokens mint --kind device --label a --ttl 24h", 0, "secret-once"},
 			{"", "onboarding tokens mint --kind target --label a", 2, "--target-id goes with"},
 		}},
 		{name: "no tokens", setup: func(m *machine.Machine) {
 			signedIn(m)
-			m.Answers["GET /onboarding/api/tokens"] = `200 {"tokens":[]}`
 			m.Answers["POST /onboarding/api/tokens"] = `201 {"id":"t1"}`
 		}, steps: []machineStep{
-			{"", "onboarding tokens list", 0, "No onboarding tokens."},
 			{"", "onboarding tokens mint --kind device --label a", 1, "carries none"},
 		}},
 		{name: "the platform of an onboarding", setup: func(m *machine.Machine) {
