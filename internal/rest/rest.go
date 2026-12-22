@@ -151,6 +151,14 @@ func Fields(call *handwritten.Call, pairs ...string) {
 	}
 }
 
+// Given is Fields without the names that have no value. A long value stays whole.
+func Given(call *handwritten.Call, pairs ...string) {
+	for i := 0; i+1 < len(pairs); i += 2 {
+		pairs[i], pairs[i+1] = "?"+pairs[i], safetext.Line(pairs[i+1])
+	}
+	Fields(call, pairs...)
+}
+
 // Yes is a truth in a table.
 func Yes(on bool) string {
 	if on {

@@ -1,12 +1,15 @@
 package testkit
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/coder/websocket"
 )
 
 // Services answers for every service of the platform.
@@ -17,6 +20,25 @@ type Services struct {
 	// with a status, as in "404 {}", answers with it.
 	answers map[string][]string
 	asked   []string
+	sockets map[string]func(*websocket.Conn)
+}
+
+// Handle gives a WebSocket at the path to f, and closes it after that.
+func (s *Services) Handle(path string, f func(*websocket.Conn)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sockets == nil {
+		s.sockets = map[string]func(*websocket.Conn){}
+	}
+	s.sockets[path] = f
+}
+
+// Socket is a WebSocket that says the text and ends well.
+func (s *Services) Socket(path, text string) {
+	s.Handle(path, func(c *websocket.Conn) {
+		_ = c.Write(context.Background(), websocket.MessageText, []byte(text))
+		_ = c.Close(websocket.StatusNormalClosure, "")
+	})
 }
 
 // NewServices takes the answers in pairs: request, answer. A request named
@@ -32,6 +54,16 @@ func NewServices(t *testing.T, answers ...string) *Services {
 }
 
 func (s *Services) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	socket := s.sockets[r.URL.Path]
+	s.mu.Unlock()
+	if socket != nil {
+		if c, err := websocket.Accept(w, r, nil); err == nil {
+			socket(c)
+			_ = c.CloseNow()
+		}
+		return
+	}
 	body, _ := io.ReadAll(r.Body)
 	s.mu.Lock()
 	defer s.mu.Unlock()
