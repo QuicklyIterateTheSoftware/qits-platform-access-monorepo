@@ -108,12 +108,13 @@ that keeps it in step (`SkillDocumentTest`) resolves it one directory up and say
 
 ## The Go module
 
-The next `qits` is one Go binary (epic qits-4393), built from the module at the repository root. The
-release does not build or test it yet (qits-4482). Most commands come from `x-qits-action` in a
+`qits` is one Go binary (epic qits-4393), built from the module at the repository root. It carries
+the Java CLI, which answers every command Go does not own yet. Most Go commands come from `x-qits-action` in a
 service's OpenAPI document, read by `actions.ReadActions` of qits-integrations-golib; a few are
 written in Go.
 
     cmd/qits           the program
+    cmd/onefile        packs the Java CLI for the build, and merges the SBOM
     cmd/commandindex   writes internal/index/commands.json from the live specs
     internal/index     the shipped index, a service's spec as commands, the cache and its refresh
     internal/command   the command tree, parsing, help, and the request of a command line
@@ -121,9 +122,21 @@ written in Go.
     internal/session   t.json and its refresh, shared with the Java CLI
     internal/private   0600 files and the fcntl lock (Java's ExclusiveLock)
     internal/handwritten  what a command written in Go states
+    internal/java      unpacks the Java CLI and becomes it
     internal/update    `qits update` and the automatic update
     internal/cli       runs one command line and prints the answer: json.go, or table.go for people
 
+- **The hand-over:** `App.Run` gives a command to Java unless `owned` in `cmd/qits/main.go` names it,
+  also when Go has it. A task that moves a command adds it there. Java writes all help, `help skill`
+  and the TUI; the tasks that move those need the Java command tree in the index.
+- **The Java copy** is at `~/.cache/qits/cli/<digest>/cli`, started through a link named `qits`, so
+  `pgrep -x qits` finds it. Never name the file `qits*` or `java*`: Java would update it or do
+  nothing in the background. Its content is checked on every start, in blocks on all cores.
+- **The installed path** reaches Java in `QITS_CLI_INSTALLED` as `<process id>:<path>`; Java ignores
+  another process's id (`Detached.installed`). Java code that names qits to another program, or
+  starts it again, uses that and never `/proc/self/exe`.
+- **Build with Java inside:** `go run ./cmd/onefile pack <java binary>`, then
+  `go build -tags withjava ./cmd/qits`. A plain `go build` has no Java and knows only the Go commands.
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
 - **Parsing is our own**, not the library's `Action.Parse`: messages and exit codes are picocli's, and
@@ -776,7 +789,8 @@ Two packages sit outside `access/`, because neither is about one command:
 The first two are ROOT invocations and build the whole reactor. The pin module is one class with
 no main-scope dependency, so it costs seconds next to a native compile and is never worth skipping.
 The Dockerfile builds `-pl platform-access-cli -am`: the program and the commands it is built
-from, without the pin, which its own release step deploys.
+from, without the pin, which its own release step deploys. Its stage `one-file` then puts that binary
+into the Go `qits`, with the version it answers to `-V`, and adds the Go modules to the SBOM.
 
 The application module builds no jar; its pom keeps it so the same way qits-bootstrap-cli's does.
 The one jar this repository deploys is `platform-access-cli-binary`'s, and it carries three
