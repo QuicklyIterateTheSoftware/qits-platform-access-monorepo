@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"os"
 	"strings"
 	"testing"
 
@@ -9,8 +8,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 )
-
-func never(string) bool { return false }
 
 // all calls f for each command, with its words.
 func all(c *Command, words string, f func(string, *Command)) {
@@ -21,34 +18,46 @@ func all(c *Command, words string, f func(string, *Command)) {
 	}
 }
 
-func tree(t *testing.T, commands []index.Command, hand []handwritten.Command, withJava bool, goHas func(string) bool) *Command {
+func tree(t *testing.T, commands []index.Command, hand []handwritten.Command) *Command {
 	t.Helper()
 	for _, c := range hand {
 		commands = append(commands, c.Command)
 	}
 	made, err := New(command.NewTree(commands, []index.Part{{Service: "s", Groups: map[string]index.Group{
-		"work": {Summary: "Go's group.", Notes: []string{"A note."}}, "fresh": {Summary: "New."}}}}), hand, withJava, goHas)
+		"work": {Summary: "Go's group.", Notes: []string{"A note."}}, "fresh": {Summary: "New."}}}}), hand)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return made
 }
 
-// SKILL.md is what the Java CLI prints for the same tree.
-func TestTheJavaTreeGivesItsSkill(t *testing.T) {
-	want, err := os.ReadFile("../../SKILL.md")
+// The skill starts with the platform rules and names every command.
+func TestSkill(t *testing.T) {
+	made := tree(t, shipped(t), nil)
+	skill := Skill(made)
+	if !strings.HasPrefix(skill, "---\nname: qits\ndescription: \"Use for any work on the qits platform") ||
+		!strings.Contains(skill, "## Platform rules\n\n- Sign in once with `qits login`") ||
+		!strings.Contains(skill, "- `2` Used wrongly") {
+		t.Error(skill[:2000])
+	}
+	all(made, "", func(name string, c *Command) {
+		if !strings.Contains(skill, "\n## qits "+name+"\n\n") || c.Description == nil {
+			t.Errorf("%s: not in the skill, or without a description", name)
+		}
+	})
+}
+
+func shipped(t *testing.T) []index.Command {
+	t.Helper()
+	all, err := index.Shipped()
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := strings.Split(Skill(tree(t, nil, nil, true, never)), "\n")
-	for i, line := range strings.Split(string(want), "\n") {
-		if i >= len(got) || got[i] != line {
-			t.Fatalf("line %d is not %q: write java.json and SKILL.md again, see AGENTS.md", i+1, line)
-		}
-	}
+	commands, _ := index.Commands(all.Services, all)
+	return commands
 }
 
-func TestGoWinsAndIsAddedOnlyWhenItAnswers(t *testing.T) {
+func TestTree(t *testing.T) {
 	commands := []index.Command{
 		{Command: "work list", Summary: "Go lists.", Method: "GET", Path: "/w", Examples: []string{"qits work list"}, Roles: []string{"r"},
 			Args: []index.Arg{
@@ -57,13 +66,16 @@ func TestGoWinsAndIsAddedOnlyWhenItAnswers(t *testing.T) {
 				{Key: "f", Options: []string{"--fixed"}, Type: "string", Fixed: "x"},
 				{Key: "s", Options: []string{"--switch"}, Type: "boolean"},
 			}},
-		{Command: "fresh one", Summary: "Only in Go.", Method: "POST", Path: "/f", Stdin: "body.value", Confirm: "Sure?"},
+		{Command: "work create", Summary: "Creates."},
+		{Command: "events query", Summary: "Queries."},
+		{Command: "observe rules list", Summary: "Lists."},
+		{Command: "fresh one", Summary: "Fresh.", Method: "POST", Path: "/f", Stdin: "body.value", Confirm: "Sure?"},
 		{Command: "secret", Summary: "Hidden.", Hidden: true},
 	}
 	hand := []handwritten.Command{{Command: index.Command{Command: "events", Summary: "Go streams.", NoOutput: true, ExitCodes: []string{"Ended."}},
 		Behaves: handwritten.Streaming, NoTUI: "no"}}
 
-	made := tree(t, commands, hand, true, never)
+	made := tree(t, commands, hand)
 	list := made.Find("work list")
 	if list.Description[0] != "Go lists." || !list.Runs || !list.Reads || len(list.Args) != 4 {
 		t.Errorf("%+v", list)
@@ -89,28 +101,25 @@ func TestGoWinsAndIsAddedOnlyWhenItAnswers(t *testing.T) {
 		len(events.Args) != 0 || len(events.ExitCodes) != 1 {
 		t.Errorf("%+v", events)
 	}
-	if made.Find("fresh") != nil || made.Find("secret") != nil {
-		t.Error("a command that does not run is offered")
-	}
-
-	made = tree(t, commands, hand, true, func(words string) bool { return words == "fresh one" })
 	fresh := made.Find("fresh one")
 	if fresh == nil || fresh.Stdin != "text" || fresh.Arg("--yes") == nil || made.Find("fresh").Description[0] != "New." {
 		t.Errorf("%+v", fresh)
 	}
-	// Without Java, only Go's commands run.
-	made = tree(t, commands, hand, false, never)
-	if made.Find("fresh one") == nil || made.Find("work create") != nil || made.Name != "qits" {
-		t.Error("the tree of a build without Java")
+	if rules := made.Find("observe rules"); rules.Description == nil || rules.Runs {
+		t.Errorf("a group that no service describes: %+v", rules)
+	}
+	if made.Find("secret") != nil || made.Find("deployments") != nil {
+		t.Error("a hidden command, or a group without one")
 	}
 }
 
 // Each command that lists values exists and only reads.
 func TestTheSourcesOfValues(t *testing.T) {
-	made := tree(t, nil, nil, true, never)
+	made := tree(t, shipped(t), nil)
+	missing := "repositories list" // until it is ported (qits-4393)
 	all(made, "", func(name string, c *Command) {
 		for _, arg := range c.Args {
-			if arg.Completes == "" {
+			if arg.Completes == "" || arg.Completes == missing {
 				continue
 			}
 			if source := made.Find(arg.Completes); source == nil || !source.Runs || !source.Reads {

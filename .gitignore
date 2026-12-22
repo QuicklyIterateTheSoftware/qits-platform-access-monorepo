@@ -25,7 +25,3 @@ out/
 # .baselines/tapes/recordings/<name>.gif.ref (see .baselines/README.md); `qits artifacts baselines
 # pull` downloads the files. Anchored at root so .baselines/tapes/recordings/ is not ignored.
 /tapes/recordings/
-
-# The Java CLI, packed into the Go binary (cmd/onefile)
-/internal/java/java.gz
-/internal/java/java.sum
