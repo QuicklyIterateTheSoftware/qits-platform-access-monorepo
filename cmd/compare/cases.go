@@ -16,6 +16,8 @@ type test struct {
 	stdin string
 	own   *answer // for the command's operation; nil takes a recording
 	state string
+	// The operation own answers for, when it is not the command's.
+	method, path string
 }
 
 // line is a command line in parts, so that one can be changed.

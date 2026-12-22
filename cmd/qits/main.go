@@ -30,6 +30,9 @@ var handWritten = []handwritten.Command{
 	manual.Guide,
 }
 
+// groups are the texts of groups whose commands are all written in Go.
+var groups = map[string]index.Group{}
+
 // owned are the commands Go answers. All others go to the Java CLI until the
 // task that moves them adds them here. Go also has "tui", "help skill" and
 // "help guide", which wait for the pilot (qits-4498).
@@ -58,7 +61,7 @@ func main() {
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app = &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Owned: owned, Added: added,
+		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Groups: groups, Owned: owned, Added: added,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
 	}
 	if java.Carried() {

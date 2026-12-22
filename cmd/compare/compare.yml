@@ -85,6 +85,30 @@ allowed:
     why: the read of a run answers one step too, with the same bytes
     ticket: qits-4680
 
+  - is: 'stderr: Go «Nothing on stdin, so nothing was sent\..*», Java «»'
+    why: Java says this on stdout, before the schema
+    ticket: qits-4393
+  - command: work list
+    is: '(help: only Java has --entity=|mcp: only Java has entity: string|mcp: only (Go|Java) has outcome: string.*)'
+    why: the group's --entity did nothing; Go's schema names the allowed outcomes
+    ticket: qits-4393
+  - command: work list
+    is: 'json: \.entities'
+    why: Java filters again what the service has filtered by --outcome; the fake does not filter
+    ticket: qits-4393
+  - command: work create
+    is: '(help: only Java has --entity=|mcp: only Java has entity: string)'
+    why: a new item has no id, so the group's --entity did nothing
+    ticket: qits-4393
+  - command: work transition
+    is: 'table: Go «», Java «ID ARCHETYPE STATUS TITLE UPDATED - - - - -»'
+    why: the fake answers for another item than the one asked for
+    ticket: qits-4393
+  - command: ideas spawn
+    is: 'mcp: only (Go|Java) has archetype: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4393
+
   - command: ideas
     is: '(help: only Java has --entity=|mcp: only Java has entity: string)'
     why: list and create work on no existing idea, so the group's option did nothing
@@ -272,7 +296,160 @@ live:
   - workspaces agents sign-in status --workspace {workspace}
   - workspaces history {work}
   - workspaces history no-such-1
+  - work list --project qits --limit 5
+  - work list --project qits --archetype epic --status implementing
+  - work list --project nonsense
+  - work details --entity {work}
+  - work details --entity no-such-1
+  - work design list --entity {work}
+  - work refinement prompt show --entity {work}
 
 # Commands written in Go, with their lines for the fake: `- { line: work create --x y, stdin: "{}" }`.
-# The words of a line are split at spaces.
-written: {}
+# The words of a line are split at spaces. Each runs as a table and as JSON. `says: GET /a/{id} 404`
+# answers one of its calls with that status, and with `body`.
+written:
+  work list:
+    - { line: work list --project qits }
+    - { line: work list }
+    - { line: work list --project qits --archetype epic --status refined --parent qits-1 --tag reserved-for-human --by-priority --limit 7 }
+    - { line: work list --project qits --outcome duplicate }
+    - { line: work list --project qits --outcome nonsense }
+    - { line: work list --project qits --limit 0 }
+    - { line: work list --project qits --limit 201 }
+    - { line: work list --project qits --assignee developer }
+    - { line: work list --project qits --assignee developer --unassigned }
+    - { line: work list --assigned-to-me --unassigned }
+    - { line: work list --assigned-to-me --assignee x }
+    - { line: work list --assigned-to-me }
+    - { line: work list --assigned-to-me --project other }
+    - { line: work list --unassigned --by-priority }
+    - { line: work list --assigned-to-me, says: GET /workspaces/api/agents/me 404 }
+    - { line: work list --assigned-to-me, says: GET /workspaces/api/agents/me 500 }
+    - { line: work list --unassigned, says: GET /workspaces/api/agents/me 404 }
+    - { line: work list --project qits, says: "GET /projects/api/projects/{p}/work 404" }
+  work details:
+    - { line: work details --entity qits-1 }
+    - { line: work --entity qits-1 details }
+    - { line: work details }
+    - { line: "work details --entity ä/b?c" }
+    - { line: work details --entity qits-1, says: "GET /projects/api/work/{id} 404" }
+    - { line: work details --entity qits-1, says: "GET /projects/api/work/{id}/comments 403" }
+    - { line: work details --entity qits-1, says: "GET /projects/api/projects/{id}/work 500" }
+  work create:
+    - { line: work create --archetype ticket }
+    - { line: work create }
+    - { line: work create, stdin: "{}" }
+    - { line: work create --archetype ticket, stdin: '{"project":"qits","title":"a <b> & ü","n":1.50}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":"TICKET","title":"a"}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":" ticket","title":"a"}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":null,"title":"a"}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":"EPIC","title":"a"}' }
+    - { line: work create --archetype ticket, stdin: "[1]" }
+    - { line: work create --archetype ticket, stdin: nonsense }
+    - { line: work create --archetype ticket, stdin: '{"title":"a"}', says: POST /projects/api/work 400 }
+    - { line: work create --archetype nonsense, says: "GET /projects/api/work/archetypes/{a}/schemas/create 404" }
+  work update:
+    - { line: work update --entity qits-1 }
+    - { line: work update }
+    - { line: work update --entity qits-1, stdin: '{"title":"b","assignee":null}' }
+    - { line: work update --entity qits-1, stdin: "3" }
+    - { line: work update --entity qits-1, stdin: "{}", says: "PATCH /projects/api/work/{id} 409" }
+    - { line: work update --entity qits-1, says: "GET /projects/api/work/{id} 404" }
+  work transition:
+    - { line: work transition --entity qits-1 --archetype ticket }
+    - { line: work transition --entity qits-1 --archetype epic, says: "GET /projects/api/work/archetypes/{a}/schemas/transition 200", body: '{"required":["title","membership"],"properties":{"title":{},"status":{},"membership":{"required":["parent","position"]}}}' }
+    - { line: work transition --entity qits-1 --archetype epic, says: "GET /projects/api/work/archetypes/{a}/schemas/transition 200", body: '{}' }
+    - { line: work transition --entity qits-1 --archetype epic, stdin: '{"tags":[1]}', says: "GET /projects/api/work/archetypes/{a}/schemas/transition 200", body: '{"properties":{"title":{},"membership":{}}}' }
+    - { line: work transition --entity qits-1 --archetype ticket, stdin: "{}" }
+    - { line: work transition --entity qits-1 --archetype ticket, stdin: '{"membership":{"parent":"qits-120"},"nonsense":1,"description":null}' }
+    - { line: work transition --entity qits-1 }
+    - { line: work transition --archetype epic }
+    - { line: work transition --map }
+    - { line: work transition --map --entity qits-1 }
+    - { line: work transition --map, stdin: '{"qits-1":{"archetype":"EPIC","title":"x"}}' }
+    - { line: work transition --entity qits-1 --archetype ticket, stdin: "{}", says: POST /projects/api/work/transition 409 }
+  work status:
+    - { line: work status --entity qits-1 }
+    - { line: work status }
+    - { line: work status --entity qits-1, stdin: '{"target":"REFINED"}' }
+    - { line: work status --entity qits-1, stdin: '{"target":"REFINED"}', says: "POST /projects/api/work/{id}/status 409" }
+    - { line: work status --entity qits-1, says: GET /projects/api/work/archetypes 500 }
+  work dossier put:
+    - { line: work dossier put }
+    - { line: work dossier put --page data-flow }
+    - { line: work dossier put, stdin: "{}" }
+    - { line: work dossier put --entity qits-1, stdin: '{"title":"a","body":"b"}' }
+    - { line: work dossier put --entity qits-1 --page reproduction, stdin: '{"body":"b","version":3}' }
+    - { line: work dossier put --entity qits-1 --page data-flow, stdin: '{"body":"b","version":3}', says: "PUT /projects/api/work/{id}/dossier/{page} 409" }
+  work refinement open:
+    - { line: work refinement open --entity qits-1 }
+    - { line: work refinement open }
+    - { line: work refinement open --entity qits-1, says: "POST /projects/api/work/{id}/refinement 409" }
+    - { line: work refinement open --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure-container 404" }
+  work refinement discard:
+    - { line: work refinement discard --entity qits-1 }
+    - { line: work refinement discard }
+    - { line: work refinement discard --entity qits-1, says: "POST /projects/api/refinements/{id}/discard 403" }
+    - { line: work refinement discard --entity qits-1, says: "GET /projects/api/work/{id}/refinement 404" }
+  work refinement start:
+    - { line: work refinement start --entity qits-1 }
+    - { line: work refinement start }
+    - { line: work refinement start --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure 409" }
+  work refinement stop:
+    - { line: work refinement stop --entity qits-1 }
+    - { line: work refinement stop --entity qits-1, says: "POST /projects/api/refinements/{id}/stop 409" }
+  work refinement prompt show:
+    - { line: work refinement prompt show --entity qits-1 }
+    - { line: work refinement prompt show --entity qits-1, says: "GET /projects/api/refinements/{id}/prompt-draft 404" }
+  work refinement prompt save:
+    - { line: work refinement prompt save }
+    - { line: work refinement prompt save, stdin: "{}" }
+    - { line: work refinement prompt save --entity qits-1, stdin: '{"content":"{\"type\":\"doc\"}"}' }
+    - { line: work refinement prompt save --entity qits-1, stdin: "[]" }
+  work refinement prompt discard:
+    - { line: work refinement prompt discard --entity qits-1 }
+  work refinement images list:
+    - { line: work refinement images list --entity qits-1 }
+    - { line: work refinement images list }
+  work refinement images add:
+    - { line: work refinement images add }
+    - { line: work refinement images add --entity qits-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
+  work refinement images replace:
+    - { line: work refinement images replace }
+    - { line: work refinement images replace --entity qits-1, stdin: "{}" }
+    - { line: work refinement images replace --entity qits-1 --image i-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
+  work refinement images delete:
+    - { line: work refinement images delete --entity qits-1 --image i-1 }
+    - { line: work refinement images delete --entity qits-1 }
+  work design list:
+    - { line: work design list --entity qits-1 }
+    - { line: work design list }
+    - { line: work design list --entity qits-1, says: "GET /projects/api/refinements/{id}/designs 403" }
+  work design get:
+    - { line: work design get --entity qits-1 --design d-1 }
+    - { line: work design get --entity qits-1 }
+  work design put:
+    - { line: work design put }
+    - { line: work design put --design d-1 }
+    - { line: work design put --entity qits-1, stdin: '{"title":"a","html":"<p>&amp;"}' }
+    - { line: work design put --entity qits-1 --design d-1, stdin: '{"title":"a","version":1}' }
+  work design delete:
+    - { line: work design delete --entity qits-1 --design d-1 }
+    - { line: work design delete --design d-1 }
+  ideas spawn:
+    - { line: ideas spawn --entity qits-i-1 --archetype ticket }
+    - { line: ideas spawn --archetype epic }
+    - { line: ideas spawn --entity qits-i-1 }
+    - { line: ideas spawn --entity qits-i-1 --archetype feature }
+    - { line: ideas spawn --entity qits-i-1 --archetype epic, stdin: '{"archetype":"TICKET"}' }
+    - { line: ideas spawn --entity qits-i-1 --archetype ticket, stdin: '{"ticketType":"BUG","description":null}' }
+    - { line: ideas --entity qits-i-1 spawn --archetype epic, stdin: "{}", says: POST /projects/api/work 403 }
+    - { line: ideas spawn --entity qits-i-1 --archetype epic, stdin: "{}", says: "GET /projects/api/ideas/{id} 404" }
+  pitches show:
+    - { line: pitches show --pitch p-1 }
+    - { line: pitches show }
+    - { line: pitches show --pitch p-1 --number LATEST }
+    - { line: pitches show --pitch p-1 --number 2, says: "GET /projects/api/pitches/{id}/versions/2 200", body: '{"number":2,"html":"<p>"}' }
+    - { line: pitches show --pitch p-1 --number 0 }
+    - { line: pitches show --pitch p-1 --number x }
+    - { line: pitches show --pitch p-1, says: "GET /projects/api/pitches/{id} 404" }

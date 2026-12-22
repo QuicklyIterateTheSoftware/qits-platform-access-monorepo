@@ -44,6 +44,9 @@ type Call struct {
 	Out, Err io.Writer
 	Platform *platform.Platform
 	Version  string // of this program
+	Width    int    // of the terminal Out is; 0 when Out is none
+	// Spawn starts this program in the background; nil starts nothing.
+	Spawn func(args ...string)
 }
 
 // On says whether a switch is given.

@@ -43,6 +43,8 @@ type App struct {
 	Version  string
 	// HandWritten are the commands written in Go.
 	HandWritten []handwritten.Command
+	// Groups are the texts of groups that no service describes.
+	Groups map[string]index.Group
 	// Java replaces this process by the Java CLI and returns only when it
 	// cannot; nil is a build without it.
 	Java func() error
@@ -164,6 +166,7 @@ func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
 	for _, c := range a.HandWritten {
 		commands = append(commands, c.Command) // the last of a name wins
 	}
+	parts = append(slices.Clone(parts), index.Part{Service: "qits", Groups: a.Groups})
 	return command.NewTree(commands, parts), clashes
 }
 
@@ -174,7 +177,7 @@ func (a *App) runHandWritten(ctx context.Context, c *handwritten.Command, line *
 		}
 	}
 	return c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
-		Platform: a.Platform, Version: a.Version})
+		Platform: a.Platform, Version: a.Version, Width: a.Width, Spawn: a.Spawn})
 }
 
 func (a *App) call(ctx context.Context, line *command.Line) error {

@@ -12,6 +12,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -42,7 +43,26 @@ type settings struct {
 	Allowed []*allowance
 	Values  map[string]source
 	Live    []string
-	Written map[string][]struct{ Line, Stdin string }
+	Written map[string][]written
+}
+
+// written is a line of a command written in Go. Says answers one of its calls
+// with that status and Body: POST /a/{id} 409.
+type written struct{ Line, Stdin, State, Says, Body string }
+
+// tests are the line as a table and as JSON.
+func (w written) tests() ([]test, error) {
+	one := test{name: strings.TrimSpace(w.Line + " " + w.Says), args: strings.Fields(w.Line), stdin: w.Stdin, state: w.State}
+	if w.Says != "" {
+		var status int
+		if _, err := fmt.Sscan(w.Says, &one.method, &one.path, &status); err != nil {
+			return nil, fmt.Errorf("says %q is not: METHOD /path status", w.Says)
+		}
+		one.own = &answer{status: status, body: []byte(cmp.Or(w.Body, `{"message":"made up"}`))}
+	}
+	json := one
+	json.name, json.args = one.name+" as JSON", append(slices.Clone(one.args), json1)
+	return []test{one, json}, nil
 }
 
 type allowance struct {
@@ -336,7 +356,12 @@ func (c *comparison) command(command *index.Command) (r result) {
 	var cases []test
 	if command.Service == "" {
 		for _, l := range c.settings.Written[command.Command] {
-			cases = append(cases, test{name: l.Line, args: strings.Fields(l.Line), stdin: l.Stdin})
+			both, err := l.tests()
+			if err != nil {
+				fail(l.Line, err)
+				continue
+			}
+			cases = append(cases, both...)
 		}
 	} else {
 		known, err := c.services.get(command.Service)
@@ -352,7 +377,7 @@ func (c *comparison) command(command *index.Command) (r result) {
 		}
 	}
 	for _, one := range cases {
-		open := func() *host { return fake(c.services, command.Method, command.Path, one.own, one.state) }
+		open := func() *host { return fake(c.services, cmp.Or(one.method, command.Method), cmp.Or(one.path, command.Path), one.own, one.state) }
 		if r.onlyGo {
 			// Nothing to compare with: each recorded success must work.
 			if one.own != nil && one.own.status < 300 && strings.HasPrefix(one.name, "HTTP ") {
@@ -377,7 +402,7 @@ func (c *comparison) command(command *index.Command) (r result) {
 		found := compare(ours, theirs)
 		add(one.name, append(found, output(ours, theirs, slices.Contains(one.args, json1))...))
 	}
-	if command.Method != "GET" || r.onlyGo {
+	if command.Method != "GET" && command.Service != "" || r.onlyGo {
 		return r
 	}
 	c.live(command, &r, add)
@@ -387,7 +412,7 @@ func (c *comparison) command(command *index.Command) (r result) {
 // live compares a read on the platform.
 func (c *comparison) live(command *index.Command, r *result, add func(string, []difference)) {
 	var lines []string
-	if !slices.ContainsFunc(command.Args, func(a index.Arg) bool { return a.Required }) {
+	if command.Service != "" && !slices.ContainsFunc(command.Args, func(a index.Arg) bool { return a.Required }) {
 		lines = append(lines, command.Command)
 	}
 	for _, l := range c.settings.Live {
@@ -395,7 +420,7 @@ func (c *comparison) live(command *index.Command, r *result, add func(string, []
 			lines = append(lines, l)
 		}
 	}
-	if len(lines) == 0 {
+	if len(lines) == 0 && command.Service != "" {
 		r.notes = append(r.notes, "not compared live: compare.yml has no line for it")
 	}
 	for _, text := range lines {
