@@ -612,29 +612,6 @@
    "Release changelogs, as the docs store keeps them (@changelog/<repository>, one CHANGELOG.md per version). bump-message writes a dependency bump's commit message from them, in a CI step."
   ]
  },
- "agents": {
-  "description": [
-   "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it. Each on qits-workspaces' agent doors.",
-   "An agent is named by its id (`qits agents list` shows it), or by --work <qits-123>: the one active agent working on that item; none, or several, is refused (exit 1).",
-   "`qits agents claude ...` is what Claude Code runs on this machine; a person does not run those."
-  ],
-  "notesTitle": "Notes",
-  "notes": [
-   "- The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; discard and draft save|discard need qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.",
-   "- chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed in now, so none of them takes the slot. qits:agent reaches only its own agent there.",
-   "- --workspaces-url, --projects-url and --output are each verb's own: they come after the verb."
-  ]
- },
- "agents files": {
-  "description": [
-   "The agent's worktree, as its Files tab shows it: the tree, one file, and the frameworks and test links the tab draws."
-  ]
- },
- "agents draft": {
-  "description": [
-   "An agent's saved prompt draft: what the prompt box on its Chat tab holds, kept on the service so it survives a reload and another device."
-  ]
- },
  "agents claude": {
   "description": [
    "What Claude Code runs on this machine. A person does not run these."

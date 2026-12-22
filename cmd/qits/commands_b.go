@@ -15,6 +15,5 @@ func init() {
 	handWritten = append(handWritten, slices.Concat(work.Commands, projects.Commands, workspaces.Commands, agents.Commands, claude.Commands)...)
 	maps.Copy(groups, work.Groups)
 	maps.Copy(groups, projects.Groups)
-	maps.Copy(groups, agents.Groups)
 	maps.Copy(groups, claude.Groups)
 }

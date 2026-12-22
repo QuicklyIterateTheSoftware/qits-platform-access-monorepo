@@ -22,7 +22,6 @@
 
 ==== $ qits agents files detect 00000000-0000-4000-8000-0000000000a1 (exit 0)
   $ qits agents files detect 00000000-0000-4000-8000-0000000000a1
-  FRAMEWORK     ROOT  LABEL           FILES
-  java-quarkus  -     Java / Quarkus  3
-  src/main/java/app/Login.java  <-  src/test/java/app/LoginTest.java
+  LABEL           ROOT  FRAMEWORK ID
+  Java / Quarkus  -     java-quarkus
 
