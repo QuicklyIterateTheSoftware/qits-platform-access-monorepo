@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
@@ -32,15 +33,16 @@ func (s Session) Format(f fmt.State, _ rune) {
 }
 
 // Store is the folder that holds the session: $XDG_CONFIG_HOME/qits, else
-// ~/.config/qits.
+// ~/.config/qits. The environment has an absolute HOME or none
+// (platform.ProcessEnv).
 type Store struct{ Dir string }
 
 func StoreOf(env map[string]string) Store {
 	base := env["XDG_CONFIG_HOME"]
 	if !filepath.IsAbs(base) {
 		home := env["HOME"]
-		if home == "" {
-			home, _ = os.UserHomeDir()
+		if !filepath.IsAbs(home) {
+			home = private.Nowhere
 		}
 		base = filepath.Join(home, ".config")
 	}
@@ -52,7 +54,7 @@ func (s Store) path() string { return filepath.Join(s.Dir, "t.json") }
 // Read is the session, or nil when there is none.
 func (s Store) Read() (*Session, error) {
 	raw, err := os.ReadFile(s.path())
-	if errors.Is(err, fs.ErrNotExist) {
+	if missing(err) {
 		return nil, nil
 	}
 	if err != nil {
@@ -97,11 +99,19 @@ func (s Store) locked(do func() error) error {
 }
 
 func remove(path string) error {
-	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := os.Remove(path); err != nil && !missing(err) {
 		return err
 	}
 	return nil
 }
+
+// missing: below private.Nowhere the reason is that a file is no folder.
+func missing(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
+}
+
+// Writable says why no sign-in can be kept here, before anybody signs in.
+func (s Store) Writable() error { return private.Folder(s.Dir) }
 
 // Path is the session file.
 func (s Store) Path() string { return s.path() }

@@ -53,7 +53,10 @@ func TestTokens(t *testing.T) {
 		{500, "", "answered HTTP 500", Unreachable},
 		{400, `{"error":"invalid_grant","error_description":"spent"}`, "(HTTP 400, invalid_grant: spent)", InvalidGrant},
 		{400, "<html>", "(HTTP 400)", Refused},
-		{302, "", "(HTTP 302)", Refused},
+		{302, "", "answered HTTP 302", Unreachable},
+		{404, `{"error":"x"}`, "answered HTTP 404", Unreachable},
+		{429, "", "answered HTTP 429", Unreachable},
+		{401, `{"error":"invalid_client"}`, "(HTTP 401, invalid_client)", Refused},
 		{200, "secret", "is not valid JSON", Refused},
 		{200, `{"access_token":"secret"}`, "missing a field", Refused},
 	} {

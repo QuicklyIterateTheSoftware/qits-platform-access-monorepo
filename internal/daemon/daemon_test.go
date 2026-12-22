@@ -111,6 +111,38 @@ func TestTroubleAtTheIdp(t *testing.T) {
 	}
 }
 
+// An idp that is being deployed answers something else for a while. The session
+// is good after it.
+func TestADeployOfTheIdpEndsNoSession(t *testing.T) {
+	idp := testkit.NewIdp(t)
+	home := testkit.SignIn(t, idp.URL+"/idp", time.Second, time.Hour)
+	answers := []int{404, 302, 429, 502}
+	idp.Answer = func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(answers[0])
+		if answers = answers[1:]; len(answers) == 0 {
+			idp.Answer = nil
+		}
+	}
+	now, log := time.Now(), &testkit.Log{}
+	d := New(&platform.Platform{Env: platform.Env{"XDG_CONFIG_HOME": home}, Err: log, Now: func() time.Time { return now }}, log, 0)
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	d.Sleep = func(_ context.Context, pause time.Duration) bool {
+		now = now.Add(pause)
+		if refreshes, _ := idp.Counts(); refreshes == 1 || strings.Contains(log.String(), "session ended") {
+			stop()
+			return false
+		}
+		return true
+	}
+	if err := d.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if text := log.String(); strings.Contains(text, "session ended") || !strings.Contains(text, "HTTP 502; trying again in 8 s") || !strings.Contains(text, "refreshed;") {
+		t.Error(text)
+	}
+}
+
 func TestASessionThatEnded(t *testing.T) {
 	home := testkit.SignIn(t, "http://x", -time.Hour, -time.Minute)
 	log := &testkit.Log{}

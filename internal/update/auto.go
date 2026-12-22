@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
 )
 
@@ -29,17 +30,34 @@ func Before(env platform.Env, args []string, installed string, now time.Time, sp
 		return ""
 	}
 	last := readState(dir)
+	if !isDue(last.checkedAt, now) && last.failure == "" {
+		return ""
+	}
+	// Of commands that start together one does this; the others go on.
+	lock, err := private.TryAcquire(lockFile(dir))
+	switch {
+	case err != nil: // a folder that is read-only, or somebody else's
+		return last.failure
+	case lock == nil:
+		return ""
+	}
+	last = readState(dir)
 	next := state{checkedAt: last.checkedAt}
 	due := isDue(last.checkedAt, now)
 	if due {
 		next.checkedAt = now
 	}
 	// Without a record each command would start a check.
-	if next != last && next.write(dir) == nil && due {
+	start := next != last && next.write(dir) == nil && due
+	lock.Release() // the check takes it
+	if start {
 		spawn("update", "--background")
 	}
 	return last.failure
 }
+
+// lockFile: who has it checks for an update, or runs one in the background.
+func lockFile(dir string) string { return filepath.Join(dir, "update.lock") }
 
 // isDue: a time in the future is a clock that was set back.
 func isDue(checkedAt, now time.Time) bool {

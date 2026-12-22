@@ -14,6 +14,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
@@ -111,6 +112,9 @@ func login(ctx context.Context, call *handwritten.Call) error {
 	if !s.configure && call.On("install-daemon") {
 		return failure.Usagef("--install-daemon needs --configure.")
 	}
+	if err := private.Allowed(home(s.env)); err != nil && !s.oneOff {
+		return cannotUpdate(err)
+	}
 	logins := Logins{p.Store().Dir}
 	saved, err := logins.State()
 	switch {
@@ -153,7 +157,7 @@ func login(ctx context.Context, call *handwritten.Call) error {
 			}
 			docker = &planned
 			if executable = update.Installed(); executable != "" {
-				planned, err := shim(executable)
+				planned, err := shim(onPath(s.env, executable))
 				if err != nil {
 					return cannotUpdate(err)
 				}

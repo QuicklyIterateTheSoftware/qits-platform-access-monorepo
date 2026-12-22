@@ -58,6 +58,9 @@ func login(ctx context.Context, call *handwritten.Call) error {
 	}
 	client := idp.Client{URL: address, ID: idp.CLI, HTTP: call.Platform.HTTP(answer), Now: call.Platform.Time}
 	store := call.Platform.Store()
+	if err := store.Writable(); err != nil {
+		return failure.Failedf("Cannot save a session: %v.", err)
+	}
 	pkce := idp.NewPKCE()
 	page := client.SignIn(pkce, client.Pasted())
 	call.Printf("Open this address in your browser and sign in:\n\n  %s\n\n", page)

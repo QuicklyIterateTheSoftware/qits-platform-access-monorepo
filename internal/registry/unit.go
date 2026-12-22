@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -9,6 +10,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
 )
@@ -30,13 +32,7 @@ type unit struct {
 	path string
 }
 
-func home(env platform.Env) string {
-	if env["HOME"] != "" {
-		return env["HOME"]
-	}
-	home, _ := os.UserHomeDir()
-	return home
-}
+func home(env platform.Env) string { return cmp.Or(env["HOME"], private.Nowhere) }
 
 func configHome(env platform.Env) string { return filepath.Dir(session.StoreOf(env).Dir) }
 
@@ -89,7 +85,10 @@ func starts(running bool) [][]string {
 }
 
 func (u unit) install(ctx context.Context, text string, running bool) error {
-	err := os.MkdirAll(filepath.Dir(u.path), 0o777)
+	err := private.Allowed(u.path)
+	if err == nil {
+		err = os.MkdirAll(filepath.Dir(u.path), 0o777)
+	}
 	if err == nil {
 		var file *os.File
 		// O_EXCL: one written since the look is not replaced either.

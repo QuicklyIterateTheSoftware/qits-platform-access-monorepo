@@ -5,6 +5,9 @@ package platform
 import (
 	"net/url"
 	"os"
+	"os/user"
+	"path/filepath"
+	"strconv"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -20,7 +23,33 @@ func ProcessEnv() Env {
 		name, value, _ := strings.Cut(entry, "=")
 		env[name] = value
 	}
+	env.settle(func() (string, error) {
+		me, err := user.LookupId(strconv.Itoa(os.Getuid())) // not Current, which believes HOME
+		if err != nil {
+			return "", err
+		}
+		return me.HomeDir, nil
+	})
 	return env
+}
+
+// settle makes HOME absolute, for a cron job or a hook may have none: it is
+// then the one of the system's list of users, else it is not there at all. A
+// relative XDG folder is invalid by the standard, and is dropped. So nobody
+// writes a token into the current folder.
+func (e Env) settle(listed func() (string, error)) {
+	for name, value := range e {
+		if strings.HasPrefix(name, "XDG_") && (strings.HasSuffix(name, "_HOME") || name == "XDG_RUNTIME_DIR") && !filepath.IsAbs(value) {
+			delete(e, name)
+		}
+	}
+	if filepath.IsAbs(e["HOME"]) {
+		return
+	}
+	delete(e, "HOME")
+	if home, err := listed(); err == nil && filepath.IsAbs(home) {
+		e["HOME"] = home
+	}
 }
 
 func (e Env) get(name string) string { return strings.TrimSpace(e[name]) }

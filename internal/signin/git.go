@@ -75,6 +75,9 @@ func gitLogin(ctx context.Context, call *handwritten.Call) error {
 		return failure.Usagef("The git host must be an http:// or https:// address, not '%s'.", host)
 	}
 
+	if err := p.Store().Writable(); err != nil {
+		return failure.Failedf("Cannot save a sign-in: %v.", err)
+	}
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return failure.Failedf("Cannot complete the sign-in: %v", err)

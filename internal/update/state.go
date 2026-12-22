@@ -10,8 +10,9 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
-// state is update.json beside t.json. The Java CLI uses the same file. It has
-// no lock: a race costs one check too many, or a failure shown twice.
+// state is update.json beside t.json. The Java CLI uses the same file. Before
+// changes it under a lock that Java does not take: a race with Java costs one
+// check too many.
 type state struct {
 	checkedAt time.Time // when a check last started; zero is never
 	failure   string    // of the last background run, for the next command to print

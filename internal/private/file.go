@@ -10,9 +10,20 @@ import (
 	"syscall"
 )
 
-// Folder makes the folder, and closes an existing one to everybody else.
+// Folder makes the folder, and closes an existing one to everybody else. One
+// of another user is refused.
 func Folder(dir string) error {
+	if err := Allowed(dir); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	info, err := os.Stat(dir)
+	if err == nil {
+		err = owned(dir, info)
+	}
+	if err != nil {
 		return err
 	}
 	return os.Chmod(dir, 0o700)
@@ -20,6 +31,9 @@ func Folder(dir string) error {
 
 // Own makes the folder. One that somebody else owns or can write is refused.
 func Own(dir string) error {
+	if err := Allowed(dir); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(dir), 0o700); err != nil {
 		return err
 	}
@@ -49,7 +63,7 @@ func Mine(dir string) error {
 
 func ownedByUs(info os.FileInfo) bool {
 	owner, ok := info.Sys().(*syscall.Stat_t)
-	return ok && int(owner.Uid) == os.Geteuid()
+	return ok && int(owner.Uid) == Euid()
 }
 
 // Ours says whether only this user can write the file.
@@ -73,6 +87,9 @@ func Replace(path string, content []byte, mode os.FileMode) error {
 		if path, err = filepath.EvalSymlinks(path); err != nil {
 			return err
 		}
+	}
+	if err := Allowed(path); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err

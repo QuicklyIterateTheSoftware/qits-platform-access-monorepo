@@ -3,9 +3,7 @@ package session
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -62,7 +60,7 @@ func (s Store) gitLocked(do func() error) error {
 
 func (s Store) readGit() (map[string]GitSignIn, error) {
 	raw, err := os.ReadFile(s.GitPath())
-	if errors.Is(err, fs.ErrNotExist) {
+	if missing(err) {
 		return map[string]GitSignIn{}, nil
 	}
 	if err != nil {
@@ -145,21 +143,22 @@ func (s Store) GitToken(ctx context.Context, http *http.Client, now func() time.
 		if client.ID == "" {
 			client.ID = idp.Git
 		}
-		fresh, err := client.Refresh(ctx, one.RefreshToken, GitAudience)
-		switch {
-		case idp.Is(err, idp.Unreachable):
-			why = "Cannot refresh the Git sign-in: " + err.Error()
-			return nil
-		case err != nil:
-			why = gitEnded + " (" + err.Error() + ")"
-			return nil
-		}
-		// Write first: the idp has spent the old refresh token.
-		if err := s.putGit(all, GitFrom(one.IdpURL, idp.Git, origin, fresh)); err != nil {
-			return err
-		}
-		token = fresh.Access
-		return nil
+		finish(func() {
+			var fresh idp.Token
+			fresh, err = client.Refresh(ctx, one.RefreshToken, GitAudience)
+			switch {
+			case idp.Is(err, idp.InvalidGrant):
+				why, err = gitEnded+" ("+err.Error()+")", nil
+			case err != nil:
+				why, err = "Cannot refresh the Git sign-in: "+err.Error(), nil
+			default:
+				// Write first: the idp has spent the old refresh token.
+				if err = s.putGit(all, GitFrom(one.IdpURL, idp.Git, origin, fresh)); err == nil {
+					token = fresh.Access
+				}
+			}
+		})
+		return err
 	})
 	return token, why, err
 }

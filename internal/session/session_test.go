@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -9,10 +10,12 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
@@ -45,8 +48,26 @@ func TestStoreOf(t *testing.T) {
 			t.Errorf("%s, not %s", got, want)
 		}
 	}
-	if got := StoreOf(nil).Dir; !filepath.IsAbs(got) {
-		t.Error(got)
+	// Without a home nothing is read or written, in the current folder least of all.
+	t.Chdir(t.TempDir())
+	for _, env := range []map[string]string{nil, {"HOME": "", "XDG_CONFIG_HOME": "x"}, {"HOME": "here"}} {
+		store := StoreOf(env)
+		if read, err := store.Read(); read != nil || err != nil {
+			t.Error(env, read, err)
+		}
+		one := Session{IdpURL: "x", AccessToken: "x", RefreshToken: "x"}
+		if err := store.Save(one); !errors.Is(err, private.ErrNoHome) {
+			t.Error(env, err)
+		}
+		if err := store.SaveGit(GitSignIn{GitOrigin: "x"}); !errors.Is(err, private.ErrNoHome) {
+			t.Error(env, err)
+		}
+		if token, why, err := store.GitToken(context.Background(), nil, time.Now, "x"); token+why != "" || err != nil {
+			t.Error(env, why, err)
+		}
+	}
+	if left, _ := os.ReadDir("."); len(left) != 0 {
+		t.Error("written into the current folder:", left)
 	}
 }
 
@@ -160,9 +181,12 @@ func TestTheIdpRefuses(t *testing.T) {
 		"refused": {answer(400, `{"error":"invalid_grant","error_description":"Spent."}`),
 			"Session ended — run `qits login`. (the idp refused the request (HTTP 400, invalid_grant: Spent.))", 2},
 		"down":     {answer(503, ``), "Cannot refresh the session: " + idp.URL + "/idp/token answered HTTP 503", 1},
-		"no JSON":  {answer(200, `<html>`), "token answer is not valid JSON", 2},
-		"field":    {answer(200, `{"access_token":"secret"}`), "token answer is missing a field", 2},
-		"redirect": {func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/else", 307) }, "HTTP 307", 2},
+		"no JSON":  {answer(200, `<html>`), "token answer is not valid JSON", 1},
+		"field":    {answer(200, `{"access_token":"secret"}`), "token answer is missing a field", 1},
+		"redirect": {func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/else", 307) }, "HTTP 307", 1},
+		"deploy":   {answer(404, `{"error":"x"}`), "Cannot refresh the session: " + idp.URL + "/idp/token answered HTTP 404", 1},
+		"busy":     {answer(429, ``), "Cannot refresh the session: ", 1},
+		"client":   {answer(401, `{"error":"invalid_client"}`), "Cannot refresh the session: ", 1},
 	} {
 		idp.Answer = c.answer
 		home := testkit.SignIn(t, idp.URL+"/idp", -time.Minute, time.Hour)
@@ -173,7 +197,57 @@ func TestTheIdpRefuses(t *testing.T) {
 	_, err := current(testkit.SignIn(t, "http://127.0.0.1:1/idp", -time.Minute, time.Hour))
 	check(t, "unreachable", err, "Cannot refresh the session: cannot reach http://127.0.0.1:1/idp/token: ", 1)
 	_, err = current(testkit.SignIn(t, "http://a b", -time.Minute, time.Hour))
-	check(t, "address", err, "not usable", 2)
+	check(t, "address", err, "not usable", 1)
+}
+
+// Only invalid_grant ends a Git sign-in too.
+func TestTheIdpRefusesGit(t *testing.T) {
+	idp := testkit.NewIdp(t)
+	store := Store{filepath.Join(t.TempDir(), "qits")}
+	old := time.Now().Add(-time.Minute)
+	if err := store.SaveGit(GitSignIn{IdpURL: idp.URL + "/idp", GitOrigin: "https://g", AccessToken: "a", AccessExpiresAt: old, RefreshToken: "refresh-0", RefreshExpiresAt: old.Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	for status, want := range map[int]string{404: "Cannot refresh", 429: "Cannot refresh", 302: "Cannot refresh", 401: "Cannot refresh", 400: gitEnded} {
+		idp.Answer = func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(status)
+			fmt.Fprint(w, map[int]string{400: `{"error":"invalid_grant"}`}[status])
+		}
+		token, why, err := store.GitToken(context.Background(), http.DefaultClient, time.Now, "https://g")
+		if token != "" || err != nil || !strings.HasPrefix(why, want) {
+			t.Error(status, why, err)
+		}
+	}
+}
+
+// A signal waits until the new session is saved, and ends the program then.
+func TestASignalDoesNotLoseTheRefreshedSession(t *testing.T) {
+	for _, one := range []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP} {
+		idp := testkit.NewIdp(t)
+		asked, answer := make(chan struct{}), make(chan struct{})
+		idp.Answer = func(w http.ResponseWriter, _ *http.Request) {
+			close(asked)
+			<-answer
+			fmt.Fprint(w, `{"access_token":"access-1","expires_in":900,"refresh_token":"refresh-1","refresh_expires_in":900}`)
+		}
+		home := testkit.SignIn(t, idp.URL+"/idp", -time.Minute, time.Hour)
+		child := exec.Command(os.Args[0])
+		child.Env = append(os.Environ(), "PRINT_CURRENT="+home)
+		if err := child.Start(); err != nil {
+			t.Fatal(err)
+		}
+		<-asked
+		child.Process.Signal(one)
+		time.Sleep(50 * time.Millisecond) // a program that dies of it is dead by then
+		close(answer)
+		err := child.Wait()
+		if status := child.ProcessState.Sys().(syscall.WaitStatus); !status.Signaled() || status.Signal() != one {
+			t.Error(one, "did not end it:", err)
+		}
+		if read, err := storeAt(home).Read(); err != nil || read.AccessToken != "access-1" {
+			t.Error(one, "lost the session:", read, err)
+		}
+	}
 }
 
 func TestPrintingASessionShowsNoToken(t *testing.T) {

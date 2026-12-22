@@ -269,6 +269,18 @@ func quoted(text string) string {
 
 func writeDocker(f file) error { return private.Replace(f.path, []byte(f.after), 0o600) }
 
+// onPath is the qits that the person's PATH finds, when that is the executable
+// or a link to it. Docker looks on the PATH, and not where the link points.
+func onPath(env map[string]string, executable string) string {
+	for _, dir := range filepath.SplitList(env["PATH"]) {
+		at := filepath.Join(dir, "qits")
+		if to, err := filepath.EvalSymlinks(at); err == nil && filepath.IsAbs(at) && to == executable {
+			return at
+		}
+	}
+	return executable
+}
+
 // shim is docker-credential-qits, which Docker finds on the PATH beside qits
 // and which only runs `qits docker-credential`. install.sh writes the same.
 func shim(executable string) (file, error) {
@@ -284,6 +296,9 @@ func writeShim(f file) (written bool, err error) {
 	info, err := os.Stat(f.path)
 	if err == nil && info.Mode().IsRegular() && info.Mode().Perm()&0o755 == 0o755 && !f.changed() {
 		return false, nil
+	}
+	if err := private.Allowed(f.path); err != nil {
+		return false, err
 	}
 	return true, private.Swap(f.path, []byte(f.after), 0o755)
 }

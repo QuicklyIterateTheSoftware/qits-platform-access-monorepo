@@ -2,12 +2,14 @@ package update
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
@@ -133,6 +135,58 @@ func TestReadState(t *testing.T) {
 	}
 	d.before("projects list")
 	d.want(t, "unreadable", 1)
+}
+
+// Processes, for the lock is between processes.
+func TestManyCommandsMakeOneCheck(t *testing.T) {
+	d := newDesk(t)
+	started := filepath.Join(t.TempDir(), "started")
+	var children []*exec.Cmd
+	for range 40 {
+		child := exec.Command(os.Args[0])
+		child.Env = append(os.Environ(), "BEFORE_IN="+d.env["XDG_CONFIG_HOME"], "STARTED="+started)
+		if err := child.Start(); err != nil {
+			t.Fatal(err)
+		}
+		children = append(children, child)
+	}
+	for _, child := range children {
+		if err := child.Wait(); err != nil {
+			t.Error(err)
+		}
+	}
+	if raw, _ := os.ReadFile(started); string(raw) != "x" {
+		t.Errorf("%d checks", len(raw))
+	}
+}
+
+func TestMain(m *testing.M) {
+	if home := os.Getenv("BEFORE_IN"); home != "" {
+		time.Sleep(time.Until(time.Now().Truncate(500 * time.Millisecond).Add(500 * time.Millisecond))) // together
+		Before(platform.Env{"XDG_CONFIG_HOME": home}, []string{"work", "list"}, "/bin/qits", time.Now(), func(...string) {
+			file, err := os.OpenFile(os.Getenv("STARTED"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+			if err == nil {
+				file.WriteString("x")
+				file.Close()
+			}
+		})
+		os.Exit(0)
+	}
+	os.Exit(m.Run())
+}
+
+// While somebody has the lock no other command checks, and none waits.
+func TestTheLockIsNotWaitedFor(t *testing.T) {
+	d := newDesk(t)
+	lock, err := private.TryAcquire(lockFile(d.dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.before("projects list")
+	d.want(t, "locked", 0)
+	lock.Release()
+	d.before("projects list")
+	d.want(t, "free", 1)
 }
 
 func TestNoRecordNoCheck(t *testing.T) {

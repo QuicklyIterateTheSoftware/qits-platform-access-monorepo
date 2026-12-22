@@ -38,6 +38,9 @@ var errHeld = errors.New("this process holds the lock")
 
 func acquire(path string, how int) (*Lock, error) {
 	path, err := filepath.Abs(path)
+	if err == nil {
+		err = Allowed(path)
+	}
 	if err != nil {
 		return nil, err
 	}

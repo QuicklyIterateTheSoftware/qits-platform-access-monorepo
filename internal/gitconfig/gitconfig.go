@@ -4,13 +4,16 @@
 package gitconfig
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
 )
 
@@ -62,6 +65,10 @@ func noProxy(origin string) []string {
 
 // Run runs the commands.
 func Run(ctx context.Context, env map[string]string, commands ...[]string) error {
+	// Git replaces the file, which would then be root's.
+	if err := private.Allowed(cmp.Or(env["GIT_CONFIG_GLOBAL"], filepath.Join(cmp.Or(env["HOME"], private.Nowhere), ".gitconfig"))); err != nil {
+		return failure.Failedf("Cannot set Git up: %v.", err)
+	}
 	for _, args := range commands {
 		ran, err := program.Run(ctx, program.Command{Args: args, Env: env})
 		if err != nil {

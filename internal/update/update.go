@@ -13,6 +13,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
 )
 
@@ -61,6 +62,11 @@ func run(ctx context.Context, call *handwritten.Call, installed string) error {
 	if call.On("background") {
 		if refused == "" && isRelease(u.running) && u.before != nil {
 			dir := session.StoreOf(env).Dir
+			lock, err := private.TryAcquire(lockFile(dir))
+			if err != nil || lock == nil {
+				return nil // another run does it
+			}
+			defer lock.Release()
 			said := u.background(ctx)
 			_ = state{time.Now(), said}.write(dir) // the next command checks again
 		}

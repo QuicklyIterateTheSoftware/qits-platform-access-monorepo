@@ -28,9 +28,10 @@ const (
 	None
 	// Unreadable: the file or its lock cannot be read.
 	Unreadable
-	// Ended: refused, expired, or the new pair could not be written.
+	// Ended: the idp says that the grant is not valid, the session expired, or
+	// the new pair could not be written.
 	Ended
-	// Retry: the network or a 5xx. Worth another try until the session ends.
+	// Retry: every other failure. Worth another try until the session ends.
 	Retry
 )
 
@@ -95,13 +96,19 @@ func (s Store) RefreshIfDue(ctx context.Context, http *http.Client, now func() t
 	if found.State != Refreshed {
 		return found
 	}
-	client := idp.Client{URL: found.Session.IdpURL, ID: idp.CLI, HTTP: http, Now: now}
+	finish(func() {
+		found = s.refresh(ctx, idp.Client{URL: found.Session.IdpURL, ID: idp.CLI, HTTP: http, Now: now}, found)
+	})
+	return found
+}
+
+func (s Store) refresh(ctx context.Context, client idp.Client, found Outcome) Outcome {
 	token, err := client.Refresh(ctx, found.Session.RefreshToken, "")
 	switch {
-	case idp.Is(err, idp.Unreachable):
-		return Outcome{State: Retry, Session: found.Session, Why: err.Error()}
-	case err != nil:
+	case idp.Is(err, idp.InvalidGrant):
 		return Outcome{State: Ended, Why: err.Error(), Seen: found.Seen}
+	case err != nil:
+		return Outcome{State: Retry, Session: found.Session, Why: err.Error()}
 	}
 	next := From(found.Session.IdpURL, token)
 	// Write first: the idp has spent the old refresh token.

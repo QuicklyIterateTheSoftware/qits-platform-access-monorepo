@@ -49,7 +49,8 @@ func (t Token) Format(f fmt.State, _ rune) { fmt.Fprintf(f, "Token[until %s]", t
 type Kind int
 
 const (
-	// Unreachable: the network or a 5xx. Try again later.
+	// Unreachable: the network, or an answer of no idp, as during a deploy: a
+	// redirect, a 404, 429 or 5xx. Try again later.
 	Unreachable Kind = iota
 	// InvalidGrant: the code or the refresh token is spent, expired or wrong.
 	InvalidGrant
@@ -136,7 +137,7 @@ func (c Client) post(ctx context.Context, body string) (Token, error) {
 	if err != nil {
 		return fail(Unreachable, "cannot read the answer of %s", address)
 	}
-	if response.StatusCode >= 500 {
+	if status := response.StatusCode; status >= 500 || status == http.StatusNotFound || status == http.StatusTooManyRequests || status >= 300 && status < 400 {
 		return fail(Unreachable, "%s answered HTTP %d", address, response.StatusCode)
 	}
 	var answer struct {

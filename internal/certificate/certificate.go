@@ -153,8 +153,16 @@ func (k *keeper) issue(ctx context.Context) (issued, error) {
 	if got.Text("certificate") == "" { // else it is written as it came
 		leafPEM = block("CERTIFICATE", leaf.Raw)
 	}
+	// Not private.Write: in a container the folder may be a volume of another user.
+	err = os.MkdirAll(k.dir, 0o700)
+	if err == nil {
+		err = os.Chmod(k.dir, 0o700)
+	}
+	if err != nil {
+		return issued{}, failure.Failedf("Cannot write the certificate into %s: %v", k.dir, err)
+	}
 	for _, file := range [][2]string{{"key.pem", block("PRIVATE KEY", der)}, {"cert.pem", leafPEM}, {"chain.pem", chainPEM}} {
-		if err := private.Write(filepath.Join(k.dir, file[0]), []byte(file[1])); err != nil {
+		if err := private.Swap(filepath.Join(k.dir, file[0]), []byte(file[1]), 0o600); err != nil {
 			return issued{}, failure.Failedf("Cannot write the certificate into %s: %v", k.dir, err)
 		}
 	}
