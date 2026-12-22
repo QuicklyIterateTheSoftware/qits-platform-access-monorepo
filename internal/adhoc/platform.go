@@ -16,6 +16,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // entry is a line of a list in the heading.
@@ -75,7 +76,7 @@ func (s source) read(ctx context.Context, known []string) (out lists) {
 	for _, item := range assigned.Items("entities") {
 		status, id := item.Text("status"), item.Text("qualifiedId")
 		one := entry{id: id, status: status, text: item.Text("title"), ended: slices.Contains(endedWork, status),
-			page: s.landing + "/projects/" + s.slug + "/work/detail/" + url.PathEscape(id)}
+			page: s.landing + "/projects/" + url.PathEscape(s.slug) + "/work/detail/" + url.PathEscape(id)}
 		if item.True("blocked") && !one.ended {
 			one.alarm, one.text = true, "blocked · "+one.text
 		}
@@ -125,7 +126,7 @@ func (s source) request(r *answer.Value) entry {
 	if detail := r.Text("detail"); detail != "" && !slices.Contains(endedRequests, state) {
 		text += " · " + detail
 	}
-	return entry{id: id, status: state, text: text, page: s.landing + "/projects/" + s.slug + "/release-requests/" + url.PathEscape(id),
+	return entry{id: id, status: state, text: text, page: s.landing + "/projects/" + url.PathEscape(s.slug) + "/release-requests/" + url.PathEscape(id),
 		ended: slices.Contains(endedRequests, state), alarm: slices.Contains(failedStates, state)}
 }
 
@@ -253,34 +254,78 @@ func (s source) connect(ctx context.Context, since *time.Time, out chan<- event,
 // hear of when it did it itself.
 type notice struct{ about, text string }
 
+// qualified is the form of the id of a work item or a release request.
+var qualified = regexp.MustCompile(`^[a-z][a-z0-9-]{0,60}-[0-9]{1,12}$`)
+
+// short is a name that somebody chose, such as a person's or a branch's: one
+// line, and too short for a story.
+func short(text string) string {
+	const most = 80
+	cut := []rune(strings.Join(strings.Fields(safetext.Line(text)), " "))
+	if len(cut) > most {
+		cut = append(cut[:most], '…')
+	}
+	return string(cut)
+}
+
+// under says whether the page is one of the platform whose landing app this
+// is: an https address of its host, or of one below that.
+func under(landing, page string) bool {
+	home, err := url.Parse(landing)
+	if err != nil || home.Hostname() == "" {
+		return false
+	}
+	at, err := url.Parse(page)
+	if err != nil || at.Scheme != "https" || at.User != nil {
+		return false
+	}
+	host, own := strings.ToLower(at.Hostname()), strings.ToLower(home.Hostname())
+	return host == own || strings.HasSuffix(host, "."+own)
+}
+
 // notices says what the event means for the agent: whether its lists are old
 // now, and what it is told. The words for a branch are those that the
 // platform's own agents get.
+//
+// What is told wakes the harness as the platform's word. So it holds no text
+// that somebody wrote, such as a title, a reason or a comment: it says what
+// happened, on which id and by whom, and the agent reads the rest there.
 func (s source) notices(e event, items, requests []string) (changed bool, told []notice) {
 	p := e.payload
 	tell := func(about, text string) { told = append(told, notice{about, text}) }
-	who := func() string { return cmp.Or(p.Text("authorName"), p.Text("changedByName"), "somebody") }
+	by := func() string {
+		if who := cmp.Or(short(p.Text("authorName")), short(p.Text("changedByName"))); who != "" {
+			return " by " + who
+		}
+		return ""
+	}
+	for _, name := range []string{"qualifiedId", "releaseRequestQualifiedId"} {
+		if id := p.Text(name); id != "" && !qualified.MatchString(id) {
+			return true, nil // no id: say nothing, but read the lists again
+		}
+	}
 	switch e.name {
 	case "BranchDeliveryChanged":
 		branch, request := p.Text("branch"), p.Text("qualifiedId")
 		if !s.mine(branch, items) {
 			return slices.Contains(requests, request), nil
 		}
+		your := "your " + short(branch)
 		switch attempt := p.Text("foldAttempt"); p.Text("step") {
 		case "FAILED":
 			switch p.Text("failure") {
 			case "CI", "AUTOMATION":
-				tell("", "your "+branch+" failed its build in "+request)
+				tell("", your+" failed its build in "+request)
 			case "FOLD":
 				if strings.HasPrefix(attempt, "missing:") && strings.Contains(attempt, " "+branch+" is not in the githost") {
-					tell("", "your "+branch+" is missing on the git host; "+request+" cannot fold")
+					tell("", your+" is missing on the git host; "+request+" cannot fold")
 				}
 			}
 		case "CONFLICTED":
-			tell("", "your "+branch+" conflicts in "+request)
+			tell("", your+" conflicts in "+request)
 		case "MOVED":
-			if before := p.Text("previousQualifiedId"); before != "" && before != request {
-				tell(request, "your "+branch+" moved from "+before+" to "+request)
+			if before := p.Text("previousQualifiedId"); qualified.MatchString(before) && before != request {
+				tell(request, your+" moved from "+before+" to "+request)
 			}
 		}
 		return true, told
@@ -291,16 +336,16 @@ func (s source) notices(e event, items, requests []string) (changed bool, told [
 		}
 		switch state := p.Text("state"); state {
 		case "REJECTED", "FAILED", "CONFLICTED", "FINALIZED", "WITHDRAWN":
-			text := id + " (" + p.Text("repoName") + ") is " + state
+			text := id + " (" + short(p.Text("repoName")) + ") is " + state
 			if version := p.Text("version"); version != "" && state == "FINALIZED" {
-				text += ": " + version + " is released"
+				text += ": " + short(version) + " is released"
 			}
 			tell(id, text)
 		}
 		return true, told
 	case "ReleaseRequestThreadCommented":
 		if id := p.Text("releaseRequestQualifiedId"); slices.Contains(requests, id) {
-			tell(id, "new review comment on "+id+": "+p.Text("excerpt"))
+			tell(id, "new review comment on "+id+by())
 		}
 	case "EntityTransitioned":
 		for _, one := range p.Items("entities") {
@@ -311,14 +356,14 @@ func (s source) notices(e event, items, requests []string) (changed bool, told [
 		id := p.Text("qualifiedId")
 		switch now, before := p.Text("assignee") == s.name, slices.Contains(items, id); {
 		case now && !before:
-			tell(id, id+" is assigned to you: "+p.Text("title"))
+			tell(id, id+" is assigned to you"+by())
 		case !now && before:
 			tell(id, id+" is no longer assigned to you")
 		}
 		return told != nil, told
 	case "EntityCommented":
 		if id := p.Text("qualifiedId"); slices.Contains(items, id) {
-			tell(id, "new comment on "+id+" by "+who())
+			tell(id, "new comment on "+id+by())
 		}
 	case "EntityBlockChanged":
 		id := p.Text("qualifiedId")
@@ -326,7 +371,7 @@ func (s source) notices(e event, items, requests []string) (changed bool, told [
 			return false, nil
 		}
 		if p.True("blocked") {
-			tell(id, id+" is blocked: "+cmp.Or(p.Text("reason"), "no reason given"))
+			tell(id, id+" is blocked"+by())
 		} else {
 			tell(id, id+" is not blocked any more")
 		}

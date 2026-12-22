@@ -14,7 +14,6 @@ import (
 	"golang.org/x/term"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // picker is the list `restore` shows.
@@ -87,12 +86,12 @@ func (p *picker) render(width, height int) []string {
 		}
 		line.put(base+style, fmt.Sprintf("%s%-*s  ", mark, names, name))
 		line.put(base+faint, fmt.Sprintf("%8s  ", ago(one.used)))
-		title := safetext.Line(one.title)
+		title := one.title
 		if title == "" {
 			title = "(no title)"
 		}
 		line.put(base, title+"  ")
-		line.put(base+faint, safetext.Line(folder))
+		line.put(base+faint, folder)
 		line.fill(base, 0)
 		out = append(out, line.end())
 	}

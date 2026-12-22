@@ -18,6 +18,7 @@ const (
 // the tile that is on.
 type head struct {
 	name    string
+	landing string // the address of the landing app
 	lists   lists
 	loaded  bool
 	offline bool
@@ -72,6 +73,9 @@ func (h *head) toggle(tile int, focus bool) {
 	}
 	h.open, h.focused = tile, focus
 }
+
+// opens says whether the entry has a page to open.
+func (h *head) opens(e entry) bool { return qualified.MatchString(e.id) && under(h.landing, e.page) }
 
 func (h *head) move(by int) {
 	n := len(h.entries())
@@ -137,7 +141,7 @@ func (h *head) render(width, height int) []string {
 	last := min(len(list), h.top+room)
 	ids, states := 0, 0
 	for _, e := range list {
-		ids, states = max(ids, safetext.Cells(e.id)), max(states, safetext.Cells(e.status))
+		ids, states = max(ids, cells(e.id)), max(states, cells(e.status))
 	}
 	if len(list) == 0 {
 		line := &strip{width: width}
@@ -159,7 +163,11 @@ func (h *head) render(width, height int) []string {
 		}
 		line.put(base, mark)
 		from := line.used + 1
-		line.link(base+"\x1b[4m"+blue, e.id, e.page)
+		if h.opens(e) {
+			line.link(base+"\x1b[4m"+blue, e.id, e.page)
+		} else {
+			line.put(base+blue, e.id)
+		}
 		h.links = append(h.links, spot{row: len(out) + 1, from: from, to: line.used, tile: h.open, entry: i})
 		colour := plain
 		switch {
@@ -168,13 +176,13 @@ func (h *head) render(width, height int) []string {
 		case e.ended:
 			colour = green
 		}
-		line.put(base, strings.Repeat(" ", ids-safetext.Cells(e.id)+2))
-		line.put(base+colour, e.status+strings.Repeat(" ", states-safetext.Cells(e.status)+2))
+		line.put(base, strings.Repeat(" ", ids-cells(e.id)+2))
+		line.put(base+colour, e.status+strings.Repeat(" ", states-cells(e.status)+2))
 		text := base
 		if e.ended {
 			text += faint
 		}
-		line.put(text, safetext.Line(e.text))
+		line.put(text, e.text)
 		line.fill(base, 0)
 		out = append(out, line.end())
 	}
@@ -203,14 +211,18 @@ func (h *head) at(m mouse) (spot, bool) {
 	return spot{}, false
 }
 
+func cells(text string) int { return safetext.Cells(safetext.Line(text)) }
+
 // strip is a line that is cut at the width of the terminal.
 type strip struct {
 	out         strings.Builder
 	width, used int
 }
 
+// put draws a text of others too: only style can change the terminal.
 func (s *strip) put(style, text string) {
 	s.out.WriteString(style)
+	text = safetext.Line(text)
 	full := safetext.Cells(text) > s.width-s.used
 	for _, r := range text {
 		n := safetext.RuneCells(r)
@@ -227,7 +239,7 @@ func (s *strip) put(style, text string) {
 }
 
 func (s *strip) link(style, text, page string) {
-	s.out.WriteString("\x1b]8;;" + safetext.Line(page) + "\x1b\\")
+	s.out.WriteString("\x1b]8;;" + strings.ReplaceAll(safetext.Line(page), " ", "%20") + "\x1b\\")
 	s.put(style, text)
 	s.out.WriteString("\x1b]8;;\x1b\\")
 }
