@@ -143,9 +143,7 @@ written in Go.
 - **Build with Java inside:** `go run ./cmd/onefile pack <java binary>`, then
   `go build -tags withjava ./cmd/qits`. A plain `go build` has no Java, so Go answers all it has: the
   build for tests of the generated commands.
-- **Compare with Java:** `scripts/compare-live.py <plain Go build> <Java qits>` runs the generated GET
-  commands against the live platform and lists what differs. It never writes. A new GET command that
-  needs an argument needs a line there.
+- **Compare with Java** before a command moves to Go: see "Comparing Go with Java".
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
 - **Parsing is our own**, not the library's `Action.Parse`: messages and exit codes are picocli's, and
@@ -166,6 +164,31 @@ written in Go.
 - **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:
   `QITS_GOLDEN_UPDATE=true` writes them. After a change to the session, a message or the JSON layout,
   compare with the Java CLI, also after a change to the update: `QITS_JAVA_CLI=<its binary> go test -tags javacli ./cmd/qits`.
+
+## Comparing Go with Java
+
+    go run ./cmd/compare                          # every command Go has; about 40 s
+    go run ./cmd/compare targets "observe rules"  # groups or commands
+    go run ./cmd/compare -checkout <folder of a service> toggles  # its spec before the release
+
+Sign in first; nothing else is needed. It builds the Go `qits` of this checkout. The Java one is what
+the installed `qits` carries, or is; `-java <file>` names another. Attach the output to the task. The
+exit code is not 0 when a command is `DIFFERENT`.
+
+- **It compares** the help (options, positions, exit codes, examples), the MCP tool with the live
+  Java service, and for each case the exit code, stderr, the requests and the `-o json` output. The
+  cases come from the spec and the golden masters: each recorded answer, each option alone, wrong
+  usage, stdin, refusals. Of a table it only sees whether there is one.
+- **No write reaches the platform.** Both programs run with an empty environment, a made-up token
+  and the address of a server inside the tool for every service. It answers from the newest
+  published golden masters. A request without a recording is an error, `not compared`.
+- **Reads also run live**, through a proxy in the tool that has the real session and refuses all but
+  GET. A new read that needs an argument needs a line under `live` in `cmd/compare/compare.yml`.
+- **A meant difference** goes under `allowed` in that file, with the reason and the ticket. Write the
+  pattern narrowly: it hides what it matches. A full run names entries that match nothing.
+- **A command written in Go** needs its lines under `written` there.
+- **The fake keeps no state**: where Java makes several calls, each gets a recorded answer, so their
+  sum can differ from Go's one answer.
 
 ## The Go MCP service
 

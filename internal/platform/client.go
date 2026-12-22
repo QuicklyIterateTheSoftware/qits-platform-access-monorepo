@@ -88,9 +88,30 @@ type Request struct {
 	Roles []string
 }
 
-// Do sends the request with the caller's token. An answer that is not 2xx is
-// a *failure.Error. The caller closes the body.
+// Do is Send, but an answer that is not 2xx is a *failure.Error.
 func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
+	response, err := p.Send(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	if response.StatusCode >= 200 && response.StatusCode < 300 {
+		if p.AnswerLimit > 0 {
+			response.Body = &limited{response.Body, p.AnswerLimit}
+		}
+		return response, nil
+	}
+	defer response.Body.Close()
+	text, _ := io.ReadAll(io.LimitReader(response.Body, refusalLimit))
+	refused := refusal(r.Method, response.Request.URL, response, text)
+	if said := p.explain(response.StatusCode, r.Roles); said != "" {
+		refused.Message = said + "\n" + refused.Message
+	}
+	return nil, refused
+}
+
+// Send sends the request with the caller's token, and returns any answer. The
+// caller closes the body.
+func (p *Platform) Send(ctx context.Context, r Request) (*http.Response, error) {
 	token, err := p.bearer(ctx)
 	if err != nil {
 		return nil, err
@@ -131,19 +152,7 @@ func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
 	if err != nil {
 		return nil, unreachable(request.URL, r.Timeout, err)
 	}
-	if response.StatusCode >= 200 && response.StatusCode < 300 {
-		if p.AnswerLimit > 0 {
-			response.Body = &limited{response.Body, p.AnswerLimit}
-		}
-		return response, nil
-	}
-	defer response.Body.Close()
-	text, _ := io.ReadAll(io.LimitReader(response.Body, refusalLimit))
-	refused := refusal(r.Method, request.URL, response, text)
-	if said := p.explain(response.StatusCode, r.Roles); said != "" {
-		refused.Message = said + "\n" + refused.Message
-	}
-	return nil, refused
+	return response, nil
 }
 
 // limited fails a body that is longer than what is left.

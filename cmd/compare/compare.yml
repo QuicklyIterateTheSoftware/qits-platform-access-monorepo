@@ -1,0 +1,185 @@
+# What `go run ./cmd/compare` cannot know by itself. AGENTS.md says how to use it.
+
+# Differences that are meant. A line of the report is `<kind>: <text>`; `is` is a regular
+# expression for all of it, and `command` the command or the group ("" is every one). `why` and
+# `ticket` are required.
+allowed:
+  # In every command.
+  - is: 'help: only Java has --([a-z-]+-)?url='
+    why: the options with a service's address go away
+    ticket: qits-4393
+  - is: '(help: only Go has --output=|mcp: only Go has output: string|stderr: used wrongly, Go «--output is table or json, .*)'
+    why: every command of Go has -o, and names both values
+    ticket: qits-4399
+  - is: 'help: only Go has example .*'
+    why: the service's spec has more examples
+    ticket: qits-4393
+  - is: 'stderr: used wrongly, Go «(\S+ needs a value\.|\S+ is at (least|most) .*|Invalid value for .*|Unknown option.*)», Java .*'
+    why: Go says in general words what is wrong with a value; both exit with 2 and send nothing
+    ticket: qits-4393
+  - is: 'stderr: Go «Nothing to show\.», Java «»'
+    why: Go says on stderr that a table is empty
+    ticket: qits-4393
+  - is: 'mcp: a read is true in Go, false in Java'
+    why: nobody marked these reads in Java, so a read-only connection did not get them
+    ticket: qits-4629
+
+  - command: deployments requests decline
+    is: 'request: POST \S+/decline: Go nothing, Java Content-Type: application/json \{\}'
+    why: without a note Go sends no body, which the spec leaves optional
+    ticket: qits-4417
+  - command: deployments settings delete
+    is: '(json: Go prints nothing, Java text|table: Go «», Java «deleted»|exit: Go 2 after nothing «--output is table or json, .*)'
+    why: it prints nothing for a 204 (owner, 2026-12-22), and checks -o
+    ticket: qits-4629
+
+  - command: maintenance adoption release
+    is: '(help: only Java has --(project|repository)=|mcp: only Java has project: string)'
+    why: Java refuses these two options, which the group gives it
+    ticket: qits-4629
+  - command: maintenance adoption release
+    is: 'table: Go «», Java .*'
+    why: Java's table says the release first; Go shows only the repositories that consume it
+    ticket: qits-4416
+  - command: maintenance bumps
+    is: '(request: GET /maintenance/api/bumps/standing: Go \?\S+, Java nothing|json: \.held, \.owed, \.standing)'
+    why: --project and --repository do nothing in Java; in Go the service filters
+    ticket: qits-4629
+  - command: maintenance sbom versions
+    is: '(help: only Java has --(project|repository)=|mcp: only Java has (project|repository): string)'
+    why: these two options, which the group gives it, do nothing in Java
+    ticket: qits-4416
+
+  - command: network-access delete-edge
+    is: '(table: Go «», Java «The tunnel endpoint row .*|help: only Java has example qits network-access edge)'
+    why: a 204 has no table, and a note names the other command
+    ticket: qits-4423
+
+  - command: observe issues dismiss
+    is: 'exit: Go .* Java 2 after nothing «A fingerprint is 32 hex characters.*'
+    why: the service checks the fingerprint
+    ticket: qits-4431
+  - command: observe rules show
+    is: 'exit: Go .* Java 2 after nothing «<> must be letters, digits.*'
+    why: the service checks the ids
+    ticket: qits-4431
+  - command: observe issues list
+    is: 'stderr: Go «There are more issues\. Raise --limit for more\.», Java «»'
+    why: the spec warns of a cut list
+    ticket: qits-4431
+  - command: observe issues list
+    is: "exit: Go 0 after .* Java 2 after nothing «--state must be OPEN, DISMISSED or ALL, not ''\\.»"
+    why: a blank option is none in Go, as in most commands of Java
+    ticket: qits-4431
+  - command: observe sources
+    is: 'table: Go «», Java «The buffer holds no telemetry\.»'
+    why: Go says on stderr that a table is empty
+    ticket: qits-4431
+
+  - command: orchestrator runs
+    is: "exit: Go .* Java 2 after nothing «Invalid value for option '--limit': '99999999999' is not an int»"
+    why: Java reads 32 bits, Go 64; the service refuses what is too much for it
+    ticket: qits-4412
+  - command: orchestrator start
+    is: 'request: POST \S+: Go Content-Type: application/json \{\}, Java Content-Type: application/json \{"dryRun":false\}'
+    why: a run is no rehearsal unless dryRun is sent
+    ticket: qits-4412
+  - command: orchestrator start
+    is: 'stderr: Java says first .*'
+    why: a hint for each refusal; Go has the service's own message, and the help lists them
+    ticket: qits-4412
+
+  - command: targets docker
+    is: "(exit: Go .* Java 2 after GET /system/api/targets «No target named .*|request: Go GET \\S+, Java GET /system/api/targets \\+ GET \\S+)"
+    why: the service finds a target by its name; an unknown one is its 404 (exit 1)
+    ticket: qits-4419
+  - command: targets docker
+    is: 'exit: Go 2 after nothing «--output is table or json, .*'
+    why: Java does not check -o here
+    ticket: qits-4419
+  - command: targets docker audit
+    is: "exit: Go .* Java 2 after nothing «Invalid value for option '--limit': '99999999999' is not an int»"
+    why: Java reads 32 bits, Go 64; the service refuses what is too much for it
+    ticket: qits-4419
+  - command: targets leases
+    is: 'exit: Go .* Java 2 after nothing «Name the lease by its id, a UUID.*'
+    why: the service checks the id
+    ticket: qits-4419
+  - command: targets work-volumes purge
+    is: 'help: only Java has example qits targets work-volumes purge qits-workspaces ws-17.*'
+    why: the owner in Java's example is the old name of the service
+    ticket: qits-4419
+
+  - command: workspaces agents plugins install
+    is: 'request: POST \S+: Go nothing, Java Content-Type: application/json \{\}'
+    why: the operation takes no body
+    ticket: qits-4448
+
+# Values for the lines below: run the command `from` on the live platform, and take the first
+# value under the key `take`; two keys look for the second below the first. `where` looks only in
+# the first object with these fields.
+values:
+  environment: { from: deployments environments, take: id }
+  environment-name: { from: deployments environments, take: name }
+  kind: { from: orchestrator processes, take: kind }
+  target: { from: targets usage, take: id, where: { online: true } }
+  target-name: { from: targets usage, take: name, where: { online: true } }
+  service: { from: targets swarm-services, take: name }
+  container: { from: "targets docker ps --target {target}", take: Names }
+  volume: { from: "targets docker inspect --target {target} {container}", take: Mounts Name }
+  lease: { from: targets leases, take: id }
+  workspace: { from: workspaces items, take: id, where: { runtimeStatus: RUNNING } }
+  work: { from: workspaces items, take: qualifiedId }
+  repository: { from: observe rules list, take: repositoryId }
+  rule: { from: observe rules list, take: ruleId }
+  released: { from: maintenance adoption latest, take: repository }
+  version: { from: maintenance adoption latest, take: version }
+  artifact: { from: maintenance artifacts, take: name }
+  ecosystem: { from: maintenance artifacts, take: ecosystem }
+  request: { from: "deployments list --environment {environment}", take: requestId }
+
+# Reads on the live platform. One whose command needs no argument runs without a line here.
+live:
+  - deployments list --environment {environment}
+  - deployments list --environment {environment-name}
+  - deployments settings list --application qits-ci
+  - deployments settings list --application qits-ci --environment {environment}
+  - deployments settings list --application qits-ci --environment {environment-name}
+  - deployments settings list --application no-such-application
+  - maintenance adoption release {released} {version}
+  - maintenance adoption release no-such-repository 1
+  - maintenance bumps --project qits
+  - maintenance bumps --repository {released}
+  - maintenance sbom versions --ecosystem {ecosystem} --name {artifact}
+  - maintenance sbom versions --ecosystem nonsense --name x
+  - observe issues list --limit 2
+  - observe issues list --service qits-ci
+  - observe issues list --state ALL
+  - observe issues list --state dismissed
+  - observe rules show {repository} {rule}
+  - observe rules show no-such-repository x
+  - orchestrator runs --kind {kind}
+  - orchestrator runs --kind {kind} --limit 2
+  - orchestrator runs --kind nonsense
+  - targets docker audit --target {target}
+  - targets docker audit --target {target-name} --limit 3
+  - targets docker df --target {target}
+  - targets docker df --target {target-name}
+  - targets docker inspect --target {target} {container}
+  - targets docker inspect --target {target} no-such-container
+  - targets docker ps --target {target}
+  - targets docker ps --target {target-name}
+  - targets docker ps --target no-such-target
+  - targets docker volume --target {target} {volume}
+  - targets leases show {lease}
+  - targets leases show 00000000-0000-0000-0000-000000000000
+  - workspaces active-process {workspace}
+  - workspaces active-process x
+  - workspaces agents plugins list --workspace {workspace}
+  - workspaces agents sign-in status --workspace {workspace}
+  - workspaces history {work}
+  - workspaces history no-such-1
+
+# Commands written in Go, with their lines for the fake: `- { line: work create --x y, stdin: "{}" }`.
+# The words of a line are split at spaces.
+written: {}
