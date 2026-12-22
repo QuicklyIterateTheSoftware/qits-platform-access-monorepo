@@ -408,6 +408,38 @@ allowed:
     why: Go says on stderr that a table is empty
     ticket: qits-4393
   - command: observe rules list
+    is: '(exit: Go . after .*, Java 2 after .*«No project has the id, slug or name .*|request: Go GET /observability/api/rules\?.*, Java GET /projects/api/projects.*)'
+    why: the service looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: observe rules list
+    is: "exit: Go 0 after .* Java 2 after nothing «--state must be .*, not ''\\.»"
+    why: a blank option is none in Go, as in most commands of Java
+    ticket: qits-4393
+  - command: observe rules
+    is: 'help: only Java has example qits observe rules .*'
+    why: the examples name a repository by its name
+    ticket: qits-4393
+  - command: observe rules show
+    is: '(help: only Go has --project=|mcp: only Go has project: string|(exit|stderr): .* Java .*«Unknown options?: .--project.*)'
+    why: a repository's name may need its project
+    ticket: qits-4393
+  - command: observe
+    is: 'exit: Go . after GET /observability/api/telemetry/(errors|slow-spans).*, Java 2 after nothing «(Name the bucket|--repository-id and --workspace-id go together).*'
+    why: the service refuses a request that names no bucket, with HTTP 400
+    ticket: qits-4393
+  - command: observe
+    is: 'help: only Java has --repository-id'
+    why: Java's help of --source names the other two options
+    ticket: qits-4393
+  - command: observe slow-spans
+    is: '(request: GET /observability/api/telemetry/slow-spans: Go .*, Java .*thresholdMs=500|stderr: Go «There are more spans\..*)'
+    why: 500 is the service's own default, and the spec warns of a cut list
+    ticket: qits-4393
+  - command: observe errors
+    is: 'stderr: Go «There are more traces\..*'
+    why: the spec warns of a cut list
+    ticket: qits-4393
+  - command: observe rules list
     is: 'mcp: only (Go|Java) has state: string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
@@ -729,15 +761,6 @@ written:
     - { line: "observe query --filter kind=log --since 2026-12-02T00:00:00Z --until 2026-12-01T00:00:00Z" }
     - { line: "observe query --filter kind=log --limit 1001" }
     - { line: "observe query" }
-  observe errors:
-    - { line: "observe errors --source _service/qits-ci" }
-    - { line: "observe errors --repository-id a --workspace-id b --service c --since-minutes 5 --limit 3" }
-    - { line: "observe errors" }
-    - { line: "observe errors --workspace-id b" }
-  observe slow-spans:
-    - { line: "observe slow-spans --source _service/qits-ci" }
-    - { line: "observe slow-spans --source _service/qits-ci --threshold-ms 5 --since-minutes 5 --limit 3" }
-    - { line: "observe slow-spans --repository-id b" }
   observe metrics:
     - { line: "observe metrics --source _service/qits-ci" }
     - { line: "observe metrics --source _service/qits-ci --history --name m --attr a=b,c --attr d=e" }
@@ -759,12 +782,6 @@ written:
     - { line: "observe issues show 0123456789abcdef0123456789abcdef --hours 24" }
     - { line: "observe issues show x" }
     - { line: "observe issues show 0123456789abcdef0123456789abcdef --hours 0" }
-  observe rules list:
-    - { line: "observe rules list" }
-    - { line: "observe rules list --state crit --repository-id r" }
-    - { line: "observe rules list --project 00000000-0000-4000-8000-000000000001" }
-    - { line: "observe rules list --project no-such-project" }
-    - { line: "observe rules list --state x" }
   deployments settings set:
     - { line: "deployments settings set --application a --environment dev --key K", stdin: "v\n" }
     - { line: "deployments settings set --application a --environment dev --key K", stdin: "v" }

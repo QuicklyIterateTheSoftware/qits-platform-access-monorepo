@@ -40,7 +40,7 @@
   rule.since         2026-01-01 00:00:00 UTC
   rule.value         1.2749999999999995
   rule.repositoryId  00000000-0000-4000-8000-0000000000a1
-  rule.projectId     00000000-0000-4000-8000-0000000000b1
+  rule.projectSlug   contract
   rule.application   qits-example
   rule.metric        http.server.request.duration
   rule.where         {"http.route":"/invoices"}
@@ -48,7 +48,7 @@
   rule.window        5m
   rule.direction     above
   rule.warn          0.5
-  rule.crit          1.0
+  rule.crit          1
   rule.warmingUp     yes
   rule.coveredFrom   2026-01-01 00:00:00 UTC
   rule.error         -

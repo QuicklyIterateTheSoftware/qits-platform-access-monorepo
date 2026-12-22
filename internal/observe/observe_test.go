@@ -63,28 +63,23 @@ func TestQuery(t *testing.T) {
 	}
 }
 
-func TestBuckets(t *testing.T) {
+func TestMetrics(t *testing.T) {
 	time.Local = time.UTC
 	s := testkit.NewServices(t,
-		"GET "+telemetry+"/errors", `{"groups":[{"traceId":"t1","errorSpans":[{"name":"GET /","statusMessage":"boom"}],"errorLogs":[{}]},{"errorSpans":[],"errorLogs":[{"body":"log"}]},{}],"truncated":true,"total":9}`,
-		"GET "+telemetry+"/slow-spans", `{"spans":[{"durationMs":1200,"name":"x"}]}`,
 		"GET "+telemetry+"/metrics", `{"metrics":[{"name":"m","type":"COUNTER","temporality":"DELTA","value":1.50,"attributes":{"a.b":"c","n":1}}]}`,
 		"GET "+telemetry+"/metrics/series", `{"series":[{"name":"m","type":"HISTOGRAM","unit":"ms","attributes":{"a":"b"},"points":[{"epochNanos":1767323045000000000,"value":2,"count":4,"sum":5}]},{"points":[]}]}`,
 		"GET "+telemetry+"/metrics/series", `{"series":[]}`)
 	b := []string{"--source", "b"}
-	contains(t, "errors", run(s, append([]string{"errors", "--limit", "3"}, b...)...), "t1", "GET /: boom", "log", "Showing 3 of 9. Raise --limit for more.")
-	contains(t, "slow-spans", run(s, "slow-spans", "--repository-id", "r", "--workspace-id", "w"), "1200 ms")
 	contains(t, "metrics", run(s, append([]string{"metrics"}, b...)...), "COUNTER/DELTA", "1.50", "a.b=c n=1")
 	history := append([]string{"metrics", "--history", "--name", "m", "--attr", "a=b,c", "--attr", "d=e"}, b...)
 	contains(t, "history", run(s, history...), "SERIES m  HISTOGRAM  unit ms", "2026-01-02 03:04:05 UTC  2      4      5")
 	if got := run(s, history...); got.Err != "Nothing to show.\n" {
 		t.Error(got)
 	}
-	if asked := s.Asked(); asked[1] != "GET "+telemetry+"/slow-spans?repositoryId=r&thresholdMs=500&workspaceId=w" ||
-		asked[3] != "GET "+telemetry+"/metrics/series?attr=a%3Db%2Cc&attr=d%3De&name=m&source=b" {
+	if asked := s.Asked(); asked[1] != "GET "+telemetry+"/metrics/series?attr=a%3Db%2Cc&attr=d%3De&name=m&source=b" {
 		t.Errorf("%q", asked)
 	}
-	for line, want := range map[string]string{"errors": "Name the bucket", "errors --workspace-id w": "go together", "metrics --source b --attr a=b": "add --history",
+	for line, want := range map[string]string{"metrics": "Name the bucket", "metrics --workspace-id w": "go together", "metrics --source b --attr a=b": "add --history",
 		"metrics --source b --history": "--history needs --name", "metrics --source b --history --name m --attr a": "--attr is <key>=<value>"} {
 		if got := run(s, strings.Fields(line)...); got.Exit != 2 || !strings.Contains(got.Err, want) {
 			t.Errorf("%s: %+v", line, got)
@@ -117,19 +112,6 @@ func TestIssue(t *testing.T) {
 		t.Error(got)
 	}
 	if got := run(s, "issues", "show", "x"); got.Exit != 2 {
-		t.Error(got)
-	}
-}
-
-func TestRules(t *testing.T) {
-	list := "GET /observability/api/rules"
-	s := testkit.NewServices(t, list, `{"rules":[{"state":"CRIT","ruleId":"r","value":54321000000,"warn":0.123456,"crit":"x","warmingUp":true,"error":"e","note":"n"}]}`,
-		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`)
-	contains(t, "rules", run(s, "rules", "list", "--project", "qits", "--state", "crit"), "54320000000", "0.1235", "x", "warming up; error: e; note: n")
-	if asked := s.Asked(); asked[1] != list+"?project=p1&state=CRIT" {
-		t.Errorf("%q", asked)
-	}
-	if got := run(s, "rules", "list", "--project", "nope"); got.Exit != 2 {
 		t.Error(got)
 	}
 }

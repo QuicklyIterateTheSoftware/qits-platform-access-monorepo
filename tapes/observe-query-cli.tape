@@ -12,5 +12,8 @@ state stored error issues
 $ qits observe issues show 0123456789abcdef0123456789abcdef
 state metric rules of a deployed repository
 $ qits observe rules list
+state metric rules asked for by the names of project and repository
+$ qits observe rules list --project contract --repository-id qits-example-service
+$ qits observe rules show qits-example-service latency-p95 --project contract
 state an empty telemetry buffer
 $ qits observe query --filter nonsense=1
