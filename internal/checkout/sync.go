@@ -248,7 +248,7 @@ func (s *syncing) move(ctx context.Context, in repo.Repo, label string) string {
 		s.upToDate++
 		return ""
 	}
-	merge, err := git(ctx, in, "merge", "--ff-only", "--quiet", upstream)
+	merge, err := git(ctx, in, "merge", "--ff-only", "--no-overwrite-ignore", "--quiet", upstream)
 	if err != nil {
 		return err.Error()
 	}

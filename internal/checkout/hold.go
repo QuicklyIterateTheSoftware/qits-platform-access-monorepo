@@ -2,7 +2,9 @@ package checkout
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -103,11 +105,11 @@ func (h *held) hold(ctx context.Context, version string) (bool, error) {
 			return false, nil
 		}
 	}
-	if err := h.refuseChanges(ctx, version); err != nil {
+	if err := h.refuseChanges(ctx, version, target); err != nil {
 		return false, err
 	}
 	if !there {
-		if _, err := h.Run(ctx, "checkout", "--detach", version); err != nil {
+		if _, err := h.Run(ctx, "checkout", "--detach", "--no-overwrite-ignore", version); err != nil {
 			return false, err
 		}
 		if head, err = h.Run(ctx, "rev-parse", "HEAD"); err != nil {
@@ -126,14 +128,15 @@ func (h *held) hold(ctx context.Context, version string) (bool, error) {
 	return true, nil
 }
 
-// refuseChanges names every path where a move would lose somebody's work: a
-// tracked change, or a commit in a submodule that no branch or tag holds.
-// Untracked files are no work that git would lose: it refuses to overwrite one.
+// refuseChanges names every path where a move to the target would lose
+// somebody's work: a tracked change, a commit that no branch or tag holds, or
+// an untracked file where the target has one. Git itself refuses the last, but
+// only when the root has moved already, and it overwrites a file that is ignored.
 //
 // Each repository is asked by itself, without its submodules. Asked together,
 // git reports a submodule that is only at another commit, or `ignore = all`
 // hides one with real changes.
-func (h *held) refuseChanges(ctx context.Context, version string) error {
+func (h *held) refuseChanges(ctx context.Context, version, target string) error {
 	changes, err := trackedChanges(ctx, h.Repo)
 	if err != nil {
 		return err
@@ -142,10 +145,18 @@ func (h *held) refuseChanges(ctx context.Context, version string) error {
 	for _, path := range changes {
 		found = append(found, safetext.Line(path)+" (a tracked change)")
 	}
+	if held, err := isHeld(ctx, h.Repo); err != nil {
+		return err
+	} else if !held {
+		found = append(found, "HEAD (a commit that no branch or tag holds)")
+	}
 	if h.submodules {
 		if found, err = h.changesBelow(ctx, h.Dir, "", 1, found); err != nil {
 			return err
 		}
+	}
+	if found, err = h.inTheWay(ctx, h.Dir, "", target, 1, found); err != nil {
+		return err
 	}
 	if len(found) > 0 {
 		return failure.Failedf("The checkout at %s has local changes, so nothing was touched: %s. Commit or remove them, or put a branch on such a commit, and it follows %s again.", h.Dir, strings.Join(found, "; "), safetext.Line(version))
@@ -191,8 +202,102 @@ func (h *held) unheld(ctx context.Context, parent, sub string, inside repo.Repo)
 	if err != nil || recorded == head {
 		return false, err
 	}
-	refs, err := inside.Run(ctx, "for-each-ref", "--contains", "HEAD", "--count=1", "refs/heads", "refs/remotes", "refs/tags")
-	return refs == "", err
+	held, err := isHeld(ctx, inside)
+	return !held, err
+}
+
+// isHeld says whether a branch or a tag has the commit that is checked out.
+func isHeld(ctx context.Context, in repo.Repo) (bool, error) {
+	refs, err := in.Run(ctx, "for-each-ref", "--contains", "HEAD", "--count=1", "refs/heads", "refs/remotes", "refs/tags")
+	return refs != "", err
+}
+
+// inTheWay adds the untracked files, ignored ones too, that a move of the
+// repository to the target would overwrite, and those of its submodules.
+func (h *held) inTheWay(ctx context.Context, dir, prefix, target string, depth int, found []string) ([]string, error) {
+	in := h.in(dir)
+	added, err := in.Run(ctx, "diff-tree", "-r", "-z", "--no-renames", "--diff-filter=A", "HEAD", target)
+	if err != nil {
+		return nil, err
+	}
+	fields := strings.Split(added, "\x00") // ":<mode> <mode> <id> <id> A", path, and so on
+	for i := 0; i+1 < len(fields); i += 2 {
+		if strings.HasPrefix(fields[i], ":000000 160000 ") {
+			continue // git clones a submodule into an empty folder only
+		}
+		blocking, err := untrackedAt(ctx, in, fields[i+1])
+		if err != nil {
+			return nil, err
+		}
+		if line := safetext.Line(prefix+blocking) + " (an untracked file, and the release has one there)"; blocking != "" && !slices.Contains(found, line) {
+			found = append(found, line)
+		}
+	}
+	if !h.submodules {
+		return found, nil
+	}
+	declared, err := h.initialised(ctx, dir, depth)
+	if err != nil {
+		return nil, err
+	}
+	for _, sub := range declared {
+		entry, _, err := in.Ask(ctx, "ls-tree", target, "--", sub.Path)
+		if err != nil {
+			return nil, err
+		}
+		parts := strings.Fields(entry)
+		if len(parts) < 3 || parts[0] != "160000" {
+			continue
+		}
+		inside := h.in(filepath.Join(dir, sub.Path))
+		if err := bring(ctx, inside, parts[2]); err != nil {
+			return nil, err
+		}
+		if found, err = h.inTheWay(ctx, inside.Dir, prefix+sub.Path+"/", parts[2], depth+1, found); err != nil {
+			return nil, err
+		}
+	}
+	return found, nil
+}
+
+// untrackedAt is the untracked file at the path, below it, or in the place of
+// one of its folders; "" is none.
+func untrackedAt(ctx context.Context, in repo.Repo, path string) (string, error) {
+	for at := path; at != "."; at = filepath.Dir(at) {
+		if _, err := os.Lstat(filepath.Join(in.Dir, at)); err != nil {
+			continue // not there, or a parent is a file
+		}
+		others, err := in.Run(ctx, "--literal-pathspecs", "ls-files", "--others", "-z", "--", at)
+		if err != nil || at == path {
+			first, _, _ := strings.Cut(others, "\x00")
+			return first, err
+		}
+		if others = strings.TrimSuffix(others, "\x00"); others == at {
+			return at, nil
+		}
+		return "", nil
+	}
+	return "", nil
+}
+
+// bring fetches the commit when it is not there, as `git submodule update`
+// would do later.
+func bring(ctx context.Context, in repo.Repo, commit string) error {
+	if there, err := in.Has(ctx, commit); there || err != nil {
+		return err
+	}
+	fetched, err := in.Try(ctx, "fetch", "--quiet", "--no-recurse-submodules", "origin")
+	if err != nil {
+		return err
+	}
+	if there, err := in.Has(ctx, commit); there || err != nil {
+		return err
+	}
+	if !fetched.OK() {
+		return in.Failed(fetched, "fetch", "origin")
+	}
+	_, err = in.Run(ctx, "fetch", "--quiet", "--no-recurse-submodules", "origin", commit)
+	return err
 }
 
 // initialised are the submodules of the repository that are checked out.

@@ -245,6 +245,77 @@ func TestOnce(t *testing.T) {
 	}
 }
 
+// Neither a commit of the root that nobody holds nor a file that git ignores is
+// lost, and nothing is moved then.
+func TestTheDaemonLosesNoWork(t *testing.T) {
+	w := newWorld(t)
+	refused := func(note string) {
+		t.Helper()
+		before := w.git("work", "rev-parse", "HEAD") + w.git("work/parts/svc", "rev-parse", "HEAD")
+		if _, errs, exit := w.once(); exit != 1 || !strings.Contains(errs, note) {
+			t.Errorf("exit %d\n%s, want %q", exit, errs, note)
+		}
+		if w.git("work", "rev-parse", "HEAD")+w.git("work/parts/svc", "rev-parse", "HEAD") != before {
+			t.Error("it was moved")
+		}
+	}
+	for _, name := range []string{"wrap", "svc", "webui"} {
+		w.write("seed/"+name+"/.gitignore", "*.env\nout/\n")
+		w.commit(name)
+	}
+	w.bump("2026.1.2")
+	w.set(changed("wrap", "p", "2026.1.2", "FINALIZED"))
+	if _, errs, exit := w.once(); exit != 0 {
+		t.Fatal(errs)
+	}
+
+	for name, file := range map[string]string{"wrap": "my.env", "svc": "out/a", "webui": "sub/my.env"} {
+		w.write("seed/"+name+"/"+file, "theirs")
+		w.git("seed/"+name, "add", "-f", file)
+		w.commit(name)
+	}
+	w.bump("2026.1.3")
+	w.set(changed("wrap", "p", "2026.1.3", "FINALIZED"))
+	mine := map[string]string{"my.env": "my.env", "parts/svc/out": "parts/svc/out", "parts/svc/src/webui/sub/my.env/deep.env": "parts/svc/src/webui/sub/my.env/deep.env"}
+	for file, named := range mine {
+		w.write("work/"+file, "mine")
+		refused(named + " (an untracked file, and the release has one there)")
+		if got, _ := os.ReadFile(w.path("work/" + file)); string(got) != "mine" {
+			t.Error(file, string(got))
+		}
+		os.RemoveAll(w.path("work/" + file))
+	}
+	os.RemoveAll(w.path("work/parts/svc/src/webui/sub"))
+
+	w.git("work", "checkout", "-q", "--detach")
+	w.git("work", "commit", "-q", "--allow-empty", "-m", "mine")
+	refused("HEAD (a commit that no branch or tag holds)")
+	w.git("work", "branch", "kept")
+	if _, errs, exit := w.once(); exit != 0 {
+		t.Error(errs)
+	}
+	w.at("2026.1.3")
+}
+
+// checkout sync leaves an ignored file too.
+func TestSyncOverwritesNoIgnoredFile(t *testing.T) {
+	w := newWorld(t)
+	w.write("seed/wrap/.gitignore", "*.env\n")
+	w.write("seed/wrap/my.env", "theirs")
+	w.git("seed/wrap", "add", "-f", "my.env")
+	w.commit("wrap")
+	w.write("work/.git/info/exclude", "*.env\n")
+	w.write("work/my.env", "mine")
+	out, errs := &testkit.Log{}, &testkit.Log{}
+	app := w.app(out, errs)
+	if exit := app.Run(context.Background(), []string{"checkout", "sync", "--path", w.path("work")}); exit != 1 || !strings.Contains(out.String(), "fast-forward refused") {
+		t.Error(exit, out, errs)
+	}
+	if got, _ := os.ReadFile(w.path("work/my.env")); string(got) != "mine" {
+		t.Error(string(got))
+	}
+}
+
 func TestDaemonRefusals(t *testing.T) {
 	w := newWorld(t)
 	want := func(exit int, note string, args ...string) {
