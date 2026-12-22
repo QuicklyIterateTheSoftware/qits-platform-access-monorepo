@@ -82,6 +82,13 @@ func (n *Node) Sorted() []*Node {
 // Name is what a person types: qits orchestrator run.
 func (n *Node) Name() string { return strings.Join(append([]string{"qits"}, n.Words...), " ") }
 
+// Hidden: help and the lists of commands leave out the node.
+func (n *Node) Hidden() bool {
+	hidden := true
+	n.all(func(c *index.Command) { hidden = hidden && c.Hidden })
+	return hidden
+}
+
 // all calls f for each command at and below the node.
 func (n *Node) all(f func(*index.Command)) {
 	if n.Command != nil {

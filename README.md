@@ -433,8 +433,8 @@ To give it to Claude Code:
     mkdir -p ~/.claude/skills/qits && qits help skill > ~/.claude/skills/qits/SKILL.md
 
 The repository holds the same file as `SKILL.md`. The help texts are its one source: a test fails
-when the file differs from them, and `./mvnw test -Dtest=SkillDocumentTest -Dqits.skill.update=true`
-writes it again.
+when the file differs from them, and
+`./mvnw test -Dtest=SkillDocumentTest,CommandTreeFileTest -Dqits.skill.update=true` writes it again.
 
 ## qits tui
 
@@ -485,6 +485,14 @@ The screen holds no knowledge of any command: it reads picocli's own model, the 
 `@TuiCommand(interaction, output)` — whether it streams, opens a browser, or only means anything in
 a CI step — and an option says where its values come from with `@Completes(SomeSource.class)`. A
 command that says neither still appears and still runs.
+
+The Go program has this screen too (`internal/tui`), not in use yet. What differs there:
+
+- The values of an option are the rows of a command's table, so you can search every column.
+- `⏎` on a text that no value matches takes that text. Lists of the platform can be shortened.
+- A command that reads a secret on stdin has a hidden field, `<stdin>`.
+- `⏎` in the history asks again what the command needs: a secret, or whether to run it outside CI.
+- `q` also stops the running command.
 
 ## qits from inside the platform
 

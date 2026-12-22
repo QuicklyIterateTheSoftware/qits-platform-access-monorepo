@@ -73,6 +73,7 @@ type Command struct {
 	// For commands written in Go only.
 	ExitCodes []string `json:"-"` // what 0, 1, 2, ... mean, when help must differ
 	NoOutput  bool     `json:"-"` // there is no -o
+	Hidden    bool     `json:"-"` // left out of the help of its group
 }
 
 // Timeout is how long to wait for the answer to begin; 0 is the default.

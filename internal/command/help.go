@@ -15,6 +15,11 @@ const (
 	column = 28
 )
 
+const (
+	OutputHelp = "table (the default) is for people. json: the service's answer, pretty-printed."
+	YesHelp    = "Do not ask for the confirmation."
+)
+
 var exitCodes = []string{
 	"Done.",
 	"The platform refused (the message names the status), or cannot be reached.",
@@ -34,15 +39,7 @@ func (n *Node) Help(w io.Writer) {
 	var notes, examples []string
 	if c := n.Command; c != nil {
 		text(w, c.Summary)
-		options, notes, examples = rows(c), slices.Clone(c.Notes), c.Examples
-		if c.Stdin == "body" {
-			notes = append(notes, "Reads the body on stdin, as JSON. With nothing on stdin it sends nothing, prints the body's JSON schema and exits with 0.")
-		} else if field, ok := strings.CutPrefix(c.Stdin, "body."); ok {
-			notes = append(notes, "Reads the "+field+" on stdin, as text.")
-		}
-		if len(c.Roles) > 0 {
-			notes = append(notes, "Takes one of the roles "+strings.Join(c.Roles, ", ")+".")
-		}
+		options, notes, examples = rows(c), Notes(c), c.Examples
 	}
 	text(w, n.Group.Summary)
 	notes = append(notes, n.Group.Notes...)
@@ -54,7 +51,7 @@ func (n *Node) Help(w io.Writer) {
 		row{"  -h, --help", "Show this help message and exit."},
 		row{version, "Print version information and exit."})
 	if n.hasOutput() {
-		options = append(options, row{"  -o, --output=table|json", "table (the default) is for people. json: the service's answer, pretty-printed."})
+		options = append(options, row{"  -o, --output=table|json", OutputHelp})
 	}
 	slices.SortStableFunc(options, func(a, b row) int { return strings.Compare(sortName(a.left), sortName(b.left)) })
 	table(w, options)
@@ -62,6 +59,9 @@ func (n *Node) Help(w io.Writer) {
 		fmt.Fprintln(w, "Commands:")
 		var commands []row
 		for _, child := range n.Sorted() {
+			if child.Hidden() {
+				continue
+			}
 			summary := child.Group.Summary
 			if child.Command != nil {
 				summary = child.Command.Summary
@@ -84,12 +84,8 @@ func (n *Node) Help(w io.Writer) {
 		}
 	}
 	if n.Command != nil {
-		meanings := n.Command.ExitCodes
-		if meanings == nil {
-			meanings = exitCodes
-		}
 		fmt.Fprint(w, "\nExit codes:\n")
-		for code, meaning := range meanings {
+		for code, meaning := range ExitCodes(n.Command) {
 			fmt.Fprintf(w, "  %d   %s\n", code, strings.ReplaceAll(wrap(meaning, width-6, ""), "\n", "\n      "))
 		}
 	}
@@ -99,6 +95,28 @@ func (n *Node) Help(w io.Writer) {
 			fmt.Fprintln(w, "  "+example) // whole, so it can be copied
 		}
 	}
+}
+
+// Notes are the command's own, and what follows from its other fields.
+func Notes(c *index.Command) []string {
+	notes := slices.Clone(c.Notes)
+	if c.Stdin == "body" {
+		notes = append(notes, "Reads the body on stdin, as JSON. With nothing on stdin it sends nothing, prints the body's JSON schema and exits with 0.")
+	} else if field, ok := strings.CutPrefix(c.Stdin, "body."); ok {
+		notes = append(notes, "Reads the "+field+" on stdin, as text.")
+	}
+	if len(c.Roles) > 0 {
+		notes = append(notes, "Takes one of the roles "+strings.Join(c.Roles, ", ")+".")
+	}
+	return notes
+}
+
+// ExitCodes say what 0, 1, 2, ... mean.
+func ExitCodes(c *index.Command) []string {
+	if c.ExitCodes != nil {
+		return c.ExitCodes
+	}
+	return exitCodes
 }
 
 func text(w io.Writer, line string) {
@@ -121,16 +139,7 @@ func rows(c *index.Command) []row {
 		if arg.Fixed != nil || arg.Hidden {
 			continue
 		}
-		description := arg.Description
-		if values := enum(arg); values != "" {
-			description = strings.TrimSpace(description + " One of: " + values + ".")
-		}
-		if arg.Default != nil && !arg.Switch() {
-			description = strings.TrimSpace(fmt.Sprintf("%s Default: %v.", description, stated(arg.Default)))
-		}
-		if slices.Contains(c.ExactlyOne, arg.Key) {
-			description = strings.TrimSpace(description + " Exactly one of the options " + strings.Join(labels(c), " and ") + ".")
-		}
+		description := Describe(c, arg)
 		if len(arg.Options) == 0 {
 			out = append(out, row{"      " + arg.Value(), description})
 			continue
@@ -142,9 +151,24 @@ func rows(c *index.Command) []row {
 		out = append(out, row{left, description})
 	}
 	if c.Confirm != "" {
-		out = append(out, row{"      --yes", "Do not ask for the confirmation."})
+		out = append(out, row{"      --yes", YesHelp})
 	}
 	return out
+}
+
+// Describe is the argument's description with its values and default.
+func Describe(c *index.Command, arg index.Arg) string {
+	description := arg.Description
+	if values := enum(arg); values != "" {
+		description = strings.TrimSpace(description + " One of: " + values + ".")
+	}
+	if arg.Default != nil && !arg.Switch() {
+		description = strings.TrimSpace(fmt.Sprintf("%s Default: %v.", description, stated(arg.Default)))
+	}
+	if slices.Contains(c.ExactlyOne, arg.Key) {
+		description = strings.TrimSpace(description + " Exactly one of the options " + strings.Join(labels(c), " and ") + ".")
+	}
+	return description
 }
 
 func enum(arg index.Arg) string {

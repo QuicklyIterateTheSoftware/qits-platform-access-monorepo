@@ -296,3 +296,15 @@ func TestAVersionOfItsOwn(t *testing.T) {
 		t.Errorf("%v %+v", err, line)
 	}
 }
+
+func TestAHiddenCommandIsInNoList(t *testing.T) {
+	root := NewTree([]index.Command{{Command: "a x", Hidden: true}, {Command: "b x", Hidden: true}, {Command: "b y"}}, nil)
+	var out strings.Builder
+	root.Help(&out)
+	if got := out.String(); strings.Contains(got, "\n  a ") || !strings.Contains(got, "\n  b ") {
+		t.Error(got)
+	}
+	if _, err := root.Parse([]string{"a", "x"}); err != nil {
+		t.Error("it still runs:", err)
+	}
+}
