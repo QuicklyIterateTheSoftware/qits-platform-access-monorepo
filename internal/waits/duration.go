@@ -96,11 +96,11 @@ func until(given string, now time.Time) (string, error) {
 	if left <= 0 {
 		return "", failure.Usagef("--until %s is not in the future: it is %s now.", given, is)
 	}
-	if rest := left % time.Second; rest > 0 {
-		left += time.Second - rest
-	}
 	if left > longest {
 		return "", failure.Usagef("--until %s is more than 24h away (it is %s now): the most any wait may run is 24h.", given, is)
+	}
+	if rest := left % time.Second; rest > 0 {
+		left += time.Second - rest
 	}
 	return isoText(left), nil
 }
