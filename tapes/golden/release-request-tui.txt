@@ -718,7 +718,7 @@
  ┌ release-request ──────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ List release requests: of the whole project, or of one repository with -- │
  │   steps               List the steps of the project's release requests in the order the platfor │
- │                                                                                                 │
+ │   preparers           List the release preparers: the one container on each target that runs th │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -749,7 +749,7 @@
  ┌ release-request ──────────────────────────────────────────────────────────────────────── /list  ┐
  │   list              ▸ List release requests: of the whole project, or of one repository with -- │
  │   steps               List the steps of the project's release requests in the order the platfor │
- │                                                                                                 │
+ │   preparers           List the release preparers: the one container on each target that runs th │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
