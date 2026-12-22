@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T18:45:08Z",
+ "madeAt": "2026-12-22T18:52:11Z",
  "services": [
   {
    "service": "certificates",
@@ -1724,7 +1724,6 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"63fff78c3268b66559d0074eee6c468b6f2a485737fe3722c31eed4cdb0856e1\"",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -1753,6 +1752,54 @@
     }
    },
    "commands": [
+    {
+     "command": "maintenance adoption latest",
+     "summary": "List each library's newest release and how far it got: how many of the repositories downstream of it adopted it, of how many there are.",
+     "notes": [
+      "A library no repository consumes is not listed.",
+      "`qits maintenance adoption release <repository> <version>` shows who has not adopted it yet.",
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits maintenance adoption latest",
+      "qits maintenance adoption latest --project qits",
+      "qits maintenance adoption latest -o json"
+     ],
+     "operationId": "listLatestAdoption",
+     "method": "GET",
+     "path": "/maintenance/api/adoption/latest",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "project",
+       "in": "query",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "Only this project's libraries: its slug or name; its id works too.",
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "repositories",
+      "columns": [
+       "repository",
+       "version",
+       "adopted",
+       "adopters"
+      ]
+     }
+    },
     {
      "command": "maintenance adoption release",
      "summary": "Follow one release through every repository downstream of it: whether each one adopted it, how far downstream it is, which repositories it reaches it through, and the version of it that adopted the release.",
@@ -1806,6 +1853,58 @@
        "adoptedAt",
        "archetype",
        "via"
+      ]
+     }
+    },
+    {
+     "command": "maintenance artifacts",
+     "summary": "List the released artifacts: every package, image and daemon the platform's repositories publish, at its newest released version, with the repository that releases it, when, how far its SBOM got, how many repositories pin it and how many of those are behind.",
+     "notes": [
+      "`qits maintenance sbom versions` lists one artifact's older versions.",
+      "sbomStatus is PENDING, INGESTED, MISSING or FAILED.",
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits maintenance artifacts",
+      "qits maintenance artifacts --repository qits-eventstream-javalib",
+      "qits maintenance artifacts -o json"
+     ],
+     "operationId": "listArtifacts",
+     "method": "GET",
+     "path": "/maintenance/api/artifacts",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "repository",
+       "in": "query",
+       "name": "repository",
+       "options": [
+        "--repository"
+       ],
+       "type": "string",
+       "description": "Only the artifacts this repository releases: its name; a former name or its id works too. A repository nobody knows answers an empty list.",
+       "completes": "repositories list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "ecosystem",
+       "repository",
+       "version",
+       "latest",
+       "occurredAt",
+       "sbomStatus",
+       "dependentCount",
+       "behindCount"
       ]
      }
     },
@@ -1995,6 +2094,71 @@
      }
     },
     {
+     "command": "maintenance memory-limits",
+     "summary": "The memory-limit decision for each deployed application: the declared limit, the ten-day working-set peak the rule judges, the headroom, and the decision (raise, lower, keep, held) with its reason. A dry run: it proposes nothing.",
+     "notes": [
+      "The rule always judges ten days. `qits observe memory` shows the measured days.",
+      "-o json also has the budget of all limits, and the measured services that no deployment file declares.",
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits maintenance memory-limits",
+      "qits maintenance memory-limits --repository qits-artifacts-goservice",
+      "qits maintenance memory-limits --application qits-artifacts -o json"
+     ],
+     "operationId": "getMemoryLimits",
+     "method": "GET",
+     "path": "/maintenance/api/memory-limits",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "query",
+       "name": "application",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "Only this application, such as qits-artifacts. unclaimed then has this service alone."
+      },
+      {
+       "key": "repository",
+       "in": "query",
+       "name": "repository",
+       "options": [
+        "--repository"
+       ],
+       "type": "string",
+       "description": "Only the applications this repository deploys, by its name, such as qits-artifacts-goservice. unclaimed is then empty.",
+       "completes": "repositories list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "decisions",
+      "columns": [
+       "application",
+       "repository",
+       "current",
+       "workingSetPeakBytes",
+       "headroomBytes",
+       "oomKills",
+       "proposed",
+       "reason",
+       "explanation",
+       "heldBecause",
+       "problem"
+      ]
+     }
+    },
+    {
      "command": "maintenance repositories dependents",
      "summary": "List the artifacts one repository publishes, and how many released artifacts embed each one.",
      "notes": [
@@ -2126,6 +2290,76 @@
        "groups",
        "pins",
        "transitives"
+      ]
+     }
+    },
+    {
+     "command": "maintenance sbom reread",
+     "summary": "Queue a fresh read of one released version's SBOM.",
+     "notes": [
+      "The read happens asynchronously: this only queues it and prints the job's id. Run `qits maintenance sbom versions` again, once it has had time to run, to see the result."
+     ],
+     "examples": [
+      "qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream --version 2026.811.1"
+     ],
+     "operationId": "ingestArtifactSbom",
+     "method": "POST",
+     "path": "/maintenance/api/artifacts/ingest",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.ecosystem",
+       "in": "body",
+       "name": "ecosystem",
+       "options": [
+        "--ecosystem"
+       ],
+       "type": "string",
+       "description": "The package ecosystem, in any case.",
+       "enum": [
+        "maven",
+        "npm",
+        "docker",
+        "go",
+        "daemon"
+       ],
+       "required": true
+      },
+      {
+       "key": "body.name",
+       "in": "body",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream).",
+       "required": true
+      },
+      {
+       "key": "body.version",
+       "in": "body",
+       "name": "version",
+       "options": [
+        "--version"
+       ],
+       "type": "string",
+       "description": "The released version to read again.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id"
       ]
      }
     },

@@ -265,25 +265,6 @@
    "- --output and --deployments-url may come before or after the command."
   ]
  },
- "maintenance": {
-  "description": [
-   "Jobs of qits-maintenance: bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, artifacts lists every released artifact at its newest version, and adoption shows how far the libraries' releases got adopted."
-  ],
-  "notesTitle": "Notes",
-  "notes": [
-   "- --project, --repository, --output and --maintenance-url may come before or after the command."
-  ]
- },
- "maintenance sbom": {
-  "description": [
-   "One artifact's released versions and whether qits-maintenance has read each one's SBOM. `versions` lists them; `reread` queues a fresh read of one."
-  ]
- },
- "maintenance adoption": {
-  "description": [
-   "How far the libraries' releases got adopted. `latest` lists each library's newest release and how many downstream repositories adopted it; `release` follows one release through every downstream repository."
-  ]
- },
  "userflows": {
   "description": [
    "What a repository's UI sets off on the platform: trace shows, for each UI interaction, the calls it makes, the calls behind them and the domain event names they publish."

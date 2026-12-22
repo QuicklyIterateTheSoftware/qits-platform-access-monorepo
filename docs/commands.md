@@ -269,10 +269,11 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 |---|---|---|---|---|---|---|---|---|
 | `maintenance bumps` | `GET /maintenance/api/bumps/standing` | the inherited `--project` and `--repository` do nothing | none | no | table: it renames the states (HELD is shown as IN FLIGHT) and shows only the first change | read | generated | - |
 | `maintenance sbom versions` | `GET /maintenance/api/artifacts/versions` | - | none | no | - | read | generated | - |
-| `maintenance sbom reread` | `POST /maintenance/api/artifacts/ingest` | - | none | no | text is a fixed sentence with the job id | write | hand-written | hand-written until this is generated: declare the 202 answer `{id}` in the spec: the service sends it, the Go spec has no answer body |
-| `maintenance artifacts` | `GET /maintenance/api/artifacts` | `--repository` is filtered by the CLI; `--project` is refused | none | no; the filter is ignored in JSON today | - | read | hand-written | hand-written until this is generated: a `repository` query parameter |
-| `maintenance adoption latest` | (project) `GET /maintenance/api/adoption/latest` | `--project` (id, slug or name, looked up); `--repository` is refused | none | no | - | read | hand-written | hand-written until this is generated: `project` accepts slug and name; the service compares it with the id only |
+| `maintenance sbom reread` | `POST /maintenance/api/artifacts/ingest` | - | none | no | - | write | generated | - |
+| `maintenance artifacts` | `GET /maintenance/api/artifacts` | - | none | yes: `--repository` filters the JSON too | - | read | generated | the service has a `repository` parameter |
+| `maintenance adoption latest` | `GET /maintenance/api/adoption/latest` | - | none | no | - | read | generated | `project` takes the slug or name |
 | `maintenance adoption release` | `GET /maintenance/api/adoption/by-release` | two positionals become query parameters; the inherited `--project` and `--repository` are refused | none | no | table: it counts the adopters | read | generated | - |
+| `maintenance memory-limits` | `GET /maintenance/api/memory-limits` | - | none | no | the table has bytes | read | generated | the other half of `observe memory --limits`, with `--application` for `--service` |
 | `userflows trace` | `GET /maintenance/api/userflows/traces` | - | none | no | table: a recursive tree of calls, events and reactions | read | hand-written | hand-written until this is generated: table only: the operation also answers the tree as text/plain. The JSON is generated today |
 
 ## orchestrator

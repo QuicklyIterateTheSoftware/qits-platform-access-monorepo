@@ -22,14 +22,16 @@
 ==== type /maintenance, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ maintenance ──────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   adoption            ▸ How far the libraries' releases got adopted. `latest` lists each library's newest │
+>  │   adoption            ▸ How far the libraries' releases got adopted.                                      │
    │   artifacts             List the released artifacts: every package, image and daemon the platform's repos │
    │   bumps                 List the owed version bumps: every repository owed a bump, whether a release requ │
    │   dependencies          The dependencies the platform's repositories pin and its releases embed.          │
+   │   memory-limits         The memory-limit decision for each deployed application: the declared limit, the  │
    │   repositories          One repository's dependencies, and what depends on it.                            │
    │   sbom                  One artifact's released versions and whether qits-maintenance has read each one's │
    │                                                                                                           │
-  (3 more rows like this)
+   │                                                                                                           │
+   │                                                                                                           │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits maintenance
@@ -41,11 +43,10 @@
 ==== type /artifacts, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ maintenance ▸ artifacts ──────────────────────────────────────────────────────────────────────────────────┐
->  │   --project           ▸ (any)                                                                             │
-   │   --repository          (any)                                                                             │
+>  │   --repository        ▸ (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
-  (6 more rows like this)
+  (7 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits maintenance artifacts
@@ -57,22 +58,21 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ maintenance ▸ artifacts ──────────────────────────────────────────────────────────────────────────────────┐
->  │   --project           ▸ (any)                                                                             │
-   │   --repository          (any)                                                                             │
+>  │   --repository        ▸ (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
-  (6 more rows like this)
+  (7 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits maintenance artifacts
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ NAME                                     ECOSYSTEM  REPOSITORY   VERSION     LATEST      RELEASED         │
+   │ NAME                                     ECOSYSTEM  REPOSITORY   VERSION     LATEST      OCCURRED AT      │
    │ @qits/contract-ui                        npm        contract-f…  2026.1103…  -           2026-01-01 00:00 │
    │ contract-daemon                          daemon     contract-d…  2026.1104…  -           2026-01-01 00:00 │
    │ eu.wohlben.qits:contract-core            maven      contract-j…  2026.1101…  2026.1101…  2026-01-01 00:00 │
    │ eu.wohlben.qits:contract-service-client  maven      contract-s…  2026.1102…  -           2026-01-01 00:00 │
    │ qits/contract-service                    docker     contract-s…  2026.1102…  -           2026-01-01 00:00 │
-   │ Not shown, for the terminal is too narrow: SBOM, DEPENDENTS, BEHIND.                                      │
+   │ Not shown, for the terminal is too narrow: SBOM STATUS, DEPENDENT COUNT, BEHIND COUNT.                    │
    │                                                                                                           │
   (5 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

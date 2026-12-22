@@ -1,13 +1,21 @@
 ==== $ qits maintenance artifacts (exit 0)
   # released artifacts, some behind
   $ qits maintenance artifacts
-  NAME                                     ECOSYSTEM  REPOSITORY   VERSION      LATEST      RELEASED    SBOM
-  @qits/contract-ui                        npm        contract-f…  2026.1103.1  -           2026-01-01  MISSING
-  contract-daemon                          daemon     contract-d…  2026.1104.1  -           2026-01-01  INGESTED
-  eu.wohlben.qits:contract-core            maven      contract-j…  2026.1101.2  2026.1101…  2026-01-01  INGESTED
-  eu.wohlben.qits:contract-service-client  maven      contract-s…  2026.1102.1  -           2026-01-01  INGESTED
-  qits/contract-service                    docker     contract-s…  2026.1102.1  -           2026-01-01  INGESTED
-  Not shown, for the terminal is too narrow: DEPENDENTS, BEHIND.
+  NAME                                     ECOSYSTEM  REPOSITORY  VERSION     LATEST      OCCURRED A  SBOM STAT…
+  @qits/contract-ui                        npm        contract-…  2026.1103…  -           2026-01-01  MISSING
+  contract-daemon                          daemon     contract-…  2026.1104…  -           2026-01-01  INGESTED
+  eu.wohlben.qits:contract-core            maven      contract-…  2026.1101…  2026.1101…  2026-01-01  INGESTED
+  eu.wohlben.qits:contract-service-client  maven      contract-…  2026.1102…  -           2026-01-01  INGESTED
+  qits/contract-service                    docker     contract-…  2026.1102…  -           2026-01-01  INGESTED
+  Not shown, for the terminal is too narrow: DEPENDENT COUNT, BEHIND COUNT.
+
+==== $ qits maintenance artifacts --repository contract-service (exit 0)
+  # released artifacts of one repository
+  $ qits maintenance artifacts --repository contract-service
+  NAME                                     ECOSYSTEM  REPOSITORY   VERSION      LATEST  OCCURRED AT  SBOM STATUS
+  eu.wohlben.qits:contract-service-client  maven      contract-s…  2026.1102.1  -       2026-01-01   INGESTED
+  qits/contract-service                    docker     contract-s…  2026.1102.1  -       2026-01-01   INGESTED
+  Not shown, for the terminal is too narrow: DEPENDENT COUNT, BEHIND COUNT.
 
 ==== $ qits maintenance adoption latest (exit 0)
   # released libraries, some adopted
@@ -16,10 +24,22 @@
   contract-events-javalib  2026.905.3  0        1
   contract-ui-jslib        2026.905.1  1        2
 
+==== $ qits maintenance adoption latest --project contract (exit 0)
+  # released libraries of a project named by its slug
+  $ qits maintenance adoption latest --project contract
+  REPOSITORY               VERSION     ADOPTED  ADOPTERS
+  contract-events-javalib  2026.905.3  0        1
+  contract-ui-jslib        2026.905.1  1        2
+
+==== $ qits maintenance memory-limits --application contract-service (exit 0)
+  # the memory-limit decision of one application
+  $ qits maintenance memory-limits --application contract-service
+  APPLICATION       REPOSITORY  CURRENT  WORKING SET…  HEADROOM BY…  OOM KILLS  PROPOSED  REASON     EXPLANATION
+  contract-service  contract-…  256m     251658240     16777216      1          384m      RAISE_OOM  OOM-killed…
+  Not shown, for the terminal is too narrow: HELD BECAUSE, PROBLEM.
+
 ==== $ qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream --version 2026.811.1 (exit 0)
   # manifests that pin artifacts
   $ qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream --version 2026.811.1
-  Queued an SBOM read of eu.wohlben.qits:qits-eventstream 2026.811.1 (maven): job 00000000-0000-4000-8000-000000
-  000001
-  It is read asynchronously; run `qits maintenance sbom versions` again to see the result.
+  id  00000000-0000-4000-8000-000000000001
 

@@ -407,6 +407,30 @@ allowed:
     is: 'table: Go «», Java «No egress grants.*»'
     why: Go says on stderr that a table is empty
     ticket: qits-4393
+  - command: maintenance adoption latest
+    is: '(exit: Go . after .*, Java 2 after .*«No project has the id, slug or name .*|request: Go GET /maintenance/api/adoption/latest\?.*, Java GET /projects/api/projects.*)'
+    why: the service looks the project up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: maintenance adoption latest
+    is: '(help: only Java has --repository=|mcp: only Java has repository: string)'
+    why: Java refuses this option, which the group gives it
+    ticket: qits-4393
+  - command: maintenance artifacts
+    is: 'request: GET /maintenance/api/artifacts: Go \?repository=\S+, Java nothing'
+    why: the service filters, so the JSON is filtered too
+    ticket: qits-4393
+  - command: maintenance artifacts
+    is: '(help: only Java has --project=|mcp: only Java has project: string)'
+    why: Java refuses this option, which the group gives it
+    ticket: qits-4393
+  - command: maintenance sbom reread
+    is: '(help: only Java has --(project|repository)=|mcp: only Java has (project|repository): string)'
+    why: these two options, which the group gives it, do nothing in Java
+    ticket: qits-4393
+  - command: maintenance sbom reread
+    is: "(mcp: only (Go|Java) has ecosystem: string.*|exit: Go 2 after nothing «Invalid value for option '--ecosystem'.*|request: POST /maintenance/api/artifacts/ingest: Go .*\"ecosystem\":\"maven\".*, Java .*\"ecosystem\":\"MAVEN\".*)"
+    why: the spec names the ecosystems; the service refuses the others
+    ticket: qits-4393
   - command: observe rules list
     is: '(exit: Go . after .*, Java 2 after .*«No project has the id, slug or name .*|request: Go GET /observability/api/rules\?.*, Java GET /projects/api/projects.*)'
     why: the service looks the names up; it answers an unknown one with HTTP 404
@@ -1248,21 +1272,6 @@ written:
     - { line: "repositories remote-login" }
     - { line: "repositories remote-login --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[]}" }
     - { line: "repositories remote-login --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[{\"repository\":{\"id\":\"a\",\"name\":\"qits-ci-service\",\"backupUrl\":null}}]}" }
-  maintenance artifacts:
-    - { line: "maintenance artifacts" }
-    - { line: "maintenance artifacts --repository nonsense" }
-    - { line: "maintenance artifacts --project x" }
-    - { line: "maintenance artifacts", says: "GET /maintenance/api/artifacts 403" }
-  maintenance adoption latest:
-    - { line: "maintenance adoption latest" }
-    - { line: "maintenance adoption latest --project contract-00000001" }
-    - { line: "maintenance adoption latest --repository x" }
-    - { line: "maintenance adoption latest --project nonsense" }
-    - { line: "maintenance adoption latest", says: "GET /maintenance/api/adoption/latest 200", body: "{\"repositories\":[]}" }
-  maintenance sbom reread:
-    - { line: "maintenance sbom reread --ecosystem maven --name a:b --version 1" }
-    - { line: "maintenance sbom reread --ecosystem maven --name a:b" }
-    - { line: "maintenance sbom reread --ecosystem maven --name a:b --version 1", says: "POST /maintenance/api/artifacts/ingest 404" }
   userflows trace:
     - { line: "userflows trace --consumer qits-landing-app" }
     - { line: "userflows trace --consumer a --interaction b" }
