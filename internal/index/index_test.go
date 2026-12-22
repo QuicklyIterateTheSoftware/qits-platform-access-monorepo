@@ -59,8 +59,12 @@ func TestFromSpec(t *testing.T) {
 	if err != nil || part.SpecVersion != "7" || len(part.Commands) != 8 {
 		t.Fatal(err, part.SpecVersion, len(part.Commands))
 	}
-	if len(problems) != 1 || !strings.Contains(problems[0], "`parts broken` is left out") {
+	if len(problems) != 2 || !strings.Contains(problems[0], "`parts broken` is left out") ||
+		!strings.Contains(problems[1], "the group `shelves` is left out") {
 		t.Error(problems)
+	}
+	if group := part.Groups["parts"]; len(part.Groups) != 2 || group.Summary != "The parts on the shelves." || len(group.Notes) != 1 {
+		t.Errorf("%+v", part.Groups)
 	}
 	list := part.command(t, "parts list")
 	var keys []string

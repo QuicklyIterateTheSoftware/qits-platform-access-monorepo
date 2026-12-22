@@ -124,6 +124,8 @@ qits-integrations-golib.
 
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
+- **Parsing is our own**, not the library's `Action.Parse`: messages and exit codes are picocli's, and
+  the index holds no `Action`.
 - **Output:** the answer goes to stdout, everything said about it to stderr. A pipe gets full cells
   and texts as they are. A terminal gets rows cut to its width, but never the first column, and no
   control character.

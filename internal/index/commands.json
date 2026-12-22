@@ -1,6 +1,6 @@
 {
- "format": 1,
- "madeAt": "2026-12-22T11:53:11Z",
+ "format": 2,
+ "madeAt": "2026-12-22T11:54:20Z",
  "services": [
   {
    "service": "certificates",

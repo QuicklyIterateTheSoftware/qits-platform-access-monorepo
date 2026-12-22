@@ -3,6 +3,7 @@
 package command
 
 import (
+	"cmp"
 	"maps"
 	"slices"
 	"strings"
@@ -18,16 +19,26 @@ type Node struct {
 	Children map[string]*Node
 }
 
-// NewTree puts the commands and the groups' texts in a tree.
+// NewTree puts the commands and the groups' texts in a tree. Services may
+// share a group: the first summary by service name wins, and all notes show.
 func NewTree(commands []index.Command, parts []index.Part) *Node {
 	root := &Node{}
 	for i := range commands {
 		root.at(commands[i].Command).Command = &commands[i]
 	}
+	parts = slices.Clone(parts)
+	slices.SortFunc(parts, func(a, b index.Part) int { return strings.Compare(a.Service, b.Service) })
 	for _, part := range parts {
 		for words, group := range part.Groups {
-			if node := root.Find(strings.Fields(words)); node != nil {
-				node.Group = group
+			node := root.Find(strings.Fields(words))
+			if node == nil {
+				continue
+			}
+			node.Group.Summary = cmp.Or(node.Group.Summary, group.Summary)
+			for _, note := range group.Notes {
+				if !slices.Contains(node.Group.Notes, note) {
+					node.Group.Notes = append(node.Group.Notes, note)
+				}
 			}
 		}
 	}

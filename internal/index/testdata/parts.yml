@@ -1,6 +1,10 @@
 # A made-up service that uses each field of x-qits-action.
 openapi: 3.1.0
 info: { title: parts, version: "7" }
+x-qits-action-groups:
+  parts: { summary: The parts on the shelves., notes: [A shelf holds many parts.] }
+  nowhere: { summary: x }
+  shelves: { summary: [not, text] }
 components:
   schemas:
     Part:

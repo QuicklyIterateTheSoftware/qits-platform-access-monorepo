@@ -26,8 +26,6 @@ func tree(t *testing.T) *Node {
 		}
 		parts = append(parts, part)
 	}
-	parts[1].Groups = map[string]index.Group{
-		"parts": {Summary: "The parts on the shelves.", Notes: []string{"A shelf holds many parts."}}, "nowhere": {Summary: "x"}}
 	commands, _ := index.Commands(parts, index.Index{})
 	return NewTree(commands, parts)
 }
@@ -260,5 +258,17 @@ func TestHelp(t *testing.T) {
 func TestStated(t *testing.T) {
 	if stated(5.0) != json.Number("5") || stated("a") != "a" {
 		t.Error("stated")
+	}
+}
+
+func TestServicesShareAGroup(t *testing.T) {
+	part := func(service, summary string, notes ...string) index.Part {
+		return index.Part{Service: service, Groups: map[string]index.Group{"g": {Summary: summary, Notes: notes}}}
+	}
+	commands := []index.Command{{Command: "g x"}}
+	parts := []index.Part{part("c", "Third.", "Two.", "Three."), part("b", "Second.", "One.", "Two."), part("a", "", "One.")}
+	got := NewTree(commands, parts).Find([]string{"g"}).Group
+	if got.Summary != "Second." || strings.Join(got.Notes, " ") != "One. Two. Three." {
+		t.Errorf("%+v", got)
 	}
 }

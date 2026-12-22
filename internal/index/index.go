@@ -15,7 +15,7 @@ import (
 
 // Format is raised when an older cache can no longer be read, or when a spec
 // that did not change now makes other commands.
-const Format = 1
+const Format = 2
 
 //go:embed commands.json
 var shipped []byte
@@ -33,7 +33,6 @@ type Part struct {
 	SpecVersion string `json:"specVersion"`
 	ETag        string `json:"etag,omitempty"`
 	// Groups describe the words above the commands ("orchestrator").
-	// FromSpec fills this once package actions reads x-qits-action-groups (qits-4663).
 	Groups   map[string]Group `json:"groups,omitempty"`
 	Commands []Command        `json:"commands"`
 }

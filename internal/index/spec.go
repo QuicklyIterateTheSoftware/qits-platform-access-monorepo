@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -23,6 +24,10 @@ func FromSpec(service string, raw []byte) (part Part, problems []string, err err
 	if err != nil {
 		return part, nil, err
 	}
+	groups, err := actions.ReadActionGroups(raw)
+	if err != nil {
+		return part, nil, err
+	}
 	version, _ := at(doc, "info", "version").(string)
 	part = Part{Service: service, SpecVersion: version, Commands: []Command{}}
 	claimed := map[string]bool{}
@@ -37,6 +42,17 @@ func FromSpec(service string, raw []byte) (part Part, problems []string, err err
 		}
 		claimed[action.Command] = true
 		part.Commands = append(part.Commands, c)
+	}
+	for _, words := range slices.Sorted(maps.Keys(groups)) {
+		group := groups[words]
+		if len(group.Problems) > 0 {
+			problems = append(problems, fmt.Sprintf("%s: the help of the group `%s` is left out: %s", service, words, strings.Join(group.Problems, "; ")))
+			continue
+		}
+		if part.Groups == nil {
+			part.Groups = map[string]Group{}
+		}
+		part.Groups[words] = Group{Summary: group.Summary, Notes: group.Notes}
 	}
 	slices.SortFunc(part.Commands, func(a, b Command) int { return strings.Compare(a.Command, b.Command) })
 	return part, problems, nil
@@ -68,12 +84,10 @@ func commandOf(doc map[string]any, a actions.Action) (Command, error) {
 			Required: arg.Required, Default: arg.Default, Fixed: arg.Fixed,
 			Negate: arg.Negate, Words: arg.Words, Completes: arg.Completes,
 		}
-		value := arg.Schema
 		if arg.Type == "array" {
-			value = value.Items()
-			out.Items, out.Enum = value.Type(), value.Enum()
+			out.Items, out.Enum = arg.Value().Type(), arg.Value().Enum()
 		}
-		out.Minimum, out.Maximum = number(value.Node()["minimum"]), number(value.Node()["maximum"])
+		out.Minimum, out.Maximum = arg.Value().Range()
 		c.Args = append(c.Args, out)
 	}
 	slices.SortFunc(c.Args, func(a, b Arg) int {
@@ -103,19 +117,6 @@ func roles(operation map[string]any) []string {
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
-}
-
-func number(v any) *float64 {
-	var n float64
-	switch v := v.(type) {
-	case int:
-		n = float64(v)
-	case float64:
-		n = v
-	default:
-		return nil
-	}
-	return &n
 }
 
 func at(node any, path ...string) any {
