@@ -123,6 +123,7 @@ written in Go.
     internal/handwritten  what a command written in Go states
     internal/update    `qits update` and the automatic update
     internal/cli       runs one command line and prints the answer: json.go, or table.go for people
+    internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
 
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
@@ -133,7 +134,7 @@ written in Go.
   control character.
 - **A command written in Go** has a package with a `handwritten.Command`: name, help, options and
   exit codes in the form of a generated command, why MCP or the TUI does not offer it (`NoMCP`,
-  `NoTUI`; empty offers it), and `Run`. Add it to `handWritten` in `cmd/qits/main.go` and to
+  `NoTUI`; empty offers it), whether it only reads (`Reads`), and `Run`. Add it to `handWritten` in `cmd/qits/main.go` and to
   `docs/commands.md` with the reason. It wins over a generated command of the same name. `Run`
   prints to `call.Out`, and a `failure.Error` ends it with a message and an exit code.
 - **The update** replaces the file of `/proc/self/exe`, so it must run in the installed Go file,
@@ -144,6 +145,30 @@ written in Go.
 - **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:
   `QITS_GOLDEN_UPDATE=true` writes them. After a change to the session, a message or the JSON layout,
   compare with the Java CLI, also after a change to the update: `QITS_JAVA_CLI=<its binary> go test -tags javacli ./cmd/qits`.
+
+## The Go MCP service
+
+`qits mcp` (`internal/mcpserver`) serves the Go commands as tools. It is to replace the Java service
+below, whose names, schemas and answers it keeps, and runs beside it as `mcp-next.qits.<domain>`.
+
+- **Tools come from the index** (`tools.go`), none from code of its own. A read-only connection sees
+  the GETs, and the commands in Go with `Reads`. Commands with `confirm` or `NoMCP` are no tools;
+  the instructions list them.
+- **A call has only its caller's bearer** (`server.go`): each has its own `platform.Platform` with
+  `Handed` set, and `environment` passes on addresses only. So a command in Go must take all from its
+  `handwritten.Call`, never from `os.Getenv`, the home folder or a package variable.
+- **The server's own idp client** reads the services' specs, every 10 minutes and after a 404,
+  checks `qits_tok_` tokens and exports telemetry. The index is the only state that calls share.
+- **No sessions:** the SDK (github.com/modelcontextprotocol/go-sdk) runs stateless. It speaks the
+  protocols with `initialize` and the one without (2026-07-28).
+- **Limits:** 10 MiB a request, 4 MiB an answer of a service, 64 calls at once, one minute a call on
+  top of the command's own timeout.
+- **Telemetry** is behind the build tag `telemetry`, which only the image sets: the exporters add
+  8 MB and 1 ms to every start of the CLI.
+- **Image and deployment:** the MCP image holds both services. `.config/qits/deployments.next.yml` is
+  a variant, so qits-deployments sets `QITS_VARIANT=next`, and `docker/mcp-entrypoint.sh` starts Go.
+- **Try it:** `QITS_DOMAIN=<domain> QITS_HTTP_ADDR=127.0.0.1:8080 go run ./cmd/qits mcp`. Test it
+  with `go test -race ./internal/mcpserver`.
 
 ## The MCP service
 

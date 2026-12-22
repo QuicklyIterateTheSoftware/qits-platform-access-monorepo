@@ -1,0 +1,21 @@
+# The Go MCP service (`qits mcp`, qits-4506) beside today's: the same release and image, as an
+# application of its own at mcp-next.qits.<domain>. docker/mcp-entrypoint.sh starts it, because
+# qits-deployments sets QITS_VARIANT=next. To retire it: remove `variants:` from deployments.yml and
+# retire the application.
+application: qits-platform-access-mcp-next
+image: qits-platform-access-mcp-service
+
+routes: /mcp
+host: mcp-next
+health_path: /q/health/ready
+memory: 256m
+
+# As in deployments.yml, which gives the reasons.
+exposure: private
+tls: wildcard
+ingress: direct
+certificate_reload: restart
+
+# Its own client: it introspects qits_tok_ tokens, exports telemetry, and reads the services' specs
+# for the tools. A tool call never uses it: that carries the caller's bearer.
+resources: idp:client
