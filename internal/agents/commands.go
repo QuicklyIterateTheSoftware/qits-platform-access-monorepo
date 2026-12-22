@@ -152,7 +152,7 @@ var Commands = []handwritten.Command{
 			Notes: []string{
 				"POST /workspaces/api/agents/{id}/renew-token with {\"force\": false|true}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project). qits:agent and qits:system are refused (HTTP 403) by design.",
 				"The answer is the agent, as restart's, and whether the old token was deleted at qits-idp (oldTokenDeleted). The token itself is never printed. For a standing agent the old token is refused the moment the new one is minted.",
-				"HTTP 409 AGENT_BUSY when a turn is running (--force stops it and renews anyway), AGENT_REMOVED, or AGENT_NO_TOKEN (the agent holds no token: it gets one on its next start); HTTP 503 AGENT_DAEMON_UNREACHABLE when the daemon of a running agent does not answer the restart; HTTP 404 for an unknown agent.",
+				"HTTP 409 AGENT_BUSY when a turn is running (--force stops it and renews anyway), AGENT_REMOVED, AGENT_NO_TOKEN (the agent holds no token: it gets one on its next start), or AGENT_TOKEN_CHANGED (its token changed while it was renewed: renew it again); HTTP 502 AGENT_TOKEN_UNAVAILABLE when qits-idp did not mint the new token, nothing changed; HTTP 503 AGENT_DAEMON_UNREACHABLE when the daemon of a running agent does not answer the restart: the new token is stored and the old one revoked all the same, and a restart once the daemon answers starts the harness with it; HTTP 404 for an unknown agent.",
 			},
 			Examples: []string{"qits agents renew-token --work qits-123", "qits agents renew-token 00000000-0000-4000-8000-0000000000a1 --force"},
 			ExitCodes: []string{
