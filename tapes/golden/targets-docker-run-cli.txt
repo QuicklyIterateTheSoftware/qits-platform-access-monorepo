@@ -23,27 +23,30 @@
 
 ==== $ qits targets docker gc images --target 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits targets docker gc images --target 00000000-0000-4000-8000-000000000001
-  scope: OWN
-  dry run: yes (nothing removed; --no-dry-run removes)
-  examined: 3
-  ACTION   REASON        COUNT
-  removed  DANGLING      1
-  kept     IN_USE        1
-  kept     OUT_OF_SCOPE  1
-  would reclaim: 178.3 MiB
+  scope           OWN
+  dryRun          yes
+  examined        3
+  removed         1
+  kept            2
+  failed          -
+  bytesReclaimed  0
+  stopped         -
 
 ==== $ qits targets docker gc volumes --target 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits targets docker gc volumes --target 00000000-0000-4000-8000-000000000001
-  scope: OWN
-  dry run: yes (nothing removed; --no-dry-run removes)
-  examined: 1
-  ACTION  REASON        COUNT
-  kept    OUT_OF_SCOPE  1
+  scope            OWN
+  dryRun           yes
+  examined         1
+  removedByReason  {}
+  keptByReason     {"OUT_OF_SCOPE":1}
+  failed           -
 
 ==== $ qits targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --no-dry-run (exit 0)
   $ qits targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --no-dry-run
-  scope: OWN
-  dry run: yes (nothing removed; --no-dry-run removes)
-  CACHE  RECLAIMED  DETAIL
-  host   0 B        dry run: would prune down to 10737418240 bytes
+  scope                OWN
+  dryRun               yes
+  host.reclaimedBytes  0
+  host.detail          dry run: would prune down to 10737418240 bytes
+  host.error           -
+  builders             -
 

@@ -152,8 +152,8 @@ func (p *parser) known(text string) bool {
 		p.line.Node.Command != nil && find(p.line.Node.Command, name) != nil
 }
 
-// negative is the option that sends false: --no-..., else the first.
-func negative(arg *index.Arg) string {
+// Negative is the option that sends false: --no-..., else the first.
+func Negative(arg *index.Arg) string {
 	i := slices.IndexFunc(arg.Options, func(option string) bool { return strings.HasPrefix(option, "--no-") })
 	return arg.Options[max(i, 0)]
 }
@@ -167,7 +167,7 @@ func (p *parser) option(arg *index.Arg, name, value string, attached bool, next 
 				return p.usage("Invalid value for option '%s': '%s' is not a boolean", name, value)
 			}
 		}
-		if arg.Negate && name == negative(arg) {
+		if arg.Negate && name == Negative(arg) {
 			on = !on
 		}
 		return p.set(arg, on)
@@ -327,7 +327,10 @@ func (p *parser) finish() error {
 		value, given := p.line.Values[arg.Key]
 		text, isText := value.(string)
 		list, isList := value.([]any)
-		if given && (arg.Required || arg.Filled) && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
+		// With a default, a blank value is more likely an unset shell variable: `--sha="$SHA"` must not
+		// approve whatever is there.
+		_, standsIn := arg.Default.(string)
+		if given && (arg.Required || arg.Filled || standsIn) && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
 			return failure.Usagef("%s needs a value.", arg.Shown())
 		}
 		if given && isText && !arg.Raw && strings.TrimSpace(text) == "" { // as in the Java CLI, a blank option is none

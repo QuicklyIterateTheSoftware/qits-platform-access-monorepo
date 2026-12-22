@@ -22,6 +22,7 @@
       "id" : "00000000-0000-4000-8000-000000000005",
       "archetype" : "EPIC",
       "projectId" : "00000000-0000-4000-8000-00000000000e",
+      "projectSlug" : "contract-00000001",
       "number" : 1,
       "qualifiedId" : "contract-00000001-1",
       "title" : "Export invoices for the accountants",
@@ -35,13 +36,12 @@
       "assignee" : null,
       "createdBy" : null,
       "supersededBy" : null,
+      "supersededByQualifiedId" : null,
+      "parentQualifiedId" : null,
       "outcome" : null,
       "repositoryId" : null,
       "implementedAt" : null,
       "implementingAt" : null,
-      "parent" : null,
-      "position" : null,
-      "priority" : 0,
 
 ==== $ qits work details --entity contract-00000001-1 (exit 0)
   created     2026-01-01 00:00:00 UTC

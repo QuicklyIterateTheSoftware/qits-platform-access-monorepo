@@ -1,8 +1,8 @@
 ==== $ qits agents sessions 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # a resolved workspace slot with an archived agent session
   $ qits agents sessions 00000000-0000-4000-8000-0000000000a1
-  SESSION                               STARTED                  ENDED                    MESSAGES  SUBAGENTS
-  00000000-0000-4000-8000-0000000000d1  2026-01-01 00:00:00 UTC  2026-01-01 00:00:00 UTC  2         0
+  SESSION ID                            STARTED AT        ENDED AT                 MESSAGE COUNT  SUBAGENTS
+  00000000-0000-4000-8000-0000000000d1  2026-01-01 00:00  2026-01-01 00:00:00 UTC  2              -
 
 ==== $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1 (exit 0)
   $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1
@@ -25,11 +25,12 @@
 
 ==== $ qits agents draft save 00000000-0000-4000-8000-0000000000a1 "Check the rounding." (exit 0)
   $ qits agents draft save 00000000-0000-4000-8000-0000000000a1 "Check the rounding."
-  Saved the draft of agent 00000000-0000-4000-8000-0000000000a1, 2026-01-01 00:00:00 UTC.
+  draft.updatedAt         2026-01-01 00:00:00 UTC
+  draft.serializedPrompt  Check the rounding, then the totals.
 
 ==== $ qits agents draft discard 00000000-0000-4000-8000-0000000000a1 (exit 0)
   $ qits agents draft discard 00000000-0000-4000-8000-0000000000a1
-  Discarded the draft of agent 00000000-0000-4000-8000-0000000000a1.
+  Done.
 
 ==== $ qits agents draft show 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # an agent with no prompt draft

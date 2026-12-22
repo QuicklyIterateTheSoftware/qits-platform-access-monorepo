@@ -125,6 +125,8 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 - **The update** replaces the file of `/proc/self/exe`. Installed versions, the Java ones
   too, run a downloaded file with `-V` and want exactly the version: do not change that, nor
   `update.json`.
+- **An option that sends false** (`negate`, such as `--no-dry-run`) is a property with the positive name in
+  the MCP server (`dry-run`), because the description is that of the field.
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
 - **Claude Code's hook and status line** run inside people's sessions: no network, no error, exit 0.

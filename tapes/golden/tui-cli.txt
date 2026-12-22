@@ -1,9 +1,11 @@
 ==== $ qits targets leases --help (exit 0)
-                                FAILED, ENDING or ENDED.
-        --target=<name|id>    Only this target's leases.
-        --type=<workspace|desk|release>
-                              Only this slot type.
-    -V, --version             Print version information and exit.
+                               service's answer, pretty-printed.
+        --state=<state>      Only the leases in this state. One of: QUEUED,
+                               GRANTED, RUNNING, EXITED, FAILED, ENDING, ENDED.
+        --target=<target>    Only the leases on this target, by its name.
+        --type=<type>        Only the leases of this slot type. One of:
+                               WORKSPACE, DESK, RELEASE, IMAGE_BUILD.
+    -V, --version            Print version information and exit.
   Commands:
     end   End a lease, then show it.
     show  Show one lease: its slot type, owner, state and detail, its resolvers
@@ -26,8 +28,6 @@
     qits targets leases --type workspace --state RUNNING
     qits targets leases --type release
     qits targets leases --type release --state QUEUED
-    qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001
-    qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001 --reason 'stuck in ENDING'
 
 ==== $ qits targets leases show --help (exit 0)
   $ qits targets leases show --help

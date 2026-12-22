@@ -6,9 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -21,16 +19,12 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// docker are the commands of `targets docker`. Its operations find a target
-// by its name too, so nothing is looked up.
+// docker are the commands of `targets docker`.
 func docker() []handwritten.Command {
 	return []handwritten.Command{
 		{Command: dockerLogsText, Reads: true, Run: logs},
 		{Command: dockerExecText, Run: exec},
 		{Command: dockerVolumesText, Reads: true, Run: volumes},
-		command(dockerGcImagesText, first(minAge, lists), images),
-		command(dockerGcVolumesText, minAge, func(call *handwritten.Call, v *answer.Value) { report(call, v, "name") }),
-		command(dockerGcBuildCacheText, nil, buildCache),
 	}
 }
 
@@ -170,96 +164,4 @@ func decimal(bytes int64) string {
 		n /= 1000
 	}
 	return fmt.Sprintf("%.4g%s", n, units[unit])
-}
-
-func minAge(_ context.Context, call *handwritten.Call) error {
-	if _, ok := call.Line.Values["min-age"]; !ok {
-		return nil
-	}
-	text := call.Text("min-age")
-	if _, ok := operation.ISO(text); !ok {
-		return failure.Usagef("--min-age must be an ISO-8601 duration such as PT6H or P1D, not '%s'.", text)
-	}
-	call.Line.Values["min-age"] = text
-	return nil
-}
-
-// lists sends an empty list for one that is not given.
-func lists(_ context.Context, call *handwritten.Call) error {
-	for _, key := range []string{"keep", "keep-prefix"} {
-		if call.Line.Values[key] == nil {
-			call.Line.Values[key] = []any{}
-		}
-	}
-	return nil
-}
-
-func images(call *handwritten.Call, v *answer.Value) {
-	report(call, v, "id")
-	if dry(v) {
-		var size int64
-		for _, image := range v.Items("removed") {
-			size += image.Int("sizeBytes")
-		}
-		fmt.Fprintln(call.Out, "would reclaim: "+operation.Bytes(size))
-	} else {
-		fmt.Fprintln(call.Out, "reclaimed: "+operation.Bytes(v.Int("bytesReclaimed")))
-	}
-}
-
-func dry(v *answer.Value) bool { return !v.False("dryRun") }
-
-func header(call *handwritten.Call, v *answer.Value) {
-	fmt.Fprintf(call.Out, "scope: %s\n", v.Cell("scope"))
-	if dry(v) {
-		fmt.Fprintln(call.Out, "dry run: yes (nothing removed; --no-dry-run removes)")
-	} else {
-		fmt.Fprintln(call.Out, "dry run: no")
-	}
-}
-
-// report counts what was removed, kept and failed, by reason, and names each
-// failure.
-func report(call *handwritten.Call, v *answer.Value, id string) {
-	header(call, v)
-	fmt.Fprintf(call.Out, "examined: %d\n", v.Int("examined"))
-	var rows [][]string
-	for _, action := range []string{"removed", "kept", "failed"} {
-		counts := map[string]int64{}
-		if given := v.At(action + "ByReason"); given.Object() {
-			for _, reason := range given.Names() {
-				counts[answer.Line(reason)] = given.Field(reason).Int("")
-			}
-		} else {
-			for _, one := range v.Items(action) {
-				counts[one.Cell("reason")]++
-			}
-		}
-		for _, reason := range slices.Sorted(maps.Keys(counts)) {
-			rows = append(rows, []string{action, reason, fmt.Sprint(counts[reason])})
-		}
-	}
-	if len(rows) > 0 {
-		call.Table([]string{"ACTION", "REASON", "COUNT"}, rows)
-	}
-	for _, one := range v.Items("failed") {
-		fmt.Fprintf(call.Out, "failed: %s: %s\n", one.Cell(id), one.Cell("error"))
-	}
-}
-
-func buildCache(call *handwritten.Call, v *answer.Value) {
-	header(call, v)
-	var rows [][]string
-	add := func(name string, cache *answer.Value) {
-		detail := cache.Cell("detail")
-		if cache.Text("error") != "" {
-			detail = "failed: " + cache.Cell("error")
-		}
-		rows = append(rows, []string{name, operation.Bytes(cache.Int("reclaimedBytes")), detail})
-	}
-	add("host", v.At("host"))
-	for _, builder := range v.Items("builders") {
-		add(builder.Cell("container"), builder)
-	}
-	call.Table([]string{"CACHE", "RECLAIMED", "DETAIL"}, rows)
 }

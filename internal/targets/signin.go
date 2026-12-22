@@ -14,7 +14,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -43,18 +42,14 @@ func runSignIn(ctx context.Context, call *handwritten.Call) error {
 	if limit <= 0 {
 		return failure.Usagef("--timeout must be longer than nothing, not '%s'.", call.Text("timeout"))
 	}
-	id, err := resolve.Target(ctx, call.Platform, given)
-	if err != nil {
-		return err
-	}
-	return (&attempt{call: call, target: id, given: safetext.Line(given), harness: harness}).run(ctx, running, code, limit)
+	return (&attempt{call: call, target: given, harness: harness}).run(ctx, running, code, limit)
 }
 
 // attempt is one sign-in on one target.
 type attempt struct {
-	call                         *handwritten.Call
-	target, given, name, harness string
-	seen                         []string // what was printed already
+	call                  *handwritten.Call
+	target, name, harness string
+	seen                  []string // what was printed already
 }
 
 func (l *attempt) ask(ctx context.Context, method, path string, body any) (*answer.Value, error) {
@@ -99,7 +94,7 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 			typed, _ := in.ReadString('\n')
 			if code = strings.TrimSpace(typed); code == "" {
 				return failure.Failedf("No code given. Resume with `qits targets sign-in --target %s --sign-in %s --code <code>`.",
-					l.given, safetext.Line(running))
+					safetext.Line(l.target), safetext.Line(running))
 			}
 			now, err = l.ask(ctx, http.MethodPost, at(running)+"/code", map[string]any{"code": code})
 			continue

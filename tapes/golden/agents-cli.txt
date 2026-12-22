@@ -1,57 +1,82 @@
 ==== $ qits agents list --state ACTIVE (exit 0)
   # a project with agents needing attention
   $ qits agents list --state ACTIVE
-  AGENT                                 SLOT  ITEM          STATE   RUN     HARNESS  WAITING ON    TITLE
-  00000000-0000-4000-8000-0000000000a6  1     contract-00…  ACTIVE  QUEUED  CLAUDE   contract-qi…  Invoice tota…
-  00000000-0000-4000-8000-0000000000a7  1     contract-00…  ACTIVE  QUEUED  CLAUDE   -             Export invoi…
-  00000000-0000-4000-8000-0000000000a8  1     contract-00…  ACTIVE  QUEUED  CLAUDE   -             PDF export
-  00000000-0000-4000-8000-0000000000a9  1     contract-00…  ACTIVE  QUEUED  CLAUDE   run 0000000…  Download but…
-  00000000-0000-4000-8000-0000000000aa  1     contract-00…  ACTIVE  QUEUED  CLAUDE   contract-00…  Remember the…
-  Not shown, for the terminal is too narrow: ATTENTION.
+  AGENT ID                              WORKSPACE…  ENTITY ID   NAME  RUN STATE  PHASE   WAITING ON  ATTENTION…
+  00000000-0000-4000-8000-0000000000a6  1           contract-…  -     RUNNING    QUEUED  release r…  Waits on c…
+  00000000-0000-4000-8000-0000000000a7  1           contract-…  -     RUNNING    QUEUED  -           Blocked 50…
+  00000000-0000-4000-8000-0000000000a8  1           contract-…  -     RUNNING    QUEUED  -           Idle 42 mi…
+  00000000-0000-4000-8000-0000000000a9  1           contract-…  -     RUNNING    QUEUED  CI run 00…  Step run 0…
+  00000000-0000-4000-8000-0000000000aa  1           contract-…  -     RUNNING    QUEUED  work cont…  -
+  Not shown, for the terminal is too narrow: ENTITY TITLE.
 
 ==== $ qits agents show 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # an agent working on a ticket
   $ qits agents show 00000000-0000-4000-8000-0000000000a1
-  agent          00000000-0000-4000-8000-0000000000a1
-  item           contract-00000001-9 (IMPLEMENTING)
-  title          Invoice totals are off by one cent
-  state          ACTIVE
-  run            PROVISIONING
-  phase          PROVISIONING
-  waiting for    -
-  harness        CLAUDE
-  slot           1
-  branch         ticket/contract-00000001-9
-  session        -
-  waiting on     -
-  attention      -
-  last activity  2026-01-01 00:00:00 UTC
-  created        2026-01-01 00:00:00 UTC
+  agentId           00000000-0000-4000-8000-0000000000a1
+  entityId          contract-00000001-9
+  name              -
+  entityTitle       Invoice totals are off by one cent
+  entityStatus      IMPLEMENTING
+  state             ACTIVE
+  runState          RUNNING
+  phase             PROVISIONING
+  phaseDetail       -
+  startRefusal      -
+  workspaceRowId    1
+  slot              HELD
+  repositoryName    invoices
+  wrapperBranch     ticket/contract-00000001-9
+  harness           CLAUDE
+  sessionId         -
+  activity          -
+  waitingOn         -
+  attention.reason  -
+  createdAt         2026-01-01 00:00:00 UTC
+  lastActivityAt    2026-01-01 00:00:00 UTC
 
 ==== $ qits agents prompt 00000000-0000-4000-8000-0000000000a1 "Check the rounding first." (exit 0)
   $ qits agents prompt 00000000-0000-4000-8000-0000000000a1 "Check the rounding first."
-  Agent 00000000-0000-4000-8000-0000000000a1 hears it as its first turn, once it starts.
-  The agent starts with this as its turn once its workspace's daemon answers.
+  agentId    00000000-0000-4000-8000-0000000000a1
+  delivered  no
+  launched   yes
+  resumed    no
+  detail     The agent starts with this as its turn once its workspace's daemon answers.
 
 ==== $ qits agents stop 00000000-0000-4000-8000-0000000000a1 (exit 0)
   $ qits agents stop 00000000-0000-4000-8000-0000000000a1
-  Agent 00000000-0000-4000-8000-0000000000a1: STOPPED.
+  agentId         00000000-0000-4000-8000-0000000000a1
+  entityId        contract-00000001-9
+  workspaceRowId  1
+  state           ACTIVE
+  runState        STOPPED
+  phase           -
 
 ==== $ qits agents interrupt 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # an agent in the middle of a turn
   $ qits agents interrupt 00000000-0000-4000-8000-0000000000a1
-  Agent 00000000-0000-4000-8000-0000000000a1: interrupted.
-  ESC was sent to the agent's harness.
+  agentId      00000000-0000-4000-8000-0000000000a1
+  interrupted  yes
+  detail       ESC was sent to the agent's harness.
 
 ==== $ qits agents restart 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # a stopped workspace slot
   $ qits agents restart 00000000-0000-4000-8000-0000000000a1
-  Agent 00000000-0000-4000-8000-0000000000a1: RUNNING.
+  agentId         00000000-0000-4000-8000-0000000000a1
+  entityId        contract-00000001-9
+  workspaceRowId  1
+  state           ACTIVE
+  runState        RUNNING
+  phase           QUEUED
 
 ==== $ qits agents discard 00000000-0000-4000-8000-0000000000a5 (exit 0)
   # an agent waiting for a workspace slot
   $ qits agents discard 00000000-0000-4000-8000-0000000000a5
-  Agent 00000000-0000-4000-8000-0000000000a5: REMOVED.
+  agentId         00000000-0000-4000-8000-0000000000a5
+  entityId        contract-00000001-10
+  workspaceRowId  -
+  state           REMOVED
+  runState        QUEUED
+  phase           -
 
 ==== $ qits agents discard 00000000-0000-4000-8000-0000000000a1 (exit 1)
   # an agent with leftover work

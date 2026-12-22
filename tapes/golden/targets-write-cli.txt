@@ -16,53 +16,59 @@
 
 ==== $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001
-  Queued a health check on target 00000000-0000-4000-8000-000000000001.
+  requestId  00000000-0000-4000-8000-000000000003
 
 ==== $ qits targets login-check --target 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits targets login-check --target 00000000-0000-4000-8000-000000000001
-  Asked target 00000000-0000-4000-8000-000000000001 to check its sign-in.
+  Accepted.
 
 ==== $ qits targets recalculate --target 00000000-0000-4000-8000-000000000001 (exit 0)
-  login command                     -
-  kimi login command                -
-  quarantined                       no
-  registered                        yes at 2026-01-01 00:00:00 UTC
-  last seen                         2026-01-01 00:00:00 UTC
-  last health check                 2026-01-01 00:00:00 UTC (ok)
-  oom kills                         node -, kernel -
-  node memory reserve               2.0 GiB
-  release memory                    none
-  git mirror                        no
-  artifacts mirror                  no
-  image mirror                      no
-  host cleanup                      OWN
-  maintenance                       no
-  maintenance window                none
-  runner image                      - (follows the service pin)
-  runner pin                        frozen-token-1, SERVICE
-  runner pin image                  registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
-  created                           2026-01-01 00:00:00 UTC
-  capability arch                   amd64
-  capability buildkit               yes
-  capability credentialVolume       qits-system-runner-dot-claude-00000000
-  capability docker                 yes
-  capability engineId               ENGINE-LAB
-  capability kvm                    yes
-  capability hostname               lab-host
-  capability os                     linux
-  capability runnerVersion          2026.1023.1
-  capability slots                  6
+  releaseMemory.total            -
+  releaseMemory.used             -
+  releaseMemory.free             -
+  releaseMemory.queued           -
+  gitMirror                      no
+  artifactsMirror                no
+  imageMirror                    no
+  hostCleanup                    OWN
+  maintenance.active             no
+  maintenance.kind               -
+  maintenance.startedAt          -
+  maintenance.until              -
+  maintenance.startedBy          -
+  maintenance.leases             -
+  maintenance.reason             -
+  maintenanceWindow.startsAt     -
+  maintenanceWindow.until        -
+  maintenanceWindow.leases       -
+  maintenanceWindow.setBy        -
+  maintenanceWindow.reason       -
+  maintenanceSchedules           -
+  runnerImage                    -
+  runnerPin.version              frozen-token-1
+  runnerPin.source               SERVICE
+  runnerPin.image                registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
+  createdAt                      2026-01-01 00:00:00 UTC
+  capabilities                   {"arch":"amd64","buildkit":true,"credentialVolume":"qits-system-runner-dot-clau
+  de-00000000","docker":true,"engineId":"ENGINE-LAB","hostname":"lab-host","kvm":true,"os":"linux","runnerVersio
+  n":"2026.1023.1","slots":6}
 
 ==== $ qits targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git (exit 0)
   # a target keeping a node mirror
   $ qits targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git
-  Asked target 00000000-0000-4000-8000-000000000001 to reset the mirror. Its runner does it when it is connected
-  .
+  name             lab
+  mirrorResets     {"artifacts":{"generation":0,"requestedAt":null},"git":{"generation":1,"requestedAt":"2026-01
+  -01T00:00:00Z"},"images":{"generation":0,"requestedAt":null}}
+  gitMirror        yes
+  artifactsMirror  no
+  imageMirror      no
 
 ==== $ qits targets greenlight --target 00000000-0000-4000-8000-000000000001 (exit 0)
   # a quarantined target
   $ qits targets greenlight --target 00000000-0000-4000-8000-000000000001
-  Target 00000000-0000-4000-8000-000000000001 is out of quarantine.
+  name              lab
+  quarantined       no
+  quarantineReason  -
 
 ==== $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001 (exit 1)
   # a declared target
@@ -72,5 +78,5 @@
 
 ==== $ qits targets delete --target 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits targets delete --target 00000000-0000-4000-8000-000000000001
-  Deleted target 00000000-0000-4000-8000-000000000001.
+  Done.
 

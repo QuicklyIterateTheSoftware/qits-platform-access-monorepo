@@ -4,7 +4,6 @@ package workspaces
 import (
 	"bufio"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,13 +11,11 @@ import (
 	"strings"
 	"syscall"
 
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/agents"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/attach"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -27,82 +24,6 @@ var first = 1.0
 var one = &first // the least number of a slot
 
 const app = "workspaces"
-
-func list(ctx context.Context, call *handwritten.Call) error {
-	repository := call.Text("repository")
-	if !resolve.IsUUID(repository) {
-		if call.Text("project") == "" {
-			return failure.Usagef("Name the project too: --project <id, slug or name>, since --repository '%s' is not its uuid.", safetext.Line(repository))
-		}
-		_, found, err := resolve.Both(ctx, call.Platform, call.Text("project"), repository)
-		if err != nil {
-			return err
-		}
-		repository = found.Text("id")
-	}
-	v, err := rest.Send(ctx, call, http.MethodGet, app, "/workspaces/api/workspaces"+answer.Query("repositoryId", repository), nil)
-	if err != nil {
-		return err
-	}
-	return call.Print(v, func() {
-		var rows [][]string
-		for _, entry := range v.Items("entries") {
-			s := slot(entry)
-			rows = append(rows, []string{s.Text("id"), s.Text("workspaceId"), s.Text("runtimeStatus"), s.Text("placement"),
-				rest.Yes(s.True("admin")), s.Text("queuedAt")})
-		}
-		rest.Table(call, []string{"SLOT", "WORKSPACE", "CONTAINER", "PLACEMENT", "ADMIN", "QUEUED"}, rows)
-	})
-}
-
-// slot is the workspace in an envelope, or the value itself.
-func slot(v *answer.Value) *answer.Value {
-	if of := v.At("workspace"); of.Object() {
-		return of
-	}
-	return v
-}
-
-func show(ctx context.Context, call *handwritten.Call) error {
-	path := answer.Path("/workspaces/api/workspaces/{}", call.Text("workspace"))
-	v, err := rest.Send(ctx, call, http.MethodGet, app, path, nil)
-	if err != nil {
-		return err
-	}
-	if call.Line.JSON {
-		return call.Print(v, nil)
-	}
-	s := slot(v)
-	daemon := ""
-	if s.At("daemonConnectedAt") != nil || s.At("daemonVersion") != nil {
-		daemon = "not connected"
-	}
-	if at := s.Text("daemonConnectedAt"); at != "" {
-		daemon = "connected " + answer.Line(at)
-	}
-	version := s.Text("daemonVersion")
-	if s.True("daemonOutdated") {
-		version += " (outdated)"
-	}
-	rest.Fields(call, "slot", call.Text("workspace"), "workspace", s.Text("workspaceId"), "container", s.Text("runtimeStatus"),
-		"?error", s.Text("runtimeError"), "placement", s.Text("placement"), "admin", s.Text("admin"), "?queued", s.Text("queuedAt"),
-		"?daemon", daemon, "?daemon version", version)
-	placed, err := rest.Send(ctx, call, http.MethodGet, app, path+"/agents", nil)
-	var refused *failure.Error
-	if errors.As(err, &refused) && refused.Status == http.StatusNotFound { // the slot went away meanwhile
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	fmt.Fprintln(call.Out)
-	if len(placed.Items("agents")) == 0 {
-		rest.Say(call, "No agents are placed in it.")
-		return nil
-	}
-	agents.Table(call, placed.Items("agents"))
-	return nil
-}
 
 // log follows a stream of events until the one that says done. Stopping it
 // is no failure.

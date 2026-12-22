@@ -53,8 +53,9 @@
 ==== $ qits work refinement show --entity contract-00000001-1 (exit 0)
   # a ticket with a design
   $ qits work refinement show --entity contract-00000001-1
-  refinement.id             1
-  refinement.entityId       00000000-0000-4000-8000-000000000003
+  refinement.qualifiedId    contract-00000001-1
   refinement.label          refining-export-invoices-as-csv
   refinement.runtimeStatus  STARTING
+  refinement.deskStatus     QUEUED
+  refinement.runtimeError   -
 

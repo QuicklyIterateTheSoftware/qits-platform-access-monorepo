@@ -9,47 +9,6 @@ import (
 var Commands = []handwritten.Command{
 	{
 		Command: index.Command{
-			Command: "workspaces list",
-			Summary: "The ACTIVE workspace slots of one repository, named by --repository: each with its container and placement. The project's Workspaces page.",
-			Notes: []string{
-				"GET /workspaces/api/workspaces?repositoryId=. Any credential may read it, qits:agent included.",
-			},
-			Examples: []string{"qits workspaces list --repository 0d9e8f7a-6b5c-4d3e-8f2a-1b0c9d8e7f6a", "qits workspaces list --project qits --repository qits-ci-service"},
-			ExitCodes: []string{
-				"Done.",
-				"The platform refused (the message names the status), or cannot be reached.",
-				"Used wrongly, not signed in, or the session ended (run `qits login`).",
-			},
-			Args: []index.Arg{
-				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Completes: "projects list", Description: "The project: its id, slug or name. Needed only when --repository names the repository rather than giving its uuid."},
-				{Key: "repository", Options: []string{"--repository"}, Type: "string", Label: "repository", Required: true, Completes: "repositories list", Description: "The wrapper repository whose slots to list: its uuid (as `qits repositories list -o json` shows it), or, with --project, its id or name."},
-			},
-		},
-		Reads: true,
-		Run:   list,
-	},
-	{
-		Command: index.Command{
-			Command: "workspaces show",
-			Summary: "One workspace slot: its container (and its error), placement and daemon, then the live agents placed in it, as `qits agents list` prints them. The status strip of a slot's page.",
-			Notes: []string{
-				"GET /workspaces/api/workspaces/{id}, then GET /workspaces/api/workspaces/{id}/agents. With -o json, only the first answer, as it always was; the agents' own JSON is `qits agents list --workspace <n> -o json`. A service too old to list a slot's agents (HTTP 404) leaves them out. Any credential may read it, qits:agent included.",
-			},
-			Examples: []string{"qits workspaces show 1", "qits workspaces show 1 -o json"},
-			ExitCodes: []string{
-				"Done.",
-				"The platform refused (the message names the status), or cannot be reached.",
-				"Used wrongly, not signed in, or the session ended (run `qits login`).",
-			},
-			Args: []index.Arg{
-				{Key: "workspace", Position: 1, Type: "integer", Label: "workspace", Minimum: one, Required: true, Completes: "agents list", Column: "SLOT", Description: "The slot's number."},
-			},
-		},
-		Reads: true,
-		Run:   show,
-	},
-	{
-		Command: index.Command{
 			Command: "workspaces log",
 			Summary: "Follow a technical process's log, such as a container's start, until the process ends: its segments, their lines and how each settled. The log of a slot's page.",
 			Notes: []string{
@@ -92,7 +51,7 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				{Key: "command", Position: 1, Type: "string", Label: "command", Required: true, Description: "The command's id."},
-				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Completes: "agents list", Column: "SLOT", Description: "The slot whose daemon runs the command: its number, as `qits workspaces list` shows it."},
+				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Completes: "agents list", Column: "WORKSPACE ROW ID", Description: "The slot whose daemon runs the command: its number, as `qits workspaces list` shows it."},
 			},
 		},
 		Behaves: "terminal",
@@ -114,7 +73,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly, not signed in, or the session ended (run `qits login`).",
 			},
 			Args: []index.Arg{
-				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Completes: "agents list", Column: "SLOT", Description: "The slot: its number, as `qits workspaces list` shows it."},
+				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Completes: "agents list", Column: "WORKSPACE ROW ID", Description: "The slot: its number, as `qits workspaces list` shows it."},
 				{Key: "harness", Options: []string{"--harness"}, Type: "string", Label: "CLAUDE|KIMI", Enum: []any{"CLAUDE", "KIMI"}, Description: "The harness to sign in. Default: the daemon's."},
 				{Key: "attach", Options: []string{"--attach"}, Type: "boolean", Description: "Attach to the sign-in terminal once it is open, until it ends or Ctrl-] detaches."},
 			},

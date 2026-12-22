@@ -88,6 +88,26 @@ allowed:
   - is: 'stderr: Go «Nothing on stdin, so nothing was sent\..*», Java «»'
     why: Java says this on stdout, before the schema
     ticket: qits-4393
+  - command: projects
+    is: '(request: Go \S+ /projects/api/projects/.*, Java GET /projects/api/projects( \+ .*)?|exit: Go [01] after .* Java 2 after GET /projects/api/projects «No project has .*)'
+    why: the service takes a project's slug or name and answers 404 for one it does not know
+    ticket: qits-4393
+  - command: work refinement
+    is: '(request: Go .*, Java GET /projects/api/work/\S+/refinement( \+ .*)?|stderr: Go «.*», Java «No refinement is open for .*|exit: Go [02] after .* Java 1 after GET \S+ «No refinement is open for .*)'
+    why: the service takes the work item and says itself that it has no room; the fake has a room for every item
+    ticket: qits-4393
+  - command: work design
+    is: '(request: Go .*, Java GET /projects/api/work/\S+/refinement( \+ .*)?|stderr: Go «.*», Java «No refinement is open for .*|exit: Go [02] after .* Java 1 after GET \S+ «No refinement is open for .*)'
+    why: the same
+    ticket: qits-4393
+  - command: work refinement open
+    is: '(request: .*ensureSession=true.*|json: \.technicalProcessId only in Java|stderr: Go «.*\?ensureSession=true.*)'
+    why: one call opens the room and starts its session; the fake's other recordings are without the option
+    ticket: qits-4393
+  - command: work
+    is: '(json: Go prints nothing, Java JSON|table: Go «», Java «(Deleted (design|image)|Discarded the) .*)'
+    why: a 204 has no body, so nothing is printed
+    ticket: qits-4393
   - command: work list
     is: '(help: only Java has --entity=|mcp: only Java has entity: string|mcp: only (Go|Java) has outcome: string.*)'
     why: the group's --entity did nothing; Go's schema names the allowed outcomes
@@ -119,6 +139,42 @@ allowed:
   - command: agents list
     is: 'mcp: only (Go|Java) has state: string.*'
     why: Go's schema names the allowed values
+    ticket: qits-4393
+  - command: agents
+    is: 'request: Go (GET|POST|PUT|DELETE) .*, Java .*GET /workspaces/api/agents\?state=ACTIVE&workId=.*'
+    why: the service finds the agent of a work item
+    ticket: qits-4393
+  - command: agents
+    is: 'stderr: Go «.*/workspaces/api/agents/[0-9a-f-]+.*», Java «.*/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1.*»'
+    why: Java asked the fake for the agent of the item, and names that one
+    ticket: qits-4393
+  - command: agents
+    is: '(help: only Java has (<agent>|--work|example .* --work .*)|mcp: only Java has agent: string)'
+    why: the agent and --work are one argument, for the service takes both
+    ticket: qits-4393
+  - command: agents
+    is: 'stderr: used wrongly, Go «Unmatched argument .*», Java «Name the agent or --work, not both\.»'
+    why: a generated command says it in the general words
+    ticket: qits-4393
+  - command: agents draft
+    is: 'table: Go «», Java «Discarded the draft of agent .*»'
+    why: a generated command says Done
+    ticket: qits-4393
+  - command: agents draft save
+    is: 'exit: Go 2 after nothing «.* needs a value\.», Java 0 .*'
+    why: no command of Go takes an empty text
+    ticket: qits-4393
+  - command: agents list
+    is: '(exit: Go 0 after .*, Java 2 after .*«No project has the id, slug or name .*|request: Go GET /workspaces/api/agents\?.*, Java GET /projects/api/.*)'
+    why: the service looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: workspaces list
+    is: '(exit: Go 0 after .*, Java 2 after .*«(No project has the id, slug or name|Name the project too:) .*|request: GET /workspaces/api/workspaces: Go \?project=.*)'
+    why: the service looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: workspaces show
+    is: 'request: Go GET /workspaces/api/workspaces/1, Java GET /workspaces/api/workspaces/1 \+ GET /workspaces/api/workspaces/1/agents'
+    why: agents list --workspace shows the agents of a slot
     ticket: qits-4393
   - command: workspaces agents sign-in open
     is: 'mcp: only (Go|Java) has harness: string.*'
@@ -222,10 +278,82 @@ allowed:
     why: a hint for each refusal; Go has the service's own message, and the help lists them
     ticket: qits-4412
 
-  - command: targets docker
-    is: "(exit: Go .* Java 2 after GET /system/api/targets «No target named .*|request: Go GET \\S+, Java GET /system/api/targets \\+ GET \\S+)"
+  - command: targets
+    is: "(exit: Go .* Java 2 after GET /system/api/targets «No target named .*|request: Go [A-Z]+ \\S+.*, Java GET /system/api/targets \\+ [A-Z]+ \\S+.*)"
     why: the service finds a target by its name; an unknown one is its 404 (exit 1)
-    ticket: qits-4419
+    ticket: qits-4393
+  - command: targets work-volumes list
+    is: 'stderr: Go «.*targetId=lab.*», Java «.*targetId=00000000-0000-4000-8000-000000000001.*»'
+    why: the message shows the request, and Go sends the name
+    ticket: qits-4393
+  - command: targets
+    is: "stderr: used wrongly, Go «(Missing required parameter for )?option '--(keep|keep-prefix|days|type|mirror)' .*"
+    why: Java's text describes the option's value in another way
+    ticket: qits-4393
+  - command: targets delete
+    is: 'table: Go «», Java «Deleted target \S+\.»'
+    why: Go says on stderr that it is done
+    ticket: qits-4393
+  - command: targets maintenance schedule remove
+    is: 'table: Go «», Java «Removed maintenance schedule .*»'
+    why: Go says on stderr that it is done
+    ticket: qits-4393
+  - command: targets login-check
+    is: 'json: Go prints JSON, Java nothing'
+    why: the golden master writes null for an answer without a body; the service sends none, and then Go prints nothing
+    ticket: qits-4393
+  - command: targets docker gc
+    is: "exit: Go .* Java 2 after nothing «--min-age must be an ISO-8601 duration.*"
+    why: the service checks it (400, exit 1); a blank one is as if not given
+    ticket: qits-4393
+  - command: targets docker gc images
+    is: 'request: POST \S+: Go .*, Java .*"keep":\[.*'
+    why: a list that is not given is left out, and a blank item too; the service reads both as empty
+    ticket: qits-4393
+  - command: targets leases
+    is: 'help: only Java has example qits targets leases (show|end) .*'
+    why: these commands have the examples themselves
+    ticket: qits-4393
+  - command: targets leases
+    is: 'mcp: only (Go|Java) has (state|type): string.*'
+    why: Go lists the values
+    ticket: qits-4393
+  - command: targets leases
+    is: "exit: Go 2 after nothing «Invalid value for option '--(type|state)'.*"
+    why: the spec lists the values, so Go refuses another one before it sends anything
+    ticket: qits-4393
+  - command: targets leases
+    is: 'request: GET /system/api/leases: Go \?(slotType=WORKSPACE|state=QUEUED)\S*, Java \?(slotType=workspace|state=queued)\S*'
+    why: Go sends the value as the spec writes it; the service takes any case
+    ticket: qits-4393
+  - command: targets leases
+    is: "stderr: .*Unmatched argument at index 3.*Did you mean: leases end.*"
+    why: Go guesses no command
+    ticket: qits-4393
+  - command: targets reset-mirror
+    is: "(mcp: only (Go|Java) has mirror: string.*|exit: Go 2 after nothing «(Invalid value for option '--mirror'|--mirror needs a value).*)"
+    why: the spec lists the mirrors, so Go refuses another one before it sends anything
+    ticket: qits-4393
+  - command: targets maintenance schedule add
+    is: 'request: POST \S+/schedules: Go .*'
+    why: the service reads MON as MONDAY, a day given twice as one, and no reason as a blank one
+    ticket: qits-4393
+  - command: targets maintenance schedule add
+    is: 'exit: Go .* Java 2 after nothing «--(days takes|start must|end must) .*'
+    why: the service checks the times (400, exit 1); blank days are as if not given
+    ticket: qits-4393
+  - command: targets maintenance start
+    is: 'request: POST \S+/maintenance: Go .*'
+    why: the service reads durations and endLeases; no reason is as a blank one
+    ticket: qits-4393
+  - command: targets maintenance start
+    is: 'exit: Go .* Java 2 after nothing «--(starts-at|until) must be an instant .*'
+    why: the service checks the times (400, exit 1); a blank one is as if not given
+    ticket: qits-4393
+  - command: targets runner-image set
+    is: 'help: only Java has example .*--image <registry>.*'
+    why: Go's example names a real image, so that it can be tried
+    ticket: qits-4393
   - command: targets docker
     is: 'exit: Go 2 after nothing «--output is table or json, .*'
     why: Java does not check -o here
@@ -264,7 +392,7 @@ allowed:
     why: Java names a range of codes, which the tool does not read
     ticket: qits-4393
   - command: targets docker gc
-    is: 'help: only Go has --dry-run'
+    is: "(help: only Go has --dry-run|stderr: used wrongly, Go «option '--no-dry-run' should .*)"
     why: Java writes --[no-]dry-run
     ticket: qits-4393
   - command: targets maintenance schedule list
@@ -305,13 +433,97 @@ allowed:
     is: 'mcp: only (Go|Java) has kind: string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: release-request approve
+    is: 'stderr: used wrongly, Go «.*''--kind'' \(<\S*>\).*», Java «.*''--kind'' \(.*\|.*\).*»'
+    why: the values are in the help's text
+    ticket: qits-4393
   - command: parity ticket
     is: 'mcp: only (Go|Java) has kind: string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: parity ticket
+    is: 'stderr: used wrongly, Go «.*''--kind'' \(<\S*>\).*», Java «.*''--kind'' \(.*\|.*\).*»'
+    why: the values are in the help's text
+    ticket: qits-4393
+  - command: release-request
+    is: '(exit: Go .* Java 2 after .*GET \S+ «(No project has the |Project \S+ has no repository ).*|request: Go [A-Z]+ \S+.*, Java GET /projects/api/projects \+ .*)'
+    why: the service finds the project, the repository and the request by their names; an unknown one is its 404 (exit 1)
+    ticket: qits-4393
+  - command: release-request
+    is: 'stderr: Go «.*», Java «(.* )?(GET|POST|PUT|PATCH) \S+/release/api/(projects|repositories)/00000000-.*»'
+    why: the message shows the request, and Go sends the names
+    ticket: qits-4393
+  - command: release-request
+    is: 'exit: Go .* Java 2 after nothing «(--\S+( and --\S+)? must not be empty|--limit must be|--kind must be|--reason has|--last takes no|A step id is).*'
+    why: a blank option is as if not given; the service checks the values (exit 1)
+    ticket: qits-4393
+  - command: parity
+    is: '(exit: Go .* Java 2 after .*GET \S+ «(No project has the |Project \S+ has no repository ).*|request: Go [A-Z]+ \S+.*, Java GET /projects/api/projects \+ .*)'
+    why: the service finds the project, the repository and the request by their names; an unknown one is its 404 (exit 1)
+    ticket: qits-4393
+  - command: parity
+    is: 'stderr: Go «.*», Java «(.* )?(GET|POST|PUT|PATCH) \S+/release/api/(projects|repositories)/00000000-.*»'
+    why: the message shows the request, and Go sends the names
+    ticket: qits-4393
+  - command: parity
+    is: 'exit: Go .* Java 2 after nothing «(--\S+( and --\S+)? must not be empty|--limit must be|--kind must be|--reason has|--last takes no|A step id is).*'
+    why: a blank option is as if not given; the service checks the values (exit 1)
+    ticket: qits-4393
+  - command: release-request
+    is: 'exit: Go .* Java 1 after .*GET /release/api/projects/\S+/release-requests/\S+ «.*(answered HTTP 404|has not been folded yet).*'
+    why: the service finds the request itself, and answers for one it cannot judge
+    ticket: qits-4393
+  - command: release-request comments
+    is: 'exit: Go .* Java 2 after .*«(Name the re(quest|pository)).*'
+    why: without both options the service says to name one of them (400, exit 1)
+    ticket: qits-4393
+  - command: release-request
+    is: 'mcp: only (Go|Java) has step-id: (integer|string).*'
+    why: the operation declares a number
+    ticket: qits-4393
+  - command: release-request rerun-step
+    is: 'help: only Java has example qits release-request --project qits steps .*'
+    why: steps has the example itself
+    ticket: qits-4393
+  - command: release-request comments update
+    is: 'help: only (Go has --include-read|Java has --thread.*)'
+    why: a line of the text begins with an option of another command
+    ticket: qits-4393
   - command: release-request preparers
     is: '(help: only Java has --(project|repository)=|mcp: only Java has (project|repository): string)'
     why: the preparers are those of the platform, so the group's options did nothing
+    ticket: qits-4393
+  - command: release-request
+    is: 'stderr: (Java says first )?.*«(The release service (cannot|does not know)|No such step|Step \S+ (has ended|cannot run again)|The checkout of step|Project \S+ has no step).*'
+    why: a hint for some refusals; Go has the service's own message
+    ticket: qits-4393
+  - command: parity ignore
+    is: 'stderr: Go «Your roles do not allow this.*», Java «.* Ignoring a parity entry is for .*»'
+    why: the hint is in the command's help
+    ticket: qits-4393
+  - command: release-request
+    is: 'table: Go «», Java «No (release preparers|steps of project \S+ match)\.»'
+    why: Go says on stderr that a table is empty
+    ticket: qits-4393
+  - command: release-request list
+    is: 'json: \.requests'
+    why: one operation takes the place of three, so another state of the golden masters answers
+    ticket: qits-4393
+  - command: release-request comments
+    is: 'json: \.threads'
+    why: another path, so another state of the golden masters answers
+    ticket: qits-4393
+  - command: release-request list
+    is: 'exit: Go 0 .* Java 1 after GET /projects/api/projects «The platform refused the token.*'
+    why: the project is not looked up, so that made-up refusal is not met
+    ticket: qits-4393
+  - command: release-request approve
+    is: 'help: only Java has --repository'
+    why: a line of Java's text begins with that word; both have the option
+    ticket: qits-4393
+  - command: release-request decline
+    is: 'help: only Java has --repository'
+    why: a line of Java's text begins with that word; both have the option
     ticket: qits-4393
   - command: repositories create
     is: 'stderr: Go «.* for this yet\.», Java «.* on this door yet\.»'
@@ -517,13 +729,6 @@ live:
 # Commands written in Go, with their lines for the fake: `- { line: work create --x y, stdin: "{}" }`.
 # The words of a line are split at spaces.
 written:
-  targets list:
-    - { line: "targets list" }
-  targets show:
-    - { line: "targets show --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets show --target nobody" }
-    - { line: "targets show" }
-    - { line: "targets show --target=" }
   targets create:
     - { line: "targets create --name box" }
     - { line: "targets create --name box --description d --reserved-workspace 2 --reserved-desk 1 --slots 4" }
@@ -546,24 +751,6 @@ written:
     - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --git-mirror maybe" }
     - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --host-cleanup ALL" }
     - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --release-memory -1" }
-  targets recalculate:
-    - { line: "targets recalculate --target 00000000-0000-4000-8000-000000000001" }
-  targets reset-mirror:
-    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror GIT" }
-    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git" }
-    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001" }
-  targets greenlight:
-    - { line: "targets greenlight --target 00000000-0000-4000-8000-000000000001" }
-  targets healthcheck:
-    - { line: "targets healthcheck --target 00000000-0000-4000-8000-000000000001" }
-  targets login-check:
-    - { line: "targets login-check --target 00000000-0000-4000-8000-000000000001" }
-  targets delete:
-    - { line: "targets delete --target 00000000-0000-4000-8000-000000000001" }
-  targets leases:
-    - { line: "targets leases" }
-    - { line: "targets leases --target 00000000-0000-4000-8000-000000000001 --type release --state QUEUED" }
-    - { line: "targets leases --target nobody" }
   targets sign-in:
     - { line: "targets sign-in" }
     - { line: "targets sign-in --harness kimi" }
@@ -590,44 +777,6 @@ written:
   targets docker volumes:
     - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001" }
     - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001 --size" }
-  targets docker gc images:
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --no-dry-run --min-age PT6H --keep a:1 --keep b:2 --keep-prefix c" }
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --min-age 6h" }
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --dry-run" }
-  targets docker gc volumes:
-    - { line: "targets docker gc volumes --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker gc volumes --target 00000000-0000-4000-8000-000000000001 --no-dry-run --min-age P1D" }
-  targets docker gc build-cache:
-    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --no-dry-run --keep-storage-bytes 0 --builder-keep-storage-bytes 5" }
-    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --keep-storage-bytes=-1" }
-  targets work-volumes list:
-    - { line: "targets work-volumes list --target nobody" }
-  targets maintenance start:
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --starts-at 2027-01-01T10:00:00Z --until 2h --reason x --end-leases" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --starts-at 2027-01-01T10:00:00+02:00 --until 1d" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until soon" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until 0h" }
-  targets maintenance end:
-    - { line: "targets maintenance end --target 00000000-0000-4000-8000-000000000001" }
-  targets maintenance schedule add:
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days MON,tuesday --start 22:00 --end 4:30 --zone Europe/Berlin --reason x" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 22:00 --end 04:00 --zone Europe/Berlin" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days MO --start 22:00 --end 04:00 --zone Europe/Berlin" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 24:00 --end 04:00 --zone Europe/Berlin" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 22:00" }
-  targets maintenance schedule list:
-    - { line: "targets maintenance schedule list --target 00000000-0000-4000-8000-000000000001" }
-  targets maintenance schedule remove:
-    - { line: "targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001 --schedule s1" }
-    - { line: "targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001" }
-  targets runner-image set:
-    - { line: "targets runner-image set --target 00000000-0000-4000-8000-000000000001 --image r/qits/qits-system-runner:1" }
-    - { line: "targets runner-image set --target 00000000-0000-4000-8000-000000000001" }
-  targets runner-image clear:
-    - { line: "targets runner-image clear --target 00000000-0000-4000-8000-000000000001" }
   observe:
     - { line: "observe" }
     - { line: "observe --filter=" }
@@ -851,61 +1000,11 @@ written:
     - { line: work dossier put --entity qits-1, stdin: '{"title":"a","body":"b"}' }
     - { line: work dossier put --entity qits-1 --page reproduction, stdin: '{"body":"b","version":3}' }
     - { line: work dossier put --entity qits-1 --page data-flow, stdin: '{"body":"b","version":3}', says: "PUT /projects/api/work/{id}/dossier/{page} 409" }
-  work refinement open:
-    - { line: work refinement open --entity qits-1 }
-    - { line: work refinement open }
-    - { line: work refinement open --entity qits-1, says: "POST /projects/api/work/{id}/refinement 409" }
-    - { line: work refinement open --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure-container 404" }
-  work refinement discard:
-    - { line: work refinement discard --entity qits-1 }
-    - { line: work refinement discard }
-    - { line: work refinement discard --entity qits-1, says: "POST /projects/api/refinements/{id}/discard 403" }
-    - { line: work refinement discard --entity qits-1, says: "GET /projects/api/work/{id}/refinement 404" }
-  work refinement start:
-    - { line: work refinement start --entity qits-1 }
-    - { line: work refinement start }
-    - { line: work refinement start --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure 409" }
-  work refinement stop:
-    - { line: work refinement stop --entity qits-1 }
-    - { line: work refinement stop --entity qits-1, says: "POST /projects/api/refinements/{id}/stop 409" }
-  work refinement prompt show:
-    - { line: work refinement prompt show --entity qits-1 }
-    - { line: work refinement prompt show --entity qits-1, says: "GET /projects/api/refinements/{id}/prompt-draft 404" }
-  work refinement prompt save:
-    - { line: work refinement prompt save }
-    - { line: work refinement prompt save, stdin: "{}" }
-    - { line: work refinement prompt save --entity qits-1, stdin: '{"content":"{\"type\":\"doc\"}"}' }
-    - { line: work refinement prompt save --entity qits-1, stdin: "[]" }
-  work refinement prompt discard:
-    - { line: work refinement prompt discard --entity qits-1 }
-  work refinement images list:
-    - { line: work refinement images list --entity qits-1 }
-    - { line: work refinement images list }
-  work refinement images add:
-    - { line: work refinement images add }
-    - { line: work refinement images add --entity qits-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
-  work refinement images replace:
-    - { line: work refinement images replace }
-    - { line: work refinement images replace --entity qits-1, stdin: "{}" }
-    - { line: work refinement images replace --entity qits-1 --image i-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
-  work refinement images delete:
-    - { line: work refinement images delete --entity qits-1 --image i-1 }
-    - { line: work refinement images delete --entity qits-1 }
-  work design list:
-    - { line: work design list --entity qits-1 }
-    - { line: work design list }
-    - { line: work design list --entity qits-1, says: "GET /projects/api/refinements/{id}/designs 403" }
-  work design get:
-    - { line: work design get --entity qits-1 --design d-1 }
-    - { line: work design get --entity qits-1 }
   work design put:
     - { line: work design put }
     - { line: work design put --design d-1 }
     - { line: work design put --entity qits-1, stdin: '{"title":"a","html":"<p>&amp;"}' }
     - { line: work design put --entity qits-1 --design d-1, stdin: '{"title":"a","version":1}' }
-  work design delete:
-    - { line: work design delete --entity qits-1 --design d-1 }
-    - { line: work design delete --design d-1 }
   ideas spawn:
     - { line: ideas spawn --entity qits-i-1 --archetype ticket }
     - { line: ideas spawn --archetype epic }
@@ -1021,22 +1120,22 @@ written:
     - { line: "release-request decline --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 404" }
     - { line: "release-request decline --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 200", body: "{\"request\":{\"id\":\"u\",\"repoId\":\"r\"}}" }
   release-request regenerate:
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 403" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 404" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 409" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 503" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 504" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 403" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 404" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 409" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 503" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 504" }
     - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind cli-tapes" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request= --kind x" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request= --kind cli-tapes" }
     - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind x", state: "a project with steps running, next and waiting" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind cli-tapes", state: "a project with steps running, next and waiting" }
   release-request rerun:
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 400" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 403" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 404" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 409" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 400" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 403" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 404" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 409" }
     - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
   release-request hold-deploy:
     - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why" }
@@ -1308,74 +1407,10 @@ written:
     - { line: "signing-keys export --out no-such-dir", says: "GET /release/api/signing-keys/android 404" }
     - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 409" }
     - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 200", body: "{}" }
-  projects delivery:
-    - { line: 'projects delivery --project contract' }
-    - { line: 'projects delivery' }
-    - { line: 'projects delivery --project nonsense' }
-    - { line: 'projects delivery --project b', says: 'GET /projects/api/projects 200', body: '{"entries": [{"project": {"id": "p1", "slug": "a", "name": "x"}}, {"project": {"id": "p2", "slug": "b", "name": "x", "delivery": {"enabled": true, "approves": ["patch", "minor"]}}}]}' }
-    - { line: 'projects delivery --project x', says: 'GET /projects/api/projects 200', body: '{"entries": [{"project": {"id": "p1", "slug": "a", "name": "x"}}, {"project": {"id": "p2", "slug": "b", "name": "x", "delivery": {"enabled": true, "approves": ["patch", "minor"]}}}]}' }
-    - { line: 'projects delivery --project a', says: 'GET /projects/api/projects 200', body: '{"entries": [{"project": {"id": "p1", "slug": "a", "name": "x"}}, {"project": {"id": "p2", "slug": "b", "name": "x", "delivery": {"enabled": true, "approves": ["patch", "minor"]}}}]}' }
-    - { line: 'projects delivery --project a', says: 'GET /projects/api/projects 200', body: '{"entries": []}' }
-    - { line: 'projects delivery --project a', says: 'GET /projects/api/projects 500' }
-  projects desk answer:
-    - { line: 'projects desk answer --project contract' }
-    - { line: 'projects desk answer' }
-    - { line: 'projects desk answer --project nonsense' }
-  projects agents list:
-    - { line: 'projects agents list --project contract' }
-    - { line: 'projects agents list' }
-    - { line: 'projects agents list --project nonsense' }
-  projects refinements:
-    - { line: 'projects refinements --project contract' }
-    - { line: 'projects refinements' }
-    - { line: 'projects refinements --project nonsense' }
-    - { line: 'projects refinements --project contract', says: 'GET /projects/api/projects/{id}/refinements 403' }
   projects agent-sessions:
     - { line: 'projects agent-sessions --project contract' }
     - { line: 'projects agent-sessions' }
     - { line: 'projects agent-sessions --project nonsense' }
-  projects reconcile:
-    - { line: 'projects reconcile --project contract' }
-    - { line: 'projects reconcile' }
-    - { line: 'projects reconcile --project nonsense' }
-  projects desk triggers:
-    - { line: 'projects desk triggers --project contract' }
-    - { line: 'projects desk triggers' }
-    - { line: 'projects desk triggers --project nonsense' }
-    - { line: 'projects desk triggers --project contract --limit 5' }
-    - { line: 'projects desk triggers --project contract --limit x' }
-  projects desk prompt:
-    - { line: 'projects desk prompt --project contract say  this' }
-    - { line: 'projects desk prompt --project contract' }
-    - { line: 'projects desk prompt say this' }
-    - { line: 'projects desk prompt --project contract -- --odd "x"' }
-    - { line: 'projects desk prompt --project contract hi', says: 'POST /projects/api/projects/{id}/front-desk/prompt 200', body: '{"delivered": false, "queued": true, "position": 2, "state": "BUSY", "commandId": "c"}' }
-    - { line: 'projects desk prompt --project contract hi', says: 'POST /projects/api/projects/{id}/front-desk/prompt 409', body: '{"reason": "no desk runs"}' }
-  projects agents prompt:
-    - { line: 'projects agents prompt --project contract --name ui-builder say this' }
-    - { line: 'projects agents prompt --project contract --name ui-builder' }
-    - { line: 'projects agents prompt --project contract hi' }
-    - { line: 'projects agents prompt --project contract --name ui-builder hi', says: 'POST /projects/api/projects/{id}/agents/{n}/prompt 202', body: '{"commandId": null, "state": "STARTING", "delivered": false, "queued": true, "position": null}' }
-    - { line: 'projects agents prompt --project contract --name x hi', says: 'POST /projects/api/projects/{id}/agents/{n}/prompt 429', body: '{"reason": "a full inbox"}' }
-  projects agents answer:
-    - { line: 'projects agents answer --project contract --name ui-builder' }
-    - { line: 'projects agents answer --project contract' }
-    - { line: 'projects agents answer --project contract --name ui-builder', says: 'GET /projects/api/projects/{id}/agents/{n}/last-answer 200', body: '{"text": null}' }
-  workspaces list:
-    - { line: 'workspaces list --repository 00000000-0000-4000-8000-00000000000a' }
-    - { line: 'workspaces list --project contract --repository contract-wrapper' }
-    - { line: 'workspaces list --repository nonsense' }
-    - { line: 'workspaces list' }
-    - { line: 'workspaces list --project contract --repository nonsense' }
-    - { line: 'workspaces list --repository 00000000-0000-4000-8000-00000000000a', says: 'GET /workspaces/api/workspaces 403' }
-  workspaces show:
-    - { line: 'workspaces show 1' }
-    - { line: 'workspaces show' }
-    - { line: 'workspaces show 0' }
-    - { line: 'workspaces show x' }
-    - { line: 'workspaces show 1', says: 'GET /workspaces/api/workspaces/{id} 404' }
-    - { line: 'workspaces show 1', says: 'GET /workspaces/api/workspaces/{id}/agents 404' }
-    - { line: 'workspaces show 1', says: 'GET /workspaces/api/workspaces/{id}/agents 500' }
   workspaces log:
     - { line: 'workspaces log p-1', says: 'GET /workspaces/api/technical-processes/{id}/events 200', body: 'data: {"kind":"segment-open","segment":"pull"}
 
@@ -1437,73 +1472,6 @@ data: "line":"two"}
     - { line: 'workspaces agents sign-in open' }
     - { line: 'workspaces agents sign-in open --workspace 1', says: 'POST /workspaces/container/{n}/agents/sign-in 409' }
     - { line: 'workspaces agents sign-in open --workspace 1 --attach', says: 'POST /workspaces/container/{n}/agents/sign-in 200', body: '{"command":{}}' }
-  agents list:
-    - { line: 'agents list' }
-    - { line: 'agents list --state active' }
-    - { line: 'agents list --state nonsense' }
-    - { line: 'agents list --workspace 1' }
-    - { line: 'agents list --workspace 0' }
-    - { line: 'agents list --work qits-1' }
-    - { line: 'agents list --work 00000000-0000-4000-8000-00000000000a' }
-    - { line: 'agents list --project contract' }
-    - { line: 'agents list --project nonsense' }
-    - { line: 'agents list --work qits-1', says: 'GET /projects/api/work/{id} 404' }
-    - { line: 'agents list', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "name": "developer", "workspaceRowId": 3, "phase": "QUEUED", "runState": "RUNNING", "waits": [{"subjectKind": "CI_RUN", "subjectRef": "0123456789"}, {"subjectKind": "COMMENTS", "subjectQualifiedId": "qits-1"}, {"subjectKind": "WORK_ITEM", "subjectQualifiedId": "qits-2", "subjectState": "DONE"}, {"label": "else"}], "attention": {"reason": "asks"}}]}' }
-  agents show:
-    - { line: 'agents show 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents show' }
-    - { line: 'agents show --work qits-1' }
-    - { line: 'agents show 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents show --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents show --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id} 404' }
-  agents prompt:
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello' }
-    - { line: 'agents prompt --work qits-1 hello' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents prompt' }
-    - { line: 'agents prompt --work qits-1' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello --compact-first' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello --work qits-1' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello', says: 'POST /workspaces/api/agents/{id}/prompt 409' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello', says: 'POST /workspaces/api/agents/{id}/prompt 200', body: '{"agentId": "a", "resumed": true, "detail": "d"}' }
-  agents interrupt:
-    - { line: 'agents interrupt 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents interrupt' }
-    - { line: 'agents interrupt --work qits-1' }
-    - { line: 'agents interrupt 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents interrupt --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents interrupt --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents interrupt 00000000-0000-4000-8000-0000000000a1', says: 'POST /workspaces/api/agents/{id}/interrupt 403' }
-  agents stop:
-    - { line: 'agents stop 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents stop' }
-    - { line: 'agents stop --work qits-1' }
-    - { line: 'agents stop 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents stop --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents stop --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-  agents restart:
-    - { line: 'agents restart 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents restart' }
-    - { line: 'agents restart --work qits-1' }
-    - { line: 'agents restart 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents restart --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents restart --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-  agents discard:
-    - { line: 'agents discard 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents discard' }
-    - { line: 'agents discard --work qits-1' }
-    - { line: 'agents discard 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents discard 00000000-0000-4000-8000-0000000000a1 --force' }
-  agents sessions:
-    - { line: 'agents sessions 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents sessions' }
-    - { line: 'agents sessions --work qits-1' }
-    - { line: 'agents sessions 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents sessions --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents sessions --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
   agents transcript:
     - { line: 'agents transcript 00000000-0000-4000-8000-0000000000a1 s-1' }
     - { line: 'agents transcript --work qits-1 s-1' }
@@ -1519,7 +1487,7 @@ data: "line":"two"}
   agents attach:
     - { line: 'agents attach' }
     - { line: 'agents attach 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents attach --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
+    - { line: 'agents attach --work qits-1', says: 'GET /workspaces/agent/{id}/terminal 404' }
     - { line: 'agents attach 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/terminal 404' }
     - { line: 'agents attach 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/terminal 403' }
   agents files list:
@@ -1528,37 +1496,12 @@ data: "line":"two"}
     - { line: 'agents files list --work qits-1', says: 'GET /workspaces/agent/{id}/files 200', body: '{"paths": ["a", "b c"], "lazyDirs": [{"path": "node_modules", "childCount": 3}]}' }
     - { line: 'agents files list 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/files 404' }
     - { line: 'agents files list' }
-  agents files read:
-    - { line: 'agents files read 00000000-0000-4000-8000-0000000000a1 src/a.txt', says: 'GET /workspaces/agent/{id}/files/content 200', body: '{"content": "a\n\tb\n", "binary": false}' }
-    - { line: 'agents files read --work qits-1 x', says: 'GET /workspaces/agent/{id}/files/content 200', body: '{"binary": true}' }
-    - { line: 'agents files read 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents files read' }
-    - { line: 'agents files read 00000000-0000-4000-8000-0000000000a1 x', says: 'GET /workspaces/agent/{id}/files/content 404' }
-  agents files detect:
-    - { line: 'agents files detect 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/detection 200', body: '{"frameworks": [{"frameworkId": "angular", "root": ".", "label": "x", "memberPaths": ["a"]}], "links": [{"path": "a", "tests": [{"path": "b"}]}]}' }
-    - { line: 'agents files detect 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/detection 200', body: '{"frameworks": []}' }
-    - { line: 'agents files detect' }
   agents draft show:
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1' }
     - { line: 'agents draft show --work qits-1' }
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id}/prompt-draft 404' }
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id}/prompt-draft 403' }
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id}/prompt-draft 200', body: '{"draft": {"content": "no json"}}' }
-  agents draft save:
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1 a<b>&ü' }
-    - { line: 'agents draft save --work qits-1 text' }
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents draft save' }
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1 x', says: 'PUT /workspaces/api/agents/{id}/prompt-draft 200', body: '{"draft": {"updatedAt": "2026-01-01T00:00:00Z"}}' }
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1 x', says: 'PUT /workspaces/api/agents/{id}/prompt-draft 400' }
-  agents draft discard:
-    - { line: 'agents draft discard 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents draft discard' }
-    - { line: 'agents draft discard --work qits-1' }
-    - { line: 'agents draft discard 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents draft discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents draft discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents draft discard 00000000-0000-4000-8000-0000000000a1', says: 'DELETE /workspaces/api/agents/{id}/prompt-draft 404' }
   users invite:
     - { line: "users invite" }
     - { line: "users invite", says: POST /idp/api/register-tokens 403 }

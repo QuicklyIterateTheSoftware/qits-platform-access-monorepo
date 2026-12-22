@@ -134,7 +134,7 @@ func TestWorkThroughTheProgram(t *testing.T) {
 	if got := run(`{"title":"x"}`, "work", "create", "--archetype", "ticket", "-o", "json"); got != "{\n  \"qualifiedId\" : \"qits-2\"\n}\n" {
 		t.Error(got)
 	}
-	if got := run("", "agents", "-h"); !strings.Contains(got, "An agent is named by its id") || !strings.Contains(got, "\n  attach") {
+	if got := run("", "agents", "-h"); !strings.Contains(got, "An agent is named by the work item") || !strings.Contains(got, "\n  attach") {
 		t.Error(got)
 	}
 }

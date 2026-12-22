@@ -30,7 +30,7 @@
    │   list                  The ACTIVE workspace slots of one repository, named by --repository: each with it │
    │   log                   Follow a technical process's log, such as a container's start, until the process  │
    │   recreate              Replace a slot's container with a new one.                                        │
-   │   show                  One workspace slot: its container (and its error), placement and daemon, then the │
+   │   show                  One workspace slot: its container (and its error), placement and daemon. The stat │
    │   start                 Bring a slot's container up, or join the start already running.                   │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -157,8 +157,8 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits workspaces list --project contract-00000001 --repository contract-frontend
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ SLOT  WORKSPACE    CONTAINER  PLACEMENT  ADMIN  QUEUED                                                    │
-   │ 1     ws-contract  RUNNING    TARGET     -      -                                                         │
+   │ WORKSPACE ID  WORKSPACE WORKSPACE ID  WORKSPACE RUNTIME STATUS  WORKSPACE PLACEMENT  WORKSPACE QUEUED AT  │
+   │ 1             ws-contract             RUNNING                   TARGET               -                    │
    │                                                                                                           │
   (10 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

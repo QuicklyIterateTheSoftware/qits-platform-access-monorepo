@@ -25,13 +25,13 @@
 >  │   attach              ▸ Attach this terminal to the agent's harness terminal: what you type goes to the h │
    │   chat                  Read the agent's conversation: its harness command's transcript, in order. The ag │
    │   claude                What Claude Code runs on this machine. A person does not run these.               │
-   │   discard               Remove an agent: its worktrees, credential and draft go. --force removes it anywa │
+   │   discard               Remove an agent: its worktrees, credential and draft go.                          │
    │   draft                 An agent's saved prompt draft: what the prompt box on its Chat tab holds, kept on │
    │   files                 The agent's worktree, as its Files tab shows it: the tree, one file, and the fram │
    │   interrupt             Interrupt the agent's current turn: ESC into its running harness, as a person at  │
    │   list                  Agents, newest first: what each works on, its slot, how it runs (RUNNING, STOPPED │
    │   prompt                Say a turn to one agent: it hears it once its current turn ends (at once if it is │
-   │   renew-token           Give the agent a new qits-idp token with the same claims and Git refs, and revoke │
+   │   restart               Restart the agent's harness: a RUNNING agent's is stopped and started again on it │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits agents
@@ -44,9 +44,9 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ agents ▸ list ────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   --project           ▸ (any)                                                                             │
+   │   --state               (any)                ACTIVE OBSOLETE REMOVED                                      │
    │   --work                (any)                                                                             │
    │   --workspace           (any)                                                                             │
-   │   --state               (any)                ACTIVE REMOVED                                               │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (4 more rows like this)
@@ -62,9 +62,9 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ agents ▸ list ────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   --project           ▸ (any)                                                                             │
+   │   --state               (any)                ACTIVE OBSOLETE REMOVED                                      │
    │   --work                (any)                                                                             │
    │   --workspace           (any)                                                                             │
-   │   --state               (any)                ACTIVE REMOVED                                               │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (4 more rows like this)
@@ -72,13 +72,13 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits agents list
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ AGENT                                 SLOT  ITEM        STATE   RUN     HARNESS  WAITING ON   TITLE       │
-   │ 00000000-0000-4000-8000-0000000000a6  1     contract-…  ACTIVE  QUEUED  CLAUDE   contract-q…  Invoice to… │
-   │ 00000000-0000-4000-8000-0000000000a7  1     contract-…  ACTIVE  QUEUED  CLAUDE   -            Export inv… │
-   │ 00000000-0000-4000-8000-0000000000a8  1     contract-…  ACTIVE  QUEUED  CLAUDE   -            PDF export  │
-   │ 00000000-0000-4000-8000-0000000000a9  1     contract-…  ACTIVE  QUEUED  CLAUDE   run 000000…  Download b… │
-   │ 00000000-0000-4000-8000-0000000000aa  1     contract-…  ACTIVE  QUEUED  CLAUDE   contract-0…  Remember t… │
-   │ Not shown, for the terminal is too narrow: ATTENTION.                                                     │
+   │ AGENT ID                              WORKSPACE ROW ID  ENTITY ID    NAME  RUN STATE  PHASE   WAITING ON  │
+   │ 00000000-0000-4000-8000-0000000000a6  1                 contract-0…  -     RUNNING    QUEUED  release re… │
+   │ 00000000-0000-4000-8000-0000000000a7  1                 contract-0…  -     RUNNING    QUEUED  -           │
+   │ 00000000-0000-4000-8000-0000000000a8  1                 contract-0…  -     RUNNING    QUEUED  -           │
+   │ 00000000-0000-4000-8000-0000000000a9  1                 contract-0…  -     RUNNING    QUEUED  CI run 000… │
+   │ 00000000-0000-4000-8000-0000000000aa  1                 contract-0…  -     RUNNING    QUEUED  work contr… │
+   │ Not shown, for the terminal is too narrow: ATTENTION REASON, ENTITY TITLE.                                │
    │                                                                                                           │
   (5 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -116,10 +117,10 @@ func TestTree(t *testing.T) {
 // Each command that lists values exists and only reads.
 func TestTheSourcesOfValues(t *testing.T) {
 	made := tree(t, shipped(t), nil)
-	missing := "repositories list" // until it is ported (qits-4393)
+	written := []string{"repositories list", "repositories branches", "targets list"} // in Go, so not in the tree
 	all(made, "", func(name string, c *Command) {
 		for _, arg := range c.Args {
-			if arg.Completes == "" || arg.Completes == missing {
+			if arg.Completes == "" || slices.Contains(written, arg.Completes) {
 				continue
 			}
 			if source := made.Find(arg.Completes); source == nil || !source.Runs || !source.Reads {
