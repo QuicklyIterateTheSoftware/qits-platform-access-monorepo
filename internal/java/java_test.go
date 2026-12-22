@@ -1,6 +1,8 @@
 package java
 
 import (
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
+
 	"bytes"
 	"compress/gzip"
 	"os"
@@ -132,7 +134,7 @@ func TestAFolderOfOthersIsRefused(t *testing.T) {
 	os.Symlink(t.TempDir(), link)
 	refused(link)
 
-	if !ours(owned{os.Geteuid()}) || ours(owned{os.Geteuid() + 1}) {
+	if !private.Ours(owned{os.Geteuid()}) || private.Ours(owned{os.Geteuid() + 1}) {
 		t.Error("the owner")
 	}
 }
@@ -168,30 +170,6 @@ func TestOldCopiesGo(t *testing.T) {
 	for i, there := range []bool{true, false, true, true} {
 		if _, err := os.Stat(starts[i]); (err == nil) != there {
 			t.Error(i, err)
-		}
-	}
-}
-
-func TestFolders(t *testing.T) {
-	home, open := t.TempDir(), t.TempDir()
-	t.Setenv("TMPDIR", "/t")
-	os.Chmod(home, 0o755)
-	os.Chmod(open, 0o777)
-	temporary := Folders("", home, false)
-	if len(temporary) != 1 || filepath.Dir(temporary[0]) != "/t" {
-		t.Error(temporary)
-	}
-	for _, c := range []struct {
-		home       string
-		container  bool
-		cacheFirst bool
-	}{{home, false, true}, {"", false, true}, {home, true, false}, {open, false, false}} {
-		want := []string{temporary[0], "/c/qits/cli"}
-		if c.cacheFirst {
-			slices.Reverse(want)
-		}
-		if got := Folders("/c/qits", c.home, c.container); !slices.Equal(got, want) {
-			t.Error(c, got)
 		}
 	}
 }

@@ -55,10 +55,7 @@ func run(ctx context.Context, call *handwritten.Call, installed string) error {
 	defer cancel()
 	env := call.Platform.Env
 	refused := refusal(env)
-	u := &updater{store: store{call.Platform}, running: call.Version, installed: installed}
-	if dir := index.CacheDir(env); dir != "" {
-		u.staging = filepath.Dir(dir)
-	}
+	u := &updater{store: store{call.Platform}, running: call.Version, installed: installed, staging: env.CacheHome()}
 	// So that a file somebody else replaces from now on is noticed.
 	u.before, _ = os.Stat(installed)
 	if call.On("background") {

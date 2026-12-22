@@ -36,11 +36,11 @@ func TestTheProgram(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	home := t.TempDir()
+	home, temporary := t.TempDir(), t.TempDir()
 	run := func(args ...string) string {
 		command := exec.Command(binary, args...)
 		// Every address is the fake or nothing: no call leaves this machine.
-		command.Env = []string{"HOME=" + home, "QITS_TOKEN=x", "QITS_TOGGLES_URL=" + server.URL}
+		command.Env = []string{"HOME=" + home, "TMPDIR=" + temporary, "QITS_TOKEN=x", "QITS_TOGGLES_URL=" + server.URL}
 		out, _ := command.CombinedOutput()
 		return string(out)
 	}
@@ -52,7 +52,7 @@ func TestTheProgram(t *testing.T) {
 	}
 	<-summary
 	summary <- "New"
-	files, _ := filepath.Glob(filepath.Join(home, ".cache/qits/commands/toggles-*.json"))
+	files, _ := filepath.Glob(filepath.Join(temporary, "qits-*-commands/toggles-*.json"))
 	if len(files) != 1 {
 		t.Fatal(files)
 	}
@@ -63,6 +63,9 @@ func TestTheProgram(t *testing.T) {
 		if time.Now().After(deadline) {
 			t.Fatal("the background refresh did not come")
 		}
+	}
+	if left, _ := os.ReadDir(home); len(left) > 0 {
+		t.Error("a workspace's repository cannot be cloned there:", left)
 	}
 }
 

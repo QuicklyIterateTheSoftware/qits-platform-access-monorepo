@@ -88,6 +88,11 @@ func TestTheHandOver(t *testing.T) {
 			t.Errorf("%q: %q", c.line, out)
 		}
 	}
+	for line, want := range map[string]string{"mcp": "QITS_DOMAIN must name", "mcp --help": "Usage: qits mcp"} {
+		if out, _ := run(at, "", strings.Fields(line)...); !strings.HasPrefix(out, want) {
+			t.Errorf("%q: %q", line, out)
+		}
+	}
 	if out, exit := run(at, "", "update"); exit != 2 || strings.Contains(out, "java[") {
 		t.Error(out, exit)
 	}
@@ -116,13 +121,13 @@ func TestTheHandOver(t *testing.T) {
 	temporary := t.TempDir()
 	in := "TMPDIR=" + temporary
 	unpacked := func() int {
-		found, _ := filepath.Glob(filepath.Join(temporary, fmt.Sprintf("qits-%d", os.Geteuid()), "*", "cli"))
+		found, _ := filepath.Glob(filepath.Join(temporary, fmt.Sprintf("qits-%d-cli", os.Geteuid()), "*", "cli"))
 		return len(found)
 	}
 	if out, _ := run([]string{in}, "", "a"); out != "java[1]:a\n" || unpacked() != 1 {
 		t.Errorf("without HOME: %q", out)
 	}
-	os.RemoveAll(filepath.Join(temporary, fmt.Sprintf("qits-%d", os.Geteuid())))
+	os.RemoveAll(filepath.Join(temporary, fmt.Sprintf("qits-%d-cli", os.Geteuid())))
 	workspace := t.TempDir()
 	if out, _ := run([]string{in, "QITS_TOKEN=x", "HOME=" + workspace}, "", "a"); out != "java[1]:a\n" || unpacked() != 1 {
 		t.Errorf("a workspace: %q", out)
@@ -130,7 +135,7 @@ func TestTheHandOver(t *testing.T) {
 	if left, _ := os.ReadDir(workspace); len(left) > 0 {
 		t.Error("a repository cannot be cloned there:", left)
 	}
-	os.RemoveAll(filepath.Join(temporary, fmt.Sprintf("qits-%d", os.Geteuid())))
+	os.RemoveAll(filepath.Join(temporary, fmt.Sprintf("qits-%d-cli", os.Geteuid())))
 	open := filepath.Join(home, ".cache", "qits", "cli")
 	if err := os.Chmod(open, 0o777); err != nil {
 		t.Fatal(err)

@@ -30,6 +30,9 @@ var handWritten = []handwritten.Command{
 // task that moves them adds them here.
 var owned = []string{"update"}
 
+// added are the commands only Go has.
+var added = []string{"mcp"}
+
 // publishAlias is a name for this file that means `qits artifacts publish`.
 const publishAlias = "qits-publish"
 
@@ -47,8 +50,8 @@ func main() {
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app := &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Owned: owned,
-		Store: &index.Store{Platform: services, Shipped: shipped, Dir: index.CacheDir(env)},
+		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Owned: owned, Added: added,
+		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
 	}
 	if java.Carried() {
 		app.Java = func() error {
@@ -56,11 +59,7 @@ func main() {
 			if err != nil { // replaced since the start
 				installed = ""
 			}
-			cache := index.CacheDir(env)
-			if cache != "" {
-				cache = filepath.Dir(cache)
-			}
-			return java.Run(java.Folders(cache, env["HOME"], env.Mode() != platform.Workstation), os.Args, os.Environ(), installed)
+			return java.Run(env.CacheFolders("cli"), os.Args, os.Environ(), installed)
 		}
 	}
 	args := os.Args[1:]

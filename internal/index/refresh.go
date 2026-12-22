@@ -34,18 +34,6 @@ type Store struct {
 	Dir string
 }
 
-// CacheDir is $XDG_CACHE_HOME/qits/commands, else below ~/.cache.
-func CacheDir(env platform.Env) string {
-	base := env["XDG_CACHE_HOME"]
-	if !filepath.IsAbs(base) {
-		if !filepath.IsAbs(env["HOME"]) {
-			return ""
-		}
-		base = filepath.Join(env["HOME"], ".cache")
-	}
-	return filepath.Join(base, "qits", "commands")
-}
-
 // cached is a file of the cache. The time of the last check is the file's.
 type cached struct {
 	Format int `json:"format"`
@@ -130,6 +118,9 @@ func (s *Store) Due(service string) bool {
 
 func (s *Store) write(c cached) error {
 	raw, err := json.Marshal(c)
+	if err == nil {
+		err = private.Own(s.Dir)
+	}
 	if err != nil {
 		return err
 	}

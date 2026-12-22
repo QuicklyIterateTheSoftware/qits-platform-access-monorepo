@@ -5,7 +5,6 @@ package java
 import (
 	"compress/gzip"
 	"crypto/sha256"
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +17,7 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
 const (
@@ -36,23 +36,6 @@ const (
 
 // Carried says whether this build has the Java CLI: a plain `go build` has not.
 func Carried() bool { return sum != "" }
-
-// Folders are where the copy may be, the best first: the cache, and the
-// temporary folder for a home that is missing, read-only or not ours. In a
-// container the temporary folder is first: a workspace's home is where its
-// repository is cloned, and git refuses a folder that is not empty.
-func Folders(cache, home string, container bool) []string {
-	temporary := filepath.Join(os.TempDir(), fmt.Sprintf("qits-%d", os.Geteuid()))
-	if cache == "" {
-		return []string{temporary}
-	}
-	cache = filepath.Join(cache, "cli")
-	// The build of a workspace's image says it only by a home all can write.
-	if info, err := os.Stat(home); container || err == nil && info.Mode().Perm()&0o002 != 0 {
-		return []string{temporary, cache}
-	}
-	return []string{cache, temporary}
-}
 
 // Run replaces this process by the Java CLI, with the same arguments,
 // environment, files and terminal. It returns only when it cannot.
@@ -83,12 +66,9 @@ func without(env []string, variable string) []string {
 // unpacked is the copy in the folder, made when it is missing or damaged. Its
 // content is checked on every start.
 func unpacked(folder, sum, packed string) (string, error) {
-	if err := os.MkdirAll(filepath.Dir(folder), 0o700); err != nil {
-		return "", err
-	}
 	dir := filepath.Join(folder, sum[:32])
 	for _, own := range []string{folder, dir} {
-		if err := ownFolder(own); err != nil {
+		if err := private.Own(own); err != nil {
 			return "", err
 		}
 	}
@@ -106,27 +86,6 @@ func unpacked(folder, sum, packed string) (string, error) {
 	return start, nil
 }
 
-// ownFolder makes the folder. One that somebody else owns or can write is
-// refused, as they could change what runs.
-func ownFolder(path string) error {
-	if err := os.Mkdir(path, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
-		return err
-	}
-	info, err := os.Lstat(path)
-	if err != nil {
-		return err
-	}
-	if !info.IsDir() || !ours(info) {
-		return fmt.Errorf("%s is no folder that only you can write", path)
-	}
-	return nil
-}
-
-func ours(info os.FileInfo) bool {
-	owner, ok := info.Sys().(*syscall.Stat_t)
-	return ok && int(owner.Uid) == os.Geteuid() && info.Mode().Perm()&0o022 == 0
-}
-
 func check(dir, sum string) error {
 	path := filepath.Join(dir, name)
 	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
@@ -138,7 +97,7 @@ func check(dir, sum string) error {
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || !ours(info) {
+	if !info.Mode().IsRegular() || !private.Ours(info) {
 		return fmt.Errorf("%s is no file that only you can write", path)
 	}
 	if to, err := os.Readlink(filepath.Join(dir, link)); err != nil || to != name {

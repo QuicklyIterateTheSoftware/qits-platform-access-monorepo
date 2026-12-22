@@ -46,6 +46,8 @@ type App struct {
 	Java func() error
 	// Owned are the commands Go answers although Java has them too.
 	Owned []string
+	// Added are the commands Java does not have. Go writes their help too.
+	Added []string
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
 	// Refresh reads a service's spec again; nil is the Store's.
@@ -104,26 +106,27 @@ func (a *App) Run(ctx context.Context, args []string) int {
 	return 0
 }
 
-// owns says whether Go answers the line. Java knows every command, so it
-// writes all help until the index has its commands too.
+// owns says whether Go answers the line. Java writes the help of every command
+// it has, until the index has them all.
 func (a *App) owns(args []string) bool {
 	if len(args) == 1 && (args[0] == "-V" || args[0] == "--version") {
 		return true
 	}
 	var words []string
+	help := false
 	for i := 0; i < len(args); i++ {
 		switch arg := args[i]; {
 		case slices.Contains([]string{"-h", "--help", "-V", "--version", "-hV", "-Vh"}, arg):
-			return false
+			help = true
 		case arg == "-o" || arg == "--output": // a group takes it before the command
 			i++
 		case !strings.HasPrefix(arg, "-"):
 			words = append(words, arg)
 		}
 	}
-	return slices.ContainsFunc(a.Owned, func(command string) bool {
-		return strings.HasPrefix(strings.Join(words, " ")+" ", command+" ")
-	})
+	line := strings.Join(words, " ") + " "
+	names := func(command string) bool { return strings.HasPrefix(line, command+" ") }
+	return !help && slices.ContainsFunc(a.Owned, names) || slices.ContainsFunc(a.Added, names)
 }
 
 // Do runs the command of a line. Explain reads its error.

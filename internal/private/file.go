@@ -3,6 +3,7 @@
 package private
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -15,6 +16,30 @@ func Folder(dir string) error {
 		return err
 	}
 	return os.Chmod(dir, 0o700)
+}
+
+// Own makes the folder. One that somebody else owns or can write is refused.
+func Own(dir string) error {
+	if err := os.MkdirAll(filepath.Dir(dir), 0o700); err != nil {
+		return err
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+		return err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() || !Ours(info) {
+		return fmt.Errorf("%s is no folder that only you can write", dir)
+	}
+	return nil
+}
+
+// Ours says whether only this user can write the file.
+func Ours(info os.FileInfo) bool {
+	owner, ok := info.Sys().(*syscall.Stat_t)
+	return ok && int(owner.Uid) == os.Geteuid() && info.Mode().Perm()&0o022 == 0
 }
 
 // Write replaces the file in one step, so a reader never sees half of it and
@@ -60,8 +85,7 @@ func Read(path string) ([]byte, os.FileInfo, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	owner, ok := info.Sys().(*syscall.Stat_t)
-	if !info.Mode().IsRegular() || info.Mode().Perm()&0o022 != 0 || !ok || int(owner.Uid) != os.Geteuid() {
+	if !info.Mode().IsRegular() || !Ours(info) {
 		return nil, nil, fmt.Errorf("%s may have been written by somebody else", path)
 	}
 	content := make([]byte, info.Size())
