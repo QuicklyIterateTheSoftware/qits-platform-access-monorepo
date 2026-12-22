@@ -1,5 +1,6 @@
 package eu.wohlben.qits.cli.access.git;
 
+import eu.wohlben.qits.cli.access.agents.Detached;
 import eu.wohlben.qits.cli.access.idp.IdpUrl;
 import eu.wohlben.qits.cli.access.idp.TokenClient;
 import eu.wohlben.qits.cli.access.login.Browser;
@@ -15,6 +16,7 @@ import eu.wohlben.qits.cli.tui.api.TuiCommand;
 import picocli.CommandLine;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -140,14 +142,11 @@ public class GitLoginCommand extends PlatformCommand {
     }
 
     /**
-     * This binary's absolute path, for Git to run. Under the JVM (the tests) there is no such
-     * binary, and the name on the PATH stands in.
+     * The installed binary's absolute path, for Git to run. Under the JVM (the tests) there is no
+     * such binary, and the name on the PATH stands in.
      */
     static String executable() {
-        if ("runtime".equals(System.getProperty("org.graalvm.nativeimage.imagecode"))) {
-            return ProcessHandle.current().info().command().orElse("qits");
-        }
-        return "qits";
+        return Detached.installed().map(Path::toString).orElse("qits");
     }
 
     private static boolean blank(String value) {

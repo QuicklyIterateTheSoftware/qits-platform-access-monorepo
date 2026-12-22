@@ -153,6 +153,15 @@ public final class AutoUpdate {
 
     /** The running binary, when this process is one named like it; empty in a JVM. */
     public static Optional<Path> nativeBinary() {
-        return Detached.self().filter(path -> path.getFileName().toString().startsWith("qits"));
+        return Detached.self().filter(AutoUpdate::named);
+    }
+
+    /** The installed binary, for other programs to run. Never what to replace: see {@link Detached#installed}. */
+    public static Optional<Path> installedBinary() {
+        return Detached.installed().filter(AutoUpdate::named);
+    }
+
+    private static boolean named(Path path) {
+        return path.getFileName().toString().startsWith("qits");
     }
 }
