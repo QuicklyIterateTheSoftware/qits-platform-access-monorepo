@@ -44,7 +44,7 @@ var (
 	waitReport    = time.Minute
 	waitRetry     = 15 * time.Second
 	waitLook      = 5 * time.Second
-	waitLogin     = 10 * time.Second
+	waitRenew     = time.Minute     // between two tries
 	graceOfLeases = 5 * time.Minute // a longer silence is a reason for the end
 )
 
@@ -64,7 +64,7 @@ type workspace struct {
 // kept is what this machine keeps of a workspace. There is no secret in it.
 type kept struct {
 	Lease     string `json:"lease"`
-	Login     string `json:"login,omitempty"`     // the mark of the login both sides have
+	Login     string `json:"login,omitempty"`     // the mark of the login that the container has
 	Companion string `json:"companion,omitempty"` // its address, when the container needs it
 	Uid       int    `json:"uid"`
 	Gid       int    `json:"gid"`
@@ -247,15 +247,16 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if err := w.engine.create(ctx, w.name, w.body(s, companion)); err != nil {
 		return refused(err)
 	}
-	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid, Login: w.about().Login}
-	if known, err := w.engine.changed(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
+	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid}
+	if known, err := w.engine.exists(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
 		return refused(err)
-	} else if known == "" {
+	} else if !known {
 		if err := w.engine.put(ctx, w.name, claudeFolder, s.uid, s.gid, firstRun()...); err != nil {
 			return refused(err)
 		}
 	}
-	if err := w.syncLogin(ctx, &a.Login, false); err != nil {
+	w.renewLogin(ctx)
+	if err := w.giveLogin(ctx, &a.Login, false); err != nil {
 		return refused(err)
 	}
 	if machineLogin(w.env) == nil {
@@ -301,8 +302,7 @@ func (w *workspace) resize(ctx context.Context, call *handwritten.Call, memory i
 	return nil
 }
 
-// away saves a renewed login, then stops and removes the container. The
-// volumes stay.
+// away stops and removes the container. The volumes stay.
 func (w *workspace) away(ctx context.Context) {
 	found, err := w.engine.inspect(ctx, w.name)
 	if err != nil || found == nil {
@@ -310,11 +310,6 @@ func (w *workspace) away(ctx context.Context) {
 	}
 	if found.State.Running {
 		_ = w.engine.stop(ctx, w.name)
-	}
-	if a := w.about(); a.Uid > 0 {
-		w.uid, w.gid = a.Uid, a.Gid
-		_ = w.syncLogin(ctx, &a.Login, false)
-		_ = w.keep(a)
 	}
 	_ = w.engine.remove(ctx, w.name)
 }
@@ -467,9 +462,8 @@ func pause(ctx context.Context, d time.Duration) {
 func wall() time.Time { return time.Now().Round(0) }
 
 func (w *workspace) watch(ctx context.Context) {
-	var next, synced time.Time
+	var next, renewed time.Time
 	told := wall()
-	seen := ""
 	for ; ctx.Err() == nil; pause(ctx, waitLook) {
 		a := w.about()
 		if a.Lease != w.lease.id || a.Ended != "" {
@@ -493,18 +487,12 @@ func (w *workspace) watch(ctx context.Context) {
 			continue
 		}
 		_ = w.follow(ctx, &a)
-		if now := wall(); !now.Before(synced.Add(waitLogin)) || now.Before(synced) {
-			synced = now
-			mark, err := w.engine.changed(ctx, w.name, claudeFolder+"/"+loginName)
-			if machine := machineLogin(w.env).mark(); err == nil && mark+machine != seen {
-				before := a.Login
-				if w.syncLogin(ctx, &a.Login, true) == nil {
-					seen = mark + machine
-				}
-				if a.Login != before {
-					_ = w.keep(a)
-				}
-			}
+		if now := wall(); !now.Before(renewed.Add(waitRenew)) || now.Before(renewed) {
+			renewed = now
+			w.renewLogin(ctx)
+		}
+		if before := a.Login; w.giveLogin(ctx, &a.Login, true) == nil && a.Login != before {
+			_ = w.keep(a)
 		}
 		now := wall()
 		if now.Before(next) && next.Sub(now) <= waitReport {

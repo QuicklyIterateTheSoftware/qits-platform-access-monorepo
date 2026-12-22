@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // token is a piece of what the terminal sent: a key, a mouse event, an
@@ -42,15 +43,95 @@ var pasteStart, pasteEnd = []byte("\x1b[200~"), []byte("\x1b[201~")
 
 // reader cuts the bytes of the terminal into tokens.
 type reader struct {
-	held    []byte // an escape sequence that has not come whole
-	pasting bool
+	held     []byte // an escape sequence or a character that has not come whole
+	pasting  bool
+	dropping bool // the rest of what the clipboard holds
+	escaped  bool // the last token was an ESC on its own
+}
+
+// clip finds where a terminal's answer with the clipboard's content begins:
+// ESC ] 52 ; or its 8-bit form. Nothing here asks for it, so it goes nowhere.
+// whole is false when more has to come to know it.
+func clip(in []byte) (at int, whole bool) {
+	const code = "52;"
+	for i := 0; i < len(in); {
+		r, n := utf8.DecodeRune(in[i:])
+		switch {
+		case r == 0x9d, r == utf8.RuneError && in[i] == 0x9d:
+		case in[i] == 0x1b && i+1 < len(in) && in[i+1] == ']':
+			n = 2
+		default:
+			i += n
+			continue
+		}
+		rest := in[i+n:]
+		if len(rest) >= len(code) && string(rest[:len(code)]) == code {
+			return i, true
+		}
+		if strings.HasPrefix(code, string(rest)) {
+			return i, false
+		}
+		i += n
+	}
+	return len(in), true
+}
+
+// clipEnd is where the answer ends, or -1.
+func clipEnd(in []byte) int {
+	for i, b := range in {
+		switch {
+		case b == 0x9c, b == 0x07:
+			return i + 1
+		case b == 0x1b && i+1 == len(in):
+			return -1
+		case b == 0x1b && in[i+1] == '\\':
+			return i + 2
+		case b < 0x20: // a key: the answer was cut off
+			return i
+		}
+	}
+	return -1
+}
+
+// partial is the length of a character at the end that has not come whole.
+func partial(in []byte) int {
+	for i := 1; i < utf8.UTFMax && i <= len(in); i++ {
+		if start := in[len(in)-i:]; utf8.RuneStart(start[0]) {
+			if !utf8.FullRune(start) {
+				return i
+			}
+			return 0
+		}
+	}
+	return 0
 }
 
 // feed takes what came, and returns the tokens that are whole.
 func (r *reader) feed(chunk []byte) (out []token) {
 	in := append(r.held, chunk...)
 	r.held = nil
+	if n := partial(in); n > 0 {
+		defer func(tail []byte) { r.held = append(r.held, tail...) }(bytes.Clone(in[len(in)-n:]))
+		in = in[:len(in)-n]
+	}
+	if r.escaped && len(in) > 0 { // the answer may come behind its ESC with a pause
+		r.escaped = false
+		if at, whole := clip(append([]byte{0x1b}, in...)); at == 0 && whole {
+			r.dropping, in = true, in[1:]
+		}
+	}
 	for len(in) > 0 {
+		if r.dropping {
+			end := clipEnd(in)
+			if end < 0 {
+				if in[len(in)-1] == 0x1b { // of its end
+					r.held = []byte{0x1b}
+				}
+				return out
+			}
+			r.dropping, in = false, in[end:]
+			continue
+		}
 		if r.pasting { // nothing in a pasted text is a key
 			end := bytes.Index(in, pasteEnd)
 			if end >= 0 {
@@ -72,7 +153,15 @@ func (r *reader) feed(chunk []byte) (out []token) {
 			out, in = append(out, token{raw: bytes.Clone(in[:end])}), in[end:]
 			continue
 		}
-		n := length(in)
+		at, whole := clip(in)
+		if at == 0 && whole {
+			r.dropping, in = true, in[1:]
+			continue
+		}
+		n := 0
+		if at > 0 {
+			n = length(in[:at])
+		}
 		if n == 0 {
 			r.held = bytes.Clone(in)
 			return out
@@ -91,11 +180,18 @@ func (r *reader) feed(chunk []byte) (out []token) {
 
 // flush gives up waiting: a lone ESC is the key.
 func (r *reader) flush() (out []token) {
-	if len(r.held) > 0 && !r.pasting {
+	if len(r.held) > 0 && !r.pasting && !r.dropping && partial(r.held) == 0 && !answers(r.held) {
 		out = []token{{raw: r.held, key: keyOf(r.held)}}
+		r.escaped = len(r.held) == 1 && r.held[0] == 0x1b
 		r.held = nil
 	}
 	return out
+}
+
+// answers says that the start of an answer is held. Alt-] looks like it: it
+// waits for the next key.
+func answers(held []byte) bool {
+	return len(held) > 1 && held[0] == 0x1b && held[1] == ']' || held[0] == 0x9d || bytes.HasPrefix(held, []byte("\u009d"))
 }
 
 // length is that of the first token, 0 when its end has not come.
@@ -132,6 +228,9 @@ func length(in []byte) int {
 		for i := 2; i < len(in); i++ {
 			if in[i] == 0x07 {
 				return i + 1
+			}
+			if in[1] == ']' && in[i] < 0x20 && in[i] != 0x1b { // a key: it was cut off
+				return i
 			}
 			if in[i] == 0x1b && i+1 < len(in) && in[i+1] == '\\' {
 				return i + 2

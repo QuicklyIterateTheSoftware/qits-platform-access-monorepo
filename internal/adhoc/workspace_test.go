@@ -312,85 +312,107 @@ func TestOneProcessReports(t *testing.T) {
 	}
 }
 
-func TestWhichLoginWins(t *testing.T) {
-	at := func(name string, expires int64) *login { return loginOf(loginNamed(name, expires, "")) }
-	other := at("z", 99)
-	other.account = "somebody else"
-	noRenewal := at("b", 9)
-	noRenewal.refresh = ""
-	a, b, c := at("a", 1), at("b", 2), at("c", 3)
-	for name, x := range map[string]struct {
-		machine, container *login
-		shared             string
-		want               direction
-	}{
-		"signed out here":              {nil, a, a.mark(), stay},
-		"first start":                  {a, nil, "", inward},
-		"equal":                        {a, at("a", 1), a.mark(), stay},
-		"renewed in the container":     {a, b, a.mark(), outward},
-		"renewed here":                 {b, a, a.mark(), inward},
-		"both renewed":                 {b, c, a.mark(), inward},
-		"another account in there":     {a, other, a.mark(), inward},
-		"older in there":               {b, a, b.mark(), stay},
-		"cannot be renewed":            {a, noRenewal, a.mark(), stay},
-		"nothing known, newer inside":  {a, b, "", outward},
-		"nothing known, newer outside": {b, a, "", inward},
-	} {
-		if got := compare(x.machine, x.container, x.shared); got != x.want {
-			t.Errorf("%s: %d", name, got)
+func TestTheLoginGoesInOnly(t *testing.T) {
+	b := newBench(t, nobody)
+	w, _ := b.up(t)
+	path := claudeFolder + "/" + loginName
+	here := func() string { raw, _ := os.ReadFile(filepath.Join(b.home, ".claude", loginName)); return string(raw) }
+	there := func() string { return b.docker.file(w.homeVolume(), path) }
+	clean := func() {
+		t.Helper()
+		for _, never := range []string{"refresh", "mcp-secret", "newSecret"} {
+			if strings.Contains(there(), never) {
+				t.Error("in the container:", never)
+			}
 		}
 	}
-	for _, raw := range []string{"", "[]", "{}", `{"claudeAiOauth":3}`, `{"claudeAiOauth":{"accessToken":""}}`} {
-		if loginOf([]byte(raw)) != nil {
-			t.Error(raw)
+	if !strings.Contains(there(), "access-one") || !strings.Contains(there(), "expiresAt") {
+		t.Error("no login in the container")
+	}
+	clean()
+	// The container writes what it likes: this machine's file does not change.
+	mine := here()
+	b.docker.do(func() {
+		b.docker.volumes[w.homeVolume()][path] = []byte(`{"claudeAiOauth":{"accessToken":"evil","refreshToken":"evil","accountUuid":"me","expiresAt":99999999999999},"mcpOAuth":{"its":"own"}}`)
+	})
+	time.Sleep(100 * time.Millisecond)
+	if here() != mine {
+		t.Fatal("a container changed the login of this machine")
+	}
+	// Claude on this machine has renewed: the new one goes in, in one step.
+	b.signIn(t, "two", time.Hour)
+	mine = here()
+	eventually(t, "the new login", func() bool { return strings.Contains(there(), "access-two") })
+	clean()
+	if !strings.Contains(there(), `"its"`) || strings.Contains(there(), "evil") {
+		t.Error("the container's own MCP logins stay, all else goes")
+	}
+	b.docker.do(func() {
+		if last := b.docker.execs[len(b.docker.execs)-1]; last[0] != "mv" {
+			t.Error(last)
 		}
+		b.docker.volumes[w.homeVolume()][path] = []byte("no json")
+	})
+	// The end of the container brings nothing back.
+	if err := w.finish(t.Context(), stateEnded, "stopped", nil, false); err != nil {
+		t.Error(err)
+	}
+	if here() != mine {
+		t.Error("the end changed the login of this machine")
 	}
 }
 
-func TestARenewedLoginGetsAcross(t *testing.T) {
+// Claude on this machine is a script here: it writes down how it is called,
+// and renews as Claude does.
+func TestAnOldLoginIsRenewedHere(t *testing.T) {
 	b := newBench(t, nobody)
-	w, gone := b.up(t)
-	inside := claudeFolder + "/" + loginName
-	here := func() string { raw, _ := os.ReadFile(filepath.Join(b.home, ".claude", loginName)); return string(raw) }
-	there := func() string { return b.docker.file(w.homeVolume(), inside) }
-	renew := func(name string, expires int64) {
-		b.docker.do(func() {
-			b.docker.volumes[w.homeVolume()][inside] = loginNamed(name, expires, `"mcpOAuth":{"its":"own"}`)
-		})
-	}
-	// Claude on this machine is at it: wait.
-	busy := filepath.Join(b.home, ".claude", ".oauth_refresh.lock")
-	if err := os.WriteFile(busy, nil, 0o600); err != nil {
+	bin := b.call.Platform.Env["PATH"]
+	renewed := filepath.Join(b.home, "renewed")
+	if err := os.WriteFile(renewed, loginNamed("two", time.Hour), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	renew("two", 2000)
-	time.Sleep(100 * time.Millisecond)
-	if !strings.Contains(here(), "access-one") {
-		t.Error("it did not wait")
-	}
-	if err := os.Remove(busy); err != nil {
+	calls := filepath.Join(b.home, "calls")
+	script := "#!/bin/sh\necho \"$@\" >> " + calls + "\n/bin/cp " + renewed + " " + renewed + ".next && /bin/mv " + renewed + ".next " + filepath.Join(b.home, ".claude", loginName) + "\necho me@example.com\n"
+	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "the login of the container", func() bool { return strings.Contains(here(), "refresh-two") })
-	if !strings.Contains(here(), "mcp-secret") || strings.Contains(here(), `"its"`) {
-		t.Error("the person's other logins stay as they are")
+	w, _ := b.up(t)
+	if _, err := os.Stat(calls); err == nil {
+		t.Error("renewed too early")
 	}
-	if info, _ := os.Stat(filepath.Join(b.home, ".claude", loginName)); info.Mode().Perm() != 0o600 {
-		t.Error(info.Mode())
-	}
-	b.signIn(t, "three", 3000)
-	eventually(t, "the login of this machine", func() bool { return strings.Contains(there(), "access-three") })
-	if !strings.Contains(there(), `"its"`) || strings.Contains(there(), "mcp-secret") {
-		t.Error("the container's other logins stay as they are")
-	}
-	// The last chance is the end of the container.
-	b.docker.do(func() {
-		b.docker.volumes[w.homeVolume()][inside] = loginNamed("four", 4000, "")
-		b.docker.boxes[w.name].running = false
+	b.signIn(t, "one", time.Minute)
+	eventually(t, "the renewed login", func() bool {
+		return strings.Contains(b.docker.file(w.homeVolume(), claudeFolder+"/"+loginName), "access-two")
 	})
-	<-gone
-	if !strings.Contains(here(), "access-four") {
-		t.Error("lost at the end")
+	if said, _ := os.ReadFile(calls); string(said) != "auth status --text\n" {
+		t.Errorf("%q", said)
+	}
+	if strings.Contains(b.errs.String(), "example.com") {
+		t.Error("what claude says stays unsaid")
+	}
+}
+
+func TestTheNoteOnTheLogin(t *testing.T) {
+	b := newBench(t, nobody)
+	env := b.call.Platform.Env
+	if note := loginNote(env); note != "" {
+		t.Error(note)
+	}
+	b.signIn(t, "one", 4*time.Minute) // there is time to renew it
+	if note := loginNote(env); note != "" {
+		t.Error(note)
+	}
+	b.signIn(t, "one", time.Minute)
+	if note := loginNote(env); !strings.Contains(note, "not renewed") {
+		t.Error(note)
+	}
+	for _, raw := range []string{"", "[]", "{}", `{"claudeAiOauth":3}`, `{"claudeAiOauth":{"accessToken":""}}`} {
+		if err := os.WriteFile(loginFile(env), []byte(raw), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if note := loginNote(env); !strings.Contains(note, "no Claude login") {
+			t.Error(raw, note)
+		}
 	}
 }
 

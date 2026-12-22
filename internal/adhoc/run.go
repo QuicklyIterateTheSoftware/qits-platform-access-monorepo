@@ -113,15 +113,21 @@ func resizePty(pty *os.File, width, height int) error {
 	return unix.IoctlSetWinsize(int(pty.Fd()), unix.TIOCSWINSZ, &unix.Winsize{Row: uint16(height), Col: uint16(width)})
 }
 
-// harnessEnv is the person's environment without what an outer session of
-// Claude left in it.
-func harnessEnv(env platform.Env, name, socket string) []string {
+// ownEnv is the person's environment without what an outer session of Claude
+// left in it.
+func ownEnv(env platform.Env) map[string]string {
 	out := map[string]string{}
 	for key, value := range env {
 		if key != "CLAUDECODE" && key != "CLAUDE_CODE_ENTRYPOINT" && !strings.HasPrefix(key, "CLAUDE_CODE_SESSION") && key != "CLAUDE_CODE_CHILD_SESSION" {
 			out[key] = value
 		}
 	}
+	return out
+}
+
+// harnessEnv is that of the harness on this machine.
+func harnessEnv(env platform.Env, name, socket string) []string {
+	out := ownEnv(env)
 	if out["CLAUDE_CODE_NO_FLICKER"] == "" { // its own scrolling: this terminal keeps no lines
 		out["CLAUDE_CODE_NO_FLICKER"] = "1"
 	}
@@ -429,6 +435,12 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case <-reload.C:
 			load()
 		case <-tick.C:
+			if a.placed {
+				if note := loginNote(a.call.Platform.Env); note != a.head.login {
+					a.head.login = note
+					paint()
+				}
+			}
 			if a.deliver() {
 				paint()
 			}

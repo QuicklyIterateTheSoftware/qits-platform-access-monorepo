@@ -12,7 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"github.com/coder/websocket"
 
@@ -93,8 +92,7 @@ type remote struct {
 	socket  *websocket.Conn
 	width   int
 	height  int
-	cut     []byte // the first bytes of a character that has not come whole
-	failure error  // why it ended, when the agent did not
+	failure error // why it ended, when the agent did not
 }
 
 const (
@@ -198,7 +196,7 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 	defer socket.CloseNow()
 	socket.SetReadLimit(mostFrame)
 	r.mu.Lock()
-	r.socket, r.cut = socket, nil
+	r.socket = socket
 	width, height := r.width, r.height
 	r.mu.Unlock()
 	defer func() {
@@ -252,7 +250,7 @@ func (r *remote) resize(width, height int) {
 	r.size(socket, width, height)
 }
 
-// write sends one token. The daemon tells the person's keys from what a
+// write sends one token, of whole characters. The daemon tells the person's keys from what a
 // terminal says by itself, but only in the forms that it knows and in a
 // message of their own: the others would count as a text in the prompt, for
 // which the platform's notices wait.
@@ -264,22 +262,9 @@ func (r *remote) write(raw []byte) {
 		return
 	}
 	r.mu.Lock()
-	if raw[0] != 0x1b { // a text; its last character may have come in part
-		raw, r.cut = append(r.cut, raw...), nil
-	}
-	for i := 1; i < utf8.UTFMax && i <= len(raw); i++ {
-		if start := len(raw) - i; utf8.RuneStart(raw[start]) {
-			if !utf8.FullRune(raw[start:]) {
-				raw, r.cut = raw[:start], append([]byte(nil), raw[start:]...)
-			}
-			break
-		}
-	}
 	socket := r.socket
 	r.mu.Unlock()
-	if len(raw) > 0 {
-		r.frame(socket, map[string]any{"type": "data", "data": string(raw)})
-	}
+	r.frame(socket, map[string]any{"type": "data", "data": string(raw)})
 }
 
 // knownReport are the answers of a terminal that the daemon knows:

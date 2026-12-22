@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -23,6 +24,7 @@ type head struct {
 	loaded  bool
 	offline bool
 	note    string // in place of all other news
+	login   string // what is wrong with Claude's login
 	waiting int    // notices the harness has not had
 
 	open     int  // the tile
@@ -125,8 +127,8 @@ func (h *head) render(width, height int) []string {
 	if h.offline {
 		right = "platform not reachable "
 	}
-	if h.note != "" {
-		right = h.note
+	if note := cmp.Or(h.note, h.login); note != "" {
+		right = note
 	}
 	line.fill(bar, safetext.Cells(right))
 	line.put(bar+faint, right)

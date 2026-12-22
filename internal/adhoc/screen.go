@@ -3,9 +3,12 @@ package adhoc
 import (
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -38,6 +41,21 @@ const (
 	resizeReport = 2048
 	longestHold  = 150 * time.Millisecond
 )
+
+// mostCopied is in base64, so 768 KB of text.
+const mostCopied = 1 << 20
+
+var (
+	clipboard    = regexp.MustCompile(`^52;([cpqs0-7]*);([A-Za-z0-9+/]+={0,2})$`)
+	capabilities = regexp.MustCompile(`^[0-9A-Fa-f;]*$`)
+)
+
+// harmless says that the text has no control character in any form. A terminal
+// takes the 8-bit ones for the start and the end of a sequence, also when they
+// come as UTF-8.
+func harmless(text string) bool {
+	return utf8.ValidString(text) && !strings.ContainsFunc(text, unicode.IsControl)
+}
 
 func newScreen(width, height int) *screen {
 	s := &screen{Emulator: cvt.NewEmulator(width, height), modes: map[int]bool{}}
@@ -101,21 +119,29 @@ func newScreen(width, height int) *screen {
 	csi('>', 0, 'm', func(ansi.Params) bool { s.modified = true; return true })
 	csi('?', 0, 'n', func(params ansi.Params) bool { return first(params, 0) == 996 }) // light or dark
 	csi('?', '$', 'p', func(params ansi.Params) bool { return first(params, 0) != resizeReport })
-	for _, code := range []int{0, 1, 2, 4, 9, 10, 11, 12, 22, 52, 99, 104, 777} { // titles, colours, clipboard, notifications
+	for _, code := range []int{0, 1, 2, 4, 9, 10, 11, 12, 22, 99, 104, 777} { // titles, colours, notifications
 		s.RegisterOscHandler(code, func(data []byte) bool {
 			asks := strings.HasSuffix(string(data), ";?")
 			if code >= 10 && code <= 12 && !asks {
 				return false // a colour for its own cells
 			}
-			if s.replay && code > 2 { // a question, the clipboard, a notification
+			if s.replay && code > 2 || !harmless(string(data)) { // a question, a notification
 				return true
 			}
 			s.through.WriteString("\x1b]" + string(data) + "\x1b\\")
 			return true
 		})
 	}
+	// The harness may copy: the person reads what they copied in there. It may
+	// not read the clipboard, which holds what they copied elsewhere.
+	s.RegisterOscHandler(52, func(data []byte) bool {
+		if copies := clipboard.FindSubmatch(data); copies != nil && len(copies[2]) <= mostCopied && !s.replay {
+			fmt.Fprintf(&s.through, "\x1b]52;%s;%s\x1b\\", copies[1], copies[2])
+		}
+		return true
+	})
 	s.RegisterDcsHandler(ansi.Command(0, '+', 'q'), func(_ ansi.Params, data []byte) bool {
-		if s.replay {
+		if s.replay || !capabilities.Match(data) {
 			return true
 		}
 		s.through.WriteString("\x1bP+q" + string(data) + "\x1b\\")
@@ -174,11 +200,18 @@ func (s *screen) row(y int) string {
 			out.WriteString(uv.StyleDiff(&style, &cell.Style))
 			style = cell.Style
 		}
-		if cell.Link != link {
-			link = cell.Link
+		if next := cell.Link; next != link {
+			if !harmless(next.Params + next.URL) {
+				next = uv.Link{}
+			}
+			link = next
 			out.WriteString("\x1b]8;" + link.Params + ";" + link.URL + "\x1b\\")
 		}
-		out.WriteString(cell.Content)
+		if harmless(cell.Content) {
+			out.WriteString(cell.Content)
+		} else {
+			out.WriteString(strings.Repeat(" ", max(1, cell.Width)))
+		}
 		x += max(1, cell.Width)
 		if len(cell.Content) > 1 && x < s.Width() { // the terminal may think it is wider or narrower
 			fmt.Fprintf(&out, "\x1b[%dG", x+1)

@@ -409,7 +409,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects") && strings.HasSuffix(r.URL.Path, "/work"):
 		answer(200, map[string]any{"entities": []any{map[string]any{"qualifiedId": "qits-1", "status": "IMPLEMENTING", "title": "A title"}}})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
-		answer(200, map[string]any{"projects": []any{map[string]string{"id": "11111111-1111-1111-1111-111111111111", "slug": "qits", "name": "qits"}}})
+		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"id": "11111111-1111-1111-1111-111111111111", "slug": "qits", "name": "qits"}}}})
 	case strings.HasPrefix(r.URL.Path, "/release/"):
 		answer(200, map[string]any{"requests": []any{}})
 	case strings.HasPrefix(r.URL.Path, "/events/"):
@@ -526,10 +526,10 @@ type bench struct {
 }
 
 func fast(t *testing.T) {
-	before := []time.Duration{waitReport, waitRetry, waitLook, waitLogin, relaunch, waitHarness, waitStart}
-	waitReport, waitRetry, waitLook, waitLogin, relaunch, waitHarness, waitStart = 40*time.Millisecond, 20*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 100*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond
+	before := []time.Duration{waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart}
+	waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart = 40*time.Millisecond, 20*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 100*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond
 	t.Cleanup(func() {
-		waitReport, waitRetry, waitLook, waitLogin, relaunch, waitHarness, waitStart = before[0], before[1], before[2], before[3], before[4], before[5], before[6]
+		waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart = before[0], before[1], before[2], before[3], before[4], before[5], before[6]
 	})
 }
 
@@ -548,27 +548,29 @@ func newBench(t *testing.T, serve func(b *bench, command string, s *websocket.Co
 	env := b.cloud.env(b.home)
 	env["DOCKER_HOST"], env["PATH"] = address, bin
 	b.call = &handwritten.Call{Out: io.Discard, Err: b.errs, Platform: &platform.Platform{Env: env, Err: io.Discard}}
-	b.signIn(t, "one", 1000)
+	b.signIn(t, "one", time.Hour)
 	return b
 }
 
-// signIn writes a made-up login of Claude.
-func (b *bench) signIn(t *testing.T, name string, expires int64) {
+// signIn writes a made-up login of Claude that lasts so long.
+func (b *bench) signIn(t *testing.T, name string, left time.Duration) {
 	t.Helper()
 	folder := filepath.Join(b.home, ".claude")
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(folder, loginName), loginNamed(name, expires, `"mcpOAuth":{"mine":"mcp-secret"}`), 0o600); err != nil {
+	next := filepath.Join(folder, "next") // as Claude does it
+	if err := os.WriteFile(next, loginNamed(name, left), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(next, filepath.Join(folder, loginName)); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func loginNamed(name string, expires int64, more string) []byte {
-	if more != "" {
-		more = "," + more
-	}
-	return fmt.Appendf(nil, `{"claudeAiOauth":{"accessToken":"access-%s","refreshToken":"refresh-%s","accountUuid":"me","expiresAt":%d}%s}`, name, name, expires, more)
+func loginNamed(name string, left time.Duration) []byte {
+	return fmt.Appendf(nil, `{"claudeAiOauth":{"accessToken":"access-%s","refreshToken":"refresh-%s","refreshTokenExpiresAt":9,"newSecret":"unknown-%s","scopes":["a"],"expiresAt":%d},"mcpOAuth":{"mine":"mcp-secret"}}`,
+		name, name, name, time.Now().Add(left).UnixMilli())
 }
 
 func (b *bench) workspace(t *testing.T, id, lease string) *workspace {

@@ -253,20 +253,13 @@ func (e *engine) put(ctx context.Context, name, folder string, uid, gid int, fil
 	return err
 }
 
-// changed is a mark of the file's state: another one after each change. It is
-// "" when there is no file.
-func (e *engine) changed(ctx context.Context, name, path string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, engineLimit)
-	defer cancel()
-	response, err := e.send(ctx, http.MethodHead, "/containers/"+name+"/archive?path="+url.QueryEscape(path), "", nil)
+// exists says whether the file is there.
+func (e *engine) exists(ctx context.Context, name, path string) (bool, error) {
+	err := e.call(ctx, http.MethodHead, "/containers/"+name+"/archive?path="+url.QueryEscape(path), nil, nil)
 	if missing(err) {
-		return "", nil
+		return false, nil
 	}
-	if err != nil {
-		return "", err
-	}
-	response.Body.Close()
-	return response.Header.Get("X-Docker-Container-Path-Stat"), nil
+	return err == nil, err
 }
 
 // get reads a small file; nil when there is none.
