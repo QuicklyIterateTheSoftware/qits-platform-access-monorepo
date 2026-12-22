@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T13:54:50Z",
+ "madeAt": "2026-12-22T17:57:42Z",
  "services": [
   {
    "service": "certificates",
@@ -1997,7 +1997,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"97de2020cfbb4abc55553085a30216422366170f825ed506c250f7255ef1b47e\"",
+   "etag": "\"c4578f7d909570a19a67147e88b26263c98447bf9de626fa41c517a2441202e5\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -2037,6 +2037,20 @@
     "projects": {
      "summary": "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, wrapper-closings shows where its VERIFIED tickets' wrapper closings stand, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran."
     },
+    "projects agents": {
+     "summary": "A project's named agents: list shows them, prompt types a turn into one's kept session, answer shows that session's last answer.",
+     "notes": [
+      "A named agent is a kept Claude session in the project's desk container: `desk` is the front desk, `ui-builder` the UI builder's agent. Each runs only when prompted and stops when idle; prompting one starts the desk container when it is stopped.",
+      "Every subcommand takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403), list and answer included, although neither writes."
+     ]
+    },
+    "projects desk": {
+     "summary": "A project's front desk: prompt types a turn into its kept front desk session, answer shows that session's last answer, triggers shows the messages its desk triggers sent it.",
+     "notes": [
+      "The session is the one the project's front desk keeps running in its agent container. It runs only when a person prompts it; nothing prompts it on a schedule. It is not a session a person started from the desk panel.",
+      "prompt and answer take qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403). triggers is a plain read, open to qits:agent too."
+     ]
+    },
     "work": {
      "summary": "Work items of every archetype - epics, tickets, features, tasks and issues - and their comment threads.",
      "notes": [
@@ -2059,6 +2073,14 @@
       "Deleting a comment takes qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk."
      ]
     },
+    "work design": {
+     "summary": "The HTML designs of an epic's or a ticket's refinement: the documents a person sees in the Design tab. list shows them, get reads one with its document, put adds or rewrites one, delete removes one.",
+     "notes": [
+      "There is no draft: a design is live the moment it is written, and a person may rename or delete it. The gate on the plan is the item's move from REPORTED to REFINED.",
+      "--entity is the epic or the ticket, not the refinement. An item with no open refinement has no designs.",
+      "Reading takes qits:admin or qits:agent. Writing takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403)."
+     ]
+    },
     "work dossier": {
      "summary": "The dossier of an epic or a ticket: Markdown pages in reading order, for what the item's own description cannot hold.",
      "notes": [
@@ -2074,9 +2096,15 @@
      "notes": [
       "open opens the room and brings its container up, show shows it, discard tears it down. start and stop start and stop the agent session in the room. prompt is the room's unsent prompt (show, save, discard), images the images it carries (list, add, replace, delete).",
       "An item has at most one room, opened only while the item is at REPORTED and never for a feature or a task. The move from REPORTED to REFINED is the gate on the plan; the room stays until it is discarded or the item reaches a final status.",
-      "--entity is the epic or the ticket, not the room. The room's own id is in show's first column.",
+      "--entity is the epic or the ticket, not the room.",
       "show takes qits:admin, qits:admin-agent, qits:desk-admin or qits:agent. open and discard take qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk; an agent with qits:agent alone is refused (HTTP 403)."
      ]
+    },
+    "work refinement images": {
+     "summary": "The images the unsent prompt of an epic's or a ticket's refinement room carries, pasted or sketched: list shows them, add adds one, replace rewrites one, delete removes one."
+    },
+    "work refinement prompt": {
+     "summary": "The unsent prompt of an epic's or a ticket's refinement room, kept between visits: show reads it, save writes it, discard removes it."
     }
    },
    "commands": [
@@ -2247,7 +2275,7 @@
      "command": "ideas create",
      "summary": "Write a new idea of a project.",
      "notes": [
-      "Reads the payload, a JSON object such as {\"project\":\"qits\",\"title\":\"...\"}, on stdin and sends it unchanged. \"project\" is the project's id or slug.",
+      "Reads the payload, a JSON object such as {\"project\":\"qits\",\"title\":\"...\"}, on stdin and sends it unchanged. \"project\" is the project's slug, name or id.",
       "The title is one line (no line break, at most one '.', fewer than 20 whitespace characters); the description at most 3 paragraphs and 600 characters; \"enabledBy\" names one idea of the same project that is not itself enabled by another. The idea starts PLANNED.",
       "The command prints the idea, its logical id first.",
       "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
@@ -2282,7 +2310,7 @@
         "type": "string"
        },
        "project": {
-        "description": "The project: its id or its slug. Or name it as projectId.",
+        "description": "The project: its slug, its name or its id. Or name it as projectId.",
         "type": "string"
        },
        "projectId": {
@@ -2405,7 +2433,7 @@
         "--project"
        ],
        "type": "string",
-       "description": "The project: its id or its slug.",
+       "description": "The project: its slug, its name or its id.",
        "required": true,
        "completes": "projects list"
       },
@@ -2763,7 +2791,7 @@
      "summary": "Pitch a new mock of one of the UI builder's screenshots, as its first version.",
      "notes": [
       "Reads the payload, a JSON object, on stdin and sends it unchanged: {\"project\", \"repository\", \"route\", \"screenshot\", \"kind\", \"viewport\", \"colorScheme\"?, \"manifestVersion\", \"title\", \"note\"?, \"html\", \"versionNote\"?}.",
-      "\"project\" is the project's id or slug and \"repository\" the repository's id or name; \"route\", \"screenshot\" (the file in the freeze's manifest), \"kind\", \"viewport\", \"colorScheme\" and \"manifestVersion\" are the freeze's. \"html\" is a complete HTML document with inline styles and no scripts; \"versionNote\" says what version 1 is.",
+      "\"project\" is the project's slug, name or id and \"repository\" the repository's id or name; \"route\", \"screenshot\" (the file in the freeze's manifest), \"kind\", \"viewport\", \"colorScheme\" and \"manifestVersion\" are the freeze's. \"html\" is a complete HTML document with inline styles and no scripts; \"versionNote\" says what version 1 is.",
       "The command prints the pitch, its id first.",
       "Only a named agent may create a pitch, in its own project; it becomes the pitch's owner.",
       "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
@@ -2817,7 +2845,7 @@
         "type": "string"
        },
        "project": {
-        "description": "The project's id or slug",
+        "description": "The project's slug, name or id",
         "type": "string"
        },
        "repository": {
@@ -2934,7 +2962,7 @@
         "--project"
        ],
        "type": "string",
-       "description": "The project: its id or its slug.",
+       "description": "The project: its slug, its name or its id.",
        "required": true,
        "completes": "projects list"
       },
@@ -3016,6 +3044,391 @@
      }
     },
     {
+     "command": "projects agents answer",
+     "summary": "Show a named agent's last answer: its text, when it was given, the command and session it came from, and the session's state.",
+     "notes": [
+      "An agent that has not answered yet shows no text and exits with 0.",
+      "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
+      "The last answer is that agent's own session's, whatever turn it answered: a prompt of yours or somebody else's.",
+      "-o json prints the service's answer: commandId, sessionId, state, text, at."
+     ],
+     "examples": [
+      "qits projects agents answer --project qits --name ui-builder",
+      "qits projects agents answer --project qits --name ui-builder -o json"
+     ],
+     "operationId": "getAgentLastAnswer",
+     "method": "GET",
+     "path": "/projects/api/projects/{projectId}/agents/{name}/last-answer",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The named agent: desk, ui-builder, or another the project declares.",
+       "required": true,
+       "completes": "projects agents list"
+      },
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "at",
+       "state",
+       "commandId",
+       "sessionId"
+      ],
+      "text": "text"
+     }
+    },
+    {
+     "command": "projects agents list",
+     "summary": "List the project's named agents: their surface, state, session and terminal command id.",
+     "notes": [
+      "The state is one of STOPPED, STARTING, IDLE, BUSY or FAILED; the desk is listed first."
+     ],
+     "examples": [
+      "qits projects agents list --project qits",
+      "qits projects agents list --project qits -o json"
+     ],
+     "operationId": "listAgents",
+     "method": "GET",
+     "path": "/projects/api/projects/{projectId}/agents",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "agents",
+      "columns": [
+       "name",
+       "surface",
+       "state",
+       "sessionId",
+       "commandId"
+      ]
+     }
+    },
+    {
+     "command": "projects agents prompt",
+     "summary": "Type a turn into a named agent's kept session. The words after the options are joined with spaces into the turn's text.",
+     "notes": [
+      "When the agent's session is idle the turn is typed at once (delivered). While it is busy, the turn waits in the agent's own queue and is typed once it is idle (queued, with its position). When the desk container is stopped, prompting it starts the container; the turn then waits and is delivered once the agent's session first comes up. Either way it prints the command id; `qits projects agents answer` shows what the agent answered.",
+      "A named agent is a kept Claude session in the project's desk container: `desk` is the front desk, `ui-builder` the UI builder's agent.",
+      "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
+      "The turn goes to the named agent's own session, beside the desk's; prompting it never disturbs the front desk's session or queue.",
+      "-o json prints the service's answer: commandId, state, delivered, queued, position."
+     ],
+     "examples": [
+      "qits projects agents prompt --project qits --name ui-builder Pitch a calmer header.",
+      "qits projects agents prompt --project qits --name ui-builder -o json Mock the empty state."
+     ],
+     "operationId": "promptAgent",
+     "method": "POST",
+     "path": "/projects/api/projects/{projectId}/agents/{name}/prompt",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.text",
+       "in": "body",
+       "name": "text",
+       "position": 1,
+       "type": "string",
+       "description": "The turn's text. It must not be blank.",
+       "required": true,
+       "words": true
+      },
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The named agent: desk, ui-builder, or another the project declares.",
+       "required": true,
+       "completes": "projects agents list"
+      },
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "delivered",
+       "queued",
+       "position",
+       "state",
+       "commandId"
+      ]
+     }
+    },
+    {
+     "command": "projects delivery",
+     "summary": "A project's delivery desk: whether its front desk holds the delivery rights, whether it may move a REFINED item to READY_FOR_DEV itself, and the approvals it may give. The desk runs only when a person prompts it.",
+     "notes": [
+      "The project's wrapper declares it in .config/qits/project.yml under front_desk.delivery. A setting it does not declare has its default: false, or no approvals."
+     ],
+     "examples": [
+      "qits projects delivery --project qits",
+      "qits projects delivery --project qits -o json"
+     ],
+     "operationId": "getProjectDelivery",
+     "method": "GET",
+     "path": "/projects/api/projects/{projectId}/delivery",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "enabled",
+       "startRefined",
+       "approves"
+      ]
+     }
+    },
+    {
+     "command": "projects desk answer",
+     "summary": "Show the last answer of the project's front desk session: its text, when it was given, the command and session it came from, and the session's state.",
+     "notes": [
+      "A desk that has not answered yet shows no text and exits with 0.",
+      "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
+      "The last answer is the session's, whatever turn it answered: a prompt of yours or somebody else's.",
+      "-o json prints the service's answer: commandId, sessionId, state, text, at."
+     ],
+     "examples": [
+      "qits projects desk answer --project qits",
+      "qits projects desk answer --project qits -o json"
+     ],
+     "operationId": "getFrontDeskLastAnswer",
+     "method": "GET",
+     "path": "/projects/api/projects/{projectId}/front-desk/last-answer",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "at",
+       "state",
+       "commandId",
+       "sessionId"
+      ],
+      "text": "text"
+     }
+    },
+    {
+     "command": "projects desk prompt",
+     "summary": "Type a turn into the project's front desk session. The words after the options are joined with spaces into the turn's text.",
+     "notes": [
+      "When the session is idle the turn is typed at once (delivered). While it is busy or waiting on a permission prompt, the turn waits in the desk's queue and is typed in order once the session is idle (queued, with its position). Either way it prints the command id; `qits projects desk answer` shows what the desk answered.",
+      "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
+      "The turn goes to the session the front desk keeps. While the turn runs the session is busy, and a later turn waits in the queue until it is idle again.",
+      "A delivery pass runs only when prompted, as in the last example; nothing starts one on a schedule.",
+      "-o json prints the service's answer: commandId, state, delivered, queued, position."
+     ],
+     "examples": [
+      "qits projects desk prompt --project qits What is in flight right now?",
+      "qits projects desk prompt --project qits -o json Summarise the open release requests",
+      "qits projects desk prompt --project qits Run one pass of the delivery loop."
+     ],
+     "operationId": "promptFrontDesk",
+     "method": "POST",
+     "path": "/projects/api/projects/{projectId}/front-desk/prompt",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.text",
+       "in": "body",
+       "name": "text",
+       "position": 1,
+       "type": "string",
+       "description": "The turn's text. It must not be blank.",
+       "required": true,
+       "words": true
+      },
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "delivered",
+       "queued",
+       "position",
+       "state",
+       "commandId"
+      ]
+     }
+    },
+    {
+     "command": "projects desk triggers",
+     "summary": "The messages the project's desk triggers sent its front desk: one row per window, newest first by when it opened.",
+     "notes": [
+      "A window is OPEN (still collecting), OWED (closed, not yet delivered), SENT (typed into the desk, its turn not yet in the desk's transcript), QUEUED (behind a running turn), DELIVERED (the transcript shows its turn, at CONFIRMED), UNDELIVERED (typed and given a lone Enter, never taken: ISSUE names the issue filed for it), FAILED (never to be delivered) or REDUNDANT (nothing left to say).",
+      "Open to qits:agent as well as a person or admin agent: it reads but does not write.",
+      "The table shows how many lines a message collected; -o json has each one."
+     ],
+     "examples": [
+      "qits projects desk triggers --project qits",
+      "qits projects desk triggers --project qits --limit 50",
+      "qits projects desk triggers --project qits -o json"
+     ],
+     "operationId": "listDeskTriggerMessages",
+     "method": "GET",
+     "path": "/projects/api/projects/{projectId}/desk-triggers",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "At most this many messages, the newest. 1 to 100. Default: 20.",
+       "minimum": -2147483648,
+       "maximum": 2147483647
+      },
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "messages",
+      "columns": [
+       "openedAt",
+       "state",
+       "events",
+       "attempts",
+       "acceptedAt",
+       "confirmedAt",
+       "issue"
+      ]
+     }
+    },
+    {
      "command": "projects list",
      "summary": "List the projects: slug, name and id.",
      "examples": [
@@ -3039,6 +3452,95 @@
        "project.slug",
        "project.name",
        "project.id"
+      ]
+     }
+    },
+    {
+     "command": "projects reconcile",
+     "summary": "Reconcile a project's own configuration: read its wrapper's .config/qits/project.yml again and store any value that moved, and assert its dns record again through the registrar. Prints the dns outcome and its detail.",
+     "notes": [
+      "Reading project.yml is best effort and is not in the answer. A failed dns assertion is still exit 0: the outcome says FAILED and why.",
+      "The repository rows are not touched here: `qits repositories reconcile` brings them in line with the wrapper, and asks the githost.",
+      "-o json prints the service's answer: {domain, domainDetail}, domain one of REGISTERED, NOT_CONFIGURED (the project stores no dns record) or FAILED.",
+      "A plain agent may not run it: the service answers 403."
+     ],
+     "examples": [
+      "qits projects reconcile --project qits",
+      "qits projects reconcile --project qits -o json"
+     ],
+     "operationId": "reconcileProject",
+     "method": "POST",
+     "path": "/projects/api/projects/{projectId}/reconcile",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "domain",
+       "domainDetail"
+      ]
+     }
+    },
+    {
+     "command": "projects refinements",
+     "summary": "List a project's open refinement rooms, as the Refinement page does: the work item, its label, the room's status and its desk session's status.",
+     "notes": [
+      "`qits work --entity <item> refinement` acts on one room."
+     ],
+     "examples": [
+      "qits projects refinements --project qits",
+      "qits projects refinements --project qits -o json"
+     ],
+     "operationId": "listProjectRefinements",
+     "method": "GET",
+     "path": "/projects/api/projects/{projectId}/refinements",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "refinements",
+      "columns": [
+       "qualifiedId",
+       "label",
+       "runtimeStatus",
+       "deskStatus",
+       "runtimeError"
       ]
      }
     },
@@ -3073,7 +3575,7 @@
         "--project"
        ],
        "type": "string",
-       "description": "The project: its id or its slug.",
+       "description": "The project: its slug, its name or its id.",
        "required": true,
        "completes": "projects list"
       }
@@ -3141,7 +3643,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3190,7 +3692,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3260,7 +3762,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3313,7 +3815,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3372,7 +3874,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3380,6 +3882,146 @@
      "output": {
       "columns": [
        "success"
+      ]
+     }
+    },
+    {
+     "command": "work design delete",
+     "summary": "Delete one design of an epic's or a ticket's refinement, as the Design tab's Delete does. It cannot be brought back.",
+     "examples": [
+      "qits work --entity qits-100 design delete --design 6f1c0e2a-..."
+     ],
+     "operationId": "deleteRefinementDesign",
+     "method": "DELETE",
+     "path": "/projects/api/refinements/{id}/designs/{designId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "designId",
+       "in": "path",
+       "name": "designId",
+       "options": [
+        "--design"
+       ],
+       "type": "string",
+       "description": "The design: its id.",
+       "required": true,
+       "completes": "work design list"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "work design get",
+     "summary": "Read one design in full: its title, its version and the whole HTML document, styles inline and no scripts. Send the same shape back when you rewrite it, with this version.",
+     "examples": [
+      "qits work --entity qits-100 design get --design 6f1c0e2a-...",
+      "qits work --entity qits-100 design get --design 6f1c0e2a-... -o json | jq -r .html"
+     ],
+     "operationId": "getRefinementDesign",
+     "method": "GET",
+     "path": "/projects/api/refinements/{id}/designs/{designId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "designId",
+       "in": "path",
+       "name": "designId",
+       "options": [
+        "--design"
+       ],
+       "type": "string",
+       "description": "The design: its id.",
+       "required": true,
+       "completes": "work design list"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "title",
+       "version",
+       "htmlBytes",
+       "updatedAt"
+      ],
+      "text": "html"
+     }
+    },
+    {
+     "command": "work design list",
+     "summary": "List the designs of an epic's or a ticket's refinement, oldest first, without their documents: id, title, version, size, whether a dossier page shows it, and when it changed.",
+     "notes": [
+      "Read a design with get before you rewrite it.",
+      "An item with no open refinement room has no designs: HTTP 404."
+     ],
+     "examples": [
+      "qits work --entity qits-100 design list",
+      "qits work --entity qits-100 design list -o json"
+     ],
+     "operationId": "listRefinementDesigns",
+     "method": "GET",
+     "path": "/projects/api/refinements/{id}/designs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "designs",
+      "columns": [
+       "id",
+       "title",
+       "version",
+       "htmlBytes",
+       "inUse",
+       "updatedAt"
       ]
      }
     },
@@ -3441,7 +4083,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3487,7 +4129,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3543,7 +4185,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3594,7 +4236,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3667,7 +4309,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3708,7 +4350,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3777,7 +4419,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3848,7 +4490,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -3865,6 +4507,466 @@
        "qualifiedId",
        "priority"
       ]
+     }
+    },
+    {
+     "command": "work refinement discard",
+     "summary": "Discard an epic's or a ticket's refinement room. This deletes its designs, prompt draft and prompt images with it; none of it can be brought back. The work item itself is untouched, and a later open starts a fresh room.",
+     "notes": [
+      "An item with no open room is HTTP 404."
+     ],
+     "examples": [
+      "qits work --entity qits-100 refinement discard",
+      "qits work --entity qits-100 refinement discard -o json"
+     ],
+     "operationId": "discardRefinement",
+     "method": "POST",
+     "path": "/projects/api/refinements/{id}/discard",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "success"
+      ]
+     }
+    },
+    {
+     "command": "work refinement images add",
+     "summary": "Add an image to the room's prompt.",
+     "notes": [
+      "Reads the payload, {\"label\":\"...\",\"source\":\"PASTE\",\"dataBase64\":\"...\"}, on stdin and sends it unchanged. source is PASTE or SKETCH; dataBase64 is the image's bytes.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema."
+     ],
+     "examples": [
+      "jq -n --arg d \"$(base64 -w0 shot.png)\" '{label:\"Screenshot\", source:\"PASTE\", dataBase64:$d}' | qits work --entity qits-100 refinement images add",
+      "qits work --entity qits-100 refinement images add </dev/null"
+     ],
+     "operationId": "addRefinementPromptAttachment",
+     "method": "POST",
+     "path": "/projects/api/refinements/{id}/prompt-attachments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "properties": {
+       "dataBase64": {
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "label": {
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "mimeType": {
+        "type": "string"
+       },
+       "source": {
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "label",
+       "source",
+       "dataBase64"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "label",
+       "source",
+       "mimeType",
+       "inUse",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "work refinement images delete",
+     "summary": "Delete one image of the room's prompt.",
+     "examples": [
+      "qits work --entity qits-100 refinement images delete --image 3f0c..."
+     ],
+     "operationId": "deleteRefinementPromptAttachment",
+     "method": "DELETE",
+     "path": "/projects/api/refinements/{id}/prompt-attachments/{attachmentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "attachmentId",
+       "in": "path",
+       "name": "attachmentId",
+       "options": [
+        "--image"
+       ],
+       "type": "string",
+       "description": "The image: its id.",
+       "required": true,
+       "completes": "work refinement images list"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "work refinement images list",
+     "summary": "List the room's prompt images: id, label, source (PASTE or SKETCH), type, whether the prompt uses it, and when it was added. -o json carries each image's bytes as base64.",
+     "examples": [
+      "qits work --entity qits-100 refinement images list",
+      "qits work --entity qits-100 refinement images list -o json"
+     ],
+     "operationId": "listRefinementPromptAttachments",
+     "method": "GET",
+     "path": "/projects/api/refinements/{id}/prompt-attachments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "attachments",
+      "columns": [
+       "id",
+       "label",
+       "source",
+       "mimeType",
+       "inUse",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "work refinement images replace",
+     "summary": "Replace one image of the room's prompt, as a sketch's Save does.",
+     "notes": [
+      "Reads the payload, {\"label\":\"...\",\"source\":\"SKETCH\",\"dataBase64\":\"...\"}, on stdin and sends it unchanged.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema."
+     ],
+     "examples": [
+      "jq -n --arg d \"$(base64 -w0 flow.png)\" '{label:\"Data flow\", source:\"SKETCH\", dataBase64:$d}' | qits work --entity qits-100 refinement images replace --image 3f0c...",
+      "qits work --entity qits-100 refinement images replace </dev/null"
+     ],
+     "operationId": "replaceRefinementPromptAttachment",
+     "method": "PUT",
+     "path": "/projects/api/refinements/{id}/prompt-attachments/{attachmentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "attachmentId",
+       "in": "path",
+       "name": "attachmentId",
+       "options": [
+        "--image"
+       ],
+       "type": "string",
+       "description": "The image: its id.",
+       "required": true,
+       "completes": "work refinement images list"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "properties": {
+       "dataBase64": {
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "label": {
+        "pattern": "\\S",
+        "type": "string"
+       },
+       "mimeType": {
+        "type": "string"
+       },
+       "source": {
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "label",
+       "source",
+       "dataBase64"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "label",
+       "source",
+       "mimeType",
+       "inUse",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "work refinement open",
+     "summary": "Open an epic's or a ticket's refinement room and start its agent session, as the Refine button does. An item that already has a room gets that room back, and its session is asked for again.",
+     "notes": [
+      "The session comes up in the background: the status is STARTING until it is there."
+     ],
+     "examples": [
+      "qits work --entity qits-100 refinement open",
+      "qits work --entity qits-100 refinement open -o json"
+     ],
+     "operationId": "startWorkRefinement",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/refinement",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "ensureSession",
+       "in": "query",
+       "name": "ensureSession",
+       "type": "boolean",
+       "description": "Also ask for the room's session, as its ensure does, and answer the settled technical process beside the room.",
+       "fixed": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "refinement.qualifiedId",
+       "refinement.label",
+       "refinement.runtimeStatus",
+       "refinement.deskStatus",
+       "refinement.runtimeError"
+      ]
+     }
+    },
+    {
+     "command": "work refinement prompt discard",
+     "summary": "Discard the room's unsent prompt.",
+     "examples": [
+      "qits work --entity qits-100 refinement prompt discard"
+     ],
+     "operationId": "deleteRefinementPromptDraft",
+     "method": "DELETE",
+     "path": "/projects/api/refinements/{id}/prompt-draft",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "work refinement prompt save",
+     "summary": "Save the room's unsent prompt.",
+     "notes": [
+      "Reads the payload, {\"content\":\"...\"} with the editor's document as JSON text, on stdin and sends it unchanged.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema."
+     ],
+     "examples": [
+      "echo '{\"content\":\"{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[]}\"}' | qits work --entity qits-100 refinement prompt save",
+      "qits work --entity qits-100 refinement prompt save </dev/null"
+     ],
+     "operationId": "saveRefinementPromptDraft",
+     "method": "PUT",
+     "path": "/projects/api/refinements/{id}/prompt-draft",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "properties": {
+       "content": {
+        "type": "string"
+       },
+       "serializedPrompt": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "content"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "draft.promptVersion",
+       "draft.updatedAt"
+      ],
+      "text": "draft.content"
+     }
+    },
+    {
+     "command": "work refinement prompt show",
+     "summary": "Show the room's unsent prompt: its version, when it changed, and its content, the editor's document as JSON text.",
+     "notes": [
+      "An item with no open room is HTTP 404."
+     ],
+     "examples": [
+      "qits work --entity qits-100 refinement prompt show",
+      "qits work --entity qits-100 refinement prompt show -o json"
+     ],
+     "operationId": "getRefinementPromptDraft",
+     "method": "GET",
+     "path": "/projects/api/refinements/{id}/prompt-draft",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "draft.promptVersion",
+       "draft.updatedAt"
+      ],
+      "text": "draft.content"
      }
     },
     {
@@ -3896,17 +4998,103 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
      "answerType": "application/json",
      "output": {
       "columns": [
-       "refinement.id",
-       "refinement.entityId",
+       "refinement.qualifiedId",
        "refinement.label",
-       "refinement.runtimeStatus"
+       "refinement.runtimeStatus",
+       "refinement.deskStatus",
+       "refinement.runtimeError"
+      ]
+     }
+    },
+    {
+     "command": "work refinement start",
+     "summary": "Start the agent session in an epic's or a ticket's refinement room, as the room's Start button does. A session that already runs is kept.",
+     "notes": [
+      "Shows the room with its status and its desk status. An item with no open room is HTTP 404."
+     ],
+     "examples": [
+      "qits work --entity qits-100 refinement start",
+      "qits work --entity qits-100 refinement start -o json"
+     ],
+     "operationId": "ensureRefinementSession",
+     "method": "POST",
+     "path": "/projects/api/refinements/{id}/ensure",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "refinement.qualifiedId",
+       "refinement.label",
+       "refinement.runtimeStatus",
+       "refinement.deskStatus",
+       "refinement.runtimeError"
+      ]
+     }
+    },
+    {
+     "command": "work refinement stop",
+     "summary": "Stop the agent session in an epic's or a ticket's refinement room, as the room's Stop button does. The room and its designs stay.",
+     "notes": [
+      "Shows the room with its status and its desk status. An item with no open room is HTTP 404."
+     ],
+     "examples": [
+      "qits work --entity qits-100 refinement stop"
+     ],
+     "operationId": "stopRefinementSession",
+     "method": "POST",
+     "path": "/projects/api/refinements/{id}/stop",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The refinement room: its work item's qualified id (qits-100), or the room's or the item's own id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "refinement.qualifiedId",
+       "refinement.label",
+       "refinement.runtimeStatus",
+       "refinement.deskStatus",
+       "refinement.runtimeError"
       ]
      }
     },
@@ -3941,7 +5129,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],
@@ -4092,7 +5280,7 @@
         "--entity"
        ],
        "type": "string",
-       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "description": "The work item: its qualified id (qits-100) or its id.",
        "required": true
       }
      ],

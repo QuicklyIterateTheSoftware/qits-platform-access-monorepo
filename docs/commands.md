@@ -10,9 +10,9 @@ A test fails when a command written in Go has no line here that says so.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 90 |
-| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (101). M: one new combined operation (32). L: more (2). | 135 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 57 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 113 |
+| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (80). M: one new combined operation (25). L: more (2). | 107 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 62 |
 
 These are the 282 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). `completions` and the hidden `help guide` and `help skill` are listed but not counted.
 
@@ -80,22 +80,22 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 
 ## projects
 
-`--project` takes an id, slug or name; the routes take the id only.
+`--project` takes a slug, name or id, and so do the routes. Only the container's route, of `projects agent-sessions`, takes the id alone.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `projects list` | `GET /projects/api/projects` | - | none | no | - | read | generated | - |
-| `projects delivery` | `GET /projects/api/projects` (the project is picked from the list) | `--project` is id, slug or name | none | yes: only the project's delivery object, or null | table: defaults are filled in by the CLI | read | hand-written | until change M: one operation that answers a project's delivery settings, defaults filled in, by slug or name |
-| `projects desk prompt` | (project) `POST /projects/api/projects/{projectId}/front-desk/prompt` | the positional words are joined with spaces into body text | none | no | table: one of three sentences, chosen by delivered/queued/state | write | hand-written | until change S: the route takes slug and name as well as id |
-| `projects desk answer` | (project) `GET /projects/api/projects/{projectId}/front-desk/last-answer` | - | none | no | table: fields, then the text; the heading names the project | read | hand-written | until change S: the route takes slug and name as well as id |
-| `projects desk triggers` | (project) `GET /projects/api/projects/{projectId}/desk-triggers` | - | none | no | table: event count and joined sources | read | hand-written | until change S: the route takes slug and name as well as id |
-| `projects agents list` | (project) `GET /projects/api/projects/{projectId}/agents` | - | none | no | heading names the project | read | hand-written | until change S: the route takes slug and name as well as id |
-| `projects agents prompt` | (project) `POST /projects/api/projects/{projectId}/agents/{name}/prompt` | the positional words are joined with spaces into body text | none | no | table: one of four sentences, chosen by the answer | write | hand-written | until change S: the route takes slug and name as well as id |
-| `projects agents answer` | (project) `GET /projects/api/projects/{projectId}/agents/{name}/last-answer` | - | none | no | table: fields, then the text | read | hand-written | until change S: the route takes slug and name as well as id |
-| `projects refinements` | (project) `GET /projects/api/projects/{projectId}/refinements` | - | none | no | - | read | hand-written | until change S: the route takes slug and name as well as id |
+| `projects delivery` | `GET /projects/api/projects/{projectId}/delivery` | - | none | no | - | read | generated | - |
+| `projects desk prompt` | `POST /projects/api/projects/{projectId}/front-desk/prompt` | the positional words are joined with spaces into body text | none | no | - | write | generated | - |
+| `projects desk answer` | `GET /projects/api/projects/{projectId}/front-desk/last-answer` | - | none | no | table: fields, then the text | read | generated | - |
+| `projects desk triggers` | `GET /projects/api/projects/{projectId}/desk-triggers` | - | none | no | table: event count | read | generated | - |
+| `projects agents list` | `GET /projects/api/projects/{projectId}/agents` | - | none | no | - | read | generated | - |
+| `projects agents prompt` | `POST /projects/api/projects/{projectId}/agents/{name}/prompt` | the positional words are joined with spaces into body text | none | no | - | write | generated | - |
+| `projects agents answer` | `GET /projects/api/projects/{projectId}/agents/{name}/last-answer` | - | none | no | table: fields, then the text | read | generated | - |
+| `projects refinements` | `GET /projects/api/projects/{projectId}/refinements` | - | none | no | - | read | generated | - |
 | `projects agent-capabilities` | `GET /projects/api/agent-capabilities` | - | none | no | table: models joined in one cell | read | generated | - |
 | `projects agent-sessions` | (project) `GET /projects/container/{projectId}/agent-sessions` | - | none | no | table: a tree of sessions and sub-agents flattened to rows | read | hand-written | until change S: the route takes slug and name as well as id. It is in qits-workspace-godaemon/docs/openapi.yml, without an answer schema: the generator must read that spec too, and table columns need the schema. A flat table needs flat rows from the service |
-| `projects reconcile` | (project) `POST /projects/api/projects/{projectId}/reconcile` | - | none | no | - | write | hand-written | until change S: the route takes slug and name as well as id |
+| `projects reconcile` | `POST /projects/api/projects/{projectId}/reconcile` | - | none | no | - | write | generated | - |
 
 ## repositories
 
@@ -125,8 +125,8 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `work list` | `GET /projects/api/projects/{project}/work`; `GET /workspaces/api/agents/me` (`--assigned-to-me`, or no `--project` with `--unassigned`) | `--by-priority` sends order=priority; `--assigned-to-me` sends assignee=`<own name>`, active=true and the own project; `--project` may be left out for an agent | none | only with `--outcome`: entities filtered again, with no effect because the service filters too | a 404 of agents/me is reworded, exit 2; table: columns appear only when used | read | hand-written | until change M: the work list takes assignee=me and a "my project" (the service reads the agent from the token), and byPriority as a flag |
-| `work details` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}/comments`; `GET /projects/api/work/{qualifiedId}/children`; `GET /projects/api/projects/{project}/work?supersededBy=` | - | none | yes: `{entity, comments, children, supersedes}` built from four answers | stderr note and no "supersedes" when the fourth call fails; table: sections | read | hand-written | until change M: one operation that answers the item with comments, children and the items it supersedes |
+| `work list` | `GET /projects/api/projects/{project}/work`; `GET /workspaces/api/agents/me` (`--assigned-to-me`, or no `--project` with `--unassigned`) | `--by-priority` sends order=priority; `--assigned-to-me` sends assignee=`<own name>`, active=true and the own project; `--project` may be left out for an agent | none | only with `--outcome`: entities filtered again, with no effect because the service filters too | a 404 of agents/me is reworded, exit 2; table: columns appear only when used | read | hand-written | which project, and which other options, depends on the caller, whom qits-workspaces knows; a filter for "me" would need an operation of its own in the service |
+| `work details` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}/comments`; `GET /projects/api/work/{qualifiedId}/children`; `GET /projects/api/projects/{project}/work?supersededBy=` | - | none | yes: `{entity, comments, children, supersedes}` built from four answers | stderr note and no "supersedes" when the fourth call fails; table: sections | read | hand-written | four answers in one, shown as sections with the description and the comments: the format has no nested text, so a generated screen would lose them |
 | `work create` | `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` is written into the stdin body; refused when the body names another one | json; empty prints the schema of that archetype from the service | no | the usage text is printed with the schema; table: more than plain columns | write | hand-written | empty stdin calls a second operation chosen by `--archetype`, and option and body are checked against each other. Sending alone would be generated |
 | `work update` | `PATCH /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}` and `GET /projects/api/work/archetypes/{archetype}/schemas/update` (empty stdin) | sent as application/merge-patch+json | json; empty prints the schema for the item's archetype | no | usage text with the schema; table: more than plain columns | write | hand-written | empty stdin reads the item, then its archetype's schema. Sending alone would be generated |
 | `work replace` | `PUT /projects/api/work/{qualifiedId}` | - | json, schema when empty | no | table: conditional columns | write | generated | - |
@@ -141,26 +141,26 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 | `work comment delete` | `DELETE /projects/api/work/{qualifiedId}/comments/{commentId}` | `--comment` is commentId | none | no | - | write | generated | - |
 | `work dossier list` | `GET /projects/api/work/{qualifiedId}/dossier` | - | none | no | - | read | generated | - |
 | `work dossier get` | `GET /projects/api/work/{qualifiedId}/dossier/{page}` | - | none | no | table: fields, then the Markdown body | read | generated | - |
-| `work dossier put` | `POST /projects/api/work/{qualifiedId}/dossier` (no `--page`); `PUT /projects/api/work/{qualifiedId}/dossier/{page}` (`--page`) | `--page` chooses the operation | json, schema of the chosen operation when empty | no | table: more than plain columns | write | hand-written | until change M: one upsert operation with page optional in the body or query; or split the command in two |
+| `work dossier put` | `POST /projects/api/work/{qualifiedId}/dossier` (no `--page`); `PUT /projects/api/work/{qualifiedId}/dossier/{page}` (`--page`) | `--page` chooses the operation | json, schema of the chosen operation when empty | no | table: more than plain columns | write | hand-written | `--page` chooses between two operations with different bodies; one upsert would only serve this command |
 | `work dossier move` | `POST /projects/api/work/{qualifiedId}/dossier/{page}/move` | - | none | no | table: more than plain columns | write | generated | - |
 | `work dossier delete` | `DELETE /projects/api/work/{qualifiedId}/dossier/{page}` | - | none | no | - | write | generated | - |
 | `work dossier inline` | `POST /projects/api/work/{qualifiedId}/dossier-assets` | `--source` is body sourceId; `--kind` in any case (the service takes any case) | none | no | text output is the field markdown alone | write | generated | - |
-| `work refinement open` | `POST /projects/api/work/{qualifiedId}/refinement`; `POST /projects/api/refinements/{id}/ensure-container` | - | none | the second call's answer only | exit 1 when the first answer has no room | write | hand-written | until change M: one operation that opens the room and ensures its container, answering `{refinement, technicalProcessId}` |
+| `work refinement open` | `POST /projects/api/work/{qualifiedId}/refinement?ensureSession=true` | - | none | no | - | write | generated | a fixed query value |
 | `work refinement show` | `GET /projects/api/work/{qualifiedId}/refinement` | - | none | no | fixed sentence when refinement is null | read | generated | - |
-| `work refinement discard` | (room) `POST /projects/api/refinements/{id}/discard` | - | none | no | - | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement start` | (room) `POST /projects/api/refinements/{id}/ensure` | - | none | no | - | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement stop` | (room) `POST /projects/api/refinements/{id}/stop` | - | none | no | - | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement prompt show` | (room) `GET /projects/api/refinements/{id}/prompt-draft` | - | none | no | table: more than plain columns | read | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement prompt save` | (room) `PUT /projects/api/refinements/{id}/prompt-draft` | - | json, schema when empty | no | table: more than plain columns | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement prompt discard` | (room) `DELETE /projects/api/refinements/{id}/prompt-draft` | - | none | no | 204 prints null as JSON | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement images list` | (room) `GET /projects/api/refinements/{id}/prompt-attachments` | - | none | no | - | read | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement images add` | (room) `POST /projects/api/refinements/{id}/prompt-attachments` | - | json, schema when empty | no | - | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement images replace` | (room) `PUT /projects/api/refinements/{id}/prompt-attachments/{attachmentId}` | `--image` is attachmentId | json, schema when empty | no | - | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work refinement images delete` | (room) `DELETE /projects/api/refinements/{id}/prompt-attachments/{attachmentId}` | `--image` is attachmentId | none | no | 204 prints null as JSON | write | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work design list` | (room) `GET /projects/api/refinements/{id}/designs` | - | none | no | - | read | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work design get` | (room) `GET /projects/api/refinements/{id}/designs/{designId}` | `--design` is designId | none | no | table: fields, then the HTML | read | hand-written | until change S: `{id}` also takes the item's qualified id |
-| `work design put` | (room) `POST /projects/api/refinements/{id}/designs` (no `--design`); `PUT /projects/api/refinements/{id}/designs/{designId}` (`--design`) | `--design` chooses the operation | json, schema of the chosen operation when empty | no | table: more than plain columns | write | hand-written | until change M: one upsert operation with designId optional that takes the item's qualified id; or split the command in two |
-| `work design delete` | (room) `DELETE /projects/api/refinements/{id}/designs/{designId}` | `--design` is designId | none | no | 204 prints null as JSON | write | hand-written | until change S: `{id}` also takes the item's qualified id |
+| `work refinement discard` | `POST /projects/api/refinements/{id}/discard` | - | none | no | - | write | generated | - |
+| `work refinement start` | `POST /projects/api/refinements/{id}/ensure` | - | none | no | - | write | generated | - |
+| `work refinement stop` | `POST /projects/api/refinements/{id}/stop` | - | none | no | - | write | generated | - |
+| `work refinement prompt show` | `GET /projects/api/refinements/{id}/prompt-draft` | - | none | no | table: more than plain columns | read | generated | - |
+| `work refinement prompt save` | `PUT /projects/api/refinements/{id}/prompt-draft` | - | json, schema when empty | no | table: more than plain columns | write | generated | - |
+| `work refinement prompt discard` | `DELETE /projects/api/refinements/{id}/prompt-draft` | - | none | no | 204 prints null as JSON | write | generated | - |
+| `work refinement images list` | `GET /projects/api/refinements/{id}/prompt-attachments` | - | none | no | - | read | generated | - |
+| `work refinement images add` | `POST /projects/api/refinements/{id}/prompt-attachments` | - | json, schema when empty | no | - | write | generated | - |
+| `work refinement images replace` | `PUT /projects/api/refinements/{id}/prompt-attachments/{attachmentId}` | `--image` is attachmentId | json, schema when empty | no | - | write | generated | - |
+| `work refinement images delete` | `DELETE /projects/api/refinements/{id}/prompt-attachments/{attachmentId}` | `--image` is attachmentId | none | no | 204 prints null as JSON | write | generated | - |
+| `work design list` | `GET /projects/api/refinements/{id}/designs` | - | none | no | - | read | generated | - |
+| `work design get` | `GET /projects/api/refinements/{id}/designs/{designId}` | `--design` is designId | none | no | table: fields, then the HTML | read | generated | - |
+| `work design put` | `POST /projects/api/refinements/{id}/designs` (no `--design`); `PUT /projects/api/refinements/{id}/designs/{designId}` (`--design`) | `--design` chooses the operation | json, schema of the chosen operation when empty | no | table: more than plain columns | write | hand-written | `--design` chooses between two operations with different bodies; one upsert would only serve this command |
+| `work design delete` | `DELETE /projects/api/refinements/{id}/designs/{designId}` | `--design` is designId | none | no | 204 prints null as JSON | write | generated | - |
 
 ## ideas
 
@@ -180,7 +180,7 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `pitches list` | `GET /projects/api/pitches` | `--project` is required here, optional in the spec | none | no | - | read | generated | it takes the slug or the id itself |
-| `pitches show` | `GET /projects/api/pitches/{id}` (no `--number`); `GET /projects/api/pitches/{id}/versions/{number}` (`--number`) | `--pitch` is id; `--number` chooses the operation, number or latest in any case | none | no | table: detail, or the version's HTML alone | read | hand-written | until change M: one operation with an optional version that answers detail and version; or split the command in two |
+| `pitches show` | `GET /projects/api/pitches/{id}` (no `--number`); `GET /projects/api/pitches/{id}/versions/{number}` (`--number`) | `--pitch` is id; `--number` chooses the operation, number or latest in any case | none | no | table: detail, or the version's HTML alone | read | hand-written | `--number` chooses between two operations with different answers |
 | `pitches create` | `POST /projects/api/pitches` | - | json, schema when empty | no | table: more than plain columns | write | generated | - |
 | `pitches add-version` | `POST /projects/api/pitches/{id}/versions` | `--pitch` is id | json, schema when empty | no | table: more than plain columns | write | generated | - |
 | `pitches archive` | `POST /projects/api/pitches/{id}/archive` | `--pitch` is id | none | no | table: more than plain columns | write | generated | - |
@@ -574,7 +574,7 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-projects-goservice | `getProject` | `projects show` | `--project` | read | change S | accept slug and name |
 | qits-projects-goservice | `listProjectWorkBriefs` | none | - | - | - | a page helper for link titles; `work details` and `work list` cover it |
 | qits-projects-goservice | `listWorkDossierAssets` | `work dossier assets` | `--entity` | read | generated | - |
-| qits-projects-goservice | `listWrapperClosings` | `projects wrapper-closings` | `--project` | read | generated | takes id or slug; a name needs S |
+| qits-projects-goservice | `listWrapperClosings` | `projects wrapper-closings` | `--project` | read | generated | takes slug, name or id |
 | qits-projects-goservice | `reprioritizeWork` | `work rank` | `--entity`, `--above` or `--below` | write | generated | as `ideas rank` |
 | qits-projects-goservice | `startAgent` | `projects agents start` | `--project`, `--name` | write | change S | accept slug and name for the project |
 | qits-release-service | `getReleaseRequestApprovalEligibility` | `release-request eligibility` | `--request` | read | change S | find the request by its own id, without the repository |

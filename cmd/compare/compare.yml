@@ -88,6 +88,26 @@ allowed:
   - is: 'stderr: Go «Nothing on stdin, so nothing was sent\..*», Java «»'
     why: Java says this on stdout, before the schema
     ticket: qits-4393
+  - command: projects
+    is: '(request: Go \S+ /projects/api/projects/.*, Java GET /projects/api/projects( \+ .*)?|exit: Go [01] after .* Java 2 after GET /projects/api/projects «No project has .*)'
+    why: the service takes a project's slug or name and answers 404 for one it does not know
+    ticket: qits-4393
+  - command: work refinement
+    is: '(request: Go .*, Java GET /projects/api/work/\S+/refinement( \+ .*)?|stderr: Go «.*», Java «No refinement is open for .*|exit: Go [02] after .* Java 1 after GET \S+ «No refinement is open for .*)'
+    why: the service takes the work item and says itself that it has no room; the fake has a room for every item
+    ticket: qits-4393
+  - command: work design
+    is: '(request: Go .*, Java GET /projects/api/work/\S+/refinement( \+ .*)?|stderr: Go «.*», Java «No refinement is open for .*|exit: Go [02] after .* Java 1 after GET \S+ «No refinement is open for .*)'
+    why: the same
+    ticket: qits-4393
+  - command: work refinement open
+    is: '(request: .*ensureSession=true.*|json: \.technicalProcessId only in Java|stderr: Go «.*\?ensureSession=true.*)'
+    why: one call opens the room and starts its session; the fake's other recordings are without the option
+    ticket: qits-4393
+  - command: work
+    is: '(json: Go prints nothing, Java JSON|table: Go «», Java «(Deleted (design|image)|Discarded the) .*)'
+    why: a 204 has no body, so nothing is printed
+    ticket: qits-4393
   - command: work list
     is: '(help: only Java has --entity=|mcp: only Java has entity: string|mcp: only (Go|Java) has outcome: string.*)'
     why: the group's --entity did nothing; Go's schema names the allowed outcomes
@@ -851,61 +871,11 @@ written:
     - { line: work dossier put --entity qits-1, stdin: '{"title":"a","body":"b"}' }
     - { line: work dossier put --entity qits-1 --page reproduction, stdin: '{"body":"b","version":3}' }
     - { line: work dossier put --entity qits-1 --page data-flow, stdin: '{"body":"b","version":3}', says: "PUT /projects/api/work/{id}/dossier/{page} 409" }
-  work refinement open:
-    - { line: work refinement open --entity qits-1 }
-    - { line: work refinement open }
-    - { line: work refinement open --entity qits-1, says: "POST /projects/api/work/{id}/refinement 409" }
-    - { line: work refinement open --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure-container 404" }
-  work refinement discard:
-    - { line: work refinement discard --entity qits-1 }
-    - { line: work refinement discard }
-    - { line: work refinement discard --entity qits-1, says: "POST /projects/api/refinements/{id}/discard 403" }
-    - { line: work refinement discard --entity qits-1, says: "GET /projects/api/work/{id}/refinement 404" }
-  work refinement start:
-    - { line: work refinement start --entity qits-1 }
-    - { line: work refinement start }
-    - { line: work refinement start --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure 409" }
-  work refinement stop:
-    - { line: work refinement stop --entity qits-1 }
-    - { line: work refinement stop --entity qits-1, says: "POST /projects/api/refinements/{id}/stop 409" }
-  work refinement prompt show:
-    - { line: work refinement prompt show --entity qits-1 }
-    - { line: work refinement prompt show --entity qits-1, says: "GET /projects/api/refinements/{id}/prompt-draft 404" }
-  work refinement prompt save:
-    - { line: work refinement prompt save }
-    - { line: work refinement prompt save, stdin: "{}" }
-    - { line: work refinement prompt save --entity qits-1, stdin: '{"content":"{\"type\":\"doc\"}"}' }
-    - { line: work refinement prompt save --entity qits-1, stdin: "[]" }
-  work refinement prompt discard:
-    - { line: work refinement prompt discard --entity qits-1 }
-  work refinement images list:
-    - { line: work refinement images list --entity qits-1 }
-    - { line: work refinement images list }
-  work refinement images add:
-    - { line: work refinement images add }
-    - { line: work refinement images add --entity qits-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
-  work refinement images replace:
-    - { line: work refinement images replace }
-    - { line: work refinement images replace --entity qits-1, stdin: "{}" }
-    - { line: work refinement images replace --entity qits-1 --image i-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
-  work refinement images delete:
-    - { line: work refinement images delete --entity qits-1 --image i-1 }
-    - { line: work refinement images delete --entity qits-1 }
-  work design list:
-    - { line: work design list --entity qits-1 }
-    - { line: work design list }
-    - { line: work design list --entity qits-1, says: "GET /projects/api/refinements/{id}/designs 403" }
-  work design get:
-    - { line: work design get --entity qits-1 --design d-1 }
-    - { line: work design get --entity qits-1 }
   work design put:
     - { line: work design put }
     - { line: work design put --design d-1 }
     - { line: work design put --entity qits-1, stdin: '{"title":"a","html":"<p>&amp;"}' }
     - { line: work design put --entity qits-1 --design d-1, stdin: '{"title":"a","version":1}' }
-  work design delete:
-    - { line: work design delete --entity qits-1 --design d-1 }
-    - { line: work design delete --design d-1 }
   ideas spawn:
     - { line: ideas spawn --entity qits-i-1 --archetype ticket }
     - { line: ideas spawn --archetype epic }
@@ -1308,59 +1278,10 @@ written:
     - { line: "signing-keys export --out no-such-dir", says: "GET /release/api/signing-keys/android 404" }
     - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 409" }
     - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 200", body: "{}" }
-  projects delivery:
-    - { line: 'projects delivery --project contract' }
-    - { line: 'projects delivery' }
-    - { line: 'projects delivery --project nonsense' }
-    - { line: 'projects delivery --project b', says: 'GET /projects/api/projects 200', body: '{"entries": [{"project": {"id": "p1", "slug": "a", "name": "x"}}, {"project": {"id": "p2", "slug": "b", "name": "x", "delivery": {"enabled": true, "approves": ["patch", "minor"]}}}]}' }
-    - { line: 'projects delivery --project x', says: 'GET /projects/api/projects 200', body: '{"entries": [{"project": {"id": "p1", "slug": "a", "name": "x"}}, {"project": {"id": "p2", "slug": "b", "name": "x", "delivery": {"enabled": true, "approves": ["patch", "minor"]}}}]}' }
-    - { line: 'projects delivery --project a', says: 'GET /projects/api/projects 200', body: '{"entries": [{"project": {"id": "p1", "slug": "a", "name": "x"}}, {"project": {"id": "p2", "slug": "b", "name": "x", "delivery": {"enabled": true, "approves": ["patch", "minor"]}}}]}' }
-    - { line: 'projects delivery --project a', says: 'GET /projects/api/projects 200', body: '{"entries": []}' }
-    - { line: 'projects delivery --project a', says: 'GET /projects/api/projects 500' }
-  projects desk answer:
-    - { line: 'projects desk answer --project contract' }
-    - { line: 'projects desk answer' }
-    - { line: 'projects desk answer --project nonsense' }
-  projects agents list:
-    - { line: 'projects agents list --project contract' }
-    - { line: 'projects agents list' }
-    - { line: 'projects agents list --project nonsense' }
-  projects refinements:
-    - { line: 'projects refinements --project contract' }
-    - { line: 'projects refinements' }
-    - { line: 'projects refinements --project nonsense' }
-    - { line: 'projects refinements --project contract', says: 'GET /projects/api/projects/{id}/refinements 403' }
   projects agent-sessions:
     - { line: 'projects agent-sessions --project contract' }
     - { line: 'projects agent-sessions' }
     - { line: 'projects agent-sessions --project nonsense' }
-  projects reconcile:
-    - { line: 'projects reconcile --project contract' }
-    - { line: 'projects reconcile' }
-    - { line: 'projects reconcile --project nonsense' }
-  projects desk triggers:
-    - { line: 'projects desk triggers --project contract' }
-    - { line: 'projects desk triggers' }
-    - { line: 'projects desk triggers --project nonsense' }
-    - { line: 'projects desk triggers --project contract --limit 5' }
-    - { line: 'projects desk triggers --project contract --limit x' }
-  projects desk prompt:
-    - { line: 'projects desk prompt --project contract say  this' }
-    - { line: 'projects desk prompt --project contract' }
-    - { line: 'projects desk prompt say this' }
-    - { line: 'projects desk prompt --project contract -- --odd "x"' }
-    - { line: 'projects desk prompt --project contract hi', says: 'POST /projects/api/projects/{id}/front-desk/prompt 200', body: '{"delivered": false, "queued": true, "position": 2, "state": "BUSY", "commandId": "c"}' }
-    - { line: 'projects desk prompt --project contract hi', says: 'POST /projects/api/projects/{id}/front-desk/prompt 409', body: '{"reason": "no desk runs"}' }
-  projects agents prompt:
-    - { line: 'projects agents prompt --project contract --name ui-builder say this' }
-    - { line: 'projects agents prompt --project contract --name ui-builder' }
-    - { line: 'projects agents prompt --project contract hi' }
-    - { line: 'projects agents prompt --project contract --name ui-builder hi', says: 'POST /projects/api/projects/{id}/agents/{n}/prompt 202', body: '{"commandId": null, "state": "STARTING", "delivered": false, "queued": true, "position": null}' }
-    - { line: 'projects agents prompt --project contract --name x hi', says: 'POST /projects/api/projects/{id}/agents/{n}/prompt 429', body: '{"reason": "a full inbox"}' }
-  projects agents answer:
-    - { line: 'projects agents answer --project contract --name ui-builder' }
-    - { line: 'projects agents answer --project contract' }
-    - { line: 'projects agents answer --project contract --name ui-builder', says: 'GET /projects/api/projects/{id}/agents/{n}/last-answer 200', body: '{"text": null}' }
   workspaces list:
     - { line: 'workspaces list --repository 00000000-0000-4000-8000-00000000000a' }
     - { line: 'workspaces list --project contract --repository contract-wrapper' }

@@ -16,7 +16,6 @@ const (
 		`"description":"One\n\u001b[31mtwo","acceptanceCriteria":["it works"],"needs":[{"qualifiedId":"qits-2","status":"VERIFIED","currentStatus":"DONE","met":true},` +
 		`{"qualifiedId":"qits-3","status":"DONE","currentStatus":"REFINED","met":false},{"qualifiedId":"qits-4","status":"DONE"}],"updatedAt":"2026-01-02T03:04:05Z"}`
 	plain = `{"id":"u2","archetype":"EPIC","status":"REPORTED","title":"Second","blocked":false}`
-	room  = `{"refinement":{"id":7,"entityId":"u1","label":"room","runtimeStatus":"RUNNING"}}`
 )
 
 // asked checks the requests of a line that must succeed.
@@ -187,52 +186,14 @@ func TestDossier(t *testing.T) {
 	clitest.New(t, Commands, openapi, "nonsense").Want("", "work dossier put", 1, "is no OpenAPI document")
 }
 
-func TestTheRoom(t *testing.T) {
-	const its = "GET " + one + "/refinement"
-	const at = "/projects/api/refinements/7"
-	const image = `{"id":"i1","label":"sketch","inUse":true}`
-	w := clitest.New(t, Commands, its, room, openapi, spec, "POST "+one+"/refinement", room, "POST "+at+"/ensure-container", `{"refinement":{"id":7},"technicalProcessId":"t1"}`,
-		"POST "+at+"/discard", `{"success":true}`, "POST "+at+"/ensure", room, "POST "+at+"/stop", room,
-		"GET "+at+"/prompt-draft", `{"draft":{"promptVersion":3,"content":"a\nb"}}`, "PUT "+at+"/prompt-draft", `{"draft":null}`, "DELETE "+at+"/prompt-draft", "204 ",
-		"GET "+at+"/prompt-attachments", `{"attachments":[`+image+`]}`, "POST "+at+"/prompt-attachments", image, "PUT "+at+"/prompt-attachments/i1", image, "DELETE "+at+"/prompt-attachments/i1", "204 ",
-		"GET "+at+"/designs", `{"designs":[{"id":"d1","title":"A page"}]}`, "GET "+at+"/designs/d1", `{"id":"d1","html":"<p>\n</p>"}`, "POST "+at+"/designs", `{"id":"d2"}`,
-		"PUT "+at+"/designs/d1", `{"id":"d1"}`, "DELETE "+at+"/designs/d1", "204 ")
-	for _, c := range []struct {
-		stdin, line, request string
-		texts                []string
-	}{
-		{"", "refinement discard", "POST " + at + "/discard", []string{"Discarded the refinement room of qits-1.\n"}},
-		{"", "refinement start", "POST " + at + "/ensure", []string{"ID  ENTITY  LABEL  STATUS\n7   u1      room   RUNNING\n"}},
-		{"", "refinement stop", "POST " + at + "/stop", nil},
-		{"", "refinement prompt show", "GET " + at + "/prompt-draft", []string{"version  3\nupdated  -\n\na\nb\n"}},
-		{`{"content":"x"}`, "refinement prompt save", "PUT " + at + `/prompt-draft {"content":"x"}`, []string{"The room has no saved prompt."}},
-		{"", "refinement prompt discard", "DELETE " + at + "/prompt-draft", []string{"Discarded the prompt of the refinement room of qits-1."}},
-		{"", "refinement prompt discard -o json", "DELETE " + at + "/prompt-draft", []string{"null\n"}},
-		{"", "refinement images list", "GET " + at + "/prompt-attachments", []string{"i1  sketch  -       -     yes"}},
-		{"{}", "refinement images add", "POST " + at + "/prompt-attachments {}", []string{"i1  sketch"}},
-		{"{}", "refinement images replace --image i1", "PUT " + at + "/prompt-attachments/i1 {}", []string{"i1  sketch"}},
-		{"", "refinement images delete --image i1", "DELETE " + at + "/prompt-attachments/i1", []string{"Deleted image i1.\n"}},
-		{"", "design list", "GET " + at + "/designs", []string{"d1  A page"}},
-		{"", "design get --design d1", "GET " + at + "/designs/d1", []string{"\n\n<p>\n</p>\n"}},
-		{"{}", "design put", "POST " + at + "/designs {}", []string{"id       d2\n"}},
-		{"{}", "design put --design d1", "PUT " + at + "/designs/d1 {}", []string{"id       d1\n"}},
-		{"", "design delete --design d1", "DELETE " + at + "/designs/d1", []string{"Deleted design d1.\n"}},
-	} {
-		asked(t, w, c.stdin, "work --entity qits-1 "+c.line, []string{its, c.request}, c.texts...)
-	}
-	asked(t, w, "", "work refinement open --entity qits-1", []string{"POST " + one + "/refinement", "POST " + at + "/ensure-container"}, "\n\nTechnical process: t1\n")
+func TestPutDesign(t *testing.T) {
+	const at = "/projects/api/refinements/qits-1/designs"
+	w := clitest.New(t, Commands, openapi, spec, "POST "+at, `{"id":"d2"}`, "PUT "+at+"/d1", `{"id":"d1","html":"<p>\n</p>"}`)
+	asked(t, w, "{}", "work --entity qits-1 design put", []string{"POST " + at + " {}"}, "id       d2\n")
+	asked(t, w, "{}", "work design put --entity qits-1 --design d1", []string{"PUT " + at + "/d1 {}"}, "id       d1\n", "\n\n<p>\n</p>\n")
 	asked(t, w, "", "work design put", []string{openapi + "?format=json"}, `"title" : "a design"`)
 	w.Want("[]", "work design put --entity qits-1", 2, "must be a JSON object")
-
-	none := clitest.New(t, Commands, its, `{"refinement":null}`, "POST "+one+"/refinement", `{}`)
-	none.Want("", "work design list --entity qits-1", 1, "No refinement is open for qits-1, so it has no designs.")
-	for _, line := range []string{"refinement discard", "refinement stop", "refinement prompt show"} {
-		none.Want("", "work --entity qits-1 "+line, 1, "No refinement is open for qits-1.")
-	}
-	none.Want("{}", "work refinement images add --entity qits-1", 1, "No refinement is open for qits-1.")
-	none.Want("", "work refinement open --entity qits-1", 1, "answered the open with no room")
-	clitest.New(t, Commands, "POST "+one+"/refinement", room).Want("", "work refinement open --entity qits-1", 1, "HTTP 501")
-	clitest.New(t, Commands).Want("", "work refinement open --entity qits-1", 1, "HTTP 501")
+	w.Want("{}", "work design put --entity qits-2", 1, "HTTP 501")
 }
 
 func TestSpawn(t *testing.T) {

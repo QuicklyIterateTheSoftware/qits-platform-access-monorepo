@@ -1,7 +1,5 @@
-state a project exists
-$ qits projects delivery --project 00000000-0000-4000-8000-000000000001
-$ qits projects reconcile --project 00000000-0000-4000-8000-000000000001
-state a ticket with a design
+state a project named by its slug
+$ qits projects delivery --project contract-00000001
+$ qits projects reconcile --project contract-00000001
+state a refinement room named by its work item
 $ qits projects refinements --project contract-00000001
-state no projects exist
-$ qits projects delivery --project 00000000-0000-4000-8000-000000000001

@@ -12,6 +12,7 @@
       "id" : "00000000-0000-4000-8000-000000000003",
       "qualifiedId" : "contract-00000001-i-1",
       "projectId" : "00000000-0000-4000-8000-000000000004",
+      "projectSlug" : "contract-00000001",
       "title" : "Faster builds",
       "description" : "Cache the dependencies between runs.\n\nShare the cache across runners.",
       "enabledBy" : null,
@@ -27,11 +28,10 @@
       "id" : "00000000-0000-4000-8000-000000000002",
       "qualifiedId" : "contract-00000001-i-2",
       "projectId" : "00000000-0000-4000-8000-000000000004",
+      "projectSlug" : "contract-00000001",
       "title" : "Share the build cache",
       "description" : null,
       "enabledBy" : "00000000-0000-4000-8000-000000000003",
-      "enabledByQualifiedId" : "contract-00000001-i-1",
-      "status" : "PLANNED",
 
 ==== $ qits ideas details --entity 00000000-0000-4000-8000-000000000003 (exit 0)
   $ qits ideas details --entity 00000000-0000-4000-8000-000000000003

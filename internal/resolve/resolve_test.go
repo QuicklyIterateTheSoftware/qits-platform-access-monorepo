@@ -135,20 +135,10 @@ func TestOpenRequest(t *testing.T) {
 	refused(t, err, 1, "HTTP 501")
 }
 
-func TestRoomMeAndTarget(t *testing.T) {
+func TestMeAndTarget(t *testing.T) {
 	p, s := world(t,
-		"GET /projects/api/work/q%2F1/refinement", `{"refinement":{"id":"room"}}`,
-		"GET /projects/api/work/q-2/refinement", `{"refinement":null}`,
 		"GET /workspaces/api/agents/me", `{"projectId":"p1"}`,
 		"GET /system/api/targets", `[{"id":"t1","name":"laptop"}]`)
-	room, err := Room(ctx, p, "q/1", "")
-	if refused(t, err, 0, ""); room != "room" {
-		t.Error(room)
-	}
-	_, err = Room(ctx, p, "q-2", ", so it has no designs")
-	refused(t, err, 1, "No refinement is open for q-2, so it has no designs.")
-	_, err = Room(ctx, p, "q-3", "")
-	refused(t, err, 1, "HTTP 501")
 	me, err := Me(ctx, p)
 	if refused(t, err, 0, ""); me.Text("projectId") != "p1" {
 		t.Error(me)

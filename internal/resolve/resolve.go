@@ -210,20 +210,6 @@ func requests(ctx context.Context, p *platform.Platform, repository *answer.Valu
 	return all.Items("requests"), err
 }
 
-// Room is the id of the work item's open refinement room. tail ends the
-// refusal: ", so it has no designs".
-func Room(ctx context.Context, p *platform.Platform, item, tail string) (string, error) {
-	room, err := answer.Get(ctx, p, "projects", answer.Path("/projects/api/work/{}/refinement", item))
-	if err != nil {
-		return "", err
-	}
-	id := room.Text("refinement.id")
-	if id == "" {
-		return "", failure.Failedf("No refinement is open for %s%s.", item, tail)
-	}
-	return id, nil
-}
-
 // Me is the calling agent: {id, kind, project, projectId, name, workId}. Any
 // other caller gets the service's 404.
 func Me(ctx context.Context, p *platform.Platform) (*answer.Value, error) {
