@@ -32,6 +32,10 @@ const (
 	link = "qits"
 	// unused: a copy nobody started for this long goes when a new one comes.
 	unused = 24 * time.Hour
+	// temporary is the name of a copy in the making. A process killed at it
+	// leaves one of up to 46 MB, which counts as left after abandoned.
+	temporary = "new-*"
+	abandoned = 10 * time.Minute
 )
 
 // Carried says whether this build has the Java CLI: a plain `go build` has not.
@@ -119,11 +123,17 @@ func check(dir, sum string) error {
 // unpack puts the copy in place in one step. Two processes at once each make
 // their own, and the last one stays.
 func unpack(dir, packed string) error {
+	left, _ := filepath.Glob(filepath.Join(dir, temporary))
+	for _, file := range left {
+		if info, err := os.Lstat(file); err == nil && time.Since(info.ModTime()) > abandoned {
+			_ = os.Remove(file)
+		}
+	}
 	from, err := gzip.NewReader(strings.NewReader(packed))
 	if err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(dir, "new-*")
+	file, err := os.CreateTemp(dir, temporary)
 	if err != nil {
 		return err
 	}

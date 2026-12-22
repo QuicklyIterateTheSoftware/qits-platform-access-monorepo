@@ -97,6 +97,29 @@ func TestUnpacked(t *testing.T) {
 	}
 }
 
+// What a killed process left goes, and what another one is making stays.
+func TestAbandonedCopiesGo(t *testing.T) {
+	folder := filepath.Join(t.TempDir(), "cli")
+	sum, packed := pack(t, "program")
+	dir := filepath.Join(folder, sum[:32])
+	os.MkdirAll(dir, 0o700)
+	for file, age := range map[string]time.Duration{"new-1": 2 * abandoned, "new-2": 0} {
+		path, at := filepath.Join(dir, file), time.Now().Add(-age)
+		os.WriteFile(path, []byte("pro"), 0o600)
+		os.Chtimes(path, at, at)
+	}
+	if _, err := unpacked(folder, sum, packed); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*"))
+	for i, file := range files {
+		files[i] = filepath.Base(file)
+	}
+	if !slices.Equal(files, []string{"cli", "new-2", "qits"}) {
+		t.Error(files)
+	}
+}
+
 func TestManyUnpackAtOnce(t *testing.T) {
 	folder := filepath.Join(t.TempDir(), "cli")
 	program := strings.Repeat("program ", 400_000)
