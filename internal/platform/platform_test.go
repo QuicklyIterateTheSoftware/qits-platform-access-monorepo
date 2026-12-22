@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -319,6 +320,24 @@ func TestCompanion(t *testing.T) {
 	}
 	if c := companionOf(Env{"XDG_CONFIG_HOME": signedIn, "QITS_NETWORK_ACCESS_PROXY": "127.0.0.1"}, io.Discard); c.proxy.Host != "127.0.0.1:47813" {
 		t.Error(c.proxy)
+	}
+	// A workspace is told its companion, and reads no file of a workstation.
+	workspace := Env{"XDG_CONFIG_HOME": signedIn, "QITS_TOKEN": "x", "QITS_DOMAIN": "Example.com", "QITS_NETWORK_ACCESS_PROXY": address}
+	c = companionOf(workspace, io.Discard)
+	for raw, want := range map[string]string{
+		"https://projects.qits.example.com/x": "http://" + address,
+		"https://projects.qits.example.org/x": "",
+	} {
+		if got := chosen(c, raw); got != want {
+			t.Errorf("workspace: %s: %q", raw, got)
+		}
+	}
+	for name, value := range map[string]string{"QITS_DOMAIN": "", "QITS_NETWORK_ACCESS_PROXY": "off"} {
+		env := maps.Clone(workspace)
+		env[name] = value
+		if companionOf(env, io.Discard) != nil {
+			t.Errorf("workspace with %s=%q: a companion", name, value)
+		}
 	}
 }
 

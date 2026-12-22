@@ -68,6 +68,15 @@
   runState        RUNNING
   phase           QUEUED
 
+==== $ qits agents renew-token 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # an agent holding a commissioned token
+  $ qits agents renew-token 00000000-0000-4000-8000-0000000000a1
+  agentId          00000000-0000-4000-8000-0000000000a1
+  entityId         contract-00000001-9
+  state            ACTIVE
+  runState         STOPPED
+  oldTokenDeleted  yes
+
 ==== $ qits agents discard 00000000-0000-4000-8000-0000000000a5 (exit 0)
   # an agent waiting for a workspace slot
   $ qits agents discard 00000000-0000-4000-8000-0000000000a5

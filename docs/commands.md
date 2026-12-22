@@ -491,6 +491,7 @@ An agent is named by its id or by the work item it works on, as the first word o
 | `agents interrupt` | `POST /workspaces/api/agents/{id}/interrupt` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents stop` | `POST /workspaces/api/agents/{id}/stop` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents restart` | `POST /workspaces/api/agents/{id}/restart` | - | none | no | - | write | generated | `{id}` also takes a work item |
+| `agents renew-token` | `POST /workspaces/api/agents/{id}/renew-token` | - | none | no | - | write | generated | `{id}` also takes a work item |
 | `agents sessions` | `GET /workspaces/api/agents/{id}/sessions` | - | none | no | the table counts subagents | read | generated | `{id}` also takes a work item |
 | `agents transcript` | `GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript` | `--work` shifts the positionals | none | no; the text form parses each line into turns | - | read | hand-written | the text form parses the harness's lines into turns. The service takes the work item |
 | `agents chat` | `GET /workspaces/agent/{agentId}/log?channel=TRANSCRIPT` | channel is a constant | none | no; the text form sorts and parses the lines into turns | - | read | hand-written | the text form parses the harness's lines into turns. The service takes the work item |
