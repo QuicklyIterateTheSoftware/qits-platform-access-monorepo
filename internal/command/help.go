@@ -159,7 +159,7 @@ func labels(c *index.Command) []string {
 	var out []string
 	for _, arg := range c.Args {
 		if slices.Contains(c.ExactlyOne, arg.Key) {
-			out = append(out, arg.Label())
+			out = append(out, arg.Shown())
 		}
 	}
 	return out

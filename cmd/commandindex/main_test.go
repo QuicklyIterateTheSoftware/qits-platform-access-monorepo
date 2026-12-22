@@ -39,7 +39,7 @@ func TestRun(t *testing.T) {
 	file, list := filepath.Join(dir, "commands.json"), filepath.Join(dir, "commands.md")
 	os.WriteFile(list, []byte("| Command |\n| `projects list` | x |\n"), 0o600)
 	// b had the shared command first.
-	os.WriteFile(file, []byte(`{"format":2,"services":[{"service":"b","commands":[{"command":"shared x"}]}]}`), 0o600)
+	os.WriteFile(file, []byte(`{"format":3,"services":[{"service":"b","commands":[{"command":"shared x"}]}]}`), 0o600)
 	if err := run(context.Background(), services, file, list); err != nil {
 		t.Fatal(err)
 	}

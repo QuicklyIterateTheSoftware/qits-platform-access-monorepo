@@ -48,7 +48,7 @@ func (l *Line) Request(stdin io.Reader, terminal bool) (platform.Request, error)
 			segment := strings.TrimSpace(strings.Join(texts, ","))
 			// These would name another path.
 			if segment == "" || segment == "." || segment == ".." {
-				return r, failure.Usagef("%s cannot be '%s'.", arg.Label(), segment)
+				return r, failure.Usagef("%s cannot be '%s'.", arg.Shown(), segment)
 			}
 			path = strings.ReplaceAll(path, "{"+arg.Name+"}", escape(segment))
 		case "query":

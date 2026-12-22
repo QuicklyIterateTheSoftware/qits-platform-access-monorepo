@@ -350,3 +350,14 @@ func TestEnvironment(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestALabelNamesTheArgument(t *testing.T) {
+	arg := index.Arg{Name: "leaseId", Type: "string", Position: 1}
+	if got := propertyOf(arg).name; got != "lease-id" {
+		t.Error(got)
+	}
+	arg.Label = "the lease"
+	if got := propertyOf(arg).name; got != "the-lease" {
+		t.Error(got)
+	}
+}

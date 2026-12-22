@@ -136,10 +136,13 @@ func describe(c *index.Command) string {
 
 func propertyOf(arg index.Arg) property {
 	p := property{kind: arg.Type, list: arg.Type == "array" || arg.Words}
-	if len(arg.Options) > 0 {
+	switch {
+	case len(arg.Options) > 0:
 		p.option = arg.Options[0]
 		p.name = strings.TrimLeft(p.option, "-")
-	} else {
+	case arg.Label != "":
+		p.name = strings.ReplaceAll(arg.Label, " ", "-")
+	default:
 		p.name = hyphens(arg.Name[strings.LastIndex(arg.Name, ".")+1:])
 	}
 	if arg.Type == "array" {

@@ -229,10 +229,10 @@ func (p *parser) text(arg *index.Arg, where, text string) error {
 func (p *parser) inRange(arg *index.Arg, text string) (any, error) {
 	n, _ := strconv.ParseFloat(text, 64)
 	if arg.Minimum != nil && n < *arg.Minimum {
-		return nil, failure.Usagef("%s is at least %s, not %s.", arg.Label(), plain(*arg.Minimum), text)
+		return nil, failure.Usagef("%s is at least %s, not %s.", arg.Shown(), plain(*arg.Minimum), text)
 	}
 	if arg.Maximum != nil && n > *arg.Maximum {
-		return nil, failure.Usagef("%s is at most %s, not %s.", arg.Label(), plain(*arg.Maximum), text)
+		return nil, failure.Usagef("%s is at most %s, not %s.", arg.Shown(), plain(*arg.Maximum), text)
 	}
 	return json.Number(text), nil
 }
@@ -241,7 +241,7 @@ func plain(n float64) string { return strconv.FormatFloat(n, 'f', -1, 64) }
 
 func (p *parser) set(arg *index.Arg, value any) error {
 	if slices.Contains(p.given, arg.Key) {
-		return p.usage("option '%s' (%s) should be specified only once", arg.Label(), arg.Value())
+		return p.usage("option '%s' (%s) should be specified only once", arg.Shown(), arg.Value())
 	}
 	p.given = append(p.given, arg.Key)
 	p.line.Values[arg.Key] = value
@@ -288,7 +288,7 @@ func (p *parser) finish() error {
 		text, isText := value.(string)
 		list, isList := value.([]any)
 		if given && arg.Required && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
-			return failure.Usagef("%s needs a value.", arg.Label())
+			return failure.Usagef("%s needs a value.", arg.Shown())
 		}
 		switch {
 		case arg.Fixed != nil:
@@ -303,7 +303,7 @@ func (p *parser) finish() error {
 		var labels []string
 		for _, arg := range command.Args {
 			if slices.Contains(command.ExactlyOne, arg.Key) {
-				labels = append(labels, arg.Label())
+				labels = append(labels, arg.Shown())
 			}
 		}
 		return failure.Usagef("Give exactly one of %s. Nothing was sent.", strings.Join(labels, " and "))

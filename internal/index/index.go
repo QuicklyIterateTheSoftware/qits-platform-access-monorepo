@@ -15,7 +15,7 @@ import (
 
 // Format is raised when an older cache can no longer be read, or when a spec
 // that did not change now makes other commands.
-const Format = 2
+const Format = 3
 
 //go:embed commands.json
 var shipped []byte
@@ -104,6 +104,7 @@ type Arg struct {
 	Fixed       any      `json:"fixed,omitempty"`
 	Negate      bool     `json:"negate,omitempty"`
 	Words       bool     `json:"words,omitempty"`
+	Label       string   `json:"label,omitempty"` // names a position in help and MCP
 	Completes   string   `json:"completes,omitempty"`
 	Hidden      bool     `json:"-"` // left out of help; written in Go only
 }
@@ -263,14 +264,14 @@ func (c Command) cannotList(of Command) string {
 			return slices.ContainsFunc(a.Options, func(option string) bool { return slices.Contains(arg.Options, option) })
 		})
 		if arg.Required && !shared {
-			return "needs " + arg.Label()
+			return "needs " + arg.Shown()
 		}
 	}
 	return ""
 }
 
-// Label is the option's name, else what stands at the position: <slug>.
-func (a Arg) Label() string {
+// Shown is the option's name, else what stands at the position: <slug>.
+func (a Arg) Shown() string {
 	if len(a.Options) > 0 {
 		return a.Options[0]
 	}
@@ -279,11 +280,13 @@ func (a Arg) Label() string {
 
 // Value is the placeholder for the argument's value: <run-id>.
 func (a Arg) Value() string {
-	if a.Type == "integer" || a.Type == "number" {
-		return "<n>"
-	}
 	name := a.Name[strings.LastIndex(a.Name, ".")+1:]
-	if len(a.Options) > 0 {
+	switch {
+	case a.Label != "":
+		name = a.Label
+	case a.Type == "integer" || a.Type == "number":
+		return "<n>"
+	case len(a.Options) > 0:
 		name = strings.TrimPrefix(a.Options[0], "--")
 	}
 	if a.Type == "array" {

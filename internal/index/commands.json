@@ -1,6 +1,6 @@
 {
- "format": 2,
- "madeAt": "2026-12-22T11:54:20Z",
+ "format": 3,
+ "madeAt": "2026-12-22T12:31:46Z",
  "services": [
   {
    "service": "certificates",
@@ -17,8 +17,486 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"4a6bb8d7c582515df0bcf1b3e7e5a9de67828d7cd9f9201ff69eaada83256470\"",
-   "commands": []
+   "etag": "\"6433002ef9a6d95ef442d5ab7b5dc61cb63f627e28ba8a859b261980c0ddeaeb\"",
+   "groups": {
+    "deployments": {
+     "summary": "The deployer, qits-deployments.",
+     "notes": [
+      "`settings` reads and writes the values it hands each application in each environment. `requests` shows a deployment request and approves or declines one held for a person's approval. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it.",
+      "`retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs.",
+      "`resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now; `resolver-drift align` moves the ones a rolling update can move.",
+      "`environments` lists the environments, `applications` every application in every environment, and `list` one environment's deployments."
+     ]
+    },
+    "deployments requests": {
+     "summary": "Deployment requests at qits-deployments: what a release asks to deploy, and the gate it waits behind.",
+     "notes": [
+      "`show` prints one; `approve` lets one held for a person's approval deploy; `decline` refuses it for good."
+     ]
+    },
+    "deployments settings": {
+     "summary": "The settings qits-deployments hands an application in an environment: one value per key, plain or secret.",
+     "notes": [
+      "A change reaches the application on its next deployment; `preview` shows what that deployment would change.",
+      "A secret's value is never shown: the service does not send it back."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "deployments applications",
+     "summary": "List every application the deployer deploys, one row per environment it is in: its name, the environment's name and id, the repository it is built from, the branch an environment build follows, and when it was first deployed there.",
+     "notes": [
+      "An application's id is <environmentId>:<name>, what `rollback`, `decommission` and `decommissions` take; the environment id is what `qits deployments list --environment` takes."
+     ],
+     "examples": [
+      "qits deployments applications",
+      "qits deployments applications -o json"
+     ],
+     "operationId": "listApplications",
+     "method": "GET",
+     "path": "/deployments/api/applications",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "applications",
+      "columns": [
+       "name",
+       "environmentName",
+       "environmentId",
+       "repoId",
+       "branch",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "deployments environments",
+     "summary": "List the environments the deployer deploys into: id, name, network, whether it is the platform environment, and when it was created.",
+     "notes": [
+      "The id is what `qits deployments list --environment` takes; the settings commands take the name."
+     ],
+     "examples": [
+      "qits deployments environments",
+      "qits deployments environments -o json"
+     ],
+     "operationId": "listEnvironments",
+     "method": "GET",
+     "path": "/deployments/api/environments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "environments",
+      "columns": [
+       "id",
+       "name",
+       "network",
+       "designated",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "deployments list",
+     "summary": "List one environment's deployments: each application's deployments with their version, status, start and finish, and the detail of a failure.",
+     "notes": [
+      "`qits deployments applications` and `qits deployments environments` show each environment's id."
+     ],
+     "examples": [
+      "qits deployments list --environment 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
+      "qits deployments list --environment 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f -o json"
+     ],
+     "operationId": "listDeployments",
+     "method": "GET",
+     "path": "/deployments/api/deployments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "environmentId",
+       "in": "query",
+       "name": "environmentId",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's id, as `qits deployments applications` shows it.",
+       "required": true,
+       "completes": "deployments environments"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "deployments",
+      "columns": [
+       "applicationName",
+       "version",
+       "status",
+       "createdAt",
+       "finishedAt",
+       "id",
+       "detail"
+      ]
+     }
+    },
+    {
+     "command": "deployments requests approve",
+     "summary": "Approve a deployment request held for a person's approval, so its deployment is queued and runs.",
+     "notes": [
+      "It prints the request's gate (MET once approved, with who approved it and when) and the deployment it queued.",
+      "A request is held when its release request held its deploy: `qits release-request hold-deploy`.",
+      "HTTP 404: no deployment request of that id. HTTP 409: the request is not held, its gate already settled, or its version is no longer the application's newest release (approving it would be a rollback). Each is exit 1, and nothing was queued."
+     ],
+     "examples": [
+      "qits deployments requests approve --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f"
+     ],
+     "operationId": "approveDeploymentRequest",
+     "method": "POST",
+     "path": "/deployments/api/deployment-requests/{id}/approve",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--request"
+       ],
+       "type": "string",
+       "description": "The deployment request's id, as qits-deployments names it.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "deploymentRequest.id",
+       "deploymentRequest.applicationName",
+       "deploymentRequest.version",
+       "deploymentRequest.releaseRequestQualifiedId",
+       "deploymentRequest.qualityGate",
+       "deploymentRequest.gateDetail",
+       "deploymentRequest.approvedBy",
+       "deploymentRequest.approvedAt",
+       "deployment.id",
+       "deployment.status"
+      ]
+     }
+    },
+    {
+     "command": "deployments requests decline",
+     "summary": "Decline a deployment request held for a person's decision, so it will not deploy.",
+     "notes": [
+      "The decision is final: nothing un-declines it. The release request this version belongs to ends WITHDRAWN; to ship the work again, push a branch made from the release's tag and open a new release request.",
+      "It prints the request's gate (UNMET once declined, with who declined it, when, and the note in the detail if one was given).",
+      "HTTP 404: no deployment request of that id. HTTP 409: the request is not held, its gate already settled, or a deployment request of the same release request was already approved. Each is exit 1, and nothing was declined."
+     ],
+     "examples": [
+      "qits deployments requests decline --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f --note \"the change is wrong\""
+     ],
+     "operationId": "declineDeploymentRequest",
+     "method": "POST",
+     "path": "/deployments/api/deployment-requests/{id}/decline",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.note",
+       "in": "body",
+       "name": "note",
+       "options": [
+        "--note"
+       ],
+       "type": "string",
+       "description": "Why it is declined. Appears in the gate detail, after the person's name."
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--request"
+       ],
+       "type": "string",
+       "description": "The deployment request's id, as qits-deployments names it.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "deploymentRequest.id",
+       "deploymentRequest.applicationName",
+       "deploymentRequest.version",
+       "deploymentRequest.releaseRequestQualifiedId",
+       "deploymentRequest.qualityGate",
+       "deploymentRequest.gateDetail",
+       "deploymentRequest.declinedBy",
+       "deploymentRequest.declinedAt"
+      ]
+     }
+    },
+    {
+     "command": "deployments requests show",
+     "summary": "Show one deployment request: its application and version, the gate it waits behind, who decided it, and the deployment it produced.",
+     "notes": [
+      "HTTP 404: no deployment request of that id."
+     ],
+     "examples": [
+      "qits deployments requests show --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
+      "qits deployments requests show --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f -o json"
+     ],
+     "operationId": "getDeploymentRequest",
+     "method": "GET",
+     "path": "/deployments/api/deployment-requests/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--request"
+       ],
+       "type": "string",
+       "description": "The deployment request's id, as qits-deployments names it.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "deploymentRequest.id",
+       "deploymentRequest.applicationName",
+       "deploymentRequest.version",
+       "deploymentRequest.releaseRequestQualifiedId",
+       "deploymentRequest.qualityGate",
+       "deploymentRequest.gateDetail",
+       "deploymentRequest.approvedBy",
+       "deploymentRequest.approvedAt",
+       "deploymentRequest.declinedBy",
+       "deploymentRequest.declinedAt",
+       "deployment.id",
+       "deployment.status"
+      ]
+     }
+    },
+    {
+     "command": "deployments resolver-drift",
+     "summary": "Show which private services resolve through other DNS servers than a deployment would hand them now: per service its live list and what its next deployment does.",
+     "notes": [
+      "-o json adds the resolver applications the deployer prefers and the --dns list it hands out.",
+      "Verdicts: match (nothing to do), rolling (the next deployment moves the resolvers by a rolling update), recreate (the next deployment recreates the service), none (no --dns at all: a resolver such as qits-dns, or created while no resolver was found), unreadable (the inspect failed), unknown (no list to compare with; `why` says why).",
+      "A container gets its resolvers when it is created or updated, so a changed resolver setting reaches each service only with its own next deployment; this shows which still wait for it. `align` moves the rolling ones now.",
+      "HTTP 503: this deployer hands out no resolvers (it does not run on swarm)."
+     ],
+     "examples": [
+      "qits deployments resolver-drift",
+      "qits deployments resolver-drift -o json"
+     ],
+     "operationId": "getResolverDrift",
+     "method": "GET",
+     "path": "/deployments/api/resolver-drift",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "services",
+      "columns": [
+       "service",
+       "application",
+       "live",
+       "verdict"
+      ],
+      "text": "why"
+     }
+    },
+    {
+     "command": "deployments resolver-drift align",
+     "summary": "Move every private service the drift report marks rolling onto the wanted resolver list now, by a rolling update, instead of waiting for each one's next deployment.",
+     "notes": [
+      "Services with another verdict are left as they are: a recreate still waits for its own deployment.",
+      "The move is queued on the deploy worker, so the answer is the report as it stood before the move, printed like `qits deployments resolver-drift`: the services marked rolling are the ones it moves. Run `qits deployments resolver-drift` again later to see them match.",
+      "HTTP 503: this deployer hands out no resolvers (it does not run on swarm); nothing was queued."
+     ],
+     "examples": [
+      "qits deployments resolver-drift align",
+      "qits deployments resolver-drift align -o json"
+     ],
+     "operationId": "alignResolvers",
+     "method": "POST",
+     "path": "/deployments/api/resolver-drift/align",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "services",
+      "columns": [
+       "service",
+       "application",
+       "live",
+       "verdict"
+      ],
+      "text": "why"
+     }
+    },
+    {
+     "command": "deployments settings delete",
+     "summary": "Delete one setting of an application in an environment.",
+     "notes": [
+      "The application loses it on its next deployment.",
+      "404 (exit 1) means no such setting is stored."
+     ],
+     "examples": [
+      "qits deployments settings delete --application qits-ci --environment dev --key WEBHOOK_URL"
+     ],
+     "operationId": "deleteSetting",
+     "method": "DELETE",
+     "path": "/deployments/api/settings/{application}/{environment}/{key}",
+     "roles": [
+      "qits:admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "path",
+       "name": "application",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application, as qits-deployments names it: qits-ci.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "environment",
+       "in": "path",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment: dev.",
+       "required": true
+      },
+      {
+       "key": "key",
+       "in": "path",
+       "name": "key",
+       "options": [
+        "--key"
+       ],
+       "type": "string",
+       "description": "The setting's key: WEBHOOK_URL.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "deployments settings list",
+     "summary": "List an application's settings, of every environment or of the one --environment names.",
+     "notes": [
+      "A secret's value is never shown: the service does not send it back. It is empty in the table and null with -o json."
+     ],
+     "examples": [
+      "qits deployments settings list --application qits-ci",
+      "qits deployments settings list --application qits-ci --environment dev -o json"
+     ],
+     "operationId": "listSettings",
+     "method": "GET",
+     "path": "/deployments/api/settings",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "query",
+       "name": "application",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application, as qits-deployments names it: qits-ci.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "Only this environment's settings: dev."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "settings",
+      "columns": [
+       "application",
+       "environment",
+       "key",
+       "value",
+       "updatedBy"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "dns",
@@ -58,8 +536,468 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"7ba7e17217336b3d8dcd7ea2d7a6f221f9bb268bba8367ac91e2ade2632949d4\"",
-   "commands": []
+   "etag": "\"63fff78c3268b66559d0074eee6c468b6f2a485737fe3722c31eed4cdb0856e1\"",
+   "groups": {
+    "maintenance": {
+     "summary": "Jobs of qits-maintenance.",
+     "notes": [
+      "bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, artifacts lists every released artifact at its newest version, and adoption shows how far the libraries' releases got adopted.",
+      "repositories shows what one repository pins and who depends on it, dependencies what all of them pin."
+     ]
+    },
+    "maintenance adoption": {
+     "summary": "How far the libraries' releases got adopted.",
+     "notes": [
+      "`latest` lists each library's newest release and how many downstream repositories adopted it; `release` follows one release through every downstream repository."
+     ]
+    },
+    "maintenance dependencies": {
+     "summary": "The dependencies the platform's repositories pin and its releases embed."
+    },
+    "maintenance repositories": {
+     "summary": "One repository's dependencies, and what depends on it."
+    },
+    "maintenance sbom": {
+     "summary": "One artifact's released versions and whether qits-maintenance has read each one's SBOM.",
+     "notes": [
+      "`versions` lists them; `reread` queues a fresh read of one."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "maintenance adoption release",
+     "summary": "Follow one release through every repository downstream of it: whether each one adopted it, how far downstream it is, which repositories it reaches it through, and the version of it that adopted the release.",
+     "notes": [
+      "state is ADOPTED or PENDING. depth 1 consumes the release itself; deeper ones reach it through the repositories via names.",
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits maintenance adoption release qits-eventstream-javalib 2026.1217.120000",
+      "qits maintenance adoption release qits-ui-components-jslib 2026.1216.90000 -o json"
+     ],
+     "operationId": "getAdoptionByRelease",
+     "method": "GET",
+     "path": "/maintenance/api/adoption/by-release",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "repository",
+       "in": "query",
+       "name": "repository",
+       "position": 1,
+       "type": "string",
+       "description": "The repository that released it, by name (qits-eventstream-javalib).",
+       "required": true
+      },
+      {
+       "key": "version",
+       "in": "query",
+       "name": "version",
+       "position": 2,
+       "type": "string",
+       "description": "The released version.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "adopters",
+      "columns": [
+       "repository",
+       "state",
+       "depth",
+       "adoptedVersion",
+       "adoptedAt",
+       "archetype",
+       "via"
+      ]
+     }
+    },
+    {
+     "command": "maintenance bumps",
+     "summary": "List the owed version bumps: every repository owed a bump, whether a release request carries it (HELD), it waits on other owed repositories (BLOCKED, or CYCLE when they wait on each other), or it waits for room (READY), and what its bump moves.",
+     "notes": [
+      "--project and --repository leave only the matching repositories. The sentence after the table is the dispatcher's own and speaks of the whole platform.",
+      "changes counts the versions the bump moves; -o json names them.",
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits maintenance bumps",
+      "qits maintenance bumps --repository qits-ci-service",
+      "qits maintenance bumps -o json"
+     ],
+     "operationId": "getBumpStanding",
+     "method": "GET",
+     "path": "/maintenance/api/bumps/standing",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "project",
+       "in": "query",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its id, slug or name.",
+       "completes": "projects list"
+      },
+      {
+       "key": "repository",
+       "in": "query",
+       "name": "repository",
+       "options": [
+        "--repository"
+       ],
+       "type": "string",
+       "description": "The repository: its id or name.",
+       "completes": "repositories list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "standing",
+      "columns": [
+       "repository",
+       "reason",
+       "blockedBy",
+       "changes"
+      ],
+      "text": "summary"
+     }
+    },
+    {
+     "command": "maintenance dependencies dependents",
+     "summary": "List the platform's released artifacts that embed one dependency, and the version each embeds.",
+     "notes": [
+      "It reads the SBOMs of released artifacts, so it also finds what comes in through another dependency (direct is false)."
+     ],
+     "examples": [
+      "qits maintenance dependencies dependents --ecosystem npm --name left-pad",
+      "qits maintenance dependencies dependents --ecosystem npm --name left-pad --all"
+     ],
+     "operationId": "listDependencyDependents",
+     "method": "GET",
+     "path": "/maintenance/api/dependencies/dependents",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "all",
+       "in": "query",
+       "name": "all",
+       "options": [
+        "--all"
+       ],
+       "type": "boolean",
+       "description": "Every released version that embeds it, not only the newest of each artifact."
+      },
+      {
+       "key": "ecosystem",
+       "in": "query",
+       "name": "ecosystem",
+       "options": [
+        "--ecosystem"
+       ],
+       "type": "string",
+       "description": "The package ecosystem: maven, npm, docker, go, daemon or gitlink.",
+       "required": true
+      },
+      {
+       "key": "name",
+       "in": "query",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The dependency's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "dependents",
+      "columns": [
+       "repository",
+       "artifactEcosystem",
+       "artifactName",
+       "artifactVersion",
+       "embeddedVersion",
+       "direct",
+       "sbomStatus",
+       "occurredAt"
+      ]
+     }
+    },
+    {
+     "command": "maintenance dependencies list",
+     "summary": "List the dependencies the repositories' manifests pin: each one's newest version, and how many pins it has.",
+     "notes": [
+      "-o json names each pin's repository, version and manifest, and whether it is behind."
+     ],
+     "examples": [
+      "qits maintenance dependencies list --kind external",
+      "qits maintenance dependencies list --name 'eu.wohlben.qits:*'"
+     ],
+     "operationId": "listDependencies",
+     "method": "GET",
+     "path": "/maintenance/api/dependencies",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "kind",
+       "in": "query",
+       "name": "kind",
+       "options": [
+        "--kind"
+       ],
+       "type": "string",
+       "description": "INTERNAL for what the platform releases itself, EXTERNAL for everything else. Default: both."
+      },
+      {
+       "key": "name",
+       "in": "query",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "Only dependencies whose name matches this glob; * stands for any text, ? for one character. Default: all."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "ecosystem",
+       "name",
+       "latest",
+       "pins",
+       "checkedAt",
+       "error"
+      ]
+     }
+    },
+    {
+     "command": "maintenance repositories dependents",
+     "summary": "List the artifacts one repository publishes, and how many released artifacts embed each one.",
+     "notes": [
+      "-o json names the dependents. `qits maintenance dependencies dependents` lists those of one artifact.",
+      "A repository nobody knows has none."
+     ],
+     "examples": [
+      "qits maintenance repositories dependents qits-eventstream-javalib"
+     ],
+     "operationId": "listRepositoryDependents",
+     "method": "GET",
+     "path": "/maintenance/api/repositories/{name}/dependents",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "position": 1,
+       "type": "string",
+       "description": "The repository, by name (qits-eventstream-javalib).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "artifacts",
+      "columns": [
+       "ecosystem",
+       "name",
+       "latest",
+       "dependents"
+      ]
+     }
+    },
+    {
+     "command": "maintenance repositories downstream",
+     "summary": "List every repository downstream of one: those that consume what it releases, and those that consume them, nearest first.",
+     "notes": [
+      "depth 1 consumes the repository itself; deeper ones reach it through the repositories via names.",
+      "A repository nobody knows has none."
+     ],
+     "examples": [
+      "qits maintenance repositories downstream qits-eventstream-javalib"
+     ],
+     "operationId": "getRepositoryDownstream",
+     "method": "GET",
+     "path": "/maintenance/api/repositories/{name}/downstream",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "position": 1,
+       "type": "string",
+       "description": "The repository, by name (qits-eventstream-javalib).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "downstream",
+      "columns": [
+       "repository",
+       "depth",
+       "archetype",
+       "via"
+      ]
+     }
+    },
+    {
+     "command": "maintenance repositories show",
+     "summary": "Show what qits-maintenance knows of one repository: its last scan, how many of its dependencies are behind, and every version it pins.",
+     "notes": [
+      "The table counts the pins; -o json lists them, with each one's newest version.",
+      "A repository nobody knows is HTTP 404."
+     ],
+     "examples": [
+      "qits maintenance repositories show qits-ci-service",
+      "qits maintenance repositories show qits-ci-service -o json"
+     ],
+     "operationId": "getRepository",
+     "method": "GET",
+     "path": "/maintenance/api/repositories/{name}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "position": 1,
+       "type": "string",
+       "description": "The repository, by name (qits-eventstream-javalib).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "archetype",
+       "status",
+       "message",
+       "lastScanAt",
+       "headSha",
+       "pending",
+       "groups",
+       "pins",
+       "transitives"
+      ]
+     }
+    },
+    {
+     "command": "maintenance sbom versions",
+     "summary": "List one artifact's released versions, newest first, and whether qits-maintenance has read each one's SBOM.",
+     "notes": [
+      "Empty means the platform has never seen a released version of this artifact.",
+      "sbomStatus is PENDING, INGESTED, MISSING or FAILED; `sbom reread` queues a fresh read of a FAILED or MISSING one."
+     ],
+     "examples": [
+      "qits maintenance sbom versions --ecosystem maven --name eu.wohlben.qits:qits-eventstream"
+     ],
+     "operationId": "listArtifactVersions",
+     "method": "GET",
+     "path": "/maintenance/api/artifacts/versions",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "ecosystem",
+       "in": "query",
+       "name": "ecosystem",
+       "options": [
+        "--ecosystem"
+       ],
+       "type": "string",
+       "description": "The package ecosystem: maven, npm, docker, go or daemon.",
+       "required": true
+      },
+      {
+       "key": "name",
+       "in": "query",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "version",
+       "sbomStatus",
+       "repository",
+       "occurredAt",
+       "sbomError"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "network-access",
@@ -243,13 +1181,1238 @@
   {
    "service": "release",
    "specVersion": "planned",
+   "etag": "\"45a455fd2fb656473eb0a8566a9bb2385ccdb96664e7b13e7864baab9e2940af\"",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"ad5868e4f6f44d69af384738534def74e83a9237b5dc731d4711f04c39ac9219\"",
-   "commands": []
+   "etag": "\"111217c5a17e4d2127232a52edd911bc11ce1a2b387039af4eef3a5b1a7eeaeb\"",
+   "groups": {
+    "swarm": {
+     "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
+     "notes": [
+      "Every command here only reads, and takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent.",
+      "containers, images, networks and volumes read only the node qits-system runs on: `--node local`."
+     ]
+    },
+    "swarm configs": {
+     "summary": "The configs of the swarm."
+    },
+    "swarm containers": {
+     "summary": "The containers of one node, and their logs."
+    },
+    "swarm images": {
+     "summary": "The docker images of one node."
+    },
+    "swarm networks": {
+     "summary": "The docker networks of one node."
+    },
+    "swarm nodes": {
+     "summary": "The nodes of the swarm."
+    },
+    "swarm secrets": {
+     "summary": "The secrets of the swarm, by name."
+    },
+    "swarm services": {
+     "summary": "The services of the swarm."
+    },
+    "swarm volumes": {
+     "summary": "The docker volumes of one node."
+    },
+    "targets": {
+     "summary": "The execution targets qits-system-runner runs on, their leases, their docker resources and their maintenance windows.",
+     "notes": [
+      "A target is named by its name or its id (`qits targets list` shows both).",
+      "Reading is open to qits:agent, except for the docker commands and a sign-in.",
+      "Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, lifting a quarantine, deleting, signing in, and setting or clearing a runner image need qits:admin, qits:admin-agent or qits:desk-admin. qits:agent, qits:desk and qits:system are refused (HTTP 403).",
+      "Asking for a health check or a login check needs one of those or qits:system.",
+      "Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are audited, or qits:system, which ends its own.",
+      "`qits targets maintenance` start, end, schedule add and schedule remove need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system; schedule list is open to qits:agent.",
+      "create and rotate-token print an install line that carries a one-time token: alone on stdout, shown once, and not served by the qits MCP server."
+     ]
+    },
+    "targets docker": {
+     "summary": "A target's own docker containers and volumes: list and inspect them, read a container's log (or a lease's own, by its id), run a command in one, stop or remove one, read the target's disk use, free its disk (gc), and read the target's audit trail.",
+     "notes": [
+      "The runner answers only for resources it owns (named qits-system-runner-*, or labelled qits.system.runner=<targetId>); its own process container refuses exec, stop and rm.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. df and gc also take qits:system.",
+      "Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back.",
+      "An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***."
+     ]
+    },
+    "targets leases": {
+     "summary": "The leases a target or a slot type holds: list them, show one or end one."
+    },
+    "targets work-volumes": {
+     "summary": "The volumes that keep a piece of work's state on the target it ran on: read them, by owner and target, or purge one so that work is free to run on any target again.",
+     "notes": [
+      "A lease whose work has a volume is placed on that volume's target only; a purge is how to undo that.",
+      "Listing is open to qits:agent. A purge needs qits:admin, qits:admin-agent or qits:desk-admin."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "swarm configs list",
+     "summary": "List the swarm's configs: name, and when each was created and updated.",
+     "notes": [
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm configs list"
+     ],
+     "operationId": "listSwarmConfigs",
+     "method": "GET",
+     "path": "/system/api/swarm/configs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "createdAt",
+       "updatedAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "swarm configs show",
+     "summary": "Show one swarm config with its content.",
+     "notes": [
+      "A config that holds binary data shows `binary` true and no content.",
+      "HTTP 404: no such config.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm configs show --config qits-edge-vhosts"
+     ],
+     "operationId": "getSwarmConfig",
+     "method": "GET",
+     "path": "/system/api/swarm/configs/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--config"
+       ],
+       "type": "string",
+       "description": "The config's name or id.",
+       "required": true,
+       "completes": "swarm configs list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "createdAt",
+       "updatedAt",
+       "binary",
+       "id"
+      ],
+      "text": "data"
+     }
+    },
+    {
+     "command": "swarm containers list",
+     "summary": "List the running containers of a node (docker ps).",
+     "notes": [
+      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
+      "A target's own containers are in `qits targets docker ps`.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm containers list --node local",
+      "qits swarm containers list --node local --all"
+     ],
+     "operationId": "listNodeContainers",
+     "method": "GET",
+     "path": "/system/api/nodes/{id}/containers",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "all",
+       "in": "query",
+       "name": "all",
+       "options": [
+        "--all"
+       ],
+       "type": "boolean",
+       "description": "Stopped containers too."
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "required": true,
+       "completes": "swarm nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "image",
+       "state",
+       "status",
+       "health",
+       "ports",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "swarm containers logs",
+     "summary": "Print the end of one container's log.",
+     "notes": [
+      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
+      "HTTP 404: no such container.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm containers logs --node local --container qits-edge",
+      "qits swarm containers logs --node local --container qits-edge --tail 50"
+     ],
+     "operationId": "getContainerLogs",
+     "method": "GET",
+     "path": "/system/api/nodes/{id}/containers/{cid}/logs",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "cid",
+       "in": "path",
+       "name": "cid",
+       "options": [
+        "--container"
+       ],
+       "type": "string",
+       "description": "The container's name or id.",
+       "required": true,
+       "completes": "swarm containers list"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "required": true,
+       "completes": "swarm nodes list"
+      },
+      {
+       "key": "tail",
+       "in": "query",
+       "name": "tail",
+       "options": [
+        "--tail"
+       ],
+       "type": "integer",
+       "description": "The newest lines to read. Default 200, at most 5000.",
+       "minimum": 1
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "text": "text",
+      "warn": {
+       "truncated": "The log was cut: it is larger than one answer holds. Ask for a smaller --tail."
+      }
+     }
+    },
+    {
+     "command": "swarm images list",
+     "summary": "List the docker images a node holds.",
+     "notes": [
+      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm images list --node local"
+     ],
+     "operationId": "listNodeImages",
+     "method": "GET",
+     "path": "/system/api/nodes/{id}/images",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "required": true,
+       "completes": "swarm nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "repository",
+       "tag",
+       "size",
+       "createdSince",
+       "containers",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "swarm networks list",
+     "summary": "List the docker networks a node knows.",
+     "notes": [
+      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm networks list --node local"
+     ],
+     "operationId": "listNodeNetworks",
+     "method": "GET",
+     "path": "/system/api/nodes/{id}/networks",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "required": true,
+       "completes": "swarm nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "driver",
+       "scope",
+       "internal",
+       "ipv6",
+       "createdAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "swarm nodes list",
+     "summary": "List the nodes of the platform's own swarm: role, status, availability, manager status and docker version.",
+     "notes": [
+      "`self` marks the node qits-system runs on.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm nodes list"
+     ],
+     "operationId": "listSwarmNodes",
+     "method": "GET",
+     "path": "/system/api/swarm/nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "hostname",
+       "role",
+       "status",
+       "availability",
+       "managerStatus",
+       "engineVersion",
+       "self"
+      ]
+     }
+    },
+    {
+     "command": "swarm nodes show",
+     "summary": "Show one node of the swarm: its role and status, address, system, CPUs and memory.",
+     "notes": [
+      "-o json adds its labels.",
+      "HTTP 404: no such node.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm nodes show --node self"
+     ],
+     "operationId": "getSwarmNode",
+     "method": "GET",
+     "path": "/system/api/swarm/nodes/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's id or hostname, or self.",
+       "required": true,
+       "completes": "swarm nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "hostname",
+       "role",
+       "status",
+       "availability",
+       "managerStatus",
+       "engineVersion",
+       "address",
+       "os",
+       "architecture",
+       "cpus",
+       "memoryBytes",
+       "self",
+       "createdAt",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "swarm nodes tasks",
+     "summary": "List the tasks swarm placed on one node, ended ones included: each task's state, wanted state, image and error.",
+     "notes": [
+      "HTTP 404: no such node.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm nodes tasks --node self"
+     ],
+     "operationId": "listSwarmNodeTasks",
+     "method": "GET",
+     "path": "/system/api/swarm/nodes/{id}/tasks",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's id or hostname, or self.",
+       "required": true,
+       "completes": "swarm nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "state",
+       "desiredState",
+       "image",
+       "error",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "swarm secrets list",
+     "summary": "List the swarm's secrets by name, with the services that use each.",
+     "notes": [
+      "Names only: docker never gives a secret's value back.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm secrets list"
+     ],
+     "operationId": "listSwarmSecrets",
+     "method": "GET",
+     "path": "/system/api/swarm/secrets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "usedBy",
+       "createdAt",
+       "updatedAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "swarm services show",
+     "summary": "Show one service of the swarm: its image, replicas, ports, update and restart rules, networks, mounts and tasks.",
+     "notes": [
+      "-o json lists its environment keys (never the values), networks, mounts and tasks in full.",
+      "HTTP 404: no such service.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm services show --service dev-qits-ci",
+      "qits swarm services show --service dev-qits-ci -o json"
+     ],
+     "operationId": "getSwarmService",
+     "method": "GET",
+     "path": "/system/api/swarm/services/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "The service's name or id.",
+       "required": true,
+       "completes": "targets swarm-services"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "image",
+       "mode",
+       "replicas",
+       "ports",
+       "updateOrder",
+       "updateParallelism",
+       "updateFailureAction",
+       "restartCondition",
+       "healthcheck",
+       "networks",
+       "mounts",
+       "tasks",
+       "createdAt",
+       "updatedAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "swarm volumes list",
+     "summary": "List the docker volumes a node holds, and whether each is unused.",
+     "notes": [
+      "HTTP 409 NODE_REMOTE: only the node qits-system runs on can be read.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits swarm volumes list --node local"
+     ],
+     "operationId": "listNodeVolumes",
+     "method": "GET",
+     "path": "/system/api/nodes/{id}/volumes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--node"
+       ],
+       "type": "string",
+       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "required": true,
+       "completes": "swarm nodes list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "driver",
+       "scope",
+       "unused",
+       "mountpoint",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "targets docker audit",
+     "summary": "The target's docker audit rows, newest first: every call the docker commands made against it, refusals and timeouts included.",
+     "notes": [
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design."
+     ],
+     "examples": [
+      "qits targets docker audit --target localhost",
+      "qits targets docker audit --target localhost --limit 20"
+     ],
+     "operationId": "targetAudit",
+     "method": "GET",
+     "path": "/system/api/targets/{id}/docker/audit",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true
+      },
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "At most this many rows. Default 100, at most 500."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "at",
+       "actor",
+       "operation",
+       "resource",
+       "outcome",
+       "detail"
+      ]
+     }
+    },
+    {
+     "command": "targets docker df",
+     "summary": "The target's disk use (docker system df): images, containers, local volumes and the build cache, each with its count, how many are in use, its size and what could be reclaimed.",
+     "notes": [
+      "The whole docker host's use, not only the runner's own resources: docker system df has no filter. Sizes are docker's own strings (2.1GB, 0B), printed as they come.",
+      "docker system df walks every image, container and volume, so it can take a while: the service waits up to 135 s for the runner, and this command up to 150 s.",
+      "HTTP 404: no such target. HTTP 409: the target is not connected. HTTP 502 DOCKER_FAILED: the runner's answer was not docker's. HTTP 504: the runner did not answer in time.",
+      "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:system. qits:agent alone is refused (HTTP 403) by design.",
+      "Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back."
+     ],
+     "examples": [
+      "qits targets docker df --target localhost",
+      "qits targets docker df --target localhost -o json"
+     ],
+     "operationId": "targetDiskUsage",
+     "method": "GET",
+     "path": "/system/api/targets/{id}/docker/disk-usage",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true
+      }
+     ],
+     "seconds": 150,
+     "answerType": "application/json",
+     "output": {
+      "rows": "types",
+      "columns": [
+       "Type",
+       "TotalCount",
+       "Active",
+       "Size",
+       "Reclaimable"
+      ]
+     }
+    },
+    {
+     "command": "targets docker inspect",
+     "summary": "docker inspect of one of the runner's containers, secrets redacted.",
+     "notes": [
+      "HTTP 404: no such target, or no such container of its runner.",
+      "Environment and label values whose key looks like a secret are ***.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.",
+      "Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back."
+     ],
+     "examples": [
+      "qits targets docker inspect --target localhost qits-system-runner-work-ws-1-a1b2c3d4"
+     ],
+     "operationId": "inspectTargetContainer",
+     "method": "GET",
+     "path": "/system/api/targets/{id}/docker/containers/{name}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "position": 1,
+       "type": "string",
+       "description": "The container's name.",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json"
+    },
+    {
+     "command": "targets docker ps",
+     "summary": "The target runner's own containers (docker ps -a).",
+     "notes": [
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.",
+      "Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back."
+     ],
+     "examples": [
+      "qits targets docker ps --target localhost",
+      "qits targets docker ps --target localhost -o json"
+     ],
+     "operationId": "listTargetContainers",
+     "method": "GET",
+     "path": "/system/api/targets/{id}/docker/containers",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "Names",
+       "Image",
+       "Status"
+      ]
+     }
+    },
+    {
+     "command": "targets docker rm",
+     "summary": "docker rm -f of one of the runner's containers.",
+     "notes": [
+      "HTTP 403 DOCKER_REFUSED: the runner's own process container.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.",
+      "Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back."
+     ],
+     "examples": [
+      "qits targets docker rm --target localhost qits-system-runner-work-ws-1-a1b2c3d4"
+     ],
+     "operationId": "removeTargetContainer",
+     "method": "DELETE",
+     "path": "/system/api/targets/{id}/docker/containers/{name}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "position": 1,
+       "type": "string",
+       "description": "The container's name.",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "output"
+      ]
+     }
+    },
+    {
+     "command": "targets docker stop",
+     "summary": "docker stop -t 10 of one of the runner's containers.",
+     "notes": [
+      "HTTP 403 DOCKER_REFUSED: the runner's own process container.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.",
+      "Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back."
+     ],
+     "examples": [
+      "qits targets docker stop --target localhost qits-system-runner-work-ws-1-a1b2c3d4"
+     ],
+     "operationId": "stopTargetContainer",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/docker/containers/{name}/stop",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "position": 1,
+       "type": "string",
+       "description": "The container's name.",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "output"
+      ]
+     }
+    },
+    {
+     "command": "targets docker volume",
+     "summary": "docker volume inspect of one of the runner's volumes (labelled, or mounted by a container it owns), secrets redacted.",
+     "notes": [
+      "No size: docker system df walks every volume. `qits targets docker volumes --size` reads it.",
+      "HTTP 404: no such target, or no such volume of its runner.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.",
+      "Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back."
+     ],
+     "examples": [
+      "qits targets docker volume --target localhost qits-system-runner-work-ws-1-a1b2c3d4"
+     ],
+     "operationId": "inspectTargetVolume",
+     "method": "GET",
+     "path": "/system/api/targets/{id}/docker/volumes/{name}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "name",
+       "in": "path",
+       "name": "name",
+       "position": 1,
+       "type": "string",
+       "description": "The volume's name.",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json"
+    },
+    {
+     "command": "targets leases end",
+     "summary": "End a lease, then show it.",
+     "notes": [
+      "A queued lease, or one with no target, is ENDED at once. A granted or running one goes ENDING: its runner removes the container and reports it gone, and then it is ENDED.",
+      "A lease already ENDING that an operator ends goes ENDED at once. That is the way out for a lease stuck in ENDING because its runner never reported.",
+      "The owning service (qits-release, qits-workspaces) hears of it from the lease's change event and lets go of its run or slot.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which end any lease, or qits:system, which ends only its own (HTTP 403 NOT_YOUR_LEASE). qits:agent alone is refused (HTTP 403).",
+      "An operator's end is audited (target_audit, LEASE_END).",
+      "Ending a lease stops what runs in it: a release step, or an agent's workspace container."
+     ],
+     "examples": [
+      "qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001",
+      "qits targets leases end 3f2a9c1e-0000-4000-8000-000000000001 --reason 'runner gone'"
+     ],
+     "operationId": "endLease",
+     "method": "DELETE",
+     "path": "/system/api/leases/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "string",
+       "description": "The lease's id.",
+       "required": true
+      },
+      {
+       "key": "reason",
+       "in": "query",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why it is ended: recorded in the audit row, and in the detail of an ENDING lease. At most 500 characters."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "slotType",
+       "ownerApp",
+       "ownerRef",
+       "state",
+       "detail",
+       "resolvers",
+       "resolversStale",
+       "targetId",
+       "projectId",
+       "workKey",
+       "releaseMemory",
+       "priority",
+       "exitCode",
+       "oomKills",
+       "oomScope",
+       "oomKilled",
+       "memoryPeakBytes",
+       "requestedAt",
+       "grantedAt",
+       "startedAt",
+       "endedAt"
+      ]
+     }
+    },
+    {
+     "command": "targets leases show",
+     "summary": "Show one lease: its slot type, owner, state and detail, its resolvers and whether they are stale, its target, its OOM kills and peak memory, and when it was requested, granted, started and ended.",
+     "notes": [
+      "A lease the ENDING deadline or an operator ended says so in its detail.",
+      "qits:admin, qits:admin-agent, qits:desk-admin and qits:agent read any lease; qits:system reads only its own."
+     ],
+     "examples": [
+      "qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001",
+      "qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001 -o json"
+     ],
+     "operationId": "getLease",
+     "method": "GET",
+     "path": "/system/api/leases/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "string",
+       "description": "The lease's id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "slotType",
+       "ownerApp",
+       "ownerRef",
+       "state",
+       "detail",
+       "resolvers",
+       "resolversStale",
+       "targetId",
+       "projectId",
+       "workKey",
+       "releaseMemory",
+       "priority",
+       "exitCode",
+       "oomKills",
+       "oomScope",
+       "oomKilled",
+       "memoryPeakBytes",
+       "requestedAt",
+       "grantedAt",
+       "startedAt",
+       "endedAt"
+      ]
+     }
+    },
+    {
+     "command": "targets swarm-services",
+     "summary": "List the services of the platform's own swarm: each service's name, mode, running and wanted replicas, image, published ports and when it was last updated.",
+     "notes": [
+      "These are the platform's services on its swarm, not a target's own containers: `qits targets docker ps` lists those.",
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits targets swarm-services",
+      "qits targets swarm-services -o json"
+     ],
+     "operationId": "listSwarmServices",
+     "method": "GET",
+     "path": "/system/api/swarm/services",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "mode",
+       "replicas",
+       "image",
+       "ports",
+       "updatedAt",
+       "id"
+      ]
+     }
+    },
+    {
+     "command": "targets usage",
+     "summary": "Every target's live use, one row per node: whether its runner is online, CPU busy, memory, release memory (MB) and storage used of total (the disk docker keeps its data on), its running and queued leases, and when its runner sent the figures.",
+     "notes": [
+      "Each runner sends them every 5 seconds; an offline target shows its last.",
+      "Running leases are its granted, running and ending ones, its standing release preparer left out. Queued leases are the ones that can only run there. `unplacedQueued` in -o json counts the queued leases any target may take.",
+      "An empty figure is one the runner could not read or has not sent since qits-system started.",
+      "Any credential may call it, qits:agent included."
+     ],
+     "examples": [
+      "qits targets usage",
+      "qits targets usage -o json"
+     ],
+     "operationId": "getTargetsUsage",
+     "method": "GET",
+     "path": "/system/api/targets/usage",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "targets",
+      "columns": [
+       "name",
+       "online",
+       "connectionState",
+       "cpu.busyPercent",
+       "cpu.cores",
+       "memory.usedBytes",
+       "memory.totalBytes",
+       "releaseMemory.used",
+       "releaseMemory.total",
+       "storage.usedBytes",
+       "storage.totalBytes",
+       "leases.running",
+       "leases.queued",
+       "sampledAt"
+      ]
+     }
+    },
+    {
+     "command": "targets work-volumes purge",
+     "summary": "Purge one work volume: it is marked, and the runner of its target removes it with the next state it is sent.",
+     "notes": [
+      "The work it held is then free to run on any target.",
+      "A purge is the un-pin: a lease whose work has a volume is placed on that volume's target only, and there is no other way to let it go elsewhere.",
+      "A QUEUED lease of that work does not block a purge: it waits, and is placed afresh once the volume is gone. HTTP 409 WORK_VOLUME_IN_USE while a lease of that work is GRANTED, RUNNING, EXITED, FAILED or ENDING. HTTP 404: that owner has no such volume.",
+      "A volume on an offline target stays marked until its runner reports again. A volume already lost with its target is gone at once, and nothing is printed.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. Every call is audited (target_audit, WORK_VOLUME_PURGE), a refused one too."
+     ],
+     "examples": [
+      "qits targets work-volumes purge qits-workspaces-goservice ws-17",
+      "qits targets work-volumes purge qits-workspaces-goservice ws-17 -o json"
+     ],
+     "operationId": "purgeWorkVolumeAsOperator",
+     "method": "DELETE",
+     "path": "/system/api/work-volumes/{ownerApp}/{workKey}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "ownerApp",
+       "in": "path",
+       "name": "ownerApp",
+       "position": 1,
+       "type": "string",
+       "description": "The volume's owner, as `qits targets work-volumes list` shows it: qits-workspaces-goservice, qits-projects-goservice or qits-release.",
+       "required": true
+      },
+      {
+       "key": "workKey",
+       "in": "path",
+       "name": "workKey",
+       "position": 2,
+       "type": "string",
+       "description": "The volume's work key (`qits targets work-volumes list` shows it).",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "volumeName",
+       "ownerApp",
+       "workKey",
+       "targetId",
+       "purgeRequestedAt"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "toggles",
@@ -259,8 +2422,464 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"2be4e7a509374b0c9bba270c6d0a0a5090a0224a7aa58649899103806cd3c8d9\"",
-   "commands": []
+   "etag": "\"611daafc52016c3d7354785919468446ae1c6ff23e848fb8e0cbd66908b8011e\"",
+   "groups": {
+    "workspaces": {
+     "summary": "The workspaces of qits-workspaces, with every action the landing app's workspace pages offer: the slots and their containers, and a container's sign-in and plugins (agents).",
+     "notes": [
+      "The agents themselves are `qits agents`. The nodes slots are placed on are `qits targets`.",
+      "A slot is a workspace row, named by its number (`qits workspaces list` shows it). It hosts agents; an agent works on one work item. Starting a container is a technical process, whose log `qits workspaces log` follows."
+     ]
+    },
+    "workspaces agents": {
+     "summary": "The workspace slots' container: a harness's sign-in and the plugins on its shared agent home, and rewriting rough notes into a prompt.",
+     "notes": [
+      "The agents themselves are `qits agents`.",
+      "The commands here take the slot with --workspace, as the page does."
+     ]
+    },
+    "workspaces agents plugins": {
+     "summary": "The plugins on the agent home every container of the slot's daemon shares: the plugins section of an agent's Terminal tab."
+    },
+    "workspaces agents sign-in": {
+     "summary": "Whether anybody signed the slot's harnesses in, on the credential volume every container shares, and the sign-in terminal that does it: the notice on an agent's Terminal tab."
+    }
+   },
+   "commands": [
+    {
+     "command": "workspaces active-process",
+     "summary": "The technical process starting a slot's container, if one is live.",
+     "notes": [
+      "Its log is `qits workspaces log <process id>`.",
+      "Any credential may read it, qits:agent included."
+     ],
+     "examples": [
+      "qits workspaces active-process 1"
+     ],
+     "operationId": "getWorkspaceActiveProcess",
+     "method": "GET",
+     "path": "/workspaces/api/workspaces/{id}/active-process",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "integer",
+       "description": "The slot's number.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "technicalProcessId"
+      ]
+     }
+    },
+    {
+     "command": "workspaces agents plugins install",
+     "summary": "Install a plugin on the shared agent home: Install on a plugin not installed yet.",
+     "notes": [
+      "Prints the installed set as it now is.",
+      "The slot's daemon answers, through qits-workspaces' container proxy. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's.",
+      "qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push."
+     ],
+     "examples": [
+      "qits workspaces agents plugins install pyright-lsp --workspace 1"
+     ],
+     "operationId": "installWorkspacePlugin",
+     "method": "POST",
+     "path": "/workspaces/container/{workspaceId}/agent-plugins/{pluginId}/install",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "pluginId",
+       "in": "path",
+       "name": "pluginId",
+       "position": 1,
+       "type": "string",
+       "description": "The plugin's id, as the catalogue names it.",
+       "required": true
+      },
+      {
+       "key": "workspaceId",
+       "in": "path",
+       "name": "workspaceId",
+       "options": [
+        "--workspace"
+       ],
+       "type": "integer",
+       "description": "The slot: its number, as `qits workspaces list` shows it.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "seconds": 130,
+     "answerType": "application/json",
+     "output": {
+      "rows": "installed",
+      "columns": [
+       "pluginId",
+       "enabled"
+      ]
+     }
+    },
+    {
+     "command": "workspaces agents plugins list",
+     "summary": "The plugins installed, each marketplace-qualified, and whether it is switched on.",
+     "notes": [
+      "The slot's daemon answers, through qits-workspaces' container proxy. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's.",
+      "qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push."
+     ],
+     "examples": [
+      "qits workspaces agents plugins list --workspace 1"
+     ],
+     "operationId": "listWorkspacePlugins",
+     "method": "GET",
+     "path": "/workspaces/container/{workspaceId}/agent-plugins",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "workspaceId",
+       "in": "path",
+       "name": "workspaceId",
+       "options": [
+        "--workspace"
+       ],
+       "type": "integer",
+       "description": "The slot: its number, as `qits workspaces list` shows it.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "installed",
+      "columns": [
+       "pluginId",
+       "enabled"
+      ]
+     }
+    },
+    {
+     "command": "workspaces agents refine",
+     "summary": "Rewrite rough notes into a prompt, in the slot's container: Refine in the prompt box.",
+     "notes": [
+      "Prints the rewrite; nothing is sent to an agent.",
+      "The slot's daemon answers, through qits-workspaces' container proxy. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's.",
+      "qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push."
+     ],
+     "examples": [
+      "qits workspaces agents refine --workspace 1 --preamble 'Fix the login' 'uh so the login fails when the name has spaces'"
+     ],
+     "operationId": "refineWorkspacePrompt",
+     "method": "POST",
+     "path": "/workspaces/container/{workspaceId}/prompt-refinements",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.transcript",
+       "in": "body",
+       "name": "transcript",
+       "position": 1,
+       "type": "string",
+       "description": "The rough notes.",
+       "required": true
+      },
+      {
+       "key": "body.preamble",
+       "in": "body",
+       "name": "preamble",
+       "options": [
+        "--preamble"
+       ],
+       "type": "string",
+       "description": "What the prompt is about, which the rewrite keeps in front."
+      },
+      {
+       "key": "workspaceId",
+       "in": "path",
+       "name": "workspaceId",
+       "options": [
+        "--workspace"
+       ],
+       "type": "integer",
+       "description": "The slot: its number, as `qits workspaces list` shows it.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "seconds": 130,
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "text": "prompt"
+     }
+    },
+    {
+     "command": "workspaces agents sign-in status",
+     "summary": "Each harness of the slot's daemon, whether it is signed in, and the daemon's hint when it is not.",
+     "notes": [
+      "The slot's daemon answers, through qits-workspaces' container proxy. A person, qits:system, qits:admin or qits:admin-agent may reach any slot; qits:agent only its own workspace's.",
+      "qits:desk-admin is judged as qits:agent there, because the slot is a shell that can push."
+     ],
+     "examples": [
+      "qits workspaces agents sign-in status --workspace 1"
+     ],
+     "operationId": "listWorkspaceHarnesses",
+     "method": "GET",
+     "path": "/workspaces/container/{workspaceId}/agents/available",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "workspaceId",
+       "in": "path",
+       "name": "workspaceId",
+       "options": [
+        "--workspace"
+       ],
+       "type": "integer",
+       "description": "The slot: its number, as `qits workspaces list` shows it.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "capabilities",
+      "columns": [
+       "harness",
+       "authenticated",
+       "authDetail"
+      ]
+     }
+    },
+    {
+     "command": "workspaces history",
+     "summary": "One work item's workspaces in every state, newest first: state, branch, opened and closed.",
+     "notes": [
+      "The work item page's list.",
+      "Any credential may read it, qits:agent included."
+     ],
+     "examples": [
+      "qits workspaces history qits-123"
+     ],
+     "operationId": "listWorkItemWorkspaces",
+     "method": "GET",
+     "path": "/workspaces/api/work/{workRef}/workspaces",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "workRef",
+       "in": "path",
+       "name": "workRef",
+       "position": 1,
+       "type": "string",
+       "description": "The work item: its qualified id (qits-123) or its id. The service takes either.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "entries",
+      "columns": [
+       "workspace.id",
+       "workspace.status",
+       "workspace.branch",
+       "workspace.createdAt",
+       "workspace.resolvedAt"
+      ]
+     }
+    },
+    {
+     "command": "workspaces items",
+     "summary": "The work items that have an ACTIVE workspace: the Workspace links on the work pages.",
+     "notes": [
+      "Any credential may read it, qits:agent included."
+     ],
+     "examples": [
+      "qits workspaces items"
+     ],
+     "operationId": "listOpenWorkspaces",
+     "method": "GET",
+     "path": "/workspaces/api/work/workspaces",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "entries",
+      "columns": [
+       "workspace.workId",
+       "workspace.id",
+       "workspace.branch"
+      ]
+     }
+    },
+    {
+     "command": "workspaces recreate",
+     "summary": "Replace a slot's container with a new one.",
+     "notes": [
+      "Recreate on a slot's page.",
+      "`qits workspaces log <process id>` follows the start.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
+      "Refused (HTTP 400) unless the service can prove the working tree clean: commit or discard the changes, and have the daemon connected, first. A target that is not available is HTTP 409."
+     ],
+     "examples": [
+      "qits workspaces recreate 1"
+     ],
+     "operationId": "recreateWorkspaceContainer",
+     "method": "POST",
+     "path": "/workspaces/api/workspaces/{id}/recreate-container",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "integer",
+       "description": "The slot's number.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "workspace.id",
+       "workspace.runtimeStatus",
+       "technicalProcessId"
+      ]
+     }
+    },
+    {
+     "command": "workspaces start",
+     "summary": "Bring a slot's container up, or join the start already running.",
+     "notes": [
+      "Start on a slot's page.",
+      "`qits workspaces log <process id>` follows the start.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
+      "A slot on a target that is not available is refused: HTTP 409."
+     ],
+     "examples": [
+      "qits workspaces start 1"
+     ],
+     "operationId": "ensureWorkspaceContainer",
+     "method": "POST",
+     "path": "/workspaces/api/workspaces/{id}/ensure-container",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "integer",
+       "description": "The slot's number.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "workspace.id",
+       "workspace.runtimeStatus",
+       "technicalProcessId"
+      ]
+     }
+    },
+    {
+     "command": "workspaces stop",
+     "summary": "Stop a slot's container.",
+     "notes": [
+      "Stop on a slot's page.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
+      "A slot on a target that is not available is refused: HTTP 409."
+     ],
+     "examples": [
+      "qits workspaces stop 1"
+     ],
+     "operationId": "stopWorkspaceContainer",
+     "method": "POST",
+     "path": "/workspaces/api/workspaces/{id}/stop-container",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "integer",
+       "description": "The slot's number.",
+       "minimum": 1,
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "runtimeStatus"
+      ]
+     }
+    }
+   ]
   }
  ]
 }

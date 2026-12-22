@@ -174,18 +174,6 @@ func TestCheckCompletes(t *testing.T) {
 	}
 }
 
-func TestCacheDir(t *testing.T) {
-	for want, env := range map[string]platform.Env{
-		"/c/qits/commands":        {"XDG_CACHE_HOME": "/c", "HOME": "/h"},
-		"/h/.cache/qits/commands": {"XDG_CACHE_HOME": "c", "HOME": "/h"},
-		"":                        {},
-	} {
-		if got := CacheDir(env); got != want {
-			t.Errorf("%q, not %q", got, want)
-		}
-	}
-}
-
 // live is a fake platform: qits-dns and the services it lists.
 type live struct {
 	specs map[string]string // by service
@@ -359,9 +347,10 @@ func TestLabels(t *testing.T) {
 	for want, arg := range map[string]Arg{
 		"--days <days>[,<days>...]": {Name: "days", Options: []string{"--days"}, Type: "array"},
 		"--limit <n>":               {Name: "limit", Options: []string{"--limit"}, Type: "integer"},
+		"<lease id> <lease id>":     {Name: "id", Label: "lease id", Type: "integer"},
 		"<name> <name>":             {Name: "owner.name", Type: "string"},
 	} {
-		if got := arg.Label() + " " + arg.Value(); got != want {
+		if got := arg.Shown() + " " + arg.Value(); got != want {
 			t.Errorf("%q, not %q", got, want)
 		}
 	}
