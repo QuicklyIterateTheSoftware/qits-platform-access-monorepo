@@ -613,6 +613,8 @@ Two packages sit outside `access/`, because neither is about one command:
   `SkillDocumentTest` fails when `SKILL.md` differs from the help: write it again with
   `./mvnw test -Dtest=SkillDocumentTest -Dqits.skill.update=true` and commit it with the change.
   Keep the help ASCII, and remember that picocli formats it (`%n` is a line break, `%%` a percent).
+- **`docs/commands.md` says how each command moves to the Go binary** (qits-4629). `SkillDocumentTest`
+  fails when it lacks a command or lists one that is gone.
 - **Never print or log a token** — not with a flag, not in an error, not in a test failure.
   `Session`, `TokenResponse` and `Pkce` override `toString` for that reason. An error from the idp
   names its status, `error` and `error_description`, never the request form. A Jackson error on a

@@ -9,6 +9,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,6 +57,25 @@ class SkillDocumentTest {
         }
         String committed = Files.exists(COMMITTED) ? Files.readString(COMMITTED, StandardCharsets.UTF_8) : "";
         assertThat(committed).as(REGENERATE).isEqualTo(rendered);
+    }
+
+    /** docs/commands.md (qits-4629) has one line for each command that runs; the hidden help is not checked. */
+    @Test
+    void theCommandsListHasEveryCommandOnce() throws IOException {
+        List<String> runnable = new ArrayList<>();
+        collect(QitsCommandLine.withTui(new CommandLine(new AccessCli())), runnable);
+        List<String> listed = Pattern.compile("^\\| `([^`]+)` \\|", Pattern.MULTILINE)
+                .matcher(Files.readString(Path.of("..", "docs", "commands.md"), StandardCharsets.UTF_8))
+                .results().map(row -> row.group(1)).filter(name -> !name.startsWith("help ")).toList();
+        assertThat(listed).as("docs/commands.md: one line per command").containsExactlyInAnyOrderElementsOf(runnable);
+    }
+
+    private static void collect(CommandLine command, List<String> runnable) {
+        if (command.getCommand() instanceof Callable) {
+            runnable.add(command.getCommandSpec().qualifiedName().substring("qits ".length()));
+        }
+        command.getSubcommands().values().stream().filter(sub -> !sub.getCommandSpec().usageMessage().hidden())
+                .forEach(sub -> collect(sub, runnable));
     }
 
     @Test
