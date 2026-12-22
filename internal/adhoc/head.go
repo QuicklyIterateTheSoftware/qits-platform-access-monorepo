@@ -22,7 +22,8 @@ type head struct {
 	lists   lists
 	loaded  bool
 	offline bool
-	waiting int // notices the harness has not had
+	note    string // in place of all other news
+	waiting int    // notices the harness has not had
 
 	open     int  // the tile
 	focused  bool // the keys go to the list
@@ -123,6 +124,9 @@ func (h *head) render(width, height int) []string {
 	}
 	if h.offline {
 		right = "platform not reachable "
+	}
+	if h.note != "" {
+		right = h.note
 	}
 	line.fill(bar, safetext.Cells(right))
 	line.put(bar+faint, right)

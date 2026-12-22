@@ -20,6 +20,7 @@ type screen struct {
 	modes    map[int]bool    // that the harness has set
 	pushed   int             // of the kitty keyboard protocol
 	modified bool            // modifyOtherKeys is on
+	replay   bool            // what comes was shown before: no question of it counts
 	holding  time.Time       // since when it holds back an unfinished picture
 	lines    []string        // on the person's terminal now
 }
@@ -47,16 +48,24 @@ func newScreen(width, height int) *screen {
 		return -1
 	}
 	s.SetCallbacks(cvt.Callbacks{
-		Bell:        func() { s.through.WriteByte(7) },
+		Bell: func() {
+			if !s.replay {
+				s.through.WriteByte(7)
+			}
+		},
 		EnableMode:  func(mode ansi.Mode) { s.mode(number(mode), true) },
 		DisableMode: func(mode ansi.Mode) { s.mode(number(mode), false) },
 	})
 	// Questions to the terminal go to the real one. Its answers come back as
 	// input, in the order the harness asked.
+	sets := func(prefix, last byte) bool { return last == 'm' || last == 'u' && prefix != '?' }
 	csi := func(prefix, between, last byte, only func(ansi.Params) bool) {
 		s.RegisterCsiHandler(ansi.Command(prefix, between, last), func(params ansi.Params) bool {
 			if only != nil && !only(params) {
 				return false
+			}
+			if s.replay && !sets(prefix, last) {
+				return true
 			}
 			s.through.WriteString("\x1b[")
 			if prefix != 0 {
@@ -98,11 +107,17 @@ func newScreen(width, height int) *screen {
 			if code >= 10 && code <= 12 && !asks {
 				return false // a colour for its own cells
 			}
+			if s.replay && code > 2 { // a question, the clipboard, a notification
+				return true
+			}
 			s.through.WriteString("\x1b]" + string(data) + "\x1b\\")
 			return true
 		})
 	}
 	s.RegisterDcsHandler(ansi.Command(0, '+', 'q'), func(_ ansi.Params, data []byte) bool {
+		if s.replay {
+			return true
+		}
 		s.through.WriteString("\x1bP+q" + string(data) + "\x1b\\")
 		return true
 	})
@@ -217,14 +232,30 @@ const (
 	leave = "\x1b[m\x1b[?1l\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1004l\x1b[?1006l\x1b[?1007l\x1b[?2004l\x1b[?2031l\x1b[?7h\x1b[0 q\x1b[?25h\x1b[?1049l"
 )
 
+// quiet turns off what this harness has turned on, before another one draws.
+func (s *screen) quiet(out io.Writer) {
+	s.flush(out)
+	s.keyboard(out)
+	for _, mode := range passed {
+		if s.modes[mode] && !slices.Contains(ours, mode) {
+			fmt.Fprintf(out, "\x1b[?%dl", mode)
+		}
+	}
+	_, _ = io.WriteString(out, "\x1b[?1000h")
+}
+
 // left gives the person's terminal back.
 func (s *screen) left(out io.Writer) {
 	s.flush(out)
+	s.keyboard(out)
+	_, _ = io.WriteString(out, leave)
+}
+
+func (s *screen) keyboard(out io.Writer) {
 	if s.pushed > 0 {
 		fmt.Fprintf(out, "\x1b[<%du", s.pushed)
 	}
 	if s.modified {
 		_, _ = io.WriteString(out, "\x1b[>4m")
 	}
-	_, _ = io.WriteString(out, leave)
 }

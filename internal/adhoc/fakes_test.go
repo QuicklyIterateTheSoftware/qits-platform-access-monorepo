@@ -1,0 +1,615 @@
+package adhoc
+
+import (
+	"archive/tar"
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+)
+
+// box is a container of the fake Docker.
+type box struct {
+	body    map[string]any
+	running bool
+	exit    int
+	oom     bool
+	ip      string
+}
+
+// docker is a fake Docker on a socket of its own. A volume is a folder of
+// files by their path in the container.
+type docker struct {
+	mu      sync.Mutex
+	boxes   map[string]*box
+	volumes map[string]map[string][]byte
+	images  map[string]bool
+	port    string // of the daemon in each container
+	probe   func(command []string) int
+	refuse  map[string]string // the start of "METHOD path" to a message
+	asked   []string
+	execs   [][]string
+	started int
+}
+
+func newDocker(t *testing.T) (*docker, string) {
+	t.Helper()
+	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1"}
+	folder, err := os.MkdirTemp("", "adhoc") // a socket's path is short
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(folder) })
+	listener, err := net.Listen("unix", filepath.Join(folder, "s"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &httptest.Server{Listener: listener, Config: &http.Server{Handler: d}}
+	server.Start()
+	t.Cleanup(server.Close)
+	return d, "unix://" + listener.Addr().String()
+}
+
+// at is the volume a path is in, and its files.
+func (d *docker) at(b *box, file string) map[string][]byte {
+	host, _ := b.body["HostConfig"].(map[string]any)
+	mounts, _ := host["Mounts"].([]any)
+	for _, one := range mounts {
+		m := one.(map[string]any)
+		if strings.HasPrefix(file, m["Target"].(string)) {
+			name := m["Source"].(string)
+			if d.volumes[name] == nil {
+				d.volumes[name] = map[string][]byte{}
+			}
+			return d.volumes[name]
+		}
+	}
+	return map[string][]byte{}
+}
+
+func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.asked = append(d.asked, r.Method+" "+r.URL.Path)
+	fail := func(status int, message string) {
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(map[string]string{"message": message})
+	}
+	for start, message := range d.refuse {
+		if strings.HasPrefix(r.Method+" "+r.URL.Path, start) {
+			fail(500, message)
+			return
+		}
+	}
+	answer := func(v any) { _ = json.NewEncoder(w).Encode(v) }
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	switch {
+	case r.URL.Path == "/version":
+		answer(map[string]string{"Version": "1"})
+		return
+	case parts[0] == "images":
+		if !d.images[strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/images/"), "/json")] {
+			fail(404, "no such image")
+		}
+		return
+	case parts[0] == "volumes":
+		if d.volumes[parts[1]] == nil {
+			fail(404, "no such volume")
+		}
+		return
+	case r.URL.Path == "/containers/create":
+		name := r.URL.Query().Get("name")
+		if d.boxes[name] != nil {
+			fail(409, "the name is taken")
+			return
+		}
+		b := &box{ip: "172.17.0.9"}
+		_ = json.NewDecoder(r.Body).Decode(&b.body)
+		d.boxes[name] = b
+		d.at(b, workspaceFolder)
+		d.at(b, claudeHome)
+		w.WriteHeader(201)
+		answer(map[string]string{"Id": name})
+		return
+	case parts[0] == "exec" && parts[2] == "start":
+		said := []byte("done")
+		frame := binary.BigEndian.AppendUint32([]byte{1, 0, 0, 0}, uint32(len(said)))
+		_, _ = w.Write(append(frame, said...))
+		return
+	case parts[0] == "exec":
+		answer(map[string]int{"ExitCode": 0})
+		return
+	}
+	b := d.boxes[parts[1]]
+	if b == nil {
+		fail(404, "no such container")
+		return
+	}
+	file := r.URL.Query().Get("path")
+	switch verb := parts[len(parts)-1]; {
+	case r.Method == http.MethodDelete:
+		delete(d.boxes, parts[1])
+	case verb == "json":
+		labels, _ := b.body["Labels"].(map[string]any)
+		answer(map[string]any{"Id": parts[1], "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Labels": labels},
+			"NetworkSettings": map[string]any{"Networks": map[string]any{"bridge": map[string]string{"IPAddress": b.ip}},
+				"Ports": map[string]any{daemonPort: []any{map[string]string{"HostIp": "127.0.0.1", "HostPort": d.port}}}}})
+	case verb == "start":
+		b.running = true
+		d.started++
+		if strings.HasSuffix(parts[1], "-probe") {
+			b.running = false
+			var command []string
+			for _, word := range b.body["Cmd"].([]any) {
+				command = append(command, word.(string))
+			}
+			if d.probe != nil {
+				b.exit = d.probe(command)
+			}
+		}
+	case verb == "wait":
+		answer(map[string]int{"StatusCode": b.exit})
+	case verb == "stop":
+		b.running = false
+	case verb == "update":
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		for name, value := range body {
+			b.body["HostConfig"].(map[string]any)[name] = value
+		}
+		answer(map[string]any{})
+	case verb == "exec":
+		var body struct{ Cmd []string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		d.execs = append(d.execs, body.Cmd)
+		if body.Cmd[0] == "mv" {
+			files := d.at(b, body.Cmd[2])
+			files[body.Cmd[3]] = files[body.Cmd[2]]
+			delete(files, body.Cmd[2])
+		}
+		answer(map[string]string{"Id": "x"})
+	case verb == "archive" && r.Method == http.MethodPut:
+		unpack := tar.NewReader(r.Body)
+		for {
+			header, err := unpack.Next()
+			if err != nil {
+				break
+			}
+			if header.Typeflag == tar.TypeReg {
+				raw, _ := io.ReadAll(unpack)
+				name := path.Join(file, header.Name)
+				d.at(b, name)[name] = raw
+			}
+		}
+	case verb == "archive":
+		raw, there := d.at(b, file)[file]
+		if !there {
+			fail(404, "no such file")
+			return
+		}
+		w.Header().Set("X-Docker-Container-Path-Stat", base64.StdEncoding.EncodeToString(fmt.Appendf(nil, "%d %.99s", len(raw), raw)))
+		if r.Method == http.MethodHead {
+			return
+		}
+		pack := tar.NewWriter(w)
+		_ = pack.WriteHeader(&tar.Header{Name: path.Base(file), Mode: 0o600, Size: int64(len(raw))})
+		_, _ = pack.Write(raw)
+		_ = pack.Close()
+	default:
+		fail(501, "the fake does not know "+r.Method+" "+r.URL.Path)
+	}
+}
+
+func (d *docker) do(f func()) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	f()
+}
+
+func (d *docker) box(name string) *box {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.boxes[name]
+}
+
+func (d *docker) file(volume, name string) string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return string(d.volumes[volume][name])
+}
+
+const (
+	testImage = "registry.test/qits/workspace:1"
+	secret    = "made-up-secret"
+)
+
+// cloud is qits-system, qits-workspaces and all else that the platform has,
+// with one lease after the other.
+type cloud struct {
+	*httptest.Server
+	mu       sync.Mutex
+	leases   map[string]string // id to state
+	claimant string
+	agents   map[string]*placed
+	commands map[string]string // agent to command, once its harness runs
+	reports  []string
+	claims   int
+	code     string // refuses each call for a lease with this code
+	status   int
+	down     bool
+	problem  string
+	spec     map[string]any
+	calls    []string
+	silent   bool // agents get no harness
+	onStart  func(agent string)
+}
+
+func newCloud(t *testing.T) *cloud {
+	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, status: 409,
+		spec: map[string]any{"image": testImage, "user": "1000", "limits": map[string]any{"memory": "4g", "memorySwap": "5g", "pidsLimit": 100, "cpus": "2", "oomScoreAdj": 5},
+			"env": map[string]any{"QITS_TOKEN": secret, "QITS_WORKSPACE_DAEMON_URL": "wss://workspaces.test/x", "QITS_TRUST_ANCHORS": "two\nlines",
+				"QITS_WORKSPACE_DAEMON_API_TOKEN": "local-token", "QITS_WORKSPACE_DAEMON_API_BASE_PATH": "/workspaces/container/7/"}}}
+	c.Server = httptest.NewServer(c)
+	t.Cleanup(c.Close)
+	return c
+}
+
+func (c *cloud) env(home string) platform.Env {
+	env := platform.Env{"QITS_TOKEN": "made-up", "HOME": home, "XDG_STATE_HOME": filepath.Join(home, "state"), "QITS_ARTIFACTS_URL": "https://registry.test", "QITS_LANDING_URL": "https://qits.test"}
+	for _, app := range []string{"PROJECTS", "RELEASE", "SYSTEM", "WORKSPACES", "EVENTS"} {
+		env["QITS_"+app+"_URL"] = c.URL
+	}
+	return env
+}
+
+func (c *cloud) view(at *placed) map[string]any {
+	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "workspaceId": at.Workspace, "leaseId": at.Lease, "host": at.Host, "running": at.Running, "problem": c.problem, "title": at.Title}
+}
+
+// ready gives the agent a lease that can be claimed.
+func (c *cloud) ready(at *placed) {
+	if state := c.leases[at.Lease]; state != "QUEUED" && state != "GRANTED" && state != stateRunning {
+		at.Lease = fmt.Sprintf("lease-%d", len(c.leases)+1)
+		c.leases[at.Lease] = "QUEUED"
+		for _, other := range c.agents {
+			if other.Workspace == at.Workspace {
+				other.Lease = at.Lease
+			}
+		}
+	}
+	at.Running = true
+	if !c.silent && c.commands[at.ID] == "" {
+		c.commands[at.ID] = "command-" + at.ID
+	}
+}
+
+func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	raw, _ := io.ReadAll(r.Body)
+	c.calls = append(c.calls, r.Method+" "+r.URL.Path)
+	answer := func(status int, v any) {
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(v)
+	}
+	if c.down {
+		answer(503, map[string]string{"message": "down"})
+		return
+	}
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	switch {
+	case strings.HasPrefix(r.URL.Path, "/system/api/leases/"):
+		id, verb := parts[3], parts[4]
+		var body struct {
+			Claimant, State, Detail string
+			ExitCode                *int
+		}
+		_ = json.Unmarshal(raw, &body)
+		state := c.leases[id]
+		refuse := func(status int, code string) { answer(status, map[string]string{"code": code, "message": "no"}) }
+		switch {
+		case c.code != "":
+			code := c.code
+			if code == codeNotClaimed { // once
+				c.code = ""
+			}
+			refuse(c.status, code)
+			return
+		case state == stateEnded:
+			refuse(410, codeEnded)
+			return
+		case c.claimant != "" && c.claimant != body.Claimant:
+			refuse(409, codeClaimed)
+			return
+		case verb == "claim" && state == stateEnding:
+			refuse(409, codeEnding)
+			return
+		case verb == "claim" && (state == stateExited || state == stateFailed):
+			refuse(409, codeNotRunning)
+			return
+		}
+		if verb == "claim" {
+			c.claims++
+			c.claimant = body.Claimant
+			if state == "QUEUED" {
+				c.leases[id] = "GRANTED"
+			}
+			answer(200, map[string]any{"lease": map[string]string{"id": id, "state": c.leases[id]}, "spec": c.spec})
+			return
+		}
+		c.reports = append(c.reports, strings.TrimSpace(id+" "+body.State+" "+body.Detail))
+		if state == stateEnding && body.State != stateRunning {
+			c.leases[id] = stateEnded
+		} else if state != stateEnding {
+			c.leases[id] = body.State
+		}
+		answer(200, map[string]string{"id": id, "state": c.leases[id]})
+	case r.URL.Path == adhocPath && r.Method == http.MethodPost:
+		var body struct{ ProjectID, Name, WorkspaceID string }
+		_ = json.Unmarshal(raw, &body)
+		at := &placed{ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Workspace: body.WorkspaceID}
+		if at.Workspace == "" {
+			at.Workspace = fmt.Sprintf("%d", 7+len(c.agents))
+		}
+		for _, other := range c.agents {
+			if other.Workspace == at.Workspace {
+				at.Lease = other.Lease
+			}
+		}
+		c.agents[at.ID] = at
+		c.ready(at)
+		answer(201, c.view(at))
+	case r.URL.Path == adhocPath:
+		var all []any
+		for _, at := range c.agents {
+			all = append(all, c.view(at))
+		}
+		answer(200, map[string]any{"agents": all})
+	case strings.HasPrefix(r.URL.Path, adhocPath+"/"):
+		at := c.agents[parts[3]]
+		if at == nil {
+			answer(404, map[string]string{"message": "no such agent"})
+			return
+		}
+		switch parts[len(parts)-1] {
+		case "start":
+			c.ready(at)
+			if c.onStart != nil {
+				c.onStart(at.ID)
+			}
+			answer(200, c.view(at))
+		case "stop":
+			at.Running = false
+			delete(c.commands, at.ID)
+			answer(200, c.view(at))
+		default:
+			delete(c.agents, at.ID)
+			w.WriteHeader(204)
+		}
+	case strings.HasPrefix(r.URL.Path, "/projects/api/projects") && strings.HasSuffix(r.URL.Path, "/work"):
+		answer(200, map[string]any{"entities": []any{map[string]any{"qualifiedId": "qits-1", "status": "IMPLEMENTING", "title": "A title"}}})
+	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
+		answer(200, map[string]any{"projects": []any{map[string]string{"id": "11111111-1111-1111-1111-111111111111", "slug": "qits", "name": "qits"}}})
+	case strings.HasPrefix(r.URL.Path, "/release/"):
+		answer(200, map[string]any{"requests": []any{}})
+	case strings.HasPrefix(r.URL.Path, "/events/"):
+		answer(200, map[string]any{"events": []any{}})
+	default:
+		answer(501, map[string]string{"message": r.URL.Path})
+	}
+}
+
+func (c *cloud) do(f func()) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	f()
+}
+
+func (c *cloud) state(id string) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.leases[id]
+}
+
+// inside is the daemon in the container: terminals by their command.
+type inside struct {
+	*httptest.Server
+	c      *cloud
+	mu     sync.Mutex
+	serve  func(command string, s *websocket.Conn)
+	frames []map[string]any
+	dials  []string
+}
+
+func newInside(t *testing.T, c *cloud, serve func(command string, s *websocket.Conn)) *inside {
+	i := &inside{c: c, serve: serve}
+	i.Server = httptest.NewServer(i)
+	t.Cleanup(i.Close)
+	return i
+}
+
+func (i *inside) port() string {
+	at, _ := url.Parse(i.URL)
+	return at.Port()
+}
+
+func (i *inside) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	rest, ok := strings.CutPrefix(r.URL.Path, "/workspaces/container/7/")
+	if !ok || r.Header.Get("Authorization") != "Bearer local-token" {
+		w.WriteHeader(401)
+		return
+	}
+	if agent, ok := strings.CutPrefix(rest, "agent-worktrees/"); ok {
+		i.c.mu.Lock()
+		command := i.c.commands[agent]
+		i.c.mu.Unlock()
+		if command == "" {
+			w.WriteHeader(404)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"commandId": command, "harnessRunning": true})
+		return
+	}
+	command := strings.TrimPrefix(rest, "terminal/commands/")
+	s, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	i.mu.Lock()
+	i.dials = append(i.dials, command)
+	i.mu.Unlock()
+	i.serve(command, s)
+	_ = s.CloseNow()
+}
+
+// read keeps what comes until the text comes as data.
+func (i *inside) read(s *websocket.Conn, until string) bool {
+	for {
+		_, raw, err := s.Read(context.Background())
+		if err != nil {
+			return false
+		}
+		var frame map[string]any
+		_ = json.Unmarshal(raw, &frame)
+		i.mu.Lock()
+		i.frames = append(i.frames, frame)
+		i.mu.Unlock()
+		if until != "" && frame["data"] == until {
+			return true
+		}
+	}
+}
+
+func (i *inside) data() (out []string) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	for _, frame := range i.frames {
+		if text, ok := frame["data"].(string); ok {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
+func tell(s *websocket.Conn, text string) {
+	_ = s.Write(context.Background(), websocket.MessageText, []byte(text))
+}
+
+// bench is a machine with a fake Docker, a fake platform and a fake daemon.
+type bench struct {
+	docker *docker
+	cloud  *cloud
+	inside *inside
+	home   string
+	call   *handwritten.Call
+	errs   *bytes.Buffer
+}
+
+func fast(t *testing.T) {
+	before := []time.Duration{waitReport, waitRetry, waitLook, waitLogin, relaunch, waitHarness, waitStart}
+	waitReport, waitRetry, waitLook, waitLogin, relaunch, waitHarness, waitStart = 40*time.Millisecond, 20*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 100*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond
+	t.Cleanup(func() {
+		waitReport, waitRetry, waitLook, waitLogin, relaunch, waitHarness, waitStart = before[0], before[1], before[2], before[3], before[4], before[5], before[6]
+	})
+}
+
+func newBench(t *testing.T, serve func(b *bench, command string, s *websocket.Conn)) *bench {
+	t.Helper()
+	fast(t)
+	b := &bench{cloud: newCloud(t), home: t.TempDir(), errs: &bytes.Buffer{}}
+	b.inside = newInside(t, b.cloud, func(command string, s *websocket.Conn) { serve(b, command, s) })
+	var address string
+	b.docker, address = newDocker(t)
+	b.docker.port = b.inside.port()
+	bin := t.TempDir()
+	if err := os.Symlink("/bin/true", filepath.Join(bin, "docker")); err != nil {
+		t.Fatal(err)
+	}
+	env := b.cloud.env(b.home)
+	env["DOCKER_HOST"], env["PATH"] = address, bin
+	b.call = &handwritten.Call{Out: io.Discard, Err: b.errs, Platform: &platform.Platform{Env: env, Err: io.Discard}}
+	b.signIn(t, "one", 1000)
+	return b
+}
+
+// signIn writes a made-up login of Claude.
+func (b *bench) signIn(t *testing.T, name string, expires int64) {
+	t.Helper()
+	folder := filepath.Join(b.home, ".claude")
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, loginName), loginNamed(name, expires, `"mcpOAuth":{"mine":"mcp-secret"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func loginNamed(name string, expires int64, more string) []byte {
+	if more != "" {
+		more = "," + more
+	}
+	return fmt.Appendf(nil, `{"claudeAiOauth":{"accessToken":"access-%s","refreshToken":"refresh-%s","accountUuid":"me","expiresAt":%d}%s}`, name, name, expires, more)
+}
+
+func (b *bench) workspace(t *testing.T, id, lease string) *workspace {
+	t.Helper()
+	s, err := storeOf(b.call.Platform.Env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := engineOf(t.Context(), b.call.Platform.Env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := workspaceOf(b.call.Platform, e, s, id, lease)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.cloud.do(func() {
+		if b.cloud.leases[lease] == "" {
+			b.cloud.leases[lease] = "QUEUED"
+		}
+	})
+	return w
+}
+
+func eventually(t *testing.T, what string, is func() bool) {
+	t.Helper()
+	for until := time.Now().Add(20 * time.Second); !is(); time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(until) {
+			t.Fatalf("never: %s", what)
+		}
+	}
+}
+
+func has(list []string, want string) bool {
+	return slices.ContainsFunc(list, func(one string) bool { return strings.Contains(one, want) })
+}
+
+// holds keeps the workspace until the context or the test ends.
+func holds(t *testing.T, ctx context.Context, w *workspace) chan struct{} {
+	gone := make(chan struct{})
+	go func() { w.hold(ctx); close(gone) }()
+	t.Cleanup(func() { <-gone })
+	return gone
+}

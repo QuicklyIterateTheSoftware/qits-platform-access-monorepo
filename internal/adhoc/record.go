@@ -129,6 +129,18 @@ type session struct {
 	id, title, folder string
 	used              time.Time
 	record            *record // nil for another session of Claude's
+	placed            *placed // an agent in a workspace
+}
+
+// name is that of the agent, or "".
+func (s session) name() string {
+	switch {
+	case s.placed != nil:
+		return s.placed.Name
+	case s.record != nil:
+		return s.record.Name
+	}
+	return ""
 }
 
 // mostOther bounds how many sessions are read that no ad-hoc agent had.

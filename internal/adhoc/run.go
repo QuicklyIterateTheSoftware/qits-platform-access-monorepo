@@ -65,13 +65,14 @@ type agent struct {
 	call   *handwritten.Call
 	in     *os.File
 	out    *os.File
-	store  store
+	save   func() // keeps the record
 	record *record
 	source source
+	placed bool // in a workspace: Ctrl-] detaches, and qits-workspaces tells the news
 
 	head   head
 	screen *screen
-	pty    *os.File
+	term   terminal
 	input  chan []byte // for the harness
 	keys   reader
 	owner  bool // the mouse button was pressed on the harness
@@ -83,6 +84,7 @@ type agent struct {
 	pendingAt     time.Time
 	loading       bool
 	again         bool
+	detached      bool
 }
 
 // open is a new pseudo terminal: ours, and the harness's end of it.
@@ -127,16 +129,25 @@ func harnessEnv(env platform.Env, name, socket string) []string {
 	return program.Environ(out)
 }
 
-// run shows the harness below the heading until it ends.
-func run(ctx context.Context, call *handwritten.Call, s store, r *record, source source, more []string) error {
+// screenOf is the person's terminal and its size.
+func screenOf(call *handwritten.Call) (in, out *os.File, width, height int, err error) {
 	in, inOK := call.In.(*os.File)
 	out, outOK := call.Out.(*os.File)
 	if !inOK || !outOK || !term.IsTerminal(int(in.Fd())) || !term.IsTerminal(int(out.Fd())) {
-		return failure.Usagef("An ad-hoc agent needs an interactive terminal.")
+		return nil, nil, 0, 0, failure.Usagef("An ad-hoc agent needs an interactive terminal.")
 	}
-	width, height, err := term.GetSize(int(out.Fd()))
+	width, height, err = term.GetSize(int(out.Fd()))
 	if err != nil || width < leastWidth || height < leastHeight {
-		return failure.Usagef("An ad-hoc agent needs a terminal of at least %dx%d.", leastWidth, leastHeight)
+		return nil, nil, 0, 0, failure.Usagef("An ad-hoc agent needs a terminal of at least %dx%d.", leastWidth, leastHeight)
+	}
+	return in, out, width, height, nil
+}
+
+// run shows the harness below the heading until it ends.
+func run(ctx context.Context, call *handwritten.Call, s store, r *record, source source, more []string) error {
+	in, out, width, height, err := screenOf(call)
+	if err != nil {
+		return err
 	}
 	env := call.Platform.Env
 	claude := program.Find(env, "claude")
@@ -175,20 +186,18 @@ func run(ctx context.Context, call *handwritten.Call, s store, r *record, source
 	} else {
 		args = append(args, "--session-id", r.Session)
 	}
-	a := &agent{call: call, in: in, out: out, store: s, record: r, source: source, width: width, height: height,
+	a := &agent{call: call, in: in, out: out, save: func() { _ = s.write(r) }, record: r, source: source, width: width, height: height,
 		input: make(chan []byte, 1024), own: map[string]time.Time{}, head: head{name: r.Name, landing: source.landing}}
 	for _, text := range r.Pending {
 		a.pending = append(a.pending, notice{text: text})
 	}
 	a.head.waiting = len(a.pending)
 	a.head.render(width, height)
-	a.screen = newScreen(width, height-a.head.height)
 	pty, theirs, err := openPty(width, height-a.head.height)
 	if err != nil {
 		return failure.Failedf("Cannot open a pseudo terminal: %v", err)
 	}
 	defer pty.Close()
-	a.pty = pty
 	harness := exec.Command(claude, append(args, more...)...)
 	harness.Dir, harness.Env = r.Folder, harnessEnv(env, r.Name, listener.Addr().String())
 	harness.Stdin, harness.Stdout, harness.Stderr = theirs, theirs, theirs
@@ -201,20 +210,12 @@ func run(ctx context.Context, call *handwritten.Call, s store, r *record, source
 	r.Used = time.Now()
 	_ = s.write(r)
 
-	before, err := term.MakeRaw(int(in.Fd()))
-	if err != nil {
+	a.term = hereOf(pty)
+	if err := a.show(ctx, hooks); err != nil {
 		_ = harness.Process.Kill()
 		_ = harness.Wait()
-		return failure.Failedf("Cannot put this terminal in raw mode: %v", err)
+		return err
 	}
-	fmt.Fprint(out, enter)
-	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
-	ctx, cancel := context.WithCancel(ctx)
-	a.loop(ctx, hooks)
-	cancel()
-	stop()
-	a.screen.left(out)
-	_ = term.Restore(int(in.Fd()), before)
 	_ = pty.Close() // hangs up, if it still runs
 	ended := make(chan error, 1)
 	go func() { ended <- harness.Wait() }()
@@ -243,32 +244,57 @@ func run(ctx context.Context, call *handwritten.Call, s store, r *record, source
 	return nil
 }
 
-// loop is the only one that touches the agent.
-func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
-	output := make(chan []byte, 64)
-	go func() {
-		defer close(output)
+// show takes over the person's terminal until the harness ends, the person
+// detaches, or a signal comes.
+func (a *agent) show(ctx context.Context, hooks <-chan hooked) error {
+	before, err := term.MakeRaw(int(a.in.Fd()))
+	if err != nil {
+		return failure.Failedf("Cannot put this terminal in raw mode: %v", err)
+	}
+	fmt.Fprint(a.out, enter)
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	ctx, cancel := context.WithCancel(ctx)
+	a.renew()
+	a.loop(ctx, hooks)
+	cancel()
+	stop()
+	a.screen.left(a.out)
+	a.screen.Close()
+	if err := term.Restore(int(a.in.Fd()), before); err != nil {
+		return failure.Failedf("Cannot give this terminal back: %v", err)
+	}
+	return nil
+}
+
+// renew begins an empty screen for the harness.
+func (a *agent) renew() {
+	next := newScreen(a.width, a.height-a.head.height)
+	if a.screen != nil {
+		a.screen.quiet(a.out)
+		a.screen.Close()
+		next.lines = a.screen.lines
+	}
+	a.screen = next
+	go func() { // what the emulator answers itself
+		buffer := make([]byte, 4096)
 		for {
-			buffer := make([]byte, 32<<10)
-			n, err := a.pty.Read(buffer)
+			n, err := next.Read(buffer)
 			if n > 0 {
-				output <- buffer[:n]
+				a.term.write(append([]byte(nil), buffer[:n]...))
 			}
-			if err != nil { // the harness has ended
+			if err != nil {
 				return
 			}
 		}
 	}()
-	go func() { // what the emulator answers itself
-		_, _ = io.Copy(a.pty, a.screen)
-	}()
-	defer a.screen.Close()
+}
+
+// loop is the only one that touches the agent.
+func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
+	output := a.term.pieces()
 	go func() {
 		for raw := range a.input {
-			if _, err := a.pty.Write(raw); err != nil {
-				for range a.input { // nobody reads it any more
-				}
-			}
+			a.term.write(raw)
 		}
 	}()
 	defer close(a.input)
@@ -316,15 +342,26 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		select {
 		case <-ctx.Done():
 			return
-		case raw, ok := <-output:
+		case piece, ok := <-output:
 			if !ok {
 				return
 			}
-			_, _ = a.screen.Write(raw)
+			if piece.fresh {
+				a.head.note = ""
+				a.renew()
+			}
+			if piece.note != nil {
+				a.head.note = *piece.note
+			}
+			a.screen.replay = piece.replay
+			_, _ = a.screen.Write(piece.raw)
 			a.screen.flush(a.out)
 			paint()
 		case raw := <-typed:
 			a.press(a.keys.feed(raw))
+			if a.detached {
+				return
+			}
 			escape = nil
 			if len(a.keys.held) > 0 {
 				escape = time.After(escapeTime)
@@ -382,11 +419,11 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			if changed {
 				reload.Reset(reloadSoon)
 			}
-			if len(told) > 0 {
+			if len(told) > 0 && !a.placed {
 				a.pending, a.pendingAt = append(a.pending, told...), time.Now()
 				a.pending = a.pending[max(0, len(a.pending)-mostPending):]
 				a.head.waiting = len(a.pending)
-				_ = a.store.write(a.record)
+				a.save()
 				paint()
 			}
 		case <-reload.C:
@@ -405,7 +442,7 @@ func (a *agent) joined(id string) bool {
 		return false
 	}
 	a.record.Requests = append(a.record.Requests, id)
-	_ = a.store.write(a.record)
+	a.save()
 	return true
 }
 
@@ -420,7 +457,7 @@ func (a *agent) hooked(said hooked) (changed bool) {
 	case started:
 		if id := sessionOf(said.Event); id != "" && id != a.record.Session { // after /clear
 			a.record.Session = id
-			_ = a.store.write(a.record)
+			a.save()
 		}
 	case used:
 		requests, own := did(said.Event)
@@ -479,7 +516,7 @@ func (a *agent) paint() {
 	lines := a.head.render(width, height)
 	if h := max(1, height-len(lines)); width != a.screen.Width() || h != a.screen.Height() {
 		a.screen.Resize(width, h)
-		_ = resizePty(a.pty, width, h)
+		a.term.resize(width, h)
 	}
 	if width != a.width || height != a.height {
 		a.width, a.height, a.screen.lines = width, height, nil
@@ -502,6 +539,9 @@ func (a *agent) press(tokens []token) {
 			a.head.toggle(workTile, true)
 		case t.key == "ctrl-f2":
 			a.head.toggle(requestTile, true)
+		case t.key == "ctrl-]" && a.placed:
+			a.detached = true
+			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
 		case a.head.focused:
 			a.choose(t)

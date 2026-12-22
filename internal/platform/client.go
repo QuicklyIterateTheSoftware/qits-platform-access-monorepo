@@ -214,7 +214,14 @@ func refusal(method string, address *url.URL, response *http.Response, body []by
 	if to := response.Header.Get("Location"); to != "" && status >= 300 && status < 400 {
 		message += " (a redirect to " + to + ")"
 	}
-	return &failure.Error{Message: message, Exit: failure.Failed, Status: status}
+	return &failure.Error{Message: message, Exit: failure.Failed, Status: status, Code: serviceCode(body)}
+}
+
+// serviceCode is the code field of a refusal.
+func serviceCode(raw []byte) string {
+	var body struct{ Code string }
+	_ = json.Unmarshal(raw, &body) // none, or no text
+	return body.Code
 }
 
 var authParam = regexp.MustCompile(`(error|error_description)="([^"]*)"`)

@@ -26,11 +26,7 @@ type picker struct {
 
 func (p *picker) shown() (out []session) {
 	for _, one := range p.all {
-		name := ""
-		if one.record != nil {
-			name = one.record.Name
-		}
-		text := strings.ToLower(name + " " + one.title + " " + one.folder + " " + one.id)
+		text := strings.ToLower(one.name() + " " + one.title + " " + one.folder + " " + one.id)
 		if !strings.Contains(text, strings.ToLower(p.filter)) {
 			continue
 		}
@@ -41,6 +37,8 @@ func (p *picker) shown() (out []session) {
 
 func ago(t time.Time) string {
 	switch d := time.Since(t); {
+	case t.IsZero():
+		return "" // not known
 	case d < time.Hour:
 		return fmt.Sprintf("%dm ago", int(d.Minutes()))
 	case d < 48*time.Hour:
@@ -65,9 +63,7 @@ func (p *picker) render(width, height int) []string {
 	}
 	names := 0
 	for _, one := range p.all {
-		if one.record != nil {
-			names = max(names, len(one.record.Name))
-		}
+		names = max(names, len(one.name()))
 	}
 	names = max(names, len("(claude)"))
 	for i := p.top; i < min(len(list), p.top+room); i++ {
@@ -77,8 +73,8 @@ func (p *picker) render(width, height int) []string {
 			base, mark = reset+"\x1b[48;5;238m", "▸ "
 		}
 		name, style := "(claude)", faint
-		if one.record != nil {
-			name, style = one.record.Name, blue
+		if one.name() != "" {
+			name, style = one.name(), blue
 		}
 		folder := one.folder
 		if rest, ok := strings.CutPrefix(folder, p.home); ok {

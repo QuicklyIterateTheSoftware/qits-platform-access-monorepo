@@ -2,6 +2,7 @@ package network
 
 import (
 	"archive/tar"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -45,8 +46,9 @@ var (
 type source struct {
 	client *http.Client
 	base   *url.URL
-	via    string // the companion
-	image  string // registry.x/qits/name:version, for messages
+	via    string    // the companion
+	image  string    // registry.x/qits/name:version, for messages
+	seen   io.Writer // gets each byte of a layer as well; nil is none
 	token  string
 
 	bearer   string // the registry's own token, once it gave one
@@ -108,6 +110,9 @@ func (r *source) save(ctx context.Context, say io.Writer, platform, dir string) 
 	}
 	if len(chosen.Layers) == 1 {
 		word = "layer"
+	}
+	if r.seen != nil {
+		r.seen = &tenths{say: say, size: total}
 	}
 	fmt.Fprintf(say, "fetching %s through the companion at %s: %d %s, %.1f MB\n", r.image, r.via, len(chosen.Layers), word, float64(total)/1e6)
 	files := []string{strings.TrimPrefix(chosen.digest, "sha256:")}
@@ -222,7 +227,7 @@ func (r *source) blob(ctx context.Context, path string, d descriptor, dir string
 	}
 	defer file.Close()
 	digest := sha256.New()
-	n, err := io.Copy(io.MultiWriter(file, digest), io.LimitReader(response.Body, *d.Size+1))
+	n, err := io.Copy(io.MultiWriter(file, digest, cmp.Or(r.seen, io.Discard)), io.LimitReader(response.Body, *d.Size+1))
 	switch got := hex.EncodeToString(digest.Sum(nil)); {
 	case err != nil:
 		return "", transport(at, err)
