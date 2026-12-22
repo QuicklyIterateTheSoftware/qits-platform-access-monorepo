@@ -1,0 +1,93 @@
+==== $ qits completions bash | head -n 12 (exit 0)
+  $ qits completions bash | head -n 12
+  # TAB for qits in bash 4.4 and newer: source <(qits completions bash)
+  # The installed qits knows the answers, so this stays the same after an update.
+  _qits() {
+    local kind answer=()
+    COMPREPLY=()
+    mapfile -t answer < <(command qits 'complete!' bash "${COMP_TYPE-}" "${COLUMNS:-80}" "${COMP_WORDBREAKS-}" \
+      "${BASH_ALIASES[$1]-}" "${COMP_LINE:0:COMP_POINT}" "${COMP_LINE:COMP_POINT}" 2>/dev/null </dev/null) || re
+  turn 0
+    kind=${answer[0]-}
+    case $kind in
+      files) compopt -o default || return 0 ;;
+      open) compopt -o nospace || return 0 ;;
+    esac
+
+==== $ qits completions zsh | head -n 12 (exit 0)
+  $ qits completions zsh | head -n 12
+  # TAB for qits in zsh: source <(qits completions zsh)
+  # It may stand before or after compinit. The installed qits knows the answers,
+  # so this stays the same after an update.
+  emulate zsh -c '
+  _qits() {
+    setopt local_options "${(@)_comp_options}" # what the functions of compinit need
+    local kind
+    local -a answer
+    answer=("${(@f)$(command qits "complete!" zsh "${COLUMNS:-80}" "$IPREFIX$QIPREFIX$PREFIX" "$CURRENT" "${(@)w
+  ords}" 2>/dev/null </dev/null)}")
+    kind=$answer[1]
+    shift answer
+    if [[ $kind == *= ]]; then
+
+==== $ qits completions fish (exit 2)
+  Invalid value for positional parameter at index 0 (<shell>): expected one of [bash, zsh] (case-insensitive) bu
+  t was 'fish'
+  Usage: qits completions [-hV] [<shell>]
+  Print the script that completes qits commands with TAB, for bash or zsh.
+        <shell>    bash or zsh. Default: the shell that runs qits. One of: bash,
+                     zsh.
+    -h, --help     Show this help message and exit.
+    -V, --version  Print version information and exit.
+
+  Notes:
+  - For every new shell, put the line `source <(qits completions)` into ~/.bashrc
+  or ~/.zshrc, behind the line that puts qits on PATH. In zsh it may stand before
+  or after compinit; without compinit it starts it.
+  - TAB completes commands, options and their values. Values such as projects,
+  repositories and work items come from the platform, when you are signed in. A
+  list is kept for 30 seconds, and TAB waits at most 1.5 seconds for one.
+  - The script asks the installed qits on each TAB. So after an update it knows
+  the new commands, and the script stays the same.
+  - Without a shell it takes the one that runs it. Aliases of qits work too; in
+  bash, define them before this line.
+
+  Exit codes:
+    0   Printed.
+    1   The script cannot be written.
+    2   Used wrongly, or it cannot tell which shell runs it: name it.
+
+  Examples:
+    source <(qits completions)
+    qits completions zsh > ~/.qits-completions.zsh
+
+==== $ qits completions --help (exit 0)
+  $ qits completions --help
+  Usage: qits completions [-hV] [<shell>]
+  Print the script that completes qits commands with TAB, for bash or zsh.
+        <shell>    bash or zsh. Default: the shell that runs qits. One of: bash,
+                     zsh.
+    -h, --help     Show this help message and exit.
+    -V, --version  Print version information and exit.
+
+  Notes:
+  - For every new shell, put the line `source <(qits completions)` into ~/.bashrc
+  or ~/.zshrc, behind the line that puts qits on PATH. In zsh it may stand before
+  or after compinit; without compinit it starts it.
+  - TAB completes commands, options and their values. Values such as projects,
+  repositories and work items come from the platform, when you are signed in. A
+  list is kept for 30 seconds, and TAB waits at most 1.5 seconds for one.
+  - The script asks the installed qits on each TAB. So after an update it knows
+  the new commands, and the script stays the same.
+  - Without a shell it takes the one that runs it. Aliases of qits work too; in
+  bash, define them before this line.
+
+  Exit codes:
+    0   Printed.
+    1   The script cannot be written.
+    2   Used wrongly, or it cannot tell which shell runs it: name it.
+
+  Examples:
+    source <(qits completions)
+    qits completions zsh > ~/.qits-completions.zsh
+
