@@ -1,0 +1,61 @@
+==== $ qits release-request changes --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
+  # a folded release request with two branches
+  $ qits release-request changes --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
+  CHANGE TYPE  PATH                OLD PATH  SUBMODULE NAME
+  ADDED        ticket-qits-12.txt  -         -
+  ADDED        ticket-qits-13.txt  -         -
+
+==== $ qits release-request changes diff --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --path README.md (exit 0)
+  $ qits release-request changes diff --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --path R
+  EADME.md
+  diff --git a/ticket-qits-12.txt b/ticket-qits-12.txt
+
+==== $ qits release-request changes submodule --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --path libs/ui (exit 0)
+  $ qits release-request changes submodule --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --p
+  ath libs/ui
+  Nothing to show.
+
+==== $ qits release-request changes submodule-diff --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --path libs/ui --file README.md (exit 0)
+  $ qits release-request changes submodule-diff --project 00000000-0000-4000-8000-000000000001 --request csa-rr-
+  1 --path libs/ui --file README.md
+  Nothing to show.
+
+==== $ qits release-request set-priority --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --branch ticket/qits-12 --priority HIGH (exit 0)
+  $ qits release-request set-priority --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --branch
+   ticket/qits-12 --priority HIGH
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  -
+  request.priority       HIGH
+  request.items          -
+  request.version        -
+  request.detail         -
+
+==== $ qits release-request artifacts --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
+  $ qits release-request artifacts --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
+  Nothing to show.
+
+==== $ qits release-request eligibility --project 00000000-0000-4000-8000-000000000001 --request 00000000-0000-4000-8000-000000000011 (exit 0)
+  # a release request waiting for approval by a person
+  $ qits release-request eligibility --project 00000000-0000-4000-8000-000000000001 --request 00000000-0000-4000
+  -8000-000000000011
+  eligibility.viewer                  a-person
+  eligibility.heldRoles               person
+  eligibility.eligibleRequirementIds  manual-review
+  eligibility.unresolvedThreads       -
+
+==== $ qits release-request waive-automations --project 00000000-0000-4000-8000-000000000001 --request 00000000-0000-4000-8000-000000000011 --sha 0000000000000000000000000000000000000001 --reason "The tapes need a node that is away." --yes (exit 0)
+  # a release request carrying a dependency bump
+  $ qits release-request waive-automations --project 00000000-0000-4000-8000-000000000001 --request 00000000-000
+  0-4000-8000-000000000011 --sha 0000000000000000000000000000000000000001 --reason "The tapes need a node that i
+  s away." --yes
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  NOT_REQUIRED
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         Waiting for the build of baf04cab5e to start.
+

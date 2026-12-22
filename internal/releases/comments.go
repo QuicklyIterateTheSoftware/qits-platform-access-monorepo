@@ -16,23 +16,21 @@ import (
 // threadsPath is how the spec names it.
 const threadsPath = "/release/api/repositories/{repoId}/release-requests/{requestId}/threads"
 
-// commented finds the request by --request alone, by --repository's only open
-// one, or by both.
-func commented(ctx context.Context, call *handwritten.Call) (found, error) {
-	if call.Text("repository") != "" {
-		return find(ctx, call)
+// requested is the path of the request's threads, and what the messages call
+// the request: the one of --request, else the only open one of --repository.
+func requested(call *handwritten.Call, below string, query ...string) (path, name string, err error) {
+	repository, request := call.Text("repository"), call.Text("request")
+	name = request
+	switch {
+	case repository == "" && request == "":
+		return "", "", failure.Usagef("Name the request: --request <id>, or its repository: --repository <id or name>.")
+	case repository == "":
+		repository = "-" // the request's own
+	case request == "":
+		request, name = "open", "the open request of "+repository
 	}
-	wanted := call.Text("request")
-	if wanted == "" {
-		return found{}, failure.Usagef("Name the request: --request <id>, or its repository: --repository <id or name>.")
-	}
-	id, _, err := projectID(ctx, call)
-	if err != nil {
-		return found{}, err
-	}
-	said, err := get(ctx, call, answer.Path("/release/api/projects/{}/release-requests/{}", id, wanted))
-	request := said.At("request")
-	return found{repoID: request.Text("repoId"), request: request, name: nameOf(request)}, err
+	return answer.Path("/release/api/repositories/{}/release-requests/{}/threads", repository, request) + below +
+		answer.Query(append(query, "project", call.Text("project"))...), clean(name), nil
 }
 
 // payload is the JSON on stdin, or nil after printing its schema.
@@ -45,12 +43,12 @@ func payload(ctx context.Context, call *handwritten.Call, method, path string) (
 }
 
 func comments(ctx context.Context, call *handwritten.Call) error {
-	f, err := commented(ctx, call)
+	all := call.On("include-read")
+	path, name, err := requested(call, "", "includeRead", strconv.FormatBool(all))
 	if err != nil {
 		return err
 	}
-	all := call.On("include-read")
-	said, err := get(ctx, call, f.path("/threads")+answer.Query("includeRead", strconv.FormatBool(all)))
+	said, err := get(ctx, call, path)
 	if err != nil {
 		return err
 	}
@@ -58,13 +56,13 @@ func comments(ctx context.Context, call *handwritten.Call) error {
 		threads := said.Items("threads")
 		switch {
 		case len(threads) == 0 && all:
-			fmt.Fprintf(call.Out, "%s has no review threads.\n", f.name)
+			fmt.Fprintf(call.Out, "%s has no review threads.\n", name)
 		case len(threads) == 0:
-			fmt.Fprintf(call.Out, "No unread comments on %s.\n", f.name)
+			fmt.Fprintf(call.Out, "No unread comments on %s.\n", name)
 		case all:
-			fmt.Fprintf(call.Out, "Review threads of %s (%d):\n", f.name, len(threads))
+			fmt.Fprintf(call.Out, "Review threads of %s (%d):\n", name, len(threads))
 		default:
-			fmt.Fprintf(call.Out, "Review threads of %s with comments you had not read (%d); they are marked read now:\n", f.name, len(threads))
+			fmt.Fprintf(call.Out, "Review threads of %s with comments you had not read (%d); they are marked read now:\n", name, len(threads))
 		}
 		for _, t := range threads {
 			fmt.Fprintln(call.Out)
@@ -121,9 +119,9 @@ func commentsCreate(ctx context.Context, call *handwritten.Call) error {
 			return err
 		}
 	}
-	spec, below := threadsPath, "/threads"
+	spec, below := threadsPath, ""
 	if thread != "" {
-		spec, below = threadsPath+"/{threadId}/comments", answer.Path("/threads/{}/comments", thread)
+		spec, below = threadsPath+"/{threadId}/comments", answer.Path("/{}/comments", thread)
 	}
 	sent, err := payload(ctx, call, http.MethodPost, spec)
 	if sent == nil {
@@ -135,21 +133,21 @@ func commentsCreate(ctx context.Context, call *handwritten.Call) error {
 		}
 		sent.Set("anchor", at)
 	}
-	f, err := commented(ctx, call)
+	path, name, err := requested(call, below)
 	if err != nil {
 		return err
 	}
-	said, err := post(ctx, call, http.MethodPost, f.path("")+below, sent)
+	said, err := send(ctx, call, http.MethodPost, path, sent)
 	if err != nil {
 		return err
 	}
 	return call.Print(said, func() {
 		if thread != "" {
-			fmt.Fprintf(call.Out, "Replied on thread %s of %s: comment %s.\n", clean(thread), f.name, clean(inside(said, "comment").Text("id")))
+			fmt.Fprintf(call.Out, "Replied on thread %s of %s: comment %s.\n", clean(thread), name, clean(inside(said, "comment").Text("id")))
 			return
 		}
 		started := inside(said, "thread")
-		fmt.Fprintf(call.Out, "Started thread %s on %s.\n", clean(started.Text("id")), f.name)
+		fmt.Fprintf(call.Out, "Started thread %s on %s.\n", clean(started.Text("id")), name)
 		showThread(call, started)
 	})
 }
@@ -173,51 +171,4 @@ func anchor(text string) (body, error) {
 		return nil, failure.Usagef("--anchor needs a path and lines counted from 1, the end not before the start: '%s'. Nothing was sent.", text)
 	}
 	return b, nil
-}
-
-func commentsUpdate(ctx context.Context, call *handwritten.Call) error {
-	sent, err := payload(ctx, call, http.MethodPatch, threadsPath+"/{threadId}/comments/{commentId}")
-	if sent == nil {
-		return err
-	}
-	f, err := commented(ctx, call)
-	if err != nil {
-		return err
-	}
-	thread, comment := call.Text("thread"), call.Text("comment")
-	said, err := post(ctx, call, http.MethodPatch, f.path("/threads/{}/comments/{}", thread, comment), sent)
-	if err != nil {
-		return err
-	}
-	return call.Print(said, func() {
-		revision := inside(said, "comment").Text("revision")
-		if revision != "" {
-			revision = " (revision " + clean(revision) + ")"
-		}
-		fmt.Fprintf(call.Out, "Edited comment %s on thread %s of %s%s.\n", clean(comment), clean(thread), f.name, revision)
-	})
-}
-
-func commentsResolve(ctx context.Context, call *handwritten.Call) error {
-	return settle(ctx, call, true, "Resolved")
-}
-
-func commentsUnresolve(ctx context.Context, call *handwritten.Call) error {
-	return settle(ctx, call, false, "Reopened")
-}
-
-func settle(ctx context.Context, call *handwritten.Call, resolved bool, done string) error {
-	f, err := commented(ctx, call)
-	if err != nil {
-		return err
-	}
-	thread := call.Text("thread")
-	said, err := send(ctx, call, http.MethodPut, f.path("/threads/{}/resolved", thread), body{"resolved": resolved})
-	if err != nil {
-		return err
-	}
-	return call.Print(said, func() {
-		fmt.Fprintf(call.Out, "%s thread %s of %s.\n", done, clean(thread), f.name)
-		showThread(call, inside(said, "thread"))
-	})
 }

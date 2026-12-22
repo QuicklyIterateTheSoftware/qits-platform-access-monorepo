@@ -1,155 +1,88 @@
 ==== $ qits release-request list --project 00000000-0000-4000-8000-000000000001 (exit 0)
   # a project with steps running, next and waiting
   $ qits release-request list --project 00000000-0000-4000-8000-000000000001
-  ID        REPOSITORY   QUEUE     NODE         NOW          ENDS          STATE      FREEZE  APPROVAL  PRIORITY
-  csa-rr-2  contract-s…  RUNNING   workstatio…  build/npm…   -             FOLDED     1/3     -         MEDIUM
-  csa-rr-3  contract-s…  NEXT #1   workstatio…  MEMORY on…   ~2026-01-01…  FOLDED     1/3     -         MEDIUM
-  csa-rr-4  contract-s…  WAITING   -            REQUEST: Q…  -             QUEUED     queued  -         MEDIUM
-  csa-rr-1  contract-s…  FINISHED  -            -            -             FINALIZED  1/3     -         MEDIUM
-  Not shown, for the terminal is too narrow: ITEMS, VERSION, UPDATED.
+  QUALIFIED ID  REPO NAME    QUEUE GROUP  QUEUE POS…  PLACEMENT…   PLACEMENT…  QUEUE PRED  STATE      APPROVAL…
+  csa-rr-2      contract-s…  RUNNING      -           workstation  -           -           FOLDED     -
+  csa-rr-3      contract-s…  NEXT         1           workstation  MEMORY      2026-01-01  FOLDED     -
+  csa-rr-4      contract-s…  WAITING      -           -            REQUEST     -           QUEUED     -
+  csa-rr-1      contract-s…  FINISHED     -           -            -           -           FINALIZED  -
+  Not shown, for the terminal is too narrow: PRIORITY, ITEMS, VERSION, UPDATED AT.
 
 ==== $ qits release-request list --project 00000000-0000-4000-8000-000000000001 --state all (exit 0)
   # a project with a finalized release request
   $ qits release-request list --project 00000000-0000-4000-8000-000000000001 --state all
-  ID        REPOSITORY   QUEUE     NODE  NOW           ENDS  STATE      FREEZE  APPROVAL  PRIORITY  ITEMS
-  csa-rr-2  contract-s…  WAITING   -     FOLD: Waits…  -     PENDING    1/3     -         MEDIUM    ticket/qits…
-  csa-rr-1  contract-s…  FINISHED  -     -             -     FINALIZED  1/3     APPROVED  MEDIUM    ticket/qits…
-  Not shown, for the terminal is too narrow: VERSION, UPDATED.
+  QUALIFIED ID  REPO NAME   QUEUE GRO…  QUEUE POS…  PLACEMENT…  PLACEMENT…   QUEUE PRED…  STATE      APPROVAL S…
+  csa-rr-2      contract-…  WAITING     -           -           FOLD         -            PENDING    -
+  csa-rr-1      contract-…  FINISHED    -           -           -            -            FINALIZED  APPROVED
+  Not shown, for the terminal is too narrow: PRIORITY, ITEMS, VERSION, UPDATED AT.
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 create --branch ticket/qits-12 (exit 0)
   # a repository with a branch to release
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 create --branch ticket/qits-12
-  ticket/qits-12 opened csa-rr-1, the repository's active release request
-  Release request csa-rr-1
-  uuid          00000000-0000-4000-8000-000000000003
-  repository    contract-suite-app
-  state         FOLDED
-  queue         WAITING: Waits for its next step.
-  node          -
-  now           TURN: Waits for its next step.
-  freeze        1 of 3 counted branches (platform default)
-  priority      MEDIUM
-  participants  a-person
-  deploy hold   off
-  merged sha    0000000000000000000000000000000000000003
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
+  placement.outcome      CREATED
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  placement.detail       ticket/qits-12 opened csa-rr-1, the repository's active release request
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 join --request csa-rr-1 --branch ticket/qits-13 (exit 0)
   # a folded release request with two branches
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 join --request csa-rr-1 --branch ticket/qits-13
-  ticket/qits-14 joined csa-rr-1
-  Release request csa-rr-1
-  uuid          00000000-0000-4000-8000-000000000011
-  repository    contract-suite-app
-  state         FOLDED
-  queue         WAITING: Waits for its next step.
-  node          -
-  now           TURN: Waits for its next step.
-  freeze        3 of 3 counted branches, frozen (platform default)
-  priority      MEDIUM
-  participants  a-person
-  deploy hold   off
-  merged sha    0000000000000000000000000000000000000006
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
-  BRANCH  ticket/qits-13  refs/heads/ticket/qits-13  named  counted  MEDIUM    a-person
-  BRANCH  ticket/qits-14  refs/heads/ticket/qits-14  named  counted  MEDIUM    a-person
+  placement.outcome      JOINED
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  placement.detail       ticket/qits-14 joined csa-rr-1
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 move --request csa-rr-1 --branch ticket/qits-12 --reason "It conflicts with ticket/qits-13." (exit 0)
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 move --request csa-rr-1 --branch ticket/qits-12 --reason "It conflicts with ticket/qits-13."
-  ticket/qits-12 moved from csa-rr-1 to csa-rr-2
-  Release request csa-rr-2
-  uuid          00000000-0000-4000-8000-000000000012
-  repository    contract-suite-app
-  state         QUEUED
-  queue         WAITING: Queued behind csa-rr-1: it folds when that request ends or takes no more branches.
-  node          -
-  now           REQUEST: Queued behind csa-rr-1: it folds when that request ends or takes no more branches.
-  freeze        1 of 3 counted branches (platform default)
-  queued        behind csa-rr-1
-  priority      MEDIUM
-  participants  a-person
-  deploy hold   off
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-13  refs/heads/ticket/qits-13  named  counted  MEDIUM    a-person
-
-  Moves:
-  BRANCH          FROM      TO        BY        AT                       REASON
-  ticket/qits-13  csa-rr-1  csa-rr-2  a-person  2026-01-01 00:00:00 UTC  It waits for its migration to be revie…
+  from.qualifiedId  csa-rr-1
+  from.state        FOLDED
+  to.qualifiedId    csa-rr-2
+  to.state          QUEUED
+  to.items          -
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 hold-deploy --request csa-rr-1 --reason "The owner tries the new login first." (exit 0)
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 hold-deploy --request csa-rr-1 --reason "The owner tries the new login first."
-  The deploy of csa-rr-1 is held: once it releases, its deployment waits for `qits deployments requests approve`
-  .
-  Release request csa-rr-1
-  uuid          00000000-0000-4000-8000-000000000011
-  repository    contract-suite-app
-  state         FOLDED
-  queue         WAITING: Waits for its next step.
-  node          -
-  now           TURN: Waits for its next step.
-  freeze        2 of 3 counted branches (platform default)
-  priority      MEDIUM
-  participants  a-person
-  deploy hold   on by a-person at 2026-01-01 00:00:00 UTC: Hold it for the maintenance window.
-  merged sha    0000000000000000000000000000000000000001
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
-  BRANCH  ticket/qits-13  refs/heads/ticket/qits-13  named  counted  MEDIUM    a-person
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         -
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 withdraw --request csa-rr-1 --reason "The log view moves." (exit 0)
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 withdraw --request csa-rr-1 --reason "The log view moves."
-  Release request csa-rr-1
-  uuid          00000000-0000-4000-8000-000000000011
-  repository    contract-suite-app
-  state         WITHDRAWN
-  queue         FINISHED
-  freeze        2 of 3 counted branches (platform default)
-  priority      MEDIUM
-  participants  a-person
-  deploy hold   off
-  merged sha    0000000000000000000000000000000000000001
-  detail        Superseded by a smaller change.
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          WITHDRAWN
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         Superseded by a smaller change.
 
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
-  BRANCH  ticket/qits-13  refs/heads/ticket/qits-13  named  counted  MEDIUM    a-person
-
-==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 withdraw --request 00000000-0000-4000-8000-000000000099 (exit 2)
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 withdraw --request 00000000-0000-4000-8000-000000000099 (exit 1)
   # no release request with the given id
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 withdraw --request 00000000-0000-4000-8000-000000000099
-  Repository contract-frontend has no release request '00000000-0000-4000-8000-000000000099'. Give its id (contr
-  act-frontend-rr-<n>), its uuid or the start of the uuid. `qits release-request --project contract-00000001 --r
-  epository contract-frontend list --state all` shows them.
+  POST https://release.qits.example.test/release/api/repositories/00000000-0000-4000-8000-000000000002/release-r
+  equests/00000000-0000-4000-8000-000000000099/withdraw?project=00000000-0000-4000-8000-000000000001 answered HT
+  TP 404: No release request 00000000-0000-4000-8000-000000000099 in repository 00000000-0000-4000-8000-00000000
+  0002.
 

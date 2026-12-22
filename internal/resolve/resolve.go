@@ -1,6 +1,6 @@
 // Package resolve finds what a command line names: a project, a repository, a
-// release request, a refinement room or a target. An unknown name is a usage
-// error, as in the Java CLI.
+// refinement room or a target. An unknown name is a usage error, as in the
+// Java CLI.
 //
 // Two things need no lookup. A service takes a work item's qualified id as it
 // is. And no command reads a name from the current checkout.
@@ -126,89 +126,8 @@ func withIDs(found []*answer.Value, label func(*answer.Value) string) string {
 	return strings.Join(out, ", ")
 }
 
-// Request is the repository's release request with this id
-// (<repository>-rr-<n>), this uuid or this start of the uuid, in any state.
-func Request(ctx context.Context, p *platform.Platform, project, repository *answer.Value, wanted string) (*answer.Value, error) {
-	all, err := requests(ctx, p, repository, "all")
-	if err != nil {
-		return nil, err
-	}
-	name := repository.Text("name")
-	wanted = strings.TrimSpace(wanted)
-	var found []*answer.Value
-	for _, r := range all {
-		if id := r.Text("qualifiedId"); id != "" && strings.EqualFold(id, wanted) {
-			return r, nil
-		}
-		if strings.HasPrefix(strings.ToLower(r.Text("id")), strings.ToLower(wanted)) {
-			found = append(found, r)
-		}
-	}
-	switch len(found) {
-	case 1:
-		return found[0], nil
-	case 0:
-		return nil, failure.Usagef("Repository %[1]s has no release request '%[2]s'. Give its id (%[1]s-rr-<n>), its uuid or the start of the uuid."+
-			" `qits release-request --project %[3]s --repository %[1]s list --state all` shows them.", name, wanted, Label(project))
-	}
-	var which []string
-	for _, r := range found {
-		text := strings.TrimSpace(r.Text("qualifiedId") + " " + r.Text("id"))
-		if state := r.Text("state"); state != "" {
-			text += " (" + state + ")"
-		}
-		which = append(which, text)
-	}
-	return nil, failure.Usagef("'%s' is the start of more than one release request of %s: %s. Give its id or more of the uuid.",
-		wanted, name, strings.Join(which, ", "))
-}
-
 // closed are the states of a request that takes no more branches.
 var closed = []string{"RELEASED", "FINALIZED", "WITHDRAWN", "OBSOLETE"}
-
-// Closed says whether the release request takes no more branches.
-func Closed(request *answer.Value) bool {
-	return slices.Contains(closed, strings.ToUpper(request.Text("state")))
-}
-
-// OpenRequest is the repository's only release request that takes branches.
-func OpenRequest(ctx context.Context, p *platform.Platform, repository *answer.Value) (*answer.Value, error) {
-	all, err := requests(ctx, p, repository, "")
-	if err != nil {
-		return nil, err
-	}
-	var open []*answer.Value
-	var which []string
-	for _, r := range all {
-		if !Closed(r) {
-			open = append(open, r)
-			which = append(which, RequestLabel(r)+" ("+r.Text("state")+")")
-		}
-	}
-	switch len(open) {
-	case 1:
-		return open[0], nil
-	case 0:
-		return nil, failure.Usagef("Repository %s has no open release request. Name one with --request.", repository.Text("name"))
-	}
-	return nil, failure.Usagef("Repository %s has more than one open release request: %s. Name one with --request.",
-		repository.Text("name"), strings.Join(which, ", "))
-}
-
-// RequestLabel is the request's qualified id, else the start of its uuid.
-func RequestLabel(request *answer.Value) string {
-	if id := request.Text("qualifiedId"); id != "" {
-		return id
-	}
-	id := request.Text("id")
-	return id[:min(8, len(id))]
-}
-
-func requests(ctx context.Context, p *platform.Platform, repository *answer.Value, state string) ([]*answer.Value, error) {
-	all, err := answer.Get(ctx, p, "release", answer.Path("/release/api/repositories/{}/release-requests", repository.Text("id"))+
-		answer.Query("state", state))
-	return all.Items("requests"), err
-}
 
 // Room is the id of the work item's open refinement room. tail ends the
 // refusal: ", so it has no designs".

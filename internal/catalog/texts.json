@@ -204,38 +204,6 @@
    "- A repository, screenshot, provider, state or operation the bundle does not have is exit 1, with one line naming it."
   ]
  },
- "release-request": {
-  "description": [
-   "Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. builds shows the request's history by fold: every commit it folded onto, each with its build verdict, its release, its phases and its build attempts. parity shows the CLI/landing parity report of the request's fold: the operations one app makes and the other does not, and what the fold adds or closes compared with the newest release. comments lists a request's review threads and writes to them.",
-   "steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again. preparers shows what the containers that run the short steps do now.",
-   "A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).",
-   "create, join, withdraw, approve and decline print the request's quality gates as the platform sends them: one row per gate (kind, position, state, detail), and, under a gate that is waiting on something specific, one indented line per check it is waiting for (such as the upstream request an upstream-in-flight gate names). An older platform with no qualityGates[] yet gets the deprecated gates table instead (kind, state, reason)."
-  ],
-  "notesTitle": "Notes",
-  "notes": [
-   "- A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push. Fix the branch and push; do not open a new request.",
-   "- When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step <step id>`: it builds the same commit again. `steps --request <id> --state FAILED` finds the request's red steps, and `step <step id>` shows why one failed. Do not open a new request, and do not withdraw this one. A FAILED request that has not released (its release commit or tag failed) tries the release again at the same fold with `rerun --phase PUBLISH`, or `rerun-step` on its failed `checkout/release commit` step; the platform also retries it by itself.",
-   "- When one branch alone holds a shared request back (it conflicts, its check is red, it is not ready), move it with `move`: do not force-push it back to main, and do not hold the others. An agent whose own branch blocks a shared request moves it itself.",
-   "- `withdraw` is only for a request that must not ship: the change is wrong, or nobody wants it any more. WITHDRAWN is final.",
-   "- approve and decline judge one fold: the request's merged sha. A push that folds the request again leaves the decision behind, and the new fold waits for a decision of its own.",
-   "- decline is not withdraw. A declined request goes REJECTED and comes back with the next push to one of its branches; WITHDRAWN is final.",
-   "- A release request carries a list of approval requirements, each naming the roles that may satisfy it: person, agent (an agent of the request's own project) or agent@<project slug>. approve and decline print them, with whether each is satisfied and by whom, before reading the request and again after deciding. A person holding qits:admin may satisfy a requirement admitting person; an agent may satisfy one admitting agent or agent@<its project>, including a requirement on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way.",
-   "- --project and --repository may come before or after the command. list, approve and decline work without --repository; approve and decline find the request in the project."
-  ]
- },
- "parity": {
-  "description": [
-   "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not, from each app's parity report at its newest release. list shows them, ticket files a ticket to add the operation to the app that lacks it or to remove it from the app that makes it, and ignore excludes it from the parity check with a reason.",
-   "Parity is reported, never a gate: a release request's own report is `qits release-request parity`."
-  ],
-  "notesTitle": "Notes",
-  "notes": [
-   "- An entry is named by --provider, --operation and --made-by, as list shows them.",
-   "- ticket is open to people and agents. ignore is for a person holding qits:admin: it commits the exclusion to the lacking app's .config/qits/release.yml on a maintenance branch and puts that on the app's release request; any other caller is refused (HTTP 403).",
-   "- Asking again for an action already done answers what the first call did, and does nothing.",
-   "- --project, --output and the *-url options may come before or after the command."
-  ]
- },
  "database": {
   "description": [
    "A repository's database, read from its compiled code: `qits database diagram` writes the diagram of its entities under docs/database/, one Mermaid file per persistence unit."

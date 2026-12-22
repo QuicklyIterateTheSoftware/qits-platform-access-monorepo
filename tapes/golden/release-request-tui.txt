@@ -23,15 +23,15 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ release-request ──────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   approve             ▸ Approve the fold a release request is on, so it may release once its gates are gr │
+   │   artifacts             List what a release request's release published.                                  │
    │   builds                Show a release request's history by fold: every commit the request folded onto, t │
    │   cancel-step           Stop a release step that is queued or running, then show it.                      │
+   │   changes               List the files a release request changes, compared with the newest release.       │
    │   comments              A release request's review threads: comments on the request, each thread either o │
    │   create                Ask for a branch to be released once its builds are green.                        │
    │   decline               Decline the fold a release request is on, so it does not release.                 │
    │   dependencies          Show the dependency bumps a release request's fold carries: for each dependency i │
-   │   hold-deploy           Hold a release request's deploy for a person's approval, or release the hold with │
-   │   join                  Add a branch to an open release request.                                          │
-   │   list                  List release requests: of the whole project, or of one repository with --reposito │
+   │   eligibility           Show which approval requirements of a release request you may satisfy.            │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits release-request
@@ -44,10 +44,10 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
 >  │ * --project           ▸                                                                                   │
-   │   --state               (any)                                                                             │
-   │   --limit               (any)                                                                             │
    │   --last                (any)                                                                             │
+   │   --limit               (any)                                                                             │
    │   --repository          (any)                                                                             │
+   │   --state               (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (3 more rows like this)
@@ -91,10 +91,10 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
 >  │ * --project           ▸ contract-00000001                                                                 │
-   │   --state               (any)                                                                             │
-   │   --limit               (any)                                                                             │
    │   --last                (any)                                                                             │
+   │   --limit               (any)                                                                             │
    │   --repository          (any)                                                                             │
+   │   --state               (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (3 more rows like this)
@@ -110,10 +110,10 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
 >  │ * --project           ▸ contract-00000001                                                                 │
-   │   --state               (any)                                                                             │
-   │   --limit               (any)                                                                             │
    │   --last                (any)                                                                             │
+   │   --limit               (any)                                                                             │
    │   --repository          (any)                                                                             │
+   │   --state               (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (3 more rows like this)
@@ -121,12 +121,12 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits release-request list --project contract-00000001
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ ID        REPOSITORY  QUEUE     NODE        NOW         ENDS        STATE      FREEZE  APPROVAL  PRIORITY │
-   │ csa-rr-2  contract-…  RUNNING   workstati…  build/npm…  -           FOLDED     1/3     -         MEDIUM   │
-   │ csa-rr-3  contract-…  NEXT #1   workstati…  MEMORY on…  ~2026-01-…  FOLDED     1/3     -         MEDIUM   │
-   │ csa-rr-4  contract-…  WAITING   -           REQUEST:…   -           QUEUED     queued  -         MEDIUM   │
-   │ csa-rr-1  contract-…  FINISHED  -           -           -           FINALIZED  1/3     -         MEDIUM   │
-   │ Not shown, for the terminal is too narrow: ITEMS, VERSION, UPDATED.                                       │
+   │ QUALIFIED ID  REPO NAME   QUEUE GROUP  QUEUE POSI…  PLACEMENT…   PLACEMENT…   QUEUE PREDICTED   STATE     │
+   │ csa-rr-2      contract-…  RUNNING      -            workstation  -            -                 FOLDED    │
+   │ csa-rr-3      contract-…  NEXT         1            workstation  MEMORY       2026-01-01 00:00  FOLDED    │
+   │ csa-rr-4      contract-…  WAITING      -            -            REQUEST      -                 QUEUED    │
+   │ csa-rr-1      contract-…  FINISHED     -            -            -            -                 FINALIZED │
+   │ Not shown, for the terminal is too narrow: APPROVAL STATE, PRIORITY, ITEMS, VERSION, UPDATED AT.          │
    │                                                                                                           │
   (6 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
