@@ -24,6 +24,49 @@ allowed:
     why: nobody marked these reads in Java, so a read-only connection did not get them
     ticket: qits-4629
 
+  - is: '(help|mcp): Go requires .*'
+    why: Java checks these by hand, so its help and its MCP schema do not say that they are required
+    ticket: qits-4399
+  - is: 'stderr: used wrongly, Go «(Missing required option: .*|Give exactly one of .*|The payload on stdin is not JSON .*|Nothing on stdin: .*)», Java .*'
+    why: Go has one wording for all commands; both exit with 2 and send nothing
+    ticket: qits-4399
+  - is: 'exit: Go 0 after nothing .* Java 1 after nothing «Nothing was sent\. The payload.s schema comes from the service.s OpenAPI document.*'
+    why: Java reads the schema from the service, Go from its index
+    ticket: qits-4393
+  - is: 'request: (GET|POST|PATCH|PUT) \S+: Go .*\\u0026.*'
+    why: the same JSON, written with an escape
+    ticket: qits-4399
+
+  - command: agent-mcp credentials delete
+    is: '(json: Go prints nothing, Java text.*|table: Go «», Java «deleted»|exit: Go 2 after nothing «--output is table or json, .*)'
+    why: it prints nothing for a 204 (owner, 2026-12-22), and checks -o
+    ticket: qits-4629
+  - command: remembered-devices revoke
+    is: 'exit: Go 0 after DELETE .* Java 2 after nothing «--device takes a device id.*'
+    why: the service checks the id and answers 404
+    ticket: qits-4462
+  - command: orchestrator run
+    is: 'request: Go GET \S+step=\S+, Java GET \S+/steps/\S+'
+    why: the read of a run answers one step too, with the same bytes
+    ticket: qits-4680
+
+  - command: ideas
+    is: '(help: only Java has --entity=|mcp: only Java has entity: string)'
+    why: list and create work on no existing idea, so the group's option did nothing
+    ticket: qits-4501
+  - command: pitches
+    is: '(help: only Java has --pitch=|mcp: only Java has pitch: string)'
+    why: list and create work on no existing pitch, so the group's option did nothing
+    ticket: qits-4502
+  - command: ideas list
+    is: 'mcp: only (Go|Java) has status: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4501
+  - command: ideas list
+    is: 'exit: Go 2 after nothing «Invalid value for option .--status.*'
+    why: Go refuses a status the service does not know, as other commands do
+    ticket: qits-4501
+
   - command: deployments requests decline
     is: 'request: POST \S+/decline: Go nothing, Java Content-Type: application/json \{\}'
     why: without a note Go sends no body, which the spec leaves optional

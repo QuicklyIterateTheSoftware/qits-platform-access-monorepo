@@ -76,7 +76,7 @@ func TestRequests(t *testing.T) {
 		{"orchestrator runs --kind a/b?c", "", "GET /orchestrator/api/processes/a%2Fb%3Fc/runs"},
 		// Position or option, default, fixed, lists.
 		{"parts list lab", "", "GET /parts/api/shelves/lab/parts?bodies=false&kind=part"},
-		{"parts list --shelf lab --bodies --tag new,old --tag x", "", "GET /parts/api/shelves/lab/parts?bodies=true&kind=part&tag=new&tag=old&tag=x"},
+		{"parts list --shelf lab --bodies --tag new,old --tag NEW", "", "GET /parts/api/shelves/lab/parts?bodies=true&kind=part&tag=new&tag=old&tag=new"},
 		{"parts block --part 7 it is broken", "", `PATCH /parts/api/parts/7 {"blocked":true,"note":{"level":3,"text":"it is broken"}}`},
 		{"parts block --part 7 -- --not an --option", "", `PATCH /parts/api/parts/7 {"blocked":true,"note":{"level":3,"text":"--not an --option"}}`},
 		{"parts block --part -7 --level 4 -5", "", `PATCH /parts/api/parts/-7 {"blocked":true,"note":{"level":4,"text":"-5"}}`},
@@ -135,6 +135,7 @@ func TestWrongLines(t *testing.T) {
 		{"orchestrator nope x", "", "Unmatched arguments from index 1: 'nope', 'x'", true},
 		{"orchestrator --nope", "", "Unknown option: '--nope'", true},
 		{"orchestrator runs", "", "Missing required option: '--kind=<kind>'", true},
+		{"parts list lab --tag x", "", "Invalid value for option '--tag': expected one of [new, old] (case-insensitive) but was 'x'", true},
 		{"orchestrator runs --nope x", "", "Missing required option: '--kind=<kind>'", true},
 		{"orchestrator runs --kind x --nope --blah", "", "Unknown options: '--nope', '--blah'", true},
 		{"orchestrator runs --kind x --limit 3 extra", "", "Unmatched argument at index 6: 'extra'", true},

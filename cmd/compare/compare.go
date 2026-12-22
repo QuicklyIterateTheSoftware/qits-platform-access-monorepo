@@ -196,12 +196,14 @@ func helps(ours, theirs string) (out []difference) {
 		a, b []string
 	}{{"", a.arguments, b.arguments}, {"exit code ", a.codes, b.codes}, {"example ", a.examples, b.examples}} {
 		for _, one := range part.a {
-			if !has(part.b, one) {
+			if free, ok := strings.CutSuffix(one, " (required)"); ok && has(part.b, free) {
+				out = append(out, difference{kind: "help", text: "Go requires " + free})
+			} else if !has(part.b, one) {
 				out = append(out, difference{kind: "help", text: "only Go has " + part.name + one})
 			}
 		}
 		for _, one := range part.b {
-			if !has(part.a, one) {
+			if !has(part.a, one) && !has(part.a, one+" (required)") {
 				out = append(out, difference{kind: "help", text: "only Java has " + part.name + one})
 			}
 		}

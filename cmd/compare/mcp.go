@@ -199,12 +199,14 @@ func catalogues(command string, ours, theirs map[string]tool) (out []difference)
 		add("a read is %t in Go, %t in Java", a.reads, b.reads)
 	}
 	for _, one := range a.arguments {
-		if !slices.Contains(b.arguments, one) {
+		if free, ok := strings.CutSuffix(one, " (required)"); ok && slices.Contains(b.arguments, free) {
+			add("Go requires %s", free)
+		} else if !slices.Contains(b.arguments, one) {
 			add("only Go has %s", one)
 		}
 	}
 	for _, one := range b.arguments {
-		if !slices.Contains(a.arguments, one) {
+		if !slices.Contains(a.arguments, one) && !slices.Contains(a.arguments, one+" (required)") {
 			add("only Java has %s", one)
 		}
 	}

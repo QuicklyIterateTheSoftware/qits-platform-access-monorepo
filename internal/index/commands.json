@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T12:39:50Z",
+ "madeAt": "2026-12-22T13:04:12Z",
  "services": [
   {
    "service": "certificates",
@@ -524,14 +524,239 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"618ce1e21c93048a72e32f36044404243a44dc126a748ee93628538983017b0a\"",
-   "commands": []
+   "etag": "\"95628d27e13cf2d57d71547340534c530e9be0749adc52566f1210667cb1bf05\"",
+   "groups": {
+    "repositories": {
+     "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
+     "notes": [
+      "Release requests take a repository's id or name as --repository.",
+      "To retire a repository, archive it. delete refuses a repository that has history and is not archived (HTTP 409, archive-first), and on an archived one it destroys the history for good."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "repositories stored",
+     "summary": "List what the git host stores: every repository's id, and whether its default branch is protected.",
+     "notes": [
+      "`qits repositories list --all` shows the records of the repositories: name, project and archetype."
+     ],
+     "examples": [
+      "qits repositories stored",
+      "qits repositories stored -o json"
+     ],
+     "operationId": "listRepositories",
+     "method": "GET",
+     "path": "/githost/api/repositories",
+     "answerType": "application/json",
+     "output": {
+      "rows": "repositories",
+      "columns": [
+       "id",
+       "protectDefaultBranch"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"fa8c0a6072b015e00285704ef74179d49b32419e663e4e62573928fc7b2d0b98\"",
-   "commands": []
+   "etag": "\"c2fca03c17965d8b716e4998bf15dfa1a2503fd23cf15c6d457d32a7d2150dfc\"",
+   "groups": {
+    "remembered-devices": {
+     "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
+     "notes": [
+      "Only your own: the idp answers a person signed in with `qits login` (or a browser), and refuses any other credential, an agent's QITS_TOKEN among them, with 403."
+     ]
+    },
+    "service-clients": {
+     "summary": "The idp's service clients: one per platform service that declares idp:client. list shows each one's id, when it was created and when its secret was last rotated. Never a secret.",
+     "notes": [
+      "Reading needs qits:admin, qits:agent, qits:system, qits:admin-agent or qits:desk-admin."
+     ]
+    },
+    "users": {
+     "summary": "The people who sign in to the platform, on the idp: invite mints a register token, register spends one on a new username and shows the generated password once, list shows the users and their roles, subjects shows each user's subject id (what a toggle's user rule names), and delete removes one.",
+     "notes": [
+      "invite, list and delete need qits:admin; subjects needs qits:admin or the delivery desk; register needs only the token, and no sign-in."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "remembered-devices list",
+     "summary": "List your remembered browsers: each one's id, its label (the browser it was remembered from), when it last signed in, when it expires, and which one this is.",
+     "notes": [
+      "CURRENT marks the browser the calling session was opened through; a CLI session has none.",
+      "-o json prints the idp's answer, with createdAt and absoluteExpiresAt too.",
+      "Revoke one with `qits remembered-devices revoke --device <id>`.",
+      "HTTP 403: remembered devices are a person's own: only the session of `qits login` (or a browser) may reach them."
+     ],
+     "examples": [
+      "qits remembered-devices list",
+      "qits remembered-devices list -o json"
+     ],
+     "operationId": "listRememberedDevices",
+     "method": "GET",
+     "path": "/idp/api/remembered-devices",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "label",
+       "lastUsedAt",
+       "expiresAt",
+       "current"
+      ]
+     }
+    },
+    {
+     "command": "remembered-devices revoke",
+     "summary": "Forget one remembered browser: it signs in with a password again, and every session it opened ends now.",
+     "notes": [
+      "The id is the ID column of `qits remembered-devices list`.",
+      "HTTP 403: remembered devices are a person's own: only the session of `qits login` (or a browser) may reach them.",
+      "HTTP 404: you have no such remembered device."
+     ],
+     "examples": [
+      "qits remembered-devices revoke --device 6f1c2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f"
+     ],
+     "operationId": "revokeRememberedDevice",
+     "method": "DELETE",
+     "path": "/idp/api/remembered-devices/{id}",
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--device"
+       ],
+       "type": "string",
+       "description": "The device to forget: its id, from `qits remembered-devices list`.",
+       "required": true,
+       "completes": "remembered-devices list"
+      }
+     ]
+    },
+    {
+     "command": "service-clients list",
+     "summary": "List the idp's service clients, oldest first: each one's id, when it was created, and when its secret was last rotated (empty for never).",
+     "notes": [
+      "It never shows a secret.",
+      "HTTP 403: reading service clients needs qits:admin, qits:agent, qits:system, qits:admin-agent or qits:desk-admin."
+     ],
+     "examples": [
+      "qits service-clients list",
+      "qits service-clients list -o json"
+     ],
+     "operationId": "listServiceClients",
+     "method": "GET",
+     "path": "/idp/api/service-clients",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "clientId",
+       "createdAt",
+       "rotatedAt"
+      ]
+     }
+    },
+    {
+     "command": "users delete",
+     "summary": "Delete a user: their sign-ins and sessions go with them.",
+     "notes": [
+      "Needs qits:admin, and nobody can delete themselves.",
+      "HTTP 403: managing users needs qits:admin.",
+      "HTTP 404: there is no such user. HTTP 409: it is the user this call is signed in as."
+     ],
+     "examples": [
+      "qits users delete jan"
+     ],
+     "operationId": "deleteUser",
+     "method": "DELETE",
+     "path": "/idp/api/users/{username}",
+     "roles": [
+      "qits:admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "username",
+       "in": "path",
+       "name": "username",
+       "position": 1,
+       "type": "string",
+       "description": "The user to delete.",
+       "required": true,
+       "completes": "users list"
+      }
+     ]
+    },
+    {
+     "command": "users list",
+     "summary": "List the users: name, when each registered, and their roles.",
+     "notes": [
+      "Needs qits:admin.",
+      "HTTP 403: managing users needs qits:admin."
+     ],
+     "examples": [
+      "qits users list",
+      "qits users list -o json"
+     ],
+     "operationId": "listUsers",
+     "method": "GET",
+     "path": "/idp/api/users",
+     "roles": [
+      "qits:admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "username",
+       "createdAt",
+       "roles"
+      ]
+     }
+    },
+    {
+     "command": "users subjects",
+     "summary": "List each user's subject id beside their name: the id a toggle's user rule names (`qits toggles set-rules`).",
+     "notes": [
+      "People only; an agent's subject is its tok-... id.",
+      "Needs qits:admin or the delivery desk.",
+      "HTTP 403: listing user subjects needs qits:admin or the delivery desk."
+     ],
+     "examples": [
+      "qits users subjects",
+      "qits users subjects -o json"
+     ],
+     "operationId": "listUserSubjects",
+     "method": "GET",
+     "path": "/idp/api/user-subjects",
+     "roles": [
+      "qits:admin",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "username",
+       "subject"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "maintenance",
@@ -1396,7 +1621,7 @@
   {
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
-   "etag": "\"07f06d962c5a46711f38da047fbe1266f511299509fe15e5ccbd52867e7b9928\"",
+   "etag": "\"f29722e39aab1b0fa6f66d29fad39006bdf1de4ae9fb2439c74082807c5d550e\"",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -1427,6 +1652,64 @@
        "steps"
       ]
      }
+    },
+    {
+     "command": "orchestrator run",
+     "summary": "Show one execution: its status, trigger and summary, and each of its steps with its status, target, HTTP status and summary.",
+     "notes": [
+      "With --step, that one step whole, with the request it sent and the response it got.",
+      "Without --bodies the steps' request bodies and responses are left out (their size stays, as responseBytes); a gc execution's answers can be large. --step always has them."
+     ],
+     "examples": [
+      "qits orchestrator run --id 00000000-0000-4000-8000-000000000001",
+      "qits orchestrator run --id 00000000-0000-4000-8000-000000000001 --bodies",
+      "qits orchestrator run --id 00000000-0000-4000-8000-000000000001 --step internal.follow"
+     ],
+     "operationId": "getProcessRun",
+     "method": "GET",
+     "path": "/orchestrator/api/runs/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "bodies",
+       "in": "query",
+       "name": "bodies",
+       "options": [
+        "--bodies"
+       ],
+       "type": "boolean",
+       "description": "Include every step's request body and response.",
+       "default": false
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--id"
+       ],
+       "type": "string",
+       "description": "The execution's id, as starting it printed it or the runs listing shows it.",
+       "required": true
+      },
+      {
+       "key": "step",
+       "in": "query",
+       "name": "step",
+       "options": [
+        "--step"
+       ],
+       "type": "string",
+       "description": "One step of it, by its id (internal.follow, artifacts.plan)."
+      }
+     ],
+     "answerType": "application/json"
     },
     {
      "command": "orchestrator runs",
@@ -1469,7 +1752,8 @@
         "--limit"
        ],
        "type": "integer",
-       "description": "At most this many, newest first. Default: the service's, 20."
+       "description": "At most this many, newest first. Default: the service's, 20.",
+       "minimum": 1
       }
      ],
      "answerType": "application/json",
@@ -1545,14 +1829,2636 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"e839111c1fe55e3cb9554a836e11ba3700a02f1e57b0bc12058842af00079d92\"",
-   "commands": []
+   "etag": "\"00814de7ecb096d8ae8f8d2e05ccfec0e82699afa530b8e3aa9316dba9394b4c\"",
+   "groups": {
+    "agent-mcp": {
+     "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
+     "notes": [
+      "`credentials` stores the secrets those servers are reached with."
+     ]
+    },
+    "agent-mcp credentials": {
+     "summary": "The credentials of the agent MCP catalog: secrets a catalog entry names by key, stored once in qits-projects and handed to the MCP servers that need them. Only the keys are ever shown.",
+     "notes": [
+      "list takes the catalog's read roles: qits:admin, qits:admin-agent, qits:desk-admin or qits:agent. set and delete take qits:admin or qits:admin-agent."
+     ]
+    },
+    "ideas": {
+     "summary": "A project's ideas: short, titled notes that an epic or a ticket names as its inspiration (\"inspiredBy\").",
+     "notes": [
+      "list shows a project's ideas, details shows one with the work it inspired and the ideas it enables, create writes one, update edits it, archive and unarchive hide it from the list and bring it back, rank moves it above or below another, and spawn files an epic or a ticket from it.",
+      "An idea is not a work item: it has no lifecycle you move, no comment thread, no children and no delete. Its status is derived from the work naming it: PLANNED (no counted work names it), QUEUED (some does, not all DONE) or DONE (every counted item DONE); DROPPED work is not counted. One idea may name another of its project as \"enabledBy\".",
+      "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
+      "--entity is the idea's logical id (<project slug>-i-<n>, such as qits-i-12), as list and create print it, or its UUID.",
+      "Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn) takes the project's delivery desk, in its own project, or an admin.",
+      "An agent does not write ideas: it files a ticket or an epic with `qits work create`, and asks the desk with an @desk comment to file or link an idea."
+     ]
+    },
+    "pitches": {
+     "summary": "A project's pitches: mock HTML snapshots a named agent (such as ui-builder) draws over one of the UI builder's screenshots, kept per agent with every version.",
+     "notes": [
+      "list shows a project's pitches, show one with its versions or one version's HTML, create pitches a new one, add-version adds a version to one, and archive hides one from the list.",
+      "A pitch names the repository, route and screenshot of the freeze it was drawn over, its kind (DATA, NO_DATA, PENDING or ERROR), viewport (PHONE, TABLET or DESKTOP), color scheme (LIGHT, DARK, or none) and the freeze's manifest version. Versions are never rewritten: each change is a new one.",
+      "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
+      "--pitch is the pitch's id, as list and create print it.",
+      "Reading takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:agent or qits:system. An agent or the desk reads only in its own project.",
+      "Only a named agent creates a pitch, in its own project, and only the pitch's agent adds a version; everybody else is refused (HTTP 403), an admin included. The pitch's agent, qits:admin, qits:admin-agent or qits:desk-admin may archive it.",
+      "The HTML is not cleaned by the service: show it only in a sandboxed frame with no scripts."
+     ]
+    },
+    "projects": {
+     "summary": "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, wrapper-closings shows where its VERIFIED tickets' wrapper closings stand, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran."
+    },
+    "work": {
+     "summary": "Work items of every archetype - epics, tickets, features, tasks and issues - and their comment threads.",
+     "notes": [
+      "list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, rank moves it above or below a sibling, delete removes it, dispatch puts an agent on it, and comment writes to its thread.",
+      "An epic's or a ticket's dossier (dossier), its refinement room itself (refinement: open, show, discard) and the HTML designs of a refinement (design) are here too.",
+      "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. An item whose needs are not all met is not dispatched from REFINED or READY_FOR_DEV. create and update write the whole list, like tags.",
+      "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
+      "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. `status` names the moves open from where an item stands.",
+      "--entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
+      "Reading takes qits:admin or qits:agent; so does writing. An agent writes only in its own project.",
+      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser; an agent credential is refused (HTTP 409).",
+      "An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: `qits work list --project <project> --archetype ISSUE --status OPEN`. Comment with `qits work comment create`."
+     ]
+    },
+    "work comment": {
+     "summary": "The comment thread of a work entity: create adds a comment, update edits one, delete removes one.",
+     "notes": [
+      "create and update read a JSON document on stdin and send it as it is. With nothing on stdin they send nothing and print the payload's JSON schema, with its required fields named.",
+      "The author is the signed-in caller (an agent's comment is its agent's), and an edit leaves it as it is. Only a comment's author may edit it (HTTP 403 otherwise).",
+      "Deleting a comment takes qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk."
+     ]
+    },
+    "work dossier": {
+     "summary": "The dossier of an epic or a ticket: Markdown pages in reading order, for what the item's own description cannot hold.",
+     "notes": [
+      "list shows the pages, get reads one, put adds or rewrites one, move reorders, delete removes one, inline puts a sketch or a design into an epic's dossier, and assets lists those figures.",
+      "The item's description is the short form: an epic's is the pitch, a ticket's is what refinement concluded. The dossier is what the implementer builds from, a page per part: what changes and how it works, with paths, names, exact values, examples and figures.",
+      "--page is a page's slug (as list shows it) or its id.",
+      "Nobody accepts a write: a page is live the moment it lands. An epic's dossier is writable while the epic is REPORTED; a ticket's at every status.",
+      "Reading and writing take qits:admin or qits:agent; an agent writes only in its own project."
+     ]
+    },
+    "work refinement": {
+     "summary": "An epic's or a ticket's refinement room: the workspace with its own container and its own refining/<slug> branch where the item's scope is worked out, and where its designs live.",
+     "notes": [
+      "open opens the room and brings its container up, show shows it, discard tears it down. start and stop start and stop the agent session in the room. prompt is the room's unsent prompt (show, save, discard), images the images it carries (list, add, replace, delete).",
+      "An item has at most one room, opened only while the item is at REPORTED and never for a feature or a task. The move from REPORTED to REFINED is the gate on the plan; the room stays until it is discarded or the item reaches a final status.",
+      "--entity is the epic or the ticket, not the room. The room's own id is in show's first column.",
+      "show takes qits:admin, qits:admin-agent, qits:desk-admin or qits:agent. open and discard take qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk; an agent with qits:agent alone is refused (HTTP 403)."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "agent-mcp credentials delete",
+     "summary": "Delete the credential stored under a key.",
+     "notes": [
+      "404 (exit 1) means no credential is stored under the key; 400 that the key is not env.<VAR>, or that a catalog entry still names it.",
+      "Takes qits:admin or qits:admin-agent."
+     ],
+     "examples": [
+      "qits agent-mcp credentials delete --key env.GITHUB_TOKEN"
+     ],
+     "operationId": "deleteAgentMcpCredential",
+     "method": "DELETE",
+     "path": "/projects/api/agent-mcp-catalog/credentials/{key}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent"
+     ],
+     "args": [
+      {
+       "key": "key",
+       "in": "path",
+       "name": "key",
+       "options": [
+        "--key"
+       ],
+       "type": "string",
+       "description": "The credential's key, such as env.GITHUB_TOKEN.",
+       "required": true,
+       "completes": "agent-mcp credentials list"
+      }
+     ]
+    },
+    {
+     "command": "agent-mcp credentials list",
+     "summary": "List the stored credentials' keys, with when and by whom each was last set. Never a value.",
+     "notes": [
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin or qits:agent."
+     ],
+     "examples": [
+      "qits agent-mcp credentials list"
+     ],
+     "operationId": "listAgentMcpCredentials",
+     "method": "GET",
+     "path": "/projects/api/agent-mcp-catalog/credentials",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "credentials",
+      "columns": [
+       "key",
+       "updatedAt",
+       "updatedBy"
+      ]
+     }
+    },
+    {
+     "command": "agent-mcp credentials set",
+     "summary": "Store one credential under a key, replacing any stored before.",
+     "notes": [
+      "The value is read on stdin, never from a flag, so it stays out of the shell's history; one trailing line break is taken off. It is never printed or sent back.",
+      "A terminal on stdin, or nothing on it, is refused with exit 2 and nothing is sent.",
+      "400 (exit 1) means the key is not env.<VAR>, or the value is blank or larger than 16 KiB.",
+      "Takes qits:admin or qits:admin-agent."
+     ],
+     "examples": [
+      "qits agent-mcp credentials set --key env.GITHUB_TOKEN < token.txt",
+      "printf '%s' \"$TOKEN\" | qits agent-mcp credentials set --key env.GITHUB_TOKEN"
+     ],
+     "operationId": "setAgentMcpCredential",
+     "method": "PUT",
+     "path": "/projects/api/agent-mcp-catalog/credentials/{key}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent"
+     ],
+     "args": [
+      {
+       "key": "key",
+       "in": "path",
+       "name": "key",
+       "options": [
+        "--key"
+       ],
+       "type": "string",
+       "description": "The credential's key, as catalog entries name it: env.<VAR>, such as env.GITHUB_TOKEN.",
+       "required": true,
+       "completes": "agent-mcp credentials list"
+      }
+     ],
+     "stdin": "body.value",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "key",
+       "updatedAt",
+       "updatedBy"
+      ]
+     }
+    },
+    {
+     "command": "ideas archive",
+     "summary": "Archive an idea: hide it from the list, and say why. Ideas are never deleted.",
+     "notes": [
+      "Allowed at every status, and the status does not change. Archiving an archived idea states the reason again.",
+      "Refusals: 403 an agent, or the desk in another project, 404 an idea it does not know."
+     ],
+     "examples": [
+      "qits ideas --entity qits-i-12 archive --reason 'Folded into the cache epic.'"
+     ],
+     "operationId": "archiveIdea",
+     "method": "POST",
+     "path": "/projects/api/ideas/{id}/archive",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why the idea is archived.",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "status",
+       "archived",
+       "priority",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "ideas create",
+     "summary": "Write a new idea of a project.",
+     "notes": [
+      "Reads the payload, a JSON object such as {\"project\":\"qits\",\"title\":\"...\"}, on stdin and sends it unchanged. \"project\" is the project's id or slug.",
+      "The title is one line (no line break, at most one '.', fewer than 20 whitespace characters); the description at most 3 paragraphs and 600 characters; \"enabledBy\" names one idea of the same project that is not itself enabled by another. The idea starts PLANNED.",
+      "The command prints the idea, its logical id first.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
+      "Refusals: 400 a title, description or enabledBy breaking its rule, 403 an agent, or the desk in another project, 404 a project it does not know."
+     ],
+     "examples": [
+      "qits ideas create </dev/null",
+      "echo '{\"project\":\"qits\",\"title\":\"Faster builds\"}' | qits ideas create",
+      "jq -n --rawfile d idea.md '{project:\"qits\",title:\"Share the build cache\",description:$d}' | qits ideas create -o json"
+     ],
+     "operationId": "createIdea",
+     "method": "POST",
+     "path": "/projects/api/ideas",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A new idea.",
+      "properties": {
+       "description": {
+        "description": "At most 3 paragraphs (blocks between blank lines) and 600 characters.",
+        "type": "string"
+       },
+       "enabledBy": {
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
+        "type": "string"
+       },
+       "project": {
+        "description": "The project: its id or its slug. Or name it as projectId.",
+        "type": "string"
+       },
+       "projectId": {
+        "description": "The project's id, when project is not given.",
+        "type": "string"
+       },
+       "title": {
+        "description": "One line: no line break, at most one '.', fewer than 20 whitespace characters.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "title"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "status",
+       "archived",
+       "priority",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "ideas details",
+     "summary": "One idea: its title, status, whether it is archived and why, the idea enabling it, its description, the ideas it enables, and the work it inspired.",
+     "notes": [
+      "The work it inspired is every work item naming it as inspiredBy, DROPPED ones included, with their status.",
+      "-o json prints the service's answer: the idea with inspired, enables and enabledByIdea. The table shows how many there are.",
+      "Refusals: 404 an idea it does not know."
+     ],
+     "examples": [
+      "qits ideas details --entity qits-i-12",
+      "qits ideas --entity qits-i-12 details -o json"
+     ],
+     "operationId": "getIdea",
+     "method": "GET",
+     "path": "/projects/api/ideas/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "status",
+       "archived",
+       "priority",
+       "title",
+       "archiveReason",
+       "enabledByQualifiedId",
+       "description",
+       "enables",
+       "inspired",
+       "createdAt",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "ideas list",
+     "summary": "A project's ideas in rank order: the highest priority first, the unranked after them, and oldest first among equals.",
+     "notes": [
+      "Each row is the logical id (such as qits-i-12), status, whether archived, priority (empty when unranked), title and when it last changed.",
+      "The archived ones are left out unless --archived is given, which adds them beside the rest.",
+      "Refusals: 400 a status it does not know, 404 a project it does not know."
+     ],
+     "examples": [
+      "qits ideas list --project qits",
+      "qits ideas list --project qits --archived --status planned -o json"
+     ],
+     "operationId": "listIdeas",
+     "method": "GET",
+     "path": "/projects/api/ideas",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "archived",
+       "in": "query",
+       "name": "archived",
+       "options": [
+        "--archived"
+       ],
+       "type": "boolean",
+       "description": "Show the archived ideas too, beside the others."
+      },
+      {
+       "key": "project",
+       "in": "query",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its id or its slug.",
+       "required": true,
+       "completes": "projects list"
+      },
+      {
+       "key": "status",
+       "in": "query",
+       "name": "status",
+       "options": [
+        "--status"
+       ],
+       "type": "string",
+       "description": "Only ideas at this status: PLANNED, QUEUED or DONE, in any case.",
+       "enum": [
+        "PLANNED",
+        "QUEUED",
+        "DONE"
+       ]
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "ideas",
+      "columns": [
+       "qualifiedId",
+       "status",
+       "archived",
+       "priority",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "ideas rank",
+     "summary": "Move an idea in its project's rank order: directly above or directly below another.",
+     "notes": [
+      "Give exactly one of --above and --below.",
+      "It prints each idea whose priority the move wrote, highest first: its logical id and its new priority. `qits ideas list` then answers in the new order.",
+      "Only rankable ideas move or anchor a move: not archived and not DONE.",
+      "-o json prints the service's answer: {\"items\":[{\"id\",\"qualifiedId\",\"priority\"},...]}.",
+      "Refusals: 400 an anchor that is the idea itself, unknown, of another project, archived or DONE, 403 an agent, or the desk in another project, 404 an idea it does not know, 409 an idea that is archived or DONE."
+     ],
+     "examples": [
+      "qits ideas --entity qits-i-12 rank --above qits-i-7",
+      "qits ideas rank --entity qits-i-12 --below qits-i-7 -o json"
+     ],
+     "operationId": "reprioritizeIdea",
+     "method": "PUT",
+     "path": "/projects/api/ideas/{id}/priority",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.above",
+       "in": "body",
+       "name": "above",
+       "options": [
+        "--above"
+       ],
+       "type": "string",
+       "description": "The idea this one then sits directly above: its logical id or its UUID."
+      },
+      {
+       "key": "body.below",
+       "in": "body",
+       "name": "below",
+       "options": [
+        "--below"
+       ],
+       "type": "string",
+       "description": "The idea this one then sits directly below: its logical id or its UUID."
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "exactlyOne": [
+      "body.above",
+      "body.below"
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "items",
+      "columns": [
+       "qualifiedId",
+       "priority"
+      ]
+     }
+    },
+    {
+     "command": "ideas unarchive",
+     "summary": "Take an idea out of the archive, so the list shows it again.",
+     "notes": [
+      "It clears the archive and its reason. An idea that is not archived is answered as it is.",
+      "Refusals: 403 an agent, or the desk in another project, 404 an idea it does not know."
+     ],
+     "examples": [
+      "qits ideas --entity qits-i-12 unarchive"
+     ],
+     "operationId": "unarchiveIdea",
+     "method": "POST",
+     "path": "/projects/api/ideas/{id}/unarchive",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "status",
+       "archived",
+       "priority",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "ideas update",
+     "summary": "Edit an idea's title, description, enabledBy or priority.",
+     "notes": [
+      "Reads a JSON merge patch on stdin and sends it unchanged: a property left out stays as it is, null clears description, enabledBy or priority.",
+      "The rules are the create's; a priority is an integer, and an archived or DONE idea takes none (HTTP 409). To move an idea among the others, `qits ideas rank` is simpler. The status is derived and the archive has its own commands.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
+      "Refusals: 400 a patch it does not take, 403 an agent, or the desk in another project, 404 an idea it does not know."
+     ],
+     "examples": [
+      "qits ideas update </dev/null",
+      "echo '{\"title\":\"Share the build cache across runners\"}' | qits ideas --entity qits-i-12 update",
+      "echo '{\"enabledBy\":null}' | qits ideas update --entity qits-i-12"
+     ],
+     "operationId": "patchIdea",
+     "method": "PATCH",
+     "path": "/projects/api/ideas/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The idea: its logical id (such as qits-i-12) or its UUID, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A JSON merge patch (RFC 7396) of one idea: title, description, enabledBy, priority. An absent property is left alone; null clears description, enabledBy or priority. The status is derived and the archive has its own doors.",
+      "properties": {
+       "description": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "enabledBy": {
+        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "priority": {
+        "description": "The ranking: an integer, or null to clear it. Written only on an idea that is neither archived nor DONE (else 409). PUT /projects/api/ideas/{id}/priority ranks by drop instead.",
+        "format": "int32",
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "title": {
+        "description": "Cannot be cleared.",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "status",
+       "archived",
+       "priority",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "pitches add-version",
+     "summary": "Add a version to a pitch: the next number after its latest. Earlier versions stay as they are.",
+     "notes": [
+      "Reads the payload, {\"html\":\"...\",\"note\"?:\"...\"}, on stdin and sends it unchanged. \"html\" is a complete HTML document with inline styles and no scripts; \"note\" says what changed. The command prints the new version without its HTML.",
+      "Only the pitch's own agent may add a version, and an archived pitch takes none.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
+      "Refusals: 400 an empty html, 403 a caller that is not the pitch's agent, 404 a pitch it does not know, 409 an archived pitch, 413 html too large."
+     ],
+     "examples": [
+      "qits pitches add-version --pitch 6f1c0e2a-... </dev/null",
+      "jq -n --rawfile h board.html '{html:$h, note:\"Saved views under the filters\"}' | qits pitches add-version --pitch 6f1c0e2a-..."
+     ],
+     "operationId": "addPitchVersion",
+     "method": "POST",
+     "path": "/projects/api/pitches/{id}/versions",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--pitch"
+       ],
+       "type": "string",
+       "description": "The pitch: its id, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "The next version of a pitch.",
+      "properties": {
+       "html": {
+        "description": "The whole document, styles inline",
+        "type": "string"
+       },
+       "note": {
+        "description": "What changed",
+        "type": "string"
+       }
+      },
+      "required": [
+       "html"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "number",
+       "htmlBytes",
+       "note",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "pitches archive",
+     "summary": "Archive a pitch: hide it from the list. Nothing is deleted, and archiving an archived pitch changes nothing.",
+     "notes": [
+      "The pitch's agent, qits:admin, qits:admin-agent or qits:desk-admin may archive it.",
+      "Refusals: 403 a caller that is neither the pitch's agent nor an admin, 404 a pitch it does not know."
+     ],
+     "examples": [
+      "qits pitches archive --pitch 6f1c0e2a-..."
+     ],
+     "operationId": "archivePitch",
+     "method": "POST",
+     "path": "/projects/api/pitches/{id}/archive",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--pitch"
+       ],
+       "type": "string",
+       "description": "The pitch: its id, passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "title",
+       "agent",
+       "repositoryName",
+       "repositoryId",
+       "route",
+       "screenshot",
+       "kind",
+       "viewport",
+       "colorScheme",
+       "manifestVersion",
+       "latestVersion",
+       "archivedAt",
+       "createdAt",
+       "updatedAt",
+       "note"
+      ]
+     }
+    },
+    {
+     "command": "pitches create",
+     "summary": "Pitch a new mock of one of the UI builder's screenshots, as its first version.",
+     "notes": [
+      "Reads the payload, a JSON object, on stdin and sends it unchanged: {\"project\", \"repository\", \"route\", \"screenshot\", \"kind\", \"viewport\", \"colorScheme\"?, \"manifestVersion\", \"title\", \"note\"?, \"html\", \"versionNote\"?}.",
+      "\"project\" is the project's id or slug and \"repository\" the repository's id or name; \"route\", \"screenshot\" (the file in the freeze's manifest), \"kind\", \"viewport\", \"colorScheme\" and \"manifestVersion\" are the freeze's. \"html\" is a complete HTML document with inline styles and no scripts; \"versionNote\" says what version 1 is.",
+      "The command prints the pitch, its id first.",
+      "Only a named agent may create a pitch, in its own project; it becomes the pitch's owner.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
+      "Refusals: 400 a field it does not take or an empty html, 403 a caller that is not a named agent of the project, 404 a project or repository it does not know, 413 html too large."
+     ],
+     "examples": [
+      "qits pitches create </dev/null",
+      "jq -n --rawfile h board.html '{project:\"qits\", repository:\"qits-landing-app\", route:\"/work\", screenshot:\"work/board-desktop-dark.html\", kind:\"DATA\", viewport:\"DESKTOP\", colorScheme:\"DARK\", manifestVersion:\"2026.1113.1\", title:\"A darker board header\", html:$h}' | qits pitches create"
+     ],
+     "operationId": "createPitch",
+     "method": "POST",
+     "path": "/projects/api/pitches",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A new pitch and its version 1.",
+      "properties": {
+       "colorScheme": {
+        "enum": [
+         "LIGHT",
+         "DARK"
+        ],
+        "type": "string"
+       },
+       "html": {
+        "description": "The whole document, styles inline",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "DATA",
+         "NO_DATA",
+         "PENDING",
+         "ERROR"
+        ],
+        "type": "string"
+       },
+       "manifestVersion": {
+        "type": "string"
+       },
+       "note": {
+        "type": "string"
+       },
+       "project": {
+        "description": "The project's id or slug",
+        "type": "string"
+       },
+       "repository": {
+        "description": "A repository of the project, by id or name",
+        "type": "string"
+       },
+       "route": {
+        "type": "string"
+       },
+       "screenshot": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "versionNote": {
+        "description": "Version 1's note",
+        "type": "string"
+       },
+       "viewport": {
+        "enum": [
+         "PHONE",
+         "TABLET",
+         "DESKTOP"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "project",
+       "repository",
+       "route",
+       "screenshot",
+       "kind",
+       "viewport",
+       "manifestVersion",
+       "title",
+       "html"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "title",
+       "agent",
+       "repositoryName",
+       "repositoryId",
+       "route",
+       "screenshot",
+       "kind",
+       "viewport",
+       "colorScheme",
+       "manifestVersion",
+       "latestVersion",
+       "archivedAt",
+       "createdAt",
+       "updatedAt",
+       "note"
+      ]
+     }
+    },
+    {
+     "command": "pitches list",
+     "summary": "A project's pitches, the most recently changed first, without their HTML.",
+     "notes": [
+      "Each row is the id, the agent, the repository, the route, the screenshot, the latest version, when it was archived, the title and when it last changed.",
+      "The archived ones are left out unless --archived is given, which adds them beside the rest.",
+      "Refusals: 403 an agent or the desk in another project, 404 a project or repository it does not know."
+     ],
+     "examples": [
+      "qits pitches list --project qits",
+      "qits pitches list --project qits --agent ui-builder --repository qits-landing-app --route /work",
+      "qits pitches list --project qits --screenshot work/board-desktop-dark.html --archived -o json"
+     ],
+     "operationId": "listPitches",
+     "method": "GET",
+     "path": "/projects/api/pitches",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "agent",
+       "in": "query",
+       "name": "agent",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "Only this named agent's pitches, such as ui-builder."
+      },
+      {
+       "key": "archived",
+       "in": "query",
+       "name": "archived",
+       "options": [
+        "--archived"
+       ],
+       "type": "boolean",
+       "description": "Show the archived pitches too, beside the others."
+      },
+      {
+       "key": "project",
+       "in": "query",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its id or its slug.",
+       "required": true,
+       "completes": "projects list"
+      },
+      {
+       "key": "repository",
+       "in": "query",
+       "name": "repository",
+       "options": [
+        "--repository"
+       ],
+       "type": "string",
+       "description": "Only the pitches over this repository's screenshots: its id or its name."
+      },
+      {
+       "key": "route",
+       "in": "query",
+       "name": "route",
+       "options": [
+        "--route"
+       ],
+       "type": "string",
+       "description": "Only the pitches over this route, as the freeze names it (for example /work)."
+      },
+      {
+       "key": "screenshot",
+       "in": "query",
+       "name": "screenshot",
+       "options": [
+        "--screenshot"
+       ],
+       "type": "string",
+       "description": "Only the pitches over this screenshot: its file in the freeze's manifest."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "pitches",
+      "columns": [
+       "id",
+       "agent",
+       "repositoryName",
+       "route",
+       "screenshot",
+       "latestVersion",
+       "archivedAt",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "projects agent-capabilities",
+     "summary": "Show what each agent harness can do, as the agent containers last reported it: its version, its models, whether it is signed in, and who reported it when.",
+     "examples": [
+      "qits projects agent-capabilities",
+      "qits projects agent-capabilities -o json"
+     ],
+     "operationId": "getAgentCapabilities",
+     "method": "GET",
+     "path": "/projects/api/agent-capabilities",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "harnesses",
+      "columns": [
+       "harness",
+       "harnessVersion",
+       "models",
+       "authenticated",
+       "reportedBy",
+       "reportedAt"
+      ]
+     }
+    },
+    {
+     "command": "projects list",
+     "summary": "List the projects: slug, name and id.",
+     "examples": [
+      "qits projects list",
+      "qits projects list -o json"
+     ],
+     "operationId": "listProjects",
+     "method": "GET",
+     "path": "/projects/api/projects",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "entries",
+      "columns": [
+       "project.slug",
+       "project.name",
+       "project.id"
+      ]
+     }
+    },
+    {
+     "command": "projects wrapper-closings",
+     "summary": "Show where each VERIFIED ticket's wrapper closing stands, by ticket number: what the platform's close rules say of its wrapper branch, and the release request that carries it.",
+     "notes": [
+      "The verdict is NO_REQUEST (no request carries the wrapper branch), IN_FLIGHT (its request is still under way), CLOSING (the platform moves the ticket to DONE) or UNPROVEN (the request ended without proof of a delivery; only the git host can still close it).",
+      "-o json adds each ticket's wrapper branch and its request's id.",
+      "Refusals: 404 a project it does not know, 502 qits-release cannot be read."
+     ],
+     "examples": [
+      "qits projects wrapper-closings --project qits",
+      "qits projects wrapper-closings --project qits -o json"
+     ],
+     "operationId": "listWrapperClosings",
+     "method": "GET",
+     "path": "/projects/api/projects/{project}/wrapper-closings",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "project",
+       "in": "path",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its id or its slug.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "closings",
+      "columns": [
+       "ticket",
+       "verdict",
+       "step",
+       "requestQualifiedId",
+       "requestState",
+       "approval",
+       "version"
+      ]
+     }
+    },
+    {
+     "command": "work block",
+     "summary": "Block a ticket or an epic: say that the phase its status started cannot go on, and why. Use it when you stop and cannot take the work further.",
+     "notes": [
+      "The status does not move: it is the phase to resume, and the next status move clears the block. The reason lands on the item's comment thread, so write what is in the way concretely enough for somebody else to act on it.",
+      "A feature or a task runs no phase of its own: block its epic. An item that is VERIFIED, DONE or DROPPED cannot be blocked (HTTP 409).",
+      "Refusals: 403 your roles or another project, 404 an item it does not know, 409 a feature, a task or a status that starts no phase."
+     ],
+     "examples": [
+      "qits work --entity qits-100 block --reason 'The database team must confirm the new limit.'"
+     ],
+     "operationId": "setWorkBlocked",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/blocked",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.blocked",
+       "in": "body",
+       "name": "blocked",
+       "type": "boolean",
+       "description": "true to block, false to unblock",
+       "fixed": true
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "What is in the way, required to block; or why it can go on again, optional. It lands on the item's thread.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "block.archetype",
+       "block.status",
+       "block.blocked",
+       "block.blockSource",
+       "block.blockReason"
+      ]
+     }
+    },
+    {
+     "command": "work comment create",
+     "summary": "Add a comment to a work entity's thread.",
+     "notes": [
+      "Reads the payload, a JSON object such as {\"body\":\"...\"}, on stdin and sends it unchanged. The body is Markdown. You are its author. The command prints the comment's id, author and time once filed.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
+      "Refusals: 400 a payload it does not take, 403 your roles or another project's entity, 404 an entity it does not know."
+     ],
+     "examples": [
+      "echo '{\"body\":\"I can reproduce it.\"}' | qits work --entity qits-100 comment create",
+      "jq -n --rawfile b note.md '{body: $b}' | qits work comment create --entity qits-100 -o json",
+      "qits work --entity qits-100 comment create </dev/null"
+     ],
+     "operationId": "addWorkComment",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/comments",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A remark for a work entity's thread.",
+      "properties": {
+       "body": {
+        "description": "The remark, Markdown.",
+        "pattern": "\\S",
+        "type": "string"
+       }
+      },
+      "required": [
+       "body"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "comment.id",
+       "comment.author",
+       "comment.authorAgentOf",
+       "comment.createdAt"
+      ]
+     }
+    },
+    {
+     "command": "work comment delete",
+     "summary": "Delete a comment from a work entity's thread, as the comment's Delete button does.",
+     "notes": [
+      "Takes qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk; a plain agent gets HTTP 403.",
+      "Refusals: 403 your roles, 404 an entity it does not know or a comment that is not on its thread."
+     ],
+     "examples": [
+      "qits work --entity qits-100 comment delete --comment 8de195f1-631d-420a-893e-7baca2229be4"
+     ],
+     "operationId": "deleteWorkComment",
+     "method": "DELETE",
+     "path": "/projects/api/work/{qualifiedId}/comments/{commentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "commentId",
+       "in": "path",
+       "name": "commentId",
+       "options": [
+        "--comment"
+       ],
+       "type": "string",
+       "description": "The comment to delete: its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "success"
+      ]
+     }
+    },
+    {
+     "command": "work comment update",
+     "summary": "Edit a comment on a work entity's thread.",
+     "notes": [
+      "Reads a JSON merge patch, such as {\"body\":\"...\"}, on stdin and sends it unchanged. The author stays who it was. Only the comment's author may edit it; anybody else gets HTTP 403.",
+      "--comment is the comment's full id, as `qits work comment create` printed it. A comment that is not on the entity's thread is HTTP 404.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
+      "Refusals: 400 a patch it does not take, 403 a comment of somebody else, 404 an entity it does not know or a comment that is not on its thread."
+     ],
+     "examples": [
+      "echo '{\"body\":\"Fixed in 2026.929.1.\"}' | qits work --entity qits-100 comment update --comment 8de195f1-631d-420a-893e-7baca2229be4",
+      "qits work --entity qits-100 comment update </dev/null"
+     ],
+     "operationId": "editWorkComment",
+     "method": "PATCH",
+     "path": "/projects/api/work/{qualifiedId}/comments/{commentId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "commentId",
+       "in": "path",
+       "name": "commentId",
+       "options": [
+        "--comment"
+       ],
+       "type": "string",
+       "description": "The comment to edit: its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A JSON merge patch (RFC 7396) of one comment. body is the only property and is required: it replaces the text, and may not be null or blank. id, entityId, author, authorAgentOf, createdAt, updatedAt and editable are server-owned; any other property is refused as unknown.",
+      "properties": {
+       "body": {
+        "description": "The remark as it should now read, Markdown.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "body"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "comment.id",
+       "comment.author",
+       "comment.authorAgentOf",
+       "comment.updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "work delete",
+     "summary": "Delete a work item, its children and their comment threads. The audit log keeps them.",
+     "notes": [
+      "An agent may delete a feature or a task of its own project while the epic is REPORTED; deleting an epic or a ticket takes qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk.",
+      "Refusals: 403 an epic or a ticket for an agent, or another project, 404 an item it does not know, 409 a feature or a task of an epic past REPORTED, or an issue (move it to OBSOLETE instead)."
+     ],
+     "examples": [
+      "qits work --entity qits-104 delete"
+     ],
+     "operationId": "deleteWork",
+     "method": "DELETE",
+     "path": "/projects/api/work/{qualifiedId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "success"
+      ]
+     }
+    },
+    {
+     "command": "work dispatch",
+     "summary": "Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons of the item's page.",
+     "notes": [
+      "--mode FLOW runs the phase the item's status starts and every phase after it, until a status starts none. --mode PHASE runs that one phase, then stops. A machine at REFINED waits for a person to move it to READY_FOR_DEV, unless the project's delivery desk may start refined items (`qits projects delivery` shows whether it may).",
+      "It prints the item, the mode, the phase started, the agent's branch and the assignee.",
+      "Pressing takes qits:admin, or the project's delivery desk, which names the rule it presses under; a plain agent is answered HTTP 403.",
+      "The service refuses a status that starts no phase, a feature or a task, a blocked item, an item at REFINED or READY_FOR_DEV whose needs are not all met, or a project with no wrapper (HTTP 409), and says why.",
+      "Refusals: 400 a mode it does not know, 403 your roles, 404 an item it does not know, 409 an item no phase can start from."
+     ],
+     "examples": [
+      "qits work --entity qits-100 dispatch --mode flow",
+      "qits work dispatch --entity qits-100 --mode PHASE -o json",
+      "qits work --entity qits-100 dispatch --mode FLOW --rule backlog-order"
+     ],
+     "operationId": "dispatchWork",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/dispatch",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.mode",
+       "in": "body",
+       "name": "mode",
+       "options": [
+        "--mode"
+       ],
+       "type": "string",
+       "description": "FLOW (every phase from here on) or PHASE (the next one only), in any case.",
+       "required": true
+      },
+      {
+       "key": "body.rule",
+       "in": "body",
+       "name": "rule",
+       "options": [
+        "--rule"
+       ],
+       "type": "string",
+       "description": "The delivery desk's rule the press is made under (backlog-order, start-refined, resume-orphaned; the older backlog-newest-first is still accepted). Required for the desk; the service ignores it for anyone else."
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "dispatch.entityId",
+       "dispatch.mode",
+       "dispatch.phase",
+       "dispatch.branch",
+       "dispatch.assignee"
+      ]
+     }
+    },
+    {
+     "command": "work dossier assets",
+     "summary": "List the figures an epic's dossier shows, by label: id, kind, label, how many pages name it, when it was inlined and its Markdown line.",
+     "notes": [
+      "`qits work dossier inline` adds one. -o json adds its type, its URL and the ids of the pages that name it.",
+      "Refusals: 404 an item that is not an epic."
+     ],
+     "examples": [
+      "qits work --entity qits-100 dossier assets",
+      "qits work dossier assets --entity qits-100 -o json"
+     ],
+     "operationId": "listWorkDossierAssets",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/dossier-assets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "assets",
+      "columns": [
+       "id",
+       "kind",
+       "label",
+       "pageIds",
+       "createdAt",
+       "markdown"
+      ]
+     }
+    },
+    {
+     "command": "work dossier delete",
+     "summary": "Delete a dossier page. The pages after it close the gap.",
+     "notes": [
+      "Deleting somebody's page is not a way to disagree with it: rewrite the part that is wrong, and delete only what you added and no longer mean. On an epic, a figure no other page shows goes with it.",
+      "Refusals: 403 another project, 404 no such item or page, 409 an epic past REPORTED."
+     ],
+     "examples": [
+      "qits work --entity qits-100 dossier delete --page old-notes"
+     ],
+     "operationId": "deleteWorkDossierPage",
+     "method": "DELETE",
+     "path": "/projects/api/work/{qualifiedId}/dossier/{page}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "page",
+       "in": "path",
+       "name": "page",
+       "options": [
+        "--page"
+       ],
+       "type": "string",
+       "description": "The page to delete: its slug or its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "success"
+      ]
+     }
+    },
+    {
+     "command": "work dossier get",
+     "summary": "Read one dossier page in full: its title, its Markdown body and its version.",
+     "notes": [
+      "Read a page before you rewrite it: `qits work dossier put` needs the version this answers, and a page is somebody's prose.",
+      "Refusals: 404 no such item or no such page."
+     ],
+     "examples": [
+      "qits work --entity qits-100 dossier get --page data-flow",
+      "qits work dossier get --entity qits-100 --page data-flow -o json"
+     ],
+     "operationId": "getWorkDossierPage",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/dossier/{page}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "page",
+       "in": "path",
+       "name": "page",
+       "options": [
+        "--page"
+       ],
+       "type": "string",
+       "description": "The page: its slug or its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "slug",
+       "id",
+       "title",
+       "position",
+       "version",
+       "updatedAt"
+      ],
+      "text": "body"
+     }
+    },
+    {
+     "command": "work dossier inline",
+     "summary": "Copy a sketch or a design of an epic's refinement into the epic's dossier, and print the exact Markdown line to paste into a page.",
+     "notes": [
+      "IMAGE is a sketch from the refinement's Sketch tab, DESIGN a design (`qits work design list`). The line renders as a picture or as a framed document. The copy keeps rendering after the refinement is gone, and inlining the same figure again gives the same line, not a second copy.",
+      "Never write a figure URL by hand: it ends up naming something that does not exist or belongs to another epic, and the page shows it broken.",
+      "The table prints the Markdown line alone; -o json prints the figure's id, kind, label and URL too.",
+      "Refusals: 403 another project, 404 an item that is not an epic or no such figure in its refinement."
+     ],
+     "examples": [
+      "qits work --entity qits-100 dossier inline --source 6f1c0e2a-... --kind design"
+     ],
+     "operationId": "inlineWorkDossierAsset",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/dossier-assets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.kind",
+       "in": "body",
+       "name": "kind",
+       "options": [
+        "--kind"
+       ],
+       "type": "string",
+       "description": "IMAGE for a sketch, DESIGN for a design, in any case.",
+       "required": true
+      },
+      {
+       "key": "body.sourceId",
+       "in": "body",
+       "name": "sourceId",
+       "options": [
+        "--source"
+       ],
+       "type": "string",
+       "description": "The sketch's or the design's id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "text": "markdown"
+     }
+    },
+    {
+     "command": "work dossier list",
+     "summary": "List the pages of an epic's or a ticket's dossier in reading order: position, slug, title, version and when it last changed.",
+     "notes": [
+      "Read this before you add a page, so the new page does not repeat one that is there.",
+      "-o json includes each page's Markdown body.",
+      "Refusals: 404 an item it does not know or one with no dossier."
+     ],
+     "examples": [
+      "qits work --entity qits-100 dossier list",
+      "qits work dossier list --entity qits-100 -o json"
+     ],
+     "operationId": "listWorkDossier",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/dossier",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "pages",
+      "columns": [
+       "position",
+       "slug",
+       "title",
+       "version",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "work dossier move",
+     "summary": "Move a dossier page to a position in the reading order, counted from 0.",
+     "notes": [
+      "The pages between its old and new place shift to close the gap.",
+      "Reading order is the only structure a dossier has: there is no nesting, and a page's own headings are its second level.",
+      "Refusals: 403 another project, 404 no such item or page, 409 an epic past REPORTED."
+     ],
+     "examples": [
+      "qits work --entity qits-100 dossier move --page data-flow --position 0"
+     ],
+     "operationId": "moveWorkDossierPage",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/dossier/{page}/move",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.position",
+       "in": "body",
+       "name": "position",
+       "options": [
+        "--position"
+       ],
+       "type": "integer",
+       "description": "Where it goes, counted from 0.",
+       "required": true
+      },
+      {
+       "key": "page",
+       "in": "path",
+       "name": "page",
+       "options": [
+        "--page"
+       ],
+       "type": "string",
+       "description": "The page to move: its slug or its id.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "slug",
+       "id",
+       "title",
+       "position",
+       "version",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "work rank",
+     "summary": "Move a work item in the order of its siblings: directly above or directly below one of them.",
+     "notes": [
+      "Give exactly one of --above and --below.",
+      "The siblings are the children of the same parent. For an item without a parent they are the project's other items without one, issues left out.",
+      "It prints each item whose priority the move wrote, highest first: its qualified id and its new priority.",
+      "Only open items move or anchor a move: not DONE and not DROPPED.",
+      "Refusals: 400 an anchor that is the item itself, unknown, no sibling, DONE or DROPPED, 403 an agent in another project, 404 an item it does not know, 409 an item that is DONE or DROPPED."
+     ],
+     "examples": [
+      "qits work --entity qits-100 rank --above qits-90",
+      "qits work rank --entity qits-100 --below qits-90 -o json"
+     ],
+     "operationId": "reprioritizeWork",
+     "method": "PUT",
+     "path": "/projects/api/work/{qualifiedId}/priority",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.above",
+       "in": "body",
+       "name": "above",
+       "options": [
+        "--above"
+       ],
+       "type": "string",
+       "description": "The sibling this item then sits directly above: its qualified id or its id."
+      },
+      {
+       "key": "body.below",
+       "in": "body",
+       "name": "below",
+       "options": [
+        "--below"
+       ],
+       "type": "string",
+       "description": "The sibling this item then sits directly below: its qualified id or its id."
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "exactlyOne": [
+      "body.above",
+      "body.below"
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "items",
+      "columns": [
+       "qualifiedId",
+       "priority"
+      ]
+     }
+    },
+    {
+     "command": "work refinement show",
+     "summary": "Show an epic's or a ticket's refinement room: its id, its item, its label and its status, such as PROVISIONING, RUNNING or STOPPED.",
+     "notes": [
+      "It never opens a room. An item with no room answers no room and exits with 0.",
+      "Refusals: 403 an agent in another project, 404 an item it does not know."
+     ],
+     "examples": [
+      "qits work --entity qits-100 refinement show",
+      "qits work --entity qits-100 refinement show -o json"
+     ],
+     "operationId": "getWorkRefinement",
+     "method": "GET",
+     "path": "/projects/api/work/{qualifiedId}/refinement",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "refinement.id",
+       "refinement.entityId",
+       "refinement.label",
+       "refinement.runtimeStatus"
+      ]
+     }
+    },
+    {
+     "command": "work replace",
+     "summary": "Write a work item's whole state, as the work item page's Reshape does.",
+     "notes": [
+      "Reads the item's full state, a JSON object with its archetype, on stdin and sends it unchanged. A property left out is cleared, so read the item with `qits work details -o json` first and send it back changed. The archetype in the body may differ from the item's: that reshapes it.",
+      "For a few fields, use `qits work update`.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
+      "Refusals: 400 a state it does not take, 403 your roles or another project, 404 an item it does not know, 409 a status move that belongs to `qits work status`."
+     ],
+     "examples": [
+      "qits work --entity qits-100 replace </dev/null",
+      "jq '.title = \"The log view stops at 64 KiB\"' item.json | qits work --entity qits-100 replace"
+     ],
+     "operationId": "putWork",
+     "method": "PUT",
+     "path": "/projects/api/work/{qualifiedId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "properties": {
+       "acceptanceCriteria": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "archetype": {
+        "enum": [
+         "EPIC",
+         "TICKET",
+         "FEATURE",
+         "TASK",
+         "ISSUE"
+        ],
+        "type": "string"
+       },
+       "assignee": {
+        "type": "string"
+       },
+       "description": {
+        "type": "string"
+       },
+       "impetus": {
+        "type": "string"
+       },
+       "implementedAt": {
+        "examples": [
+         "2022-03-10T16:15:50Z"
+        ],
+        "format": "date-time",
+        "type": "string"
+       },
+       "membership": {
+        "properties": {
+         "parent": {
+          "type": "string"
+         },
+         "position": {
+          "format": "int32",
+          "type": "integer"
+         }
+        },
+        "type": "object"
+       },
+       "outcome": {
+        "enum": [
+         "DUPLICATE",
+         "RESOLVED_ELSEWHERE",
+         "SUPERSEDED",
+         "OBSOLETE",
+         "INVALID",
+         "WONT_DO"
+        ],
+        "type": "string"
+       },
+       "repositoryId": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string"
+       },
+       "supersededBy": {
+        "type": "string"
+       },
+       "ticketType": {
+        "enum": [
+         "BUG",
+         "IMPROVEMENT",
+         "MAINTENANCE"
+        ],
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "archetype",
+       "status",
+       "outcome",
+       "blocked",
+       "unmetNeeds",
+       "tags",
+       "assignee",
+       "title",
+       "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "work unblock",
+     "summary": "Unblock a ticket or an epic: say that what was in the way is gone and its phase can go on. Do it as soon as you know, whoever blocked it.",
+     "notes": [
+      "No status moves. --reason is optional and says why it can go on again.",
+      "Refusals: 403 your roles or another project, 404 an item it does not know."
+     ],
+     "examples": [
+      "qits work --entity qits-100 unblock",
+      "qits work --entity qits-100 unblock --reason 'The limit is confirmed.' -o json"
+     ],
+     "operationId": "setWorkBlocked",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/blocked",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.blocked",
+       "in": "body",
+       "name": "blocked",
+       "type": "boolean",
+       "description": "true to block, false to unblock",
+       "fixed": false
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "What is in the way, required to block; or why it can go on again, optional. It lands on the item's thread."
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work entity: its id or its qualified id (qits-100), passed to the service as it is.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "block.archetype",
+       "block.status",
+       "block.blocked",
+       "block.blockSource",
+       "block.blockReason"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"f4f44f0ff7a550dd335abb2f3629557de02aa80f607df6b43d02cea4ccc7c99e\"",
-   "commands": []
+   "etag": "\"46a76151db70f55c7c78c09eab7887cb35c459dcc432096c6ee55755281d369b\"",
+   "groups": {
+    "artifacts": {
+     "summary": "The platform's artifacts store, qits-artifacts."
+    },
+    "artifacts daemon": {
+     "summary": "The daemons and CLI binaries in the store."
+    },
+    "artifacts docs": {
+     "summary": "The docs sites in the store: contracts, routes, user flows, changelogs and more."
+    },
+    "artifacts image": {
+     "summary": "The images in the store."
+    },
+    "artifacts maven": {
+     "summary": "The Maven artifacts in the store."
+    },
+    "artifacts mirror": {
+     "summary": "The mirror: what the store caches of outside registries."
+    },
+    "artifacts npm": {
+     "summary": "The npm packages in the store."
+    },
+    "artifacts sbom": {
+     "summary": "The SBOMs in the store."
+    }
+   },
+   "commands": [
+    {
+     "command": "artifacts daemon versions",
+     "summary": "List the published versions of one daemon, newest first",
+     "notes": [
+      "An unknown name gives an empty list.",
+      "accessedAt is empty while nothing downloaded the version."
+     ],
+     "examples": [
+      "qits artifacts daemon versions --name qits-platform-access-cli"
+     ],
+     "operationId": "listDaemonVersions",
+     "method": "GET",
+     "path": "/artifacts/api/repositories/{repo}/daemons/{daemon}/versions",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "daemon",
+       "in": "path",
+       "name": "daemon",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The daemon, such as qits-platform-access-cli.",
+       "required": true
+      },
+      {
+       "key": "repo",
+       "in": "path",
+       "name": "repo",
+       "type": "string",
+       "fixed": "daemons"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "versions",
+      "columns": [
+       "version",
+       "sizeBytes",
+       "digest",
+       "publishedAt",
+       "accessedAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts docs versions",
+     "summary": "List the published versions of one docs site, newest first",
+     "notes": [
+      "An unknown name gives an empty list.",
+      "-o json also shows each version's metadata, such as the repository, the commit and the release request it was published from."
+     ],
+     "examples": [
+      "qits artifacts docs versions --site @contracts/qits-artifacts-goservice"
+     ],
+     "operationId": "listDocsVersionSummaries",
+     "method": "GET",
+     "path": "/artifacts/api/repositories/{repo}/docs/{site}/versions",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "repo",
+       "in": "path",
+       "name": "repo",
+       "type": "string",
+       "fixed": "docs"
+      },
+      {
+       "key": "site",
+       "in": "path",
+       "name": "site",
+       "options": [
+        "--site"
+       ],
+       "type": "string",
+       "description": "The docs site, such as @contracts/qits-artifacts-goservice.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "versions",
+      "columns": [
+       "version",
+       "fileCount",
+       "sizeBytes",
+       "publishedAt",
+       "accessedAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts image list",
+     "summary": "List the platform's images by name, with their tags, manifests and size",
+     "notes": [
+      "sizeBytes counts a layer that several manifests of the image share once."
+     ],
+     "examples": [
+      "qits artifacts image list"
+     ],
+     "operationId": "listImages",
+     "method": "GET",
+     "path": "/artifacts/api/repositories/{repo}/images",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "repo",
+       "in": "path",
+       "name": "repo",
+       "type": "string",
+       "fixed": "qits"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "images",
+      "columns": [
+       "name",
+       "tagCount",
+       "manifestCount",
+       "sizeBytes"
+      ]
+     }
+    },
+    {
+     "command": "artifacts image manifests",
+     "summary": "List the manifests of one image by digest, tagged or not",
+     "notes": [
+      "An unknown name gives an empty list."
+     ],
+     "examples": [
+      "qits artifacts image manifests --name qits-artifacts-goservice"
+     ],
+     "operationId": "listImageManifestSummaries",
+     "method": "GET",
+     "path": "/artifacts/api/repositories/{repo}/images/{image}/manifests",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "image",
+       "in": "path",
+       "name": "image",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The image without its repository, as `artifacts image list` shows it.",
+       "required": true,
+       "completes": "artifacts image list"
+      },
+      {
+       "key": "repo",
+       "in": "path",
+       "name": "repo",
+       "type": "string",
+       "fixed": "qits"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "manifests",
+      "columns": [
+       "digest",
+       "tags",
+       "mediaType",
+       "sizeBytes",
+       "createdAt",
+       "accessedAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts image tags",
+     "summary": "List the tags of one image, by tag",
+     "notes": [
+      "An unknown name gives an empty list.",
+      "createdAt is when the tag last came to name its digest."
+     ],
+     "examples": [
+      "qits artifacts image tags --name qits-artifacts-goservice"
+     ],
+     "operationId": "listImageTagSummaries",
+     "method": "GET",
+     "path": "/artifacts/api/repositories/{repo}/images/{image}/tags",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "image",
+       "in": "path",
+       "name": "image",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The image without its repository, as `artifacts image list` shows it.",
+       "required": true,
+       "completes": "artifacts image list"
+      },
+      {
+       "key": "repo",
+       "in": "path",
+       "name": "repo",
+       "type": "string",
+       "fixed": "qits"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "tags",
+      "columns": [
+       "tag",
+       "digest",
+       "sizeBytes",
+       "createdAt",
+       "accessedAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts maven versions",
+     "summary": "List the published versions of one Maven artifact, by version text",
+     "notes": [
+      "An unknown name gives an empty list."
+     ],
+     "examples": [
+      "qits artifacts maven versions --name eu.wohlben.qits:qits-eventstream"
+     ],
+     "operationId": "listMavenVersionSummaries",
+     "method": "GET",
+     "path": "/artifacts/api/repositories/{repo}/maven-packages/{coordinate}/versions",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "coordinate",
+       "in": "path",
+       "name": "coordinate",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The artifact as <groupId:artifactId>.",
+       "required": true
+      },
+      {
+       "key": "repo",
+       "in": "path",
+       "name": "repo",
+       "type": "string",
+       "fixed": "maven"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "versions",
+      "columns": [
+       "version",
+       "files",
+       "sizeBytes",
+       "publishedAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts mirror packages",
+     "summary": "List what one cache of the mirror holds",
+     "notes": [
+      "The table shows how many versions of a package are cached; -o json lists them.",
+      "An unknown cache is HTTP 404."
+     ],
+     "examples": [
+      "qits artifacts mirror packages --repository npmjs"
+     ],
+     "operationId": "listMirrorRepositoryPackages",
+     "method": "GET",
+     "path": "/artifacts/api/mirror/repositories/{repository}/packages",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "repository",
+       "in": "path",
+       "name": "repository",
+       "options": [
+        "--repository"
+       ],
+       "type": "string",
+       "description": "The cache, as `artifacts mirror repositories` names it.",
+       "required": true,
+       "completes": "artifacts mirror repositories"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "packages",
+      "columns": [
+       "name",
+       "versions",
+       "sizeBytes",
+       "lastAccessedAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts mirror repositories",
+     "summary": "List the caches of the mirror, one per outside registry",
+     "notes": [
+      "evictionWindow is how long an unused entry stays, as an ISO-8601 duration."
+     ],
+     "examples": [
+      "qits artifacts mirror repositories"
+     ],
+     "operationId": "listMirrorRepositories",
+     "method": "GET",
+     "path": "/artifacts/api/mirror/repositories",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "repositories",
+      "columns": [
+       "name",
+       "type",
+       "upstream",
+       "evictionWindow",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts mirror upstreams",
+     "summary": "List the image registries the mirror stands in for",
+     "notes": [
+      "namespace is the repository its images are pulled from here: docker.io/library/node is hub/library/node."
+     ],
+     "examples": [
+      "qits artifacts mirror upstreams"
+     ],
+     "operationId": "listMirrorUpstreams",
+     "method": "GET",
+     "path": "/artifacts/api/mirror/upstreams",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "upstreams",
+      "columns": [
+       "host",
+       "namespace",
+       "cachedImages",
+       "createdAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts npm versions",
+     "summary": "List the published versions of one npm package, by version text",
+     "notes": [
+      "An unknown name gives an empty list."
+     ],
+     "examples": [
+      "qits artifacts npm versions --name @qits/ui-components"
+     ],
+     "operationId": "listNpmVersionSummaries",
+     "method": "GET",
+     "path": "/artifacts/api/repositories/{repo}/packages/{package}/versions",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:ci-run",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "package",
+       "in": "path",
+       "name": "package",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The package with its scope, such as @qits/ui-components.",
+       "required": true
+      },
+      {
+       "key": "repo",
+       "in": "path",
+       "name": "repo",
+       "type": "string",
+       "fixed": "npm"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "versions",
+      "columns": [
+       "version",
+       "distTags",
+       "tarballSizeBytes",
+       "publishedAt"
+      ]
+     }
+    },
+    {
+     "command": "artifacts sbom versions",
+     "summary": "List the SBOMs the store holds for one package, newest first",
+     "notes": [
+      "`qits maintenance sbom versions` shows which of them qits-maintenance has read.",
+      "A package without an SBOM is HTTP 404, an unknown type HTTP 400."
+     ],
+     "examples": [
+      "qits artifacts sbom versions --type maven --name eu.wohlben.qits:qits-eventstream"
+     ],
+     "operationId": "listSbomVersions",
+     "method": "GET",
+     "path": "/artifacts/sboms/{packageType}/{packageName}",
+     "args": [
+      {
+       "key": "packageName",
+       "in": "path",
+       "name": "packageName",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The package as its release names it: qits/qits-ci, eu.wohlben.qits:qits-eventstream, @qits/ui-components.",
+       "required": true
+      },
+      {
+       "key": "packageType",
+       "in": "path",
+       "name": "packageType",
+       "options": [
+        "--type"
+       ],
+       "type": "string",
+       "description": "The kind of package: daemon, docker, go, maven or npm.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "versions",
+      "columns": [
+       "version",
+       "specVersion",
+       "sizeBytes",
+       "createdAt",
+       "digest"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "release",
@@ -2798,7 +5704,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"611daafc52016c3d7354785919468446ae1c6ff23e848fb8e0cbd66908b8011e\"",
+   "etag": "\"71199e89aeac13b3a69f89fa7846433093b53c24c0262c67bcc2514ed07842de\"",
    "groups": {
     "workspaces": {
      "summary": "The workspaces of qits-workspaces, with every action the landing app's workspace pages offer: the slots and their containers, and a container's sign-in and plugins (agents).",
@@ -2850,7 +5756,8 @@
        "type": "integer",
        "description": "The slot's number.",
        "minimum": 1,
-       "required": true
+       "required": true,
+       "label": "workspace"
       }
      ],
      "answerType": "application/json",
@@ -2888,7 +5795,8 @@
        "position": 1,
        "type": "string",
        "description": "The plugin's id, as the catalogue names it.",
-       "required": true
+       "required": true,
+       "label": "plugin"
       },
       {
        "key": "workspaceId",
@@ -2983,7 +5891,8 @@
        "position": 1,
        "type": "string",
        "description": "The rough notes.",
-       "required": true
+       "required": true,
+       "label": "notes"
       },
       {
        "key": "body.preamble",
@@ -3087,7 +5996,8 @@
        "position": 1,
        "type": "string",
        "description": "The work item: its qualified id (qits-123) or its id. The service takes either.",
-       "required": true
+       "required": true,
+       "label": "work"
       }
      ],
      "answerType": "application/json",
@@ -3161,7 +6071,8 @@
        "type": "integer",
        "description": "The slot's number.",
        "minimum": 1,
-       "required": true
+       "required": true,
+       "label": "workspace"
       }
      ],
      "answerType": "application/json",
@@ -3203,7 +6114,8 @@
        "type": "integer",
        "description": "The slot's number.",
        "minimum": 1,
-       "required": true
+       "required": true,
+       "label": "workspace"
       }
      ],
      "answerType": "application/json",
@@ -3244,7 +6156,8 @@
        "type": "integer",
        "description": "The slot's number.",
        "minimum": 1,
-       "required": true
+       "required": true,
+       "label": "workspace"
       }
      ],
      "answerType": "application/json",

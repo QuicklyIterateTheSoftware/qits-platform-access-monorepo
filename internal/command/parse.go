@@ -173,6 +173,24 @@ func (p *parser) option(arg *index.Arg, name, value string, attached bool, next 
 	return p.text(arg, "option '"+name+"'", text)
 }
 
+// listed is a text in the spelling of the values the spec lists, whatever its
+// case. Another value is refused here, as the Java CLI does.
+func (p *parser) listed(arg *index.Arg, where, text string) (any, error) {
+	var names []string
+	for _, value := range arg.Enum {
+		if name, ok := value.(string); ok {
+			if strings.EqualFold(name, text) {
+				return name, nil
+			}
+			names = append(names, name)
+		}
+	}
+	if len(names) == 0 || strings.TrimSpace(text) == "" { // blank is as if it was not given
+		return text, nil
+	}
+	return nil, p.usage("Invalid value for %s: expected one of [%s] (case-insensitive) but was '%s'", where, strings.Join(names, ", "), text)
+}
+
 // text converts and stores a value. where names it in a message.
 func (p *parser) text(arg *index.Arg, where, text string) error {
 	one := func(kind, text string) (any, error) {
@@ -196,7 +214,7 @@ func (p *parser) text(arg *index.Arg, where, text string) error {
 			}
 			return on, nil
 		}
-		return text, nil
+		return p.listed(arg, where, text)
 	}
 	if arg.Type != "array" {
 		value, err := one(arg.Type, text)

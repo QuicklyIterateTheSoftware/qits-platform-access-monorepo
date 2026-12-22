@@ -178,7 +178,7 @@ func TestHelp(t *testing.T) {
 	for _, d := range helps(goes, java) {
 		got = append(got, d.text)
 	}
-	want := []string{"only Go has <id>", "only Go has --kind= (required)", "only Go has --limit=", "only Java has <the id>", "only Java has --kind=",
+	want := []string{"only Go has <id>", "Go requires --kind=", "only Go has --limit=", "only Java has <the id>",
 		"only Java has --kind-url=", "only Java has --limit", "only Java has exit code 3", "only Go has example qits x"}
 	if !slices.Equal(got, want) {
 		t.Errorf("%q", got)
@@ -188,7 +188,7 @@ func TestHelp(t *testing.T) {
 func TestTools(t *testing.T) {
 	goes := map[string]tool{"a_b": {arguments: []string{"id: string (required)", "x: string"}, reads: true}, "c": {}}
 	java := map[string]tool{"a_b": {arguments: []string{"id: string", "x: string"}}, "d": {}}
-	for command, want := range map[string]int{"a b": 3, "c": 1, "d": 1, "e": 0} {
+	for command, want := range map[string]int{"a b": 2, "c": 1, "d": 1, "e": 0} {
 		if got := catalogues(command, goes, java); len(got) != want {
 			t.Error(command, got)
 		}
