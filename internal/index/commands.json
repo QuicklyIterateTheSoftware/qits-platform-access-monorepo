@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T13:24:18Z",
+ "madeAt": "2026-12-22T13:31:02Z",
  "services": [
   {
    "service": "certificates",
@@ -501,7 +501,7 @@
   {
    "service": "dns",
    "specVersion": "1",
-   "etag": "\"dd7dc243a5b5ca369f21c457c6bc47828210d87cd48bcba537c882a8341345ab\"",
+   "etag": "\"e2b87803df241ef94bbdc48215df7ff9dfe5485a58900aa1edc85f475d688bdd\"",
    "commands": []
   },
   {
@@ -518,8 +518,71 @@
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
-   "etag": "\"94758a158c3a895dc2aff27b29ee6941992ba1026e5c10bcddd8112119dc633f\"",
-   "commands": []
+   "etag": "\"43eec87051487fcc0c3442a864bf0ed50d1bda14ffb09a8c978a52f383e673c6\"",
+   "commands": [
+    {
+     "command": "events names",
+     "summary": "List the names of all events in the events log.",
+     "examples": [
+      "qits events names"
+     ],
+     "operationId": "listEventNames",
+     "method": "GET",
+     "path": "/events/api/events/names",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json"
+    },
+    {
+     "command": "events show",
+     "summary": "Show one event of the events log: its name, when it happened, who published it, what caused it, and its payload.",
+     "notes": [
+      "In -o json, the payload is a text that holds JSON, unlike in `qits events`.",
+      "An event nobody knows is HTTP 404."
+     ],
+     "examples": [
+      "qits events show <id>",
+      "qits events show <id> -o json"
+     ],
+     "operationId": "getEvent",
+     "method": "GET",
+     "path": "/events/api/events/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "string",
+       "description": "The event's id, as `qits events` and `qits events query` print it.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "event.id",
+       "event.name",
+       "event.occurredAt",
+       "event.publisher",
+       "event.parentId",
+       "event.payload"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "githost",
@@ -1620,8 +1683,107 @@
   {
    "service": "onboarding",
    "specVersion": "1",
-   "etag": "\"a7e4a99713aaf29f9acea30d98c3a7bce0a6e019166c0bcd7db73ce0b021e73a\"",
-   "commands": []
+   "etag": "\"ec3c3c2e71589e8a8f7f70f18bf286d3b85443e52c75467bcd547b9a62bd6a50\"",
+   "groups": {
+    "onboarding tokens": {
+     "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
+    }
+   },
+   "commands": [
+    {
+     "command": "onboarding audit",
+     "summary": "Show the onboarding audit, newest first: every mint, revoke, redeem and hand-over, who did it and how it ended.",
+     "examples": [
+      "qits onboarding audit",
+      "qits onboarding audit --token-id <id>",
+      "qits onboarding audit --limit 20 -o json"
+     ],
+     "operationId": "listAudit",
+     "method": "GET",
+     "path": "/onboarding/api/audit",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "At most this many, 1 to 1000. Default: the service's, 100.",
+       "minimum": -2147483648,
+       "maximum": 2147483647
+      },
+      {
+       "key": "tokenId",
+       "in": "query",
+       "name": "tokenId",
+       "options": [
+        "--token-id"
+       ],
+       "type": "string",
+       "description": "Only this token's entries."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "entries",
+      "columns": [
+       "at",
+       "operation",
+       "outcome",
+       "kind",
+       "tokenId",
+       "actor",
+       "reason",
+       "detail"
+      ]
+     }
+    },
+    {
+     "command": "onboarding tokens revoke",
+     "summary": "Revoke an onboarding token that is still active, so it can never be redeemed.",
+     "notes": [
+      "A token already redeemed is not revoked here: revoke its device on the network-access page (or with `qits network-access`). Needs qits:admin.",
+      "Refusals: 404 no such token, 409 the token is not active (redeemed, expired or revoked)."
+     ],
+     "examples": [
+      "qits onboarding tokens revoke <id>",
+      "qits onboarding tokens revoke <id> -o json"
+     ],
+     "operationId": "revokeToken",
+     "method": "DELETE",
+     "path": "/onboarding/api/tokens/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "position": 1,
+       "type": "string",
+       "description": "The token's id, as list shows it.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "label",
+       "state"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "orchestrator",
@@ -4483,6 +4645,11 @@
    "commands": []
   },
   {
+   "service": "stt",
+   "specVersion": "2026.812.171728",
+   "commands": []
+  },
+  {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"ac5c67b70dfe280c153e62d82c87dccb2aa845fae301d4483b78b28da3879cb7\"",
@@ -5721,7 +5888,7 @@
   },
   {
    "service": "toggles",
-   "specVersion": "2026.1222.93657",
+   "specVersion": "2026.1222.132131",
    "commands": []
   },
   {

@@ -52,6 +52,14 @@ allowed:
     is: 'stderr: Go «DELETE \S+ answered HTTP (404|409): .*'
     why: the service's own message instead of Java's; the exit code is the same
     ticket: qits-4469
+  - command: onboarding tokens revoke
+    is: 'stderr: Go «\S+ \S+ answered HTTP (404|409): .*'
+    why: the service's own message instead of Java's; the exit code is the same
+    ticket: qits-4481
+  - command: signing-keys show
+    is: 'stderr: Go «\S+ \S+ answered HTTP 404: .*'
+    why: the service's own message; the help says to run generate
+    ticket: qits-4484
   - command: remembered-devices revoke
     is: '(json: Go prints nothing, Java text.*|table: Go «», Java «Revoked .*)'
     why: it prints nothing for a 204 (owner, 2026-12-22)

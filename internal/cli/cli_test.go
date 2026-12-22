@@ -192,12 +192,13 @@ func TestSchema(t *testing.T) {
 
 func TestConfirm(t *testing.T) {
 	w := newWorld(t)
-	w.want("no terminal", w.run("yes\n", "parts", "delete", "7"), 2, "", "This deletes the part for good. Pass --yes to confirm. Nothing was sent.\n")
+	w.want("no terminal", w.run("", "parts", "delete", "7"), 1, "", "This deletes the part for good. Type yes to go on: Nothing was sent. Without a terminal, pass --yes.\n")
 	w.terminal = true
-	w.want("no", w.run("no\n", "parts", "delete", "7"), 1, "", "This deletes the part for good. Type yes to go on: Nothing was sent.\n")
+	w.want("no", w.run("no\n", "parts", "delete", "7"), 1, "", "This deletes the part for good. Type yes to go on: Nothing was sent. Without a terminal, pass --yes.\n")
 	if len(w.calls) > 0 {
 		t.Error(w.calls)
 	}
+	w.terminal = false
 	w.want("yes", w.run("Yes\n", "parts", "delete", "7"), 0, "{\n  \"id\" : 1\n}\n", "This deletes")
 }
 
@@ -225,7 +226,7 @@ func TestAHandWrittenCommand(t *testing.T) {
 	}}
 	w.want("run", w.run("", "parts", "log", "--loud", "--yes"), 0, "true 2026.1222.1\n", "")
 	w.want("fail", w.run("", "parts", "log", "--secret", "--yes"), 2, "", "No secrets.\n")
-	w.want("confirm", w.run("", "parts", "log"), 2, "", "Sure? Pass --yes to confirm.")
+	w.want("confirm", w.run("", "parts", "log"), 1, "", "Sure? Type yes to go on: Nothing was sent.")
 	w.want("no -o", w.run("", "parts", "log", "-o", "json"), 2, "", "Unknown options: '-o', 'json'\n")
 	w.want("help", w.run("", "parts", "log", "-h"), 0, "Usage: qits parts log [-hV] [--loud] [--yes]\nWritten in Go\n"+
 		"  -h, --help     Show this help message and exit.\n      --loud\n  -V, --version  Print version information and exit.\n"+

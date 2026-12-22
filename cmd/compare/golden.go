@@ -176,7 +176,8 @@ func readGolden(dir fs.FS) ([]*recording, error) {
 			Params     map[string]any
 			Operations []struct {
 				OperationID, Method, Path, File string
-				Query, Headers                  map[string]string
+				Query                           map[string]any // a text or a list
+				Headers                         map[string]string
 				Body                            any
 				Status                          int
 			}
@@ -198,7 +199,13 @@ func readGolden(dir fs.FS) ([]*recording, error) {
 			r := &recording{state: state.Name, operation: op.OperationID, method: op.Method, status: op.Status,
 				template: op.Path, path: fill(op.Path, url.PathEscape), query: url.Values{}, headers: map[string]string{}}
 			for name, value := range op.Query {
-				r.query.Set(name, fill(value, same))
+				list, ok := value.([]any)
+				if !ok {
+					list = []any{value}
+				}
+				for _, one := range list {
+					r.query.Add(name, fill(fmt.Sprint(one), same))
+				}
 			}
 			for name, value := range op.Headers {
 				r.headers[strings.ToLower(name)] = fill(value, same)

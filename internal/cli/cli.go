@@ -270,15 +270,16 @@ func (a *App) schema(line *command.Line) error {
 	return nil
 }
 
-// confirm asks on stderr, so stdout stays the answer's.
+// confirm asks on stderr, so stdout stays the answer's. The yes may come from a
+// pipe, unless stdin is the command's own.
 func (a *App) confirm(c *index.Command) error {
-	if c.Stdin != "" || !a.Terminal {
+	if c.Stdin != "" {
 		return failure.Usagef("%s Pass --yes to confirm. Nothing was sent.", c.Confirm)
 	}
 	fmt.Fprintf(a.Err, "%s Type yes to go on: ", c.Confirm)
 	answer, _ := bufio.NewReader(a.In).ReadString('\n')
 	if !strings.EqualFold(strings.TrimSpace(answer), "yes") {
-		return failure.Failedf("Nothing was sent.")
+		return failure.Failedf("Nothing was sent. Without a terminal, pass --yes.")
 	}
 	return nil
 }
