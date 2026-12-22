@@ -42,6 +42,7 @@ type Outcome struct {
 	Session *Session
 	Why     string
 	Seen    Print // of the file, when Ended
+	Over    bool  // Ended by its time, which needs no reason
 }
 
 // Current is the session with an access token that is still good, refreshed
@@ -55,6 +56,9 @@ func (s Store) Current(ctx context.Context, http *http.Client, now func() time.T
 	case Unreadable:
 		return nil, failure.Failedf("%s", outcome.Why)
 	case Ended:
+		if outcome.Over {
+			return nil, failure.Usagef(ended)
+		}
 		return nil, failure.Usagef("%s (%s)", ended, outcome.Why)
 	case Retry:
 		return nil, failure.Failedf("Cannot refresh the session: %s", outcome.Why)
@@ -72,7 +76,7 @@ func (s Store) look(now time.Time, margin time.Duration) Outcome {
 	case read == nil:
 		return Outcome{State: None}
 	case !now.Before(read.RefreshExpiresAt):
-		return Outcome{State: Ended, Why: "the session end " + Local(read.RefreshExpiresAt) + " has passed", Seen: seen}
+		return Outcome{State: Ended, Why: "the session end " + Local(read.RefreshExpiresAt) + " has passed", Seen: seen, Over: true}
 	case now.Before(read.AccessExpiresAt.Add(-margin)):
 		return Outcome{State: NotDue, Session: read}
 	}

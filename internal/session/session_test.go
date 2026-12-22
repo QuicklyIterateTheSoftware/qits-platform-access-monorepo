@@ -149,6 +149,9 @@ func TestNoUsableSession(t *testing.T) {
 		}
 		_, err := current(home)
 		check(t, name, err, c.message, c.exit)
+		if name == "ended" && err.Error() != c.message { // the time needs no reason
+			t.Error(err)
+		}
 	}
 	home := t.TempDir()
 	os.MkdirAll(filepath.Join(home, "qits", "t.json"), 0o700)
