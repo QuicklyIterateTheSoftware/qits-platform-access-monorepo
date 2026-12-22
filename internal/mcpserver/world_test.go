@@ -50,9 +50,8 @@ type world struct {
 	specs  []string // the subjects that read the spec
 }
 
+// newWorld serves the commands of testdata/parts.yml.
 func newWorld(t *testing.T, hand ...handwritten.Command) *world {
-	// What a process may hold must not reach a call.
-	t.Setenv("QITS_TOKEN", "the process's own")
 	raw, err := os.ReadFile("../index/testdata/parts.yml")
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +60,16 @@ func newWorld(t *testing.T, hand ...handwritten.Command) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := &world{t: t, spec: string(raw), answer: func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"id":1}`) }}
+	w := newWorldOf(t, []index.Part{part}, hand...)
+	w.spec = string(raw)
+	return w
+}
+
+// newWorldOf serves the commands of these services. One server stands for all.
+func newWorldOf(t *testing.T, services []index.Part, hand ...handwritten.Command) *world {
+	// What a process may hold must not reach a call.
+	t.Setenv("QITS_TOKEN", "the process's own")
+	w := &world{t: t, answer: func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"id":1}`) }}
 	idp := httptest.NewServer(http.HandlerFunc(w.serveIdp))
 	t.Cleanup(idp.Close)
 	w.idp = idp.URL
@@ -69,10 +77,10 @@ func newWorld(t *testing.T, hand ...handwritten.Command) *world {
 	t.Cleanup(parts.Close)
 
 	process := platform.ProcessEnv()
-	process["QITS_PARTS_URL"], process["QITS_DNS_URL"] = parts.URL, "http://127.0.0.1:1"
+	process["QITS_PARTS_URL"], process["QITS_SYSTEM_URL"], process["QITS_DNS_URL"] = parts.URL, parts.URL, "http://127.0.0.1:1"
 	own := &auth.ClientCredentials{TokenURL: idp.URL + "/token", ClientID: "mcp", ClientSecret: "secret"}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	w.server = newServer("test", "1", environment(process), index.Index{Services: []index.Part{part}}, hand, log)
+	w.server = newServer("test", "1", environment(process), index.Index{Services: services}, hand, log)
 	w.server.own = own.Token
 	w.http = httptest.NewServer(w.server.routes(&auth.Normalizer{Validator: &auth.Validator{IdpURL: idp.URL}, Client: own, Log: log}))
 	t.Cleanup(w.http.Close)

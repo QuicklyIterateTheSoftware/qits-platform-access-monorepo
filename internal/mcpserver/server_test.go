@@ -117,6 +117,75 @@ func TestPropertyNames(t *testing.T) {
 	}
 }
 
+// A property means what its description says, whatever its option sends.
+func TestAnOptionThatSendsFalse(t *testing.T) {
+	for _, c := range []struct {
+		arg           index.Arg
+		name, on, off string
+	}{
+		{index.Arg{Name: "dryRun", Options: []string{"--no-dry-run", "--dry-run"}}, "dry-run", "--dry-run=true", "--dry-run=false"},
+		{index.Arg{Name: "dryRun", Options: []string{"--dry-run", "--no-dry-run"}}, "dry-run", "--dry-run=true", "--dry-run=false"},
+		{index.Arg{Name: "dryRun", Options: []string{"--no-dry-run"}}, "dry-run", "--no-dry-run=false", "--no-dry-run=true"},
+		{index.Arg{Name: "body.held", Options: []string{"--off"}}, "held", "--off=false", "--off=true"},
+	} {
+		c.arg.Type, c.arg.Negate, c.arg.Default = "boolean", true, true
+		p := propertyOf(c.arg)
+		if p.name != c.name || schemaOf(c.arg, p)["default"] != true {
+			t.Errorf("%v: %+v %v", c.arg.Options, p, schemaOf(c.arg, p))
+		}
+		made := tool{name: "x", properties: []property{p}}
+		for value, want := range map[string][]string{"true": {c.on}, "false": {c.off}, "null": nil} {
+			got, _, err := made.commandLine(json.RawMessage(`{"` + c.name + `":` + value + `}`))
+			if err != nil || !slices.Equal(got, want) {
+				t.Errorf("%v %s: %q %v", c.arg.Options, value, got, err)
+			}
+		}
+	}
+}
+
+// A clean-up removes nothing unless dry-run is false.
+func TestACleanUpIsADryRun(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	system := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "system" })]
+	w := newWorldOf(t, []index.Part{system})
+	alice := w.alice()
+	list, err := alice.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range []string{"images", "volumes", "build-cache"} {
+		name := "targets_docker_gc_" + kind
+		i := slices.IndexFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == name })
+		if i < 0 {
+			t.Fatal("no tool ", name)
+		}
+		raw, _ := json.Marshal(list.Tools[i].InputSchema)
+		var schema struct{ Properties map[string]map[string]any }
+		_ = json.Unmarshal(raw, &schema)
+		if dry := schema.Properties["dry-run"]; dry["default"] != true || dry["type"] != "boolean" || schema.Properties["no-dry-run"] != nil {
+			t.Errorf("%s: %s", name, raw)
+		}
+		path := "alice POST /system/api/targets/lab/docker/gc/" + kind
+		for arguments, want := range map[string]string{
+			``:                                    path + ` {"dryRun":true}`,
+			`,"dry-run":null`:                     path + ` {"dryRun":true}`,
+			`,"dry-run":true`:                     path + ` {"dryRun":true}`,
+			`,"dry-run":false`:                    path + ` {"dryRun":false}`,
+			`,"no-dry-run":true`:                  "",
+			`,"no-dry-run":false`:                 "",
+			`,"dry-run":false,"no-dry-run":false`: "",
+		} {
+			said, failed := call(t, alice, name, `{"target":"lab"`+arguments+`}`)
+			if got := w.seen(); got != want || failed != (want == "") || failed && said != "Unknown argument 'no-dry-run' for "+name+".|exit 2" {
+				t.Errorf("%s %s: sent %q, said %q", name, arguments, got, said)
+			}
+		}
+	}
+}
+
 func TestCalls(t *testing.T) {
 	w := newWorld(t)
 	alice := w.alice()
@@ -143,8 +212,8 @@ func TestCalls(t *testing.T) {
 		{"parts_note", `{"part":"p","payload":"a \"b\"\nc"}`, `PATCH /parts/api/parts/p {"note":{"text":"a \"b\"\nc"}}`, ""},
 		{"parts_note", `{"part":"p"}`, "", "Nothing on stdin: pipe the note.text in, as in `printf %s ... | qits parts note`. Nothing was sent.\n|exit 2"},
 		{"parts_block", `{"part":"p","text":["--two","words"]}`, `PATCH /parts/api/parts/p {"blocked":true,"note":{"level":3,"text":"--two words"}}`, ""},
-		{"parts_rank", `{"part":"p","above":"q","no-dry-run":true}`, `PATCH /parts/api/parts/p {"above":"q","dryRun":false}`, ""},
-		{"parts_rank", `{"part":"p","above":"q","no-dry-run":false}`, `PATCH /parts/api/parts/p {"above":"q","dryRun":true}`, ""},
+		{"parts_rank", `{"part":"p","above":"q","dry-run":false}`, `PATCH /parts/api/parts/p {"above":"q","dryRun":false}`, ""},
+		{"parts_rank", `{"part":"p","above":"q","dry-run":true}`, `PATCH /parts/api/parts/p {"above":"q","dryRun":true}`, ""},
 	} {
 		said, failed := call(t, alice, c.tool, c.arguments)
 		sent := w.seen()

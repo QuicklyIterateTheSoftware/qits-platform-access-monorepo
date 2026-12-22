@@ -242,10 +242,82 @@ allowed:
     why: a hint for each refusal; Go has the service's own message, and the help lists them
     ticket: qits-4412
 
-  - command: targets docker
-    is: "(exit: Go .* Java 2 after GET /system/api/targets «No target named .*|request: Go GET \\S+, Java GET /system/api/targets \\+ GET \\S+)"
+  - command: targets
+    is: "(exit: Go .* Java 2 after GET /system/api/targets «No target named .*|request: Go [A-Z]+ \\S+.*, Java GET /system/api/targets \\+ [A-Z]+ \\S+.*)"
     why: the service finds a target by its name; an unknown one is its 404 (exit 1)
-    ticket: qits-4419
+    ticket: qits-4393
+  - command: targets work-volumes list
+    is: 'stderr: Go «.*targetId=lab.*», Java «.*targetId=00000000-0000-4000-8000-000000000001.*»'
+    why: the message shows the request, and Go sends the name
+    ticket: qits-4393
+  - command: targets
+    is: "stderr: used wrongly, Go «(Missing required parameter for )?option '--(keep|keep-prefix|days|type|mirror)' .*"
+    why: Java's text describes the option's value in another way
+    ticket: qits-4393
+  - command: targets delete
+    is: 'table: Go «», Java «Deleted target \S+\.»'
+    why: Go says on stderr that it is done
+    ticket: qits-4393
+  - command: targets maintenance schedule remove
+    is: 'table: Go «», Java «Removed maintenance schedule .*»'
+    why: Go says on stderr that it is done
+    ticket: qits-4393
+  - command: targets login-check
+    is: 'json: Go prints JSON, Java nothing'
+    why: the golden master writes null for an answer without a body; the service sends none, and then Go prints nothing
+    ticket: qits-4393
+  - command: targets docker gc
+    is: "exit: Go .* Java 2 after nothing «--min-age must be an ISO-8601 duration.*"
+    why: the service checks it (400, exit 1); a blank one is as if not given
+    ticket: qits-4393
+  - command: targets docker gc images
+    is: 'request: POST \S+: Go .*, Java .*"keep":\[.*'
+    why: a list that is not given is left out, and a blank item too; the service reads both as empty
+    ticket: qits-4393
+  - command: targets leases
+    is: 'help: only Java has example qits targets leases (show|end) .*'
+    why: these commands have the examples themselves
+    ticket: qits-4393
+  - command: targets leases
+    is: 'mcp: only (Go|Java) has (state|type): string.*'
+    why: Go lists the values
+    ticket: qits-4393
+  - command: targets leases
+    is: "exit: Go 2 after nothing «Invalid value for option '--(type|state)'.*"
+    why: the spec lists the values, so Go refuses another one before it sends anything
+    ticket: qits-4393
+  - command: targets leases
+    is: 'request: GET /system/api/leases: Go \?(slotType=WORKSPACE|state=QUEUED)\S*, Java \?(slotType=workspace|state=queued)\S*'
+    why: Go sends the value as the spec writes it; the service takes any case
+    ticket: qits-4393
+  - command: targets leases
+    is: "stderr: .*Unmatched argument at index 3.*Did you mean: leases end.*"
+    why: Go guesses no command
+    ticket: qits-4393
+  - command: targets reset-mirror
+    is: "(mcp: only (Go|Java) has mirror: string.*|exit: Go 2 after nothing «(Invalid value for option '--mirror'|--mirror needs a value).*)"
+    why: the spec lists the mirrors, so Go refuses another one before it sends anything
+    ticket: qits-4393
+  - command: targets maintenance schedule add
+    is: 'request: POST \S+/schedules: Go .*'
+    why: the service reads MON as MONDAY, a day given twice as one, and no reason as a blank one
+    ticket: qits-4393
+  - command: targets maintenance schedule add
+    is: 'exit: Go .* Java 2 after nothing «--(days takes|start must|end must) .*'
+    why: the service checks the times (400, exit 1); blank days are as if not given
+    ticket: qits-4393
+  - command: targets maintenance start
+    is: 'request: POST \S+/maintenance: Go .*'
+    why: the service reads durations and endLeases; no reason is as a blank one
+    ticket: qits-4393
+  - command: targets maintenance start
+    is: 'exit: Go .* Java 2 after nothing «--(starts-at|until) must be an instant .*'
+    why: the service checks the times (400, exit 1); a blank one is as if not given
+    ticket: qits-4393
+  - command: targets runner-image set
+    is: 'help: only Java has example .*--image <registry>.*'
+    why: Go's example names a real image, so that it can be tried
+    ticket: qits-4393
   - command: targets docker
     is: 'exit: Go 2 after nothing «--output is table or json, .*'
     why: Java does not check -o here
@@ -284,7 +356,7 @@ allowed:
     why: Java names a range of codes, which the tool does not read
     ticket: qits-4393
   - command: targets docker gc
-    is: 'help: only Go has --dry-run'
+    is: "(help: only Go has --dry-run|stderr: used wrongly, Go «option '--no-dry-run' should .*)"
     why: Java writes --[no-]dry-run
     ticket: qits-4393
   - command: targets maintenance schedule list
@@ -537,13 +609,6 @@ live:
 # Commands written in Go, with their lines for the fake: `- { line: work create --x y, stdin: "{}" }`.
 # The words of a line are split at spaces.
 written:
-  targets list:
-    - { line: "targets list" }
-  targets show:
-    - { line: "targets show --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets show --target nobody" }
-    - { line: "targets show" }
-    - { line: "targets show --target=" }
   targets create:
     - { line: "targets create --name box" }
     - { line: "targets create --name box --description d --reserved-workspace 2 --reserved-desk 1 --slots 4" }
@@ -566,24 +631,6 @@ written:
     - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --git-mirror maybe" }
     - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --host-cleanup ALL" }
     - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --release-memory -1" }
-  targets recalculate:
-    - { line: "targets recalculate --target 00000000-0000-4000-8000-000000000001" }
-  targets reset-mirror:
-    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror GIT" }
-    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git" }
-    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001" }
-  targets greenlight:
-    - { line: "targets greenlight --target 00000000-0000-4000-8000-000000000001" }
-  targets healthcheck:
-    - { line: "targets healthcheck --target 00000000-0000-4000-8000-000000000001" }
-  targets login-check:
-    - { line: "targets login-check --target 00000000-0000-4000-8000-000000000001" }
-  targets delete:
-    - { line: "targets delete --target 00000000-0000-4000-8000-000000000001" }
-  targets leases:
-    - { line: "targets leases" }
-    - { line: "targets leases --target 00000000-0000-4000-8000-000000000001 --type release --state QUEUED" }
-    - { line: "targets leases --target nobody" }
   targets sign-in:
     - { line: "targets sign-in" }
     - { line: "targets sign-in --harness kimi" }
@@ -610,44 +657,6 @@ written:
   targets docker volumes:
     - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001" }
     - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001 --size" }
-  targets docker gc images:
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --no-dry-run --min-age PT6H --keep a:1 --keep b:2 --keep-prefix c" }
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --min-age 6h" }
-    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --dry-run" }
-  targets docker gc volumes:
-    - { line: "targets docker gc volumes --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker gc volumes --target 00000000-0000-4000-8000-000000000001 --no-dry-run --min-age P1D" }
-  targets docker gc build-cache:
-    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --no-dry-run --keep-storage-bytes 0 --builder-keep-storage-bytes 5" }
-    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --keep-storage-bytes=-1" }
-  targets work-volumes list:
-    - { line: "targets work-volumes list --target nobody" }
-  targets maintenance start:
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --starts-at 2027-01-01T10:00:00Z --until 2h --reason x --end-leases" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --starts-at 2027-01-01T10:00:00+02:00 --until 1d" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until soon" }
-    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until 0h" }
-  targets maintenance end:
-    - { line: "targets maintenance end --target 00000000-0000-4000-8000-000000000001" }
-  targets maintenance schedule add:
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days MON,tuesday --start 22:00 --end 4:30 --zone Europe/Berlin --reason x" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 22:00 --end 04:00 --zone Europe/Berlin" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days MO --start 22:00 --end 04:00 --zone Europe/Berlin" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 24:00 --end 04:00 --zone Europe/Berlin" }
-    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 22:00" }
-  targets maintenance schedule list:
-    - { line: "targets maintenance schedule list --target 00000000-0000-4000-8000-000000000001" }
-  targets maintenance schedule remove:
-    - { line: "targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001 --schedule s1" }
-    - { line: "targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001" }
-  targets runner-image set:
-    - { line: "targets runner-image set --target 00000000-0000-4000-8000-000000000001 --image r/qits/qits-system-runner:1" }
-    - { line: "targets runner-image set --target 00000000-0000-4000-8000-000000000001" }
-  targets runner-image clear:
-    - { line: "targets runner-image clear --target 00000000-0000-4000-8000-000000000001" }
   observe:
     - { line: "observe" }
     - { line: "observe --filter=" }

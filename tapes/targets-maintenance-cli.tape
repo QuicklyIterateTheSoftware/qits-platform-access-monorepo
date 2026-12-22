@@ -1,5 +1,5 @@
-state a connected target
-$ qits targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until 2h --reason "kernel upgrade"
+state a target asked for by its name
+$ qits targets maintenance start --target lab --until 2h --reason "kernel upgrade" --end-leases
 state a target in maintenance
 $ qits targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason "nightly backups"
 $ qits targets maintenance end --target 00000000-0000-4000-8000-000000000001

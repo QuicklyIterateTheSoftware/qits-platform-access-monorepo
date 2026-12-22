@@ -40,6 +40,8 @@ type property struct {
 	option string // "" is a word after the options
 	kind   string
 	list   bool
+	// opposite: the option sends the opposite of the property's value.
+	opposite bool
 }
 
 // toolsOf are the tools of the tree, and a line for each command that is none.
@@ -136,6 +138,8 @@ func describe(c *index.Command) string {
 func propertyOf(arg index.Arg) property {
 	p := property{kind: arg.Type, list: arg.Type == "array" || arg.Words}
 	switch {
+	case arg.Negate && len(arg.Options) > 0:
+		p.name, p.option, p.opposite = positive(arg)
 	case len(arg.Options) > 0:
 		p.option = arg.Options[0]
 		p.name = strings.TrimLeft(p.option, "-")
@@ -150,6 +154,22 @@ func propertyOf(arg index.Arg) property {
 	return p
 }
 
+// positive names an argument that has an option to send false, such as
+// --no-dry-run. The description is that of the field, so the property has the
+// field's meaning too: dry-run, where false sends false.
+func positive(arg index.Arg) (name, option string, opposite bool) {
+	negative := command.Negative(&arg)
+	for _, option := range arg.Options {
+		if option != negative && strings.HasPrefix(option, "--") {
+			return strings.TrimLeft(option, "-"), option, false
+		}
+	}
+	if name, is := strings.CutPrefix(negative, "--no-"); is {
+		return name, negative, true
+	}
+	return arg.Name[strings.LastIndex(arg.Name, ".")+1:], negative, true
+}
+
 func schemaOf(arg index.Arg, p property) map[string]any {
 	one := map[string]any{"type": p.kind}
 	if len(arg.Enum) > 0 {
@@ -162,7 +182,7 @@ func schemaOf(arg index.Arg, p property) map[string]any {
 	if arg.Description != "" {
 		schema["description"] = arg.Description
 	}
-	if arg.Default != nil && !p.list && !arg.Negate {
+	if arg.Default != nil && !p.list {
 		schema["default"] = arg.Default
 	}
 	return schema
@@ -200,6 +220,9 @@ func (t *tool) commandLine(raw json.RawMessage) (args []string, stdin []byte, er
 			return nil, nil, err
 		}
 		for _, value := range values {
+			if p.opposite {
+				value = strconv.FormatBool(!strings.EqualFold(value, "true"))
+			}
 			if p.option == "" {
 				positions = append(positions, value)
 			} else {

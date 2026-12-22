@@ -406,7 +406,7 @@
  "targets": {
   "description": [
    "The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets. `usage` shows every target's live CPU, memory and storage use, whether it is online, and its leases. `maintenance` puts a target in maintenance (no new leases; running ones drain or end) now, later or on a weekly schedule. `runner-image` pins one target's runner to an image of its own, or returns it to the service pin.",
-   "A target is named by its name or its id (`qits targets list` shows both)."
+   "A target is named by its name (`qits targets list`)."
   ],
   "notesTitle": "Notes",
   "notes": [

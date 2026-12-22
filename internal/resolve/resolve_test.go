@@ -135,26 +135,10 @@ func TestOpenRequest(t *testing.T) {
 	refused(t, err, 1, "HTTP 501")
 }
 
-func TestMeAndTarget(t *testing.T) {
-	p, s := world(t,
-		"GET /workspaces/api/agents/me", `{"projectId":"p1"}`,
-		"GET /system/api/targets", `[{"id":"t1","name":"laptop"}]`)
+func TestMe(t *testing.T) {
+	p, _ := world(t, "GET /workspaces/api/agents/me", `{"projectId":"p1"}`)
 	me, err := Me(ctx, p)
 	if refused(t, err, 0, ""); me.Text("projectId") != "p1" {
 		t.Error(me)
 	}
-	s.Asked()
-	if got, err := Target(ctx, p, " "+id+" "); err != nil || got != id || len(s.Asked()) > 0 {
-		t.Error(got, err)
-	}
-	if got, err := Target(ctx, p, "laptop"); err != nil || got != "t1" {
-		t.Error(got, err)
-	}
-	_, err = Target(ctx, p, "nope")
-	refused(t, err, 2, "No target named 'nope'.")
-	_, err = Target(ctx, p, "")
-	refused(t, err, 2, "Name the target")
-	down := &platform.Platform{Env: testkit.NewServices(t).Env()}
-	_, err = Target(ctx, down, "x")
-	refused(t, err, 1, "HTTP 501")
 }
