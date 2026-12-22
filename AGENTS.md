@@ -7,9 +7,7 @@ binary. Its commands: `qits login`
 (browser sign-in, session stored in `$XDG_CONFIG_HOME/qits/t.json`), `qits session-daemon` (keeps
 that session fresh), `qits projects|repositories|work|ideas|pitches|release-request` (the projects service;
 `work` is every work item, of every archetype; the repository reads are the githost's, qits-3387), `qits ui-builder` (the UI builder page's reads of
-qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits database diagram` (a repository's entity
-diagram, generated from its compiled classes), `qits contracts coverage` (the OpenAPI operations no
-golden master records), `qits orchestrator` (qits-orchestrator's processes and their runs: processes, runs, start, run;
+qits-artifacts' docs store, for the ui-builder named agent; qits-2156), `qits orchestrator` (qits-orchestrator's processes and their runs: processes, runs, start, run;
 qits-2490), `qits userflows trace` (what a repository's UI interactions set off: calls, published events
 and reactions, from qits-maintenance's trace door; qits-3317), `qits users` (the idp's users: invite, register, list,
 subjects, delete), `qits remembered-devices` (the signed-in person's remembered browsers at the idp: list,
@@ -32,7 +30,7 @@ a WebSocket), and `qits git-login` / `qits git-credential` (Git pushes to
 platform's agents, one verb each, on qits-workspaces' agent doors; epic qits-1667), `qits agents claude …` (what
 Claude Code runs: the work-links hook and the work-items status line), `qits update` (the binary
 replacing itself with the newest release, also started in the background), and `qits tui` (an
-interactive screen over all of them). The README says how each behaves.
+interactive screen over all of them). Their help says how each behaves.
 
 It has **three homes**. A workstation, where a person signs in with a browser and the session lives
 in a file; a workspace handed a token of its own (`QITS_TOKEN`: every agent container, a runner
@@ -95,7 +93,9 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
   the index holds no `Action`.
 - **Output:** the answer goes to stdout, everything said about it to stderr. A pipe gets full cells
   and texts as they are. A terminal gets rows cut to its width, but never the first column, and no
-  control character.
+  control character: `fit` in `internal/answer/table.go` says what gives way first.
+- **A usage error** has the whole help below it only in a pipe, as the Java CLI had. A person gets the
+  usage line, so that the error stays on the screen (`App.Person`).
 - **A command written in Go** has a package with a `handwritten.Command`: name, help, options and
   exit codes in the form of a generated command, why MCP or the TUI does not offer it (`NoMCP`,
   `NoTUI`; empty offers it), whether it only reads (`Reads`), and `Run`. Add it to `handWritten` in `cmd/qits/main.go` and to
@@ -166,10 +166,16 @@ Then write the texts, **read them**, and commit both:
     QITS_GOLDEN_UPDATE=true go test ./cmd/qits -run TestTapes
     QITS_TAPES_GIFS=/tmp/tapes go test ./cmd/qits -run TestTapes/toggles   # pictures to watch
 
-- **The steps:** `$` runs a shell line on an empty screen. `open` starts the TUI and goes to a command.
-  `type` types a text, `press` one key: Enter, Escape, Up, Down, Backspace, Ctrl+C. `see` waits for a
+- **The steps:** `state` takes one state, or several with ` + ` between them: the first one that has an
+  answer gives it. `$` runs a shell line on an empty screen. `open` starts the TUI and goes to a command.
+  `type` types a text, `press` one key: Enter, Escape, Up, Down, PageUp,
+  PageDown, Backspace, Ctrl+C. `see` waits for a
   text that was not there before the keys; more than one space, and the frames, do not count. Before the
   next `$`, `open` or `state`, and at the end, the player waits until the command has ended.
+- **A stream or a socket** (`qits events`, `qits agents attach`): `send <text>` is what the platform sends
+  on it, with `\r`, `\n` and `\e` as signs, and `close` ends it well.
+- **What no golden master has:** `answer GET /dns/api/records <JSON>`, or in place of the JSON the name of a
+  file in `tapes/answers`. qits-dns has no golden masters at all.
 - **Never wait for time.** Choose for `see` the last text that comes. The pauses a person needs are only
   in the pictures' timing.
 - **In a text** `>` marks a highlighted row and `.` a dim one.
@@ -251,4 +257,3 @@ Java CLI recorded them, and nothing writes them again.
 - **Text of others is untrusted**: telemetry, logs, titles, comments. It goes through `safetext`.
 - **Git setup is per host**: `credential.<git host>.helper`, never `credential.helper`. A test that runs
   `git config --global` sets `GIT_CONFIG_GLOBAL`.
-- **`qits artifacts publish` never reads `t.json` or `git.json`.** It runs in a CI step without a person.
