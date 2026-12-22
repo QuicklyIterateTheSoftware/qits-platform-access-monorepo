@@ -126,11 +126,26 @@ written in Go.
     internal/update    `qits update` and the automatic update
     internal/cli       runs one command line and prints the answer: json.go, or table.go for people
     internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
+    internal/catalog   every command this program runs, Java's too, and SKILL.md made from it
+    internal/tui       `qits tui`: reads the catalog only
+    internal/manual    `qits help skill` and `qits help guide`
+    internal/safetext  the width of a text in a terminal, and text without control characters
 
 - **The hand-over:** `App.Run` gives a command to Java unless `owned` in `cmd/qits/main.go` names it,
   also when Go has it. Today that is `update`; a task that moves a command adds it there. `added` are
-  the commands only Go has: `mcp`. Java writes the help of its own commands, `help skill` and the TUI;
-  the tasks that move those need the Java command tree in the index.
+  the commands only Go has: `mcp`. Java writes the help of its own commands.
+- **`tui`, `help skill` and `help guide` are in Go but not `owned` yet** (qits-4498, qits-4515). To
+  turn them on, add these three texts to `owned`. A plain `go build` runs them now, but with Go's
+  commands only.
+- **The Java command tree** is `internal/catalog/java.json`, made by `CommandTreeFileTest`. A command
+  Go has replaces Java's entry. The catalog leaves out a command that would not run: one that only Go
+  has while neither `owned` nor `added` names it, and Java's in a build without Java.
+- **The TUI names no command** (`TestNoCommandIsNamed`). A command in Go says with `Behaves` how it
+  runs. The values of an option come from the command its `completes` names: the TUI runs it with the
+  options both have, and takes the first column of its table. For Java, `SOURCES` in
+  `CommandTreeFileTest` names that command, and the column when it is not the first.
+- **The copy of the guide:** `internal/manual/workstation.md` is for people who are not signed in yet.
+  When the guide changes: `qits help guide --for workstation > internal/manual/workstation.md`.
 - **The Java copy** is at `~/.cache/qits/cli/<digest>/cli`, started through a link named `qits`, so
   `pgrep -x qits` finds it. Never name the file `qits*` or `java*`: Java would update it or do
   nothing in the background. Its content is checked on every start, in blocks on all cores.
@@ -696,7 +711,8 @@ Two packages sit outside `access/`, because neither is about one command:
   are the lines with two spaces in front; the other lines are notes) and `exitCodeList` are
   picocli's own fields; no custom annotations, which would need reflection in the native binary.
   `SkillDocumentTest` fails when `SKILL.md` differs from the help: write it again with
-  `./mvnw test -Dtest=SkillDocumentTest -Dqits.skill.update=true` and commit it with the change.
+  `./mvnw test -Dtest=SkillDocumentTest,CommandTreeFileTest -Dqits.skill.update=true`, which also
+  writes `internal/catalog/java.json` for the Go program, and commit both with the change.
   Keep the help ASCII, and remember that picocli formats it (`%n` is a line break, `%%` a percent).
 - **`docs/commands.md` says how each command moves to the Go binary** (qits-4629). `SkillDocumentTest`
   fails when it lacks a command or lists one that is gone.

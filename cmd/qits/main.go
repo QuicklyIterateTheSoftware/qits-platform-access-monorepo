@@ -11,12 +11,15 @@ import (
 	"syscall"
 	"unsafe"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/java"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/manual"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/mcpserver"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/tui"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
 
@@ -24,10 +27,12 @@ import (
 // is not generated.
 var handWritten = []handwritten.Command{
 	update.Command,
+	manual.Guide,
 }
 
 // owned are the commands Go answers. All others go to the Java CLI until the
-// task that moves them adds them here.
+// task that moves them adds them here. Go also has "tui", "help skill" and
+// "help guide", which wait for the pilot (qits-4498).
 var owned = []string{"update"}
 
 // added are the commands only Go has.
@@ -46,9 +51,12 @@ func main() {
 		os.Exit(1)
 	}
 	env := platform.ProcessEnv()
-	handWritten := append(handWritten, mcpserver.Command(shipped, handWritten))
+	var app *cli.App
+	commands := func() (*catalog.Command, error) { return app.Catalog() }
+	handWritten := append(handWritten, manual.Skill(commands), tui.Command(commands))
+	handWritten = append(handWritten, mcpserver.Command(shipped, handWritten))
 	services := &platform.Platform{Env: env, Err: os.Stderr}
-	app := &cli.App{
+	app = &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
 		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Owned: owned, Added: added,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
