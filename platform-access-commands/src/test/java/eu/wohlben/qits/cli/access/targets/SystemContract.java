@@ -150,6 +150,8 @@ public final class SystemContract {
     static final String OWN_RUNNER_IMAGE = "a target pinned to its own runner image";
     /** The image that state's recorded PUT sets. */
     static final String PINNED_IMAGE = "registry.qits.wohlben.eu/qits/qits-system-runner:2026.1223.7";
+    /** The image that state seeds before any call: what its recorded GET reads. */
+    static final String STATE_IMAGE = "registry.qits.wohlben.eu/qits/qits-system-runner:2026.1023.1";
 
     private static final CliPact BASE = CliPact.of("qits-system-goservice", "qits-system");
 
@@ -683,8 +685,8 @@ public final class SystemContract {
                 .consumes(BASE.held(OWN_RUNNER_IMAGE, "clearTargetRunnerImage", RUNNER_IMAGE))
                 .request("DELETE /system/api/targets/{targetId}/runner-image"));
         rows.add(row("qits targets show", OWN_RUNNER_IMAGE, "getTarget", "target",
-                prints(args("show", "--target", "{targetId}"), "runner image", PINNED_IMAGE,
-                        "2026.1223.7 (TARGET)"))
+                prints(args("show", "--target", "{targetId}"), "runner image", STATE_IMAGE,
+                        "2026.1023.1 (TARGET)"))
                 .consumes(BASE.held(OWN_RUNNER_IMAGE, "getTarget", concat(TARGET, RUNNER_IMAGE)))
                 .request("GET /system/api/targets/{targetId}"));
         rows.add(row("qits targets show", IN_MAINTENANCE, "getTarget", "target",
