@@ -16,9 +16,9 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
-// program builds qits once for the tests of TAB. scripts/test-completions.sh
+// completing builds qits once for the tests of TAB. scripts/test-completions.sh
 // brings its own into a container without Go.
-func program(t *testing.T) string {
+func completing(t *testing.T) string {
 	t.Helper()
 	if made := os.Getenv("QITS_TEST_PROGRAM"); made != "" {
 		return made
@@ -142,7 +142,7 @@ func shells() []string {
 }
 
 func TestTAB(t *testing.T) {
-	binary := program(t)
+	binary := completing(t)
 	for _, shell := range shells() {
 		t.Run(shell, func(t *testing.T) {
 			p := sitDown(t, binary, shell, "source <(qits completions)")
@@ -168,7 +168,7 @@ func TestTAB(t *testing.T) {
 }
 
 func TestTABOnNamesThatWouldRun(t *testing.T) {
-	binary := program(t)
+	binary := completing(t)
 	for _, shell := range shells() {
 		t.Run(shell, func(t *testing.T) {
 			p := sitDown(t, binary, shell, "source <(qits completions)")
@@ -199,7 +199,7 @@ func left(text string) string { return strings.Repeat("\x02", len(text)) }
 const answer = "qits projects desk answer --project "
 
 func TestTABInOddPlaces(t *testing.T) {
-	binary := program(t)
+	binary := completing(t)
 	for _, shell := range shells() {
 		t.Run(shell, func(t *testing.T) {
 			p := sitDown(t, binary, shell, "alias q=qits ql='qits projects'\nsource <(qits completions)")
@@ -243,7 +243,7 @@ func TestTABInOddPlaces(t *testing.T) {
 
 // The person's shell may be strict, and zsh's completion on, off or started late.
 func TestTABInOddShells(t *testing.T) {
-	binary := program(t)
+	binary := completing(t)
 	starts := map[string][]string{
 		"bash": {
 			"set -eu; source <(qits completions)",
@@ -280,7 +280,7 @@ func TestTABInOddShells(t *testing.T) {
 }
 
 func TestTABShowsWhatIsWhat(t *testing.T) {
-	binary := program(t)
+	binary := completing(t)
 	for _, shell := range shells() {
 		t.Run(shell, func(t *testing.T) {
 			p := sitDown(t, binary, shell, "source <(qits completions)")
@@ -305,7 +305,7 @@ func TestTABShowsWhatIsWhat(t *testing.T) {
 
 // Without an answer TAB still knows the fixed parts, and says nothing.
 func TestTABWithoutThePlatform(t *testing.T) {
-	binary := program(t)
+	binary := completing(t)
 	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(2500 * time.Millisecond)
 		fmt.Fprint(w, `{"entries":[{"project":{"id":"p1","slug":"slow-one","name":"Slow"}}]}`)

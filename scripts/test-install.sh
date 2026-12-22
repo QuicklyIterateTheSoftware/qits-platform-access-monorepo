@@ -43,6 +43,7 @@ fail() {
 # ---- the stub server ------------------------------------------------------
 
 cat >"$WORKDIR/stub_server.py" <<PYEOF
+import hashlib
 import http.server
 import os
 import sys
@@ -53,6 +54,9 @@ TOKEN = "$TEST_TOKEN"
 STUB_MARKER = "$STUB_MARKER"
 
 token_attempts = {"count": 0}
+# What is wrong with a version's file, by version.
+WRONG = {"2026.913.2": "bytes", "2026.913.3": "cut", "2026.913.4": "no digest"}
+seen = open(sys.argv[1] + ".forms", "a", buffering=1)
 
 BINARY = (
     "#!/usr/bin/env bash\n"
@@ -78,6 +82,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/token":
+            seen.write(self.rfile.read(int(self.headers["Content-Length"])).decode() + "\n")
             token_attempts["count"] += 1
             if token_attempts["count"] == 1:
                 self._send_json(400, '{"error":"invalid_grant","error_description":"expired, used or mistyped"}')
@@ -87,6 +92,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         self._send_json(404, "{}")
 
+    def do_HEAD(self):
+        self.do_GET()
+
     def do_GET(self):
         if self.path == "/artifacts/api/repositories/daemons/daemons":
             if not self._authorized():
@@ -94,18 +102,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
             self._send_json(200, '{"daemons":[{"name":"qits-platform-access-cli","latestVersion":"' + VERSION + '"}]}')
             return
-        if self.path in ["/artifacts/daemons/qits-platform-access-cli/" + v for v in (VERSION, OLD_VERSION)]:
+        if self.path in ["/artifacts/daemons/qits-platform-access-cli/" + v for v in (VERSION, OLD_VERSION, *WRONG)]:
             if not self._authorized():
                 self._send_json(401, "{}")
                 return
             binary = BINARY
             if self.path.endswith("/" + OLD_VERSION):
                 binary = BINARY.replace(STUB_MARKER.encode(), STUB_MARKER.encode() + b"-old")
+            wrong = WRONG.get(self.path.rsplit("/", 1)[1])
+            digest = hashlib.sha256(binary).hexdigest()
+            if self.command == "GET" and wrong == "bytes":
+                binary = binary.replace(b"exit 0", b"exit  ")
+            if self.command == "GET" and wrong == "cut":
+                binary = binary[:-7]
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Length", str(len(binary)))
+            if wrong != "no digest":
+                self.send_header("Docker-Content-Digest", "sha256:" + digest)
             self.end_headers()
-            self.wfile.write(binary)
+            if self.command == "GET":
+                self.wfile.write(binary)
             return
         self._send_json(404, "{}")
 
@@ -150,6 +167,32 @@ OLD_QITS_PATH="/home/someone/old-checkout/target/qits"
 git config --file "$GIT_CONFIG_GLOBAL" --add credential.https://githost.test.example.helper "!${OLD_QITS_PATH} git-credential"
 git config --file "$GIT_CONFIG_GLOBAL" --add credential.https://github.com.helper "manager-core"
 
+# ---- every program install.sh starts writes down its arguments --------------
+
+ARGS="$WORKDIR/arguments"
+: >"$ARGS"
+# $1 is a folder of wrappers, the rest are the programs that it has.
+wrappers() {
+    local folder="$1" name real
+    shift
+    mkdir -p "$folder"
+    for name in "$@"; do
+        real="$(command -v "$name" || true)"
+        [[ -n "$real" ]] || continue
+        {
+            printf '#!/bin/sh\nprintf "%%s\\n" "%s $*" >>"%s"\n' "$name" "$ARGS"
+            # Only install.sh itself has the small PATH: a program may need the rest.
+            [[ "$name" == bash ]] || printf "PATH='%s'\n" "$PATH"
+            printf 'exec "%s" "$@"\n' "$real"
+        } >"$folder/$name"
+        chmod +x "$folder/$name"
+    done
+}
+COMMON=(bash base64 cat chmod curl cut date env git head mkdir mktemp mv rm sed tr wc)
+wrappers "$WORKDIR/all" "${COMMON[@]}" jq openssl python3 sha256sum
+wrappers "$WORKDIR/python" "${COMMON[@]}" python3 # neither jq, openssl nor sha256sum
+CODE='a fake+code&x=1'
+
 # ---- run install.sh --------------------------------------------------------
 
 # A fresh, never-created directory: install.sh must create it, and it is
@@ -158,7 +201,8 @@ INSTALL_DIR="$WORKDIR/bin"
 mkdir -p "$WORKDIR/home"
 
 set +e
-printf 'fake-code\nfake-code\n' | env \
+printf '%s\n%s\n' "$CODE" "$CODE" | env \
+    PATH="$WORKDIR/all" \
     HOME="$WORKDIR/home" \
     GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" \
     QITS_IDP_URL="http://127.0.0.1:$PORT" \
@@ -211,7 +255,8 @@ SHIM_OUTPUT="$("$SHIM" get </dev/null)"
 
 # Prints what install.sh says to QITS_CLI_VERSION=$1. The first code works now.
 install_version() {
-    printf 'fake-code\n' | env \
+    printf '%s\n' "$CODE" | env \
+        PATH="${TOOLS:-$WORKDIR/all}" \
         HOME="$WORKDIR/home" \
         GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" \
         QITS_IDP_URL="http://127.0.0.1:$PORT" \
@@ -224,11 +269,36 @@ install_version() {
 OLD_OUTPUT="$(install_version "$OLD_VERSION")" || fail "QITS_CLI_VERSION=$OLD_VERSION failed: $OLD_OUTPUT"
 [[ "$("$INSTALL_DIR/qits")" == "$STUB_MARKER-old" ]] || fail "QITS_CLI_VERSION did not install that version"
 [[ "$OLD_OUTPUT" == *"QITS_AUTO_UPDATE=false"* ]] || fail "it did not say how to stay on the version"
-for WRONG in 2026.913.1 ../secret; do
+# 2 has other bytes than announced, 3 is cut, 4 comes without a digest.
+for WRONG in 2026.913.1 2026.913.2 2026.913.3 2026.913.4 ../secret; do
     if WRONG_OUTPUT="$(install_version "$WRONG")"; then
         fail "QITS_CLI_VERSION=$WRONG was installed: $WRONG_OUTPUT"
     fi
     [[ "$("$INSTALL_DIR/qits")" == "$STUB_MARKER-old" ]] || fail "QITS_CLI_VERSION=$WRONG changed the installed file"
 done
+
+[[ -z "$(find "$INSTALL_DIR" -name '.qits.*')" ]] || fail "a refused download was left behind"
+
+# With python3 alone, for a machine that has no other tool.
+OUTPUT="$(TOOLS="$WORKDIR/python" install_version "$TEST_VERSION")" || fail "it failed with python3 alone: $OUTPUT"
+[[ "$("$INSTALL_DIR/qits")" == "$STUB_MARKER" ]] || fail "python3 alone did not install the version"
+if OUTPUT="$(TOOLS="$WORKDIR/python" install_version 2026.913.2)"; then
+    fail "python3 alone installed a file with another sha256: $OUTPUT"
+fi
+
+# ---- no secret is an argument ---------------------------------------------------
+
+python3 - "$WORKDIR/stub.port.forms" "$ARGS" "$CODE" "$TEST_TOKEN" <<'PYEOF' || fail "a secret was an argument, or the idp got the wrong form"
+import sys
+import urllib.parse
+
+forms, arguments, code, token = open(sys.argv[1]).read().splitlines(), open(sys.argv[2]).read(), sys.argv[3], sys.argv[4]
+assert forms and "curl" in arguments, "nothing was recorded"
+for line in forms:
+    form = dict(urllib.parse.parse_qsl(line, strict_parsing=True))
+    assert form["code"] == code and form["grant_type"] == "authorization_code" and form["redirect_uri"].endswith("/connect/cli"), form
+    for secret in (form["code_verifier"], code, urllib.parse.quote(code, safe=""), token):
+        assert secret not in arguments, "a secret is an argument"
+PYEOF
 
 echo "PASS: install.sh installed the binary, showed the PATH hint, set up Git, wrote the Docker credential helper, and never printed the token."
