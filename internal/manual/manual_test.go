@@ -61,10 +61,19 @@ func TestGuide(t *testing.T) {
 			}
 		}
 	}
+	adhocAgent := platform.Env{"QITS_TOKEN": "x", "QITS_PROJECTS_URL": server.URL, "QITS_GUIDE_VARIANT": "adhoc"}
+	for args, want := range map[string]string{
+		"guide":            "/projects/api/guide?for=adhoc",
+		"guide --for desk": "/projects/api/guide?for=desk",
+	} {
+		if _, _, err := run(t, adhocAgent, "", strings.Fields(args)...); err != nil || asked != want {
+			t.Errorf("an ad-hoc agent's %s: %s %v", args, asked, err)
+		}
+	}
 	for args, want := range map[string]string{
 		"guide --list --for desk":   "Give --list or --for, not both.",
 		"guide --list --hash-only":  "Give --list or --hash-only, not both.",
-		"guide --for me":            "--for must be one of workstation, agent, project-agent, desk, refinement, not 'me'.",
+		"guide --for me":            "--for must be one of workstation, agent, project-agent, desk, refinement, adhoc, not 'me'.",
 		"guide --projects-url x --": "--projects-url is gone",
 	} {
 		if _, _, err := run(t, env, "", strings.Fields(args)...); err == nil || !strings.HasPrefix(err.Error(), want) {
