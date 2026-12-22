@@ -112,6 +112,22 @@ func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
 // Send sends the request with the caller's token, and returns any answer. The
 // caller closes the body.
 func (p *Platform) Send(ctx context.Context, r Request) (*http.Response, error) {
+	request, err := p.request(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	if r.Timeout == 0 {
+		r.Timeout = AnswerTimeout
+	}
+	response, err := p.client(r.Timeout).Do(request)
+	if err != nil {
+		return nil, unreachable(request.URL, r.Timeout, err)
+	}
+	return response, nil
+}
+
+// request has the caller's token, and so goes to the platform only.
+func (p *Platform) request(ctx context.Context, r Request) (*http.Request, error) {
 	token, err := p.bearer(ctx)
 	if err != nil {
 		return nil, err
@@ -145,14 +161,7 @@ func (p *Platform) Send(ctx context.Context, r Request) (*http.Response, error) 
 		request.Header.Set("Accept", "application/json")
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
-	if r.Timeout == 0 {
-		r.Timeout = AnswerTimeout
-	}
-	response, err := p.client(r.Timeout).Do(request)
-	if err != nil {
-		return nil, unreachable(request.URL, r.Timeout, err)
-	}
-	return response, nil
+	return request, nil
 }
 
 // limited fails a body that is longer than what is left.

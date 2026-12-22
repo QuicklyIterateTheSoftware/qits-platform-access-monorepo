@@ -4,8 +4,11 @@ package handwritten
 
 import (
 	"context"
+	"fmt"
 	"io"
+	"strings"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
@@ -42,12 +45,42 @@ type Call struct {
 	In       io.Reader
 	Terminal bool // In is one
 	Out, Err io.Writer
+	Width    int // of the terminal Out is; 0 when Out is none
 	Platform *platform.Platform
 	Version  string // of this program
+	// Spawn starts this program in the background; nil starts nothing.
+	Spawn func(args ...string)
 }
 
 // On says whether a switch is given.
 func (c *Call) On(key string) bool {
 	on, _ := c.Line.Values[key].(bool)
 	return on
+}
+
+// Text is the option's or the position's text, trimmed; "" when it is not given.
+func (c *Call) Text(key string) string {
+	if value, ok := c.Line.Values[key]; ok {
+		return strings.TrimSpace(fmt.Sprint(value))
+	}
+	return ""
+}
+
+// Print writes the answer as JSON with -o json; else table does.
+func (c *Call) Print(v *answer.Value, table func()) error {
+	if !c.Line.JSON {
+		table()
+	} else if v != nil {
+		fmt.Fprintln(c.Out, v.JSON())
+	}
+	return nil
+}
+
+// Table writes rows below their headings, or says on stderr that there are none.
+func (c *Call) Table(headings []string, rows [][]string) {
+	if len(rows) == 0 {
+		fmt.Fprintln(c.Err, "Nothing to show.")
+		return
+	}
+	answer.Table(c.Out, c.Width, headings, rows)
 }

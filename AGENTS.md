@@ -57,8 +57,10 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/session   t.json and its refresh
     internal/private   0600 files and the fcntl lock
     internal/handwritten  what a command written in Go states
+    internal/answer    a service's JSON for a command written in Go: get, read, change, print
+    internal/resolve   a project, repository, release request or target from what the user typed
     internal/update    `qits update` and the automatic update
-    internal/cli       runs one command line and prints the answer: json.go, or table.go for people
+    internal/cli       runs one command line and prints the answer: JSON, or table.go for people
     internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
     internal/catalog   every command, as the TUI and `qits help skill` show it
     internal/tui       `qits tui`: reads the catalog only

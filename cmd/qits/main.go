@@ -29,6 +29,9 @@ var handWritten = []handwritten.Command{
 	manual.Guide,
 }
 
+// groups are the texts of groups whose commands are all written in Go.
+var groups = map[string]index.Group{}
+
 // publishAlias is a name for this file that means `qits artifacts publish`.
 const publishAlias = "qits-publish"
 
@@ -49,7 +52,7 @@ func main() {
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app = &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten,
+		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Groups: groups,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
 	}
 	args := os.Args[1:]

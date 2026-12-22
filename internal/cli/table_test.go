@@ -77,16 +77,6 @@ func TestShow(t *testing.T) {
 	}
 }
 
-func TestFit(t *testing.T) {
-	headings := []string{"ID", "A HEADING THAT IS LONG", "SUMMARY"}
-	for terminal, want := range map[int]string{200: "[40 22 90]", 100: "[40 22 34]", 20: "[40 22 10]"} {
-		widths := []int{40, 22, 90}
-		if fit(widths, headings, terminal); fmt.Sprint(widths) != want {
-			t.Error(terminal, widths)
-		}
-	}
-}
-
 func TestWarnings(t *testing.T) {
 	w := newWorld(t)
 	for i := range w.shipped.Services[0].Commands {
