@@ -1,0 +1,21 @@
+==== $ echo '{"body": "The range 2026-07-01 to 2026-09-30 reproduces it."}' | qits work comment create --entity contract-00000001-1 (exit 0)
+  # a ticket with a comment
+  $ echo '{"body": "The range 2026-07-01 to 2026-09-30 reproduces it."}' | qits work comment create --entity con
+  tract-00000001-1
+  comment.id             00000000-0000-4000-8000-000000000004
+  comment.author         dev
+  comment.authorAgentOf  -
+  comment.createdAt      2026-01-01 00:00:00 UTC
+
+==== $ echo '{"body": "It answers 500."}' | qits work comment update --entity contract-00000001-1 --comment 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ echo '{"body": "It answers 500."}' | qits work comment update --entity contract-00000001-1 --comment 0000000
+  0-0000-4000-8000-000000000001
+  comment.id             00000000-0000-4000-8000-000000000001
+  comment.author         dev
+  comment.authorAgentOf  -
+  comment.updatedAt      2026-01-01 00:00:00 UTC
+
+==== $ qits work comment delete --entity contract-00000001-1 --comment 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits work comment delete --entity contract-00000001-1 --comment 00000000-0000-4000-8000-000000000001
+  success  yes
+

@@ -286,7 +286,7 @@ func (a *App) outOfStep(ctx context.Context, c *index.Command, err error) error 
 // fail prints the error, with the usage when the line was wrong.
 func (a *App) fail(err error) int {
 	message, exit := Explain(err)
-	if message != "" { // else the command has said it
+	if message != "" {
 		fmt.Fprintln(a.Err, message)
 	}
 	var usage *command.UsageError

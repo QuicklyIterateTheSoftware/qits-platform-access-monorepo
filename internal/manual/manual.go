@@ -131,8 +131,7 @@ func guide(ctx context.Context, call *handwritten.Call) error {
 	if !hashOnly {
 		text += strings.TrimSuffix(answer.Markdown, "\n") + "\n"
 	}
-	_, err = io.WriteString(call.Out, safetext.Text(text))
-	return err
+	return call.WriteText(text)
 }
 
 func list(ctx context.Context, call *handwritten.Call) error {

@@ -108,8 +108,9 @@ type Arg struct {
 	Label       string   `json:"label,omitempty"` // names a position in help and MCP
 	Completes   string   `json:"completes,omitempty"`
 	Hidden      bool     `json:"-"` // left out of help; written in Go only
-	// Whole: a list's value is not split at commas. Written in Go only.
-	Whole bool `json:"-"`
+	// Raw takes the value as it is: a comma ends no item of a list, a blank text
+	// is a text, and a list that is a position takes all words. Written in Go only.
+	Raw bool `json:"-"`
 	// Filled: a blank value is refused, not taken as none. Written in Go only.
 	Filled bool `json:"-"`
 }
@@ -294,7 +295,7 @@ func (a Arg) Value() string {
 	case len(a.Options) > 0:
 		name = strings.TrimPrefix(a.Options[0], "--")
 	}
-	if a.Type == "array" {
+	if a.Type == "array" && !a.Raw {
 		return "<" + name + ">[,<" + name + ">...]"
 	}
 	return "<" + name + ">"

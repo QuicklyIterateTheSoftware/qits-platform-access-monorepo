@@ -1,0 +1,25 @@
+==== $ qits events names (exit 0)
+  # events of two names
+  $ qits events names
+  {
+    "names" : [ "GoldenMasterAlpha", "GoldenMasterBeta" ]
+  }
+
+==== $ qits events show 00000000-0000-4000-8000-000000000003 (exit 0)
+  # an event of a project with a cause and effects
+  $ qits events show 00000000-0000-4000-8000-000000000003
+  event.id          00000000-0000-4000-8000-000000000003
+  event.name        BuildStatusChanged
+  event.occurredAt  2026-01-01 00:00:00 UTC
+  event.publisher   eu.wohlben.qits:qits-ci-service
+  event.parentId    00000000-0000-4000-8000-000000000002
+  event.payload     {"branch":"main","commitSha":"0123456789abcdef0123456789abcdef01234567","phase":"VERIFY","pr
+  eviousStatus":"RUNNING","projectId":"00000000-0000-4000-8000-000000000001","repoId":"00000000-0000-4000-8000-0
+  00000000004","repoName":"qits-ci-service","runId":"00000000-0000-4000-8000-000000000005","status":"SUCCEEDED"}
+
+==== $ qits events show 00000000-0000-4000-8000-000000000001 (exit 1)
+  # no event with the given id
+  $ qits events show 00000000-0000-4000-8000-000000000001
+  GET https://events.qits.example.test/events/api/events/00000000-0000-4000-8000-000000000001 answered HTTP 404:
+   Event not found: 00000000-0000-4000-8000-000000000001
+

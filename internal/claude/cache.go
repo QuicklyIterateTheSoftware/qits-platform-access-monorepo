@@ -9,6 +9,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
 const (
@@ -18,33 +19,42 @@ const (
 	statesKept = 24 * time.Hour
 )
 
-// replace writes the file by a rename: a reader never sees half of it.
-func replace(file string, raw []byte) error {
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		return err
+// folder is where the caches are, below the home or a temporary one. Nothing
+// is read from or written to a folder that somebody else may have made.
+func folder(env platform.Env) (string, error) {
+	dir := env.CacheHome()
+	if dir == "" {
+		dir = env.CacheFolders("claude")[0]
 	}
-	partial, err := os.CreateTemp(filepath.Dir(file), filepath.Base(file)+".*.tmp")
+	return dir, private.Mine(dir)
+}
+
+// replace writes a file of the folder.
+func replace(env platform.Env, name string, raw []byte) error {
+	dir, err := folder(env)
 	if err != nil {
 		return err
 	}
-	_, err = partial.Write(raw)
-	if closed := partial.Close(); err == nil {
-		err = closed
-	}
-	if err == nil {
-		err = os.Rename(partial.Name(), file)
-	}
+	return private.Write(filepath.Join(dir, name), raw)
+}
+
+// read reads a file of the folder that only this user can have written.
+func read(env platform.Env, name string) ([]byte, os.FileInfo, error) {
+	dir, err := folder(env)
 	if err != nil {
-		_ = os.Remove(partial.Name())
+		return nil, nil, err
 	}
-	return err
+	return private.Read(filepath.Join(dir, name))
 }
 
 type slugFile struct {
 	Slugs []string `json:"slugs"`
 }
 
-func slugsAt(env platform.Env) string { return filepath.Join(env.CacheHome(), "work-links.json") }
+const (
+	slugsFile  = "work-links.json"
+	statesFile = "work-states.json"
+)
 
 // slugs are the projects whose ids are linked. A cache that is old is used as
 // it is, and one background process makes it new.
@@ -53,32 +63,22 @@ func slugs(call *handwritten.Call) []string {
 	if told := env["QITS_LINK_PROJECTS"]; strings.TrimSpace(told) != "" {
 		return strings.Split(told, ",")
 	}
-	file := slugsAt(env)
 	var known slugFile
-	raw, err := os.ReadFile(file)
-	if err == nil {
-		_ = json.Unmarshal(raw, &known)
-	}
-	info, err := os.Stat(file)
+	raw, info, err := read(env, slugsFile)
 	if err != nil || time.Since(info.ModTime()) > slugsLive {
-		if touch(file) { // else each message would start one
+		if err != nil {
+			raw = []byte("{}")
+		}
+		// The new time first, else each message would start a refresh.
+		if replace(env, slugsFile, raw) == nil {
 			spawn(call, "agents", "claude", "hook", "work-links", "--refresh")
 		}
 	}
+	_ = json.Unmarshal(raw, &known)
 	if len(known.Slugs) == 0 {
 		return []string{"qits"} // until the first refresh
 	}
 	return known.Slugs
-}
-
-func touch(file string) bool {
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		return false
-	}
-	if _, err := os.Stat(file); err != nil && os.WriteFile(file, []byte("{}"), 0o644) != nil {
-		return false
-	}
-	return os.Chtimes(file, time.Now(), time.Now()) == nil
 }
 
 func spawn(call *handwritten.Call, args ...string) {
@@ -97,13 +97,13 @@ type state struct {
 }
 
 type states struct {
-	file string
-	all  map[string]state
+	env platform.Env
+	all map[string]state
 }
 
 func readStates(env platform.Env) states {
-	s := states{filepath.Join(env.CacheHome(), "work-states.json"), nil}
-	if raw, err := os.ReadFile(s.file); err == nil {
+	s := states{env: env}
+	if raw, _, err := read(env, statesFile); err == nil {
 		_ = json.Unmarshal(raw, &s.all)
 	}
 	if s.all == nil {
@@ -142,5 +142,5 @@ func (s states) write() error {
 	if err != nil {
 		return err
 	}
-	return replace(s.file, raw)
+	return replace(s.env, statesFile, raw)
 }

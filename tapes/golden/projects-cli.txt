@@ -1,0 +1,57 @@
+==== $ qits projects list (exit 0)
+  # two projects exist
+  $ qits projects list
+  PROJECT SLUG        PROJECT NAME  PROJECT ID
+  qits-00000001       qits          00000000-0000-4000-8000-000000000001
+  telemetry-00000002  telemetry     00000000-0000-4000-8000-000000000002
+
+==== $ qits projects list -o json | head -n 25 (exit 0)
+  $ qits projects list -o json | head -n 25
+  {
+    "entries" : [ {
+      "project" : {
+        "id" : "00000000-0000-4000-8000-000000000001",
+        "name" : "qits",
+        "slug" : "qits-00000001",
+        "description" : "Seeded by the provider state 'two projects exist'.",
+        "dns" : {
+          "domain" : "example.test.eu",
+          "type" : "A",
+          "value" : "203.0.113.9"
+        },
+        "frontDeskLifecycle" : "ON_DEMAND",
+        "delivery" : {
+          "enabled" : false,
+          "startRefined" : false,
+          "approves" : [ ]
+        },
+        "standingAgents" : [ ]
+      }
+    }, {
+      "project" : {
+        "id" : "00000000-0000-4000-8000-000000000002",
+        "name" : "telemetry",
+        "slug" : "telemetry-00000002",
+
+==== $ qits projects list (exit 0)
+  # no projects exist
+  $ qits projects list
+  Nothing to show.
+
+==== $ qits projects agent-capabilities (exit 0)
+  # a container reported its harness capabilities
+  $ qits projects agent-capabilities
+  HARNESS  HARNESS VERSION      MODELS               AUTHENTICATED  REPORTED BY      REPORTED AT
+  CLAUDE   2.1.0 (Claude Code)  opus, sonnet, haiku  yes            contract-daemon  2026-01-01 00:00:00 UTC
+  KIMI     -                    -                    no             -                -
+
+==== $ qits projects wrapper-closings --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project with VERIFIED tickets in every wrapper verdict
+  $ qits projects wrapper-closings --project 00000000-0000-4000-8000-000000000001
+  TICKET               VERDICT     STEP       REQUEST QUALIFIED ID  REQUEST STATE  APPROVAL      VERSION
+  contract-00000001-1  NO_REQUEST  -          -                     -              -             -
+  contract-00000001-2  IN_FLIGHT   JOINED     contract-00000001-c…  PENDING        NOT_REQUIRED  -
+  contract-00000001-3  CLOSING     LIVE       contract-00000001-c…  FINALIZED      NOT_REQUIRED  2026.1105.1200…
+  contract-00000001-4  CLOSING     WITHDRAWN  contract-00000001-c…  WITHDRAWN      NOT_REQUIRED  -
+  contract-00000001-5  UNPROVEN    WITHDRAWN  contract-00000001-c…  WITHDRAWN      NOT_REQUIRED  -
+

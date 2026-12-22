@@ -12,13 +12,14 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/golden"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
 // parts are the services with one known service, and no way to others.
 func parts(t *testing.T) *services {
-	recordings, err := readGolden(fstest.MapFS{
+	recordings, err := golden.Read(fstest.MapFS{
 		"index.json": {Data: []byte(`{"states":[{"name":"a part","params":{"id":"7","shelf":"a b"},"operations":[
 			{"operationId":"getPart","method":"GET","path":"/parts/api/parts/{id}","query":{"shelf":"{shelf}"},"status":200,"file":"one.json"},
 			{"operationId":"setPart","method":"PUT","path":"/parts/api/parts/{id}","body":{"name":"x {shelf}"},"status":200,"file":"one.json"},
@@ -271,7 +272,7 @@ func TestValues(t *testing.T) {
 	if found(answer, "id") != "1" || found(holding(answer, map[string]any{"on": true}), "id") != "2" || found(found(answer, "m"), "Name") != "n" || found(answer, "x") != nil {
 		t.Error(answer)
 	}
-	if !later("2026.1222.90719", "2026.1221.234338") || later("2026.1", "2026.1") || !fits("/a/{x}/b", "/a/1/b") || fits("/a/{x}/b", "/a/1/c") || fits("/a/{x}", "/a/1/c") {
+	if !later("2026.1222.90719", "2026.1221.234338") || later("2026.1", "2026.1") || !golden.Fits("/a/{x}/b", "/a/1/b") || golden.Fits("/a/{x}/b", "/a/1/c") || golden.Fits("/a/{x}", "/a/1/c") {
 		t.Error("versions or paths")
 	}
 }

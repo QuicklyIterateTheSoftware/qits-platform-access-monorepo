@@ -1,0 +1,213 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   agents              The platform's agents: list them, show one, prompt, interrupt, stop or restart it,  │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   certificate         This workload's client certificate from qits-certificates (mTLS): issue one into a  │
+   │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` fast-forw │
+   │   checkout-daemon     Holds a local checkout at what a repository released, and keeps it there: the root  │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   dns                 The platform's DNS records in qits-dns: every name with what it answers in the publ │
+   │   docker-credential   Docker's credential helper for the platform's registry. Docker runs it, through the │
+   │   egress              Outbound access through qits-egress. grants reads the routes a repository has decla │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /ideas, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   archive           ▸ Archive an idea: hide it from the list, and say why. Ideas are never deleted.       │
+   │   create              Write a new idea of a project.                                                      │
+   │   details             One idea: its title, status, whether it is archived and why, the idea enabling it,  │
+   │   list                A project's ideas in rank order: the highest priority first, the unranked after the │
+   │   rank                Move an idea in its project's rank order: directly above or directly below another. │
+   │   spawn               File an epic or a ticket inspired by an idea.                                       │
+   │   unarchive           Take an idea out of the archive, so the list shows it again.                        │
+   │   update              Edit an idea's title, description, enabledBy or priority.                           │
+   │                                                                                                           │
+   │                                                                                                           │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project         ▸                                                                                     │
+   │   --archived          (any)                                                                               │
+   │   --status            (any)                PLANNED QUEUED DONE                                            │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project         ▸                                                                                     │
+   │   --archived          (any)                                                                               │
+   │   --status            (any)                PLANNED QUEUED DONE                                            │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (4 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list
+.   --project is required
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--project
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ▸ list ───────────────────────────────────────────────────────────────────────────────── /--project ┐
+>  │ * --project         ▸                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --project ────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ qits-00000001       qits          00000000-0000-4000-8000-000000000001                                │
+   │     telemetry-00000002  telemetry     00000000-0000-4000-8000-000000000002                                │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Down
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --project ────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │     qits-00000001       qits          00000000-0000-4000-8000-000000000001                                │
+>  │   ▸ telemetry-00000002  telemetry     00000000-0000-4000-8000-000000000002                                │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ▸ list ───────────────────────────────────────────────────────────────────────────────── /--project ┐
+>  │ * --project         ▸ telemetry-00000002                                                                  │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list --project telemetry-00000002
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Escape
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project         ▸ telemetry-00000002                                                                  │
+   │   --archived          (any)                                                                               │
+   │   --status            (any)                PLANNED QUEUED DONE                                            │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list --project telemetry-00000002
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project         ▸ telemetry-00000002                                                                  │
+   │   --archived          (any)                                                                               │
+   │   --status            (any)                PLANNED QUEUED DONE                                            │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list --project telemetry-00000002
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ QUALIFIED ID           STATUS   ARCHIVED  PRIORITY  TITLE                  UPDATED AT                     │
+   │ contract-00000001-i-1  QUEUED   no        -         Faster builds          2026-01-01 00:00:00 UTC        │
+   │ contract-00000001-i-2  PLANNED  no        -         Share the build cache  2026-01-01 00:00:00 UTC        │
+   │                                                                                                           │
+  (9 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+P
+   qits tui · qits.example.test · signed in as jordan
+   ┌ history ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ qits ideas list --project telemetry-00000002                                                          │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ⏎ run again · e edit · ␛ close                                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list --project telemetry-00000002
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ QUALIFIED ID           STATUS   ARCHIVED  PRIORITY  TITLE                  UPDATED AT                     │
+   │ contract-00000001-i-1  QUEUED   no        -         Faster builds          2026-01-01 00:00:00 UTC        │
+   │ contract-00000001-i-2  PLANNED  no        -         Share the build cache  2026-01-01 00:00:00 UTC        │
+   │                                                                                                           │
+  (9 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type e
+   qits tui · qits.example.test · signed in as jordan
+   ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project         ▸ telemetry-00000002                                                                  │
+   │   --archived          (any)                                                                               │
+   │   --status            (any)                PLANNED QUEUED DONE                                            │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits ideas list --project telemetry-00000002
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ QUALIFIED ID           STATUS   ARCHIVED  PRIORITY  TITLE                  UPDATED AT                     │
+   │ contract-00000001-i-1  QUEUED   no        -         Faster builds          2026-01-01 00:00:00 UTC        │
+   │ contract-00000001-i-2  PLANNED  no        -         Share the build cache  2026-01-01 00:00:00 UTC        │
+   │                                                                                                           │
+  (9 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # two projects exist
+  $ qits tui
+

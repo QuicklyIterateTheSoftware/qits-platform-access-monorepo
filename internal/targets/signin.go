@@ -1,0 +1,179 @@
+package targets
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
+)
+
+// poll is the wait between two looks at a sign-in.
+var poll = 2 * time.Second
+
+var signIn = handwritten.Command{Command: signInText, Behaves: handwritten.Browser, Run: runSignIn}
+
+func runSignIn(ctx context.Context, call *handwritten.Call) error {
+	given, harness := call.Text("target"), strings.ToLower(call.Text("harness"))
+	running, code := call.Text("sign-in"), call.Text("code")
+	switch {
+	case code != "" && running == "":
+		return failure.Usagef("--code needs --sign-in: it posts the code to a sign-in already running.")
+	case harness != "claude" && harness != "kimi":
+		return failure.Usagef("--harness must be claude or kimi, not '%s'.", call.Text("harness"))
+	case given == "" && running != "":
+		return failure.Usagef("--sign-in needs --target: it resumes a sign-in on one target.")
+	case given == "":
+		return needed(ctx, call, harness)
+	}
+	limit, ok := operation.Duration(call.Text("timeout"))
+	if !ok {
+		return failure.Usagef("--timeout '%s' is not a duration. Write 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H).", call.Text("timeout"))
+	}
+	if limit <= 0 {
+		return failure.Usagef("--timeout must be longer than nothing, not '%s'.", call.Text("timeout"))
+	}
+	id, err := resolve.Target(ctx, call.Platform, given)
+	if err != nil {
+		return err
+	}
+	return (&attempt{call: call, target: id, given: safetext.Line(given), harness: harness}).run(ctx, running, code, limit)
+}
+
+// attempt is one sign-in on one target.
+type attempt struct {
+	call                         *handwritten.Call
+	target, given, name, harness string
+	seen                         []string // what was printed already
+}
+
+func (l *attempt) ask(ctx context.Context, method, path string, body any) (*answer.Value, error) {
+	return answer.Call(ctx, l.call.Platform, platform.Request{App: app, Method: method,
+		Path: answer.Path("/system/api/targets/{}", l.target) + path}, body)
+}
+
+func (l *attempt) run(ctx context.Context, running, code string, limit time.Duration) error {
+	t, err := l.ask(ctx, http.MethodGet, "", nil)
+	if err != nil {
+		return err
+	}
+	if l.name = t.Cell("name"); t.Text("login."+l.harness) == "PRESENT" {
+		fmt.Fprintf(l.call.Out, "%s is already signed in.\n", l.name)
+		return nil
+	}
+	deadline := time.Now().Add(limit)
+	at := func(id string) string { return answer.Path("/sign-ins/{}", id) }
+	var now *answer.Value
+	switch {
+	case running == "":
+		now, err = l.ask(ctx, http.MethodPost, "/sign-ins", map[string]any{"harness": l.harness})
+	case code == "":
+		now, err = l.ask(ctx, http.MethodGet, at(running), nil)
+	default:
+		now, err = l.ask(ctx, http.MethodPost, at(running)+"/code", map[string]any{"code": code})
+	}
+	in := bufio.NewReader(l.call.In)
+	for err == nil {
+		running = now.Text("signInId")
+		state := now.Text("state")
+		l.say("url", now, "Open this URL in a browser and sign in:\n  %s\n")
+		l.say("userCode", now, "Enter the code %s there.\n")
+		switch {
+		case state == "SUCCEEDED":
+			return l.wait(ctx, deadline)
+		case slices.Contains([]string{"FAILED", "EXPIRED", "CANCELLED"}, state):
+			return failure.Failedf("Sign-in for %s %s%s.", l.name, state, after(": ", now, "detail"))
+		case state == "AWAITING_CODE" && l.harness == "claude" && code == "":
+			// It stays in this state until the runner has the code, so the code is asked for once.
+			fmt.Fprintln(l.call.Out, "Paste the code the browser shows:")
+			typed, _ := in.ReadString('\n')
+			if code = strings.TrimSpace(typed); code == "" {
+				return failure.Failedf("No code given. Resume with `qits targets sign-in --target %s --sign-in %s --code <code>`.",
+					l.given, safetext.Line(running))
+			}
+			now, err = l.ask(ctx, http.MethodPost, at(running)+"/code", map[string]any{"code": code})
+			continue
+		case !time.Now().Before(deadline):
+			// It ends by itself when this does not reach the service.
+			_, _ = l.ask(ctx, http.MethodDelete, at(running), nil)
+			return failure.Failedf("Sign-in for %s is still %s after %s.", l.name, now.Cell("state"), l.call.Text("timeout"))
+		}
+		if err := sleep(ctx, poll); err != nil {
+			return err
+		}
+		now, err = l.ask(ctx, http.MethodGet, at(running), nil)
+	}
+	return err
+}
+
+// say prints a field of the sign-in the first time it is there.
+func (l *attempt) say(field string, now *answer.Value, sentence string) {
+	if now.Text(field) != "" && !slices.Contains(l.seen, field) {
+		l.seen = append(l.seen, field)
+		fmt.Fprintf(l.call.Out, sentence, safetext.Line(now.Text(field)))
+	}
+}
+
+// wait ends when the target reports the login.
+func (l *attempt) wait(ctx context.Context, deadline time.Time) error {
+	for {
+		t, err := l.ask(ctx, http.MethodGet, "", nil)
+		switch state := t.Cell("login." + l.harness); {
+		case err != nil:
+			return err
+		case state == "PRESENT":
+			fmt.Fprintf(l.call.Out, "%s is signed in.\n", l.name)
+			return nil
+		case !time.Now().Before(deadline):
+			return failure.Failedf("Target %s is still %s after %s.", l.name, state, l.call.Text("timeout"))
+		}
+		if err := sleep(ctx, poll); err != nil {
+			return err
+		}
+	}
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	select {
+	case <-time.After(d):
+		return nil
+	case <-ctx.Done():
+		return failure.Failedf("Stopped: %v", ctx.Err())
+	}
+}
+
+// needed lists the targets that are not signed in.
+func needed(ctx context.Context, call *handwritten.Call, harness string) error {
+	all, err := answer.Get(ctx, call.Platform, app, "/system/api/targets")
+	if err != nil {
+		return err
+	}
+	var text strings.Builder
+	n := 0
+	for _, t := range all.Items("") {
+		if t.Text("login."+harness) != "PRESENT" {
+			n++
+			fmt.Fprintf(&text, "\n  %s  login %s, slots %s\n    qits targets sign-in --target %[1]s --harness %[4]s\n",
+				t.Cell("name"), t.Cell("login."+harness), slots(t), harness)
+		}
+	}
+	switch {
+	case len(all.Items("")) == 0:
+		fmt.Fprintln(call.Out, "No targets.")
+	case n == 0:
+		fmt.Fprintf(call.Out, "Every target is signed in for %s.\n", harness)
+	default:
+		fmt.Fprintf(call.Out, "Not signed in for %s: %d.\n%s", harness, n, text.String())
+	}
+	return nil
+}

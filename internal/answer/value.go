@@ -91,16 +91,20 @@ func Of(value any) *Value {
 // List is an array of the values.
 func List(items []*Value) *Value { return &Value{kind: 'a', items: items} }
 
-// At is the value at the path: owner.name. It is nil when there is none.
+// At is the value at the path: owner.name. It is nil when there is none. ""
+// is v itself.
 func (v *Value) At(path string) *Value {
+	if path == "" {
+		return v
+	}
 	for _, name := range strings.Split(path, ".") {
-		v = v.field(name)
+		v = v.Field(name)
 	}
 	return v
 }
 
-// field is the value of a name, which may hold a dot.
-func (v *Value) field(name string) *Value {
+// Field is the field with this name, which may hold dots.
+func (v *Value) Field(name string) *Value {
 	if v == nil {
 		return nil
 	}
@@ -130,6 +134,12 @@ func (v *Value) String() string {
 func (v *Value) True(path string) bool {
 	v = v.At(path)
 	return v != nil && v.kind == 'b' && v.text == "true"
+}
+
+// False says whether false is at the path.
+func (v *Value) False(path string) bool {
+	v = v.At(path)
+	return v != nil && v.kind == 'b' && v.text == "false"
 }
 
 // Int is the whole number at the path, else 0.
@@ -171,6 +181,12 @@ func (v *Value) Null() bool { return v == nil || v.kind == 0 }
 // Object says whether it is one.
 func (v *Value) Object() bool { return v != nil && v.kind == 'o' }
 
+// IsText says whether it is a text.
+func (v *Value) IsText() bool { return v != nil && v.kind == 's' }
+
+// IsList says whether it is an array.
+func (v *Value) IsList() bool { return v != nil && v.kind == 'a' }
+
 // Set changes the field of an object, or adds it at the end.
 func (v *Value) Set(name string, to any) {
 	if i := slices.Index(v.names, name); i >= 0 {
@@ -179,6 +195,15 @@ func (v *Value) Set(name string, to any) {
 	}
 	v.kind = 'o'
 	v.names, v.items = append(v.names, name), append(v.items, Of(to))
+}
+
+// Drop removes the fields of an object.
+func (v *Value) Drop(names ...string) {
+	for _, name := range names {
+		if i := slices.Index(v.names, name); i >= 0 {
+			v.names, v.items = slices.Delete(v.names, i, i+1), slices.Delete(v.items, i, i+1)
+		}
+	}
 }
 
 // Keep leaves only the wanted items in the array of the field.
@@ -216,6 +241,12 @@ func (v *Value) MarshalJSON() ([]byte, error) {
 	var out bytes.Buffer
 	err := json.Compact(&out, []byte(v.JSON()))
 	return out.Bytes(), err
+}
+
+// Line is the JSON on one line.
+func (v *Value) Line() string {
+	raw, _ := v.MarshalJSON() // JSON is valid
+	return string(raw)
 }
 
 // JSON is the value in the layout of the Java CLI (Jackson's default):

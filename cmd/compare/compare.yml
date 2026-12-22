@@ -243,6 +243,63 @@ allowed:
     why: the owner in Java's example is the old name of the service
     ticket: qits-4419
 
+  - command: targets docker logs
+    is: 'json: only the layout'
+    why: the log is a text with -o json too; Go keeps its bytes in a pipe, Java adds a line break
+    ticket: qits-4393
+  - command: targets docker exec
+    is: 'json: Go prints text, Java text'
+    why: what follows -- is the command in the container; Go keeps the bytes of its output in a pipe
+    ticket: qits-4393
+  - command: targets sign-in
+    is: 'json: Go prints text, Java (text|JSON)'
+    why: it prints sentences with -o json too, and Go has shorter ones
+    ticket: qits-4393
+  - command: toggles set-rules
+    is: 'json: Go prints text, Java text'
+    why: with nothing on stdin both print an example, laid out differently
+    ticket: qits-4393
+  - command: targets docker exec
+    is: 'help: only Go has exit code .*'
+    why: Java names a range of codes, which the tool does not read
+    ticket: qits-4393
+  - command: targets docker gc
+    is: 'help: only Go has --dry-run'
+    why: Java writes --[no-]dry-run
+    ticket: qits-4393
+  - command: targets maintenance schedule list
+    is: 'table: Go «», Java «Target \S+ has no maintenance schedules\.»'
+    why: Go says on stderr that a table is empty
+    ticket: qits-4393
+  - command: dns records
+    is: 'table: Go «», Java «No names of .*»'
+    why: Go says on stderr that a table is empty
+    ticket: qits-4393
+  - command: egress grants list
+    is: 'table: Go «», Java «No egress grants.*»'
+    why: Go says on stderr that a table is empty
+    ticket: qits-4393
+  - command: dns shadow
+    is: 'json: \.at'
+    why: the time of the last pass, which goes on between two reads
+    ticket: qits-4393
+  - command: observe rules list
+    is: 'mcp: only (Go|Java) has state: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4393
+  - command: observe
+    is: 'json: \.(metrics\[\]|records\[\]\.record)\.value'
+    why: the same number written another way; Java writes 9.2E-6 for 0.0000092
+    ticket: qits-4393
+  - command: artifacts baselines pull
+    is: 'stderr: Java says first «qits-publish:»'
+    why: the publish client is gone
+    ticket: qits-4393
+  - command: artifacts fetch deployed-pacts
+    is: 'help: only Go has --out \(required\)'
+    why: the usage line is broken at another place
+    ticket: qits-4393
+
   - command: workspaces agents plugins install
     is: 'request: POST \S+: Go nothing, Java Content-Type: application/json \{\}'
     why: the operation takes no body
@@ -327,6 +384,7 @@ values:
   version: { from: maintenance adoption latest, take: version }
   artifact: { from: maintenance artifacts, take: name }
   ecosystem: { from: maintenance artifacts, take: ecosystem }
+  fingerprint: { from: "observe issues list --limit 1", take: fingerprint }
   request: { from: "deployments list --environment {environment}", take: requestId }
   released-request: { from: release-request list --project qits --last, take: qualifiedId, where: { state: FINALIZED } }
   released-in: { from: release-request list --project qits --last, take: repoName, where: { state: FINALIZED } }
@@ -374,6 +432,47 @@ live:
   - workspaces agents sign-in status --workspace {workspace}
   - workspaces history {work}
   - workspaces history no-such-1
+  - targets list
+  - targets show --target {target}
+  - targets show --target {target-name}
+  - targets show --target no-such-target
+  - targets leases
+  - targets leases --target {target-name} --type release
+  - targets docker volumes --target {target-name}
+  - targets work-volumes list
+  - targets work-volumes list --target {target-name} --owner qits-release
+  - targets maintenance schedule list --target {target-name}
+  - observe errors --source _service/qits-ci --limit 3
+  - observe slow-spans --source _service/qits-system --limit 2
+  - observe metrics --source _service/qits-system-goservice --name http.server.active_requests
+  - observe memory --days 3
+  - observe memory --limits
+  - observe memory --limits --service qits-dns
+  - observe issues show {fingerprint} --hours 5
+  - observe issues show 00000000000000000000000000000000
+  - observe rules list
+  - observe rules list --project qits --state ok
+  - deployments settings preview --application qits-dns --environment {environment-name}
+  - deployments decommissions --application qits-dns --environment {environment-name}
+  - deployments decommissions --application no-such --environment {environment-name}
+  - egress grants list
+  - events query --filter ReleaseRequestStateChanged --since 2026-12-21T00:00:00Z --until 2026-12-22T00:00:00Z --limit 20
+  - dns records
+  - dns shadow
+  - toggles list
+  - toggles show toggles-smoke
+  - toggles show no-such-toggle
+  - ui-builder routes --repository qits-landing-app
+  - ui-builder routes --repository no-such-repository
+  - ui-builder golden-masters --provider qits-projects
+  - ui-builder golden-masters --provider qits-projects-goservice --state a-bug-ticket-in-detail
+  - ui-builder golden-masters --provider qits-projects --state no-such-state
+  - ui-builder golden-masters --provider no-such-provider
+  - ui-builder entities --provider qits-projects
+  - ui-builder entities --provider qits-projects --bundle-version 1
+  - artifacts apk list
+  - artifacts apk list --name qits-landing-kotlinapp
+  - artifacts apk list --name no-such-apk
   - work list --project qits --limit 5
   - work list --project qits --archetype epic --status implementing
   - work list --project nonsense
@@ -420,9 +519,269 @@ live:
   - agents list --workspace {workspace}
 
 # Commands written in Go, with their lines for the fake: `- { line: work create --x y, stdin: "{}" }`.
-# The words of a line are split at spaces. Each runs as a table and as JSON. `says: GET /a/{id} 404`
-# answers one of its calls with that status, and with `body`.
+# The words of a line are split at spaces.
 written:
+  targets list:
+    - { line: "targets list" }
+  targets show:
+    - { line: "targets show --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets show --target nobody" }
+    - { line: "targets show" }
+    - { line: "targets show --target=" }
+  targets create:
+    - { line: "targets create --name box" }
+    - { line: "targets create --name box --description d --reserved-workspace 2 --reserved-desk 1 --slots 4" }
+    - { line: "targets create" }
+    - { line: "targets create --name=" }
+    - { line: "targets create --name box --slots x" }
+  targets rotate-token:
+    - { line: "targets rotate-token --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets rotate-token --target 00000000-0000-4000-8000-000000000001 --slots 8" }
+    - { line: "targets rotate-token --target nobody" }
+  targets update:
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --reserved-workspace 2 --reserved-desk 1" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --max-workspace none --max-desk 3 --node-memory-reserve none --slots none --git-mirror on --artifacts-mirror FALSE --image-mirror off --host-cleanup node --release-memory none" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --node-memory-reserve 10g --slots 4 --release-memory 8000" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --description=" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --slots 1025" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --slots -1" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --max-desk x" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --git-mirror maybe" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --host-cleanup ALL" }
+    - { line: "targets update --target 00000000-0000-4000-8000-000000000001 --release-memory -1" }
+  targets recalculate:
+    - { line: "targets recalculate --target 00000000-0000-4000-8000-000000000001" }
+  targets reset-mirror:
+    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror GIT" }
+    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git" }
+    - { line: "targets reset-mirror --target 00000000-0000-4000-8000-000000000001" }
+  targets greenlight:
+    - { line: "targets greenlight --target 00000000-0000-4000-8000-000000000001" }
+  targets healthcheck:
+    - { line: "targets healthcheck --target 00000000-0000-4000-8000-000000000001" }
+  targets login-check:
+    - { line: "targets login-check --target 00000000-0000-4000-8000-000000000001" }
+  targets delete:
+    - { line: "targets delete --target 00000000-0000-4000-8000-000000000001" }
+  targets leases:
+    - { line: "targets leases" }
+    - { line: "targets leases --target 00000000-0000-4000-8000-000000000001 --type release --state QUEUED" }
+    - { line: "targets leases --target nobody" }
+  targets sign-in:
+    - { line: "targets sign-in" }
+    - { line: "targets sign-in --harness kimi" }
+    - { line: "targets sign-in --harness x" }
+    - { line: "targets sign-in --code 1" }
+    - { line: "targets sign-in --sign-in x" }
+    - { line: "targets sign-in --target 00000000-0000-4000-8000-000000000001 --timeout x" }
+    - { line: "targets sign-in --target 00000000-0000-4000-8000-000000000001 --timeout 0m" }
+    - { line: "targets sign-in --target nobody" }
+  targets docker logs:
+    - { line: "targets docker logs --target 00000000-0000-4000-8000-000000000001 box" }
+    - { line: "targets docker logs --target 00000000-0000-4000-8000-000000000001 box --tail 50 --since 2026-12-01T00:00:00Z" }
+    - { line: "targets docker logs --lease 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets docker logs --lease 00000000-0000-4000-8000-000000000001 box" }
+    - { line: "targets docker logs box" }
+    - { line: "targets docker logs --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets docker logs --lease 00000000-0000-4000-8000-000000000001 --target 00000000-0000-4000-8000-000000000001 box" }
+    - { line: "targets docker logs --lease x" }
+  targets docker exec:
+    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001 box -- ls -la" }
+    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001 --timeout 5 box -- ls -la a,b" }
+    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001 box" }
+    - { line: "targets docker exec --target 00000000-0000-4000-8000-000000000001" }
+  targets docker volumes:
+    - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets docker volumes --target 00000000-0000-4000-8000-000000000001 --size" }
+  targets docker gc images:
+    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --no-dry-run --min-age PT6H --keep a:1 --keep b:2 --keep-prefix c" }
+    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --min-age 6h" }
+    - { line: "targets docker gc images --target 00000000-0000-4000-8000-000000000001 --dry-run" }
+  targets docker gc volumes:
+    - { line: "targets docker gc volumes --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets docker gc volumes --target 00000000-0000-4000-8000-000000000001 --no-dry-run --min-age P1D" }
+  targets docker gc build-cache:
+    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --no-dry-run --keep-storage-bytes 0 --builder-keep-storage-bytes 5" }
+    - { line: "targets docker gc build-cache --target 00000000-0000-4000-8000-000000000001 --keep-storage-bytes=-1" }
+  targets work-volumes list:
+    - { line: "targets work-volumes list --target nobody" }
+  targets maintenance start:
+    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001" }
+    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --starts-at 2027-01-01T10:00:00Z --until 2h --reason x --end-leases" }
+    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --starts-at 2027-01-01T10:00:00+02:00 --until 1d" }
+    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until soon" }
+    - { line: "targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until 0h" }
+  targets maintenance end:
+    - { line: "targets maintenance end --target 00000000-0000-4000-8000-000000000001" }
+  targets maintenance schedule add:
+    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days MON,tuesday --start 22:00 --end 4:30 --zone Europe/Berlin --reason x" }
+    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 22:00 --end 04:00 --zone Europe/Berlin" }
+    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days MO --start 22:00 --end 04:00 --zone Europe/Berlin" }
+    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 24:00 --end 04:00 --zone Europe/Berlin" }
+    - { line: "targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --start 22:00" }
+  targets maintenance schedule list:
+    - { line: "targets maintenance schedule list --target 00000000-0000-4000-8000-000000000001" }
+  targets maintenance schedule remove:
+    - { line: "targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001 --schedule s1" }
+    - { line: "targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001" }
+  targets runner-image set:
+    - { line: "targets runner-image set --target 00000000-0000-4000-8000-000000000001 --image r/qits/qits-system-runner:1" }
+    - { line: "targets runner-image set --target 00000000-0000-4000-8000-000000000001" }
+  targets runner-image clear:
+    - { line: "targets runner-image clear --target 00000000-0000-4000-8000-000000000001" }
+  observe:
+    - { line: "observe" }
+    - { line: "observe --filter=" }
+    - { line: "observe --filter level=ERROR" }
+    - { line: "observe --filter nope=1" }
+    - { line: "observe --filter body~\"a" }
+    - { line: "observe --filter kind" }
+    - { line: "observe --filter !level" }
+    - { line: "observe --filter attr.=1" }
+    - { line: "observe --filter kind>=x" }
+    - { line: "observe --filter kind==x" }
+    - { line: "observe --filter level>=nope" }
+    - { line: "observe --filter kind=" }
+    - { line: "observe --filter event?x" }
+    - { line: "observe --filter body~a\"b" }
+  observe query:
+    - { line: "observe query --filter kind=log --since 2026-12-01T00:00:00Z --until 2026-12-02T00:00:00Z" }
+    - { line: "observe query --filter * --since 2026-12-01T00:00:00Z --until 2026-12-02T00:00:00Z --limit 5 --source _service/x" }
+    - { line: "observe query --filter level>=warning --filter !attr.a.b --filter resource.x? --filter trace=ABC --filter service^=q --filter level>=13 --since 2026-12-01T00:00:00Z --until 2026-12-02T00:00:00Z" }
+    - { line: "observe query --filter body~\"a\\\"b,c\" --since 2026-12-01T00:00:00Z --until 2026-12-02T00:00:00Z" }
+    - { line: "observe query --filter kind=log --since soon" }
+    - { line: "observe query --filter kind=log --since 2026-12-02T00:00:00Z --until 2026-12-01T00:00:00Z" }
+    - { line: "observe query --filter kind=log --limit 1001" }
+    - { line: "observe query" }
+  observe errors:
+    - { line: "observe errors --source _service/qits-ci" }
+    - { line: "observe errors --repository-id a --workspace-id b --service c --since-minutes 5 --limit 3" }
+    - { line: "observe errors" }
+    - { line: "observe errors --workspace-id b" }
+  observe slow-spans:
+    - { line: "observe slow-spans --source _service/qits-ci" }
+    - { line: "observe slow-spans --source _service/qits-ci --threshold-ms 5 --since-minutes 5 --limit 3" }
+    - { line: "observe slow-spans --repository-id b" }
+  observe metrics:
+    - { line: "observe metrics --source _service/qits-ci" }
+    - { line: "observe metrics --source _service/qits-ci --history --name m --attr a=b,c --attr d=e" }
+    - { line: "observe metrics --source _service/qits-ci --history --name m" }
+    - { line: "observe metrics --source _service/qits-ci --history" }
+    - { line: "observe metrics --source _service/qits-ci --attr a=b" }
+    - { line: "observe metrics --source _service/qits-ci --history --name m --attr a" }
+  observe memory:
+    - { line: "observe memory" }
+    - { line: "observe memory --days 3 --service x" }
+    - { line: "observe memory --limits" }
+    - { line: "observe memory --limits --service qits-ci --repository r" }
+    - { line: "observe memory --limits --days 3" }
+    - { line: "observe memory --repository r" }
+    - { line: "observe memory --days 0" }
+    - { line: "observe memory --days 36" }
+  observe issues show:
+    - { line: "observe issues show 0123456789ABCDEF0123456789abcdef" }
+    - { line: "observe issues show 0123456789abcdef0123456789abcdef --hours 24" }
+    - { line: "observe issues show x" }
+    - { line: "observe issues show 0123456789abcdef0123456789abcdef --hours 0" }
+  observe rules list:
+    - { line: "observe rules list" }
+    - { line: "observe rules list --state crit --repository-id r" }
+    - { line: "observe rules list --project 00000000-0000-4000-8000-000000000001" }
+    - { line: "observe rules list --project no-such-project" }
+    - { line: "observe rules list --state x" }
+  deployments settings set:
+    - { line: "deployments settings set --application a --environment dev --key K", stdin: "v\n" }
+    - { line: "deployments settings set --application a --environment dev --key K", stdin: "v" }
+    - { line: "deployments settings set --application a --environment dev --key K --secret", stdin: "v\r\n" }
+    - { line: "deployments settings set --application a --environment dev --key K", stdin: "" }
+    - { line: "deployments settings set --application a --environment dev --key K", stdin: "\n" }
+    - { line: "deployments settings set --application a --environment dev", stdin: "v" }
+  deployments settings preview:
+    - { line: "deployments settings preview --application a --environment dev" }
+    - { line: "deployments settings preview --application a --environment dev --include-extras" }
+    - { line: "deployments settings preview --application a" }
+  deployments rollback:
+    - { line: "deployments rollback --application e:a --version 1 --reason why" }
+    - { line: "deployments rollback --application e:a --version 1" }
+  deployments redeploy:
+    - { line: "deployments redeploy --application e:a" }
+    - { line: "deployments redeploy --application a" }
+    - { line: "deployments redeploy --application no-such --environment dev" }
+  deployments retire:
+    - { line: "deployments retire --application e:a" }
+    - { line: "deployments retire --application a" }
+  deployments decommission:
+    - { line: "deployments decommission --application e:a" }
+    - { line: "deployments decommission --application e:a --repository x --repository y" }
+    - { line: "deployments decommission --application a" }
+  deployments decommissions:
+    - { line: "deployments decommissions --application e:a" }
+    - { line: "deployments decommissions --application a" }
+  egress grants list:
+    - { line: "egress grants list" }
+    - { line: "egress grants list --principal project:x" }
+    - { line: "egress grants list --application a" }
+    - { line: "egress grants list --application a --principal b" }
+  egress forward:
+    - { line: "egress forward --listen x" }
+    - { line: "egress forward --listen 1.2.3.4:99999" }
+    - { line: "egress forward --listen ::1:80" }
+    - { line: "egress forward --listen 127.0.0.1:x" }
+    - { line: "egress forward --listen no-such-host.invalid:80" }
+  events:
+    - { line: "events --filter Build*" }
+    - { line: "events --filter ," }
+  events query:
+    - { line: "events query --since 2026-12-01T00:00:00Z --until 2026-12-02T00:00:00Z" }
+    - { line: "events query --since 2026-12-01T00:00:00.5Z --until 2026-12-02T00:00:00.123456789Z --filter A,B,A --limit 3" }
+    - { line: "events query --filter Build*" }
+    - { line: "events query --since soon" }
+    - { line: "events query --limit 0" }
+  dns records:
+    - { line: "dns records" }
+    - { line: "dns records --application a" }
+  dns shadow:
+    - { line: "dns shadow" }
+    - { line: "dns shadow --check" }
+  toggles list:
+    - { line: "toggles list" }
+  toggles show:
+    - { line: "toggles show toggles-smoke" }
+    - { line: "toggles show" }
+  toggles set-rules:
+    - { line: "toggles set-rules toggles-smoke", stdin: "{\"version\":1,\"rules\":[]}" }
+    - { line: "toggles set-rules toggles-smoke", stdin: "" }
+    - { line: "toggles set-rules toggles-smoke", stdin: "[1]" }
+    - { line: "toggles set-rules toggles-smoke", stdin: "nonsense" }
+    - { line: "toggles set-rules", stdin: "{}" }
+  ui-builder routes:
+    - { line: "ui-builder routes" }
+    - { line: "ui-builder routes --repository r --bundle-version /x" }
+  ui-builder freeze:
+    - { line: "ui-builder freeze" }
+    - { line: "ui-builder freeze --repository r" }
+  ui-builder golden-masters:
+    - { line: "ui-builder golden-masters" }
+    - { line: "ui-builder golden-masters --provider p --operation o" }
+  ui-builder entities:
+    - { line: "ui-builder entities" }
+  artifacts apk list:
+    - { line: "artifacts apk list" }
+    - { line: "artifacts apk list --name a" }
+    - { line: "artifacts apk list --name ../a" }
+  artifacts apk download:
+    - { line: "artifacts apk download --name a" }
+    - { line: "artifacts apk download --name ../a --out x" }
+    - { line: "artifacts apk download --name a --version ../1 --out x" }
+    - { line: "artifacts apk download --name a --version no-such --out x" }
+  artifacts fetch deployed-pacts:
+    - { line: "artifacts fetch deployed-pacts --provider p" }
+    - { line: "artifacts fetch deployed-pacts --provider ../p --out x" }
+  artifacts baselines pull:
+    - { line: "artifacts baselines pull --root no-such-folder" }
   work list:
     - { line: work list --project qits }
     - { line: work list }

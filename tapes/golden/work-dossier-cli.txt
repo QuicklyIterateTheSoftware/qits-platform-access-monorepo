@@ -1,0 +1,52 @@
+==== $ qits work dossier list --entity contract-00000001-1 (exit 0)
+  # an epic in detail
+  $ qits work dossier list --entity contract-00000001-1
+  POSITION  SLUG       TITLE      VERSION  UPDATED AT
+  0         scope      Scope      0        2026-01-01 00:00:00 UTC
+  1         data-flow  Data flow  0        2026-01-01 00:00:00 UTC
+  2         rollout    Rollout    0        2026-01-01 00:00:00 UTC
+
+==== $ qits work dossier get --entity contract-00000001-1 --page data-flow (exit 0)
+  $ qits work dossier get --entity contract-00000001-1 --page data-flow
+  slug       data-flow
+  id         00000000-0000-4000-8000-000000000008
+  title      Data flow
+  position   1
+  version    0
+  updatedAt  2026-01-01 00:00:00 UTC
+
+  The export reads the invoices once and streams them out:
+
+  ![Export data flow](/epics/00000000-0000-4000-8000-000000000005/dossier-assets/00000000-0000-4000-8000-0000000
+  00007/content)
+
+  1. the list sends its filter
+  2. the service streams the rows
+  3. the browser saves the file
+
+==== $ qits work dossier assets --entity contract-00000001-1 (exit 0)
+  $ qits work dossier assets --entity contract-00000001-1
+  ID                                    KIND   LABEL           PAGE IDS         CREATED AT       MARKDOWN
+  00000000-0000-4000-8000-000000000007  IMAGE  Export data f…  00000000-0000-…  2026-01-01 00:…  ![Export data…
+
+==== $ qits work dossier inline --entity contract-00000001-1 --kind IMAGE --source 00000000-0000-4000-8000-000000000003 (exit 0)
+  # an epic with a sketch to inline
+  $ qits work dossier inline --entity contract-00000001-1 --kind IMAGE --source 00000000-0000-4000-8000-00000000
+  0003
+  ![Export data flow](/epics/00000000-0000-4000-8000-000000000001/dossier-assets/00000000-0000-4000-8000-0000000
+  00003/content)
+
+==== $ qits work dossier move --entity contract-00000001-9 --page affected-invoices --position 0 (exit 0)
+  # a bug ticket in detail
+  $ qits work dossier move --entity contract-00000001-9 --page affected-invoices --position 0
+  slug       affected-invoices
+  id         00000000-0000-4000-8000-000000000012
+  title      Affected invoices
+  position   0
+  version    1
+  updatedAt  2026-01-01 00:00:00 UTC
+
+==== $ qits work dossier delete --entity contract-00000001-9 --page affected-invoices (exit 0)
+  $ qits work dossier delete --entity contract-00000001-9 --page affected-invoices
+  success  yes
+

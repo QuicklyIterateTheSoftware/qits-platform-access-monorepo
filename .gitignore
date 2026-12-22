@@ -3,6 +3,9 @@
 /version
 /.sbom/
 /.qits-reports/
+/.qits-tapes-kit/
+# The pictures of the tapes; git has .baselines/ instead
+/tapes/recordings/
 
 # IDE
 .vscode/

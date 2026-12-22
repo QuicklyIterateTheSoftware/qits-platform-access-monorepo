@@ -42,7 +42,10 @@ func (p *Platform) Socket(ctx context.Context, r Request) (*websocket.Conn, erro
 // Ready says why no call to the app can be made: there is no credential or
 // no address.
 func (p *Platform) Ready(ctx context.Context, app string) error {
-	_, err := p.request(ctx, Request{App: app, Method: http.MethodGet, Path: "/"})
+	request, err := p.request(ctx, Request{App: app, Method: http.MethodGet, Path: "/"})
+	if err == nil && request.URL.Scheme != "https" && request.URL.Scheme != "http" {
+		err = failure.Usagef("'%s' is not a usable %s address. Give an http or https URL.", request.URL, app)
+	}
 	return err
 }
 

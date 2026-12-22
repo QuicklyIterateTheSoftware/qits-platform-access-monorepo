@@ -1,0 +1,70 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   agents              The platform's agents: list them, show one, prompt, interrupt, stop or restart it,  │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   certificate         This workload's client certificate from qits-certificates (mTLS): issue one into a  │
+   │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` fast-forw │
+   │   checkout-daemon     Holds a local checkout at what a repository released, and keeps it there: the root  │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   dns                 The platform's DNS records in qits-dns: every name with what it answers in the publ │
+   │   docker-credential   Docker's credential helper for the platform's registry. Docker runs it, through the │
+   │   egress              Outbound access through qits-egress. grants reads the routes a repository has decla │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /remembered-devices, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ remembered-devices ───────────────────────────────────────────────────────────────────────────────────────┐
+>  │   list              ▸ List your remembered browsers: each one's id, its label (the browser it was remembe │
+   │   revoke              Forget one remembered browser: it signs in with a password again, and every session │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits remembered-devices
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ remembered-devices ▸ list ────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits remembered-devices list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ remembered-devices ▸ list ────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits remembered-devices list
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ ID                                    LABEL                 LAST USED AT             EXPIRES AT           │
+   │ 00000000-0000-4000-8000-000000000001  contract-browser/1.0  2026-01-01 00:00:00 UTC  2026-01-01 00:00:00  │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a remembered device
+  $ qits tui
+
