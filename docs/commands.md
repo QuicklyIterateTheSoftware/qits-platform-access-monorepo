@@ -356,8 +356,8 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `workspaces list` | (project and repository) `GET /workspaces/api/workspaces` | `--project` is only needed with a repository name | none | no | - | read | hand-written | until change S: `GET /workspaces` takes a repository name, with a project parameter |
-| `workspaces show` | `GET /workspaces/api/workspaces/{id}`; `GET /workspaces/api/workspaces/{id}/agents` (table only) | - | none | no: json is only the first answer | a 404 of the second call is ignored | read | hand-written | until change S: table only: `GET /workspaces/{id}` returns its agents. The JSON is generated today |
+| `workspaces list` | `GET /workspaces/api/workspaces` | - | none | no | - | read | generated | `repositoryId` takes a name, `project` narrows it |
+| `workspaces show` | `GET /workspaces/api/workspaces/{id}` | - | none | no | - | read | generated | the slot's agents are `agents list --workspace <n>` |
 | `workspaces active-process` | `GET /workspaces/api/workspaces/{id}/active-process` | - | none | no | - | read | generated | - |
 | `workspaces start` | `POST /workspaces/api/workspaces/{id}/ensure-container` | - | none | no | the text depends on whether a process was started | write | generated | - |
 | `workspaces stop` | `POST /workspaces/api/workspaces/{id}/stop-container` | - | none | no | - | write | generated | - |
@@ -477,27 +477,27 @@ Each read adds a fixed hint when nothing answers.
 
 ## agents
 
-`--work` replaces `<agent>` by the one active agent on that item; none or several is exit 1. Where the verdict is a change, `--work` can be an alias of `{id}` once the route takes a work item (409 when there are several agents).
+An agent is named by its id or by the work item it works on, as the first word or with `--work`. The service finds the one active agent of the item; none is exit 1.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `agents list` | (project and work item) `GET /workspaces/api/agents` | `--project` takes a name, `--work` a qualified id; `--state` is upper-cased | none | no | - | read | hand-written | until change S: projectId accepts a name, workId a qualified id, and state any case (the service answers 404 for `active`) |
-| `agents show` | `GET /workspaces/api/agents/{id}`; `--work` first looks up the agent | - | none | no | exit 1 when no or several agents fit | read | hand-written | until change S: `{id}` also takes a work item |
-| `agents prompt` | `POST /workspaces/api/agents/{id}/prompt`; `--work` first looks up the agent | `--work` shifts the positionals | none | no | - | write | hand-written | with `--work` the first positional is no longer the agent but the next value: logic the format lacks. It becomes generated, change S, if the owner lets `--work` go here |
-| `agents interrupt` | `POST /workspaces/api/agents/{id}/interrupt`; `--work` first looks up the agent | - | none | no | - | write | hand-written | until change S: `{id}` also takes a work item |
-| `agents stop` | `POST /workspaces/api/agents/{id}/stop`; `--work` first looks up the agent | - | none | no | - | write | hand-written | until change S: `{id}` also takes a work item |
-| `agents restart` | `POST /workspaces/api/agents/{id}/restart`; `--work` first looks up the agent | - | none | no | - | write | hand-written | until change S: `{id}` also takes a work item |
-| `agents sessions` | `GET /workspaces/api/agents/{id}/sessions`; `--work` first looks up the agent | - | none | no | the table counts subagents | read | hand-written | until change S: `{id}` also takes a work item |
-| `agents transcript` | `GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript`; `--work` first looks up the agent | `--work` shifts the positionals | none | no; the text form parses each line into turns | - | read | hand-written | with `--work` the first positional is no longer the agent but the next value: logic the format lacks. It becomes generated, change S, if the owner lets `--work` go here; the readable turns also need a field from the service |
-| `agents chat` | `GET /workspaces/agent/{agentId}/log?channel=TRANSCRIPT`; `--work` first looks up the agent | channel is a constant | none | no; the text form sorts and parses the lines into turns | - | read | hand-written | until change M: declare this proxied agent operation in the workspaces spec (it is in none today), and accept a work item id; TRANSCRIPT the default channel; turns as text from the service |
-| `agents attach` | WebSocket `/workspaces/agent/{agentId}/terminal`; `--work` first looks up the agent | - | text (the terminal) | has no json form | raw terminal | no tool | hand-written | a terminal |
-| `agents files list` | `GET /workspaces/agent/{agentId}/files`; `--work` first looks up the agent | - | none | no | - | read | hand-written | until change M: declare this proxied agent operation in the workspaces spec (it is in none today), and accept a work item id |
-| `agents files read` | `GET /workspaces/agent/{agentId}/files/content`; `--work` first looks up the agent | `--work` shifts the positionals | none | no | a binary file is named, not printed | read | hand-written | with `--work` the first positional is no longer the agent but the next value: logic the format lacks. It becomes generated, change S, if the owner lets `--work` go here; the operation is also in no spec (change M) |
-| `agents files detect` | `GET /workspaces/agent/{agentId}/detection`; `--work` first looks up the agent | - | none | no | - | read | hand-written | until change M: declare this proxied agent operation in the workspaces spec (it is in none today), and accept a work item id |
-| `agents discard` | `POST /workspaces/api/agents/{id}/discard`; `--work` first looks up the agent | - | none | no | - | write | hand-written | until change S: `{id}` also takes a work item |
-| `agents draft show` | `GET /workspaces/api/agents/{id}/prompt-draft`; `--work` first looks up the agent | - | none | yes: a 404 becomes {"draft": null} with exit 0; the text form reads JSON inside the content string | - | read | hand-written | until change S: `{id}` also takes a work item; answer 200 with draft null when there is none; return the text as a field |
-| `agents draft save` | `PUT /workspaces/api/agents/{id}/prompt-draft`; `--work` first looks up the agent | `--work` shifts the positionals; the text becomes content, a JSON string {text, picked: []}, and serializedPrompt | none | no | - | write | hand-written | with `--work` the first positional is no longer the agent but the next value: logic the format lacks. It becomes generated, change S, if the owner lets `--work` go here; the body must then also accept plain text |
-| `agents draft discard` | `DELETE /workspaces/api/agents/{id}/prompt-draft`; `--work` first looks up the agent | - | none | 204: json prints nothing | - | write | hand-written | until change S: `{id}` also takes a work item |
+| `agents list` | `GET /workspaces/api/agents` | - | none | no | - | read | generated | `projectId` takes a slug or name, `workId` a qualified id, `state` any case |
+| `agents show` | `GET /workspaces/api/agents/{id}` | - | none | no | - | read | generated | `{id}` also takes a work item |
+| `agents prompt` | `POST /workspaces/api/agents/{id}/prompt` | - | none | no | - | write | generated | `{id}` also takes a work item; `--work` and the first positional are one argument |
+| `agents interrupt` | `POST /workspaces/api/agents/{id}/interrupt` | - | none | no | - | write | generated | `{id}` also takes a work item |
+| `agents stop` | `POST /workspaces/api/agents/{id}/stop` | - | none | no | - | write | generated | `{id}` also takes a work item |
+| `agents restart` | `POST /workspaces/api/agents/{id}/restart` | - | none | no | - | write | generated | `{id}` also takes a work item |
+| `agents sessions` | `GET /workspaces/api/agents/{id}/sessions` | - | none | no | the table counts subagents | read | generated | `{id}` also takes a work item |
+| `agents transcript` | `GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript` | `--work` shifts the positionals | none | no; the text form parses each line into turns | - | read | hand-written | the text form parses the harness's lines into turns. The service takes the work item |
+| `agents chat` | `GET /workspaces/agent/{agentId}/log?channel=TRANSCRIPT` | channel is a constant | none | no; the text form sorts and parses the lines into turns | - | read | hand-written | the text form parses the harness's lines into turns. The service takes the work item |
+| `agents attach` | WebSocket `/workspaces/agent/{agentId}/terminal` | - | text (the terminal) | has no json form | raw terminal | no tool | hand-written | a terminal |
+| `agents files list` | `GET /workspaces/agent/{agentId}/files` | - | none | no | - | read | hand-written | the answer is a list of texts: the format has no table of plain texts |
+| `agents files read` | `GET /workspaces/agent/{agentId}/files/content` | - | none | no | a binary file is named, not printed | read | generated | `{id}` also takes a work item; proxied to the daemon |
+| `agents files detect` | `GET /workspaces/agent/{agentId}/detection` | - | none | no | - | read | generated | `{id}` also takes a work item; proxied to the daemon |
+| `agents discard` | `POST /workspaces/api/agents/{id}/discard` | - | none | no | - | write | generated | `{id}` also takes a work item |
+| `agents draft show` | `GET /workspaces/api/agents/{id}/prompt-draft` | - | none | yes: a 404 becomes {"draft": null} with exit 0; the text form reads JSON inside the content string | - | read | hand-written | a 404 becomes `{"draft": null}` with exit 0, and the text is inside a JSON string |
+| `agents draft save` | `PUT /workspaces/api/agents/{id}/prompt-draft` | - | none | no | - | write | generated | `{id}` also takes a work item; the body takes the plain `text` |
+| `agents draft discard` | `DELETE /workspaces/api/agents/{id}/prompt-draft` | - | none | 204: json prints nothing | - | write | generated | `{id}` also takes a work item |
 | `agents claude hook work-links` | `GET /projects/api/projects`, in a detached process | hidden `--refresh` | json (a Claude event) | makes its own json for Claude | cache and state files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
 | `agents claude statusline work-items` | GET projects work item for each id, in a detached process | hidden `--refresh` | json (the Claude status line) | has no json form | reads the transcript file, cache files; always exit 0 | no tool | hand-written | client logic, local files, starts a process |
 

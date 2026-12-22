@@ -21,39 +21,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/clitest"
 )
 
-const uuid = "00000000-0000-4000-8000-00000000000a"
-
-func TestList(t *testing.T) {
-	w := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`,
-		"GET /githost/api/projects/p1/repositories", `{"entries":[{"repository":{"id":"`+uuid+`","name":"wrapper"}}]}`,
-		"GET /workspaces/api/workspaces", `{"entries":[{"workspace":{"id":1,"workspaceId":"w","runtimeStatus":"RUNNING","admin":true}},{"id":2}]}`)
-	if got := w.Want("", "workspaces list --project qits --repository wrapper", 0, "1     w          RUNNING    -          yes    -\n2 "); len(got) != 3 ||
-		got[2] != "GET /workspaces/api/workspaces?repositoryId="+uuid {
-		t.Error(got)
-	}
-	if got := w.Want("", "workspaces list --repository "+uuid, 0); len(got) != 1 {
-		t.Error(got)
-	}
-	w.Want("", "workspaces list --repository wrapper", 2, "Name the project too")
-	w.Want("", "workspaces list --project qits --repository x", 2, "has no repository")
-	clitest.New(t, Commands).Want("", "workspaces list --repository "+uuid, 1, "HTTP 501")
-}
-
-func TestShow(t *testing.T) {
-	const at = "GET /workspaces/api/workspaces/1"
-	slot := `{"workspace":{"workspaceId":"w","runtimeStatus":"RUNNING","runtimeError":"e","daemonConnectedAt":"then","daemonVersion":"3","daemonOutdated":true}}`
-	w := clitest.New(t, Commands, at, slot, at+"/agents", `{"agents":[{"agentId":"a1"}]}`)
-	w.Want("", "workspaces show 1", 0, "error           e\n", "daemon          connected then\ndaemon version  3 (outdated)\n\nAGENT", "a1")
-	if got := w.Want("", "workspaces show 1 -o json", 0, `"daemonVersion" : "3"`); !slices.Equal(got, []string{at}) {
-		t.Error(got)
-	}
-	clitest.New(t, Commands, at, `{"daemonVersion":null}`, at+"/agents", `{}`).Want("", "workspaces show 1", 0, "daemon     not connected\n", "No agents are placed in it.")
-	clitest.New(t, Commands, at, slot, at+"/agents", "404 {}").Want("", "workspaces show 1", 0, "!placed in it")
-	clitest.New(t, Commands, at, slot).Want("", "workspaces show 1", 1, "HTTP 501")
-	clitest.New(t, Commands).Want("", "workspaces show 1", 1, "HTTP 501")
-	w.Want("", "workspaces show 0", 2, "at least 1")
-}
-
 func TestLog(t *testing.T) {
 	const at = "GET /workspaces/api/technical-processes/p%2F1/events"
 	frames := []string{`{"kind":"segment-open","segment":"pull"}`, `{"kind":"ping"}`, `{"kind":"line","segment":"pull","line":"a \u001b[2Jb <c>"}`, `{"kind":"line","line":"d"}`,

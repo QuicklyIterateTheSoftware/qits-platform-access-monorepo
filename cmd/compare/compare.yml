@@ -140,6 +140,42 @@ allowed:
     is: 'mcp: only (Go|Java) has state: string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: agents
+    is: 'request: Go (GET|POST|PUT|DELETE) .*, Java .*GET /workspaces/api/agents\?state=ACTIVE&workId=.*'
+    why: the service finds the agent of a work item
+    ticket: qits-4393
+  - command: agents
+    is: 'stderr: Go «.*/workspaces/api/agents/[0-9a-f-]+.*», Java «.*/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1.*»'
+    why: Java asked the fake for the agent of the item, and names that one
+    ticket: qits-4393
+  - command: agents
+    is: '(help: only Java has (<agent>|--work|example .* --work .*)|mcp: only Java has agent: string)'
+    why: the agent and --work are one argument, for the service takes both
+    ticket: qits-4393
+  - command: agents
+    is: 'stderr: used wrongly, Go «Unmatched argument .*», Java «Name the agent or --work, not both\.»'
+    why: a generated command says it in the general words
+    ticket: qits-4393
+  - command: agents draft
+    is: 'table: Go «», Java «Discarded the draft of agent .*»'
+    why: a generated command says Done
+    ticket: qits-4393
+  - command: agents draft save
+    is: 'exit: Go 2 after nothing «.* needs a value\.», Java 0 .*'
+    why: no command of Go takes an empty text
+    ticket: qits-4393
+  - command: agents list
+    is: '(exit: Go 0 after .*, Java 2 after .*«No project has the id, slug or name .*|request: Go GET /workspaces/api/agents\?.*, Java GET /projects/api/.*)'
+    why: the service looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: workspaces list
+    is: '(exit: Go 0 after .*, Java 2 after .*«(No project has the id, slug or name|Name the project too:) .*|request: GET /workspaces/api/workspaces: Go \?project=.*)'
+    why: the service looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: workspaces show
+    is: 'request: Go GET /workspaces/api/workspaces/1, Java GET /workspaces/api/workspaces/1 \+ GET /workspaces/api/workspaces/1/agents'
+    why: agents list --workspace shows the agents of a slot
+    ticket: qits-4393
   - command: workspaces agents sign-in open
     is: 'mcp: only (Go|Java) has harness: string.*'
     why: Go's schema names the allowed values
@@ -1291,21 +1327,6 @@ written:
     - { line: 'projects agent-sessions --project contract' }
     - { line: 'projects agent-sessions' }
     - { line: 'projects agent-sessions --project nonsense' }
-  workspaces list:
-    - { line: 'workspaces list --repository 00000000-0000-4000-8000-00000000000a' }
-    - { line: 'workspaces list --project contract --repository contract-wrapper' }
-    - { line: 'workspaces list --repository nonsense' }
-    - { line: 'workspaces list' }
-    - { line: 'workspaces list --project contract --repository nonsense' }
-    - { line: 'workspaces list --repository 00000000-0000-4000-8000-00000000000a', says: 'GET /workspaces/api/workspaces 403' }
-  workspaces show:
-    - { line: 'workspaces show 1' }
-    - { line: 'workspaces show' }
-    - { line: 'workspaces show 0' }
-    - { line: 'workspaces show x' }
-    - { line: 'workspaces show 1', says: 'GET /workspaces/api/workspaces/{id} 404' }
-    - { line: 'workspaces show 1', says: 'GET /workspaces/api/workspaces/{id}/agents 404' }
-    - { line: 'workspaces show 1', says: 'GET /workspaces/api/workspaces/{id}/agents 500' }
   workspaces log:
     - { line: 'workspaces log p-1', says: 'GET /workspaces/api/technical-processes/{id}/events 200', body: 'data: {"kind":"segment-open","segment":"pull"}
 
@@ -1367,73 +1388,6 @@ data: "line":"two"}
     - { line: 'workspaces agents sign-in open' }
     - { line: 'workspaces agents sign-in open --workspace 1', says: 'POST /workspaces/container/{n}/agents/sign-in 409' }
     - { line: 'workspaces agents sign-in open --workspace 1 --attach', says: 'POST /workspaces/container/{n}/agents/sign-in 200', body: '{"command":{}}' }
-  agents list:
-    - { line: 'agents list' }
-    - { line: 'agents list --state active' }
-    - { line: 'agents list --state nonsense' }
-    - { line: 'agents list --workspace 1' }
-    - { line: 'agents list --workspace 0' }
-    - { line: 'agents list --work qits-1' }
-    - { line: 'agents list --work 00000000-0000-4000-8000-00000000000a' }
-    - { line: 'agents list --project contract' }
-    - { line: 'agents list --project nonsense' }
-    - { line: 'agents list --work qits-1', says: 'GET /projects/api/work/{id} 404' }
-    - { line: 'agents list', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "name": "developer", "workspaceRowId": 3, "phase": "QUEUED", "runState": "RUNNING", "waits": [{"subjectKind": "CI_RUN", "subjectRef": "0123456789"}, {"subjectKind": "COMMENTS", "subjectQualifiedId": "qits-1"}, {"subjectKind": "WORK_ITEM", "subjectQualifiedId": "qits-2", "subjectState": "DONE"}, {"label": "else"}], "attention": {"reason": "asks"}}]}' }
-  agents show:
-    - { line: 'agents show 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents show' }
-    - { line: 'agents show --work qits-1' }
-    - { line: 'agents show 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents show --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents show --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id} 404' }
-  agents prompt:
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello' }
-    - { line: 'agents prompt --work qits-1 hello' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents prompt' }
-    - { line: 'agents prompt --work qits-1' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello --compact-first' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello --work qits-1' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello', says: 'POST /workspaces/api/agents/{id}/prompt 409' }
-    - { line: 'agents prompt 00000000-0000-4000-8000-0000000000a1 hello', says: 'POST /workspaces/api/agents/{id}/prompt 200', body: '{"agentId": "a", "resumed": true, "detail": "d"}' }
-  agents interrupt:
-    - { line: 'agents interrupt 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents interrupt' }
-    - { line: 'agents interrupt --work qits-1' }
-    - { line: 'agents interrupt 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents interrupt --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents interrupt --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents interrupt 00000000-0000-4000-8000-0000000000a1', says: 'POST /workspaces/api/agents/{id}/interrupt 403' }
-  agents stop:
-    - { line: 'agents stop 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents stop' }
-    - { line: 'agents stop --work qits-1' }
-    - { line: 'agents stop 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents stop --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents stop --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-  agents restart:
-    - { line: 'agents restart 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents restart' }
-    - { line: 'agents restart --work qits-1' }
-    - { line: 'agents restart 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents restart --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents restart --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-  agents discard:
-    - { line: 'agents discard 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents discard' }
-    - { line: 'agents discard --work qits-1' }
-    - { line: 'agents discard 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents discard 00000000-0000-4000-8000-0000000000a1 --force' }
-  agents sessions:
-    - { line: 'agents sessions 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents sessions' }
-    - { line: 'agents sessions --work qits-1' }
-    - { line: 'agents sessions 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents sessions --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents sessions --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
   agents transcript:
     - { line: 'agents transcript 00000000-0000-4000-8000-0000000000a1 s-1' }
     - { line: 'agents transcript --work qits-1 s-1' }
@@ -1449,7 +1403,7 @@ data: "line":"two"}
   agents attach:
     - { line: 'agents attach' }
     - { line: 'agents attach 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents attach --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
+    - { line: 'agents attach --work qits-1', says: 'GET /workspaces/agent/{id}/terminal 404' }
     - { line: 'agents attach 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/terminal 404' }
     - { line: 'agents attach 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/terminal 403' }
   agents files list:
@@ -1458,37 +1412,12 @@ data: "line":"two"}
     - { line: 'agents files list --work qits-1', says: 'GET /workspaces/agent/{id}/files 200', body: '{"paths": ["a", "b c"], "lazyDirs": [{"path": "node_modules", "childCount": 3}]}' }
     - { line: 'agents files list 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/files 404' }
     - { line: 'agents files list' }
-  agents files read:
-    - { line: 'agents files read 00000000-0000-4000-8000-0000000000a1 src/a.txt', says: 'GET /workspaces/agent/{id}/files/content 200', body: '{"content": "a\n\tb\n", "binary": false}' }
-    - { line: 'agents files read --work qits-1 x', says: 'GET /workspaces/agent/{id}/files/content 200', body: '{"binary": true}' }
-    - { line: 'agents files read 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents files read' }
-    - { line: 'agents files read 00000000-0000-4000-8000-0000000000a1 x', says: 'GET /workspaces/agent/{id}/files/content 404' }
-  agents files detect:
-    - { line: 'agents files detect 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/detection 200', body: '{"frameworks": [{"frameworkId": "angular", "root": ".", "label": "x", "memberPaths": ["a"]}], "links": [{"path": "a", "tests": [{"path": "b"}]}]}' }
-    - { line: 'agents files detect 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/agent/{id}/detection 200', body: '{"frameworks": []}' }
-    - { line: 'agents files detect' }
   agents draft show:
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1' }
     - { line: 'agents draft show --work qits-1' }
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id}/prompt-draft 404' }
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id}/prompt-draft 403' }
     - { line: 'agents draft show 00000000-0000-4000-8000-0000000000a1', says: 'GET /workspaces/api/agents/{id}/prompt-draft 200', body: '{"draft": {"content": "no json"}}' }
-  agents draft save:
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1 a<b>&ü' }
-    - { line: 'agents draft save --work qits-1 text' }
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents draft save' }
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1 x', says: 'PUT /workspaces/api/agents/{id}/prompt-draft 200', body: '{"draft": {"updatedAt": "2026-01-01T00:00:00Z"}}' }
-    - { line: 'agents draft save 00000000-0000-4000-8000-0000000000a1 x', says: 'PUT /workspaces/api/agents/{id}/prompt-draft 400' }
-  agents draft discard:
-    - { line: 'agents draft discard 00000000-0000-4000-8000-0000000000a1' }
-    - { line: 'agents draft discard' }
-    - { line: 'agents draft discard --work qits-1' }
-    - { line: 'agents draft discard 00000000-0000-4000-8000-0000000000a1 --work qits-1' }
-    - { line: 'agents draft discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
-    - { line: 'agents draft discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
-    - { line: 'agents draft discard 00000000-0000-4000-8000-0000000000a1', says: 'DELETE /workspaces/api/agents/{id}/prompt-draft 404' }
   users invite:
     - { line: "users invite" }
     - { line: "users invite", says: POST /idp/api/register-tokens 403 }

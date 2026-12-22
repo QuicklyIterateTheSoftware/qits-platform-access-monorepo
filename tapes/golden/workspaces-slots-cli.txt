@@ -1,22 +1,23 @@
 ==== $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013 (exit 0)
   # a project with workspace slots hosting agents
   $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013
-  SLOT  WORKSPACE    CONTAINER  PLACEMENT  ADMIN  QUEUED
-  1     ws-contract  RUNNING    TARGET     -      -
+  WORKSPACE ID  WORKSPACE WORKSPACE ID  WORKSPACE RUNTIME STATUS  WORKSPACE PLACEMENT  WORKSPACE QUEUED AT
+  1             ws-contract             RUNNING                   TARGET               -
 
 ==== $ qits workspaces show 1 (exit 0)
   # a workspace slot hosting agents
   $ qits workspaces show 1
-  slot       1
-  workspace  ws-contract
-  container  RUNNING
-  placement  TARGET
-  admin      false
-  daemon     not connected
-
-  AGENT                                 SLOT  ITEM        STATE   RUN          HARNESS  WAITING ON   TITLE
-  00000000-0000-4000-8000-0000000000a4  1     contract-…  ACTIVE  STOPPED      CLAUDE   -            Export inv…
-  00000000-0000-4000-8000-0000000000a1  1     contract-…  ACTIVE  PROVISIONI…  CLAUDE   release-re…  Invoice to…
+  workspace.id                 1
+  workspace.workspaceId        ws-contract
+  workspace.runtimeStatus      RUNNING
+  workspace.runtimeError       -
+  workspace.placement          TARGET
+  workspace.queuedAt           -
+  workspace.agentActivity      -
+  workspace.daemonConnectedAt  -
+  workspace.daemonVersion      -
+  workspace.daemonOutdated     -
+  workspace.createdAt          2026-01-01 00:00:00 UTC
 
 ==== $ qits workspaces log 00000000-0000-4000-8000-000000000101, the platform sends, the platform sends, the platform sends, the platform sends (exit 0)
   # a stopped workspace slot
