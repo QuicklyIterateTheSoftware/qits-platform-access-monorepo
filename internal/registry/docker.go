@@ -269,11 +269,20 @@ func quoted(text string) string {
 
 func writeDocker(f file) error { return private.Replace(f.path, []byte(f.after), 0o600) }
 
-// onPath is the qits that the person's PATH finds, when that is the executable
-// or a link to it. Docker looks on the PATH, and not where the link points.
-func onPath(env map[string]string, executable string) string {
+// called is the qits that the person calls: the one that the PATH finds, else
+// the one they typed, when that is the executable or a link to it. Docker looks
+// on the PATH, and not where the link points.
+func called(env map[string]string, typed, executable string) string {
+	var places []string
 	for _, dir := range filepath.SplitList(env["PATH"]) {
-		at := filepath.Join(dir, "qits")
+		places = append(places, filepath.Join(dir, "qits"))
+	}
+	if strings.Contains(typed, "/") {
+		if absolute, err := filepath.Abs(typed); err == nil {
+			places = append(places, absolute)
+		}
+	}
+	for _, at := range places {
 		if to, err := filepath.EvalSymlinks(at); err == nil && filepath.IsAbs(at) && to == executable {
 			return at
 		}

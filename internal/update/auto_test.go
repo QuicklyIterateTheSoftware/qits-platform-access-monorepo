@@ -60,6 +60,9 @@ func TestOneCheckAnHour(t *testing.T) {
 	d.now = t0.Add(time.Hour)
 	d.before("work list")
 	d.want(t, "after the hour", 2)
+	d.now = t0.Add(time.Hour - time.Second)
+	d.before("work list")
+	d.want(t, "started a moment before", 2)
 	d.now = t0
 	d.before("work list")
 	d.want(t, "a clock set back", 3)
@@ -133,6 +136,7 @@ func TestReadState(t *testing.T) {
 			t.Errorf("%s: %v", raw, got)
 		}
 	}
+	os.WriteFile(stateFile(d.dir), []byte("not json"), 0o600)
 	d.before("projects list")
 	d.want(t, "unreadable", 1)
 }

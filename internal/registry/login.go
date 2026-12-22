@@ -157,7 +157,7 @@ func login(ctx context.Context, call *handwritten.Call) error {
 			}
 			docker = &planned
 			if executable = update.Installed(); executable != "" {
-				planned, err := shim(onPath(s.env, executable))
+				planned, err := shim(called(s.env, os.Args[0], executable))
 				if err != nil {
 					return cannotUpdate(err)
 				}

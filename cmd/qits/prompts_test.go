@@ -77,24 +77,32 @@ func TestOffboardingAsks(t *testing.T) {
 // Docker finds docker-credential-qits on the PATH, so it is beside the link to
 // qits there, and not where the link points.
 func TestTheDockerHelperOfALinkedProgram(t *testing.T) {
-	m := machine.New(t, goBinary(t))
-	registries(m)
-	link := m.Path("bin/qits")
-	real := m.Program
-	if err := os.Symlink(real, m.Path("between")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(m.Path("between"), link); err != nil {
-		t.Fatal(err)
-	}
-	m.Program = link
-	if ran := m.Run("", "registry-login", "--configure"); ran.Exit != 0 {
-		t.Fatal(ran.Err)
-	}
-	if text := m.Read("bin/docker-credential-qits"); !strings.Contains(text, "exec "+link+" docker-credential") && !strings.Contains(text, "exec '"+link+"' docker-credential") {
-		t.Error(text)
-	}
-	if _, err := os.Lstat(filepath.Join(filepath.Dir(real), "docker-credential-qits")); err == nil {
-		t.Error("written beside the file behind the link")
+	program := goBinary(t)
+	for name, folder := range map[string]string{"on the PATH": "bin", "typed": "home/.local/bin"} {
+		t.Run(name, func(t *testing.T) {
+			m := machine.New(t, program)
+			registries(m)
+			link := m.Path(folder + "/qits")
+			if err := os.MkdirAll(filepath.Dir(link), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for from, to := range map[string]string{m.Path("between"): program, link: m.Path("between")} {
+				if err := os.Symlink(to, from); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if name == "typed" {
+				m.Program = link
+			}
+			if ran := m.Run("", "registry-login", "--configure"); ran.Exit != 0 {
+				t.Fatal(ran.Err)
+			}
+			if text := m.Read(folder + "/docker-credential-qits"); !strings.Contains(strings.ReplaceAll(text, "'", ""), "exec "+link+" docker-credential") {
+				t.Error(text)
+			}
+			if _, err := os.Lstat(filepath.Join(filepath.Dir(program), "docker-credential-qits")); err == nil {
+				t.Error("written beside the file behind the link")
+			}
+		})
 	}
 }

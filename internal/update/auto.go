@@ -59,9 +59,10 @@ func Before(env platform.Env, args []string, installed string, now time.Time, sp
 // lockFile: who has it checks for an update, or runs one in the background.
 func lockFile(dir string) string { return filepath.Join(dir, "update.lock") }
 
-// isDue: a time in the future is a clock that was set back.
+// isDue: a time in the future is a clock that was set back. One a moment ahead
+// is that of a command that started together with this one.
 func isDue(checkedAt, now time.Time) bool {
-	return now.Sub(checkedAt) >= interval || checkedAt.After(now)
+	return now.Sub(checkedAt) >= interval || checkedAt.After(now.Add(time.Minute))
 }
 
 func wanted(args []string) bool {
