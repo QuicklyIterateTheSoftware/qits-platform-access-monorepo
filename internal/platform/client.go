@@ -1,0 +1,238 @@
+package platform
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"qits.wohlben.eu/qits-integrations-golib/trust"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+)
+
+const (
+	connectTimeout = 10 * time.Second
+	// answerTimeout: a service has this long to begin its answer.
+	answerTimeout = 30 * time.Second
+	refusalLimit  = 64 << 10
+)
+
+// Platform is one caller's view of the platform.
+type Platform struct {
+	Env Env
+	// Err gets the companion's warning.
+	Err io.Writer
+	// Handed is the token of the caller this process runs for, else "".
+	Handed string
+	// Now is the clock; nil is the real one.
+	Now func() time.Time
+
+	once      sync.Once
+	companion *companion
+}
+
+func (p *Platform) now() time.Time {
+	if p.Now != nil {
+		return p.Now()
+	}
+	return time.Now()
+}
+
+// client follows no redirect: a redirect is a refusal that names its target,
+// and so neither token ever reaches another host.
+func (p *Platform) client(answer time.Duration) *http.Client {
+	p.once.Do(func() {
+		errs := p.Err
+		if errs == nil {
+			errs = os.Stderr
+		}
+		p.companion = companionOf(p.Env, errs)
+	})
+	transport := &http.Transport{
+		DialContext:           (&net.Dialer{Timeout: connectTimeout}).DialContext,
+		TLSHandshakeTimeout:   connectTimeout,
+		ResponseHeaderTimeout: answer,
+		DisableKeepAlives:     true, // one call each; an idle connection would stay open
+	}
+	if p.companion != nil {
+		transport.Proxy = p.companion.choose
+	}
+	return &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+}
+
+// Request is one call to an app.
+type Request struct {
+	App    string // the host name, such as orchestrator
+	Method string
+	Path   string // escaped, with the query
+	Header http.Header
+	Body   []byte // nil sends none
+	// Timeout for the answer to begin; 0 is the default.
+	Timeout time.Duration
+	// Roles the operation takes, as far as they are known.
+	Roles []string
+}
+
+// Do sends the request with the caller's token. An answer that is not 2xx is
+// a *failure.Error. The caller closes the body.
+func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
+	token, err := p.bearer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	base, err := p.Base(r.App)
+	if err != nil {
+		return nil, err
+	}
+	var body io.Reader
+	if r.Body != nil {
+		body = bytes.NewReader(r.Body)
+	}
+	request, err := http.NewRequestWithContext(ctx, r.Method, base+r.Path, body)
+	if err != nil || request.URL.Host == "" {
+		return nil, failure.Usagef("'%s' is not a usable %s address.", base, r.App)
+	}
+	// The address the environment states for this app is allowed besides the
+	// platform's hosts, for tests.
+	var stated []string
+	if override := p.Env.override(r.App); override != "" {
+		stated = append(stated, override)
+	}
+	if !trust.BearerAllowed(request.URL, p.bearerDomain(), stated) {
+		return nil, failure.Usagef("Your token is not sent to %s://%s: it is no address of the platform.",
+			request.URL.Scheme, request.URL.Host)
+	}
+	for name, values := range r.Header {
+		request.Header[name] = values
+	}
+	if request.Header.Get("Accept") == "" {
+		request.Header.Set("Accept", "application/json")
+	}
+	request.Header.Set("Authorization", "Bearer "+token)
+	if r.Timeout == 0 {
+		r.Timeout = answerTimeout
+	}
+	response, err := p.client(r.Timeout).Do(request)
+	if err != nil {
+		return nil, unreachable(request.URL, r.Timeout, err)
+	}
+	if response.StatusCode >= 200 && response.StatusCode < 300 {
+		return response, nil
+	}
+	defer response.Body.Close()
+	text, _ := io.ReadAll(io.LimitReader(response.Body, refusalLimit))
+	refused := refusal(r.Method, request.URL, response, text)
+	if said := p.explain(response.StatusCode, r.Roles); said != "" {
+		refused.Message = said + "\n" + refused.Message
+	}
+	return nil, refused
+}
+
+func unreachable(address *url.URL, timeout time.Duration, err error) error {
+	var wrapped *url.Error
+	if errors.As(err, &wrapped) {
+		err = wrapped.Err
+	}
+	var network net.Error
+	if errors.As(err, &network) && network.Timeout() && !strings.HasPrefix(err.Error(), "dial") {
+		return failure.Failedf("Cannot reach %s: no answer within %s", address, timeout)
+	}
+	return failure.Failedf("Cannot reach %s: %v", address, err)
+}
+
+func refusal(method string, address *url.URL, response *http.Response, body []byte) *failure.Error {
+	status := response.StatusCode
+	said := serviceMessage(body)
+	message := fmt.Sprintf("%s %s answered HTTP %d", method, address, status)
+	switch status {
+	case 401:
+		message = "The platform refused the token (HTTP 401"
+		for _, challenge := range response.Header.Values("WWW-Authenticate") {
+			if detail := challengeError(challenge); detail != "" {
+				message += ": " + detail
+				break
+			}
+		}
+		message += "). If this goes on, run `qits login`."
+		said = ""
+	case 403:
+		message = fmt.Sprintf("Your roles do not allow this (HTTP 403): %s %s", method, address)
+	}
+	if said != "" {
+		message += ": " + said
+	}
+	if to := response.Header.Get("Location"); to != "" && status >= 300 && status < 400 {
+		message += " (a redirect to " + to + ")"
+	}
+	return &failure.Error{Message: message, Exit: failure.Failed, Status: status}
+}
+
+var authParam = regexp.MustCompile(`(error|error_description)="([^"]*)"`)
+
+// challengeError is the error and error_description of a bearer challenge.
+func challengeError(challenge string) string {
+	found := map[string]string{}
+	for _, param := range authParam.FindAllStringSubmatch(challenge, -1) {
+		found[param[1]] = param[2]
+	}
+	return joined(", ", found["error"], found["error_description"])
+}
+
+// serviceMessage is the service's own words in a refusal's body, in each of
+// the shapes the services use. A body that is no JSON object is not quoted.
+func serviceMessage(raw []byte) string {
+	var body map[string]any
+	if json.Unmarshal(raw, &body) != nil {
+		return ""
+	}
+	text := func(of map[string]any, name string) string {
+		value, _ := of[name].(string)
+		return strings.TrimSpace(value)
+	}
+	var messages []string
+	if message := text(body, "message"); message != "" {
+		messages = append(messages, message)
+	}
+	for _, name := range []string{"errors", "violations"} {
+		entries, _ := body[name].([]any)
+		for _, entry := range entries {
+			of, _ := entry.(map[string]any)
+			if message := text(of, "message"); message != "" {
+				messages = append(messages, joined(": ", text(of, "field"), message))
+			}
+		}
+	}
+	if len(messages) > 0 {
+		return strings.Join(messages, "; ")
+	}
+	description := text(body, "error_description")
+	if description == "" && text(body, "error") != "" {
+		description = text(body, "detail")
+	}
+	for _, message := range []string{joined(": ", text(body, "error"), description), text(body, "reason"), text(body, "title")} {
+		if message != "" {
+			return message
+		}
+	}
+	return ""
+}
+
+func joined(by, a, b string) string {
+	if a == "" || b == "" {
+		return a + b
+	}
+	return a + by + b
+}
