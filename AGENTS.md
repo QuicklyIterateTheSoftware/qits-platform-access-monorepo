@@ -109,9 +109,9 @@ that keeps it in step (`SkillDocumentTest`) resolves it one directory up and say
 ## The Go module
 
 The next `qits` is one Go binary (epic qits-4393), built from the module at the repository root. The
-release does not build or test it yet (qits-4482). It has no command of its own: each one comes from
-`x-qits-action` in a service's OpenAPI document, read by `actions.ReadActions` of
-qits-integrations-golib.
+release does not build or test it yet (qits-4482). Most commands come from `x-qits-action` in a
+service's OpenAPI document, read by `actions.ReadActions` of qits-integrations-golib; a few are
+written in Go.
 
     cmd/qits           the program
     cmd/commandindex   writes internal/index/commands.json from the live specs
@@ -120,15 +120,25 @@ qits-integrations-golib.
     internal/platform  service addresses, credentials, the companion proxy, calls, refusals
     internal/session   t.json and its refresh, shared with the Java CLI
     internal/private   0600 files and the fcntl lock (Java's ExclusiveLock)
+    internal/handwritten  what a command written in Go states
+    internal/update    `qits update` and the automatic update
     internal/cli       runs one command line and prints the answer
 
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
+- **A command written in Go** has a package with a `handwritten.Command`: name, help, options and
+  exit codes in the form of a generated command, why MCP or the TUI does not offer it (`NoMCP`,
+  `NoTUI`; empty offers it), and `Run`. Add it to `handWritten` in `cmd/qits/main.go` and to
+  `docs/commands.md` with the reason. It wins over a generated command of the same name. `Run`
+  prints to `call.Out`, and a `failure.Error` ends it with a message and an exit code.
+- **The update** replaces the file of `/proc/self/exe`, so it must run in the installed Go file,
+  never in an unpacked copy. `update.json`, the names of temporary files and the version check
+  (`-V` prints only the version) are shared with the Java CLI: do not change them.
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
 - **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:
   `QITS_GOLDEN_UPDATE=true` writes them. After a change to the session, a message or the JSON layout,
-  compare with the Java CLI: `QITS_JAVA_CLI=<its binary> go test -tags javacli ./cmd/qits`.
+  compare with the Java CLI, also after a change to the update: `QITS_JAVA_CLI=<its binary> go test -tags javacli ./cmd/qits`.
 
 ## The MCP service
 

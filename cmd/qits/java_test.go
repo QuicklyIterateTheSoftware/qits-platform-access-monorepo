@@ -167,3 +167,44 @@ func TestJavaAndGoDoTheSame(t *testing.T) {
 		}
 	}
 }
+
+// An installed Java CLI updates to the Go file, and that one to a newer one.
+func TestJavaUpdatesToGo(t *testing.T) {
+	java := os.Getenv("QITS_JAVA_CLI")
+	if java == "" {
+		t.Fatal("set QITS_JAVA_CLI to the Java binary")
+	}
+	one, two := build(t, "2099.1.1"), build(t, "2099.1.2")
+	registry := testkit.NewRegistry(t, "2099.1.1", read(t, one))
+	w := install(t, java, registry)
+	if out := w.run("update"); !strings.HasSuffix(out, " to 2099.1.1.\n") || w.run("-V") != "2099.1.1\n" {
+		t.Fatal(out)
+	}
+	w.alone(t)
+	registry.Set(func(r *testkit.Release) { r.Latest, r.File = "2099.1.2", read(t, two) })
+	if out := w.run("update"); out != "Updated qits from 2099.1.1 to 2099.1.2.\n" || w.run("-V") != "2099.1.2\n" {
+		t.Fatal(out)
+	}
+	w.alone(t)
+
+	// Both share the hour and the failure.
+	other := install(t, java, registry)
+	command := func(program string) string {
+		out, _ := other.command(program, "nope").CombinedOutput()
+		return string(out)
+	}
+	os.WriteFile(filepath.Join(other.home, "qits", "update.json"),
+		[]byte(fmt.Sprintf(`{"checkedAt":%q,"failure":"it failed"}`, time.Now().UTC().Format(time.RFC3339Nano))), 0o600)
+	registry.Calls()
+	if out := command(other.installed); !strings.HasPrefix(out, "it failed\n") {
+		t.Error(out)
+	}
+	javaState := other.state()
+	if out := command(w.installed); strings.Contains(out, "it failed") {
+		t.Error(out)
+	}
+	time.Sleep(time.Second)
+	if calls := registry.Calls(); len(calls) > 0 || other.state() != javaState {
+		t.Error(calls, other.state(), javaState)
+	}
+}

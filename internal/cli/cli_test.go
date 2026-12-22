@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
@@ -26,6 +28,7 @@ type world struct {
 	calls   []string // but for the spec
 	spawned []string
 
+	hand     []handwritten.Command
 	terminal bool
 	out, err string
 }
@@ -62,7 +65,7 @@ func newWorld(t *testing.T) *world {
 func (w *world) run(stdin string, args ...string) int {
 	var out, errs strings.Builder
 	p := &platform.Platform{Env: w.env, Err: &errs}
-	app := &App{In: strings.NewReader(stdin), Terminal: w.terminal, Out: &out, Err: &errs, Platform: p, Version: "2026.1222.1",
+	app := &App{In: strings.NewReader(stdin), Terminal: w.terminal, Out: &out, Err: &errs, Platform: p, Version: "2026.1222.1", HandWritten: w.hand,
 		Store: &index.Store{Platform: p, Shipped: w.shipped, Dir: w.cache},
 		Spawn: func(args ...string) { w.spawned = append(w.spawned, args...) }}
 	code := app.Run(context.Background(), args)
@@ -200,6 +203,34 @@ func TestAClashIsReported(t *testing.T) {
 	w := newWorld(t)
 	w.shipped.Services = append(w.shipped.Services, index.Part{Service: "zoo", Commands: []index.Command{{Command: "parts log", Method: "GET", Path: "/zoo"}}})
 	w.want("clash", w.run("", "parts", "log", "7"), 0, `{"id":1}`, "The services parts and zoo both offer `qits parts log`; parts keeps it.\n")
+}
+
+// A command written in Go wins over the generated one, with its own help.
+func TestAHandWrittenCommand(t *testing.T) {
+	w := newWorld(t)
+	w.shipped.Services = append(w.shipped.Services, index.Part{Service: "zoo", Commands: []index.Command{{Command: "parts log", Method: "GET", Path: "/zoo"}}})
+	w.hand = []handwritten.Command{{
+		Command: index.Command{Command: "parts log", Summary: "Written in Go", Confirm: "Sure?", ExitCodes: []string{"Good."}, NoOutput: true,
+			Args: []index.Arg{{Key: "loud", Options: []string{"--loud"}, Type: "boolean"},
+				{Key: "secret", Options: []string{"--secret"}, Type: "boolean", Hidden: true}}},
+		Run: func(_ context.Context, call *handwritten.Call) error {
+			if call.On("secret") {
+				return failure.Usagef("No \x1b[2Jsecrets.")
+			}
+			fmt.Fprintln(call.Out, call.On("loud"), call.Version)
+			return nil
+		},
+	}}
+	w.want("run", w.run("", "parts", "log", "--loud", "--yes"), 0, "true 2026.1222.1\n", "")
+	w.want("fail", w.run("", "parts", "log", "--secret", "--yes"), 2, "", "No [2Jsecrets.\n")
+	w.want("confirm", w.run("", "parts", "log"), 2, "", "Sure? Pass --yes to confirm.")
+	w.want("no -o", w.run("", "parts", "log", "-o", "json"), 2, "", "Unknown options: '-o', 'json'\n")
+	w.want("help", w.run("", "parts", "log", "-h"), 0, "Usage: qits parts log [-hV] [--loud] [--yes]\nWritten in Go\n"+
+		"  -h, --help     Show this help message and exit.\n      --loud\n  -V, --version  Print version information and exit.\n"+
+		"      --yes      Do not ask for the confirmation.\n\nExit codes:\n  0   Good.\n", "")
+	if len(w.calls)+len(w.spawned) > 0 {
+		t.Error(w.calls, w.spawned)
+	}
 }
 
 func TestTheBackgroundRefresh(t *testing.T) {

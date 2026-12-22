@@ -1,5 +1,5 @@
-// Command qits is the qits CLI in Go. It has the generated commands; the
-// Java CLI still has all others.
+// Command qits is the qits CLI in Go. It has the generated commands and those
+// written in Go; the Java CLI still has all others.
 package main
 
 import (
@@ -10,9 +10,17 @@ import (
 	"syscall"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
+
+// handWritten are the commands written in Go. docs/commands.md says why each
+// is not generated.
+var handWritten = []handwritten.Command{
+	update.Command,
+}
 
 // version is set by the release: -ldflags "-X main.version=...".
 var version = "unknown"
@@ -27,7 +35,7 @@ func main() {
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app := &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn,
+		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: index.CacheDir(env)},
 	}
 	os.Exit(app.Run(context.Background(), os.Args[1:]))
