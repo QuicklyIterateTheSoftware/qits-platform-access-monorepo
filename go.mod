@@ -3,6 +3,7 @@ module qits.wohlben.eu/qits-platform-access-monorepo
 go 1.27.0
 
 require (
+	github.com/coder/websocket v1.8.16
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	golang.org/x/sys v0.48.0

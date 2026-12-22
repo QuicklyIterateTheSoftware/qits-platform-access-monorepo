@@ -122,9 +122,11 @@ written in Go.
     internal/session   t.json and its refresh, shared with the Java CLI
     internal/private   0600 files and the fcntl lock (Java's ExclusiveLock)
     internal/handwritten  what a command written in Go states
+    internal/answer    a service's JSON for a command written in Go: get, read, change, print
+    internal/resolve   a project, repository, release request or target from what the user typed
     internal/java      unpacks the Java CLI and becomes it
     internal/update    `qits update` and the automatic update
-    internal/cli       runs one command line and prints the answer: json.go, or table.go for people
+    internal/cli       runs one command line and prints the answer: JSON, or table.go for people
     internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
     internal/catalog   every command this program runs, Java's too, and SKILL.md made from it
     internal/tui       `qits tui`: reads the catalog only

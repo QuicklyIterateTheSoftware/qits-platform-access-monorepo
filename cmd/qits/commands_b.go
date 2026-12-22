@@ -2,11 +2,19 @@ package main
 
 import (
 	"maps"
+	"slices"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/agents"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/claude"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/projects"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/work"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/workspaces"
 )
 
 func init() {
-	handWritten = append(handWritten, work.Commands...)
+	handWritten = append(handWritten, slices.Concat(work.Commands, projects.Commands, workspaces.Commands, agents.Commands, claude.Commands)...)
 	maps.Copy(groups, work.Groups)
+	maps.Copy(groups, projects.Groups)
+	maps.Copy(groups, agents.Groups)
+	maps.Copy(groups, claude.Groups)
 }

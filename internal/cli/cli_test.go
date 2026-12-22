@@ -246,30 +246,6 @@ func TestTheBackgroundRefresh(t *testing.T) {
 	w.want("unknown", w.run("", refreshCommand, "zoo"), 2, "", "QITS_DOMAIN is not set")
 }
 
-// The layouts were taken from the Java CLI.
-func TestPretty(t *testing.T) {
-	for raw, want := range map[string]string{
-		`{}`:                             `{ }`,
-		`[]`:                             `[ ]`,
-		`"[ "`:                           `"[ "`,
-		`[1,"a",null,true]`:              `[ 1, "a", null, true ]`,
-		`[["[ "],[]]`:                    `[ [ "[ " ], [ ] ]`,
-		`[{"b":1.50,"a":{}},{"c":[{}]}]`: "[ {\n  \"b\" : 1.50,\n  \"a\" : { }\n}, {\n  \"c\" : [ { } ]\n} ]",
-		`{"a":{"b":[1,{"c":2}]}}`:        "{\n  \"a\" : {\n    \"b\" : [ 1, {\n      \"c\" : 2\n    } ]\n  }\n}",
-		`"é<\n\"\\\/\u001b\u009b\u202e"`: `"é<\n\"\\/\u001B\u009B\u202E"`,
-		`12345678901234567890`:           `12345678901234567890`,
-	} {
-		if got, err := pretty([]byte(raw)); err != nil || got != want {
-			t.Errorf("%s\n got %s %v\nwant %s", raw, got, err, want)
-		}
-	}
-	for _, raw := range []string{``, `{`, `[1`, `{"a"`, `{"a":`, `[1,{]`, `1 2`, `nope`} {
-		if got, err := pretty([]byte(raw)); err == nil {
-			t.Errorf("%s: %s", raw, got)
-		}
-	}
-}
-
 // The catalog has what runs: Java's commands, and of Go's those it answers.
 func TestCatalog(t *testing.T) {
 	w := newWorld(t)

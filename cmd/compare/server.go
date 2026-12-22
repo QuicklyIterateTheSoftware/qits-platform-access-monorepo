@@ -93,7 +93,8 @@ func (h *host) fault(format string, args ...any) {
 }
 
 // plain are the headers that say nothing about the call.
-var plain = []string{"Accept", "Accept-Encoding", "Authorization", "Connection", "Content-Length", "Http2-Settings", "Upgrade", "User-Agent"}
+var plain = []string{"Accept", "Accept-Encoding", "Authorization", "Connection", "Content-Length", "Http2-Settings", "Sec-Websocket-Key",
+	"Sec-Websocket-Version", "Upgrade", "User-Agent"}
 
 // describe is the request in one form: method, path, sorted query, the other
 // headers, and the body with sorted fields.

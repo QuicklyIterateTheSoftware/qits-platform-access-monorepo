@@ -377,7 +377,9 @@ func (c *comparison) command(command *index.Command) (r result) {
 		}
 	}
 	for _, one := range cases {
-		open := func() *host { return fake(c.services, cmp.Or(one.method, command.Method), cmp.Or(one.path, command.Path), one.own, one.state) }
+		open := func() *host {
+			return fake(c.services, cmp.Or(one.method, command.Method), cmp.Or(one.path, command.Path), one.own, one.state)
+		}
 		if r.onlyGo {
 			// Nothing to compare with: each recorded success must work.
 			if one.own != nil && one.own.status < 300 && strings.HasPrefix(one.name, "HTTP ") {

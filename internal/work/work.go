@@ -5,16 +5,16 @@ package work
 import (
 	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -33,14 +33,14 @@ func optional(arg index.Arg) index.Arg {
 }
 
 // item is the path of the line's --entity.
-func item(call *handwritten.Call) string {
-	return root + "/" + rest.Segment(rest.Option(call, "entity"))
+func item(call *handwritten.Call) string { return answer.Path(root+"/{}", call.Text("entity")) }
+
+func get(ctx context.Context, call *handwritten.Call, path string) (*answer.Value, error) {
+	return rest.Send(ctx, call, http.MethodGet, projects, path, nil)
 }
 
-func upper(call *handwritten.Call, key string) string { return strings.ToUpper(rest.Option(call, key)) }
-
 func list(ctx context.Context, call *handwritten.Call) error {
-	project, assignee := rest.Option(call, "project"), rest.Option(call, "assignee")
+	project, assignee := call.Text("project"), call.Text("assignee")
 	mine, unassigned := call.On("assigned-to-me"), call.On("unassigned")
 	switch {
 	case mine && assignee != "":
@@ -54,7 +54,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	}
 	active := ""
 	if mine || project == "" {
-		me, err := rest.Get(ctx, call, "workspaces", "/workspaces/api/agents/me")
+		me, err := resolve.Me(ctx, call.Platform)
 		var refused *failure.Error
 		switch {
 		case mine && errors.As(err, &refused) && refused.Status == http.StatusNotFound:
@@ -62,20 +62,17 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		case mine && err != nil:
 			return err
 		}
-		if project == "" {
-			project = strings.TrimSpace(cmp.Or(rest.Text(me.Value, "projectId"), rest.Text(me.Value, "project")))
+		project = cmp.Or(project, strings.TrimSpace(me.Text("projectId")), strings.TrimSpace(me.Text("project")))
+		if mine {
+			active, assignee = "true", strings.TrimSpace(me.Text("name"))
 		}
 		switch {
-		case project == "" && mine:
+		case mine && assignee == "":
+			return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's name.")
+		case mine && project == "":
 			return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's project.")
 		case project == "":
 			return failure.Usagef(nameTheProject + " Without it, --unassigned is for a project's long-running agent, and GET /workspaces/api/agents/me does not know this caller.")
-		}
-		if mine {
-			active = "true"
-			if assignee = strings.TrimSpace(rest.Text(me.Value, "name")); assignee == "" {
-				return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's name.")
-			}
 		}
 	}
 	order, free := "", ""
@@ -85,83 +82,62 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	if unassigned {
 		free = "true"
 	}
-	answer, err := rest.Get(ctx, call, projects, "/projects/api/projects/"+rest.Segment(project)+"/work"+rest.Query(
-		"archetype", upper(call, "archetype"), "status", upper(call, "status"), "parent", rest.Option(call, "parent"),
-		"outcome", rest.Option(call, "outcome"), "tag", rest.Option(call, "tag"), "assignee", assignee,
-		"unassigned", free, "active", active, "order", order, "limit", rest.Option(call, "limit")))
+	found, err := get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+answer.Query(
+		"archetype", upper(call, "archetype"), "status", upper(call, "status"), "parent", call.Text("parent"),
+		"outcome", call.Text("outcome"), "tag", call.Text("tag"), "assignee", assignee,
+		"unassigned", free, "active", active, "order", order, "limit", call.Text("limit")))
 	if err != nil {
 		return err
 	}
-	return answer.Print(call, func(value any) { table(call, rest.Objects(value, "entities")) })
+	return call.Print(found, func() { table(call, found.Items("entities")) })
 }
 
 const nameTheProject = "Name the project: --project <id, slug or name>."
 
+func upper(call *handwritten.Call, key string) string { return strings.ToUpper(call.Text(key)) }
+
 func details(ctx context.Context, call *handwritten.Call) error {
-	entity, err := rest.Get(ctx, call, projects, item(call))
+	entity, err := get(ctx, call, item(call))
 	if err != nil {
 		return err
 	}
-	comments, err := rest.Get(ctx, call, projects, item(call)+"/comments")
+	comments, err := get(ctx, call, item(call)+"/comments")
 	if err != nil {
 		return err
 	}
-	children, err := rest.Get(ctx, call, projects, item(call)+"/children")
+	children, err := get(ctx, call, item(call)+"/children")
 	if err != nil {
 		return err
 	}
-	closes, known, err := closed(ctx, call, entity.Value)
+	closes, known, err := closed(ctx, call, entity)
 	if err != nil {
 		return err
 	}
-	thread, below := entries(comments.Raw, "entries"), entries(children.Raw, "children")
-	for i, one := range thread {
-		var entry struct{ Comment json.RawMessage }
-		_ = json.Unmarshal(one, &entry)
-		thread[i] = entry.Comment
+	var thread []*answer.Value
+	for _, entry := range comments.Items("entries") {
+		if comment := entry.At("comment"); comment.Object() {
+			thread = append(thread, comment)
+		}
 	}
-	if !call.Line.JSON {
-		show(call, entity.Value, objects(thread), objects(below), objects(closes), known)
-		return nil
-	}
-	whole := struct {
-		Entity     json.RawMessage    `json:"entity"`
-		Comments   []json.RawMessage  `json:"comments"`
-		Children   []json.RawMessage  `json:"children"`
-		Supersedes *[]json.RawMessage `json:"supersedes,omitempty"`
-	}{entity.Raw, thread, below, nil}
+	whole := &answer.Value{}
+	whole.Set("entity", entity)
+	whole.Set("comments", answer.List(thread))
+	whole.Set("children", answer.List(children.Items("children")))
 	if known {
-		whole.Supersedes = &closes
+		whole.Set("supersedes", answer.List(closes))
 	}
-	return rest.Answer{Raw: rest.JSON(whole)}.Print(call, nil)
-}
-
-// entries are those of the list under the name, as they came.
-func entries(raw json.RawMessage, name string) []json.RawMessage {
-	var of map[string]json.RawMessage
-	_ = json.Unmarshal(raw, &of)
-	list := []json.RawMessage{}
-	_ = json.Unmarshal(of[name], &list)
-	return list
-}
-
-func objects(list []json.RawMessage) []entry {
-	out := make([]entry, len(list))
-	for i, raw := range list {
-		out[i] = object(raw)
-	}
-	return out
+	return call.Print(whole, func() { show(call, entity, thread, children.Items("children"), closes, known) })
 }
 
 // closed are the items naming this one as their supersededBy. A refusal is
 // said on stderr, and the rest of the item is still shown.
-func closed(ctx context.Context, call *handwritten.Call, entity any) (closes []json.RawMessage, known bool, err error) {
-	project, id, qualified := rest.Text(entity, "projectId"), rest.Text(entity, "id"), rest.Text(entity, "qualifiedId")
+func closed(ctx context.Context, call *handwritten.Call, entity *answer.Value) (closes []*answer.Value, known bool, err error) {
+	project, id, qualified := entity.Text("projectId"), entity.Text("id"), entity.Text("qualifiedId")
 	if project == "" || id == "" {
 		return nil, false, nil
 	}
-	answer, err := rest.Get(ctx, call, projects, "/projects/api/projects/"+rest.Segment(project)+"/work"+
-		rest.Query("supersededBy", cmp.Or(qualified, id)))
+	found, err := get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+
+		answer.Query("supersededBy", cmp.Or(qualified, id)))
 	var refused *failure.Error
 	switch {
 	case errors.As(err, &refused) && refused.Exit != failure.Usage:
@@ -170,15 +146,17 @@ func closed(ctx context.Context, call *handwritten.Call, entity any) (closes []j
 	case err != nil:
 		return nil, false, err
 	}
-	return slices.DeleteFunc(entries(answer.Raw, "entities"), func(raw json.RawMessage) bool {
-		by := rest.Text(object(raw), "supersededBy")
-		return by == "" || by != id && by != qualified
-	}), true, nil
+	for _, i := range found.Items("entities") {
+		if by := i.Text("supersededBy"); by == id || by != "" && by == qualified {
+			closes = append(closes, i)
+		}
+	}
+	return closes, true, nil
 }
 
 func putPage(ctx context.Context, call *handwritten.Call) error {
-	page := rest.Option(call, "page")
-	body, err := call.Line.Body(call.In, call.Terminal)
+	page := call.Text("page")
+	body, err := rest.Payload(call, false)
 	switch {
 	case err != nil:
 		return err
@@ -189,40 +167,58 @@ func putPage(ctx context.Context, call *handwritten.Call) error {
 	}
 	method, path := http.MethodPost, item(call)+"/dossier"
 	if page != "" {
-		method, path = http.MethodPut, path+"/"+rest.Segment(page)
+		method, path = http.MethodPut, path+answer.Path("/{}", page)
 	}
-	answer, err := rest.Send(ctx, call, method, projects, path, body)
+	written, err := rest.Send(ctx, call, method, projects, path, body)
 	if err != nil {
 		return err
 	}
-	return answer.Print(call, func(value any) {
-		written, _ := value.(entry)
-		rest.Fields(call, written, "slug", "id", "title", "position", "version", "updatedAt")
+	return call.Print(written, func() {
+		rest.Fields(call, "slug", written.Text("slug"), "id", written.Text("id"), "title", written.Text("title"),
+			"position", written.Text("position"), "version", written.Text("version"), "updated", written.Text("updatedAt"))
 	})
 }
 
 func showPitch(ctx context.Context, call *handwritten.Call) error {
-	path := "/projects/api/pitches/" + rest.Segment(rest.Option(call, "pitch"))
-	number := strings.ToLower(rest.Option(call, "number"))
-	if number == "" {
-		answer, err := rest.Get(ctx, call, projects, path)
+	path := answer.Path("/projects/api/pitches/{}", call.Text("pitch"))
+	number := strings.ToLower(call.Text("number"))
+	switch {
+	case number == "":
+		pitch, err := get(ctx, call, path)
 		if err != nil {
 			return err
 		}
-		return answer.Print(call, func(value any) {
-			pitch, _ := value.(map[string]any)
-			rest.Fields(call, pitch, "id", "title", "agent", "repositoryName", "route", "screenshot", "kind", "viewport",
-				"colorScheme", "manifestVersion", "note", "archivedAt", "createdAt", "updatedAt")
-			fmt.Fprintln(call.Out)
-			rest.Table(call, rest.Objects(value, "versions"), "number", "htmlBytes", "note", "createdAt")
-		})
-	}
-	if number != "latest" && (len(number) > 9 || number[0] == '0' || strings.Trim(number, "0123456789") != "") {
+		return call.Print(pitch, func() { showPitchFields(call, pitch) })
+	case number != "latest" && (len(number) > 9 || number[0] == '0' || strings.Trim(number, "0123456789") != ""):
 		return failure.Usagef("--number is a number from 1, or latest, not %s. Nothing was sent.", safetext.Line(number))
 	}
-	answer, err := rest.Get(ctx, call, projects, path+"/versions/"+number)
+	version, err := get(ctx, call, path+"/versions/"+number)
 	if err != nil {
 		return err
 	}
-	return answer.Print(call, func(value any) { rest.Lines(call, "", rest.Text(value, "html")) })
+	return call.Print(version, func() { rest.Lines(call, "", version.Text("html")) })
+}
+
+func showPitchFields(call *handwritten.Call, p *answer.Value) {
+	repository := p.Text("repositoryId")
+	if name := p.Text("repositoryName"); name != "" {
+		repository = name + " (" + repository + ")"
+	}
+	freeze := p.Text("kind") + ", " + p.Text("viewport")
+	if scheme := p.Text("colorScheme"); scheme != "" {
+		freeze += ", " + scheme
+	}
+	rest.Fields(call, "id", p.Text("id"), "title", p.Text("title"), "agent", p.Text("agent"), "repository", repository,
+		"route", p.Text("route"), "screenshot", p.Text("screenshot"), "freeze", freeze+", manifest "+p.Text("manifestVersion"),
+		"?archived", p.Text("archivedAt"), "created", p.Text("createdAt"), "updated", p.Text("updatedAt"))
+	if note := strings.TrimSpace(p.Text("note")); note != "" {
+		fmt.Fprintln(call.Out, "Note:")
+		rest.Lines(call, "  ", note)
+	}
+	fmt.Fprintln(call.Out, "Versions:")
+	var rows [][]string
+	for _, v := range p.Items("versions") {
+		rows = append(rows, []string{v.Text("number"), v.Text("htmlBytes"), v.Text("note"), v.Text("createdAt")})
+	}
+	rest.Table(call, []string{"VERSION", "BYTES", "NOTE", "CREATED"}, rows)
 }
