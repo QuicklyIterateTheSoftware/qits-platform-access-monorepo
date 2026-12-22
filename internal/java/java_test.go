@@ -173,12 +173,26 @@ func TestOldCopiesGo(t *testing.T) {
 }
 
 func TestFolders(t *testing.T) {
+	home, open := t.TempDir(), t.TempDir()
 	t.Setenv("TMPDIR", "/t")
-	if got := Folders("/c/qits"); len(got) != 2 || got[0] != "/c/qits/cli" || filepath.Dir(got[1]) != "/t" {
-		t.Error(got)
+	os.Chmod(home, 0o755)
+	os.Chmod(open, 0o777)
+	temporary := Folders("", home, false)
+	if len(temporary) != 1 || filepath.Dir(temporary[0]) != "/t" {
+		t.Error(temporary)
 	}
-	if got := Folders(""); len(got) != 1 {
-		t.Error(got)
+	for _, c := range []struct {
+		home       string
+		container  bool
+		cacheFirst bool
+	}{{home, false, true}, {"", false, true}, {home, true, false}, {open, false, false}} {
+		want := []string{temporary[0], "/c/qits/cli"}
+		if c.cacheFirst {
+			slices.Reverse(want)
+		}
+		if got := Folders("/c/qits", c.home, c.container); !slices.Equal(got, want) {
+			t.Error(c, got)
+		}
 	}
 }
 

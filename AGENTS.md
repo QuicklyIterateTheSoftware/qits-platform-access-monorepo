@@ -132,6 +132,8 @@ written in Go.
 - **The Java copy** is at `~/.cache/qits/cli/<digest>/cli`, started through a link named `qits`, so
   `pgrep -x qits` finds it. Never name the file `qits*` or `java*`: Java would update it or do
   nothing in the background. Its content is checked on every start, in blocks on all cores.
+- **Write nothing into a workspace's home:** `HOME` is `/workspace` there, the repository is cloned
+  into it, and git refuses a folder that is not empty. So the copy goes to the temporary folder.
 - **The installed path** reaches Java in `QITS_CLI_INSTALLED` as `<process id>:<path>`; Java ignores
   another process's id (`Detached.installed`). Java code that names qits to another program, or
   starts it again, uses that and never `/proc/self/exe`.

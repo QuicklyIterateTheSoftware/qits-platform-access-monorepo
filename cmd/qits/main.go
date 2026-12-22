@@ -58,7 +58,7 @@ func main() {
 			if cache != "" {
 				cache = filepath.Dir(cache)
 			}
-			return java.Run(java.Folders(cache), os.Args, os.Environ(), installed)
+			return java.Run(java.Folders(cache, env["HOME"], env.Mode() != platform.Workstation), os.Args, os.Environ(), installed)
 		}
 	}
 	args := os.Args[1:]

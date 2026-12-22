@@ -38,13 +38,20 @@ const (
 func Carried() bool { return sum != "" }
 
 // Folders are where the copy may be, the best first: the cache, and the
-// temporary folder for a home that is missing, read-only or not ours.
-func Folders(cache string) []string {
-	folders := []string{filepath.Join(os.TempDir(), fmt.Sprintf("qits-%d", os.Geteuid()))}
-	if cache != "" {
-		folders = append([]string{filepath.Join(cache, "cli")}, folders...)
+// temporary folder for a home that is missing, read-only or not ours. In a
+// container the temporary folder is first: a workspace's home is where its
+// repository is cloned, and git refuses a folder that is not empty.
+func Folders(cache, home string, container bool) []string {
+	temporary := filepath.Join(os.TempDir(), fmt.Sprintf("qits-%d", os.Geteuid()))
+	if cache == "" {
+		return []string{temporary}
 	}
-	return folders
+	cache = filepath.Join(cache, "cli")
+	// The build of a workspace's image says it only by a home all can write.
+	if info, err := os.Stat(home); container || err == nil && info.Mode().Perm()&0o002 != 0 {
+		return []string{temporary, cache}
+	}
+	return []string{cache, temporary}
 }
 
 // Run replaces this process by the Java CLI, with the same arguments,

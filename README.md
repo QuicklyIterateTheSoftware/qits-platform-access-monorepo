@@ -250,8 +250,8 @@ the line and run `qits update`.
 
 **What the file holds.** `qits` is a Go program that carries the Java CLI, which still answers most
 commands. The first command after an update unpacks it to `~/.cache/qits/cli/` (`$XDG_CACHE_HOME`
-when set), about 46 MB, once per version; without a usable home it goes to `qits-<uid>` in the
-temporary folder. Each start checks its content. A copy unused for a day goes with the next
+when set), about 46 MB, once per version. In a workspace or without a usable home it goes to
+`qits-<uid>` in the temporary folder. Each start checks its content. A copy unused for a day goes with the next
 version, and you can delete the folder at any time.
 
 ## Build

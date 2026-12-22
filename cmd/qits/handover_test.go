@@ -123,6 +123,14 @@ func TestTheHandOver(t *testing.T) {
 		t.Errorf("without HOME: %q", out)
 	}
 	os.RemoveAll(filepath.Join(temporary, fmt.Sprintf("qits-%d", os.Geteuid())))
+	workspace := t.TempDir()
+	if out, _ := run([]string{in, "QITS_TOKEN=x", "HOME=" + workspace}, "", "a"); out != "java[1]:a\n" || unpacked() != 1 {
+		t.Errorf("a workspace: %q", out)
+	}
+	if left, _ := os.ReadDir(workspace); len(left) > 0 {
+		t.Error("a repository cannot be cloned there:", left)
+	}
+	os.RemoveAll(filepath.Join(temporary, fmt.Sprintf("qits-%d", os.Geteuid())))
 	open := filepath.Join(home, ".cache", "qits", "cli")
 	if err := os.Chmod(open, 0o777); err != nil {
 		t.Fatal(err)
