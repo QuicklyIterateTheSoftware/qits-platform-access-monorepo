@@ -133,6 +133,6 @@ func TestReads(t *testing.T) {
 			4: func(m *machine.Machine) { delete(m.Env, "QITS_GIT_HOST_URL"); delete(m.Env, "QITS_GITHOST_URL") },
 		}},
 	} {
-		t.Run(scene.name, func(t *testing.T) { playMachine(t, program, scene) })
+		t.Run(scene.name, func(t *testing.T) { t.Parallel(); playMachine(t, program, scene) })
 	}
 }

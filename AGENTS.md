@@ -149,6 +149,10 @@ exit code is not 0 when a command is `DIFFERENT`.
 - **The session, the messages, the JSON layout and the update** have tests of their own:
   `QITS_JAVA_CLI=<file> go test -tags javacli ./cmd/qits`.
 
+- **Commands that change this machine** play scenes on a fake workstation (`internal/testkit/machine`,
+  `cmd/qits/*_scenes_test.go`): a home of its own, fake Docker, systemd and browser. With the tag
+  `javacli` the Java CLI plays the same scenes, and output, requests and files must be equal.
+
 ## The tapes
 
 A tape is a recording of the real `qits` in a terminal of 110x30, against a fake platform that answers

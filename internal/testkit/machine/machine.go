@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -40,24 +41,6 @@ type Machine struct {
 	server   *httptest.Server
 }
 
-// fake writes its name and arguments to state/log. A file state/<name>.<word>
-// for one of its arguments is its answer; its first line is the exit code.
-const fake = `#!/bin/sh
-name=${0##*/}
-line=$name
-for word in "$@"; do line="$line|$word"; done
-printf '%s\n' "$line" >> "$FAKES/log"
-for word in "$@"; do
-  file="$FAKES/$name.$word"
-  if [ -f "$file" ]; then
-    { read -r code; cat; } < "$file"
-    case $word in configure) cat >> "$FAKES/log"; echo >> "$FAKES/log";; esac
-    exit "$code"
-  fi
-done
-exit 0
-`
-
 // Key is what the fake companion makes.
 var Key = strings.Repeat("A", 43) + "="
 
@@ -68,6 +51,9 @@ func New(t *testing.T, program string) *Machine {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A script that each test writes itself is sometimes "busy" when tests run in parallel.
+	_, here, _, _ := runtime.Caller(0)
+	fake := filepath.Join(filepath.Dir(here), "fake.sh")
 	m := &Machine{t: t, Root: root, Program: program, Answers: map[string]string{}}
 	for _, dir := range []string{"home", "bin", "state", "tmp", "home/.config"} {
 		if err := os.MkdirAll(m.Path(dir), 0o755); err != nil {
@@ -81,7 +67,9 @@ func New(t *testing.T, program string) *Machine {
 	m.Write("state/docker.configure", "0\n", 0o644)
 	m.Write("state/docker.inspect", "0\n", 0o644)
 	for _, name := range []string{"docker", "systemctl", "wslview", "xdg-open"} {
-		m.Write("bin/"+name, fake, 0o755)
+		if err := os.Symlink(fake, m.Path("bin/"+name)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, name := range []string{"git", "sh", "cat"} {
 		path, err := exec.LookPath(name)

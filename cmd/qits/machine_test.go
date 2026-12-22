@@ -465,7 +465,7 @@ func init() { machineScenes = append(machineScenes, gitScenes...) }
 func TestTheMachine(t *testing.T) {
 	program := goBinary(t)
 	for _, scene := range machineScenes {
-		t.Run(scene.name, func(t *testing.T) { playMachine(t, program, scene) })
+		t.Run(scene.name, func(t *testing.T) { t.Parallel(); playMachine(t, program, scene) })
 	}
 }
 
