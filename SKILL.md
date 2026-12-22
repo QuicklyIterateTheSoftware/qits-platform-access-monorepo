@@ -7001,7 +7001,7 @@ qits workspaces agents plugins install pyright-lsp --workspace 1
 
 ## qits targets
 
-The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets. `usage` shows every target's live CPU, memory and storage use, whether it is online, and its leases. `maintenance` puts a target in maintenance (no new leases; running ones drain or end) now, later or on a weekly schedule.
+The execution targets qits-system-runner runs on, and their leases: list them with their connection, slots, login and quarantine; read one in full; declare one, or rotate its registration token, and print the line that installs its runner; change its slot reservations, slot maximums, slots setting, node mirror, release memory or description; work its slots total out again from its memory; reset a node mirror cache; lift a quarantine; ask for a health check or a login check; delete one; list the leases a target or a slot type holds, show one or end one; sign a target in; read or handle a target's own docker containers and volumes without a shell on it; and read or purge the volumes that hold a lease's state to one target. `swarm-services` lists the services of the platform's own swarm, which qits-system reads beside the targets. `usage` shows every target's live CPU, memory and storage use, whether it is online, and its leases. `maintenance` puts a target in maintenance (no new leases; running ones drain or end) now, later or on a weekly schedule. `runner-image` pins one target's runner to an image of its own, or returns it to the service pin.
 
 A target is named by its name or its id (`qits targets list` shows both).
 
@@ -7011,6 +7011,7 @@ A target is named by its name or its id (`qits targets list` shows both).
 - Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which end any lease and are audited, or qits:system, which ends its own.
 - `qits targets docker` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent and qits:system are refused (HTTP 403). Every call is audited; see its own help.
 - `qits targets maintenance` start, end, schedule add and schedule remove need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system; schedule list is open to qits:agent.
+- `qits targets runner-image` set and clear need qits:admin, qits:admin-agent or qits:desk-admin; qits:agent alone and qits:system are refused (HTTP 403).
 - `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent alone is refused (HTTP 403). Every purge is audited.
 - create and rotate-token print an install line that carries a one-time token: alone on stdout, shown once, and not served by the qits MCP server.
 - --system-url and --output may come before or after the command.
@@ -8337,6 +8338,80 @@ qits targets maintenance schedule remove --target lab --schedule 3f2a9c1e-0000-4
 ```
 
 - `qits targets maintenance schedule list` shows each schedule's id. HTTP 404: no such schedule on that target.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets runner-image
+
+Pin one target's runner to an image of its own, instead of the version the service pins for every target. `set` names the image; `clear` returns the target to the service pin. A connected runner on another version is drained (no new leases) and told to upgrade to the image before the command answers; a target with no runner connected takes it at its runner's next hello. The effective pin is shown by `qits targets show` as `runner pin`: its version, its image and its source, TARGET for the target's own image and SERVICE for the service pin.
+
+The image must be a tag of the service pin's repository, <registry>/qits/qits-system-runner:<tag>.
+
+### Notes
+
+- set and clear: It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.
+
+## qits targets runner-image set
+
+Pin a target's runner to an image of its own. Its runner is drained and told to upgrade to it when it runs another version. Setting the image the target already has changes nothing.
+
+PUT /system/api/targets/{id}/runner-image with {runnerImage} (HTTP 200, the target; 400 for an image that is not a tag of the service pin's repository, 404 for an unknown target). It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.
+
+```
+qits targets runner-image set --image <ref> --target <name|id> [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--image <ref>` | Required. The runner image: <registry>/qits/qits-system-runner:<tag>, a tag of the service pin's repository. |
+| `--target <name\|id>` | Required. The target's name or id. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets runner-image set --target lab --image <registry>/qits/qits-system-runner:<tag>
+qits targets runner-image set --target lab --image <registry>/qits/qits-system-runner:<tag> -o json
+```
+
+- `qits targets runner-image clear` returns the target to the service pin.
+- -o json prints the target as the service answers it.
+
+### Exit codes
+
+- `0` Done.
+- `1` The platform refused (the message names the status), or cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended (run `qits login`).
+
+## qits targets runner-image clear
+
+Clear a target's own runner image: it follows the service pin again. A connected runner on another version than the service pin is drained and told to upgrade to it. Clearing a target that has no image of its own changes nothing and answers the same.
+
+DELETE /system/api/targets/{id}/runner-image (HTTP 200, the target; 404 for an unknown target). It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design.
+
+```
+qits targets runner-image clear --target <name|id> [--output table|json] [--system-url <url>]
+```
+
+| Name | What it does |
+|---|---|
+| `--target <name\|id>` | Required. The target's name or id. |
+| `-o, --output table\|json` | table (the default): for a person. json: the service's answer, pretty-printed, with control characters written as escapes. |
+| `--system-url <url>` | qits-system-service's base URL, without /system. Default: QITS_SYSTEM_URL, else derived from the idp address, like the other services. |
+
+### Examples
+
+```
+qits targets runner-image clear --target lab
+qits targets runner-image clear --target lab -o json
+```
+
+- -o json prints the target as the service answers it.
 
 ### Exit codes
 

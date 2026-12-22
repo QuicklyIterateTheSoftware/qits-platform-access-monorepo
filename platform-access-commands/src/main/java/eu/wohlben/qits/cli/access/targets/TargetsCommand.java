@@ -56,7 +56,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 TargetsCommand.DeleteCommand.class, TargetsCommand.LeasesCommand.class,
                 TargetsCommand.SignInCommand.class, TargetDockerCommand.class,
                 TargetWorkVolumesCommand.class, TargetSwarmServicesCommand.class,
-                TargetUsageCommand.class, TargetMaintenanceCommand.class},
+                TargetUsageCommand.class, TargetMaintenanceCommand.class,
+                TargetRunnerImageCommand.class},
         description = {"The execution targets qits-system-runner runs on, and their leases: list them with their "
                 + "connection, slots, login and quarantine; read one in full; declare one, or rotate its registration "
                 + "token, and print the line that installs its runner; change its slot reservations, slot maximums, "
@@ -68,7 +69,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 + "platform's own swarm, which qits-system reads beside the targets. `usage` shows every "
                 + "target's live CPU, memory and storage use, whether it is online, and its leases. `maintenance` puts a "
                 + "target in maintenance (no new leases; running ones drain or end) now, later or on a weekly "
-                + "schedule.",
+                + "schedule. `runner-image` pins one target's runner to an image of its own, or returns it to the "
+                + "service pin.",
                 "A target is named by its name or its id (`qits targets list` shows both)."},
         footerHeading = "%nNotes:%n",
         footer = {"- Reading, and asking for a health check, are open to qits:agent. Declaring, rotating a "
@@ -82,6 +84,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "- `qits targets maintenance` start, end, schedule add and schedule remove need qits:admin, "
                         + "qits:admin-agent, qits:desk-admin, qits:desk or qits:system; schedule list is open to "
                         + "qits:agent.",
+                "- `qits targets runner-image` set and clear need qits:admin, qits:admin-agent or "
+                        + "qits:desk-admin; qits:agent alone and qits:system are refused (HTTP 403).",
                 "- `qits targets work-volumes` needs qits:admin, qits:admin-agent or qits:desk-admin; qits:agent "
                         + "alone is refused (HTTP 403). Every purge is audited.",
                 "- create and rotate-token print an install line that carries a one-time token: alone on stdout, "
@@ -646,6 +650,7 @@ public class TargetsCommand implements Runnable {
         rows.add(List.of("image mirror", yesNo(target, "imageMirror")));
         rows.add(List.of("host cleanup", hostCleanup(target)));
         rows.addAll(TargetMaintenanceCommand.rows(target));
+        rows.addAll(TargetRunnerImageCommand.rows(target));
         rows.add(List.of("created", Table.time(text(target, "createdAt"))));
         Table.print(out, "  ", null, rows);
         List<List<String>> capabilities = capabilityRows(target);

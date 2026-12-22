@@ -828,6 +828,8 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
         --end <HH:mm> --zone <IANA zone> [--reason <text>]
     qits targets maintenance schedule list --target <name|id>
     qits targets maintenance schedule remove --target <name|id> --schedule <id>
+    qits targets runner-image set --target <name|id> --image <ref>
+    qits targets runner-image clear --target <name|id>
 
 They call each platform service at its own host over HTTPS, with the access token from `qits login` as a
 bearer. The options of `projects`, `repositories`, `work` and `release-request` may come before or
@@ -2677,6 +2679,11 @@ targets list` shows both); `--target` resolves a name by reading `listTargets`.
                                                    GET  /system/api/targets/{id}/maintenance/schedules
     qits targets maintenance schedule remove --target <name|id> --schedule <id>
                                                    DELETE …/maintenance/schedules/{scheduleId}
+    qits targets runner-image set --target <name|id> --image <ref>
+                                                   PUT /system/api/targets/{id}/runner-image
+                                                     {runnerImage} (qits-4294)
+    qits targets runner-image clear --target <name|id>
+                                                   DELETE /system/api/targets/{id}/runner-image
 
 Who may: reading, and asking for a health check, is open to every credential, `qits:agent` included.
 Declaring (`create`), rotating a registration token (`rotate-token`), updating, deleting, `recalculate`

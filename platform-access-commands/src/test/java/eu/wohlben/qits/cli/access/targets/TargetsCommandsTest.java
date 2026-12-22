@@ -1023,6 +1023,126 @@ class TargetsCommandsTest {
                 .contains("qits:agent alone is refused");
     }
 
+    private static final String OWN_IMAGE = "registry.example/qits/qits-system-runner:2026.1222.1";
+
+    private static String targetPinnedTo(String own, String source) {
+        String pinImage = own != null ? own : "registry.example/qits/qits-system-runner:2026.1201.1";
+        return target("PRESENT", null).replace("\"runnerVersion\":\"2026.1023.1\",",
+                "\"runnerVersion\":\"2026.1023.1\",\"runnerImage\":" + (own == null ? "null" : "\"" + own + "\"")
+                        + ",\"runnerPin\":{\"version\":\"" + pinImage.substring(pinImage.indexOf(':') + 1)
+                        + "\",\"image\":\"" + pinImage + "\",\"source\":\"" + source + "\"},");
+    }
+
+    @Test
+    void runnerImageSetPutsTheImageAndPrintsTheTargetWithItsPin() throws Exception {
+        platform.answer("PUT", "/system/api/targets/" + TARGET + "/runner-image", targetPinnedTo(OWN_IMAGE, "TARGET"));
+
+        Result set = run("targets", "runner-image", "set", "--target", TARGET, "--image", OWN_IMAGE);
+
+        assertThat(set.exit()).as(set.err()).isZero();
+        var put = platform.requests("PUT", "/system/api/targets/" + TARGET + "/runner-image");
+        assertThat(put).hasSize(1);
+        assertThat(JSON.readTree(put.getFirst().body()).path("runnerImage").asText()).isEqualTo(OWN_IMAGE);
+        assertThat(set.out()).contains("Target localhost is pinned to its own runner image.")
+                .containsPattern("runner image\\s+" + OWN_IMAGE.replace(".", "\\."))
+                .containsPattern("runner pin\\s+2026\\.1222\\.1 \\(TARGET\\)");
+
+        Result json = run("targets", "runner-image", "set", "--target", TARGET, "--image", OWN_IMAGE, "-o", "json");
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out()).path("runnerPin").path("source").asText()).isEqualTo("TARGET");
+    }
+
+    @Test
+    void runnerImageSetByNameReadsTheListFirst() {
+        platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");
+        platform.answer("PUT", "/system/api/targets/" + TARGET + "/runner-image", targetPinnedTo(OWN_IMAGE, "TARGET"));
+
+        Result set = run("targets", "runner-image", "set", "--target", "localhost", "--image", OWN_IMAGE);
+
+        assertThat(set.exit()).as(set.err()).isZero();
+        assertThat(platform.requests("PUT", "/system/api/targets/" + TARGET + "/runner-image")).hasSize(1);
+    }
+
+    @Test
+    void runnerImageSetRefusesABlankImageWithoutCallingTheService() {
+        Result set = run("targets", "runner-image", "set", "--target", TARGET, "--image", " ");
+
+        assertThat(set.exit()).isNotZero();
+        assertThat(set.err()).contains("--image");
+        assertThat(platform.requests("PUT", "/system/api/targets/" + TARGET + "/runner-image")).isEmpty();
+    }
+
+    @Test
+    void runnerImageSetPrintsTheServicesRefusalOfABadReference() {
+        platform.answer("PUT", "/system/api/targets/" + TARGET + "/runner-image", 400,
+                "{\"message\":\"not a tag of the service pin's repository\"}");
+
+        Result set = run("targets", "runner-image", "set", "--target", TARGET, "--image", "other/image:1");
+
+        assertThat(set.exit()).isNotZero();
+        assertThat(set.err()).contains("400");
+    }
+
+    @Test
+    void runnerImageClearDeletesAndPrintsTheServicePin() throws Exception {
+        platform.answer("DELETE", "/system/api/targets/" + TARGET + "/runner-image", targetPinnedTo(null, "SERVICE"));
+
+        Result cleared = run("targets", "runner-image", "clear", "--target", TARGET);
+
+        assertThat(cleared.exit()).as(cleared.err()).isZero();
+        assertThat(platform.requests("DELETE", "/system/api/targets/" + TARGET + "/runner-image")).hasSize(1);
+        assertThat(cleared.out()).contains("Target localhost follows the service pin.")
+                .containsPattern("runner image\\s+- \\(follows the service pin\\)")
+                .containsPattern("runner pin\\s+2026\\.1201\\.1 \\(SERVICE\\)");
+
+        Result json = run("targets", "runner-image", "clear", "--target", TARGET, "-o", "json");
+        assertThat(json.exit()).as(json.err()).isZero();
+        assertThat(JSON.readTree(json.out()).path("runnerPin").path("source").asText()).isEqualTo("SERVICE");
+    }
+
+    @Test
+    void runnerImageClearIsRefusedForANonOperator() {
+        platform.answer("DELETE", "/system/api/targets/" + TARGET + "/runner-image", 403,
+                "{\"message\":\"Not Allowed\"}");
+
+        Result cleared = run("targets", "runner-image", "clear", "--target", TARGET);
+
+        assertThat(cleared.exit()).isNotZero();
+        assertThat(cleared.err()).contains("403");
+    }
+
+    @Test
+    void showPrintsTheEffectiveRunnerPinAndItsSource() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, targetPinnedTo(OWN_IMAGE, "TARGET"));
+
+        Result shown = run("targets", "show", "--target", TARGET);
+
+        assertThat(shown.exit()).as(shown.err()).isZero();
+        assertThat(shown.out()).containsPattern("runner pin\\s+2026\\.1222\\.1 \\(TARGET\\)");
+    }
+
+    @Test
+    void showOfATargetFromAnOlderServiceHasNoRunnerPinRows() {
+        platform.answer("GET", "/system/api/targets/" + TARGET, target("PRESENT", null));
+
+        Result shown = run("targets", "show", "--target", TARGET);
+
+        assertThat(shown.exit()).as(shown.err()).isZero();
+        assertThat(shown.out()).doesNotContain("runner pin").doesNotContain("runner image");
+    }
+
+    @Test
+    void runnerImageHelpNamesTheDoorsAndTheRoles() {
+        for (String verb : new String[]{"set", "clear"}) {
+            Result help = run("targets", "runner-image", verb, "--help");
+
+            assertThat(help.exit()).as(help.err()).isZero();
+            String flat = help.out().replaceAll("\\s+", " ");
+            assertThat(flat).contains("/system/api/targets/{id}/runner-image").contains("desk-admin")
+                    .contains("qits:agent alone and qits:system are refused");
+        }
+    }
+
     @Test
     void resetMirrorPostsTheOptionAndSaysTheRunnerAppliesItAsynchronously() throws Exception {
         platform.answer("GET", "/system/api/targets", "[" + target("PRESENT", null) + "]");

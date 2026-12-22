@@ -164,6 +164,23 @@ final class TargetsApi {
         return client.delete(uri(maintenancePath(id) + "/schedules/" + segment(scheduleId)));
     }
 
+    /**
+     * {@code setTargetRunnerImage} (qits-4294): {@code {runnerImage}}, a 200 with the target as it now is.
+     * 400 for a reference that is not a tag of the service pin's repository, 404 for an unknown target.
+     */
+    JsonNode setTargetRunnerImage(String id, String runnerImage) throws CliFailure, InterruptedException {
+        return client.put(uri(targetPath(id) + "/runner-image"),
+                JsonNodeFactory.instance.objectNode().put("runnerImage", runnerImage));
+    }
+
+    /**
+     * {@code clearTargetRunnerImage} (qits-4294): a 200 with the target as it now is, following the service
+     * pin; a target with no image of its own is answered the same.
+     */
+    JsonNode clearTargetRunnerImage(String id) throws CliFailure, InterruptedException {
+        return client.delete(uri(targetPath(id) + "/runner-image"));
+    }
+
     /** {@code deleteTarget}: a 204. */
     JsonNode deleteTarget(String id) throws CliFailure, InterruptedException {
         return client.delete(uri(targetPath(id)));

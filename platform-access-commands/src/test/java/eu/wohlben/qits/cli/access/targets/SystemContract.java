@@ -143,6 +143,14 @@ public final class SystemContract {
     static final String IN_MAINTENANCE = "a target in maintenance";
     static final String MAINTENANCE_SCHEDULE = "a target with a maintenance schedule";
 
+    /**
+     * qits-4294's state: a target pinned to a runner image of its own, whose pin's source is TARGET. Recorded
+     * by qits-system-goservice; pending until {@code qits.system-golden-masters.version} reaches it.
+     */
+    static final String OWN_RUNNER_IMAGE = "a target pinned to its own runner image";
+    /** The image that state's recorded PUT sets. */
+    static final String PINNED_IMAGE = "registry.qits.wohlben.eu/qits/qits-system-runner:2026.1223.7";
+
     private static final CliPact BASE = CliPact.of("qits-system-goservice", "qits-system");
 
     // --- what each command prints ---------------------------------------------------------------
@@ -170,6 +178,10 @@ public final class SystemContract {
             "maintenanceWindow.setAt", "maintenanceWindow.reason", "maintenanceSchedules[].id",
             "maintenanceSchedules[].days", "maintenanceSchedules[].start", "maintenanceSchedules[].end",
             "maintenanceSchedules[].zone", "maintenanceSchedules[].nextStartsAt", "maintenanceSchedules[].reason");
+
+    /** What {@code runner-image set} and {@code clear} print of the target: its name, runner and pin. */
+    static final List<String> RUNNER_IMAGE = List.of("id", "name", "runnerVersion", "runnerImage",
+            "runnerPin.version", "runnerPin.image", "runnerPin.source");
 
     /** What {@code maintenance schedule list} prints of each schedule, and {@code schedule add} of its own. */
     static final List<String> SCHEDULE = List.of("id", "days", "start", "end", "zone", "nextStartsAt", "reason",
@@ -659,6 +671,22 @@ public final class SystemContract {
                 prints(args("maintenance", "schedule", "remove", "--target", "{targetId}", "--schedule",
                         "{scheduleId}"), "Removed maintenance schedule {scheduleId} from target "))
                 .request("DELETE /system/api/targets/{targetId}/maintenance/schedules/{scheduleId}"));
+        // runner-image (qits-4294): the target's own runner image, and the pin it makes of it
+        rows.add(row("qits targets runner-image set", OWN_RUNNER_IMAGE, "setTargetRunnerImage",
+                "setTargetRunnerImage", prints(args("runner-image", "set", "--target", "{targetId}", "--image",
+                        PINNED_IMAGE), "Target lab is pinned to its own runner image.", "2026.1223.7 (TARGET)"))
+                .consumes(BASE.held(OWN_RUNNER_IMAGE, "setTargetRunnerImage", RUNNER_IMAGE))
+                .request("PUT /system/api/targets/{targetId}/runner-image"));
+        rows.add(row("qits targets runner-image clear", OWN_RUNNER_IMAGE, "clearTargetRunnerImage",
+                "clearTargetRunnerImage", prints(args("runner-image", "clear", "--target", "{targetId}"),
+                        "Target lab follows the service pin.", "runner pin"))
+                .consumes(BASE.held(OWN_RUNNER_IMAGE, "clearTargetRunnerImage", RUNNER_IMAGE))
+                .request("DELETE /system/api/targets/{targetId}/runner-image"));
+        rows.add(row("qits targets show", OWN_RUNNER_IMAGE, "getTarget", "target",
+                prints(args("show", "--target", "{targetId}"), "runner image", PINNED_IMAGE,
+                        "2026.1223.7 (TARGET)"))
+                .consumes(BASE.held(OWN_RUNNER_IMAGE, "getTarget", concat(TARGET, RUNNER_IMAGE)))
+                .request("GET /system/api/targets/{targetId}"));
         rows.add(row("qits targets show", IN_MAINTENANCE, "getTarget", "target",
                 prints(args("show", "--target", "{targetId}"), "yes, ad hoc since ", "until ended",
                         "leases drain", "set by an-operator: kernel upgrade", "from ", "active, set by an-operator at "))

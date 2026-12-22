@@ -44,6 +44,12 @@ final class Doors {
             + "design.";
 
     /**
+     * setTargetRunnerImage and clearTargetRunnerImage (qits-4294): qits:admin, qits:admin-agent or
+     * qits:desk-admin only, as {@link #ADMIN_ONLY} states.
+     */
+    static final String RUNNER_IMAGE = ADMIN_ONLY;
+
+    /**
      * listLeases: qits:system sees its own leases; qits:admin, qits:admin-agent, qits:desk-admin and
      * qits:agent see every lease.
      */
