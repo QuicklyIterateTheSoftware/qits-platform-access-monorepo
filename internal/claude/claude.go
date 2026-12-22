@@ -21,14 +21,15 @@ import (
 )
 
 // quietly runs what must never fail a session.
-func quietly(call *handwritten.Call, what string, show func(stdin []byte) string) error {
+func quietly(call *handwritten.Call, what string, show func(event []byte) string) error {
 	if call.Terminal {
 		fmt.Fprintln(call.Err, "Reads "+what+" on stdin. Claude runs this; see --help.")
 		return nil
 	}
 	defer func() { _ = recover() }()
-	if stdin, err := io.ReadAll(call.In); err == nil {
-		if text := show(stdin); text != "" {
+	var event json.RawMessage
+	if json.NewDecoder(call.In).Decode(&event) == nil {
+		if text := show(event); text != "" {
 			fmt.Fprintln(call.Out, text)
 		}
 	}
