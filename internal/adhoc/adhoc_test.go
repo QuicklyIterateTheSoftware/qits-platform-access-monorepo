@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -356,6 +357,16 @@ func TestTheHeadDrawsNoControls(t *testing.T) {
 	} {
 		if under("https://qits.x.eu", page) != want {
 			t.Error(page)
+		}
+	}
+}
+
+// The tile counts what the platform counts as an agent's work: all that is not closed.
+func TestWhichWorkHasEnded(t *testing.T) {
+	for status, ended := range map[string]bool{"REPORTED": false, "IMPLEMENTING": false, "VERIFIED": false, "OPEN": false,
+		"DONE": true, "DROPPED": true, "RESOLVED": true, "OBSOLETE": true} {
+		if slices.Contains(endedWork, status) != ended {
+			t.Errorf("%s: want ended %v", status, ended)
 		}
 	}
 }
