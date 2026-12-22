@@ -152,6 +152,12 @@ func (p *parser) known(text string) bool {
 		p.line.Node.Command != nil && find(p.line.Node.Command, name) != nil
 }
 
+// negative is the option that sends false: --no-..., else the first.
+func negative(arg *index.Arg) string {
+	i := slices.IndexFunc(arg.Options, func(option string) bool { return strings.HasPrefix(option, "--no-") })
+	return arg.Options[max(i, 0)]
+}
+
 func (p *parser) option(arg *index.Arg, name, value string, attached bool, next func(string) (string, error)) error {
 	if arg.Switch() {
 		on := true
@@ -161,7 +167,7 @@ func (p *parser) option(arg *index.Arg, name, value string, attached bool, next 
 				return p.usage("Invalid value for option '%s': '%s' is not a boolean", name, value)
 			}
 		}
-		if arg.Negate && name == arg.Options[0] {
+		if arg.Negate && name == negative(arg) {
 			on = !on
 		}
 		return p.set(arg, on)
@@ -227,9 +233,15 @@ func (p *parser) text(arg *index.Arg, where, text string) error {
 	if list == nil {
 		list = []any{}
 	}
-	for _, part := range strings.Split(text, ",") {
-		if part = strings.TrimSpace(part); part == "" {
-			continue
+	parts := strings.Split(text, ",")
+	if arg.Raw {
+		parts = []string{text}
+	}
+	for _, part := range parts {
+		if !arg.Raw {
+			if part = strings.TrimSpace(part); part == "" {
+				continue
+			}
 		}
 		value, err := one(arg.Items, part)
 		if err != nil {
@@ -292,6 +304,12 @@ func (p *parser) finish() error {
 			return err
 		}
 		place++
+		for arg.Raw && arg.Type == "array" && len(p.words) > 0 {
+			if err := p.text(arg, arg.Value(), p.words[0].text); err != nil {
+				return err
+			}
+			p.words = p.words[1:]
+		}
 	}
 	p.unmatched = append(p.unmatched, p.words...)
 	slices.SortFunc(p.unmatched, func(a, b token) int { return a.index - b.index })
@@ -312,7 +330,7 @@ func (p *parser) finish() error {
 		if given && arg.Required && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
 			return failure.Usagef("%s needs a value.", arg.Shown())
 		}
-		if given && isText && strings.TrimSpace(text) == "" { // as in the Java CLI, a blank option is none
+		if given && isText && !arg.Raw && strings.TrimSpace(text) == "" { // as in the Java CLI, a blank option is none
 			delete(p.line.Values, arg.Key)
 			p.given = slices.DeleteFunc(p.given, func(key string) bool { return key == arg.Key })
 			given = false

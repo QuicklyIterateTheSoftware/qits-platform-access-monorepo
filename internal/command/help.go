@@ -209,7 +209,7 @@ func (n *Node) synopsis() string {
 				options = append(options, option)
 			default:
 				word := arg.Value()
-				if arg.Words {
+				if arg.Words || arg.Raw && arg.Type == "array" {
 					word += "..."
 				}
 				if !arg.Required {

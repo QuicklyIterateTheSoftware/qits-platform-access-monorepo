@@ -26,7 +26,7 @@ const (
 // Command wins over a generated command of the same name.
 type Command struct {
 	// Its name, help and arguments, parsed and shown as a generated command's.
-	// It has no service, method or path.
+	// A method and a path are those of its one operation: package operation.
 	index.Command
 	// NoMCP and NoTUI are the reasons why the MCP server or the TUI does not
 	// offer it; "" offers it.

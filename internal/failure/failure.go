@@ -11,7 +11,8 @@ const (
 	Usage = 2
 )
 
-// Error is printed as it is, on stderr.
+// Error is printed as it is, on stderr. One without a message only sets the
+// exit code.
 type Error struct {
 	Message string
 	Exit    int

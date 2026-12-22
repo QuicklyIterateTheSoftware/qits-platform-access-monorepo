@@ -70,7 +70,7 @@ func (s *Services) Asked() []string {
 func (s *Services) Env() map[string]string {
 	env := map[string]string{"QITS_TOKEN": "made-up"}
 	for _, app := range []string{"PROJECTS", "GITHOST", "RELEASE", "SYSTEM", "WORKSPACES", "MAINTENANCE", "ARTIFACTS",
-		"EVENTS", "IDP", "DEPLOYMENTS", "DNS", "OBSERVABILITY", "ORCHESTRATOR", "TOGGLES", "NETWORK_ACCESS", "CERTIFICATES"} {
+		"EVENTS", "IDP", "DEPLOYMENTS", "DNS", "OBSERVABILITY", "ORCHESTRATOR", "EGRESS", "TOGGLES", "NETWORK_ACCESS", "CERTIFICATES"} {
 		env["QITS_"+app+"_URL"] = s.URL
 	}
 	return env

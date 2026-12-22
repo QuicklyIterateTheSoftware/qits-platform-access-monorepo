@@ -377,7 +377,8 @@ func (c *comparison) command(command *index.Command) (r result) {
 		found := compare(ours, theirs)
 		add(one.name, append(found, output(ours, theirs, slices.Contains(one.args, json1))...))
 	}
-	if command.Method != "GET" || r.onlyGo {
+	isLive := slices.ContainsFunc(c.settings.Live, func(l string) bool { return c.of(l) == command.Command })
+	if command.Method != "GET" && (command.Service != "" || !isLive) || r.onlyGo {
 		return r
 	}
 	c.live(command, &r, add)
@@ -387,7 +388,7 @@ func (c *comparison) command(command *index.Command) (r result) {
 // live compares a read on the platform.
 func (c *comparison) live(command *index.Command, r *result, add func(string, []difference)) {
 	var lines []string
-	if !slices.ContainsFunc(command.Args, func(a index.Arg) bool { return a.Required }) {
+	if command.Service != "" && !slices.ContainsFunc(command.Args, func(a index.Arg) bool { return a.Required }) {
 		lines = append(lines, command.Command)
 	}
 	for _, l := range c.settings.Live {
