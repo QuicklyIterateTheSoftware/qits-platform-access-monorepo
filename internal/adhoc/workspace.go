@@ -310,8 +310,10 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 // life. It does not say RUNNING: the daemon is not up.
 func (w *workspace) alive(ctx context.Context, work func() error) error {
 	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	ended := make(chan struct{})
+	defer func() { cancel(); <-ended }()
 	go func() {
+		defer close(ended)
 		for {
 			select {
 			case <-ctx.Done():

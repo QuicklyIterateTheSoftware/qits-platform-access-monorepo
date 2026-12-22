@@ -273,6 +273,9 @@ type cloud struct {
 	leftover bool // removing an agent would lose work
 	assignee any
 	patched  []string
+	requests []any
+	events   []any  // the log
+	live     string // the stream, before it stays quiet
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -327,6 +330,12 @@ func (c *cloud) ready(at *placed) {
 }
 
 func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if strings.HasSuffix(r.URL.Path, "/api/stream") {
+		_, _ = io.WriteString(w, c.live)
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+		return
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	raw, _ := io.ReadAll(r.Body)
@@ -458,9 +467,9 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
 		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"id": "11111111-1111-1111-1111-111111111111", "slug": "qits", "name": "qits"}}}})
 	case strings.HasPrefix(r.URL.Path, "/release/"):
-		answer(200, map[string]any{"requests": []any{}})
+		answer(200, map[string]any{"requests": append([]any{}, c.requests...)})
 	case strings.HasPrefix(r.URL.Path, "/events/"):
-		answer(200, map[string]any{"events": []any{}})
+		answer(200, map[string]any{"events": append([]any{}, c.events...)})
 	default:
 		answer(501, map[string]string{"message": r.URL.Path})
 	}

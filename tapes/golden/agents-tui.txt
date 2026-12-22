@@ -22,7 +22,8 @@
 ==== type /agents, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ agents ───────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   attach              ▸ Attach this terminal to the agent's harness terminal: what you type goes to the h │
+>  │   adhoc               ▸ Ad-hoc agents: Claude Code in this terminal as an agent that you lead, in a works │
+   │   attach                Attach this terminal to the agent's harness terminal: what you type goes to the h │
    │   chat                  Read the agent's conversation: its harness command's transcript, in order. The ag │
    │   claude                What Claude Code runs on this machine. A person does not run these.               │
    │   discard               Remove an agent: its worktrees, credential and draft go.                          │
@@ -31,7 +32,6 @@
    │   interrupt             Interrupt the agent's current turn: ESC into its running harness, as a person at  │
    │   list                  Agents, newest first: what each works on, its slot, how it runs (RUNNING, STOPPED │
    │   prompt                Say a turn to one agent: it hears it once its current turn ends (at once if it is │
-   │   renew-token           Renew the agent's qits-idp token without ending it: a new token with the same cla │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits agents
