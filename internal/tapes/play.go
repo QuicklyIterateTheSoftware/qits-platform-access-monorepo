@@ -277,7 +277,8 @@ func (p *player) start(line string) error {
 		return err
 	}
 	defer program.Close()
-	command := exec.Command("/bin/sh", "-c", line)
+	// Without the trap dash dies of Ctrl+C itself, and hides how the program ended.
+	command := exec.Command("/bin/sh", "-c", "trap : INT\n"+line)
 	command.Dir, command.Env = p.home, p.environment
 	command.Stdin, command.Stdout, command.Stderr = program, program, program
 	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true} // so that Ctrl+C is one
