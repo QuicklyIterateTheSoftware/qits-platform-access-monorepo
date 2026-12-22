@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -174,7 +175,7 @@ func (a *App) runHandWritten(ctx context.Context, c *handwritten.Command, line *
 		}
 	}
 	return c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
-		Platform: a.Platform, Version: a.Version})
+		Width: a.Width, Platform: a.Platform, Version: a.Version})
 }
 
 func (a *App) call(ctx context.Context, line *command.Line) error {
@@ -216,21 +217,21 @@ func (a *App) print(line *command.Line, request platform.Request, response *http
 		a.done(line, response.StatusCode)
 		return nil
 	}
-	text, err := pretty(raw)
+	parsed, err := answer.Parse(raw)
 	if err != nil {
 		return failure.Failedf("%s %s answered with a body that is not JSON.", request.Method, response.Request.URL)
 	}
-	var answer any
+	var value any
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
-	_ = decoder.Decode(&answer) // pretty has read it
+	_ = decoder.Decode(&value) // Parse has read it
 	if line.JSON || len(c.Output.Columns) == 0 && c.Output.Text == "" {
-		fmt.Fprintln(a.Out, text)
+		fmt.Fprintln(a.Out, parsed.JSON())
 	} else {
-		a.show(c.Output, answer)
+		a.show(c.Output, value)
 	}
 	for _, path := range slices.Sorted(maps.Keys(c.Output.Warn)) {
-		if at(answer, path) == true {
+		if at(value, path) == true {
 			fmt.Fprintln(a.Err, c.Output.Warn[path])
 		}
 	}
@@ -262,11 +263,11 @@ func (a *App) schema(line *command.Line) error {
 		fmt.Fprintf(a.Err, "Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.\n"+
 			"Required: %s.\nFrom the service's OpenAPI document: %s %s, %s.\n\n", required, c.Method, c.Path, c.BodyType)
 	}
-	text, err := pretty(c.BodySchema)
+	parsed, err := answer.Parse(c.BodySchema)
 	if err != nil {
 		return failure.Failedf("cannot print the schema as JSON")
 	}
-	fmt.Fprintln(a.Out, text)
+	fmt.Fprintln(a.Out, parsed.JSON())
 	return nil
 }
 
@@ -277,8 +278,8 @@ func (a *App) confirm(c *index.Command) error {
 		return failure.Usagef("%s Pass --yes to confirm. Nothing was sent.", c.Confirm)
 	}
 	fmt.Fprintf(a.Err, "%s Type yes to go on: ", c.Confirm)
-	answer, _ := bufio.NewReader(a.In).ReadString('\n')
-	if !strings.EqualFold(strings.TrimSpace(answer), "yes") {
+	said, _ := bufio.NewReader(a.In).ReadString('\n')
+	if !strings.EqualFold(strings.TrimSpace(said), "yes") {
 		return failure.Failedf("Nothing was sent. Without a terminal, pass --yes.")
 	}
 	return nil
