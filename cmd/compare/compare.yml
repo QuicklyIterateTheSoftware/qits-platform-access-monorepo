@@ -41,10 +41,33 @@ allowed:
     is: '(json: Go prints nothing, Java text.*|table: Go «», Java «deleted»|exit: Go 2 after nothing «--output is table or json, .*)'
     why: it prints nothing for a 204 (owner, 2026-12-22), and checks -o
     ticket: qits-4629
+  - is: 'stderr: Java says first «.*(needs qits:|a person.s own).*'
+    why: Java adds a sentence to a 403; Go says the roles in the help
+    ticket: qits-4663
+  - command: users delete
+    is: '(json: Go prints nothing, Java text.*|table: Go «», Java «Deleted user .*)'
+    why: it prints nothing for a 204 (owner, 2026-12-22)
+    ticket: qits-4629
+  - command: users delete
+    is: 'stderr: Go «DELETE \S+ answered HTTP (404|409): .*'
+    why: the service's own message instead of Java's; the exit code is the same
+    ticket: qits-4469
+  - command: remembered-devices revoke
+    is: '(json: Go prints nothing, Java text.*|table: Go «», Java «Revoked .*)'
+    why: it prints nothing for a 204 (owner, 2026-12-22)
+    ticket: qits-4629
+  - command: remembered-devices revoke
+    is: 'stderr: Go «DELETE \S+ answered HTTP 404: .*'
+    why: the service's own message instead of Java's; the exit code is the same
+    ticket: qits-4462
   - command: remembered-devices revoke
     is: 'exit: Go 0 after DELETE .* Java 2 after nothing «--device takes a device id.*'
     why: the service checks the id and answers 404
     ticket: qits-4462
+  - command: orchestrator run
+    is: '(request: GET \S+: Go \?bodies=true, Java nothing|json: \.dependsOn only in Java.*|exit: Go 0 after GET .* Java 2 after nothing «Name the step.*)'
+    why: bodies is true by itself; the fake answers a run also when a step is asked for; an empty --step is as if it was not given
+    ticket: qits-4680
   - command: orchestrator run
     is: 'request: Go GET \S+step=\S+, Java GET \S+/steps/\S+'
     why: the read of a run answers one step too, with the same bytes
@@ -58,6 +81,9 @@ allowed:
     is: '(help: only Java has --pitch=|mcp: only Java has pitch: string)'
     why: list and create work on no existing pitch, so the group's option did nothing
     ticket: qits-4502
+  - is: 'help: only (Go has --above|Java has --entity)'
+    why: the usage line is broken at another place
+    ticket: qits-4399
   - command: ideas list
     is: 'mcp: only (Go|Java) has status: string.*'
     why: Go's schema names the allowed values
@@ -98,6 +124,10 @@ allowed:
     why: a 204 has no table, and a note names the other command
     ticket: qits-4423
 
+  - command: observe issues list
+    is: 'mcp: only (Go|Java) has state: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4497
   - command: observe issues dismiss
     is: 'exit: Go .* Java 2 after nothing «A fingerprint is 32 hex characters.*'
     why: the service checks the fingerprint

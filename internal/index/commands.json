@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T13:04:12Z",
+ "madeAt": "2026-12-22T13:12:52Z",
  "services": [
   {
    "service": "certificates",
@@ -1347,7 +1347,7 @@
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
-   "etag": "\"b6771c0e936c76218b988ea90af5cb162b67feaf731aa5cbe1c33101d8dcc5be\"",
+   "etag": "\"548ab3b2b385c36098c54f30f5d162d7aed31ca4433c123c142b24a5dc61986d\"",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -1453,7 +1453,12 @@
         "--state"
        ],
        "type": "string",
-       "description": "Only issues in this state: OPEN, DISMISSED or ALL. Default: OPEN."
+       "description": "Only issues in this state: OPEN, DISMISSED or ALL. Default: OPEN.",
+       "enum": [
+        "OPEN",
+        "DISMISSED",
+        "ALL"
+       ]
       }
      ],
      "answerType": "application/json",
@@ -1753,7 +1758,8 @@
        ],
        "type": "integer",
        "description": "At most this many, newest first. Default: the service's, 20.",
-       "minimum": 1
+       "minimum": 1,
+       "maximum": 2147483647
       }
      ],
      "answerType": "application/json",
@@ -2422,7 +2428,7 @@
       }
      ],
      "stdin": "body",
-     "bodyType": "application/json",
+     "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
       "description": "A JSON merge patch (RFC 7396) of one idea: title, description, enabledBy, priority. An absent property is left alone; null clears description, enabledBy or priority. The status is derived and the archive has its own doors.",
@@ -3150,7 +3156,7 @@
       }
      ],
      "stdin": "body",
-     "bodyType": "application/json",
+     "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
       "description": "A JSON merge patch (RFC 7396) of one comment. body is the only property and is required: it replaces the text, and may not be null or blank. id, entityId, author, authorAgentOf, createdAt, updatedAt and editable are server-owned; any other property is refused as unknown.",
@@ -3578,6 +3584,8 @@
        ],
        "type": "integer",
        "description": "Where it goes, counted from 0.",
+       "minimum": -2147483648,
+       "maximum": 2147483647,
        "required": true
       },
       {
@@ -4469,7 +4477,7 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"111217c5a17e4d2127232a52edd911bc11ce1a2b387039af4eef3a5b1a7eeaeb\"",
+   "etag": "\"ac5c67b70dfe280c153e62d82c87dccb2aa845fae301d4483b78b28da3879cb7\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -4726,7 +4734,8 @@
        ],
        "type": "integer",
        "description": "The newest lines to read. Default 200, at most 5000.",
-       "minimum": 1
+       "minimum": 1,
+       "maximum": 2147483647
       }
      ],
      "answerType": "application/json",
@@ -5139,7 +5148,9 @@
         "--limit"
        ],
        "type": "integer",
-       "description": "At most this many rows. Default 100, at most 500."
+       "description": "At most this many rows. Default 100, at most 500.",
+       "minimum": -2147483648,
+       "maximum": 2147483647
       }
      ],
      "answerType": "application/json",
@@ -5462,7 +5473,8 @@
        "position": 1,
        "type": "string",
        "description": "The lease's id.",
-       "required": true
+       "required": true,
+       "label": "lease id"
       },
       {
        "key": "reason",
@@ -5532,7 +5544,8 @@
        "position": 1,
        "type": "string",
        "description": "The lease's id.",
-       "required": true
+       "required": true,
+       "label": "lease id"
       }
      ],
      "answerType": "application/json",
@@ -5671,7 +5684,8 @@
        "position": 1,
        "type": "string",
        "description": "The volume's owner, as `qits targets work-volumes list` shows it: qits-workspaces-goservice, qits-projects-goservice or qits-release.",
-       "required": true
+       "required": true,
+       "label": "ownerApp"
       },
       {
        "key": "workKey",
@@ -5680,7 +5694,8 @@
        "position": 2,
        "type": "string",
        "description": "The volume's work key (`qits targets work-volumes list` shows it).",
-       "required": true
+       "required": true,
+       "label": "workKey"
       }
      ],
      "answerType": "application/json",

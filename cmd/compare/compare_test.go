@@ -119,7 +119,7 @@ func TestProgramKnowsNoPlatform(t *testing.T) {
 			t.Errorf("it knows %s: %s", bad, got.out)
 		}
 	}
-	if !strings.Contains(got.out, madeUp) || !strings.Contains(got.out, nowhere) {
+	if !strings.Contains(got.out, madeUp) || !strings.Contains(got.out, h.URL+"/idp") {
 		t.Error("it has no made-up session: ", got.out)
 	}
 	for _, line := range regexp.MustCompile(`QITS_\w+_URL=.*`).FindAllString(got.out, -1) {

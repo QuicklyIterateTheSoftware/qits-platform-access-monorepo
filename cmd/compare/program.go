@@ -47,12 +47,13 @@ func (p program) run(h *host, stdin string, args ...string) (outcome, error) {
 		return outcome{}, err
 	}
 	defer os.RemoveAll(home)
-	if err := signIn(home); err != nil {
-		return outcome{}, err
-	}
-	address := "http://127.0.0.1:1" // nothing listens there
+	// Java finds the idp in the session, not in the environment.
+	address, idp := "http://127.0.0.1:1", "https://idp.qits."+nowhere // nothing listens there
 	if h != nil {
-		address = h.URL
+		address, idp = h.URL, h.URL
+	}
+	if err := signIn(home, idp+"/idp"); err != nil {
+		return outcome{}, err
 	}
 	env := []string{"HOME=" + home, "XDG_CONFIG_HOME=" + home, "TMPDIR=" + home, "TZ=UTC", "LANG=C.UTF-8", "COLUMNS=80",
 		"QITS_AUTO_UPDATE=off", "QITS_NETWORK_ACCESS_PROXY=off",
@@ -88,9 +89,9 @@ func (p program) run(h *host, stdin string, args ...string) (outcome, error) {
 	return result, nil
 }
 
-func signIn(home string) error {
+func signIn(home, idp string) error {
 	in := func(d time.Duration) time.Time { return time.Now().UTC().Add(d).Truncate(time.Second) }
-	raw, err := json.Marshal(session.Session{IdpURL: "https://idp.qits." + nowhere + "/idp", ClientID: "qits-cli",
+	raw, err := json.Marshal(session.Session{IdpURL: idp, ClientID: "qits-cli",
 		AccessToken: madeUp, AccessExpiresAt: in(time.Hour), RefreshToken: "made-up-refresh", RefreshExpiresAt: in(2 * time.Hour)})
 	if err != nil {
 		return err

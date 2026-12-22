@@ -9,7 +9,7 @@ require (
 	golang.org/x/term v0.46.0
 	golang.org/x/text v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
-	qits.wohlben.eu/qits-integrations-golib v0.20261222.123707
+	qits.wohlben.eu/qits-integrations-golib v0.20261222.131132
 )
 
 require (
