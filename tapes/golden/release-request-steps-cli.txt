@@ -1,17 +1,16 @@
 ==== $ qits release-request steps --project 00000000-0000-4000-8000-000000000001 (exit 0)
   # a project with steps running, next and waiting
   $ qits release-request steps --project 00000000-0000-4000-8000-000000000001
-  ID   QUEUE GROUP  QUEUE POSIT…  REQUEST QUAL…  REPOSITORY  PHASE     STEP        STATE      ATTEMPT  EXIT CODE
-  312  RUNNING      -             csa-rr-2       contract-…  build     npm test    RUNNING    1        -
-  322  NEXT         1             csa-rr-3       contract-…  build     npm test    LEASED     1        -
-  313  WAITING      -             csa-rr-2       contract-…  build     submit re…  QUEUED     1        -
-  321  FINISHED     -             csa-rr-3       contract-…  checkout  checkout    SUCCEEDED  1        0
-  311  FINISHED     -             csa-rr-2       contract-…  checkout  checkout    SUCCEEDED  1        0
-  302  FINISHED     -             csa-rr-1       contract-…  build     npm test    SUCCEEDED  1        0
-  301  FINISHED     -             csa-rr-1       contract-…  checkout  checkout    SUCCEEDED  1        0
-  300  FINISHED     -             csa-rr-1       contract-…  build     npm test    FAILED     1        1
-  Not shown, for the terminal is too narrow: TARGET NAME, MEMORY HELD MB, MEMORY MB, STARTED AT, FINISHED AT, DE
-  TAIL, JOB ID, PLACE.
+  ID   REQUEST QUALIFI…  REPOSITORY  PHASE     STEP        STATE      ATTEMPT  EXIT CODE  TARGET NAME  MEMORY MB
+  312  csa-rr-2          contract-…  build     npm test    RUNNING    1        -          workstation  6000
+  322  csa-rr-3          contract-…  build     npm test    LEASED     1        -          workstation  6000
+  313  csa-rr-2          contract-…  build     submit re…  QUEUED     1        -          -            0
+  321  csa-rr-3          contract-…  checkout  checkout    SUCCEEDED  1        0          workstation  0
+  311  csa-rr-2          contract-…  checkout  checkout    SUCCEEDED  1        0          workstation  0
+  302  csa-rr-1          contract-…  build     npm test    SUCCEEDED  1        0          workstation  6000
+  301  csa-rr-1          contract-…  checkout  checkout    SUCCEEDED  1        0          workstation  0
+  300  csa-rr-1          contract-…  build     npm test    FAILED     1        1          workstation  6000
+  Not shown, for the terminal is too narrow: STARTED AT, FINISHED AT, DETAIL.
 
 ==== $ qits release-request step 322 --project 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits release-request step 322 --project 00000000-0000-4000-8000-000000000001

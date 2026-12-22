@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T18:52:11Z",
+ "madeAt": "2026-12-22T19:14:38Z",
  "services": [
   {
    "service": "certificates",
@@ -17,6 +17,7 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
+   "etag": "\"3b01150f9f59df19a609445083a97a4a0c461f4cc269784047fdd0914a7b0b0a\"",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -940,6 +941,7 @@
   {
    "service": "dns",
    "specVersion": "1",
+   "etag": "\"5c4c247b0db2d9d38d718e4b3af93e9dea4a762bc427bd4527c60bd5801f2577\"",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1083,6 +1085,7 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
+   "etag": "\"2bc134650249ed42ed7219ab64f3e5a2f93dd36fc6e0a57a7303cc7ff204e354\"",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2220,6 +2223,7 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
+   "etag": "\"ffe9265bb19443abd9441f6350266848b0d5e258b440601a13d92820f04deb56\"",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -2920,6 +2924,7 @@
   {
    "service": "network-access",
    "specVersion": "0",
+   "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3119,6 +3124,7 @@
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
+   "etag": "\"0049916bb3947456085ca47cfb105a7de63b07643e29457bebc9ea45c045c345\"",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -7899,7 +7905,7 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"85f193270a3ab3c9e0450bcd94396d573a5d70033f58cb9308abd1226c136909\"",
+   "etag": "\"ebd46dfb7895380c9805b5fec308b01ba912284413b9b0c8c55d22bd9d0432ef\"",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -9800,17 +9806,14 @@
       "columns": [
        "qualifiedId",
        "repoName",
-       "queue.group",
-       "queue.position",
-       "placement.node",
-       "placement.wait",
-       "queue.predictedFinishAt",
        "state",
+       "now",
+       "placement.node",
+       "queue.position",
+       "queue.predictedFinishAt",
        "approvalState",
        "priority",
-       "items",
-       "version",
-       "updatedAt"
+       "version"
       ]
      }
     },
@@ -10658,8 +10661,6 @@
       "rows": "steps",
       "columns": [
        "id",
-       "queue.group",
-       "queue.position",
        "requestQualifiedId",
        "repository",
        "phase",
@@ -10668,13 +10669,10 @@
        "attempt",
        "exitCode",
        "targetName",
-       "memoryHeldMb",
        "memoryMb",
        "startedAt",
        "finishedAt",
-       "detail",
-       "jobId",
-       "place"
+       "detail"
       ]
      }
     },

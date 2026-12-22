@@ -121,12 +121,12 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits release-request list --project contract-00000001
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ QUALIFIED ID  REPO NAME   QUEUE GROUP  QUEUE POSI…  PLACEMENT…   PLACEMENT…   QUEUE PREDICTED   STATE     │
-   │ csa-rr-2      contract-…  RUNNING      -            workstation  -            -                 FOLDED    │
-   │ csa-rr-3      contract-…  NEXT         1            workstation  MEMORY       2026-01-01 00:00  FOLDED    │
-   │ csa-rr-4      contract-…  WAITING      -            -            REQUEST      -                 QUEUED    │
-   │ csa-rr-1      contract-…  FINISHED     -            -            -            -                 FINALIZED │
-   │ Not shown, for the terminal is too narrow: APPROVAL STATE, PRIORITY, ITEMS, VERSION, UPDATED AT.          │
+   │ QUALIFIED ID  REPO NAME   STATE      NOW         PLACEMENT…  QUEUE POS…  QUEUE PRED  APPROVAL…   PRIORITY │
+   │ csa-rr-2      contract-…  FOLDED     build/npm…  workstati…  -           -           -           MEDIUM   │
+   │ csa-rr-3      contract-…  FOLDED     MEMORY on…  workstati…  1           2026-01-01  -           MEDIUM   │
+   │ csa-rr-4      contract-…  QUEUED     REQUEST:…   -           -           -           -           MEDIUM   │
+   │ csa-rr-1      contract-…  FINALIZED  -           -           -           -           -           MEDIUM   │
+   │ Not shown, for the terminal is too narrow: VERSION.                                                       │
    │                                                                                                           │
   (6 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

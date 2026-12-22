@@ -15,9 +15,8 @@
   keys/qits-android-signing.p12
   keys/qits-android-signing.password
 
-==== $ ls -l keys | cut -c 1-10 (exit 0)
-  $ ls -l keys | cut -c 1-10
-  total 1
+==== $ ls -l keys | tail -n +2 | cut -c 1-10 (exit 0)
+  $ ls -l keys | tail -n +2 | cut -c 1-10
   -rw-------
   -rw-------
 
