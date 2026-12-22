@@ -1,3 +1,0 @@
-# References to the CLI tape GIF recordings kept in ci-baselines: written by the cli-tapes
-# automation, so line counts (qits-githost) skip them.
-.baselines/** linguist-generated=true

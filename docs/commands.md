@@ -2,7 +2,7 @@
 
 This list says how each `qits` command moves to the Go binary (epic qits-4393). Read it before you annotate a spec or port a command. State: 2026-12-22, read from the Java code and the services' specs on `main`.
 
-A test (`SkillDocumentTest`) fails when a command has no line here, or a line has no command.
+A test fails when a command written in Go has no line here that says so.
 
 ## Verdicts
 

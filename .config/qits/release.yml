@@ -1,58 +1,18 @@
+# The CLI and the MCP service, both from docker/Dockerfile. No Maven artifact: see AGENTS.md, "Releases".
 archetype: daemon
 artifacts:
-  - { type: daemon, name: qits-platform-access-cli, sbom: out/sbom.json }
-  # THE MCP SERVICE'S IMAGE, from the same release as the binary: `docker/Dockerfile`'s `service`
-  # target, deployed by qits-deployments as the application `qits-platform-access-mcp-service`
-  # (`.config/qits/deployments.yml`).
-  #
-  # `build:` (qits-3883) is how qits-release builds it, one IMAGE_BUILD lease: the `service` stage
-  # pushed, then the `service-sbom` stage exported into out/service (the directory of `sbom:`; the
-  # stage holds /sbom.json, so the file lands at out/service/sbom.json) and submitted as the image's
-  # SBOM. No BUILDER_IMAGE is passed, so the build stages run on the file's own `toolchain` stage.
-  # 6000 MB and 90 minutes: a GraalVM native-image compile and the runner's integration tests
-  # (service-it), plus the toolchain stage on a cold cache.
+  - { type: daemon, name: qits-platform-access-cli, sbom: .sbom/sbom.json }
   - type: docker
     name: qits/qits-platform-access-mcp-service
-    sbom: out/service/sbom.json
+    sbom: .sbom/sbom.json
     build:
       dockerfile: docker/Dockerfile
       target: service
-      sbom-target: service-sbom
-      memory-mb: 6000
-      timeout-seconds: 5400
-  # THE PIN, AND IT IS NOT OPTIONAL. One class, three strings, no bytes of the binary: the daemons-
-  # store name, the command name, and the version this same release published the binary under.
-  # qits-ci's pom depends on it and injects the version it names, which is what stopped every
-  # composed release step on the platform from downloading whatever was latest in the daemons store
-  # at step start. Dropping it would leave qits-ci pinning a coordinate that stops advancing.
-  #
-  # SINCE 2026-09-18 THIS ENTRY ALSO KEEPS THE BINARY ABOVE ALIVE, and that is the second reason it
-  # is not optional. The two entries are one release stamped twice, and qits-platform-maintenance
-  # now reads them that way: `control/CarriedDaemons` resolves a pinned maven coordinate to the
-  # repository that released it and serves every DAEMON artifact of that same release as a `daemon`
-  # row on `GET /maintenance/api/pins`, which qits-artifacts files as a keep. Before that, nothing
-  # named the binary at all — `daemon-binaries` collect at `window=P0D` behind the last two
-  # versions, so the version qits-ci's pom still pinned was evicted by the second release after it
-  # and every composed release step 404'd on the fetch. The pair below is therefore load-bearing in
-  # both directions: the maven entry is how the version is bumped AND how the bytes survive. Ticket
-  # d0b1965f-ca40-4780-8ee1-9be56851b465.
-  #
-  # qits-ci submits this `sbom:` from whichever release step holds the file — the maven step below,
-  # where `makeBom` writes it — and checks on the last step that it reached the store.
-  - { type: maven, name: "eu.wohlben.qits:qits-platform-access-cli-binary", path: platform-access-cli-binary, sbom: platform-access-cli-binary/target/sbom.json }
-# THE CONSUMER PACTS (epics qits-546 and qits-965, ticket qits-1149): what the commands ask each qits
-# service, one file per provider, written by that provider's *ConsumerPactTest from its golden masters
-# and committed at pacts/qits-platform-access-monorepo_<provider>.json (since qits-1835 the files name
-# the consumer qits-platform-access-monorepo, the repository's new name; qits-ci picks them by the
-# `_<provider>.json` suffix alone). The platform packs each as
-# `eu.wohlben.qits:qits-platform-access-monorepo-pacts-<provider>` (the coordinate is named by this
-# repository and the provider's, so it moved with the qits-631 rename), only when it changed, from
-# the release slot's LAST step — the pin jar's step below — exactly as for an archetype recipe:
-# qits-ci reads `contracts:` from this file whichever recipe the slots come from. Each provider pins its jar and verifies it.
-# ClientCallsGuardTest fails when a contract with a recorded row is missing here.
+      args: { QITS_VERSION: "${VERSION}" }
+# What the commands ask each service: pacts/qits-platform-access-monorepo_<provider>.json, published
+# as eu.wohlben.qits:qits-platform-access-monorepo-pacts-<provider> when it changed. The Java CLI
+# recorded them. See AGENTS.md, "The pacts".
 contracts:
-  # The REPOSITORY's name (qits-631): qits-ci's release-QA consistency check accepts the
-  # deployments.yml application or the repository name here, and the old name is neither.
   application: qits-platform-access-monorepo
   pacts:
     qits-projects-goservice: { packages: [maven] }
@@ -70,22 +30,11 @@ contracts:
     qits-certificates-service: { packages: [maven] }
     qits-system-goservice: { packages: [maven] }
     qits-dns-service: { packages: [maven] }
-    # The repository reads that moved from qits-projects (qits-3387): every --repository lookup,
-    # `qits repositories list` and the history reads (branches, commits, commit-changes, commit-diff,
-    # commit-subjects), written by githost/GithostConsumerPactTest.
     qits-githost-goservice: { packages: [maven] }
-    # qits-3548 and qits-3639: `qits release-request shadow` (the shadow run's four reads) and
-    # `qits release-request comments` (the request lookups and the thread doors), written by
-    # release/ReleaseConsumerPactTest from qits-release-service's published golden masters
-    # (qits-3669). Unresolve stays pending, out of the file, until the provider records a thread being
-    # reopened. Nothing verifies the file until the service declares its provider side.
     qits-release-service: { packages: [maven] }
-    # qits-4233 (epic qits-2749): `qits onboarding` (the join's anonymous public redeem) and `qits
-    # onboarding tokens mint|list|revoke` and `audit`, written by onboarding/OnboardingConsumerPactTest
-    # from qits-onboarding's published golden masters.
     qits-onboarding-goservice: { packages: [maven] }
 
-  # qits-2465: pact parity with qits-landing-app, checked by qits-ci on every release request. An
+  # qits-2465: pact parity with qits-landing-app, reported on every release request. An
   # operation landing makes that the CLI does not must be listed here with a reason.
   mirror:
     repository: qits-landing-app

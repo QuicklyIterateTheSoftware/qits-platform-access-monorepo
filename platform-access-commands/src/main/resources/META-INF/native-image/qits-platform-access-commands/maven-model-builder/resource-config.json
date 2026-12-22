@@ -1,7 +1,0 @@
-{
-  "resources": {
-    "includes": [
-      { "pattern": "\\Qorg/apache/maven/model/pom-4.0.0.xml\\E" }
-    ]
-  }
-}

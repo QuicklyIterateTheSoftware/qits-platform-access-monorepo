@@ -246,21 +246,11 @@ func TestTheBackgroundRefresh(t *testing.T) {
 	w.want("unknown", w.run("", refreshCommand, "zoo"), 2, "", "QITS_DOMAIN is not set")
 }
 
-// The catalog has what runs: Java's commands, and of Go's those it answers.
 func TestCatalog(t *testing.T) {
 	w := newWorld(t)
 	p := &platform.Platform{Env: w.env}
-	app := &App{Platform: p, Store: &index.Store{Platform: p, Shipped: w.shipped}, Owned: []string{"parts log"}}
-	for _, c := range []struct {
-		java            bool
-		words, notThere string
-	}{{false, "parts list", "work list"}, {true, "work list", "parts list"}, {true, "parts log", "parts add"}} {
-		if app.Java = nil; c.java {
-			app.Java = func() error { return nil }
-		}
-		root, err := app.Catalog()
-		if err != nil || root.Find(c.words) == nil || root.Find(c.notThere) != nil {
-			t.Errorf("%+v: %v", c, err)
-		}
+	app := &App{Platform: p, Store: &index.Store{Platform: p, Shipped: w.shipped}}
+	if root, err := app.Catalog(); err != nil || root.Find("parts list") == nil || root.Find("work list") != nil {
+		t.Error(root, err)
 	}
 }

@@ -18,7 +18,7 @@
 # shows a code on its own page after you sign in, and you paste it back. It
 # never hands out a separate device code to poll for, so this script does not
 # poll a token endpoint. It asks for the pasted code instead, exactly as
-# `qits login` does (see LoginFlow.java in this repository).
+# `qits login` does.
 #
 # Environment overrides:
 #   QITS_DOMAIN          your platform's public domain, used to derive the idp URL when
@@ -417,7 +417,7 @@ fi
 
 # Docker runs docker-credential-<name> from PATH for a credHelpers entry, so the
 # script sits beside qits. The same content `qits registry-login --configure`
-# writes (DockerShim.java): it only runs `qits docker-credential`.
+# writes: it only runs `qits docker-credential`.
 SHIM="${INSTALL_DIR}/docker-credential-qits"
 ABSOLUTE_TARGET="$(cd "$INSTALL_DIR" && pwd -P)/qits"
 QUOTED_TARGET="'$(printf '%s' "$ABSOLUTE_TARGET" | sed "s/'/'\\\\''/g")'"
