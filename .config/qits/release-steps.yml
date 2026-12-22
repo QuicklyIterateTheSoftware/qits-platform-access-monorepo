@@ -1,0 +1,19 @@
+# What this repository adds to qits-release's daemon archetype.
+memory:
+  # Go only. The archetype's 10000 are for a GraalVM native image.
+  build/build daemon: 4000
+
+publish:
+  # The builds that follow are told no version, and the file `binary` has no other place for it.
+  # Both artifacts get this one SBOM; the tag makes it name the modules of both programs.
+  - name: version and SBOM
+    before: publish daemon
+    memory: 1000
+    script: |
+      printf '%s\n' "$QITS_VERSION" > version
+      tree=$(pwd -P)
+      copy=$(mktemp -d)/tree
+      git -c advice.detachedHead=false clone --quiet --no-tags --depth 1 "file://$tree" "$copy"
+      git -C "$copy" tag "v$QITS_VERSION"
+      mkdir -p .sbom
+      GOFLAGS=-tags=telemetry cyclonedx-gomod app -json -output "$tree/.sbom/sbom.json" -main cmd/qits "$copy"

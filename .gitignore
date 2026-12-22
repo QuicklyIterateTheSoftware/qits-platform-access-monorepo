@@ -1,22 +1,15 @@
-# Build outputs
-target/
+# Build output: the binary, and what the release writes
+/out/
+/version
+/.sbom/
+/.qits-reports/
 
 # IDE
 .vscode/
 .idea/
-.project
-.classpath
-.factorypath
-.settings/
-*.iml
 
 # OS
 .DS_Store
 
-# Home-relative caches a tool leaks into the repo root when run with the repo as its cwd
+# Caches a tool leaves here when this folder is its home
 .cache/
-.m2/
-.local/
-
-# Where docker/Dockerfile's `--output type=local,dest=out` writes the binary and its SBOM
-out/
