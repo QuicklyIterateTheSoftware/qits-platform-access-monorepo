@@ -24,7 +24,7 @@
   startRefusal      -
   workspaceRowId    1
   slot              HELD
-  repositoryName    -
+  repositoryName    invoices
   wrapperBranch     ticket/contract-00000001-9
   harness           CLAUDE
   sessionId         -
