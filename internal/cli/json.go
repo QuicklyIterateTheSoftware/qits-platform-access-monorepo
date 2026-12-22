@@ -34,7 +34,7 @@ func value(out *strings.Builder, decoder *json.Decoder, depth int) error {
 	switch token := token.(type) {
 	case json.Delim:
 		if token == '[' {
-			return list(out, decoder, depth)
+			return array(out, decoder, depth)
 		}
 		return object(out, decoder, depth)
 	case string:
@@ -47,7 +47,7 @@ func value(out *strings.Builder, decoder *json.Decoder, depth int) error {
 	return nil
 }
 
-func list(out *strings.Builder, decoder *json.Decoder, depth int) error {
+func array(out *strings.Builder, decoder *json.Decoder, depth int) error {
 	out.WriteString("[ ")
 	for first := true; decoder.More(); first = false {
 		if !first {
@@ -97,12 +97,10 @@ var short = map[rune]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\r': `\r`, '\t':
 func quote(out *strings.Builder, text string) {
 	out.WriteByte('"')
 	for _, r := range text {
-		if escaped, ok := short[r]; ok {
-			out.WriteString(escaped)
-		} else if control(r) {
-			fmt.Fprintf(out, `\u%04X`, r)
+		if known, ok := short[r]; ok {
+			out.WriteString(known)
 		} else {
-			out.WriteRune(r)
+			out.WriteString(escaped(r))
 		}
 	}
 	out.WriteByte('"')

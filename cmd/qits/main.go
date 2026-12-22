@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"syscall"
+	"unsafe"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
@@ -26,7 +27,7 @@ func main() {
 	env := platform.ProcessEnv()
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app := &cli.App{
-		In: os.Stdin, Terminal: terminal(os.Stdin), Out: os.Stdout, Err: os.Stderr,
+		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
 		Platform: services, Version: version, Spawn: spawn,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: index.CacheDir(env)},
 	}
@@ -41,6 +42,19 @@ func terminal(file *os.File) bool {
 	}
 	null, err := os.Stat(os.DevNull)
 	return err != nil || !os.SameFile(info, null)
+}
+
+// columns is the width of the terminal the file is, else 0.
+func columns(file *os.File) int {
+	var size struct{ rows, columns, x, y uint16 }
+	_, _, failed := syscall.Syscall(syscall.SYS_IOCTL, file.Fd(), syscall.TIOCGWINSZ, uintptr(unsafe.Pointer(&size)))
+	switch {
+	case failed != 0:
+		return 0
+	case size.columns == 0: // a terminal that does not know
+		return 80
+	}
+	return int(size.columns)
 }
 
 // spawn starts this program without waiting for it. It outlives this one and

@@ -8,8 +8,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 // The real program: a cold cache finds a command, then a background process
@@ -73,8 +75,29 @@ func TestTerminal(t *testing.T) {
 	if terminal(null) {
 		t.Error("/dev/null is no terminal")
 	}
+	if columns(null) != 0 {
+		t.Error("/dev/null has no columns")
+	}
 	null.Close()
 	if terminal(null) {
 		t.Error("a closed file is no terminal")
+	}
+}
+
+func TestColumns(t *testing.T) {
+	terminal, err := os.Open("/dev/ptmx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer terminal.Close()
+	if got := columns(terminal); got != 80 {
+		t.Error("without a size:", got)
+	}
+	size := [4]uint16{24, 132}
+	if _, _, failed := syscall.Syscall(syscall.SYS_IOCTL, terminal.Fd(), syscall.TIOCSWINSZ, uintptr(unsafe.Pointer(&size))); failed != 0 {
+		t.Fatal(failed)
+	}
+	if got := columns(terminal); got != 132 {
+		t.Error("with a size:", got)
 	}
 }

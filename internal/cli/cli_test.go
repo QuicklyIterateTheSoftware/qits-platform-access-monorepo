@@ -27,6 +27,7 @@ type world struct {
 	spawned []string
 
 	terminal bool
+	width    int
 	out, err string
 }
 
@@ -62,7 +63,7 @@ func newWorld(t *testing.T) *world {
 func (w *world) run(stdin string, args ...string) int {
 	var out, errs strings.Builder
 	p := &platform.Platform{Env: w.env, Err: &errs}
-	app := &App{In: strings.NewReader(stdin), Terminal: w.terminal, Out: &out, Err: &errs, Platform: p, Version: "2026.1222.1",
+	app := &App{In: strings.NewReader(stdin), Terminal: w.terminal, Width: w.width, Out: &out, Err: &errs, Platform: p, Version: "2026.1222.1",
 		Store: &index.Store{Platform: p, Shipped: w.shipped, Dir: w.cache},
 		Spawn: func(args ...string) { w.spawned = append(w.spawned, args...) }}
 	code := app.Run(context.Background(), args)
@@ -137,9 +138,9 @@ func TestHelpWorksSignedOutAndOffline(t *testing.T) {
 func TestANewCommand(t *testing.T) {
 	w := newWorld(t)
 	w.spec = strings.ReplaceAll(w.spec, "command: shelves list", "command: shelves all")
-	w.want("new", w.run("", "shelves", "all"), 0, "{\n  \"id\" : 1\n}\n", "")
+	w.want("new", w.run("", "shelves", "all"), 0, "id  1\n", "")
 	w.spec = ""
-	w.want("cached", w.run("", "shelves", "all"), 0, "{\n  \"id\" : 1\n}\n", "")
+	w.want("cached", w.run("", "shelves", "all"), 0, "id  1\n", "")
 	w.want("gone", w.run("", "shelves", "list"), 2, "", "Unmatched argument at index 1: 'list'\nUsage: qits shelves ")
 }
 
@@ -170,9 +171,10 @@ func TestOutOfStep(t *testing.T) {
 
 func TestSchema(t *testing.T) {
 	w := newWorld(t)
-	if code := w.run("", "parts", "add"); code != 0 || !strings.HasPrefix(w.out, "Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.\n"+
-		"Required: name.\nFrom the service's OpenAPI document: POST /parts/api/shelves/{shelfId}/parts, application/json.\n\n{\n  \"properties\" : {\n") {
-		t.Error(code, w.out)
+	if code := w.run("", "parts", "add"); code != 0 || !strings.HasPrefix(w.out, "{\n  \"properties\" : {\n") ||
+		w.err != "Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.\n"+
+			"Required: name.\nFrom the service's OpenAPI document: POST /parts/api/shelves/{shelfId}/parts, application/json.\n\n" {
+		t.Error(code, w.out, w.err)
 	}
 	if code := w.run("", "parts", "add", "-o", "json"); code != 0 || !strings.HasPrefix(w.out, "{\n") {
 		t.Error(code, w.out)

@@ -120,10 +120,13 @@ qits-integrations-golib.
     internal/platform  service addresses, credentials, the companion proxy, calls, refusals
     internal/session   t.json and its refresh, shared with the Java CLI
     internal/private   0600 files and the fcntl lock (Java's ExclusiveLock)
-    internal/cli       runs one command line and prints the answer
+    internal/cli       runs one command line and prints the answer: json.go, or table.go for people
 
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
+- **Output:** the answer goes to stdout, everything said about it to stderr. A pipe gets full cells
+  and texts as they are. A terminal gets rows cut to its width, but never the first column, and no
+  control character.
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
 - **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:

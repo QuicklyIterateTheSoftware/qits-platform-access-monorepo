@@ -3,11 +3,13 @@ package cli
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -31,6 +33,7 @@ type App struct {
 	In       io.Reader
 	Terminal bool // In is one
 	Out, Err io.Writer
+	Width    int // of the terminal Out is; 0 when Out is none
 	Platform *platform.Platform
 	Store    *index.Store
 	Version  string
@@ -109,12 +112,11 @@ func (a *App) call(ctx context.Context, line *command.Line) error {
 	return a.print(line, request, response)
 }
 
-// print writes the answer. The table of -o table comes with qits-4472; until
-// then line.JSON changes nothing.
+// print writes the answer to stdout, and what is said about it to stderr.
 func (a *App) print(line *command.Line, request platform.Request, response *http.Response) error {
-	declared := line.Node.Command.AnswerType
-	if declared != "" && !strings.HasSuffix(declared, "json") {
-		if _, err := io.Copy(a.Out, response.Body); err != nil {
+	c := line.Node.Command
+	if c.AnswerType != "" && !strings.HasSuffix(c.AnswerType, "json") {
+		if err := a.copyText(response.Body); err != nil {
 			return failure.Failedf("The answer of %s ended early: %v", response.Request.URL, err)
 		}
 		return nil
@@ -124,14 +126,40 @@ func (a *App) print(line *command.Line, request platform.Request, response *http
 		return failure.Failedf("The answer of %s ended early: %v", response.Request.URL, err)
 	}
 	if len(raw) == 0 { // a 204, or a 202 that only says "queued"
+		a.done(line, response.StatusCode)
 		return nil
 	}
 	text, err := pretty(raw)
 	if err != nil {
 		return failure.Failedf("%s %s answered with a body that is not JSON.", request.Method, response.Request.URL)
 	}
-	_, err = fmt.Fprintln(a.Out, text)
-	return err
+	var answer any
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	_ = decoder.Decode(&answer) // pretty has read it
+	if line.JSON || len(c.Output.Columns) == 0 && c.Output.Text == "" {
+		fmt.Fprintln(a.Out, text)
+	} else {
+		a.show(c.Output, answer)
+	}
+	for _, path := range slices.Sorted(maps.Keys(c.Output.Warn)) {
+		if at(answer, path) == true {
+			fmt.Fprintln(a.Err, c.Output.Warn[path])
+		}
+	}
+	return nil
+}
+
+// done tells a person that a call without an answer worked. A script has the
+// exit code.
+func (a *App) done(line *command.Line, status int) {
+	switch {
+	case a.Width == 0 || line.JSON:
+	case status == http.StatusAccepted:
+		fmt.Fprintln(a.Err, "Accepted.")
+	default:
+		fmt.Fprintln(a.Err, "Done.")
+	}
 }
 
 // schema says what the body holds, in place of a call.
@@ -144,7 +172,7 @@ func (a *App) schema(line *command.Line) error {
 		if len(schema.Required) > 0 {
 			required = strings.Join(schema.Required, ", ")
 		}
-		fmt.Fprintf(a.Out, "Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.\n"+
+		fmt.Fprintf(a.Err, "Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.\n"+
 			"Required: %s.\nFrom the service's OpenAPI document: %s %s, %s.\n\n", required, c.Method, c.Path, c.BodyType)
 	}
 	text, err := pretty(c.BodySchema)
