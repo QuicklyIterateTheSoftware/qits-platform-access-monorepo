@@ -18,6 +18,8 @@ const (
 	enter     key = "enter"
 	escape    key = "escape"
 	backspace key = "backspace"
+	pageUp    key = "page-up"
+	pageDown  key = "page-down"
 	ctrlC     key = "ctrl-c"
 	ctrlL     key = "ctrl-l"
 	ctrlP     key = "ctrl-p"
@@ -25,7 +27,7 @@ const (
 )
 
 var controls = map[byte]key{'\r': enter, '\n': enter, 127: backspace, 8: backspace, 3: ctrlC, 12: ctrlL, 16: ctrlP, 18: ctrlR}
-var arrows = map[byte]key{'A': up, 'B': down, 'C': right, 'D': left}
+var arrows = map[string]key{"A": up, "B": down, "C": right, "D": left, "5~": pageUp, "6~": pageDown}
 
 // escapeWait tells the key Esc from the first byte of an arrow key: the
 // other bytes of that follow at once.
@@ -65,10 +67,16 @@ func readKeys(in io.Reader, keys chan<- key) {
 					b, again = next, ok
 					continue
 				}
+				parameters := ""
 				for next, ok = soon(); ok && (next < '@' || next > '~'); {
-					next, ok = soon() // the parameters
+					parameters += string(rune(next))
+					next, ok = soon()
 				}
-				if arrow := arrows[next]; ok && arrow != "" {
+				name := string(rune(next))
+				if name == "~" {
+					name = parameters + name
+				}
+				if arrow := arrows[name]; ok && arrow != "" {
 					keys <- arrow
 				}
 			case controls[b] != "":

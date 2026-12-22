@@ -95,5 +95,5 @@ func (c *Call) Table(headings []string, rows [][]string) {
 		fmt.Fprintln(c.Err, "Nothing to show.")
 		return
 	}
-	answer.Table(c.Out, c.Width, headings, rows)
+	answer.Hidden(c.Err, answer.Table(c.Out, c.Width, headings, rows))
 }

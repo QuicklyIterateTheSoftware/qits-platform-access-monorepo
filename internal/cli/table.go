@@ -51,7 +51,7 @@ func (a *App) table(columns []string, rows []any) {
 		}
 		lines = append(lines, line)
 	}
-	answer.Table(a.Out, a.Width, headings, lines)
+	answer.Hidden(a.Err, answer.Table(a.Out, a.Width, headings, lines))
 }
 
 // fields are never cut: a long line wraps and stays readable.

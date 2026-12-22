@@ -17,7 +17,7 @@ const (
 	minOutput  = 8 // the rows of the output box, with its borders
 	minUpper   = 5
 	minBox     = 3
-	nameColumn = 18 // where a row's value starts
+	nameColumn = 20 // where a row's value starts
 	extra      = nameColumn + 24
 	margin     = 5 // what the borders of a box take from a line
 )
@@ -40,6 +40,7 @@ type view struct {
 	message     string // below it, or ""
 	outputTitle string
 	output      []string
+	above       int // how many rows of the output to go up
 }
 
 // item is one line of the list.
@@ -77,6 +78,17 @@ func (f frame) render(v view) []string {
 	if !fits(f.width, f.height) {
 		return []string{cut(tooSmall(f.width, f.height), f.width)}
 	}
+	middle, output := f.middle(v), f.outputRows(v)
+	upper := f.height - 1 - len(middle) - output
+
+	lines := []string{cut(" "+f.sign(v.header), f.width)}
+	lines = append(lines, f.upperBox(v, upper)...)
+	lines = append(lines, middle...)
+	return append(lines, f.outputBox(v, output)...)
+}
+
+// middle is the command line and the message.
+func (f frame) middle(v view) []string {
 	middle := wrap("$ "+v.line, f.width-1)
 	message := 0
 	if v.message != "" {
@@ -89,13 +101,20 @@ func (f frame) render(v view) []string {
 	if v.message != "" {
 		middle = append(middle, dim+cut("  "+f.sign(v.message), f.width)+reset)
 	}
-	output := max(minBox, min(max(minOutput, f.height/2), f.height-1-len(middle)-minUpper))
-	upper := f.height - 1 - len(middle) - output
+	return middle
+}
 
-	lines := []string{cut(" "+f.sign(v.header), f.width)}
-	lines = append(lines, f.upperBox(v, upper)...)
-	lines = append(lines, middle...)
-	return append(lines, f.outputBox(v, output)...)
+// outputRows is the height of the output box.
+func (f frame) outputRows(v view) int {
+	return max(minBox, min(max(minOutput, f.height/2), f.height-1-len(f.middle(v))-minUpper))
+}
+
+// wrapped is the output in the rows of its box. A long line goes on in the next.
+func (f frame) wrapped(output []string) (rows []string) {
+	for _, line := range output {
+		rows = append(rows, wrap(line, f.width-margin)...)
+	}
+	return rows
 }
 
 // upperBox is the list, with the keys in its last row.
@@ -113,11 +132,20 @@ func (f frame) upperBox(v view, rows int) []string {
 	return append(lines, f.boxed(f.sign(v.hint), dim), f.border("└", "", "", "┘"))
 }
 
-// outputBox shows the last lines.
+// outputBox shows the last lines, or those above them.
 func (f frame) outputBox(v view, rows int) []string {
-	lines := []string{f.border("┌", "output", v.outputTitle, "┐")}
+	all := f.wrapped(v.output)
 	body := rows - 2
-	shown := v.output[max(0, len(v.output)-body):]
+	first := max(0, len(all)-body-v.above)
+	shown := all[first:min(len(all), first+body)]
+	title := v.outputTitle
+	if below := len(all) - first - len(shown); below > 0 {
+		title = fmt.Sprintf("%d below · PgDn · %s", below, title)
+	}
+	if first > 0 {
+		title = fmt.Sprintf("%d above · PgUp · %s", first, title)
+	}
+	lines := []string{f.border("┌", "output", title, "┐")}
 	for i := range body {
 		text := ""
 		if i < len(shown) {
@@ -136,7 +164,7 @@ func firstVisible(selected, size, body int) int {
 func (f frame) item(i item, selected bool) string {
 	line := pad(i.mark, 1) + " "
 	if i.name != "" {
-		line += pad(i.name, nameColumn)
+		line += pad(i.name+" ", nameColumn)
 	}
 	if selected {
 		line += f.sign("▸")

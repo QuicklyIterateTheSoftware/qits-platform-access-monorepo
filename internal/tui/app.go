@@ -22,7 +22,7 @@ const (
 
 const (
 	listHint    = "↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit"
-	filterHint  = "type to filter · ⏎ choose · ␛ clear"
+	filterHint  = "type to filter · ⏎ choose · ␛ leave the filter"
 	runningHint = "⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit"
 	historyHint = "⏎ run again · e edit · ␛ close"
 	pickHint    = "type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged"
@@ -48,6 +48,8 @@ type app struct {
 	filtering bool
 	filter    string
 	message   string // until the next key
+	above     int    // how many rows the output is scrolled up
+	size      frame
 	quit      bool
 
 	editing *row
@@ -71,7 +73,7 @@ type question struct {
 
 func newApp(root *catalog.Command, header string, inPlatform bool, r *runner) *app {
 	return &app{selection: newSelection(root), header: header, inPlatform: inPlatform, runner: r,
-		changed: r.changed, known: map[string][]choice{}}
+		changed: r.changed, known: map[string][]choice{}, size: frame{width: minWidth, height: minHeight}}
 }
 
 // entry is an item of the list and what it stands for.
@@ -141,7 +143,7 @@ func (a *app) shown(r row) string {
 
 func (a *app) view() view {
 	a.collect()
-	v := view{header: a.header, title: a.title(), line: a.line(), message: a.message, hint: listHint}
+	v := view{header: a.header, title: a.title(), line: a.line(), message: a.message, hint: listHint, above: a.above}
 	v.outputTitle, v.output = a.runner.shown()
 	if a.runner.running() {
 		v.hint = runningHint
@@ -203,6 +205,10 @@ func (a *app) press(k key) {
 			*text = string(runes[:len(runes)-1])
 			a.selected = 0
 		}
+	case pageUp:
+		a.scroll(1)
+	case pageDown:
+		a.scroll(-1)
 	case ctrlR:
 		if a.screen == list {
 			a.run()
@@ -222,6 +228,13 @@ func (a *app) press(k key) {
 			a.char(string(k))
 		}
 	}
+}
+
+// scroll moves the output by so many pages.
+func (a *app) scroll(pages int) {
+	v := a.view()
+	room := a.size.outputRows(v) - 2
+	a.above = max(0, min(a.above+pages*(room-1), len(a.size.wrapped(v.output))-room))
 }
 
 // typing is the text that a character goes to, or nil.
@@ -295,10 +308,12 @@ func (a *app) choose() {
 		if a.selected >= len(all) {
 			return
 		}
-		if e := all[a.selected]; e.child != nil {
+		e := all[a.selected]
+		a.top()
+		if e.child != nil {
 			a.enter(e.child)
-			a.top()
 		} else {
+			a.jump(e.name)
 			a.edit(e.row)
 		}
 	}
@@ -507,7 +522,8 @@ func (a *app) start() {
 	}
 	a.remember()
 	// One that takes a terminal gets none here, so it only streams.
-	a.runner.start(a.words(), behaves == handwritten.Streaming || behaves == handwritten.Terminal, a.secret())
+	a.above = 0
+	a.runner.start(a.words(), behaves == handwritten.Streaming || behaves == handwritten.Terminal, a.secret(), a.size.width-margin)
 }
 
 // remember puts the command first in the history, without its secret.

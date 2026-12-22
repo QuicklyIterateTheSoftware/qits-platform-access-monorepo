@@ -3,7 +3,6 @@ package answer
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -126,12 +125,39 @@ func TestCall(t *testing.T) {
 	}
 }
 
-func TestFit(t *testing.T) {
-	headings := []string{"ID", "A HEADING THAT IS LONG", "SUMMARY"}
-	for terminal, want := range map[int]string{200: "[40 22 90]", 100: "[40 22 34]", 20: "[40 22 10]"} {
-		widths := []int{40, 22, 90}
-		if fit(widths, headings, terminal); fmt.Sprint(widths) != want {
-			t.Error(terminal, widths)
+func TestTheTerminalIsNarrow(t *testing.T) {
+	headings := []string{"IDENTIFIER", "STARTED AT", "A LONG HEADING", "SUMMARY", "N"}
+	row := [][]string{{"0123456789", "2026-01-02 03:04:05 UTC", "x", "a text that is longer than the others", "7"}, {"b", "-", "-", "-", "-"}}
+	for _, c := range []struct {
+		terminal      int
+		first, hidden string
+	}{
+		{0, "0123456789  2026-01-02 03:04:05 UTC  x               a text that is longer than the others  7", ""},
+		{80, "0123456789  2026-01-02 03:04:05 UTC  x               a text that is longer t…  7", ""},
+		{66, "0123456789  2026-01-02 03:04:05 UTC  x               a text th…  7", ""},
+		{65, "0123456789  2026-01-02 03:04  x               a text that is…   7", ""},
+		{52, "0123456789  2026-01-02  x              a text th…  7", ""},
+		{48, "0123456789  2026-01-02  x             a text th…", "N"},
+		{30, "0123456789  2026-01-02 03:04", "A LONG HEADING SUMMARY N"},
+		{5, "0123456789", "STARTED AT A LONG HEADING SUMMARY N"},
+	} {
+		var out strings.Builder
+		hidden := Table(&out, c.terminal, headings, row)
+		lines := strings.Split(out.String(), "\n")
+		if lines[1] != c.first || strings.Join(hidden, " ") != c.hidden {
+			t.Errorf("%d: %q %q", c.terminal, lines[:2], hidden)
 		}
+		for _, line := range lines {
+			if c.terminal > 9 && len([]rune(line)) > c.terminal {
+				t.Errorf("%d: too long: %q", c.terminal, line)
+			}
+		}
+	}
+	var said strings.Builder
+	if Hidden(&said, nil); said.String() != "" {
+		t.Error(said.String())
+	}
+	if Hidden(&said, headings[3:]); said.String() != "Not shown, for the terminal is too narrow: SUMMARY, N.\n" {
+		t.Error(said.String())
 	}
 }

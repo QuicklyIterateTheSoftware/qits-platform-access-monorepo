@@ -97,6 +97,22 @@ func (n *Node) Help(w io.Writer) {
 	}
 }
 
+// Usage writes what a person needs after a mistake: the usage line, the names
+// of the commands, and where the rest is.
+func (n *Node) Usage(w io.Writer) {
+	fmt.Fprintln(w, wrap("Usage: "+n.synopsis(), width, "       "))
+	if len(n.Children) > 0 {
+		var names []string
+		for _, child := range n.Sorted() {
+			if !child.Hidden() {
+				names = append(names, child.Words[len(child.Words)-1])
+			}
+		}
+		fmt.Fprintln(w, wrap("Commands: "+strings.Join(names, ", "), width, "  "))
+	}
+	fmt.Fprintf(w, "`%s --help` says more.\n", n.Name())
+}
+
 // Notes are the command's own, and what follows from its other fields.
 func Notes(c *index.Command) []string {
 	notes := slices.Clone(c.Notes)
