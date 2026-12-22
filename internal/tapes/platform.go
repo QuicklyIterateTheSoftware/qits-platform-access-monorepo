@@ -249,11 +249,20 @@ type line struct {
 func (f *fake) keep(w http.ResponseWriter, r *http.Request) {
 	ctx, end := context.WithCancel(r.Context())
 	defer end()
+	// The program may leave on what it just read, before send is done with w. The
+	// handler waits for it, or both would use w.
+	var sending sync.Mutex
+	defer func() { sending.Lock(); sending.Unlock() }() //nolint:staticcheck // it only waits
 	if r.Header.Get("Upgrade") == "" {
 		w.Header().Set("Content-Type", "text/event-stream")
 		out := http.NewResponseController(w)
 		_ = out.Flush()
 		f.lines <- line{end: end, send: func(text string) error {
+			sending.Lock()
+			defer sending.Unlock()
+			if ctx.Err() != nil {
+				return errors.New("the program has left the stream")
+			}
 			_, err := fmt.Fprintf(w, "data: %s\n\n", text)
 			return errors.Join(err, out.Flush())
 		}}

@@ -18,6 +18,8 @@ type Error struct {
 	Exit    int
 	// Status is the HTTP status of a refusal, else 0.
 	Status int
+	// Code is the service's own word for a refusal, such as LEASE_ENDED, or "".
+	Code string
 }
 
 func (e *Error) Error() string { return e.Message }

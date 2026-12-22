@@ -81,6 +81,8 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/projects, internal/agents, internal/workspaces  the same for these groups
     internal/rest      what those four share: the payload on stdin, its schema, tables with optional columns
     internal/attach    a terminal over a WebSocket: raw mode, size, Ctrl-], reconnects
+    internal/adhoc     `qits agents adhoc`: Claude Code below a heading, in an emulated terminal. It runs in a container on
+                       this machine (workspace.go), or directly on it with --no-workspace (run.go)
     internal/claude    `qits agents claude`: the hook and the status line of Claude Code
     internal/contracts checks pacts/ (tests only)
     internal/golden    reads a service's golden masters (tests and cmd/compare)
@@ -272,6 +274,13 @@ Java CLI recorded them, and nothing writes them again.
   `docker-credential get` print one, on stdout, since Git and Docker ask for it that way. Four commands
   print another secret for one person, on stdout alone: `users invite`, `users register`,
   `targets create` and `targets rotate-token`. The MCP service offers none of them.
+- **An ad-hoc workspace is not trusted.** Its container gets Claude's access token, never the refresh
+  token, and nothing that stands in the container reaches this machine: not its login file, and no question
+  for the clipboard. The lease's spec gives the image, the environment, the user and the limits; mounts, port
+  and network are in `internal/adhoc/workspace.go` alone.
+- **Only Claude Code renews Claude's login.** qits reads `~/.claude/.credentials.json` and never writes it.
+  When its end is near, qits runs `claude auth status --text`, which renews in the last five minutes and asks
+  no model (tried with 2.1.337 and 2.1.356; Claude's documentation does not say it).
 - **Refresh and write `t.json` only under its lock**, and read it again under it. A refresh token works
   once; a spent one ends the whole session. So write the new pair before anything else. `git.json` has
   the same rules, a lock of its own, and tokens of another client.

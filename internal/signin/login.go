@@ -142,6 +142,9 @@ func Idp(p *platform.Platform, sessionFirst bool) (string, error) {
 // the page and is not waited for.
 var opening = 3 * time.Second
 
+// Browse opens the page for another package.
+func Browse(env platform.Env, page string) { browse(env, page) }
+
 // browse tries to open the page. The address is on the screen already, so no
 // opener, or one that fails, is no error.
 func browse(env platform.Env, page string) {
