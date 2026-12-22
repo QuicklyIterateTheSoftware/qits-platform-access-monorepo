@@ -42,7 +42,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly, not signed in, or the session ended (run `qits login`).",
 			},
 			Args: []index.Arg{
-				{Key: "workspace", Position: 1, Type: "integer", Label: "workspace", Minimum: one, Required: true, Description: "The slot's number."},
+				{Key: "workspace", Position: 1, Type: "integer", Label: "workspace", Minimum: one, Required: true, Completes: "agents list", Column: "SLOT", Description: "The slot's number."},
 			},
 		},
 		Reads: true,
@@ -92,7 +92,7 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				{Key: "command", Position: 1, Type: "string", Label: "command", Required: true, Description: "The command's id."},
-				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Description: "The slot whose daemon runs the command: its number, as `qits workspaces list` shows it."},
+				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Completes: "agents list", Column: "SLOT", Description: "The slot whose daemon runs the command: its number, as `qits workspaces list` shows it."},
 			},
 		},
 		Behaves: "terminal",
@@ -114,7 +114,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly, not signed in, or the session ended (run `qits login`).",
 			},
 			Args: []index.Arg{
-				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Description: "The slot: its number, as `qits workspaces list` shows it."},
+				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Completes: "agents list", Column: "SLOT", Description: "The slot: its number, as `qits workspaces list` shows it."},
 				{Key: "harness", Options: []string{"--harness"}, Type: "string", Label: "CLAUDE|KIMI", Enum: []any{"CLAUDE", "KIMI"}, Description: "The harness to sign in. Default: the daemon's."},
 				{Key: "attach", Options: []string{"--attach"}, Type: "boolean", Description: "Attach to the sign-in terminal once it is open, until it ends or Ctrl-] detaches."},
 			},

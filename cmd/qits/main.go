@@ -13,6 +13,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/complete"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/manual"
@@ -27,6 +28,7 @@ import (
 var handWritten = []handwritten.Command{
 	update.Command,
 	manual.Guide,
+	complete.Command,
 }
 
 // groups are the texts of groups whose commands are all written in Go.
@@ -52,7 +54,7 @@ func main() {
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app = &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Groups: groups,
+		Platform: services, Version: version, Spawn: spawn, Program: "/proc/self/exe", HandWritten: handWritten, Groups: groups,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
 	}
 	args := os.Args[1:]

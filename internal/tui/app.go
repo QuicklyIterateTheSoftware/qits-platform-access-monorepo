@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/choices"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 )
 
@@ -53,9 +54,9 @@ type app struct {
 	editing *row
 	typed   string
 	note    string // about the open editor
-	choices []choice
+	choices []choices.Choice
 
-	known   map[string][]choice // by the command line that listed them
+	known   map[string][]choices.Choice // by the command line that listed them
 	asked   *question
 	history []selection
 }
@@ -65,13 +66,13 @@ type app struct {
 type question struct {
 	line    string
 	done    chan struct{}
-	choices []choice
+	choices []choices.Choice
 	err     error
 }
 
 func newApp(root *catalog.Command, header string, inPlatform bool, r *runner) *app {
 	return &app{selection: newSelection(root), header: header, inPlatform: inPlatform, runner: r,
-		changed: r.changed, known: map[string][]choice{}}
+		changed: r.changed, known: map[string][]choices.Choice{}}
 }
 
 // entry is an item of the list and what it stands for.
@@ -157,7 +158,7 @@ func (a *app) view() view {
 	case pick:
 		v.title, v.hint, v.typed = a.editing.Name, pickHint, a.typed
 		for _, c := range a.shownChoices() {
-			v.items = append(v.items, item{value: c.label})
+			v.items = append(v.items, item{value: c.Label})
 		}
 	case field:
 		v.title, v.hint = a.editing.Name, fieldHint
@@ -281,7 +282,7 @@ func (a *app) choose() {
 	switch a.screen {
 	case pick:
 		if shown := a.shownChoices(); a.selected < len(shown) {
-			a.take(a.editing.Name, shown[a.selected].value)
+			a.take(a.editing.Name, shown[a.selected].Value)
 		}
 		a.closeEditor()
 	case field:
@@ -342,9 +343,9 @@ func (a *app) edit(r *row) {
 	case len(r.Values) > 0:
 		a.screen, a.choices = pick, nil
 		for _, value := range r.Values {
-			a.choices = append(a.choices, choice{value, value})
+			a.choices = append(a.choices, choices.Choice{Value: value, Label: value})
 		}
-	case a.source(r.Arg) != nil:
+	case a.of().Source(r.Arg) != nil:
 		a.screen = pick
 		var known bool
 		if a.choices, known = a.known[a.sourceKey()]; !known {
@@ -374,7 +375,7 @@ func (a *app) closeEditor() {
 // that wait for each other wait for nothing.
 func (a *app) unmet(r *row) string {
 	missing := func(r *row) string {
-		for _, name := range a.needs(r.Arg) {
+		for _, name := range a.of().Needs(r.Arg) {
 			if a.values[name] == "" {
 				return name
 			}
@@ -410,7 +411,7 @@ func (a *app) take(name, value string) {
 	changed := []string{name}
 	for i := 0; i < len(changed); i++ {
 		for _, r := range a.rows() {
-			if a.values[r.Name] != "" && !slices.Contains(changed, r.Name) && slices.Contains(a.shared(r.Arg, anyArg), changed[i]) {
+			if a.values[r.Name] != "" && !slices.Contains(changed, r.Name) && slices.Contains(a.of().Shared(r.Arg), changed[i]) {
 				a.set(r.Name, "")
 				changed = append(changed, r.Name)
 			}
@@ -419,21 +420,21 @@ func (a *app) take(name, value string) {
 }
 
 func (a *app) sourceKey() string {
-	if a.editing == nil || a.source(a.editing.Arg) == nil {
+	if a.editing == nil || a.of().Source(a.editing.Arg) == nil {
 		return ""
 	}
-	return strings.Join(a.sourceLine(a.editing.Arg), "\x00")
+	return strings.Join(a.of().Line(a.editing.Arg), "\x00")
 }
 
 // ask starts the command that lists the values.
 func (a *app) ask() {
-	args, column := a.sourceLine(a.editing.Arg), a.editing.Column
+	args, column := a.of().Line(a.editing.Arg), a.editing.Column
 	q := &question{line: a.sourceKey(), done: make(chan struct{})}
 	a.asked = q
 	go func() {
 		var table string
 		if table, q.err = a.runner.list(args); q.err == nil {
-			q.choices = fromTable(table, column)
+			q.choices = choices.FromTable(table, column)
 		}
 		close(q.done)
 		a.changed()
@@ -474,10 +475,10 @@ func (a *app) collect() {
 
 // shownChoices are those that match. A list of the platform may be shortened,
 // so a text that matches nothing in it is a value too.
-func (a *app) shownChoices() []choice {
-	shown := matching(a.choices, a.typed)
+func (a *app) shownChoices() []choices.Choice {
+	shown := choices.Matching(a.choices, a.typed)
 	if len(shown) == 0 && a.typed != "" && a.editing.Completes != "" && !a.waiting() {
-		return []choice{{a.typed, "not in the list: " + a.typed}}
+		return []choices.Choice{{Value: a.typed, Label: "not in the list: " + a.typed}}
 	}
 	return shown
 }

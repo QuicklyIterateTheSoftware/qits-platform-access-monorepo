@@ -140,7 +140,7 @@ var Commands = []handwritten.Command{
 			Args: []index.Arg{
 				{Key: "text", Position: 1, Type: "string", Label: "text", Required: true, Words: true, Description: "The turn's text (required). The words are joined with spaces."},
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Required: true, Completes: "projects list", Description: "The project (required): its id, slug or name."},
-				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Required: true, Description: "The named agent (required): desk, ui-builder, or another the project declares."},
+				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Required: true, Completes: "projects agents list", Description: "The named agent (required): desk, ui-builder, or another the project declares."},
 			},
 		},
 		Run: prompt,
@@ -163,7 +163,7 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Required: true, Completes: "projects list", Description: "The project (required): its id, slug or name."},
-				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Required: true, Description: "The named agent (required): desk, ui-builder, or another the project declares."},
+				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Required: true, Completes: "projects agents list", Description: "The named agent (required): desk, ui-builder, or another the project declares."},
 			},
 		},
 		Reads: true,

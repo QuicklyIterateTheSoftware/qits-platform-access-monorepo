@@ -24,7 +24,7 @@ var showText = index.Command{
 	},
 	Method: "GET", Path: "/toggles/api/toggles/{slug}",
 	Args: []index.Arg{
-		{Key: "slug", In: "path", Name: "slug", Position: 1, Type: "string", Required: true, Description: "The toggle's slug, as the list names it."},
+		{Key: "slug", In: "path", Name: "slug", Position: 1, Type: "string", Required: true, Completes: "toggles list", Description: "The toggle's slug, as the list names it."},
 	},
 }
 
@@ -51,7 +51,7 @@ var setRulesText = index.Command{
 	Method: "PUT", Path: "/toggles/api/toggles/{slug}/rules",
 	BodyType: "application/json", Stdin: "body",
 	Args: []index.Arg{
-		{Key: "slug", In: "path", Name: "slug", Position: 1, Type: "string", Required: true, Description: "The toggle's slug, as the list names it."},
+		{Key: "slug", In: "path", Name: "slug", Position: 1, Type: "string", Required: true, Completes: "toggles list", Description: "The toggle's slug, as the list names it."},
 	},
 }
 

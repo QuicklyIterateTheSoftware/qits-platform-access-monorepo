@@ -18,6 +18,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/complete"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
@@ -48,6 +49,8 @@ type App struct {
 	Groups map[string]index.Group
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
+	// Program is the file of this program, for the lists of TAB; "" has none.
+	Program string
 	// Refresh reads a service's spec again; nil is the Store's.
 	Refresh func(ctx context.Context, service string) (index.Part, error)
 }
@@ -58,6 +61,10 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		if _, _, err := a.Store.Refresh(ctx, args[1]); err != nil {
 			return a.fail(err)
 		}
+		return 0
+	}
+	if len(args) > 0 && args[0] == complete.Hidden {
+		a.complete(ctx, args[1:])
 		return 0
 	}
 	if said := update.Before(a.Platform.Env, args, update.Installed(), time.Now(), a.Spawn); said != "" {
@@ -104,6 +111,30 @@ func (a *App) Run(ctx context.Context, args []string) int {
 func (a *App) Catalog() (*catalog.Command, error) {
 	tree, _ := a.tree(a.Store.Parts())
 	return catalog.New(tree, a.HandWritten)
+}
+
+// complete answers the script of `qits completions`, or makes a list for it.
+// Whatever goes wrong, it says nothing: a person is typing.
+func (a *App) complete(ctx context.Context, args []string) {
+	quiet := &platform.Platform{Env: a.Platform.Env, Err: io.Discard}
+	lists := &complete.Lists{Platform: quiet, Dir: a.Platform.Env.CacheFolders("completions")[0], Program: a.Program}
+	tree, _ := a.tree(a.Store.Parts())
+	if len(args) > 2 && args[0] == "list" {
+		lists.Fill(ctx, args[2:], args[1], func(ctx context.Context, table *bytes.Buffer) error {
+			line, err := tree.Parse(args[2:])
+			if err != nil {
+				return err
+			}
+			run := App{In: strings.NewReader(""), Out: table, Err: io.Discard, Platform: quiet, Store: a.Store, Version: a.Version, HandWritten: a.HandWritten}
+			return run.Do(ctx, line)
+		})
+		return
+	}
+	root, err := catalog.New(tree, a.HandWritten)
+	if err != nil {
+		return
+	}
+	complete.Shell(a.Out, args, complete.Finder{Tree: tree, Root: root, List: lists.Get}.Find)
 }
 
 // Do runs the command of a line. Explain reads its error.

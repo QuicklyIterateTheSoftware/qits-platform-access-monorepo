@@ -334,7 +334,7 @@ func TestACommandThatWritesFillsNoList(t *testing.T) {
 	root.Find("things").Reads = false
 	s := newSelection(root)
 	s.enter(root.Find("pick"))
-	if source := s.source(*s.current().Arg("--thing")); source != nil {
+	if source := s.of().Source(*s.current().Arg("--thing")); source != nil {
 		t.Error(source.Name)
 	}
 }
@@ -529,20 +529,6 @@ func TestReadingKeys(t *testing.T) {
 	}
 	if want := "a é up down right enter backspace ctrl-c ctrl-l ctrl-p ctrl-r escape x escape"; strings.Join(got, " ") != want {
 		t.Errorf("%q", got)
-	}
-}
-
-func TestATableAsChoices(t *testing.T) {
-	for _, c := range []struct{ table, column, want string }{
-		{"NAME\na\nb\na\n-\n", "", "[{a a} {b b}]"},
-		{"LAST SEEN  ID\nx y        1\n           2\n", "ID", "[{1 x y        1} {2            2}]"},
-		{"NAME  ID\na     1\n", "GONE", "[]"},
-		{"No projects.\n", "", "[]"},
-		{"", "", "[]"},
-	} {
-		if got := fmt.Sprint(fromTable(c.table, c.column)); got != c.want {
-			t.Errorf("%q: %s", c.table, got)
-		}
 	}
 }
 

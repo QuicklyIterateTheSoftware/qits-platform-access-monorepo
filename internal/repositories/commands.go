@@ -30,7 +30,7 @@ var Commands = []handwritten.Command{
 					Description: "Every project's repositories, not one project's."},
 				{Key: "archived", Options: []string{"--archived"}, Type: "boolean",
 					Description: "Include archived repositories alongside live ones."},
-				resolve.Optional(resolve.ProjectArg),
+				needed(resolve.Optional(resolve.ProjectArg)),
 			},
 		},
 		Reads: true,
@@ -60,9 +60,9 @@ var Commands = []handwritten.Command{
 			Args: []index.Arg{
 				{Key: "name", Position: 1, Type: "string", Label: "name", Required: true,
 					Description: "The repository's name. Its role suffix tells a reader what kind of component it is, but decides nothing: state the kind with --archetype. It is also what ../<name>.git resolves to."},
-				{Key: "component", Options: []string{"--component"}, Type: "string", Label: "component",
+				{Key: "component", Options: []string{"--component"}, Type: "string", Label: "component", Completes: "repositories list", Column: "COMPONENT",
 					Description: "The technical component to mount the entry under: components/<component>/<name>. Default: the wrapper's own layout decides."},
-				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype",
+				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Offers: []string{"SERVICE", "DAEMON", "LIBRARY", "FRONTEND", "APP", "CLI", "IMAGE"},
 					Description: "The kind of component this is: SERVICE, DAEMON, LIBRARY, FRONTEND, APP, CLI or IMAGE, any case. Default: none: the repository has no archetype until this, or its .config/qits/repository.yml, declares one."},
 				resolve.ProjectArg,
 			},
@@ -194,9 +194,9 @@ var Commands = []handwritten.Command{
 					Description: "The repository's original name (required), without archived_."},
 				{Key: "url", Options: []string{"--url"}, Type: "string", Label: "url",
 					Description: "The backup twin's url. Default: the githost finds the twin by --name."},
-				{Key: "component", Options: []string{"--component"}, Type: "string", Label: "component",
+				{Key: "component", Options: []string{"--component"}, Type: "string", Label: "component", Completes: "repositories list", Column: "COMPONENT",
 					Description: "The technical component the repository belongs to. Default: none."},
-				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype",
+				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Offers: []string{"SERVICE", "DAEMON", "LIBRARY", "FRONTEND", "APP", "CLI", "IMAGE"},
 					Description: "The kind of component it is: SERVICE, DAEMON, LIBRARY, FRONTEND, APP, CLI or IMAGE, any case. Default: none."},
 				resolve.ProjectArg,
 			},
@@ -233,7 +233,7 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				resolve.RepositoryArg,
-				{Key: "branch", Options: []string{"--branch"}, Type: "string", Label: "branch", Required: true,
+				{Key: "branch", Options: []string{"--branch"}, Type: "string", Label: "branch", Required: true, Completes: "repositories branches",
 					Description: "The branch whose commits to list (required)."},
 				resolve.ProjectArg,
 			},
@@ -301,7 +301,7 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				resolve.RepositoryArg,
-				{Key: "branch", Options: []string{"--branch"}, Type: "string", Label: "branch",
+				{Key: "branch", Options: []string{"--branch"}, Type: "string", Label: "branch", Completes: "repositories branches",
 					Description: "The branch to read. Default: the repository's main branch."},
 				{Key: "limit", Options: []string{"--limit"}, Type: "integer", Label: "n",
 					Description: "How many of the newest commits to read. Default 100, at most 1000."},
@@ -413,4 +413,10 @@ var Groups = map[string]index.Group{
 	"repositories backup": {
 		Summary: "A repository's backup twin, the copy on the forge the project's backups push to: reset makes the twin's main ours when it shares no history with ours (a forge's seed commit).",
 	},
+}
+
+// needed: a list of repositories, such as TAB's, is of one project.
+func needed(arg index.Arg) index.Arg {
+	arg.Needed = true
+	return arg
 }

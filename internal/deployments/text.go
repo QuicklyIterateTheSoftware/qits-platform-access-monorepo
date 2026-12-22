@@ -18,8 +18,8 @@ var settingsSetText = index.Command{
 	Roles:    []string{"qits:admin", "qits:system"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "application", In: "path", Name: "application", Options: []string{"--application"}, Type: "string", Required: true, Description: "The application, as qits-deployments names it: qits-ci."},
-		{Key: "environment", In: "path", Name: "environment", Options: []string{"--environment"}, Type: "string", Required: true, Description: "The environment: dev."},
+		{Key: "application", In: "path", Name: "application", Options: []string{"--application"}, Type: "string", Required: true, Completes: "deployments applications", Description: "The application, as qits-deployments names it: qits-ci."},
+		{Key: "environment", In: "path", Name: "environment", Options: []string{"--environment"}, Type: "string", Required: true, Completes: "deployments environments", Column: "NAME", Description: "The environment: dev."},
 		{Key: "key", In: "path", Name: "key", Options: []string{"--key"}, Type: "string", Label: "KEY", Required: true, Description: "The setting's key: API_TOKEN."},
 		{Key: "secret", In: "body", Name: "secret", Options: []string{"--secret"}, Type: "boolean", Default: false, Description: "Store the value as a secret, never sent back by any answer."},
 	},
@@ -39,8 +39,8 @@ var settingsPreviewText = index.Command{
 	Method: "GET", Path: "/deployments/api/settings/preview/{application}/{environment}",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "application", In: "path", Name: "application", Options: []string{"--application"}, Type: "string", Required: true, Description: "The application, as qits-deployments names it: qits-ci."},
-		{Key: "environment", In: "path", Name: "environment", Options: []string{"--environment"}, Type: "string", Required: true, Description: "The environment: dev."},
+		{Key: "application", In: "path", Name: "application", Options: []string{"--application"}, Type: "string", Required: true, Completes: "deployments applications", Description: "The application, as qits-deployments names it: qits-ci."},
+		{Key: "environment", In: "path", Name: "environment", Options: []string{"--environment"}, Type: "string", Required: true, Completes: "deployments environments", Column: "NAME", Description: "The environment: dev."},
 		{Key: "include-extras", In: "query", Name: "extras", Options: []string{"--include-extras"}, Type: "boolean", Description: "Also list the values the running deployment has that no setting holds, which the next deployment keeps (`= KEY=value`)."},
 	},
 }
@@ -79,8 +79,8 @@ var redeployText = index.Command{
 	Method: "POST", Path: "/deployments/api/applications/{applicationId}/redeploy",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Description: "The application, as qits-deployments names it (qits-ci) together with --environment, or its id alone, <environmentId>:<name>."},
-		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Description: "The environment's name: dev. Leave it out when --application is the id."},
+		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Completes: "deployments applications", Description: "The application, as qits-deployments names it (qits-ci) together with --environment, or its id alone, <environmentId>:<name>."},
+		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Completes: "deployments environments", Column: "NAME", Description: "The environment's name: dev. Leave it out when --application is the id."},
 	},
 }
 
@@ -99,8 +99,8 @@ var retireText = index.Command{
 	Method: "POST", Path: "/deployments/api/applications/{applicationId}/retire",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Description: "The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>."},
-		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Description: "The environment's name: dev. Leave it out when --application is the id."},
+		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Completes: "deployments applications", Description: "The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>."},
+		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Completes: "deployments environments", Column: "NAME", Description: "The environment's name: dev. Leave it out when --application is the id."},
 	},
 }
 
@@ -121,8 +121,8 @@ var decommissionText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Description: "The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>."},
-		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Description: "The environment's name: dev. Leave it out when --application is the id."},
+		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Completes: "deployments applications", Description: "The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>."},
+		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Completes: "deployments environments", Column: "NAME", Description: "The environment's name: dev. Leave it out when --application is the id."},
 		{Key: "repository", In: "body", Name: "repositories", Options: []string{"--repository"}, Type: "array", Items: "string", Description: "A repository whose published artifacts are the application's too, by name. Repeat it for more. The repositories the release ledger knows are purged without it."},
 	},
 }
@@ -140,8 +140,8 @@ var decommissionsText = index.Command{
 	Method: "GET", Path: "/deployments/api/applications/{applicationId}/decommissions",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Description: "The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>."},
-		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Description: "The environment's name: dev. Leave it out when --application is the id."},
+		{Key: "application", In: "path", Name: "applicationId", Options: []string{"--application"}, Type: "string", Required: true, Completes: "deployments applications", Description: "The application, as qits-deployments names it (qits-stt) together with --environment, or its id alone, <environmentId>:<name>."},
+		{Key: "environment", Name: "environment", Options: []string{"--environment"}, Type: "string", Completes: "deployments environments", Column: "NAME", Description: "The environment's name: dev. Leave it out when --application is the id."},
 	},
 }
 
@@ -163,7 +163,7 @@ var grantsListText = index.Command{
 	Roles: []string{"qits:admin", "qits:agent", "qits:system"},
 	Args: []index.Arg{
 		{Key: "principal", Name: "principal", Options: []string{"--principal"}, Type: "string", Description: "Only this principal's routes, an exact match: application:qits-ci, or project:<project id>."},
-		{Key: "application", Name: "application", Options: []string{"--application"}, Type: "string", Description: "Shorthand for --principal application:<application>."},
+		{Key: "application", Name: "application", Options: []string{"--application"}, Type: "string", Completes: "deployments applications", Description: "Shorthand for --principal application:<application>."},
 	},
 }
 

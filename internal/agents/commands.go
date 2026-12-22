@@ -6,9 +6,9 @@ import (
 )
 
 var (
-	agent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent",
+	agent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list",
 		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work."}
-	work = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work",
+	work = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list", Column: "ITEM",
 		Description: "Instead of <agent>: the work item whose one active agent is meant, by its qualified id (qits-123) or its id. No active agent, or more than one, is refused (exit 1)."}
 )
 
@@ -30,8 +30,8 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Completes: "projects list", Description: "Only the agents whose repository is this project's: its id, slug or name. Sent as projectId. Without it, every project's."},
-				{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Description: "Only this work item's agents: its qualified id (qits-123) or its id."},
-				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Description: "Only the agents this slot hosts."},
+				{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list", Column: "ITEM", Description: "Only this work item's agents: its qualified id (qits-123) or its id."},
+				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Completes: "agents list", Column: "SLOT", Description: "Only the agents this slot hosts."},
 				{Key: "state", Options: []string{"--state"}, Type: "string", Label: "STATE", Enum: []any{"ACTIVE", "REMOVED"}, Description: "Only the agents in this state: ACTIVE or REMOVED. Default: all. How each runs is the RUN column, not a filter."},
 			},
 		},
@@ -182,7 +182,7 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				agent,
-				{Key: "session", Position: 2, Type: "string", Label: "session", Description: "The session's id, as `qits agents sessions` shows it."},
+				{Key: "session", Position: 2, Type: "string", Label: "session", Completes: "agents sessions", Description: "The session's id, as `qits agents sessions` shows it."},
 				work,
 			},
 		},

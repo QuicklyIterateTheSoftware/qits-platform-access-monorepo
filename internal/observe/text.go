@@ -62,7 +62,7 @@ var queryText = index.Command{
 	BodyType: "application/json",
 	Args: []index.Arg{
 		{Key: "filter", Name: "filter", Options: []string{"--filter"}, Type: "array", Items: "string", Label: "conditions", Required: true, Raw: true, Description: "One group of conditions, for example 'kind=log level>=ERROR'. Give it again for another group. '*' matches every record."},
-		{Key: "source", In: "body", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Description: "Only this source's records: a key such as _service/qits-ci. Default: every source."},
+		{Key: "source", In: "body", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Completes: "observe sources", Description: "Only this source's records: a key such as _service/qits-ci. Default: every source."},
 		{Key: "since", Name: "since", Options: []string{"--since"}, Type: "string", Label: "time", Default: "1h", Description: "Where the window starts, inclusive: an ISO-8601 instant (2026-10-01T18:00:00Z) or a time back from now, a whole number with s, m, h or d (90s, 15m, 2h, 7d)."},
 		{Key: "until", Name: "until", Options: []string{"--until"}, Type: "string", Label: "time", Description: "Where the window ends, inclusive, in the same two forms. A time after now is taken as now. Default: now."},
 		{Key: "limit", In: "body", Name: "limit", Options: []string{"--limit"}, Type: "integer", Default: float64(100), Minimum: &one, Maximum: &most, Description: "At most this many, 1 to 1000. When more match, the newest are kept."},
@@ -87,7 +87,7 @@ var errorsText = index.Command{
 	Method: "GET", Path: "/observability/api/telemetry/errors",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
+		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Completes: "observe sources", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
 		{Key: "repository-id", In: "query", Name: "repositoryId", Options: []string{"--repository-id"}, Type: "string", Label: "id", Description: "With --workspace-id, the bucket of one workspace: its repository's id."},
 		{Key: "workspace-id", In: "query", Name: "workspaceId", Options: []string{"--workspace-id"}, Type: "string", Label: "id", Description: "With --repository-id, the bucket of one workspace: its id."},
 		{Key: "service", In: "query", Name: "service", Options: []string{"--service"}, Type: "string", Label: "name", Description: "Only records of this service.name."},
@@ -114,7 +114,7 @@ var slowSpansText = index.Command{
 	Method: "GET", Path: "/observability/api/telemetry/slow-spans",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
+		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Completes: "observe sources", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
 		{Key: "repository-id", In: "query", Name: "repositoryId", Options: []string{"--repository-id"}, Type: "string", Label: "id", Description: "With --workspace-id, the bucket of one workspace: its repository's id."},
 		{Key: "workspace-id", In: "query", Name: "workspaceId", Options: []string{"--workspace-id"}, Type: "string", Label: "id", Description: "With --repository-id, the bucket of one workspace: its id."},
 		{Key: "service", In: "query", Name: "service", Options: []string{"--service"}, Type: "string", Label: "name", Description: "Only records of this service.name."},
@@ -143,7 +143,7 @@ var metricsText = index.Command{
 	Method: "GET", Path: "/observability/api/telemetry/metrics",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
+		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Completes: "observe sources", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
 		{Key: "repository-id", In: "query", Name: "repositoryId", Options: []string{"--repository-id"}, Type: "string", Label: "id", Description: "With --workspace-id, the bucket of one workspace: its repository's id."},
 		{Key: "workspace-id", In: "query", Name: "workspaceId", Options: []string{"--workspace-id"}, Type: "string", Label: "id", Description: "With --repository-id, the bucket of one workspace: its id."},
 		{Key: "service", In: "query", Name: "service", Options: []string{"--service"}, Type: "string", Label: "name", Description: "Only records of this service.name."},
@@ -204,7 +204,7 @@ var issuesShowText = index.Command{
 	Method: "GET", Path: "/observability/api/error-issues/{fingerprint}",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "fingerprint", In: "path", Name: "fingerprint", Position: 1, Type: "string", Required: true, Description: "The issue's fingerprint, 32 hex characters."},
+		{Key: "fingerprint", In: "path", Name: "fingerprint", Position: 1, Type: "string", Required: true, Completes: "observe issues list", Description: "The issue's fingerprint, 32 hex characters."},
 		{Key: "hours", In: "query", Name: "hours", Options: []string{"--hours"}, Type: "integer", Minimum: &one, Maximum: &twoMonths, Description: "The hourly counts of the last n hours, 1 to 720. Default: 168."},
 		{Key: "project", Name: "project", Options: []string{"--project"}, Type: "string", Completes: "projects list", Default: "qits", Description: "The project whose tickets made from the issue are shown: its id or its slug."},
 	},

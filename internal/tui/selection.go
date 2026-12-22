@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/choices"
 )
 
 // row is one line a person fills in. Its value is known by its name.
@@ -82,7 +83,7 @@ func (s *selection) rows() []row {
 		}
 		placed[r.Name] = true
 		for _, other := range all {
-			if slices.Contains(s.needs(r.Arg), other.Name) {
+			if slices.Contains(s.of().Needs(r.Arg), other.Name) {
 				place(other)
 			}
 		}
@@ -103,64 +104,9 @@ func (s *selection) row(name string) *row {
 	return nil
 }
 
-// source is the command that lists the argument's values. It is nil when
-// there is none, or when it requires what the current command does not take.
-func (s *selection) source(arg catalog.Arg) *catalog.Command {
-	if arg.Completes == "" {
-		return nil
-	}
-	source := s.root().Find(arg.Completes)
-	// It runs without a question, so it must change nothing, whatever a spec says.
-	if source == nil || !source.Runs || !source.Reads || source.Behaves != "" {
-		return nil
-	}
-	for _, other := range source.Args {
-		if required(other) && (other.Name == arg.Name || s.current().Arg(other.Name) == nil) {
-			return nil
-		}
-	}
-	return source
-}
-
-// needs are the arguments the source requires.
-func (s *selection) needs(arg catalog.Arg) []string {
-	return s.shared(arg, required)
-}
-
-// shared are the arguments of the source that the current command has too:
-// their values are passed on.
-func (s *selection) shared(arg catalog.Arg, which func(catalog.Arg) bool) []string {
-	source := s.source(arg)
-	if source == nil {
-		return nil
-	}
-	var names []string
-	for _, other := range source.Args {
-		if other.Name != arg.Name && other.Name != "--output" && which(other) && s.current().Arg(other.Name) != nil {
-			names = append(names, other.Name)
-		}
-	}
-	return names
-}
-
-func required(arg catalog.Arg) bool { return arg.Required || arg.Needed }
-
-func anyArg(catalog.Arg) bool { return true }
-
-// sourceLine is the command line that lists the argument's values.
-func (s *selection) sourceLine(arg catalog.Arg) []string {
-	source := s.source(arg)
-	list := selection{path: []*catalog.Command{s.root()}, values: map[string]string{}}
-	for _, word := range strings.Fields(arg.Completes) {
-		list.enter(list.current().Find(word))
-	}
-	for _, name := range s.shared(arg, anyArg) {
-		list.set(name, s.values[name])
-	}
-	if output := source.Arg("--output"); output != nil {
-		list.set(output.Name, "table")
-	}
-	return list.words()
+// of is the current command with the values, to find where a list comes from.
+func (s *selection) of() choices.Of {
+	return choices.Of{Root: s.root(), Command: s.current(), Values: s.values}
 }
 
 // missing is the first required row without a value.

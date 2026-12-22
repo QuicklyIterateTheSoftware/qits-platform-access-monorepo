@@ -22,7 +22,7 @@ var baselinesPullText = index.Command{
 		"Could not ask, or could not be answered: the store unreachable, an I/O failure, or a 5xx. Retrying may help.",
 	},
 	Args: []index.Arg{
-		{Key: "root", Name: "root", Options: []string{"--root"}, Type: "string", Label: "dir", Default: ".", Description: "The directory the baselines' paths are relative to. Default: the current directory."},
+		{Key: "root", Name: "root", Options: []string{"--root"}, Type: "string", Label: "dir", Default: ".", Path: true, Description: "The directory the baselines' paths are relative to. Default: the current directory."},
 		{Key: "refs", Name: "refs", Options: []string{"--refs"}, Type: "string", Label: "dir", Default: ".baselines", Description: "Where the references are, relative to --root."},
 		{Key: "include", Name: "include", Options: []string{"--include"}, Type: "array", Items: "string", Label: "glob", Raw: true, Description: "Only the references whose baseline path, relative to --root, this glob matches. Repeat it for more. Default: every reference."},
 		{Key: "store-repository", Name: "store-repository", Options: []string{"--store-repository"}, Type: "string", Label: "name", Default: "ci-baselines", Description: "The artifacts store's repository the bytes are in."},
@@ -43,7 +43,7 @@ var apkListText = index.Command{
 		"qits artifacts apk list --name qits-landing-kotlinapp -o json",
 	},
 	Args: []index.Arg{
-		{Key: "name", Name: "name", Options: []string{"--name"}, Type: "string", Label: "apk", Description: "The package's name, as the list without --name gives it."},
+		{Key: "name", Name: "name", Options: []string{"--name"}, Type: "string", Label: "apk", Completes: "artifacts apk list", Description: "The package's name, as the list without --name gives it."},
 	},
 }
 
@@ -65,9 +65,9 @@ var apkDownloadText = index.Command{
 		"Used wrongly, not signed in, or the session ended (run `qits login`).",
 	},
 	Args: []index.Arg{
-		{Key: "name", Name: "name", Options: []string{"--name"}, Type: "string", Label: "apk", Required: true, Description: "The package's name, as `qits artifacts apk list` gives it."},
-		{Key: "version", Name: "version", Options: []string{"--version"}, Type: "string", Description: "The version to download. Default: the newest."},
-		{Key: "out", Name: "out", Options: []string{"--out"}, Type: "string", Label: "dir", Required: true, Description: "Where the apk is written, created when missing."},
+		{Key: "name", Name: "name", Options: []string{"--name"}, Type: "string", Label: "apk", Required: true, Completes: "artifacts apk list", Description: "The package's name, as `qits artifacts apk list` gives it."},
+		{Key: "version", Name: "version", Options: []string{"--version"}, Type: "string", Completes: "artifacts apk list", Description: "The version to download. Default: the newest."},
+		{Key: "out", Name: "out", Options: []string{"--out"}, Type: "string", Label: "dir", Required: true, Path: true, Description: "Where the apk is written, created when missing."},
 	},
 	NoOutput: true,
 }
@@ -93,7 +93,7 @@ var fetchDeployedPactsText = index.Command{
 	},
 	Args: []index.Arg{
 		{Key: "provider", Name: "provider", Options: []string{"--provider"}, Type: "string", Label: "repository", Required: true, Description: "The provider's repository name, as its pact packages name it: qits-projects-service."},
-		{Key: "out", Name: "out", Options: []string{"--out"}, Type: "string", Label: "dir", Required: true, Description: "Where the pacts are written, created when missing."},
+		{Key: "out", Name: "out", Options: []string{"--out"}, Type: "string", Label: "dir", Required: true, Path: true, Description: "Where the pacts are written, created when missing."},
 	},
 }
 

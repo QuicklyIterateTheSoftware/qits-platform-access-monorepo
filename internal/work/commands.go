@@ -5,7 +5,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 )
 
-var entity = index.Arg{Key: "entity", Options: []string{"--entity"}, Type: "string", Label: "entity", Required: true,
+var entity = index.Arg{Key: "entity", Options: []string{"--entity"}, Type: "string", Label: "entity", Required: true, Completes: "work list", Within: "--project",
 	Description: "The work entity: its id or its qualified id (qits-100), passed to the service as it is."}
 
 // Commands are those of this package.
@@ -28,12 +28,12 @@ var Commands = []handwritten.Command{
 				"Used wrongly (for example no --project, two filters that exclude each other, a --limit outside 1..200, or --assigned-to-me for a caller that is no project's long-running agent), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
-				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Completes: "projects list", Description: "The project: its id or its slug. Required, except with --assigned-to-me, and with --unassigned for a project's long-running agent: then the agent's own project."},
-				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Description: "Only items of this archetype: EPIC, TICKET, FEATURE, TASK or ISSUE."},
-				{Key: "status", Options: []string{"--status"}, Type: "string", Label: "status", Description: "Only items in this status, such as REFINED or OPEN."},
-				{Key: "parent", Options: []string{"--parent"}, Type: "string", Label: "entity", Description: "Only the children of this item: its id or its qualified id."},
+				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Completes: "projects list", Needed: true, Description: "The project: its id or its slug. Required, except with --assigned-to-me, and with --unassigned for a project's long-running agent: then the agent's own project."},
+				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Offers: []string{"EPIC", "TICKET", "FEATURE", "TASK", "ISSUE"}, Description: "Only items of this archetype: EPIC, TICKET, FEATURE, TASK or ISSUE."},
+				{Key: "status", Options: []string{"--status"}, Type: "string", Label: "status", Offers: []string{"REPORTED", "REFINED", "READY_FOR_DEV", "IMPLEMENTING", "IMPLEMENTED", "VERIFYING", "VERIFIED", "DONE", "DROPPED", "OPEN", "RESOLVED", "OBSOLETE"}, Description: "Only items in this status, such as REFINED or OPEN."},
+				{Key: "parent", Options: []string{"--parent"}, Type: "string", Label: "entity", Completes: "work list", Within: "--project", Description: "Only the children of this item: its id or its qualified id."},
 				{Key: "outcome", Options: []string{"--outcome"}, Type: "string", Label: "outcome", Enum: outcomes, Description: "Only DROPPED items dropped with this outcome: DUPLICATE, RESOLVED_ELSEWHERE, SUPERSEDED, OBSOLETE, INVALID or WONT_DO."},
-				{Key: "tag", Options: []string{"--tag"}, Type: "string", Label: "tag", Description: "Only items carrying this tag: reserved-for-human (RESERVED_FOR_HUMAN)."},
+				{Key: "tag", Options: []string{"--tag"}, Type: "string", Label: "tag", Offers: []string{"reserved-for-human"}, Description: "Only items carrying this tag: reserved-for-human (RESERVED_FOR_HUMAN)."},
 				{Key: "assignee", Options: []string{"--assignee"}, Type: "string", Label: "text", Description: "Only items assigned to this name, such as a project's long-running agent's (developer). Not with --unassigned or --assigned-to-me."},
 				{Key: "unassigned", Options: []string{"--unassigned"}, Type: "boolean", Description: "Only work you could take: an unassigned epic or ticket in a status an agent can move, not blocked, not reserved for a human, every need met."},
 				{Key: "by-priority", Options: []string{"--by-priority"}, Type: "boolean", Description: "The backlog order: bugs first, then priority (highest first), then oldest."},
@@ -82,7 +82,7 @@ var Commands = []handwritten.Command{
 			},
 			Stdin: "body", BodyType: "application/json",
 			Args: []index.Arg{
-				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Required: true, Description: "The new item's archetype (required): EPIC, TICKET, FEATURE, TASK or ISSUE. Case-insensitive."},
+				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Required: true, Offers: []string{"EPIC", "TICKET", "FEATURE", "TASK", "ISSUE"}, Description: "The new item's archetype (required): EPIC, TICKET, FEATURE, TASK or ISSUE. Case-insensitive."},
 			},
 		},
 		Run: create,
@@ -128,7 +128,7 @@ var Commands = []handwritten.Command{
 			},
 			Stdin: "body", BodyType: "application/json",
 			Args: []index.Arg{
-				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Description: "The archetype to turn the item into (required without --map): EPIC, TICKET, FEATURE or TASK. Case-insensitive."},
+				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Offers: []string{"EPIC", "TICKET", "FEATURE", "TASK", "ISSUE"}, Description: "The archetype to turn the item into (required without --map): EPIC, TICKET, FEATURE or TASK. Case-insensitive."},
 				{Key: "map", Options: []string{"--map"}, Type: "boolean", Description: "Send the payload as it is: a map of entity to full state, for several items at once."},
 				optional(entity),
 			},
@@ -178,7 +178,7 @@ var Commands = []handwritten.Command{
 			},
 			Stdin: "body", BodyType: "application/json",
 			Args: []index.Arg{
-				{Key: "page", Options: []string{"--page"}, Type: "string", Label: "page", Description: "The page to rewrite: its slug or its id. Leave it out to add a page."},
+				{Key: "page", Options: []string{"--page"}, Type: "string", Label: "page", Completes: "work dossier list", Description: "The page to rewrite: its slug or its id. Leave it out to add a page."},
 				entity,
 			},
 		},
@@ -374,7 +374,7 @@ var Commands = []handwritten.Command{
 			},
 			Stdin: "body", BodyType: "application/json",
 			Args: []index.Arg{
-				{Key: "image", Options: []string{"--image"}, Type: "string", Label: "image", Required: true, Description: "The image to replace (required unless nothing is put in): its id."},
+				{Key: "image", Options: []string{"--image"}, Type: "string", Label: "image", Required: true, Completes: "work refinement images list", Description: "The image to replace (required unless nothing is put in): its id."},
 				entity,
 			},
 		},
@@ -394,7 +394,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly (for example no --entity or --image), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
-				{Key: "image", Options: []string{"--image"}, Type: "string", Label: "image", Required: true, Description: "The image to delete (required): its id."},
+				{Key: "image", Options: []string{"--image"}, Type: "string", Label: "image", Required: true, Completes: "work refinement images list", Description: "The image to delete (required): its id."},
 				entity,
 			},
 		},
@@ -434,7 +434,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly (for example no --entity or no --design), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
-				{Key: "design", Options: []string{"--design"}, Type: "string", Label: "design", Required: true, Description: "The design's id (required)."},
+				{Key: "design", Options: []string{"--design"}, Type: "string", Label: "design", Required: true, Completes: "work design list", Description: "The design's id (required)."},
 				entity,
 			},
 		},
@@ -458,7 +458,7 @@ var Commands = []handwritten.Command{
 			},
 			Stdin: "body", BodyType: "application/json",
 			Args: []index.Arg{
-				{Key: "design", Options: []string{"--design"}, Type: "string", Label: "design", Description: "The design to rewrite: its id. Leave it out to add a design."},
+				{Key: "design", Options: []string{"--design"}, Type: "string", Label: "design", Completes: "work design list", Description: "The design to rewrite: its id. Leave it out to add a design."},
 				entity,
 			},
 		},
@@ -478,7 +478,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly (for example no --entity or no --design), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
-				{Key: "design", Options: []string{"--design"}, Type: "string", Label: "design", Required: true, Description: "The design's id (required)."},
+				{Key: "design", Options: []string{"--design"}, Type: "string", Label: "design", Required: true, Completes: "work design list", Description: "The design's id (required)."},
 				entity,
 			},
 		},

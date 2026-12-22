@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"encoding/base64"
 	"encoding/json"
+	"maps"
 	"net/url"
+	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
@@ -49,4 +51,33 @@ func (p *Platform) Home() string {
 		return "no session"
 	}
 	return strings.TrimPrefix(at.Hostname(), "idp.")
+}
+
+// Caller tells the callers and the addresses of two processes apart, for a
+// cache. It is "" when a call would have no credential. It may hold a token:
+// store only its hash.
+func (p *Platform) Caller() string {
+	who := ""
+	switch p.Env.Mode() {
+	case WorkspaceToken:
+		token, err := p.workspaceToken()
+		if err != nil {
+			return ""
+		}
+		who = token + " " + p.Env.get("QITS_DOMAIN")
+	case Workstation:
+		signedIn, err := session.StoreOf(p.Env).Read()
+		if err != nil || signedIn == nil || !p.now().Before(signedIn.RefreshExpiresAt) {
+			return ""
+		}
+		who = p.Who() + " " + signedIn.IdpURL
+	default:
+		return ""
+	}
+	for _, name := range slices.Sorted(maps.Keys(p.Env)) {
+		if strings.HasPrefix(name, "QITS_") && (strings.HasSuffix(name, "_URL") || strings.HasPrefix(name, "QITS_URL_")) {
+			who += " " + name + "=" + p.Env[name]
+		}
+	}
+	return who
 }

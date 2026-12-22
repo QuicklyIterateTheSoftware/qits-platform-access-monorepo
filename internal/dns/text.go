@@ -17,7 +17,7 @@ var recordsText = index.Command{
 	Method: "GET", Path: "/dns/api/records",
 	Roles: []string{"qits:admin", "qits:agent", "qits:system"},
 	Args: []index.Arg{
-		{Key: "application", Name: "application", Options: []string{"--application"}, Type: "string", Description: "Only the names of this application, as its deployments.yml names it. The service answers every name; the filter is applied here, and not to the json form."},
+		{Key: "application", Name: "application", Options: []string{"--application"}, Type: "string", Completes: "deployments applications", Description: "Only the names of this application, as its deployments.yml names it. The service answers every name; the filter is applied here, and not to the json form."},
 	},
 }
 

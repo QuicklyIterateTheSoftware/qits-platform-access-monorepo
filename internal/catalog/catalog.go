@@ -53,6 +53,13 @@ type Arg struct {
 	// of that heading, or in the first.
 	Completes string `json:"completes"`
 	Column    string `json:"column"`
+	// Only for TAB: see index.Arg.
+	Within   string   `json:"-"`
+	Offers   []string `json:"-"`
+	Path     bool     `json:"-"`
+	Position int      `json:"-"`
+	Rest     bool     `json:"-"` // the position takes all words that follow
+	Negate   bool     `json:"-"`
 }
 
 // Switch says whether the option takes no value.
@@ -60,12 +67,19 @@ func (a Arg) Switch() bool { return a.Type == "boolean" && len(a.Options) > 0 }
 
 // New is the tree of all commands of root. hand are those written in Go.
 func New(root *command.Node, hand []handwritten.Command) (*Command, error) {
-	m := merger{hand: map[string]handwritten.Command{}}
+	m := merger{hand: map[string]handwritten.Command{}, lent: map[string]index.Arg{}}
 	if err := json.Unmarshal(texts, &m.texts); err != nil {
 		return nil, fmt.Errorf("the texts of the groups cannot be read: %w", err)
 	}
 	for _, c := range hand {
 		m.hand[c.Command.Command] = c
+		for _, arg := range c.Args {
+			if arg.Completes != "" {
+				for _, option := range arg.Options {
+					m.lent[group(c.Command.Command)+option] = arg
+				}
+			}
+		}
 	}
 	top := m.texts[""]
 	tree := &Command{Name: "qits", Description: top.Description, NotesTitle: top.NotesTitle, Notes: top.Notes, ExitCodes: top.ExitCodes}
@@ -76,6 +90,15 @@ func New(root *command.Node, hand []handwritten.Command) (*Command, error) {
 type merger struct {
 	hand  map[string]handwritten.Command
 	texts map[string]Command // by the words of the group
+	// lent are options with values, by group and name. A generated command of
+	// the group whose spec names no source for the option has the same values.
+	lent map[string]index.Arg
+}
+
+// group is the first word of a command, and a space.
+func group(command string) string {
+	first, _, _ := strings.Cut(command, " ")
+	return first + " "
 }
 
 func (m merger) merge(into *Command, from *command.Node) {
@@ -130,6 +153,10 @@ func (m merger) replace(c *Command, node *command.Node) {
 		c.Stdin = "text"
 	}
 	for _, arg := range from.Args {
+		if _, written := m.hand[from.Command]; !written && arg.Completes == "" && len(arg.Enum) == 0 && len(arg.Options) > 0 {
+			lent := m.lent[group(from.Command)+arg.Options[0]]
+			arg.Completes, arg.Column, arg.Within = lent.Completes, lent.Column, lent.Within
+		}
 		if arg.Fixed == nil && !arg.Hidden {
 			c.Args = append(c.Args, argOf(from, arg))
 		}
@@ -145,7 +172,9 @@ func (m merger) replace(c *Command, node *command.Node) {
 
 func argOf(c *index.Command, from index.Arg) Arg {
 	arg := Arg{Name: from.Value(), Options: from.Options, Label: from.Value(), Description: command.Describe(c, from),
-		Type: from.Type, Required: from.Required, Completes: from.Completes}
+		Type: from.Type, Required: from.Required, Needed: from.Needed,
+		Completes: from.Completes, Column: from.Column, Within: from.Within, Offers: from.Offers, Path: from.Path,
+		Position: from.Position, Rest: from.Words || from.Raw && from.Type == "array", Negate: from.Negate}
 	if from.Type == "array" {
 		arg.Type, arg.Repeats = from.Items, true
 	}

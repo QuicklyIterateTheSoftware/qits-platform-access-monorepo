@@ -1,0 +1,344 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
+)
+
+// program builds qits once for the tests of TAB. scripts/test-completions.sh
+// brings its own into a container without Go.
+func program(t *testing.T) string {
+	t.Helper()
+	if made := os.Getenv("QITS_TEST_PROGRAM"); made != "" {
+		return made
+	}
+	binary := filepath.Join(t.TempDir(), "qits")
+	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatalf("%s %v", out, err)
+	}
+	return binary
+}
+
+// evil are names a service may send. Whoever runs one makes the file "ran".
+var evil = []string{
+	"v-$(touch ran)", "w-`touch ran`", "x-;touch ran", "a b", `it's "q" \ $HOME`, "c:d:e", "t-* ? [a] {b,c}", "!!", "h-!x", "~", "=ls", "k=v&", "ü #é",
+}
+
+// person sits at a shell whose qits asks a fake platform. Its qits writes down
+// each command line, instead of running it.
+type person struct {
+	*testkit.Terminal
+	t     *testing.T
+	home  string
+	fake  *testkit.Services
+	shell string
+}
+
+func quoteJSON(text string) string {
+	raw, _ := json.Marshal(text)
+	return string(raw)
+}
+
+func sitDown(t *testing.T, binary, shell, start string, env ...string) *person {
+	t.Helper()
+	path, err := exec.LookPath(shell)
+	if err != nil {
+		if os.Getenv("QITS_TEST_SHELLS") != "" {
+			t.Fatal("no " + shell)
+		}
+		t.Skipf("NOT TESTED: there is no %s here. scripts/test-completions.sh runs this in a container.", shell)
+	}
+	projects := `{"entries":[{"project":{"id":"p1","slug":"acme","name":"Acme"}},{"project":{"id":"p2","slug":"beta","name":"Beta"}}`
+	for i, name := range append(evil, "n-\nl", "e-\x1b[31m", "-rf") {
+		projects += fmt.Sprintf(`,{"project":{"id":"e%d","slug":%s,"name":"Evil"}}`, i, quoteJSON(name))
+	}
+	fake := testkit.NewServices(t,
+		"GET /projects/api/projects", projects+`]}`,
+		"GET /githost/api/projects/p1/repositories", `{"entries":[{"repository":{"id":"r1","name":"acme-shop"}},{"repository":{"id":"r2","name":"acme-shed"}}]}`,
+		"GET /githost/api/projects/p2/repositories", `{"entries":[{"repository":{"id":"r3","name":"beta-only"}}]}`,
+		"GET /projects/api/projects/acme/work", `{"entities":[{"qualifiedId":"acme-12","archetype":"TICKET","status":"OPEN","title":"Broken"}]}`,
+	)
+	home := t.TempDir()
+	write := func(name, text string, mode os.FileMode) {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(home, name)), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(home, name), []byte(text), mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("bin/qits", `#!/bin/sh
+case $1 in complete!|completions) exec "$QITS_REAL" "$@";; esac
+{ for a; do printf '%s\037' "$a"; done; echo; } > "$HOME/argv"
+echo RAN
+`, 0o755)
+	write("my file.txt", "", 0o600)
+	arguments := []string{"-i"}
+	if shell == "bash" {
+		write("rc", "PS1='% '\n"+start+"\n", 0o600)
+		arguments = []string{"--noprofile", "--rcfile", home + "/rc", "-i"}
+	} else {
+		write(".zshrc", "PS1='%% '\nunsetopt zle_bracketed_paste\nunset zle_bracketed_paste\n"+start+"\n", 0o600)
+	}
+	terminal := testkit.NewTerminal(t, 100, 40)
+	c := exec.Command(path, arguments...)
+	c.Dir = home
+	c.Env = []string{"HOME=" + home, "ZDOTDIR=" + home, "TMPDIR=" + home, "PATH=" + home + "/bin:/usr/bin:/bin", "TERM=xterm", "LANG=C.UTF-8",
+		"INPUTRC=/dev/null", "HISTFILE=/dev/null", "QITS_REAL=" + binary}
+	for name, value := range fake.Env() {
+		c.Env = append(c.Env, name+"="+value)
+	}
+	c.Env = append(c.Env, env...) // the last of a name wins
+	c.Stdin, c.Stdout, c.Stderr = terminal.Program, terminal.Program, terminal.Program
+	c.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Process.Kill(); _ = c.Wait() })
+	p := &person{terminal, t, home, fake, shell}
+	p.Until("% ")
+	return p
+}
+
+// runs types a line with its TABs and Enter, and returns what qits got.
+func (p *person) runs(line string) string {
+	p.t.Helper()
+	_ = os.Remove(p.home + "/argv")
+	p.Type(line + "\r")
+	var raw []byte
+	for deadline := time.Now().Add(15 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		raw, _ = os.ReadFile(p.home + "/argv")
+		if strings.HasSuffix(string(raw), "\n") {
+			break
+		}
+		if time.Now().After(deadline) {
+			p.Type("\x03")
+			time.Sleep(100 * time.Millisecond)
+			p.t.Fatalf("%s: %q ran no qits: %q", p.shell, line, p.Until("% "))
+		}
+	}
+	p.Until("RAN")
+	p.Until("% ")
+	return strings.ReplaceAll(strings.TrimSuffix(string(raw), "\x1f\n"), "\x1f", "|")
+}
+
+// shells are both, or those the test must have.
+func shells() []string {
+	if stated := os.Getenv("QITS_TEST_SHELLS"); stated != "" {
+		return strings.Fields(stated)
+	}
+	return []string{"bash", "zsh"}
+}
+
+func TestTAB(t *testing.T) {
+	binary := program(t)
+	for _, shell := range shells() {
+		t.Run(shell, func(t *testing.T) {
+			p := sitDown(t, binary, shell, "source <(qits completions)")
+			for line, want := range map[string]string{
+				"qits projec\t desk ans\t --proj\t ac\t":                       "projects|desk|answer|--project|acme",
+				"qits repositories branches --project acme --repo\tacme-sho\t": "repositories|branches|--project|acme|--repository|acme-shop",
+				"qits repositories branches --project beta --repository \t":    "repositories|branches|--project|beta|--repository|beta-only",
+				"qits repositories branches --project=be\t --repository=\t":    "repositories|branches|--project=beta|--repository=beta-only",
+				"qits repositories --project beta branches --repository \t":    "repositories|--project|beta|branches|--repository|beta-only",
+				"qits work details --entity acme-\t":                           "work|details|--entity|acme-12",
+				"qits work details --entity ac\t\t":                            "work|details|--entity|acme-12",
+				"qits agents list --state=act\t":                               "agents|list|--state=ACTIVE",
+				"qits projects list --output js\t":                             "projects|list|--output|json",
+				"qits projects desk answer --project \"ac\t":                   "projects|desk|answer|--project|acme",
+				"qits projects desk answer --project 'ac\t":                    "projects|desk|answer|--project|acme",
+			} {
+				if got := p.runs(line); got != want {
+					t.Errorf("%q: %s", line, got)
+				}
+			}
+		})
+	}
+}
+
+func TestTABOnNamesThatWouldRun(t *testing.T) {
+	binary := program(t)
+	for _, shell := range shells() {
+		t.Run(shell, func(t *testing.T) {
+			p := sitDown(t, binary, shell, "source <(qits completions)")
+			for _, name := range evil {
+				// The first two characters, quoted by the person.
+				typed := []rune(name)
+				start := ""
+				for _, r := range typed[:min(2, len(typed)-1)] {
+					start += `\` + string(r)
+				}
+				if name == "~" {
+					start = `\~`
+				}
+				if got := p.runs("qits projects desk answer --project " + start + "\t"); got != "projects|desk|answer|--project|"+name {
+					t.Errorf("%q: %q", name, got)
+				}
+			}
+			if _, err := os.Stat(p.home + "/ran"); err == nil {
+				t.Error("a name was run")
+			}
+		})
+	}
+}
+
+// left moves the cursor back over the text.
+func left(text string) string { return strings.Repeat("\x02", len(text)) }
+
+const answer = "qits projects desk answer --project "
+
+func TestTABInOddPlaces(t *testing.T) {
+	binary := program(t)
+	for _, shell := range shells() {
+		t.Run(shell, func(t *testing.T) {
+			p := sitDown(t, binary, shell, "alias q=qits ql='qits projects'\nsource <(qits completions)")
+			for line, want := range map[string]string{
+				// What stands behind the cursor counts too.
+				"qits repositories branches --repository  --project beta" + left(" --project beta") + "\t": "repositories|branches|--repository|beta-only|--project|beta",
+				"qits repo branches --project beta" + left(" branches --project beta") + "\t":              "repositories|branches|--project|beta",
+				"q projects desk answer --project ac\t":                                                    "projects|desk|answer|--project|acme",
+				"ql desk answer --project ac\t":                                                            "projects|desk|answer|--project|acme",
+				"HOME=$HOME qits projects desk ans\t":                                                      "projects|desk|answer",
+				"true; qits projects desk ans\t":                                                           "projects|desk|answer",
+				"qits projects desk answer 2>/dev/null --project ac\t":                                     "projects|desk|answer|--project|acme",
+				"qits signing-keys export --out my\t":                                                      "signing-keys|export|--out|my file.txt",
+				"qits signing-keys export --out=my\t":                                                      "signing-keys|export|--out=my file.txt",
+				"qits targets maintenance schedule add --days mon,t\tu\t":                                  "targets|maintenance|schedule|add|--days|mon,TUE",
+				answer + "a\\ \t": "projects|desk|answer|--project|a b",
+				answer + "\"a \t": "projects|desk|answer|--project|a b",
+				answer + "'a \t":  "projects|desk|answer|--project|a b",
+				answer + "\"v-\t": "projects|desk|answer|--project|v-$(touch ran)",
+				answer + "'w-\t":  "projects|desk|answer|--project|w-`touch ran`",
+				answer + "'it\t":  `projects|desk|answer|--project|it's "q" \ $HOME`,
+				answer + "c:d\t":  "projects|desk|answer|--project|c:d:e",
+				"qits projects desk answer --project=c:d:\t": "projects|desk|answer|--project=c:d:e",
+				"qits projects desk answer --project=\"a \t": "projects|desk|answer|--project=a b",
+				"qits projects desk answer --project='v-\t":  "projects|desk|answer|--project=v-$(touch ran)",
+				"qits projects desk answer --project=it\t":   `projects|desk|answer|--project=it's "q" \ $HOME`,
+				// Names that a table cannot show, or that read as an option.
+				answer + "n-\tx": "projects|desk|answer|--project|n-x",
+				answer + "e-\tx": "projects|desk|answer|--project|e-x",
+			} {
+				if got := p.runs(line); got != want {
+					t.Errorf("%q: %s", line, got)
+				}
+			}
+			if _, err := os.Stat(p.home + "/ran"); err == nil {
+				t.Error("a name was run")
+			}
+		})
+	}
+}
+
+// The person's shell may be strict, and zsh's completion on, off or started late.
+func TestTABInOddShells(t *testing.T) {
+	binary := program(t)
+	starts := map[string][]string{
+		"bash": {
+			"set -eu; source <(qits completions)",
+			"set -u; eval \"$(qits completions)\"; COMP_WORDBREAKS=${COMP_WORDBREAKS//[:=]}",
+			"shopt -s nullglob failglob extglob; IFS=pr; set -f; source <(qits completions bash)",
+		},
+		"zsh": {
+			"source <(qits completions); autoload -Uz compinit; compinit -D",
+			"autoload -Uz compinit; compinit -D; source <(qits completions)",
+			"setopt ksh_arrays sh_word_split no_unset glob_subst null_glob complete_aliases; source <(qits completions zsh); source <(qits completions zsh)",
+			"emulate ksh; source <(qits completions zsh)",
+			"setopt err_exit; autoload -Uz compinit; compinit -D; zstyle ':completion:*' menu select; eval \"$(qits completions)\"",
+			"alias command=false local=false; IFS=pr; source <(qits completions)",
+		},
+	}
+	for _, shell := range shells() {
+		for i, start := range starts[shell] {
+			t.Run(fmt.Sprint(shell, i), func(t *testing.T) {
+				p := sitDown(t, binary, shell, start)
+				for line, want := range map[string]string{
+					"qits projec\t desk ans\t --project=ac\t": "projects|desk|answer|--project=acme",
+					answer + "c:\t": "projects|desk|answer|--project|c:d:e",
+					"qits projects desk answer --project=c:d\t": "projects|desk|answer|--project=c:d:e",
+					answer + "a\\ \t":                     "projects|desk|answer|--project|a b",
+					"qits signing-keys export --out my\t": "signing-keys|export|--out|my file.txt",
+				} {
+					if got := p.runs(line); got != want {
+						t.Errorf("%s: %q: %s", start, line, got)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestTABShowsWhatIsWhat(t *testing.T) {
+	binary := program(t)
+	for _, shell := range shells() {
+		t.Run(shell, func(t *testing.T) {
+			p := sitDown(t, binary, shell, "source <(qits completions)")
+			for line, want := range map[string][]string{
+				"qits \t\t":               {"completions ", "-- Print the script that completes"},
+				"qits agents list --\t\t": {"--project ", "-- Only the agents"},
+				"qits repositories branches --project acme --repository \t\t\t": {"acme-shop", "-- r1", "acme-shed", "-- r2"},
+			} {
+				p.Type(line)
+				for _, text := range want {
+					if shown := p.Until(text); strings.Contains(shown, "usage") || strings.Contains(shown, "Cannot") {
+						t.Errorf("%q: %q", line, shown)
+					}
+				}
+				p.Type("\x03\x15clear; echo CLE''AR\r")
+				p.Until("CLEAR")
+				p.Until("% ")
+			}
+		})
+	}
+}
+
+// Without an answer TAB still knows the fixed parts, and says nothing.
+func TestTABWithoutThePlatform(t *testing.T) {
+	binary := program(t)
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(2500 * time.Millisecond)
+		fmt.Fprint(w, `{"entries":[{"project":{"id":"p1","slug":"slow-one","name":"Slow"}}]}`)
+	}))
+	defer slow.Close()
+	for _, shell := range shells() {
+		t.Run(shell, func(t *testing.T) {
+			for name, env := range map[string][]string{
+				"signed out": {"QITS_TOKEN="},
+				"offline":    {"QITS_PROJECTS_URL=http://127.0.0.1:1"},
+				"slow":       {"QITS_PROJECTS_URL=" + slow.URL},
+			} {
+				p := sitDown(t, binary, shell, "source <(qits completions)", env...)
+				begun := time.Now()
+				if got := p.runs(answer + "slow\t"); got != "projects|desk|answer|--project|slow" {
+					t.Error(name, got)
+				}
+				if took := time.Since(begun); took > 2*time.Second {
+					t.Error(name, took)
+				}
+				if got := p.runs("qits agents list --state act\t"); got != "agents|list|--state|ACTIVE" {
+					t.Error(name, got)
+				}
+				if name == "slow" { // the list that came too late is there now
+					time.Sleep(2 * time.Second)
+					if got := p.runs(answer + "slow\t"); got != "projects|desk|answer|--project|slow-one" {
+						t.Error(got)
+					}
+				}
+				if _, err := os.Stat(p.home + "/.config"); err == nil {
+					t.Error("it wrote a session")
+				}
+			}
+		})
+	}
+}

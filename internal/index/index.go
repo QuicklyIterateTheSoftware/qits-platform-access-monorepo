@@ -113,6 +113,19 @@ type Arg struct {
 	Raw bool `json:"-"`
 	// Filled: a blank value is refused, not taken as none. Written in Go only.
 	Filled bool `json:"-"`
+
+	// What TAB and the TUI offer. Written in Go only, beside Completes.
+	// Column is the heading of the values in the table of Completes; "" is the first.
+	Column string `json:"-"`
+	// Within is the option of Completes whose value begins each of the values,
+	// with a dash behind it: qits-12 is in --project qits.
+	Within string `json:"-"`
+	// Offers are the usual values. Unlike Enum it refuses no other.
+	Offers []string `json:"-"`
+	// Path is a file or a folder of this machine.
+	Path bool `json:"-"`
+	// Needed: not required, but without it the command lists nothing.
+	Needed bool `json:"-"`
 }
 
 // Switch says whether the option takes no value.

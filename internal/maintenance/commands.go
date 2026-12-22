@@ -20,7 +20,7 @@ var Commands = []handwritten.Command{
 				"qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream --version 2026.811.1",
 			},
 			Args: []index.Arg{
-				{Key: "ecosystem", Options: []string{"--ecosystem"}, Type: "string", Label: "maven|npm|docker|daemon", Required: true,
+				{Key: "ecosystem", Options: []string{"--ecosystem"}, Type: "string", Label: "maven|npm|docker|daemon", Required: true, Offers: []string{"maven", "npm", "docker", "daemon"},
 					Description: "The package ecosystem."},
 				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Required: true,
 					Description: "The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream)."},

@@ -32,7 +32,7 @@ var showText = index.Command{
 	Method: "GET", Path: "/system/api/targets/{id}",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -75,7 +75,7 @@ var rotateTokenText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "slots", In: "body", Name: "slots", Options: []string{"--slots"}, Type: "integer", Description: "The slots the new install line has the runner report (QITS_SYSTEM_RUNNER_SLOTS); default: the reported total, or the reservations' sum. It only seeds that report: the target's slots total follows its memory and the operator's setting (`qits targets update --slots`), and the report counts only while neither is known."},
 	},
 }
@@ -113,17 +113,17 @@ var updateText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "reserved-workspace", In: "body", Name: "reservations.workspace", Options: []string{"--reserved-workspace"}, Type: "integer", Description: "Slots reserved for workspaces."},
 		{Key: "reserved-desk", In: "body", Name: "reservations.desk", Options: []string{"--reserved-desk"}, Type: "integer", Description: "Slots reserved for the desk."},
 		{Key: "max-workspace", In: "body", Name: "maximums.workspace", Options: []string{"--max-workspace"}, Type: "string", Label: "n|none", Description: "Maximum slots this target ever runs for workspace leases; `none` clears it, leaving no ceiling."},
 		{Key: "max-desk", In: "body", Name: "maximums.desk", Options: []string{"--max-desk"}, Type: "string", Label: "n|none", Description: "Maximum slots this target ever runs for desk leases; `none` clears it, leaving no ceiling."},
 		{Key: "node-memory-reserve", In: "body", Name: "nodeMemoryReserve", Options: []string{"--node-memory-reserve"}, Type: "string", Label: "size|none", Description: "Memory the placement holds back on this target for the node's own processes, instead of the global reserve (2g): for a node that also runs the platform's own services, such as the platform host. A docker size (10g, 512m; b, k, m or g, binary multiples) or a number of bytes; `none` puts it back on the global reserve."},
 		{Key: "slots", In: "body", Name: "slots", Options: []string{"--slots"}, Type: "string", Label: "n|none", Description: "The operator's ceiling on this target's slots total, 0..1024: the total is the smaller of it and what the target's memory holds. `none` clears it, so the memory's figure (or, with no memory reported, the runner's own) is the total again."},
-		{Key: "git-mirror", In: "body", Name: "gitMirror", Options: []string{"--git-mirror"}, Type: "string", Label: "on|off", Description: "Whether this target keeps a node mirror: a read-only git mirror its runner runs beside the leases. `on` commissions the mirror's client at qits-idp; `off` gives it back. Left out, it is unchanged."},
-		{Key: "artifacts-mirror", In: "body", Name: "artifactsMirror", Options: []string{"--artifacts-mirror"}, Type: "string", Label: "on|off", Description: "Whether the node mirror also caches maven and npm reads for builds, workspaces and CI steps on that node. `off` keeps what is cached already. Left out, it is unchanged."},
-		{Key: "image-mirror", In: "body", Name: "imageMirror", Options: []string{"--image-mirror"}, Type: "string", Label: "on|off", Description: "Whether the node mirror also caches image reads for builds on that node. `off` keeps what is cached already. Left out, it is unchanged."},
-		{Key: "host-cleanup", In: "body", Name: "hostCleanup", Options: []string{"--host-cleanup"}, Type: "string", Label: "OWN|NODE", Description: "What this target's runner may clean on its node: OWN, the default, only dangling images and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, for a node the platform has to itself. Left out, it is unchanged."},
+		{Key: "git-mirror", In: "body", Name: "gitMirror", Options: []string{"--git-mirror"}, Type: "string", Label: "on|off", Offers: []string{"on", "off"}, Description: "Whether this target keeps a node mirror: a read-only git mirror its runner runs beside the leases. `on` commissions the mirror's client at qits-idp; `off` gives it back. Left out, it is unchanged."},
+		{Key: "artifacts-mirror", In: "body", Name: "artifactsMirror", Options: []string{"--artifacts-mirror"}, Type: "string", Label: "on|off", Offers: []string{"on", "off"}, Description: "Whether the node mirror also caches maven and npm reads for builds, workspaces and CI steps on that node. `off` keeps what is cached already. Left out, it is unchanged."},
+		{Key: "image-mirror", In: "body", Name: "imageMirror", Options: []string{"--image-mirror"}, Type: "string", Label: "on|off", Offers: []string{"on", "off"}, Description: "Whether the node mirror also caches image reads for builds on that node. `off` keeps what is cached already. Left out, it is unchanged."},
+		{Key: "host-cleanup", In: "body", Name: "hostCleanup", Options: []string{"--host-cleanup"}, Type: "string", Label: "OWN|NODE", Offers: []string{"OWN", "NODE"}, Description: "What this target's runner may clean on its node: OWN, the default, only dangling images and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, for a node the platform has to itself. Left out, it is unchanged."},
 		{Key: "release-memory", In: "body", Name: "releaseMemory", Options: []string{"--release-memory"}, Type: "string", Label: "MB|none", Description: "The memory this target offers to release work, in MB: 8000 is about 8 GB. At most the target's memory less its node memory reserve. `none` or 0 offers none. Left out, it is unchanged."},
 		{Key: "description", In: "body", Name: "description", Options: []string{"--description"}, Type: "string", Label: "text", Raw: true, Description: "Free text."},
 	},
@@ -142,7 +142,7 @@ var recalculateText = index.Command{
 	Method: "POST", Path: "/system/api/targets/{id}/slots/recalculate",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -163,8 +163,8 @@ var resetMirrorText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
-		{Key: "mirror", In: "body", Name: "mirror", Options: []string{"--mirror"}, Type: "string", Label: "git|artifacts|images", Required: true, Description: "The node mirror whose cache to reset: git (its clones, cloned afresh), artifacts (the node's artifacts cache; the next builds there fetch everything again) or images (the node's image cache; the next builds there fetch every base layer again)."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
+		{Key: "mirror", In: "body", Name: "mirror", Options: []string{"--mirror"}, Type: "string", Label: "git|artifacts|images", Required: true, Offers: []string{"git", "artifacts", "images"}, Description: "The node mirror whose cache to reset: git (its clones, cloned afresh), artifacts (the node's artifacts cache; the next builds there fetch everything again) or images (the node's image cache; the next builds there fetch every base layer again)."},
 	},
 }
 
@@ -177,7 +177,7 @@ var greenlightText = index.Command{
 	Method: "POST", Path: "/system/api/targets/{id}/greenlight",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -193,7 +193,7 @@ var healthcheckText = index.Command{
 	Method: "POST", Path: "/system/api/targets/{id}/healthcheck",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -209,7 +209,7 @@ var loginCheckText = index.Command{
 	Method: "POST", Path: "/system/api/targets/{id}/login-check",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -225,7 +225,7 @@ var deleteText = index.Command{
 	Method: "DELETE", Path: "/system/api/targets/{id}",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -247,9 +247,9 @@ var leasesText = index.Command{
 	Method: "GET", Path: "/system/api/leases",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "target", In: "query", Name: "targetId", Options: []string{"--target"}, Type: "string", Label: "name|id", Description: "Only this target's leases."},
-		{Key: "type", In: "query", Name: "slotType", Options: []string{"--type"}, Type: "string", Label: "workspace|desk|release", Description: "Only this slot type."},
-		{Key: "state", In: "query", Name: "state", Options: []string{"--state"}, Type: "string", Description: "Only this state: QUEUED, GRANTED, RUNNING, EXITED, FAILED, ENDING or ENDED."},
+		{Key: "target", In: "query", Name: "targetId", Options: []string{"--target"}, Type: "string", Label: "name|id", Completes: "targets list", Description: "Only this target's leases."},
+		{Key: "type", In: "query", Name: "slotType", Options: []string{"--type"}, Type: "string", Label: "workspace|desk|release", Offers: []string{"workspace", "desk", "release"}, Description: "Only this slot type."},
+		{Key: "state", In: "query", Name: "state", Options: []string{"--state"}, Type: "string", Offers: []string{"QUEUED", "GRANTED", "RUNNING", "EXITED", "FAILED", "ENDING", "ENDED"}, Description: "Only this state: QUEUED, GRANTED, RUNNING, EXITED, FAILED, ENDING or ENDED."},
 	},
 }
 
@@ -279,8 +279,8 @@ var signInText = index.Command{
 		"Used wrongly, not signed in, or the session ended (run `qits login`).",
 	},
 	Args: []index.Arg{
-		{Key: "target", Name: "target", Options: []string{"--target"}, Type: "string", Label: "name|id", Description: "The target's name or id. Left out: list the targets that need a sign-in, and start nothing."},
-		{Key: "harness", Name: "harness", Options: []string{"--harness"}, Type: "string", Label: "claude|kimi", Default: "claude", Description: "The harness to sign in, or to list the targets for."},
+		{Key: "target", Name: "target", Options: []string{"--target"}, Type: "string", Label: "name|id", Completes: "targets list", Description: "The target's name or id. Left out: list the targets that need a sign-in, and start nothing."},
+		{Key: "harness", Name: "harness", Options: []string{"--harness"}, Type: "string", Label: "claude|kimi", Default: "claude", Offers: []string{"claude", "kimi"}, Description: "The harness to sign in, or to list the targets for."},
 		{Key: "timeout", Name: "timeout", Options: []string{"--timeout"}, Type: "string", Label: "duration", Default: "10m", Description: "How long to wait: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H)."},
 		{Key: "sign-in", Name: "sign-in", Options: []string{"--sign-in"}, Type: "string", Label: "id", Description: "Resume this sign-in instead of starting a new one."},
 		{Key: "code", Name: "code", Options: []string{"--code"}, Type: "string", Description: "The code the browser showed, posted to --sign-in instead of reading one from stdin."},
@@ -302,9 +302,9 @@ var dockerLogsText = index.Command{
 		"qits targets docker logs --lease 3f2a9c1e-0000-4000-8000-000000000001",
 	},
 	Args: []index.Arg{
-		{Key: "name", Name: "name", Position: 1, Type: "string", Description: "The container's name; required with --target, and not given with --lease."},
-		{Key: "target", Name: "target", Options: []string{"--target"}, Type: "string", Label: "name|id", Description: "The target's name or id; needs the container's name too."},
-		{Key: "lease", Name: "lease", Options: []string{"--lease"}, Type: "string", Label: "id", Description: "A lease's id: reads its own container's log, on its target."},
+		{Key: "name", Name: "name", Position: 1, Type: "string", Completes: "targets docker ps", Description: "The container's name; required with --target, and not given with --lease."},
+		{Key: "target", Name: "target", Options: []string{"--target"}, Type: "string", Label: "name|id", Completes: "targets list", Description: "The target's name or id; needs the container's name too."},
+		{Key: "lease", Name: "lease", Options: []string{"--lease"}, Type: "string", Label: "id", Completes: "targets leases", Description: "A lease's id: reads its own container's log, on its target."},
 		{Key: "tail", Name: "tail", Options: []string{"--tail"}, Type: "integer", Description: "The newest lines to read."},
 		{Key: "since", Name: "since", Options: []string{"--since"}, Type: "string", Label: "s", Description: "Only lines at or after this time."},
 	},
@@ -332,9 +332,9 @@ var dockerExecText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "name", In: "path", Name: "name", Position: 1, Type: "string", Required: true, Description: "The container's name."},
+		{Key: "name", In: "path", Name: "name", Position: 1, Type: "string", Required: true, Completes: "targets docker ps", Description: "The container's name."},
 		{Key: "argv", In: "body", Name: "argv", Position: 2, Type: "array", Items: "string", Raw: true, Description: "The command and its arguments, after --; no shell is put in front."},
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "timeout", In: "body", Name: "timeoutSeconds", Options: []string{"--timeout"}, Type: "integer", Label: "seconds", Description: "How long it may run; default 30, at most 120."},
 	},
 }
@@ -355,7 +355,7 @@ var dockerVolumesText = index.Command{
 	Method: "GET", Path: "/system/api/targets/{id}/docker/volumes",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "size", Name: "size", Options: []string{"--size"}, Type: "boolean", Description: "Also read each volume's size (docker system df -v), which can take up to 150 s."},
 	},
 }
@@ -378,7 +378,7 @@ var dockerGcImagesText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "dry-run", In: "body", Name: "dryRun", Options: []string{"--dry-run", "--no-dry-run"}, Type: "boolean", Negate: true, Default: true, Description: "Report what would go and remove nothing (the default); --no-dry-run removes."},
 		{Key: "min-age", In: "body", Name: "minAge", Options: []string{"--min-age"}, Type: "string", Label: "duration", Description: "An ISO-8601 duration (PT6H, P1D): an image younger than it is kept TOO_YOUNG. Left out, the runner's default."},
 		{Key: "keep", In: "body", Name: "keep", Options: []string{"--keep"}, Type: "array", Items: "string", Label: "ref", Raw: true, Description: "An image reference to keep (PINNED). Repeatable."},
@@ -403,7 +403,7 @@ var dockerGcVolumesText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "dry-run", In: "body", Name: "dryRun", Options: []string{"--dry-run", "--no-dry-run"}, Type: "boolean", Negate: true, Default: true, Description: "Report what would go and remove nothing (the default); --no-dry-run removes."},
 		{Key: "min-age", In: "body", Name: "minAge", Options: []string{"--min-age"}, Type: "string", Label: "duration", Description: "An ISO-8601 duration (PT1H, P1D): a volume younger than it is kept TOO_YOUNG. Left out, the runner's default."},
 	},
@@ -425,7 +425,7 @@ var dockerGcBuildCacheText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "dry-run", In: "body", Name: "dryRun", Options: []string{"--dry-run", "--no-dry-run"}, Type: "boolean", Negate: true, Default: true, Description: "Report what would go and remove nothing (the default); --no-dry-run removes."},
 		{Key: "keep-storage-bytes", In: "body", Name: "keepStorageBytes", Options: []string{"--keep-storage-bytes"}, Type: "integer", Minimum: &zero, Label: "bytes", Description: "What the host's build cache is pruned down to, at least 0. Left out, the runner's default."},
 		{Key: "builder-keep-storage-bytes", In: "body", Name: "builderKeepStorageBytes", Options: []string{"--builder-keep-storage-bytes"}, Type: "integer", Minimum: &zero, Label: "bytes", Description: "What each builder's cache is pruned down to, at least 0. Left out, the runner's default."},
@@ -446,8 +446,8 @@ var workVolumesListText = index.Command{
 	Method: "GET", Path: "/system/api/work-volumes",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "owner", In: "query", Name: "ownerApp", Options: []string{"--owner"}, Type: "string", Label: "app", Description: "Only this owner's volumes: qits-workspaces or qits-projects."},
-		{Key: "target", In: "query", Name: "targetId", Options: []string{"--target"}, Type: "string", Label: "name|id", Description: "Only the volumes on this target: its name or id."},
+		{Key: "owner", In: "query", Name: "ownerApp", Options: []string{"--owner"}, Type: "string", Label: "app", Offers: []string{"qits-workspaces", "qits-projects"}, Description: "Only this owner's volumes: qits-workspaces or qits-projects."},
+		{Key: "target", In: "query", Name: "targetId", Options: []string{"--target"}, Type: "string", Label: "name|id", Completes: "targets list", Description: "Only the volumes on this target: its name or id."},
 	},
 }
 
@@ -468,7 +468,7 @@ var maintenanceStartText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk", "qits:desk-admin", "qits:system"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "until", In: "body", Name: "until", Options: []string{"--until"}, Type: "string", Label: "instant|duration", Description: "When the window ends by itself: an instant, or a duration such as 2h. Left out, it holds until `qits targets maintenance end`."},
 		{Key: "starts-at", In: "body", Name: "startsAt", Options: []string{"--starts-at"}, Type: "string", Label: "instant|duration", Description: "When the window starts: an instant, or a duration from now such as 30m. Left out, now."},
 		{Key: "reason", In: "body", Name: "reason", Options: []string{"--reason"}, Type: "string", Label: "text", Description: "Why, at most 1024 characters; shown to whoever reads the target."},
@@ -488,7 +488,7 @@ var maintenanceEndText = index.Command{
 	Method: "DELETE", Path: "/system/api/targets/{id}/maintenance",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -508,8 +508,8 @@ var maintenanceScheduleAddText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk", "qits:desk-admin", "qits:system"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
-		{Key: "days", In: "body", Name: "days", Options: []string{"--days"}, Type: "array", Items: "string", Label: "day", Description: "The days a window starts on: MON, TUE, WED, THU, FRI, SAT, SUN. Left out, every day."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
+		{Key: "days", In: "body", Name: "days", Options: []string{"--days"}, Type: "array", Items: "string", Label: "day", Offers: []string{"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"}, Description: "The days a window starts on: MON, TUE, WED, THU, FRI, SAT, SUN. Left out, every day."},
 		{Key: "start", In: "body", Name: "start", Options: []string{"--start"}, Type: "string", Label: "HH:mm", Required: true, Description: "When each window starts, local time in --zone."},
 		{Key: "end", In: "body", Name: "end", Options: []string{"--end"}, Type: "string", Label: "HH:mm", Required: true, Description: "When each window ends, local time in --zone."},
 		{Key: "zone", In: "body", Name: "zone", Options: []string{"--zone"}, Type: "string", Label: "IANA zone", Required: true, Description: "The time zone the times are read in, such as Europe/Berlin or UTC."},
@@ -527,7 +527,7 @@ var maintenanceScheduleListText = index.Command{
 	Method: "GET", Path: "/system/api/targets/{id}/maintenance/schedules",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
@@ -543,8 +543,8 @@ var maintenanceScheduleRemoveText = index.Command{
 	Method: "DELETE", Path: "/system/api/targets/{id}/maintenance/schedules/{scheduleId}",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk", "qits:desk-admin", "qits:system"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
-		{Key: "schedule", In: "path", Name: "scheduleId", Options: []string{"--schedule"}, Type: "string", Label: "id", Required: true, Description: "The schedule's id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
+		{Key: "schedule", In: "path", Name: "scheduleId", Options: []string{"--schedule"}, Type: "string", Label: "id", Required: true, Completes: "targets maintenance schedule list", Description: "The schedule's id."},
 	},
 }
 
@@ -562,7 +562,7 @@ var runnerImageSetText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 		{Key: "image", In: "body", Name: "runnerImage", Options: []string{"--image"}, Type: "string", Label: "ref", Required: true, Description: "The runner image: <registry>/qits/qits-system-runner:<tag>, a tag of the service pin's repository."},
 	},
 }
@@ -577,7 +577,7 @@ var runnerImageClearText = index.Command{
 	Method: "DELETE", Path: "/system/api/targets/{id}/runner-image",
 	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	Args: []index.Arg{
-		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Description: "The target's name or id."},
+		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
 	},
 }
 
