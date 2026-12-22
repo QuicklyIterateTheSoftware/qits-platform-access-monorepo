@@ -9,8 +9,6 @@ type contract-00000001-9
 see contract-00000001-9_
 press Enter
 see unblock --entity contract-00000001-9
-press Escape
-see / search
 type /--reason
 see /--reason
 press Enter
@@ -19,8 +17,6 @@ type The database team confirmed the new limit.
 see new limit._
 press Enter
 see --reason 'The database team confirmed the new limit.'
-press Escape
-see / search
 press Ctrl+R
 see exit 0
 type q

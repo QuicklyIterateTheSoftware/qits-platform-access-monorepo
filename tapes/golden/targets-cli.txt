@@ -1,12 +1,9 @@
 ==== $ qits targets usage (exit 0)
   # a target reporting its usage
   $ qits targets usage
-  NAME  ONLINE  CONNECTION STATE  CPU BUSY PERCENT  CPU CORES  MEMORY USED BYTES  MEMORY TOTAL BYTES  RELEASE ME
-  MORY USED  RELEASE MEMORY TOTAL  STORAGE USED BYTES  STORAGE TOTAL BYTES  LEASES RUNNING  LEASES QUEUED  SAMPL
-  ED AT
-  lab   yes     CONNECTED         42.5              16         12884901888        34359738368         4000
-             8000                  214748364800        549755813888         1               0              2026-
-  01-0…
+  NAME  ONLINE  CONNECTIO…  CPU BUSY…   CPU CORES  MEMORY USE…  MEMORY TOT…  RELEASE M…  RELEASE M…  STORAGE US…
+  lab   yes     CONNECTED   42.5        16         12884901888  34359738368  4000        8000        2147483648…
+  Not shown, for the terminal is too narrow: STORAGE TOTAL BYTES, LEASES RUNNING, LEASES QUEUED, SAMPLED AT.
 
 ==== $ qits targets usage -o json | head -n 25 (exit 0)
   $ qits targets usage -o json | head -n 25

@@ -1,0 +1,34 @@
+==== $ echo '{"project": "qits-00000001", "title": "The log view stops at 64 KiB", "ticketType": "BUG", "impetus": "A long log is cut."}' | qits work create --archetype ticket (exit 0)
+  # a project exists
+  $ echo '{"project": "qits-00000001", "title": "The log view stops at 64 KiB", "ticketType": "BUG", "impetus":
+  "A long log is cut."}' | qits work create --archetype ticket
+  ID                   ARCHETYPE  STATUS    TITLE                      UPDATED
+  contract-00000001-1  TICKET     REPORTED  remove toggle checkout-v2  2026-01-01 00:00:00 UTC
+
+==== $ echo '{"title": "Raise the limit"}' | qits work update --entity contract-00000001-1 (exit 0)
+  # a reported ticket
+  $ echo '{"title": "Raise the limit"}' | qits work update --entity contract-00000001-1
+  ID                   ARCHETYPE  STATUS    TITLE                                        UPDATED
+  contract-00000001-1  TICKET     REPORTED  Database refuses connections during deploys  2026-01-01 00:00:00 UTC
+
+==== $ echo '{"target": "REFINED"}' | qits work status --entity contract-00000001-1 (exit 0)
+  $ echo '{"target": "REFINED"}' | qits work status --entity contract-00000001-1
+  ID                   ARCHETYPE  STATUS   TITLE                                         UPDATED
+  contract-00000001-1  TICKET     REFINED  Database runs out of connection slots durin…  2026-01-01 00:00:00 UTC
+
+==== $ echo '{}' | qits work transition --entity contract-00000001-1 --archetype ticket (exit 0)
+  $ echo '{}' | qits work transition --entity contract-00000001-1 --archetype ticket
+  ID                   ARCHETYPE  STATUS    TITLE                                        UPDATED
+  contract-00000001-1  TICKET     REPORTED  Database refuses connections during deploys  2026-01-01 00:00:00 UTC
+
+==== $ echo '{"title": "Reproduction", "body": "Export a month without invoices."}' | qits work dossier put --entity contract-00000001-9 --page reproduction (exit 0)
+  # a bug ticket in detail
+  $ echo '{"title": "Reproduction", "body": "Export a month without invoices."}' | qits work dossier put --entit
+  y contract-00000001-9 --page reproduction
+  slug      reproduction
+  id        00000000-0000-4000-8000-000000000012
+  title     Reproduction
+  position  0
+  version   1
+  updated   2026-01-01 00:00:00 UTC
+

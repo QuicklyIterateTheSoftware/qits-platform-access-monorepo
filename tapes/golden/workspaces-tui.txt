@@ -1,0 +1,125 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /workspaces, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ───────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   active-process      ▸ The technical process starting a slot's container, if one is live.                │
+   │   agents                The workspace slots' container: a harness's sign-in and the plugins on its shared │
+   │   attach                Attach this terminal to a command's terminal on a slot's daemon: what you type go │
+   │   history               One work item's workspaces in every state, newest first: state, branch, opened an │
+   │   items                 The work items that have an ACTIVE workspace: the Workspace links on the work pag │
+   │   list                  The ACTIVE workspace slots of one repository, named by --repository: each with it │
+   │   log                   Follow a technical process's log, such as a container's start, until the process  │
+   │   recreate              Replace a slot's container with a new one.                                        │
+   │   show                  One workspace slot: its container (and its error), placement and daemon, then the │
+   │   start                 Bring a slot's container up, or join the start already running.                   │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --repository        ▸                                                                                   │
+   │   --project             (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--repository
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ───────────────────────────────────────────────────────────────────────── /--repository ┐
+>  │ * --repository        ▸                                                                                   │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --repository ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ _                                                                                                     │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list
+.   could not list --repository: Name the project: --project <id, slug or name>.
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type 00000000-0000-4000-8000-000000000013, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --repository        ▸ 00000000-0000-4000-8000-000000000013                                              │
+   │   --project             (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --repository        ▸ 00000000-0000-4000-8000-000000000013                                              │
+   │   --project             (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ SLOT  WORKSPACE    CONTAINER  PLACEMENT  ADMIN  QUEUED                                                    │
+   │ 1     ws-contract  RUNNING    TARGET     -      -                                                         │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a project with workspace slots hosting agents
+  $ qits tui
+

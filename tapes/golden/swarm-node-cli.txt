@@ -17,17 +17,17 @@
 
 ==== $ qits swarm networks list --node local (exit 0)
   $ qits swarm networks list --node local
-  NAME                                DRIVER   SCOPE  INTERNAL  IPV6  CREATED AT                    ID
-  qits-net                            overlay  swarm  no        no    2026-08-18 02:13:24 +0000 U…  mulnl3uqqi0h
-  qits-system-runner-leases-d2616b57  bridge   local  yes       no    2026-08-15 06:44:01.6717954…  c8c43a515890
+  NAME                                DRIVER   SCOPE  INTERNAL  IPV6  CREATED AT        ID
+  qits-net                            overlay  swarm  no        no    2026-08-18 02:13  mulnl3uqqi0h
+  qits-system-runner-leases-d2616b57  bridge   local  yes       no    2026-08-15 06:44  c8c43a515890
 
 ==== $ qits swarm volumes list --node local (exit 0)
   $ qits swarm volumes list --node local
-  NAME                                                              DRIVER  SCOPE  UNUSED  MOUNTPOINT  CREATED A
-  T
-  qits-shared-m2                                                    local   local  no      /var/lib/…  -
-  qits-system-runner-work-ws-10207-d2616b57                         local   local  yes     /var/lib/…  -
-  3f49f7508f534e3614ffc3bdd2c240800f208996d8ce4deb0f2dd9dd5e5e4dc0  local   local  yes     /var/lib/…  -
+  NAME                                                              DRIVER  SCOPE  UNUSED  MOUNTPOINT
+  qits-shared-m2                                                    local   local  no      /var/lib/docker/volu…
+  qits-system-runner-work-ws-10207-d2616b57                         local   local  yes     /var/lib/docker/volu…
+  3f49f7508f534e3614ffc3bdd2c240800f208996d8ce4deb0f2dd9dd5e5e4dc0  local   local  yes     /var/lib/docker/volu…
+  Not shown, for the terminal is too narrow: CREATED AT.
 
 ==== $ qits swarm volumes list --node no-such-node (exit 1)
   # a swarm node this service cannot reach

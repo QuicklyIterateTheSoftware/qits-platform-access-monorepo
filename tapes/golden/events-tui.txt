@@ -1,0 +1,103 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /events, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ──────────────────────────────────────────────────────────────────────────────────────── streaming ┐
+   │ 2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?na │
+   │ mes=*                                                                                                     │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== the platform sends
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ──────────────────────────────────────────────────────────────────────────────────────── streaming ┐
+   │ 2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?na │
+   │ mes=*                                                                                                     │
+   │ {"id":"00000000-0000-4000-8000-000000000011","name":"SCMRelease","occurredAt":"2026-01-01T12:00:00Z","pub │
+   │ lisher":"qits-release","payload":{"repoName":"contract-service"}}                                         │
+   │                                                                                                           │
+  (8 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+C
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ────────────────────────────────────────────────────────────────────────────────────────── stopped ┐
+   │ 2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?na │
+   │ mes=*                                                                                                     │
+   │ {"id":"00000000-0000-4000-8000-000000000011","name":"SCMRelease","occurredAt":"2026-01-01T12:00:00Z","pub │
+   │ lisher":"qits-release","payload":{"repoName":"contract-service"}}                                         │
+   │ 2026-01-01T12:00:00+00:00 qits events: stopped                                                            │
+   │                                                                                                           │
+  (7 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  $ qits tui
+

@@ -1,6 +1,7 @@
 package tapes
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"strconv"
@@ -117,6 +118,13 @@ func (t *terminal) take(in []byte) int {
 		if len(in) == 1 {
 			return 0
 		}
+		if link := []byte("\x1b]8;"); bytes.HasPrefix(in, link[:min(len(in), len(link))]) && in[1] == ']' {
+			// A link: only its text is on the screen.
+			if end := bytes.Index(in, []byte("\x1b\\")); end > 0 {
+				return end + 2
+			}
+			return 0
+		}
 		end := slices.IndexFunc(in[2:], func(r byte) bool { return r >= '@' && r <= '~' })
 		if in[1] != '[' {
 			t.err = fmt.Errorf("the recorder does not know the sequence %q", in[:2])
@@ -180,7 +188,7 @@ func (t *terminal) sequence(parameters string, name byte) {
 		t.screen, t.main = t.main, nil
 	case full == "?2026h", full == "?2026l":
 		t.painting = name == 'h'
-	case full == "?25h", full == "?25l": // the cursor is not recorded
+	case full == "?25h", full == "?25l", full == "3J": // the cursor and the lines above are not recorded
 	case full == "2J":
 		*t.screen = *blank()
 	case full == "K":

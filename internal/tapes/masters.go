@@ -7,6 +7,7 @@ import (
 
 	artifacts "qits.wohlben.eu/qits-artifacts-goservice-golden-masters"
 	deployments "qits.wohlben.eu/qits-deployments-goservice-golden-masters"
+	egress "qits.wohlben.eu/qits-egress-golden-masters"
 	events "qits.wohlben.eu/qits-events-golden-masters"
 	githost "qits.wohlben.eu/qits-githost-golden-masters"
 	idp "qits.wohlben.eu/qits-idp-golden-masters"
@@ -19,6 +20,7 @@ import (
 	projects "qits.wohlben.eu/qits-projects-goservice-golden-masters"
 	release "qits.wohlben.eu/qits-release-golden-masters"
 	system "qits.wohlben.eu/qits-system-golden-masters"
+	toggles "qits.wohlben.eu/qits-toggles-goservice-golden-masters"
 	daemon "qits.wohlben.eu/qits-workspace-daemon-golden-masters"
 	workspaces "qits.wohlben.eu/qits-workspaces-golden-masters"
 )
@@ -28,6 +30,7 @@ import (
 // answers behind two services.
 var masters = map[string]func() ([]*golden.Recording, error){
 	"deployments":    read(deployments.FS),
+	"egress":         read(egress.FS),
 	"events":         read(events.FS),
 	"githost":        read(githost.FS),
 	"idp":            read(idp.FS),
@@ -40,6 +43,7 @@ var masters = map[string]func() ([]*golden.Recording, error){
 	"registry":       read(artifacts.FS),
 	"release":        read(release.FS),
 	"system":         read(system.FS),
+	"toggles":        read(toggles.FS),
 	"workspaces":     read(workspaces.FS, daemon.FS),
 }
 
@@ -63,7 +67,7 @@ func read(packages ...fs.FS) func() ([]*golden.Recording, error) {
 
 func recordings(app string) ([]*golden.Recording, error) {
 	if masters[app] == nil {
-		return nil, fmt.Errorf("no golden masters of %s: add them in internal/tapes/masters.go", app)
+		return nil, fmt.Errorf("no golden masters of %s: add them in internal/tapes/masters.go, or give the tape an `answer`", app)
 	}
 	return masters[app]()
 }

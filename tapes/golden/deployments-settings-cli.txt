@@ -1,0 +1,17 @@
+==== $ echo debug | qits deployments settings set --application contract-app-00000001 --environment contract-00000001 --key LOG_LEVEL (exit 0)
+  # an application with settings in an environment
+  $ echo debug | qits deployments settings set --application contract-app-00000001 --environment contract-000000
+  01 --key LOG_LEVEL
+  APPLICATION            ENVIRONMENT        KEY        VALUE     UPDATED BY
+  contract-app-00000001  contract-00000001  LOG_LEVEL  ********  an-operator
+
+==== $ qits deployments settings preview --application contract-app-00000001 --environment contract-00000001 (exit 0)
+  # an application whose settings changed since its deployment
+  $ qits deployments settings preview --application contract-app-00000001 --environment contract-00000001
+  + NEW_FLAG=off
+  - LEGACY_FLAG=on
+  ~ LOG_LEVEL info -> debug
+  1 unchanged.
+  Apply it now with: qits deployments redeploy --application contract-app-00000001 --environment contract-000000
+  01
+

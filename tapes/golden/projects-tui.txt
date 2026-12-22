@@ -1,16 +1,16 @@
 ==== $ qits tui
    qits tui · qits.example.test · signed in as jordan
    ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
-   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
-   │   deployments         The deployer, qits-deployments.                                                     │
-   │   events              Commands: names, show.                                                              │
-   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
-   │   maintenance         Jobs of qits-maintenance.                                                           │
-   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
-   │   observe             Commands: issues, rules, sources, store.                                            │
-   │   onboarding          Commands: audit, tokens.                                                            │
-   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -22,11 +22,16 @@
 ==== type /projects, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ projects ─────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-capabilities▸ Show what each agent harness can do, as the agent containers last reported it: its  │
-   │   list                List the projects: slug, name and id.                                               │
-   │   wrapper-closings    Show where each VERIFIED ticket's wrapper closing stands, by ticket number: what th │
+>  │   agent-capabilities  ▸ Show what each agent harness can do, as the agent containers last reported it: it │
+   │   agent-sessions        List the agent sessions a project's desk container ran, as the refinement room sh │
+   │   agents                A project's named agents: list shows them, prompt types a turn into one's kept se │
+   │   delivery              A project's delivery desk: whether its front desk holds the delivery rights, whet │
+   │   desk                  A project's front desk: prompt types a turn into its kept front desk session, ans │
+   │   list                  List the projects: slug, name and id.                                             │
+   │   reconcile             Reconcile a project's own configuration: read its wrapper's .config/qits/project. │
+   │   refinements           List a project's open refinement rooms, as the Refinement page does: id, item, la │
+   │   wrapper-closings      Show where each VERIFIED ticket's wrapper closing stands, by ticket number: what  │
    │                                                                                                           │
-  (6 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits projects
@@ -38,7 +43,7 @@
 ==== type /list, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ projects ▸ list ──────────────────────────────────────────────────────────────────────────────────────────┐
->  │   --output          ▸ table                table json                                                     │
+>  │   --output            ▸ table                table json                                                   │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -52,7 +57,7 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ projects ▸ list ──────────────────────────────────────────────────────────────────────────────────────────┐
->  │   --output          ▸ table                table json                                                     │
+>  │   --output            ▸ table                table json                                                   │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │

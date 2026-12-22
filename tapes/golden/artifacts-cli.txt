@@ -25,12 +25,10 @@
 
 ==== $ qits artifacts image manifests --name contract-image (exit 0)
   $ qits artifacts image manifests --name contract-image
-  DIGEST                                                                   TAGS      MEDIA TYPE  SIZE BYTES  CRE
-  ATED AT  ACCESSED AT
-  sha256:1b91a3dfff59dad5c1d9c7e557ca94e67e96aabad34050385263cffe926ed7a2  2100.1.0  applicati…  2636        202
-  6-01-0…  -
-  sha256:570c2d49cb04b6bd13c788e386a5fac7f82e145d1cf0b27e79140af114e3c9e9  -         applicati…  2636        202
-  6-01-0…  -
+  DIGEST                                                                   TAGS      MEDIA TYPE       SIZE BYTES
+  sha256:1b91a3dfff59dad5c1d9c7e557ca94e67e96aabad34050385263cffe926ed7a2  2100.1.0  application/vn…  2636
+  sha256:570c2d49cb04b6bd13c788e386a5fac7f82e145d1cf0b27e79140af114e3c9e9  -         application/vn…  2636
+  Not shown, for the terminal is too narrow: CREATED AT, ACCESSED AT.
 
 ==== $ qits artifacts maven versions --name eu.wohlben.qits:contract-maven (exit 0)
   # a maven coordinate with an sbom on one of two versions

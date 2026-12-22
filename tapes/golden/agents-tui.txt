@@ -1,0 +1,89 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /agents, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ agents ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   attach              ▸ Attach this terminal to the agent's harness terminal: what you type goes to the h │
+   │   chat                  Read the agent's conversation: its harness command's transcript, in order. The ag │
+   │   claude                What Claude Code runs on this machine. A person does not run these.               │
+   │   discard               Remove an agent: its worktrees, credential and draft go. --force removes it anywa │
+   │   draft                 An agent's saved prompt draft: what the prompt box on its Chat tab holds, kept on │
+   │   files                 The agent's worktree, as its Files tab shows it: the tree, one file, and the fram │
+   │   interrupt             Interrupt the agent's current turn: ESC into its running harness, as a person at  │
+   │   list                  Agents, newest first: what each works on, its slot, how it runs (RUNNING, STOPPED │
+   │   prompt                Say a turn to one agent: it hears it once its current turn ends (at once if it is │
+   │   restart               Restart the agent's harness: a RUNNING agent's is stopped and started again on it │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits agents
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ agents ▸ list ────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --project           ▸ (any)                                                                             │
+   │   --work                (any)                                                                             │
+   │   --workspace           (any)                                                                             │
+   │   --state               (any)                ACTIVE REMOVED                                               │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (4 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits agents list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ agents ▸ list ────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --project           ▸ (any)                                                                             │
+   │   --work                (any)                                                                             │
+   │   --workspace           (any)                                                                             │
+   │   --state               (any)                ACTIVE REMOVED                                               │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (4 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits agents list
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ AGENT                                 SLOT  ITEM        STATE   RUN     HARNESS  WAITING ON   TITLE       │
+   │ 00000000-0000-4000-8000-0000000000a6  1     contract-…  ACTIVE  QUEUED  CLAUDE   contract-q…  Invoice to… │
+   │ 00000000-0000-4000-8000-0000000000a7  1     contract-…  ACTIVE  QUEUED  CLAUDE   -            Export inv… │
+   │ 00000000-0000-4000-8000-0000000000a8  1     contract-…  ACTIVE  QUEUED  CLAUDE   -            PDF export  │
+   │ 00000000-0000-4000-8000-0000000000a9  1     contract-…  ACTIVE  QUEUED  CLAUDE   run 000000…  Download b… │
+   │ 00000000-0000-4000-8000-0000000000aa  1     contract-…  ACTIVE  QUEUED  CLAUDE   contract-0…  Remember t… │
+   │ Not shown, for the terminal is too narrow: ATTENTION.                                                     │
+   │                                                                                                           │
+  (5 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a project with agents needing attention
+  $ qits tui
+

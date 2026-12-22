@@ -1,0 +1,128 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /repositories, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ repositories ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   archive             ▸ Archive a repository in the catalog: rename it to archived_<name> and hide it fro │
+   │   backup                A repository's backup twin, the copy on the forge the project's backups push to:  │
+   │   branches              List a repository's branches: each with its parent, how far it is ahead of and be │
+   │   commit-changes        List the files one commit changed against its first parent, or against --parent:  │
+   │   commit-diff           Print the unified diff of one file in one commit, against the same base as commit │
+   │   commit-subjects       Count how many of a branch's newest commits fit one of qits-githost's accepted co │
+   │   commits               List the commits on a branch that are not on its parent, newest first, each with  │
+   │   create                Create a repository in the project: a blank one on the platform's git host, seede │
+   │   delete                Delete a repository for good: its row and its bare repository on the platform's g │
+   │   list                  List the project's repositories: name, archetype, component and id. --project may │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits repositories
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ repositories ▸ list ──────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --all               ▸ (any)                                                                             │
+   │   --archived            (any)                                                                             │
+   │   --project             (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits repositories list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--project
+   qits tui · qits.example.test · signed in as jordan
+   ┌ repositories ▸ list ────────────────────────────────────────────────────────────────────────── /--project ┐
+>  │   --project           ▸ (any)                                                                             │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits repositories list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --project ────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ contract-00000001  Contract project  00000000-0000-4000-8000-000000000001                             │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits repositories list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ repositories ▸ list ──────────────────────────────────────────────────────────────────────────────────────┐
+   │   --all                 (any)                                                                             │
+   │   --archived            (any)                                                                             │
+>  │   --project           ▸ contract-00000001                                                                 │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits repositories list --project contract-00000001
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ repositories ▸ list ──────────────────────────────────────────────────────────────────────────────────────┐
+   │   --all                 (any)                                                                             │
+   │   --archived            (any)                                                                             │
+>  │   --project           ▸ contract-00000001                                                                 │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits repositories list --project contract-00000001
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ NAME              ARCHETYPE  COMPONENT  ID                                                                │
+   │ contract-service  SERVICE    contract   00000000-0000-4000-8000-000000000002                              │
+   │ -                 LIBRARY    -          00000000-0000-4000-8000-000000000003                              │
+   │                                                                                                           │
+  (9 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a project with repository rows
+  $ qits tui
+

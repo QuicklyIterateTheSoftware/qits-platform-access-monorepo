@@ -1,0 +1,52 @@
+==== $ qits events --filter SCMRelease,DeploymentActive
+  $ qits events --filter SCMRelease,DeploymentActive
+  2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?names=S
+  CMRelease,DeploymentActive
+
+==== the platform sends
+  $ qits events --filter SCMRelease,DeploymentActive
+  2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?names=S
+  CMRelease,DeploymentActive
+  {"id":"00000000-0000-4000-8000-000000000011","name":"SCMRelease","occurredAt":"2026-01-01T12:00:00Z","publishe
+  r":"qits-release","payload":{"repoName":"contract-service","version":"2026.101.120000"}}
+
+==== the platform sends
+  $ qits events --filter SCMRelease,DeploymentActive
+  2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?names=S
+  CMRelease,DeploymentActive
+  {"id":"00000000-0000-4000-8000-000000000011","name":"SCMRelease","occurredAt":"2026-01-01T12:00:00Z","publishe
+  r":"qits-release","payload":{"repoName":"contract-service","version":"2026.101.120000"}}
+  {"id":"00000000-0000-4000-8000-000000000012","name":"DeploymentActive","occurredAt":"2026-01-01T12:00:00Z","pu
+  blisher":"qits-release","payload":{"repoName":"contract-service"}}
+
+==== press Ctrl+C (exit 0)
+  $ qits events --filter SCMRelease,DeploymentActive
+  2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?names=S
+  CMRelease,DeploymentActive
+  {"id":"00000000-0000-4000-8000-000000000011","name":"SCMRelease","occurredAt":"2026-01-01T12:00:00Z","publishe
+  r":"qits-release","payload":{"repoName":"contract-service","version":"2026.101.120000"}}
+  {"id":"00000000-0000-4000-8000-000000000012","name":"DeploymentActive","occurredAt":"2026-01-01T12:00:00Z","pu
+  blisher":"qits-release","payload":{"repoName":"contract-service"}}
+  ^C2026-01-01T12:00:00+00:00 qits events: stopped
+
+==== $ qits events --filter 'Build*' (exit 2)
+  $ qits events --filter 'Build*'
+  --filter takes exact event names, or * alone for every event. 'Build*' is neither: the stream matches no patte
+  rns.
+
+==== $ qits events query --since 2026-01-01T00:00:00Z --until 2026-01-01T01:00:00Z --limit 20 (exit 0)
+  # a few recent events
+  $ qits events query --since 2026-01-01T00:00:00Z --until 2026-01-01T01:00:00Z --limit 20
+  window: 2026-01-01T00:00:00Z .. 2026-01-01T01:00:00Z
+  {"id":"00000000-0000-4000-8000-000000000003","name":"TicketReported","occurredAt":"2026-01-01T00:00:00Z","payl
+  oad":{"ticket":"qits-1"},"description":"Ticket qits-1 was reported","parentId":null,"environment":null,"publis
+  her":"eu.wohlben.qits:qits-projects-service","originTraceId":null,"onBehalfOf":null,"sender":"qits-ci"}
+  {"id":"00000000-0000-4000-8000-000000000002","name":"ReleaseRequestChanged","occurredAt":"2026-01-01T00:00:00Z
+  ","payload":{"state":"PENDING"},"description":"A release request is waiting for its checks","parentId":"000000
+  00-0000-4000-8000-000000000003","environment":null,"publisher":"eu.wohlben.qits:qits-projects-service","origin
+  TraceId":null,"onBehalfOf":null,"sender":"qits-ci"}
+  {"id":"00000000-0000-4000-8000-000000000001","name":"DeploymentActive","occurredAt":"2026-01-01T00:00:00Z","pa
+  yload":{"application":"qits-projects"},"description":"qits-projects is deployed","parentId":null,"environment"
+  :null,"publisher":"eu.wohlben.qits:qits-deployments-service","originTraceId":null,"onBehalfOf":null,"sender":"
+  qits-ci"}
+

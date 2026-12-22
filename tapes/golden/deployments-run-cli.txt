@@ -1,0 +1,32 @@
+==== $ qits deployments redeploy --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
+  # an application running in an environment
+  $ qits deployments redeploy --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
+  Redeploying contract-app-00000001@2026.101.120000 in 00000000-0000-4000-8000-000000000001 (queued as deploymen
+  t 00000000-0000-4000-8000-000000000002)
+
+==== $ qits deployments retire --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
+  $ qits deployments retire --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
+  Retiring contract-app-00000001 in 00000000-0000-4000-8000-000000000001 (queued; removes service contract-00000
+  001-contract-app-00000001, was ACTIVE)
+
+==== $ qits deployments rollback --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 --version 2026.101.110000 --reason "the newer version answers 500" (exit 0)
+  # an application serving with a rollback version
+  $ qits deployments rollback --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 --version
+   2026.101.110000 --reason "the newer version answers 500"
+  Rolling contract-app-00000001 in 00000000-0000-4000-8000-000000000001 back from 2026.102.120000 to 2026.101.12
+  0000 (queued; replaces deployment 00000000-0000-4000-8000-000000000002)
+
+==== $ qits deployments decommission --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
+  # an application whose only deployment failed
+  $ qits deployments decommission --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
+  Decommissioned contract-app-00000001 in 00000000-0000-4000-8000-000000000001 (was FAILED)
+  Deleted for good:
+  TYPE  REPOSITORY  NAME                        VERSIONS
+  oci   oci         qits/contract-app-00000001  2026.101.120000
+
+==== $ qits deployments decommissions --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
+  # an application decommissioned with its artifacts purged
+  $ qits deployments decommissions --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
+  WHEN                     ACTOR        OUTCOME  REPOSITORIES  REMOVED
+  2026-01-01 00:00:00 UTC  an-operator  PURGED   -             oci qits/contract-app-00000001 2026.101.120000
+

@@ -1,0 +1,30 @@
+==== $ echo '{"impetus": "Builds wait on downloads."}' | qits ideas spawn --entity 00000000-0000-4000-8000-000000000003 --archetype epic (exit 0)
+  # a project exists + a project with ideas
+  $ echo '{"impetus": "Builds wait on downloads."}' | qits ideas spawn --entity 00000000-0000-4000-8000-00000000
+  0003 --archetype epic
+  ID                   ARCHETYPE  STATUS    TITLE                      UPDATED
+  contract-00000001-1  TICKET     REPORTED  remove toggle checkout-v2  2026-01-01 00:00:00 UTC
+
+==== $ qits pitches show --pitch 00000000-0000-4000-8000-000000000002 (exit 0)
+  # a project with a pitch
+  $ qits pitches show --pitch 00000000-0000-4000-8000-000000000002
+  id          00000000-0000-4000-8000-000000000002
+  title       A calmer board header
+  agent       ui-builder
+  repository  contract-app (00000000-0000-4000-8000-000000000004)
+  route       /work
+  screenshot  work/board-desktop-light.html
+  freeze      DATA, DESKTOP, LIGHT, manifest 2026.1113.1
+  created     2026-01-01 00:00:00 UTC
+  updated     2026-01-01 00:00:00 UTC
+  Note:
+    The banner folds into the toolbar.
+  Versions:
+  VERSION  BYTES  NOTE                      CREATED
+  1        27     First cut                 2026-01-01 00:00:00 UTC
+  2        45     Filters beside the title  2026-01-01 00:00:00 UTC
+
+==== $ qits pitches show --pitch 00000000-0000-4000-8000-000000000002 --number latest | head -n 10 (exit 0)
+  $ qits pitches show --pitch 00000000-0000-4000-8000-000000000002 --number latest | head -n 10
+  <main><h1>Board</h1><nav>Filters</nav></main>
+

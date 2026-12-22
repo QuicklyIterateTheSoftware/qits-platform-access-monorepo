@@ -1,10 +1,9 @@
 ==== $ qits pitches list --project 00000000-0000-4000-8000-000000000003 (exit 0)
   # a project with a pitch
   $ qits pitches list --project 00000000-0000-4000-8000-000000000003
-  ID                                    AGENT       REPOSITORY NAME  ROUTE  SCREENSHOT  LATEST VERSION  ARCHIVED
-   AT  TITLE       UPDATED AT
-  00000000-0000-4000-8000-000000000002  ui-builder  contract-app     /work  work/boar…  2               -
-       A calmer…   2026-01-0…
+  ID                                    AGENT       REPOSITORY N…  ROUTE  SCREENSHOT  LATEST VERSI…  ARCHIVED AT
+  00000000-0000-4000-8000-000000000002  ui-builder  contract-app   /work  work/boar…  2              -
+  Not shown, for the terminal is too narrow: TITLE, UPDATED AT.
 
 ==== $ echo '{"project": "00000000-0000-4000-8000-000000000003", "title": "Board", "html": "<h1>Board</h1>"}' | qits pitches create (exit 0)
   $ echo '{"project": "00000000-0000-4000-8000-000000000003", "title": "Board", "html": "<h1>Board</h1>"}' | qit

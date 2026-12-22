@@ -1,0 +1,6 @@
+[
+  { "name": "ci.qits.example.test", "exposure": "private", "environment": "dev", "application": "qits-ci", "target": "service", "source": "deployment",
+    "answers": { "zone": null, "tunnel": "A 10.231.0.9", "overlay": "A 10.231.0.9" } },
+  { "name": "idp.qits.example.test", "exposure": "public", "environment": "dev", "application": "qits-idp", "target": "node", "source": "platform",
+    "answers": { "zone": "A 203.0.113.9", "tunnel": "A 203.0.113.9", "overlay": "A 203.0.113.9" } }
+]

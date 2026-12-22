@@ -2,6 +2,7 @@ package tapes
 
 import (
 	"bufio"
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -21,9 +22,13 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/coder/websocket"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/golden"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
@@ -46,9 +51,11 @@ type fake struct {
 	net.Listener
 	server *http.Server
 
-	mu    sync.Mutex
-	state string   // of the golden masters
-	wrong []string // what makes the recording worthless
+	mu     sync.Mutex
+	states []string          // of the golden masters, the first that answers
+	own    map[string][]byte // the tape's answers, by method and path
+	lines  chan line         // each stream and socket that was opened
+	wrong  []string          // what makes the recording worthless
 }
 
 func newFake() (*fake, error) {
@@ -60,7 +67,7 @@ func newFake() (*fake, error) {
 	if err != nil {
 		return nil, err
 	}
-	f := &fake{Listener: listener}
+	f := &fake{Listener: listener, own: map[string][]byte{}, lines: make(chan line, 16)}
 	f.server = &http.Server{Handler: f, ErrorLog: log.New(io.Discard, "", 0)}
 	go func() {
 		_ = f.server.Serve(&tunnels{listener, &tls.Config{Certificates: []tls.Certificate{identity.pair}}})
@@ -128,8 +135,18 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotModified) // the commands are those of this checkout
 		return
 	}
-	if r.URL.Path == "/dns/api/records" { // for an unknown command: which services are there? qits-dns has no golden masters
+	f.mu.Lock()
+	own := f.own[r.Method+" "+r.URL.Path]
+	f.mu.Unlock()
+	switch {
+	case own != nil:
+		_, _ = w.Write(own)
+		return
+	case r.URL.Path == "/dns/api/records": // for an unknown command: which services are there?
 		w.WriteHeader(http.StatusNotFound)
+		return
+	case r.Header.Get("Upgrade") == "websocket" || r.Header.Get("Accept") == "text/event-stream":
+		f.keep(w, r)
 		return
 	}
 	answer, err := f.find(r)
@@ -140,13 +157,17 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotImplemented)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
+	content, kind := answer.Answer, "application/json"
+	var text string
+	if json.Unmarshal(content, &text) == nil { // a golden master writes a plain text so
+		content, kind = []byte(text), "text/plain"
+	}
+	w.Header().Set("Content-Type", kind)
 	w.WriteHeader(answer.Status)
-	_, _ = w.Write(answer.Answer)
+	_, _ = w.Write(content)
 }
 
-// find takes an answer of the tape's state, a refusal too, else any recorded
-// success.
+// find takes an answer of the tape's states, else any recorded success.
 func (f *fake) find(r *http.Request) (*golden.Recording, error) {
 	if r.Header.Get("Authorization") != "Bearer "+token {
 		return nil, fmt.Errorf("%s %s came without the caller's token", r.Method, r.URL)
@@ -157,19 +178,37 @@ func (f *fake) find(r *http.Request) (*golden.Recording, error) {
 		return nil, fmt.Errorf("%s %s: %w", r.Method, r.URL, err)
 	}
 	f.mu.Lock()
-	state := f.state
+	states := f.states
 	f.mu.Unlock()
-	path := r.URL.EscapedPath()
+	path := slot(r.URL.EscapedPath())
 	var body any // stays nil when there is none
 	_ = json.NewDecoder(r.Body).Decode(&body)
-	var best *golden.Recording
+	// /work/archetypes is no /work/{id}.
+	if named := slices.DeleteFunc(slices.Clone(all), func(one *golden.Recording) bool { return one.Template != path }); len(named) > 0 {
+		all = named
+	}
+	for _, state := range states {
+		if best := in(state, all, r, path, body); best != nil {
+			return best, nil
+		}
+	}
+	best := golden.Find(all, r.Method, path, "", r.URL.Query())
+	if best == nil {
+		return nil, fmt.Errorf("no golden master of %s answers %s %s", app, r.Method, path)
+	}
+	return best, nil
+}
+
+// in is the state's answer, a refusal too, that fits the request best.
+func in(state string, all []*golden.Recording, r *http.Request, path string, body any) (best *golden.Recording) {
 	most := 0
 	for _, one := range all {
-		if one.State != state || one.Method != r.Method || !golden.Fits(one.Template, path) {
+		same := golden.Same(one.Path, path)
+		if one.State != state || one.Method != r.Method || !same && !golden.Fits(one.Template, path) {
 			continue
 		}
 		points := 1
-		if one.Path == path {
+		if same {
 			points += 2
 		}
 		if one.Query.Encode() == r.URL.Query().Encode() {
@@ -182,16 +221,105 @@ func (f *fake) find(r *http.Request) (*golden.Recording, error) {
 			best, most = one, points
 		}
 	}
-	if best == nil {
-		best = golden.Find(all, r.Method, path, "", r.URL.Query())
-	}
-	if best == nil {
-		return nil, fmt.Errorf("no golden master of %s answers %s %s", app, r.Method, path)
-	}
-	return best, nil
+	return best
 }
 
-func (f *fake) be(state string) error {
+// agentProxy is qits-workspaces' way to an agent's daemon, which its golden
+// masters do not have. slot is the same call at the daemon in slot 1.
+var agentProxy = regexp.MustCompile(`^/workspaces/agent/([^/]+)/(files.*|detection|log)$`)
+
+func slot(path string) string {
+	found := agentProxy.FindStringSubmatch(path)
+	switch {
+	case found == nil:
+		return path
+	case found[2] == "log":
+		return "/workspaces/container/1/commands/00000000-0000-4000-8000-000000000100/log"
+	}
+	return "/workspaces/container/1/agent-worktrees/" + found[1] + "/" + found[2]
+}
+
+// line is an open stream or socket. The tape says what the platform sends.
+type line struct {
+	send func(text string) error
+	end  func()
+}
+
+// keep holds a stream or a socket open until the tape or the program ends it.
+func (f *fake) keep(w http.ResponseWriter, r *http.Request) {
+	ctx, end := context.WithCancel(r.Context())
+	defer end()
+	if r.Header.Get("Upgrade") == "" {
+		w.Header().Set("Content-Type", "text/event-stream")
+		out := http.NewResponseController(w)
+		_ = out.Flush()
+		f.lines <- line{end: end, send: func(text string) error {
+			_, err := fmt.Fprintf(w, "data: %s\n\n", text)
+			return errors.Join(err, out.Flush())
+		}}
+		<-ctx.Done()
+		return
+	}
+	socket, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer socket.CloseNow()
+	f.lines <- line{send: func(text string) error { return socket.Write(ctx, websocket.MessageText, []byte(text)) },
+		end: func() { _ = socket.Close(websocket.StatusNormalClosure, "") }}
+	for err == nil { // what the program says is not looked at
+		_, _, err = socket.Read(ctx)
+	}
+}
+
+// answer is for what no golden master has. text is "GET /path {...}", or the
+// name of a file in place of the JSON.
+func (f *fake) answer(folder, text string) error {
+	parts := strings.SplitN(text, " ", 3)
+	if len(parts) < 3 {
+		return errors.New("say the method, the path and the JSON or its file")
+	}
+	app := strings.Split(parts[1]+"/", "/")[1]
+	if app == "artifacts" {
+		app = "registry"
+	}
+	if masters[app] != nil {
+		all, err := recordings(app)
+		if err != nil {
+			return err
+		}
+		if found := golden.Find(all, parts[0], parts[1], "", nil); found != nil && len(found.Answer) > 0 {
+			return errors.New("a golden master answers this: take its state")
+		}
+	}
+	content := []byte(parts[2])
+	if !json.Valid(content) {
+		var err error
+		if content, err = os.ReadFile(filepath.Join(folder, "answers", parts[2])); err != nil {
+			return err
+		}
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.own[parts[0]+" "+parts[1]] = content
+	return nil
+}
+
+// be takes the names of one or more states, with " + " between them.
+func (f *fake) be(names string) error {
+	states := strings.Split(names, " + ")
+	for _, state := range states {
+		if err := known(state); err != nil {
+			return err
+		}
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.states = states
+	return nil
+}
+
+func known(state string) error {
 	for app := range masters {
 		all, err := recordings(app)
 		if err != nil {
@@ -199,9 +327,6 @@ func (f *fake) be(state string) error {
 		}
 		for _, one := range all {
 			if one.State == state {
-				f.mu.Lock()
-				f.state = state
-				f.mu.Unlock()
 				return nil
 			}
 		}

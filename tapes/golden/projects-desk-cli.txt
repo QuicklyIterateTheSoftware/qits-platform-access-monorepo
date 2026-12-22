@@ -1,0 +1,49 @@
+==== $ qits projects desk prompt --project 00000000-0000-4000-8000-000000000001 What is ready for dev? (exit 0)
+  # a project whose front desk is running
+  $ qits projects desk prompt --project 00000000-0000-4000-8000-000000000001 What is ready for dev?
+  Project contract-00000001: delivered to the front desk (command desk-command-1).
+
+==== $ qits projects desk answer --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits projects desk answer --project 00000000-0000-4000-8000-000000000001
+  Project contract-00000001: the last answer of the front desk
+  at       2026-01-01 00:00:00 UTC
+  state    RUNNING
+  command  desk-command-1
+  session  desk-session-1
+
+  Two tickets are ready for dev.
+
+==== $ qits projects desk triggers --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project whose desk received a trigger message
+  $ qits projects desk triggers --project 00000000-0000-4000-8000-000000000001
+  OPENED                   STATE      EVENTS  SOURCES        ATTEMPTS  ACCEPTED                 CONFIRMED  ISSUE
+  2026-01-01 00:00:00 UTC  DELIVERED  2       work-verifie…  1         2026-01-01 00:00:00 UTC  -          -
+
+==== $ qits projects agents list --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project whose named agent is running
+  $ qits projects agents list --project 00000000-0000-4000-8000-000000000001
+  NAME        SURFACE             STATE  SESSION               COMMAND
+  desk        project.work        IDLE   desk-session-1        desk-command-1
+  ui-builder  project.ui-builder  IDLE   ui-builder-session-1  ui-builder-command-1
+
+==== $ qits projects agents prompt --project 00000000-0000-4000-8000-000000000001 --name ui-builder Pitch a calmer header. (exit 0)
+  $ qits projects agents prompt --project 00000000-0000-4000-8000-000000000001 --name ui-builder Pitch a calmer
+  header.
+  Project contract-00000001: delivered to agent ui-builder (command ui-builder-command-1).
+
+==== $ qits projects agents answer --project 00000000-0000-4000-8000-000000000001 --name ui-builder (exit 0)
+  $ qits projects agents answer --project 00000000-0000-4000-8000-000000000001 --name ui-builder
+  Project contract-00000001: the last answer of agent ui-builder
+  at       2026-01-01 00:00:00 UTC
+  state    IDLE
+  command  ui-builder-command-1
+  session  ui-builder-session-1
+
+  Pitched one snapshot: the header without its banner.
+
+==== $ qits projects agent-sessions --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a daemon that drove one agent session
+  $ qits projects agent-sessions --project 00000000-0000-4000-8000-000000000001
+  KIND     ID                         PARENT  KEY  MESSAGES  STARTED                  DETAIL
+  session  00000000-0000-4000-8000-…  -       -    12        2026-10-01 12:00:01 UTC  command 00000000-0000-400…
+

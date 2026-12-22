@@ -1,0 +1,28 @@
+==== $ qits agents files list 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # a workspace daemon with an agent whose worktree holds files
+  $ qits agents files list 00000000-0000-4000-8000-0000000000a1
+  .gitignore
+  .gitmodules
+  README.md
+  libs/child/lib.txt
+  pom.xml
+  src/main/java/app/Login.java
+  src/test/java/app/LoginTest.java
+  node_modules/  (2 entries, not listed: --path node_modules)
+
+==== $ qits agents files read 00000000-0000-4000-8000-0000000000a1 src/main/java/app/Login.java (exit 0)
+  $ qits agents files read 00000000-0000-4000-8000-0000000000a1 src/main/java/app/Login.java
+  package app;
+
+  class Login {
+    String user(String name) {
+      return name.strip();
+    }
+  }
+
+==== $ qits agents files detect 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  $ qits agents files detect 00000000-0000-4000-8000-0000000000a1
+  FRAMEWORK     ROOT  LABEL           FILES
+  java-quarkus  -     Java / Quarkus  3
+  src/main/java/app/Login.java  <-  src/test/java/app/LoginTest.java
+

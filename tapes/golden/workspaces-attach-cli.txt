@@ -1,0 +1,26 @@
+==== $ qits workspaces attach 00000000-0000-4000-8000-000000000100 --workspace 1
+  # a workspace daemon with an agent running
+  $ qits workspaces attach 00000000-0000-4000-8000-000000000100 --workspace 1
+  qits: attached to command 00000000-0000-4000-8000-000000000100; Ctrl-] detaches
+
+==== the platform sends
+  # a workspace daemon with an agent running
+  $ qits workspaces attach 00000000-0000-4000-8000-000000000100 --workspace 1
+  qits: attached to command 00000000-0000-4000-8000-000000000100; Ctrl-] detaches
+  $ npm test
+. running 212 tests
+
+==== press Ctrl+] (exit 0)
+  # a workspace daemon with an agent running
+  $ qits workspaces attach 00000000-0000-4000-8000-000000000100 --workspace 1
+  qits: attached to command 00000000-0000-4000-8000-000000000100; Ctrl-] detaches
+  $ npm test
+. running 212 tests
+  qits: detached; the command keeps running
+
+==== $ qits workspaces agents sign-in open --workspace 1 --harness CLAUDE (exit 0)
+  # a workspace daemon with a harness nobody signed in
+  $ qits workspaces agents sign-in open --workspace 1 --harness CLAUDE
+  Opened the sign-in terminal on slot 1: command 00000000-0000-4000-8000-000000000100. Attach to it with `qits w
+  orkspaces attach 00000000-0000-4000-8000-000000000100 --workspace 1`.
+

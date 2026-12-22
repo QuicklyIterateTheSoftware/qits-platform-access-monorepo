@@ -1,0 +1,137 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /release-request, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ release-request ──────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   approve             ▸ Approve the fold a release request is on, so it may release once its gates are gr │
+   │   builds                Show a release request's history by fold: every commit the request folded onto, t │
+   │   cancel-step           Stop a release step that is queued or running, then show it.                      │
+   │   comments              A release request's review threads: comments on the request, each thread either o │
+   │   create                Ask for a branch to be released once its builds are green.                        │
+   │   decline               Decline the fold a release request is on, so it does not release.                 │
+   │   dependencies          Show the dependency bumps a release request's fold carries: for each dependency i │
+   │   hold-deploy           Hold a release request's deploy for a person's approval, or release the hold with │
+   │   join                  Add a branch to an open release request.                                          │
+   │   list                  List release requests: of the whole project, or of one repository with --reposito │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits release-request
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project           ▸                                                                                   │
+   │   --state               (any)                                                                             │
+   │   --limit               (any)                                                                             │
+   │   --last                (any)                                                                             │
+   │   --repository          (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (3 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits release-request list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--project
+   qits tui · qits.example.test · signed in as jordan
+   ┌ release-request ▸ list ─────────────────────────────────────────────────────────────────────── /--project ┐
+>  │ * --project           ▸                                                                                   │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits release-request list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --project ────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ contract-00000001  Contract project  00000000-0000-4000-8000-000000000001                             │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits release-request list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project           ▸ contract-00000001                                                                 │
+   │   --state               (any)                                                                             │
+   │   --limit               (any)                                                                             │
+   │   --last                (any)                                                                             │
+   │   --repository          (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (3 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits release-request list --project contract-00000001
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --project           ▸ contract-00000001                                                                 │
+   │   --state               (any)                                                                             │
+   │   --limit               (any)                                                                             │
+   │   --last                (any)                                                                             │
+   │   --repository          (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (3 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits release-request list --project contract-00000001
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ ID        REPOSITORY  QUEUE     NODE        NOW         ENDS        STATE      FREEZE  APPROVAL  PRIORITY │
+   │ csa-rr-2  contract-…  RUNNING   workstati…  build/npm…  -           FOLDED     1/3     -         MEDIUM   │
+   │ csa-rr-3  contract-…  NEXT #1   workstati…  MEMORY on…  ~2026-01-…  FOLDED     1/3     -         MEDIUM   │
+   │ csa-rr-4  contract-…  WAITING   -           REQUEST:…   -           QUEUED     queued  -         MEDIUM   │
+   │ csa-rr-1  contract-…  FINISHED  -           -           -           FINALIZED  1/3     -         MEDIUM   │
+   │ Not shown, for the terminal is too narrow: ITEMS, VERSION, UPDATED.                                       │
+   │                                                                                                           │
+  (6 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a project with steps running, next and waiting
+  $ qits tui
+
