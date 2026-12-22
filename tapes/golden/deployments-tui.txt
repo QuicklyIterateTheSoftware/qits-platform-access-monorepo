@@ -1,0 +1,152 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   events              Commands: names, show.                                                              │
+   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
+   │   maintenance         Jobs of qits-maintenance.                                                           │
+   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
+   │   observe             Commands: issues, rules, sources, store.                                            │
+   │   onboarding          Commands: audit, tokens.                                                            │
+   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /deployments, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ deployments ──────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   applications      ▸ List every application the deployer deploys, one row per environment it is in: its  │
+   │   environments        List the environments the deployer deploys into: id, name, network, whether it is t │
+   │   list                List one environment's deployments: each application's deployments with their versi │
+   │   requests            Deployment requests at qits-deployments: what a release asks to deploy, and the gat │
+   │   resolver-drift      Show which private services resolve through other DNS servers than a deployment wou │
+   │   settings            The settings qits-deployments hands an application in an environment: one value per │
+   │                                                                                                           │
+  (3 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /settings, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ deployments ▸ settings ───────────────────────────────────────────────────────────────────────────────────┐
+>  │   delete            ▸ Delete one setting of an application in an environment.                             │
+   │   list                List an application's settings, of every environment or of the one --environment na │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments settings
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ deployments ▸ settings ▸ list ────────────────────────────────────────────────────────────────────────────┐
+>  │ * --application     ▸                                                                                     │
+   │   --environment       (any)                                                                               │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments settings list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--application
+   qits tui · qits.example.test · signed in as jordan
+   ┌ deployments ▸ settings ▸ list ──────────────────────────────────────────────────────────── /--application ┐
+>  │ * --application     ▸                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments settings list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --application ────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ contract-app-00000001  contract-00000001  00000000-0000-4000-8000-000000000001  contract-app-00000001 │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments settings list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ deployments ▸ settings ▸ list ──────────────────────────────────────────────────────────── /--application ┐
+>  │ * --application     ▸ contract-app-00000001                                                               │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments settings list --application contract-app-00000001
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Escape
+   qits tui · qits.example.test · signed in as jordan
+   ┌ deployments ▸ settings ▸ list ────────────────────────────────────────────────────────────────────────────┐
+>  │ * --application     ▸ contract-app-00000001                                                               │
+   │   --environment       (any)                                                                               │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments settings list --application contract-app-00000001
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ deployments ▸ settings ▸ list ────────────────────────────────────────────────────────────────────────────┐
+>  │ * --application     ▸ contract-app-00000001                                                               │
+   │   --environment       (any)                                                                               │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits deployments settings list --application contract-app-00000001
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ APPLICATION            ENVIRONMENT        KEY        VALUE  UPDATED BY                                    │
+   │ contract-app-00000001  contract-00000001  API_TOKEN  -      an-operator                                   │
+   │ contract-app-00000001  contract-00000001  LOG_LEVEL  info   an-operator                                   │
+   │                                                                                                           │
+  (9 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # an application with settings in an environment
+  $ qits tui
+

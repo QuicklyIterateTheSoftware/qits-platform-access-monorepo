@@ -8,7 +8,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
@@ -35,6 +37,10 @@ const publishAlias = "qits-publish"
 // version is set by the release: -ldflags "-X main.version=...".
 var version = "unknown"
 
+// clock is a fixed time (RFC 3339) for the recordings in tapes/. A release has
+// none.
+var clock string
+
 func main() {
 	shipped, err := index.Shipped()
 	if err != nil {
@@ -44,12 +50,13 @@ func main() {
 	env := platform.ProcessEnv()
 	var app *cli.App
 	commands := func() (*catalog.Command, error) { return app.Catalog() }
-	handWritten := append(handWritten, manual.Skill(commands), tui.Command(commands))
-	handWritten = append(handWritten, mcpserver.Command(shipped, handWritten))
 	services := &platform.Platform{Env: env, Err: os.Stderr}
+	if at, err := time.Parse(time.RFC3339, clock); err == nil {
+		services.Now = func() time.Time { return at }
+	}
 	app = &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten,
+		Platform: services, Version: version, Spawn: spawn, HandWritten: allWritten(shipped, commands),
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
 	}
 	args := os.Args[1:]
@@ -57,6 +64,12 @@ func main() {
 		args = append([]string{"artifacts", "publish"}, args...)
 	}
 	os.Exit(app.Run(context.Background(), args))
+}
+
+// allWritten adds the commands that need the list of all commands.
+func allWritten(shipped index.Index, commands func() (*catalog.Command, error)) []handwritten.Command {
+	all := append(slices.Clone(handWritten), manual.Skill(commands), tui.Command(commands))
+	return append(all, mcpserver.Command(shipped, all))
 }
 
 // terminal says whether a person would have to type the input.

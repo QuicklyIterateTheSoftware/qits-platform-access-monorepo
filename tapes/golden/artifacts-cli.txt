@@ -1,0 +1,85 @@
+==== $ qits artifacts daemon versions --name contract-daemon (exit 0)
+  # a daemon with two versions
+  $ qits artifacts daemon versions --name contract-daemon
+  VERSION   SIZE BYTES  DIGEST                                              PUBLISHED AT             ACCESSED AT
+  2026.2.0  24          sha256:6caecc97403739b2273c00a43c649e5efdebddde20…  2026-01-01 00:00:00 UTC  -
+  2026.1.0  24          sha256:b64194627597174960c6080e8c97b782a9093df02b…  2026-01-01 00:00:00 UTC  -
+
+==== $ qits artifacts docs versions --site contract-docs-site (exit 0)
+  # a docs site published by two releases
+  $ qits artifacts docs versions --site contract-docs-site
+  VERSION   FILE COUNT  SIZE BYTES  PUBLISHED AT             ACCESSED AT
+  2100.2.0  1           87          2026-01-01 00:00:00 UTC  -
+  2100.1.0  1           46          2026-01-01 00:00:00 UTC  2026-01-01 00:00:00 UTC
+
+==== $ qits artifacts image list (exit 0)
+  # an image with a manifest no tag names
+  $ qits artifacts image list
+  NAME            TAG COUNT  MANIFEST COUNT  SIZE BYTES
+  contract-image  1          2               5272
+
+==== $ qits artifacts image tags --name contract-image (exit 0)
+  $ qits artifacts image tags --name contract-image
+  TAG       DIGEST                                              SIZE BYTES  CREATED AT               ACCESSED AT
+  2100.1.0  sha256:1b91a3dfff59dad5c1d9c7e557ca94e67e96aabad3…  2636        2026-01-01 00:00:00 UTC  -
+
+==== $ qits artifacts image manifests --name contract-image (exit 0)
+  $ qits artifacts image manifests --name contract-image
+  DIGEST                                                                   TAGS      MEDIA TYPE  SIZE BYTES  CRE
+  ATED AT  ACCESSED AT
+  sha256:1b91a3dfff59dad5c1d9c7e557ca94e67e96aabad34050385263cffe926ed7a2  2100.1.0  applicati…  2636        202
+  6-01-0…  -
+  sha256:570c2d49cb04b6bd13c788e386a5fac7f82e145d1cf0b27e79140af114e3c9e9  -         applicati…  2636        202
+  6-01-0…  -
+
+==== $ qits artifacts maven versions --name eu.wohlben.qits:contract-maven (exit 0)
+  # a maven coordinate with an sbom on one of two versions
+  $ qits artifacts maven versions --name eu.wohlben.qits:contract-maven
+  VERSION   FILES                                                     SIZE BYTES  PUBLISHED AT
+  2100.1.0  contract-maven-2100.1.0.jar, contract-maven-2100.1.0.pom  228         2026-01-01 00:00:00 UTC
+  2100.2.0  contract-maven-2100.2.0.jar, contract-maven-2100.2.0.pom  228         2026-01-01 00:00:00 UTC
+
+==== $ qits artifacts npm versions --name @contract/contract-scoped (exit 0)
+  # a scoped npm package with an sbom on one of two versions
+  $ qits artifacts npm versions --name @contract/contract-scoped
+  VERSION   DIST TAGS     TARBALL SIZE BYTES  PUBLISHED AT
+  2100.1.0  -             2071                2026-01-01 00:00:00 UTC
+  2100.2.0  latest, main  2071                2026-01-01 00:00:00 UTC
+
+==== $ qits artifacts sbom versions --name contract-module --type go (exit 0)
+  # a go module with an sbom
+  $ qits artifacts sbom versions --name contract-module --type go
+  VERSION         SPEC VERSION  SIZE BYTES  CREATED AT               DIGEST
+  2100.101.10101  1.6           1264        2026-01-01 00:00:00 UTC  sha256:a27ede24a052b90cb770d6176c86d70ee23…
+
+==== $ qits artifacts mirror repositories (exit 0)
+  # the default caches
+  $ qits artifacts mirror repositories
+  NAME     TYPE         UPSTREAM                        EVICTION WINDOW  CREATED AT
+  central  maven-proxy  https://repo1.maven.org/maven2  P90D             2026-01-01 00:00:00 UTC
+  golang   go-proxy     https://proxy.golang.org        P90D             2026-01-01 00:00:00 UTC
+  google   maven-proxy  https://maven.google.com        P90D             2026-01-01 00:00:00 UTC
+  hub      oci-mirror   docker.io                       P30D             2026-01-01 00:00:00 UTC
+  npmjs    npm-proxy    https://registry.npmjs.org      P30D             2026-01-01 00:00:00 UTC
+  quay     oci-mirror   quay.io                         P30D             2026-01-01 00:00:00 UTC
+  redhat   oci-mirror   registry.access.redhat.com      P30D             2026-01-01 00:00:00 UTC
+
+==== $ qits artifacts mirror upstreams (exit 0)
+  $ qits artifacts mirror upstreams
+  HOST                        NAMESPACE  CACHED IMAGES  CREATED AT
+  docker.io                   hub        0              2026-01-01 00:00:00 UTC
+  quay.io                     quay       0              2026-01-01 00:00:00 UTC
+  registry.access.redhat.com  redhat     0              2026-01-01 00:00:00 UTC
+
+==== $ qits artifacts mirror packages --repository hub (exit 0)
+  # a mirror holding a pinned and an unpinned tag
+  $ qits artifacts mirror packages --repository hub
+  NAME          VERSIONS  SIZE BYTES  LAST ACCESSED AT
+  library/node  2         800         -
+
+==== $ qits artifacts mirror packages --repository contract-absent-root (exit 1)
+  # no cache root of that name
+  $ qits artifacts mirror packages --repository contract-absent-root
+  GET https://registry.qits.example.test/artifacts/api/mirror/repositories/contract-absent-root/packages answere
+  d HTTP 404
+

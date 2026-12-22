@@ -1,0 +1,65 @@
+==== $ qits deployments environments (exit 0)
+  # an environment
+  $ qits deployments environments
+  ID                                    NAME               NETWORK              DESIGNATED  CREATED AT
+  00000000-0000-4000-8000-000000000001  contract-00000001  qits-env-contract-…  no          2026-01-01 00:00:00…
+
+==== $ qits deployments applications (exit 0)
+  # an application running in an environment
+  $ qits deployments applications
+  NAME                   ENVIRONMENT NAME   ENVIRONMENT ID      REPO ID              BRANCH  CREATED AT
+  contract-app-00000001  contract-00000001  00000000-0000-400…  contract-app-00000…  -       2026-01-01 00:00:0…
+
+==== $ qits deployments list --environment 00000000-0000-4000-8000-000000000001 (exit 0)
+  # an application deployed in an environment
+  $ qits deployments list --environment 00000000-0000-4000-8000-000000000001
+  APPLICATION NAME       VERSION          STATUS  CREATED AT        FINISHED AT        ID                 DETAIL
+  contract-app-00000001  2026.101.120000  ACTIVE  2026-01-01 00:0…  2026-01-01 00:00…  00000000-0000-40…  -
+
+==== $ qits deployments resolver-drift (exit 0)
+  # a private service whose resolvers drift
+  $ qits deployments resolver-drift
+  SERVICE             APPLICATION     LIVE                     VERDICT
+  dev-contract-drift  contract-drift  10.231.0.5, 185.12.64.1  rolling
+  dev-contract-match  contract-match  10.231.0.9, 185.12.64.1  match
+
+==== $ qits deployments resolver-drift align (exit 0)
+  $ qits deployments resolver-drift align
+  SERVICE             APPLICATION     LIVE                     VERDICT
+  dev-contract-drift  contract-drift  10.231.0.5, 185.12.64.1  rolling
+  dev-contract-match  contract-match  10.231.0.9, 185.12.64.1  match
+
+==== $ qits deployments settings list --application contract-app-00000001 --environment contract-00000001 (exit 0)
+  # an application with settings in an environment
+  $ qits deployments settings list --application contract-app-00000001 --environment contract-00000001
+  APPLICATION            ENVIRONMENT        KEY        VALUE  UPDATED BY
+  contract-app-00000001  contract-00000001  API_TOKEN  -      an-operator
+  contract-app-00000001  contract-00000001  LOG_LEVEL  info   an-operator
+
+==== $ qits deployments settings list --application contract-app-00000001 --environment contract-00000001 -o json (exit 0)
+  $ qits deployments settings list --application contract-app-00000001 --environment contract-00000001 -o json
+  {
+    "settings" : [ {
+      "application" : "contract-app-00000001",
+      "environment" : "contract-00000001",
+      "key" : "API_TOKEN",
+      "value" : null,
+      "secret" : true,
+      "updatedAt" : "2026-01-01T00:00:00Z",
+      "updatedBy" : "an-operator"
+    }, {
+      "application" : "contract-app-00000001",
+      "environment" : "contract-00000001",
+      "key" : "LOG_LEVEL",
+      "value" : "info",
+      "secret" : false,
+      "updatedAt" : "2026-01-01T00:00:00Z",
+      "updatedBy" : "an-operator"
+    } ]
+  }
+
+==== $ qits deployments settings delete --application contract-app-00000001 --environment contract-00000001 --key LOG_LEVEL (exit 0)
+  $ qits deployments settings delete --application contract-app-00000001 --environment contract-00000001 --key L
+  OG_LEVEL
+  Done.
+

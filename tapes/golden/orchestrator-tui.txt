@@ -1,0 +1,74 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   events              Commands: names, show.                                                              │
+   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
+   │   maintenance         Jobs of qits-maintenance.                                                           │
+   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
+   │   observe             Commands: issues, rules, sources, store.                                            │
+   │   onboarding          Commands: audit, tokens.                                                            │
+   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /orchestrator, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ orchestrator ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   processes         ▸ List every technical process the orchestrator knows: its kind, its name, whether it │
+   │   run                 Show one execution: its status, trigger and summary, and each of its steps with its │
+   │   runs                List one kind's executions, newest first: id, status, what started it (a person or  │
+   │   start               Start an execution of one process now, beside its schedule, and print its id.       │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits orchestrator
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /processes, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ orchestrator ▸ processes ─────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits orchestrator processes
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ orchestrator ▸ processes ─────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits orchestrator processes
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ KIND        NAME                DRY RUNNABLE  STEPS                                                       │
+   │ gc          Garbage collection  yes           21                                                          │
+   │ sbom-check  SBOM check          no            1                                                           │
+   │ scan        Manifest scan       no            4                                                           │
+   │                                                                                                           │
+  (8 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # the scan process
+  $ qits tui
+

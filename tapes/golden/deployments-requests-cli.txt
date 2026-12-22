@@ -1,0 +1,42 @@
+==== $ qits deployments requests show --request 00000000-0000-4000-8000-000000000002 (exit 0)
+  # a deployment request held for approval
+  $ qits deployments requests show --request 00000000-0000-4000-8000-000000000002
+  deploymentRequest.id                         00000000-0000-4000-8000-000000000002
+  deploymentRequest.applicationName            contract-app-00000001
+  deploymentRequest.version                    2026.101.120000
+  deploymentRequest.releaseRequestQualifiedId  contract-app-rr-1
+  deploymentRequest.qualityGate                UNMET
+  deploymentRequest.gateDetail                 held for manual approval on contract-app-rr-1
+  deploymentRequest.approvedBy                 -
+  deploymentRequest.approvedAt                 -
+  deploymentRequest.declinedBy                 -
+  deploymentRequest.declinedAt                 -
+  deployment.id                                -
+  deployment.status                            -
+
+==== $ qits deployments requests approve --request 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ qits deployments requests approve --request 00000000-0000-4000-8000-000000000002
+  deploymentRequest.id                         00000000-0000-4000-8000-000000000002
+  deploymentRequest.applicationName            contract-app-00000001
+  deploymentRequest.version                    2026.101.120000
+  deploymentRequest.releaseRequestQualifiedId  contract-app-rr-1
+  deploymentRequest.qualityGate                MET
+  deploymentRequest.gateDetail                 approved by an-operator
+  deploymentRequest.approvedBy                 an-operator
+  deploymentRequest.approvedAt                 2026-01-01 00:00:00 UTC
+  deployment.id                                00000000-0000-4000-8000-000000000003
+  deployment.status                            QUEUED
+
+==== $ qits deployments requests decline --request 00000000-0000-4000-8000-000000000002 --note "the change is wrong" (exit 0)
+  # a deployment request held for decline
+  $ qits deployments requests decline --request 00000000-0000-4000-8000-000000000002 --note "the change is wrong
+  "
+  deploymentRequest.id                         00000000-0000-4000-8000-000000000002
+  deploymentRequest.applicationName            contract-app-00000001
+  deploymentRequest.version                    2026.103.120000
+  deploymentRequest.releaseRequestQualifiedId  contract-app-rr-2
+  deploymentRequest.qualityGate                UNMET
+  deploymentRequest.gateDetail                 declined by an-operator: the change is wrong
+  deploymentRequest.declinedBy                 an-operator
+  deploymentRequest.declinedAt                 2026-01-01 00:00:00 UTC
+
