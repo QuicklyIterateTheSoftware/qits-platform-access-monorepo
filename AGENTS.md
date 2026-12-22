@@ -66,6 +66,8 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
     internal/catalog   every command, as the TUI and `qits help skill` show it
     internal/tui       `qits tui`: reads the catalog only
+    internal/choices   the values an argument can have, from a table of another command: for the TUI and TAB
+    internal/complete  `qits completions`, and the hidden `qits complete!` that its scripts run on TAB
     internal/manual    `qits help skill` and `qits help guide`
     internal/{targets,observe,deployments,egress,events,dns,toggles,uibuilder,artifacts}  the commands
                        of these groups; text.go has their help
@@ -80,6 +82,15 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 - **The TUI names no command** (`TestNoCommandIsNamed`). A command in Go says with `Behaves` how it
   runs. The values of an option come from the command its `completes` names: the TUI runs it with the
   options both have, and takes the first column of its table.
+- **Values for TAB and the TUI:** an argument written in Go names the command that lists its values
+  (`Completes`, with `Column` when they are not in the first one, and `Within` for `qits-12`), or
+  `Offers` the usual ones, or says it is a `Path`. A generated option without a source has that of the
+  same option of a command in Go of its group. The source must only read.
+- **TAB** (`internal/complete`) prints no error and evaluates no answer. Lists are made by a second
+  `qits`, which is never stopped, since it may be refreshing the session. Only `main` names that
+  program: a test that started itself took the machine down on 2026-12-22.
+  After a change of `zsh.sh` run `scripts/test-completions.sh`: it needs Docker, and presses TAB in old
+  and new shells. Without zsh, `go test` skips the zsh cases and only checks that this was done.
 - **The copy of the guide:** `internal/manual/workstation.md` is for people who are not signed in yet.
   When the guide changes: `qits help guide --for workstation > internal/manual/workstation.md`.
 - **Texts of groups:** a service's spec describes its groups. `internal/catalog/texts.json` has the

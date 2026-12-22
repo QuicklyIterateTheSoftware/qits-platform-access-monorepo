@@ -12,7 +12,7 @@ A test fails when a command written in Go has no line here that says so.
 | change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (101). M: one new combined operation (32). L: more (2). | 135 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 57 |
 
-These are the 282 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). The hidden `help guide` and `help skill` are listed but not counted.
+These are the 282 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). `completions` and the hidden `help guide` and `help skill` are listed but not counted.
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -62,6 +62,7 @@ Names, options and JSON must stay (stop rule of the epic). These lines would bre
 | `mcp` | - | - | none | no JSON form | exists only in Go | no tool | hand-written | server: the commands as MCP tools, until stopped |
 | `tui` | - | - | none | - | - | no tool | hand-written | interactive screen |
 | `help guide` | `GET /projects/api/guide`; with `--list` `GET /projects/api/guide/variants` | `--for` (default depends on where it runs), `--list` (chooses the operation), `--hash-only` | none | no JSON form; prints two fields of the answer as text | exit 1 with `--hash-only` when there is no hash | read | hand-written | default by run mode, two operations, text picked out of the answer, and a copy of the workstation guide for who is not signed in |
+| `completions` | - | - | none | no JSON form | exists only in Go; without a shell it takes the calling one, exit 2 when it cannot tell | no tool | hand-written | prints the script for TAB in bash or zsh |
 | `help skill` | - | - | none | - | - | no tool | hand-written | prints the command tree itself |
 
 ## worktree

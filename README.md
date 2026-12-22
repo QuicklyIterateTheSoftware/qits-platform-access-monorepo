@@ -84,6 +84,7 @@ Commands:
 - `qits update` updates `qits` itself to the newest released version; a signed-in `qits` on a
   workstation also does it by itself, at most once an hour, in the background. `qits -V` prints the
   version — see below.
+- `qits completions` prints the script with which TAB completes `qits` in bash and zsh — see below.
 - `qits tui` opens an interactive screen over all of the above: pick a command instead of
   remembering it, and see it run in the lower half — see below.
 
@@ -272,6 +273,33 @@ rules, and each command with its options, examples and exit codes. It is hidden 
 To give it to Claude Code:
 
     mkdir -p ~/.claude/skills/qits && qits help skill > ~/.claude/skills/qits/SKILL.md
+
+## qits completions
+
+TAB completes commands, options and their values. For every new shell, add this line to `~/.bashrc`:
+
+    source <(qits completions)
+
+and the same line to `~/.zshrc`:
+
+    source <(qits completions)
+
+It must stand behind the line that puts `qits` on `PATH`. It takes about 5 ms and needs neither a
+sign-in nor the network.
+
+- **bash 4.4 and newer.** The package bash-completion is not needed. A second TAB lists the choices
+  with what they are. Aliases such as `alias q=qits` work when they are defined before the line.
+- **zsh.** The line may stand before or after `compinit`. When nothing has started `compinit` by the
+  first prompt, the script starts it, without a dump file.
+- **Values from the platform:** projects, repositories, branches, release requests, work items,
+  agents, targets and others. They depend on the options already in the line: `--repository` lists
+  those of `--project`. For a work item, TAB first gives the project (`qits-`), then its items.
+- **TAB only reads.** Signed out, offline or after about 1.5 seconds it offers what it knows without
+  the platform. A list that came too late is there at the next TAB. A list is kept for 30 seconds in
+  `~/.cache/qits/completions`.
+- **After an update** nothing has to be loaded again: the script asks the installed `qits` each time.
+
+Without `bash` or `zsh` behind it, the command prints the script of the shell that runs it.
 
 ## qits tui
 

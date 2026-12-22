@@ -15,7 +15,7 @@ func TestFromTable(t *testing.T) {
 		{"No projects.\n", "", ""},
 		{"", "", ""},
 		{"NAME    ID\n日本    1\nü       2\n", "ID", "1|日本|日本    1 2|ü|ü       2"}, // a wide character takes two cells
-		{"NAME\na\\u001B[31m\na …\na\u202eb\n�\nok\n", "", "ok||ok"},            // not what the service has
+		{"NAME\na\\u001B[31m\na …\na\u202eb\n�\nok\n", "", "ok||ok"},             // not what the service has
 	} {
 		var got []string
 		for _, choice := range FromTable(c.table, c.column) {

@@ -18,7 +18,7 @@ for image in "${images[@]}"; do
     shell=bash
     [[ $image == *zsh* ]] && shell=zsh
     echo "== $image"
-    docker run --rm --init --memory 1g --network none --user 1000:1000 -v "$out:/t:ro" --tmpfs /tmp:exec,mode=1777 --workdir /tmp \
+    timeout 180 docker run --rm --init --memory 1g --memory-swap 1g --pids-limit 200 --network none --user 1000:1000 -v "$out:/t:ro" --tmpfs /tmp:exec,mode=1777 --workdir /tmp \
         -e "QITS_TEST_SHELLS=$shell" -e QITS_TEST_PROGRAM=/t/qits --entrypoint /t/tests "$image" -test.v -test.run '^TestTAB'
 done
 if [[ " ${images[*]} " == *" zshusers/zsh:5.9 "* ]]; then
