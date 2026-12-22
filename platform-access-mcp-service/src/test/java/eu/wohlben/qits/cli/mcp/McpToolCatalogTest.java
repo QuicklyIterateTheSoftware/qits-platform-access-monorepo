@@ -314,6 +314,8 @@ class McpToolCatalogTest {
                 "state", "limit", "output").doesNotContainKey("release-url");
         assertThat(properties(tool("release-request_step"))).containsKeys("step-id", "logs", "follow", "project");
         assertThat(required(tool("release-request_step"))).contains("step-id");
+        assertThat(properties(tool("release-request_preparers"))).containsKey("output").doesNotContainKey("release-url");
+        assertThat(required(tool("release-request_preparers"))).isEmpty();
         assertThat(properties(tool("release-request_cancel-step"))).containsKeys("step-id", "reason", "project");
         assertThat(required(tool("release-request_rerun-step"))).contains("step-id");
     }
@@ -497,7 +499,7 @@ class McpToolCatalogTest {
                 "release-request_list", "release-request_dependencies", "release-request_builds",
                 "release-request_parity", "parity_list",
                 "release-request_comments",
-                "release-request_steps", "release-request_step",
+                "release-request_steps", "release-request_step", "release-request_preparers",
                 "maintenance_bumps", "maintenance_sbom_versions", "maintenance_adoption_latest",
                 "maintenance_adoption_release", "userflows_trace", "orchestrator_processes", "orchestrator_runs", "orchestrator_run",
                 "toggles_list", "toggles_show", "dns_records", "dns_shadow", "onboarding_tokens_list", "onboarding_audit",

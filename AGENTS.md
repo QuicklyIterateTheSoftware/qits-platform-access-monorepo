@@ -893,7 +893,9 @@ release-request steps` and the TUI's step list (`listProjectReleaseSteps`), the 
 (`cancelReleaseRequestStep`), all in `a project with steps running, next and waiting`, which also holds
 `list`'s queue (`listProjectReleaseRequests`, `listRepositoryReleaseRequests`); `step`'s log
 (`getReleaseRequestStepLog`) and `rerun-step`'s door (`rerunReleaseRequestStep`) in `a mirrored release
-request whose build failed`. A step row's fields that are null until the step gets that far are bound
+request whose build failed`. `qits release-request preparers` (qits-4253, `getReleasePreparers`) is in `a
+release preparer with a command running and one waiting` and `an idle release preparer and one whose target
+is gone`. A step row's fields that are null until the step gets that far are bound
 type-or-null where the recording holds a value (`CliPact.valued`). The table is bound to qits-release's published golden masters
 (`qits-release-golden-masters`, pinned by `qits.release-golden-masters.version`; qits-3669), which
 replaced a hand-written stand-in; `pacts/qits-platform-access-monorepo_qits-release-service.json`

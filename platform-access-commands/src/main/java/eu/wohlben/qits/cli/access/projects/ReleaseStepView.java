@@ -5,6 +5,7 @@ import eu.wohlben.qits.cli.access.observe.SafeText;
 import eu.wohlben.qits.cli.access.platform.Table;
 
 import java.io.PrintStream;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayDeque;
@@ -112,7 +113,7 @@ final class ReleaseStepView {
 
     static void printSteps(PrintStream out, List<JsonNode> steps) {
         Table.print(out, "", List.of("QUEUE", "ID", "REQUEST", "REPOSITORY", "STEP", "STATE", "EXIT", "TARGET",
-                        "MEMORY MB", "SINCE", "TOOK", "ENDS", "REASON"),
+                        "MEMORY MB", "SINCE", "TOOK", "ENDS", "REASON", "JOB"),
                 steps.stream().map(s -> List.of(
                         Table.cell(queue(s.path("queue")), 12),
                         Table.cell(text(s, "id"), 12),
@@ -126,7 +127,102 @@ final class ReleaseStepView {
                         Table.time(since(s)),
                         took(s),
                         ends(s),
-                        Table.cell(reason(s), 80))).toList());
+                        Table.cell(reason(s), 80),
+                        job(s))).toList());
+    }
+
+    /**
+     * {@code 42474 fold in container} (qits-4253): the job that runs the step, its worktree and its place.
+     * A fold and a release are named by their kind, since the request says the rest; an automation by its
+     * name and a source branch by its own. A dash for a step from before jobs.
+     */
+    static String job(JsonNode step) {
+        String id = text(step, "jobId");
+        if (id.isEmpty()) {
+            return "-";
+        }
+        String worktree = switch (text(step, "worktreeKind")) {
+            case "FOLD" -> "fold";
+            case "RELEASE" -> "release";
+            case "RELEASE_COMMIT" -> "release commit";
+            default -> text(step, "worktree");
+        };
+        String place = text(step, "place").toLowerCase(Locale.ROOT);
+        return Table.cell(id, 12) + (worktree.isEmpty() ? "" : " " + Table.cell(worktree, 40))
+                + (place.isEmpty() ? "" : " in " + Table.cell(place, 20));
+    }
+
+    /** One row per release preparer (qits-4253), in the service's order. */
+    static void printPreparers(PrintStream out, List<JsonNode> preparers, Instant now) {
+        Table.print(out, "", List.of("TARGET", "STATE", "MEMORY MB", "LIMIT MB", "RUNNING", "WAITING", "NOW / LAST"),
+                preparers.stream().map(p -> List.of(
+                        Table.cell(preparerTarget(p), 24),
+                        Table.cell(text(p, "state"), 14),
+                        p.path("memoryHeldMb").asInt() + "/" + p.path("memoryAskedMb").asInt(),
+                        Table.cell(text(p, "memoryLimitMb"), 12),
+                        String.valueOf(commands(p, RUNNING).size()),
+                        String.valueOf(commands(p, WAITING).size()),
+                        Table.cell(preparerNow(p, now), 160))).toList());
+    }
+
+    /** The target's name; the start of its id once the target is gone. */
+    private static String preparerTarget(JsonNode preparer) {
+        String name = text(preparer, "targetName");
+        String id = text(preparer, "targetId");
+        return name.isEmpty() ? id.substring(0, Math.min(8, id.length())) : name;
+    }
+
+    private static List<JsonNode> commands(JsonNode preparer, String state) {
+        List<JsonNode> found = new ArrayList<>();
+        preparer.path("commands").forEach(c -> {
+            if (state.equals(text(c, "state"))) {
+                found.add(c);
+            }
+        });
+        return found;
+    }
+
+    /**
+     * What a preparer does: the commands it runs, else the first one that waits and why. With none, memory
+     * it still holds is work the service does not list (an image push runs there unlisted), never idleness;
+     * else what its lease says, such as a target that is gone, else the last command that ended.
+     */
+    private static String preparerNow(JsonNode preparer, Instant now) {
+        List<JsonNode> running = commands(preparer, RUNNING);
+        if (!running.isEmpty()) {
+            return "now: " + String.join("; ", running.stream()
+                    .map(c -> command(c) + between(text(c, "startedAt"), now)).toList());
+        }
+        String detail = text(preparer, "detail");
+        List<JsonNode> waiting = commands(preparer, WAITING);
+        if (!waiting.isEmpty()) {
+            String why = detail.isEmpty() ? text(waiting.getFirst(), "detail") : detail;
+            return "waiting: " + command(waiting.getFirst()) + (why.isEmpty() ? "" : ": " + why);
+        }
+        int held = preparer.path("memoryHeldMb").asInt();
+        if (held > 0) {
+            return "busy: holds " + held + " MB for work not listed here, such as an image push";
+        }
+        if (!detail.isEmpty()) {
+            return detail;
+        }
+        JsonNode last = preparer.path("lastCommand");
+        if (!last.isObject()) {
+            return "";
+        }
+        Instant ended = stamp(text(last, "finishedAt"));
+        String state = text(last, "state");
+        return "last: " + command(last) + (ended == null ? "" : between(text(last, "startedAt"), ended))
+                + (state.isEmpty() || "SUCCEEDED".equals(state) ? "" : ", " + state);
+    }
+
+    private static String command(JsonNode command) {
+        return text(command, "requestQualifiedId") + " " + phaseStep(command);
+    }
+
+    private static String between(String started, Instant end) {
+        Instant start = stamp(started);
+        return start == null ? "" : ", " + duration(Duration.between(start, end).toSeconds());
     }
 
     /**
@@ -160,6 +256,7 @@ final class ReleaseStepView {
                 row("repository", text(step, "repository")),
                 row("worktree", (text(step, "worktreeKind") + " " + text(step, "worktree")).strip()
                         + generation(step)),
+                row("job", job(step)),
                 row("position", text(step, "position")),
                 row("owner", text(step, "owner")),
                 row("commit", text(step, "sha")),
@@ -225,11 +322,14 @@ final class ReleaseStepView {
         return ended(step) ? Table.time(text(step, "finishedAt")) : predictedFinish(step.path("queue"));
     }
 
-    /** What it waits for while it has not ended; why it failed once it has. */
+    /** What it waits for while it has not ended; why it failed or was skipped once it has. */
     private static String reason(JsonNode step) {
         String waits = text(step.path("queue"), "reason");
         if (!waits.isEmpty()) {
             return waits;
+        }
+        if ("SKIPPED".equals(text(step, "state"))) {
+            return text(step, "detail");
         }
         String failure = text(step, "failure");
         boolean oom = step.path("oomKilled").asBoolean(false);

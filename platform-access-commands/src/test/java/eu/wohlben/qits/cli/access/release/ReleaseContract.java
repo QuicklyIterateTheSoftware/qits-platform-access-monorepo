@@ -49,6 +49,8 @@ public final class ReleaseContract {
 
     static final String FAILED = "a mirrored release request whose build failed";
     static final String STEPS = "a project with steps running, next and waiting";
+    static final String PREPARER_BUSY = "a release preparer with a command running and one waiting";
+    static final String PREPARER_IDLE = "an idle release preparer and one whose target is gone";
     static final String MEMORY = "a mirrored release request waiting for release memory";
     static final String FOLDED_AGAIN = "a release request folded again after its release failed";
 
@@ -96,16 +98,24 @@ public final class ReleaseContract {
 
     /** What the step table and the step view read of a step row (qits-3953). */
     static final List<String> STEP_VIEW = List.of("id", "requestId", "requestQualifiedId", "requestState", "repoId",
-            "repository", "worktreeKind", "worktree", "generation", "position", "phase", "step", "owner", "sha",
+            "repository", "worktreeKind", "worktree", "jobId", "place", "generation", "position", "phase", "step", "owner", "sha",
             "state", "attempt", "queue.group", "queue.position", "queue.reason", "queue.predictedStartAt",
             "queue.predictedFinishAt", "targetId", "targetName", "memoryMb", "memoryHeldMb", "exitCode", "oomKilled",
             "failure", "detail", "queuedAt", "startedAt", "finishedAt", "durationSeconds", "expectedSeconds",
             "logPath");
 
     /** The fields of a step row that are null while the step has not got that far. */
-    static final List<String> STEP_NULLABLE = List.of("queue.position", "queue.reason", "queue.predictedStartAt",
+    static final List<String> STEP_NULLABLE = List.of("jobId", "place", "queue.position", "queue.reason", "queue.predictedStartAt",
             "queue.predictedFinishAt", "targetId", "targetName", "memoryMb", "exitCode", "oomKilled", "failure",
             "detail", "startedAt", "finishedAt", "durationSeconds", "expectedSeconds");
+
+    /** What {@code preparers} reads of a preparer, and of each command that runs or waits there (qits-4253). */
+    static final List<String> PREPARER_VIEW = List.of("targetId", "targetName", "state", "detail", "memoryHeldMb",
+            "memoryAskedMb", "memoryLimitMb");
+    static final List<String> PREPARER_COMMAND = List.of("requestQualifiedId", "phase", "step", "state", "startedAt");
+
+    /** The fields of a preparer that are null for one whose target is gone, or that waits for nothing. */
+    static final List<String> PREPARER_NULLABLE = List.of("targetName", "detail", "memoryLimitMb");
 
     /** What the release request lists read of a request's place in the queue (qits-3953). */
     static final List<String> QUEUE = List.of("requests[].queue.group", "requests[].queue.position",
@@ -219,6 +229,13 @@ public final class ReleaseContract {
 
     private static final Call PROJECT_STEP = (api, params, recorded) ->
             assertStep(api.projectStep(params.get("projectId"), Long.parseLong(params.get("stepRunId"))).path("step"));
+
+    private static final Call PREPARERS = (api, params, recorded) ->
+            assertThat(api.preparers().path("preparers")).isNotEmpty().allSatisfy(p -> {
+                assertThat(ProjectsApi.text(p, "targetId")).isNotBlank();
+                assertThat(ProjectsApi.text(p, "state")).isNotBlank();
+                assertThat(p.path("memoryHeldMb").isNumber()).isTrue();
+            });
 
     private static final Call STEP_LOG = (api, params, recorded) -> {
         JsonNode page = api.stepLog(params.get("repoId"), params.get("requestId"),
@@ -602,6 +619,21 @@ public final class ReleaseContract {
                     .consumes(held(STEPS, "getProjectReleaseStep", prefixed("step.", STEP_VIEW)))
                     .orNull(nullable(STEPS, "getProjectReleaseStep", prefixed("step.", STEP_NULLABLE))));
         }
+        // qits-4253: the preparers, busy and idle. The idle recording's last command is bound in neither
+        // element: it is null for the target that is gone, and a pact cannot say "an object or null" (see
+        // BUILDS_FIELDS). The busy one binds it.
+        rows.add(row("qits release-request preparers", PREPARER_BUSY, "getReleasePreparers", "preparers", PREPARERS)
+                .consumes(held(PREPARER_BUSY, "getReleasePreparers", concat(prefixed("preparers[].", PREPARER_VIEW),
+                        prefixed("preparers[].commands[].", concat(PREPARER_COMMAND, List.of("detail"))),
+                        prefixed("preparers[].lastCommand.", concat(PREPARER_COMMAND, List.of("finishedAt"))))))
+                .orNull(nullable(PREPARER_BUSY, "getReleasePreparers", concat(
+                        prefixed("preparers[].", PREPARER_NULLABLE),
+                        List.of("preparers[].commands[].startedAt", "preparers[].commands[].detail"))))
+                .anyLength("preparers", "preparers[].commands"));
+        rows.add(row("qits release-request preparers", PREPARER_IDLE, "getReleasePreparers", "preparers", PREPARERS)
+                .consumes(held(PREPARER_IDLE, "getReleasePreparers", prefixed("preparers[].", PREPARER_VIEW)))
+                .orNull(nullable(PREPARER_IDLE, "getReleasePreparers", prefixed("preparers[].", PREPARER_NULLABLE)))
+                .anyLength("preparers"));
         rows.add(row("qits release-request step", FAILED, "getReleaseRequestStepLog", "stepLog", STEP_LOG)
                 .consumes("text", "truncated", "next", "source"));
         rows.add(row("qits release-request cancel-step", STEPS, "cancelReleaseRequestStep", "cancelStep",

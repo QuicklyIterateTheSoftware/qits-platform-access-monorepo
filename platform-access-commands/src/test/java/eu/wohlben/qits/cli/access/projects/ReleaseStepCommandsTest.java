@@ -187,6 +187,40 @@ class ReleaseStepCommandsTest {
         assertThat(asked.query()).as("no filter, no query").isNull();
     }
 
+    /** qits-4253: JOB comes last, after the 13 columns a script may split on, which keep their names and order. */
+    @Test
+    void theJobIsTheLastColumnAndASkippedStepSaysWhy() {
+        String done = step(99, "FINISHED", null, null, "SUCCEEDED", 0, null, true);
+        String automation = done.replace("\"worktreeKind\":\"FOLD\"", "\"worktreeKind\":\"AUTOMATION\"")
+                .replace("release/qits-ci-service-rr-12", "pacts-go");
+        platform.answer("GET", STEPS, """
+                {"steps":[%s,%s,%s,%s,%s],"counts":{"running":0,"next":0,"waiting":0,"finished":5}}
+                """.formatted(done, inJob(done, 42474, "CONTAINER"), inJob(automation, 42480, "PREPARER"),
+                inJob(done, 42548, "PREPARER").replace("\"worktreeKind\":\"FOLD\"", "\"worktreeKind\":\"RELEASE\"")
+                        .replace("SUCCEEDED", "SKIPPED")
+                        .replace("\"detail\":null", "\"detail\":\"Kept: prepared at fold 4ddd in job 42474\""),
+                inJob(done, 42547, "PREPARER").replace("\"worktreeKind\":\"FOLD\"",
+                        "\"worktreeKind\":\"RELEASE_COMMIT\"")));
+
+        Result r = run("release-request", "--project", "qits", "steps");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        List<String> lines = r.out().lines().toList();
+        assertThat(lines.getFirst().split(" {2,}")).containsExactly("QUEUE", "ID", "REQUEST", "REPOSITORY", "STEP",
+                "STATE", "EXIT", "TARGET", "MEMORY MB", "SINCE", "TOOK", "ENDS", "REASON", "JOB");
+        assertThat(lines.subList(1, 6)).extracting(l -> l.split(" {2,}")).satisfiesExactly(
+                c -> assertThat(c).hasSize(14).endsWith("-", "-"),
+                c -> assertThat(c).hasSize(14).endsWith("-", "42474 fold in container"),
+                c -> assertThat(c).hasSize(14).endsWith("-", "42480 pacts-go in preparer"),
+                c -> assertThat(c).hasSize(14).endsWith("Kept: prepared at fold 4ddd in job 42474",
+                        "42548 release in preparer"),
+                c -> assertThat(c).hasSize(14).endsWith("-", "42547 release commit in preparer"));
+    }
+
+    private static String inJob(String step, long job, String place) {
+        return step.replace("\"worktreeId\":7,", "\"worktreeId\":7,\"jobId\":%d,\"place\":\"%s\",".formatted(job, place));
+    }
+
     @Test
     void aStoppedStepIsShownAndCountedApart() {
         // qits-3973: the waiting steps of a REJECTED request are STOPPED, counted apart from WAITING.
@@ -249,10 +283,87 @@ class ReleaseStepCommandsTest {
         assertThat(r.err()).contains("does not know that --state or --limit (HTTP 400)");
     }
 
+    // --- preparers (qits-4253) ---
+
+    private static final String PREPARERS = "/release/api/preparers";
+
+    private static String preparer(String name, String detail, int held, String commands, String last) {
+        return """
+                {"targetId":"28272007-0418-45c1-97f3-6505a89c6502","targetName":%s,"leaseId":"l","state":"RUNNING",
+                 "detail":%s,"memoryHeldMb":%d,"memoryAskedMb":%d,"memoryLimitMb":%s,"startedAt":null,
+                 "commands":[%s],"lastCommand":%s}
+                """.formatted(quoted(name), quoted(detail), held, held, name == null ? "null" : "128", commands, last);
+    }
+
+    private static String command(String state, String detail, String started, String finished) {
+        return """
+                {"stepId":9,"requestQualifiedId":"qdegs-rr-30","projectId":"%s","repository":"r","phase":"checkout",
+                 "step":"checkout","state":"%s","detail":%s,"startedAt":%s,"finishedAt":%s,"memoryMb":320}
+                """.formatted(QITS, state, quoted(detail), quoted(started), quoted(finished));
+    }
+
+    private static String quoted(String value) {
+        return value == null ? "null" : "\"" + value + "\"";
+    }
+
+    @Test
+    void thePreparersAreARowEach() {
+        String last = command("SUCCEEDED", null, "2026-12-15T09:00:00Z", "2026-12-15T09:00:01Z");
+        String running = command("RUNNING", null, "2026-12-15T09:59:48Z", null);
+        String waiting = command("WAITING", "Waiting: 320 MB", null, null);
+        platform.answer("GET", PREPARERS, "{\"preparers\":[" + String.join(",",
+                preparer("idle", null, 0, "", last),
+                preparer("failed", null, 0, "", last.replace("SUCCEEDED", "FAILED")),
+                preparer("fresh", null, 0, "", "null"),
+                preparer("busy", "waits to grow", 320, waiting + "," + running, last),
+                preparer("waits", null, 0, waiting, last),
+                preparer("pushing", null, 1000, "", last),
+                preparer(null, "the target it is pinned to is gone", 0, "", "null")) + "]}");
+
+        Result r = run("release-request", "preparers");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(r.out().lines()).extracting(l -> List.of(l.split(" {2,}"))).containsExactly(
+                List.of("TARGET", "STATE", "MEMORY MB", "LIMIT MB", "RUNNING", "WAITING", "NOW / LAST"),
+                List.of("idle", "RUNNING", "0/0", "128", "0", "0", "last: qdegs-rr-30 checkout/checkout, 1s"),
+                List.of("failed", "RUNNING", "0/0", "128", "0", "0", "last: qdegs-rr-30 checkout/checkout, 1s, FAILED"),
+                List.of("fresh", "RUNNING", "0/0", "128", "0", "0", "-"),
+                List.of("busy", "RUNNING", "320/320", "128", "1", "1", "now: qdegs-rr-30 checkout/checkout, 12s"),
+                List.of("waits", "RUNNING", "0/0", "128", "0", "1",
+                        "waiting: qdegs-rr-30 checkout/checkout: Waiting: 320 MB"),
+                List.of("pushing", "RUNNING", "1000/1000", "128", "0", "0",
+                        "busy: holds 1000 MB for work not listed here, such as an image push"),
+                List.of("28272007", "RUNNING", "0/0", "-", "0", "0", "the target it is pinned to is gone"));
+    }
+
+    @Test
+    void thePreparersAsJsonAreTheAnswer() throws Exception {
+        String answer = "{\"preparers\":[" + preparer(null, "gone", 0, "", "null") + "],\"later\":1}";
+        platform.answer("GET", PREPARERS, answer);
+
+        Result r = run("release-request", "preparers", "-o", "json");
+
+        assertThat(r.exit()).as(r.err()).isZero();
+        assertThat(JSON.readTree(r.out())).isEqualTo(JSON.readTree(answer));
+    }
+
+    @Test
+    void preparersThatCannotBeReadAreAFailureNotAnEmptyList() {
+        platform.answer("GET", PREPARERS, 503,
+                "{\"error\":\"PREPARERS_UNAVAILABLE\",\"message\":\"qits-system cannot be read\"}");
+
+        Result r = run("release-request", "preparers");
+
+        assertThat(r.exit()).isEqualTo(1);
+        assertThat(r.out()).isEmpty();
+        assertThat(r.err()).contains("cannot read the preparers now", "HTTP 503", "qits-system cannot be read");
+    }
+
     // --- step ---
 
     @Test
     void aStepShowsEveryField() {
+        platform.answer("GET", STEPS + "/104", "{\"step\":" + inJob(RUNNING_STEP, 42474, "CONTAINER") + "}");
         Result r = run("release-request", "--project", "qits", "step", "104");
 
         assertThat(r.exit()).as(r.err()).isZero();
@@ -260,6 +371,7 @@ class ReleaseStepCommandsTest {
                 .contains("queue", "RUNNING")
                 .contains("qits-ci-service-rr-12 PENDING (" + RR + ")")
                 .contains("FOLD release/qits-ci-service-rr-12 (move 3)")
+                .containsPattern("job +42474 fold in container")
                 .contains("workstation (t-1)")
                 .contains("4000/4000 (held/asked)")
                 .contains("2m00s so far / ~3m00s")

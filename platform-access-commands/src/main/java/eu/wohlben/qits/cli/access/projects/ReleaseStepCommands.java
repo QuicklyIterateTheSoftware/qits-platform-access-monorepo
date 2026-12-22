@@ -152,8 +152,10 @@ final class ReleaseStepCommands {
                             + "STEP (phase/step), STATE (with the attempt after a retry: FAILED #2), EXIT (the exit "
                             + "code), TARGET (where it runs), MEMORY MB (release memory held now / asked for), "
                             + "SINCE (when it started, or was queued), TOOK (so far, while it runs; after the "
-                            + "slash how long it usually takes), ENDS (when it ended, or ~ the predicted end) and "
-                            + "REASON (what it waits for; why it failed).",
+                            + "slash how long it usually takes), ENDS (when it ended, or ~ the predicted end), "
+                            + "REASON (what it waits for; why it failed or was skipped) and JOB (the job that "
+                            + "runs it, its worktree and its place: 42474 fold in container; a dash for a step "
+                            + "from before jobs).",
                     "The last line counts the steps of each group the filters match."},
             footerHeading = HelpText.EXAMPLES,
             footer = {
@@ -246,7 +248,7 @@ final class ReleaseStepCommands {
 
     @CommandLine.Command(name = "step", mixinStandardHelpOptions = true,
             description = {"Show one release step with every field: its place in the queue and what it waits "
-                    + "for, its state, exit code and failure, its request, repository, worktree and commit, the "
+                    + "for, its state, exit code and failure, its request, repository, worktree, job and commit, the "
                     + "target and memory, its times and how long it usually takes.",
                     "A FAILED step also shows the last lines of its log, enough to see why. --logs prints the "
                             + "whole log instead. --follow prints the log as it is written, until the step ends; "
@@ -607,6 +609,62 @@ final class ReleaseStepCommands {
         private static String target(JsonNode step) {
             String name = text(step, "targetName").isEmpty() ? text(step, "targetId") : text(step, "targetName");
             return name.isEmpty() ? "" : " on " + SafeText.line(name);
+        }
+    }
+
+    // --- preparers -----------------------------------------------------------------------------------
+
+    @CommandLine.Command(name = "preparers", mixinStandardHelpOptions = true,
+            description = {"List the release preparers: the one container on each target that runs the short steps "
+                    + "of every release request there, such as checkouts, checks and publishes.",
+                    "Columns: TARGET (the start of its id once the target is gone), STATE (its lease's), MEMORY MB "
+                            + "(release memory held now / asked for), LIMIT MB (its container's memory limit), "
+                            + "RUNNING and WAITING (how many commands), and NOW / LAST: what it runs, else what "
+                            + "waits and why, else what its lease says, else the last command that ended."},
+            footerHeading = HelpText.EXAMPLES,
+            footer = {
+                    "  qits release-request preparers",
+                    "  qits release-request preparers -o json | jq '.preparers[].commands'",
+                    "",
+                    "- It is platform-wide: --project and --repository do not narrow it.",
+                    "- Most commands take about a second, so a list with none running is usual.",
+                    "- Pushing an image runs in a preparer without being listed as a command. One that holds "
+                            + "memory with no command is busy with such work."},
+            exitCodeListHeading = HelpText.EXIT_CODES,
+            exitCodeList = {HelpText.DONE,
+                    "1:The preparers cannot be read now (HTTP 503), the platform refused, or it cannot be reached.",
+                    "2:Used wrongly, not signed in, or the session ended."})
+    @TuiCommand(effect = Effect.READ)
+    public static class PreparersCommand extends PlatformCommand {
+
+        @CommandLine.ParentCommand
+        ReleaseRequestCommand parent;
+
+        @Override
+        protected int execute(CliContext context) throws CliFailure, InterruptedException {
+            boolean json = json(parent.options.output);
+            JsonNode answer;
+            try {
+                answer = ReleaseApi.connect(context, parent.release.releaseUrl).preparers();
+            } catch (CliFailure refused) {
+                if (refused.status() == 503) {
+                    throw new CliFailure("The release service cannot read the preparers now; ask again in a moment "
+                            + "(HTTP 503). " + refused.getMessage(), CliFailure.FAILED);
+                }
+                throw refused;
+            }
+            if (json) {
+                SafeJson.print(context.out(), answer);
+                return 0;
+            }
+            List<JsonNode> preparers = new ArrayList<>();
+            answer.path("preparers").forEach(preparers::add);
+            if (preparers.isEmpty()) {
+                context.out().println("No release preparers.");
+                return 0;
+            }
+            ReleaseStepView.printPreparers(context.out(), preparers, context.clock().instant());
+            return 0;
         }
     }
 

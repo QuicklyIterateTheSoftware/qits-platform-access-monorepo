@@ -3172,7 +3172,7 @@ qits ui-builder entities --provider qits-projects-service -o json
 
 Release requests: the one way to release a repository. list shows them (of the whole project, or of one repository), create asks for a branch to be released, join adds a branch to an open request, move takes one branch off it onto the request queued after it, withdraw ends a request that must not ship, approve lets the fold a request is on go ahead, decline sends it back, regenerate runs one release output again, override lifts the upstream-in-flight gate for one upstream request that is itself still building, and rerun fires one pipeline phase again: QA or PUBLISH re-fire that phase's CI run, DEPLOY redeploys the already-released version, and hold-deploy holds the request's deploy for a person's approval once it releases. relocate moves a request to another node when the one it runs on is full. dependencies shows the dependency bumps a fold carries: every version between the old one and the new one, each with the release request that shipped it and the tickets it names. builds shows the request's history by fold: every commit it folded onto, each with its build verdict, its release, its phases and its build attempts. parity shows the CLI/landing parity report of the request's fold: the operations one app makes and the other does not, and what the fold adds or closes compared with the newest release. comments lists a request's review threads and writes to them.
 
-steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again.
+steps lists the steps of the project's requests in the order the platform runs them: what runs now, what runs next, what waits and why, then the ended ones. step shows one step with its exit code and its log (--logs, or --follow while it runs), cancel-step stops one, and rerun-step runs one again. preparers shows what the containers that run the short steps do now.
 
 A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).
 
@@ -4000,7 +4000,7 @@ List the steps of the project's release requests in the order the platform runs 
 
 Every repository of the project by default; --repository, --request and --state narrow it. Live steps are always all listed; --limit caps the ended ones.
 
-Columns: QUEUE (RUNNING; NEXT #n, its place in the scheduler's order, which waits for a target or release memory; WAITING, which waits for something else; STOPPED, which waits on a request that does not move by itself, REJECTED for one; FINISHED), the step's ID (what `step`, `cancel-step` and `rerun-step` take), its REQUEST and REPOSITORY, STEP (phase/step), STATE (with the attempt after a retry: FAILED #2), EXIT (the exit code), TARGET (where it runs), MEMORY MB (release memory held now / asked for), SINCE (when it started, or was queued), TOOK (so far, while it runs; after the slash how long it usually takes), ENDS (when it ended, or ~ the predicted end) and REASON (what it waits for; why it failed).
+Columns: QUEUE (RUNNING; NEXT #n, its place in the scheduler's order, which waits for a target or release memory; WAITING, which waits for something else; STOPPED, which waits on a request that does not move by itself, REJECTED for one; FINISHED), the step's ID (what `step`, `cancel-step` and `rerun-step` take), its REQUEST and REPOSITORY, STEP (phase/step), STATE (with the attempt after a retry: FAILED #2), EXIT (the exit code), TARGET (where it runs), MEMORY MB (release memory held now / asked for), SINCE (when it started, or was queued), TOOK (so far, while it runs; after the slash how long it usually takes), ENDS (when it ended, or ~ the predicted end), REASON (what it waits for; why it failed or was skipped) and JOB (the job that runs it, its worktree and its place: 42474 fold in container; a dash for a step from before jobs).
 
 The last line counts the steps of each group the filters match.
 
@@ -4042,7 +4042,7 @@ qits release-request --project qits steps --request qits-ci-service-rr-12 -o jso
 
 ## qits release-request step
 
-Show one release step with every field: its place in the queue and what it waits for, its state, exit code and failure, its request, repository, worktree and commit, the target and memory, its times and how long it usually takes.
+Show one release step with every field: its place in the queue and what it waits for, its state, exit code and failure, its request, repository, worktree, job and commit, the target and memory, its times and how long it usually takes.
 
 A FAILED step also shows the last lines of its log, enough to see why. --logs prints the whole log instead. --follow prints the log as it is written, until the step ends; a step that waits is followed from its start. Terminal control characters are taken out of every line.
 
@@ -4160,6 +4160,42 @@ qits release-request --project qits steps --request qits-ci-service-rr-12 --stat
 - `0` The pipeline runs again; the step is printed.
 - `1` The platform refused: its pipeline still runs, the step is of an older move, or the request is queued or ended (HTTP 409), there is no such step (HTTP 404), or your roles do not allow it (HTTP 403). Or it cannot be reached.
 - `2` Used wrongly (for example a step id that is no number), not signed in, or the session ended.
+
+## qits release-request preparers
+
+List the release preparers: the one container on each target that runs the short steps of every release request there, such as checkouts, checks and publishes.
+
+Columns: TARGET (the start of its id once the target is gone), STATE (its lease's), MEMORY MB (release memory held now / asked for), LIMIT MB (its container's memory limit), RUNNING and WAITING (how many commands), and NOW / LAST: what it runs, else what waits and why, else what its lease says, else the last command that ended.
+
+```
+qits release-request preparers [--githost-url <url>] [--output table|json] [--project <project>] [--projects-url <url>] [--release-url <url>] [--repository <repository>]
+```
+
+| Name | What it does |
+|---|---|
+| `--githost-url <url>` | The githost's base URL, without /githost, where repositories are looked up and their history is read. Default: QITS_GITHOST_URL, else the session's idp address with `idp` swapped for `githost` (https://idp.qits.<QITS_DOMAIN>/idp gives https://githost.qits.<QITS_DOMAIN>). |
+| `-o, --output table\|json` | table (the default): aligned columns. json: the service's answer, pretty-printed. |
+| `--project <project>` | The project: its id, slug or name. |
+| `--projects-url <url>` | The projects service's base URL, without /projects. Default: QITS_PROJECTS_URL, else the session's idp address with `idp` swapped for `projects` (https://idp.qits.<QITS_DOMAIN>/idp gives https://projects.qits.<QITS_DOMAIN>). |
+| `--release-url <url>` | The release service's base URL, without /release. Default: QITS_RELEASE_URL, else the session's idp address with `idp` swapped for `release` (https://idp.qits.<QITS_DOMAIN>/idp gives https://release.qits.<QITS_DOMAIN>). |
+| `--repository <repository>` | The repository: its id or name. |
+
+### Examples
+
+```
+qits release-request preparers
+qits release-request preparers -o json | jq '.preparers[].commands'
+```
+
+- It is platform-wide: --project and --repository do not narrow it.
+- Most commands take about a second, so a list with none running is usual.
+- Pushing an image runs in a preparer without being listed as a command. One that holds memory with no command is busy with such work.
+
+### Exit codes
+
+- `0` Done.
+- `1` The preparers cannot be read now (HTTP 503), the platform refused, or it cannot be reached.
+- `2` Used wrongly, not signed in, or the session ended.
 
 ## qits parity
 

@@ -9,7 +9,7 @@ Commands:
 - `qits session-daemon` keeps that session fresh for as long as it runs.
 - `qits projects list`,
   `qits work list|details|create|update|transition|status|comment` (work items of every archetype)
-  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|relocate|dependencies|builds|comments|steps|step|cancel-step|rerun-step` read from and ask the release service;
+  and `qits release-request … list|create|join|move|withdraw|approve|decline|regenerate|rerun|hold-deploy|relocate|dependencies|builds|comments|steps|step|cancel-step|rerun-step|preparers` read from and ask the release service;
   `qits repositories … list|branches|commits|commit-changes|commit-diff|commit-subjects|loc`, and every
   lookup of a repository by name, read the githost, which follows the projects service's repositories
   up to a minute late (qits-3387); the repository writes (create, delete, reconcile, archive,
@@ -22,7 +22,8 @@ Commands:
 - `qits release-request steps|step|cancel-step|rerun-step` (qits-3953) list what the release service
   runs now, runs next and waits for across a project, in its order, show one step with its exit code and
   its log (`--logs`, or `--follow` while it runs), stop one, and run one again. They replace `qits ci
-  runs|run|cancel|retry`, which went with qits-ci (qits-3382).
+  runs|run|cancel|retry`, which went with qits-ci (qits-3382). `preparers` (qits-4253) shows what the
+  containers that run the short steps do now.
 - `qits orchestrator processes|runs|start|run` lists qits-orchestrator's technical processes (gc,
   scan, sbom-check), a kind's runs, starts one (`--dry-run` where the kind offers it) and shows a
   run with its steps, or one step with its request and response.
@@ -758,6 +759,7 @@ prints the unit as a diff and the two `systemctl` lines, and runs only that ques
     qits release-request --project <project> step <step id> [--logs | --follow]
     qits release-request --project <project> cancel-step <step id> [--reason <text>]
     qits release-request --project <project> rerun-step <step id>
+    qits release-request preparers
     qits users invite
     qits users register --token <token> <username>
     qits users list
@@ -1397,7 +1399,7 @@ down) runs again with `rerun-step`, not with a new request and not with `withdra
 whose release commit or tag failed tries the release again with `rerun --phase PUBLISH`. `withdraw`
 is only for a request that must not ship.
 
-#### qits release-request steps, step, cancel-step, rerun-step
+#### qits release-request steps, step, cancel-step, rerun-step, preparers
 
 The steps of the project's release requests on qits-release (qits-3953), what `qits ci
 runs|run|cancel|retry` showed before qits-ci was removed (qits-3382). `--project` is needed; a step is
@@ -1411,7 +1413,9 @@ found through the project (`getProjectReleaseStep`), which names its repository 
   live ones are always all listed. Columns: queue, id, request, repository, phase/step, state (with
   the attempt after a retry), exit code, target, memory MB held/asked, since (started, or queued), took
   (so far while it runs, then how long it usually takes), ends (the end, or `~` the predicted one),
-  reason (what it waits for, or why it failed). The last line counts each group.
+  reason (what it waits for, or why it failed or was skipped), and, last, job (qits-4253: the job's id,
+  its worktree and its place, `42474 fold in container`, an automation by its name; `-` for a step from
+  before jobs). The last line counts each group.
 - `step <id>` shows one step with every field. A FAILED step also shows the last 20 lines of its
   log. `--logs` prints the whole log, page after page (`getReleaseRequestStepLog` with `after=next`
   while a page says `truncated`). `--follow` reads the step's state, then every new page, every 2
@@ -1430,6 +1434,11 @@ found through the project (`getProjectReleaseStep`), which names its repository 
   while that pipeline runs, for a step of an older move, or when the request is queued or ended. On a
   FAILED request that has not released, its failed `checkout/release commit` step retries the release
   at the same fold, as `rerun --phase PUBLISH` does.
+- `preparers` (qits-4253, `getReleasePreparers`) lists the release preparers of the whole platform, one row
+  per target: state, memory MB held/asked, the container's limit, how many commands run and wait, and what
+  it runs now, else what waits, else what its lease says (a target that is gone shows the start of its
+  id), else the last command that ended. An image push runs there unlisted, so a preparer that holds
+  memory with no command is shown as busy. 503 when qits-system cannot be read, never an empty list.
 
 A step's log is written by the code it builds, so every line goes through `SafeText`, and `-o json`
 writes control characters as escapes. The TUI offers the project's live and newest steps for `<step
@@ -1442,6 +1451,7 @@ id>` (`StepSource`).
     qits release-request --project qits step 104 --follow
     qits release-request --project qits cancel-step 104 --reason "superseded by a fix"
     qits release-request --project qits rerun-step 104
+    qits release-request preparers
 
 ### qits database diagram
 

@@ -45,7 +45,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 ReleaseRequestCommand.ParityCommand.class,
                 ReleaseRequestCommentsCommand.class,
                 ReleaseStepCommands.StepsCommand.class, ReleaseStepCommands.StepCommand.class,
-                ReleaseStepCommands.CancelStepCommand.class, ReleaseStepCommands.RerunStepCommand.class},
+                ReleaseStepCommands.CancelStepCommand.class, ReleaseStepCommands.RerunStepCommand.class,
+                ReleaseStepCommands.PreparersCommand.class},
         description = {"Release requests: the one way to release a repository. list shows them (of the whole project, "
                         + "or of one repository), create "
                         + "asks for a branch to be released, join adds a branch to an open request, move "
@@ -67,7 +68,8 @@ import static eu.wohlben.qits.cli.access.projects.ProjectsApi.text;
                 "steps lists the steps of the project's requests in the order the platform runs them: what "
                         + "runs now, what runs next, what waits and why, then the ended ones. step shows one step "
                         + "with its exit code and its log (--logs, or --follow while it runs), cancel-step stops "
-                        + "one, and rerun-step runs one again.",
+                        + "one, and rerun-step runs one again. preparers shows what the containers that run the "
+                        + "short steps do now.",
                 "A request folds main and its branches into one commit, and the builds of that commit are its gate. "
                         + "States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its "
                         + "remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build "

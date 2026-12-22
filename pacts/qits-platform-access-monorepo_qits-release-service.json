@@ -2023,12 +2023,14 @@
               "finishedAt": "2026-01-01T00:00:00Z",
               "generation": 1,
               "id": 322,
+              "jobId": 332,
               "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
               "memoryHeldMb": 0,
               "memoryMb": 6000,
               "oomKilled": null,
               "owner": "archetype",
               "phase": "build",
+              "place": "CONTAINER",
               "position": 1,
               "queue": {
                 "group": "FINISHED",
@@ -2132,6 +2134,17 @@
                 }
               ]
             },
+            "$.step.jobId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
             "$.step.logPath": {
               "combine": "AND",
               "matchers": [
@@ -2172,6 +2185,17 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.step.place": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             },
@@ -2374,12 +2398,14 @@
               "finishedAt": null,
               "generation": 1,
               "id": 322,
+              "jobId": 332,
               "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
               "memoryHeldMb": 0,
               "memoryMb": 6000,
               "oomKilled": null,
               "owner": "archetype",
               "phase": "build",
+              "place": "CONTAINER",
               "position": 1,
               "queue": {
                 "group": "NEXT",
@@ -2460,6 +2486,17 @@
                 }
               ]
             },
+            "$.step.jobId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
             "$.step.logPath": {
               "combine": "AND",
               "matchers": [
@@ -2500,6 +2537,17 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.step.place": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             },
@@ -9793,6 +9841,449 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "getReleasePreparers"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request preparers",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request preparers: getReleasePreparers",
+      "key": "2aa49ba9",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release preparer with a command running and one waiting",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000041",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/release/api/preparers"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "preparers": [
+              {
+                "commands": [
+                  {
+                    "detail": "Waiting: its container waits for 2000 MB of release memory",
+                    "phase": "checkout",
+                    "requestQualifiedId": "csa-rr-2",
+                    "startedAt": "2026-01-01T00:00:00Z",
+                    "state": "RUNNING",
+                    "step": "checkout"
+                  }
+                ],
+                "detail": "waits for 2000 MB: target workstation has 500 of 10000 MB free",
+                "lastCommand": {
+                  "finishedAt": "2026-01-01T00:00:00Z",
+                  "phase": "checkout",
+                  "requestQualifiedId": "csa-rr-3",
+                  "startedAt": "2026-01-01T00:00:00Z",
+                  "state": "SUCCEEDED",
+                  "step": "checkout"
+                },
+                "memoryAskedMb": 2000,
+                "memoryHeldMb": 1000,
+                "memoryLimitMb": 1000,
+                "state": "RUNNING",
+                "targetId": "00000000-0000-4000-8000-000000000001",
+                "targetName": "workstation"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.preparers": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.preparers[*].commands": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.preparers[*].commands[*].detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.preparers[*].commands[*].phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].commands[*].requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].commands[*].startedAt": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.preparers[*].commands[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].commands[*].step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.preparers[*].lastCommand.finishedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.preparers[*].lastCommand.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].lastCommand.requestQualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].lastCommand.startedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.preparers[*].lastCommand.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].lastCommand.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].memoryAskedMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.preparers[*].memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.preparers[*].memoryLimitMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.preparers[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.preparers[*].targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getReleasePreparers"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request preparers",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request preparers: getReleasePreparers",
+      "key": "7879f465",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an idle release preparer and one whose target is gone",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000041",
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/release/api/preparers"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "preparers": [
+              {
+                "detail": "the target it is pinned to is gone",
+                "memoryAskedMb": 0,
+                "memoryHeldMb": 0,
+                "memoryLimitMb": 128,
+                "state": "RUNNING",
+                "targetId": "00000000-0000-4000-8000-000000000001",
+                "targetName": "workstation"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.preparers": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.preparers[*].detail": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.preparers[*].memoryAskedMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.preparers[*].memoryHeldMb": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.preparers[*].memoryLimitMb": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.preparers[*].state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.preparers[*].targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.preparers[*].targetName": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "listRepositoryReleaseRequests"
           },
           "qits-trigger": {
@@ -10266,12 +10757,14 @@
               "finishedAt": null,
               "generation": 1,
               "id": 322,
+              "jobId": 332,
               "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
               "memoryHeldMb": 0,
               "memoryMb": 6000,
               "oomKilled": null,
               "owner": "archetype",
               "phase": "build",
+              "place": "CONTAINER",
               "position": 1,
               "queue": {
                 "group": "NEXT",
@@ -10352,6 +10845,17 @@
                 }
               ]
             },
+            "$.step.jobId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
             "$.step.logPath": {
               "combine": "AND",
               "matchers": [
@@ -10392,6 +10896,17 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.step.place": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             },
@@ -10642,12 +11157,14 @@
               "finishedAt": "2026-01-01T00:00:00Z",
               "generation": 2,
               "id": 104,
+              "jobId": null,
               "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/steps/104/log",
               "memoryHeldMb": 0,
               "memoryMb": 2048,
               "oomKilled": true,
               "owner": "archetype",
               "phase": "build",
+              "place": null,
               "position": 2,
               "queue": {
                 "group": "FINISHED",
@@ -11518,12 +12035,14 @@
               "finishedAt": null,
               "generation": 1,
               "id": 322,
+              "jobId": 332,
               "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000023/steps/322/log",
               "memoryHeldMb": 0,
               "memoryMb": 6000,
               "oomKilled": null,
               "owner": "archetype",
               "phase": "build",
+              "place": "CONTAINER",
               "position": 1,
               "queue": {
                 "group": "NEXT",
@@ -11604,6 +12123,17 @@
                 }
               ]
             },
+            "$.step.jobId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
             "$.step.logPath": {
               "combine": "AND",
               "matchers": [
@@ -11644,6 +12174,17 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.step.place": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             },
@@ -12005,12 +12546,14 @@
                 "finishedAt": "2026-01-01T00:00:00Z",
                 "generation": 1,
                 "id": 312,
+                "jobId": 322,
                 "logPath": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000024/steps/312/log",
                 "memoryHeldMb": 6000,
                 "memoryMb": 6000,
                 "oomKilled": null,
                 "owner": "archetype",
                 "phase": "build",
+                "place": "CONTAINER",
                 "position": 1,
                 "queue": {
                   "group": "RUNNING",
@@ -12196,6 +12739,17 @@
                 }
               ]
             },
+            "$.steps[*].jobId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "number"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
             "$.steps[*].logPath": {
               "combine": "AND",
               "matchers": [
@@ -12236,6 +12790,17 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.steps[*].place": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             },

@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
  * commands call, read as JSON trees like every platform answer: a repository's release requests and
  * one request found in its project, which is how {@code --request} is found, and a request's review
  * threads (qits-3639): list them, start one, reply, edit a comment, resolve and reopen. And the
- * project's step runs (qits-3953): list them, read one and its log, cancel one, run one again.
+ * project's step runs (qits-3953): list them, read one and its log, cancel one, run one again; and
+ * the release preparers (qits-4253).
  * <p>
  * A thread's comments are written by people and agents, and a step's log by the code it runs, so
  * whoever prints them puts every value through {@code SafeText}.
@@ -401,6 +402,14 @@ public final class ReleaseApi {
     /** {@code {"step":{…}}}: one step run of the project, the same row as {@link #projectSteps}. */
     public JsonNode projectStep(String projectId, long stepRunId) throws CliFailure, InterruptedException {
         return client.get(uri("/release/api/projects/" + segment(projectId) + "/steps/" + stepRunId));
+    }
+
+    /**
+     * {@code {"preparers":[…]}}: the release preparer of each target, with its memory, the commands that run
+     * or wait there and the last one that ended (qits-4253). 503 when qits-system cannot be read.
+     */
+    public JsonNode preparers() throws CliFailure, InterruptedException {
+        return client.get(uri("/release/api/preparers"));
     }
 
     /**
