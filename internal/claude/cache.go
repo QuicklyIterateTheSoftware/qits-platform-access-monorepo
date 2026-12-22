@@ -40,11 +40,19 @@ func replace(file string, raw []byte) error {
 	return err
 }
 
+// folder is where the caches are. Without a home it is a temporary one.
+func folder(env platform.Env) string {
+	if home := env.CacheHome(); home != "" {
+		return home
+	}
+	return env.CacheFolders("claude")[0]
+}
+
 type slugFile struct {
 	Slugs []string `json:"slugs"`
 }
 
-func slugsAt(env platform.Env) string { return filepath.Join(env.CacheHome(), "work-links.json") }
+func slugsAt(env platform.Env) string { return filepath.Join(folder(env), "work-links.json") }
 
 // slugs are the projects whose ids are linked. A cache that is old is used as
 // it is, and one background process makes it new.
@@ -102,7 +110,7 @@ type states struct {
 }
 
 func readStates(env platform.Env) states {
-	s := states{filepath.Join(env.CacheHome(), "work-states.json"), nil}
+	s := states{filepath.Join(folder(env), "work-states.json"), nil}
 	if raw, err := os.ReadFile(s.file); err == nil {
 		_ = json.Unmarshal(raw, &s.all)
 	}

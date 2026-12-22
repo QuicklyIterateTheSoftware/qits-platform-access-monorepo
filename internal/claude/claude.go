@@ -95,7 +95,7 @@ func fences(call *handwritten.Call) string {
 	if runtime := env["XDG_RUNTIME_DIR"]; filepath.IsAbs(runtime) {
 		return filepath.Join(runtime, "qits-work-links")
 	}
-	return filepath.Join(env.CacheHome(), "qits-work-links")
+	return filepath.Join(folder(env), "qits-work-links")
 }
 
 var short = map[rune]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\r': `\r`, '\t': `\t`, '\b': `\b`, '\f': `\f`}
