@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T13:31:02Z",
+ "madeAt": "2026-12-22T13:54:50Z",
  "services": [
   {
    "service": "certificates",
@@ -4641,12 +4641,86 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"45a455fd2fb656473eb0a8566a9bb2385ccdb96664e7b13e7864baab9e2940af\"",
-   "commands": []
+   "etag": "\"784fade9ba4db1025dde1d20cd9ca4094911dcdddf3b1a08bc5cb88140d40651\"",
+   "groups": {
+    "signing-keys": {
+     "summary": "The platform's Android signing key.",
+     "notes": [
+      "show names the stored key by its fingerprint, generate makes it once, export writes it to a local directory.",
+      "The key is never replaced."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "signing-keys generate",
+     "summary": "Generate the platform's Android signing key, once: RSA 4096, a certificate valid 50 years, sealed at rest in qits-release.",
+     "notes": [
+      "A key that is stored is never replaced.",
+      "Only a person's admin sign-in may do this; an agent's token is refused.",
+      "Without --yes it asks for a yes first. Where nobody can answer, it needs --yes.",
+      "It prints the new key's fingerprint.",
+      "Refusals: 409 a key is stored already, 503 the service has no sealing key."
+     ],
+     "examples": [
+      "qits signing-keys generate",
+      "qits signing-keys generate --yes"
+     ],
+     "operationId": "createSigningKey",
+     "method": "POST",
+     "path": "/release/api/signing-keys/android",
+     "roles": [
+      "qits:admin",
+      "qits:system"
+     ],
+     "confirm": "This generates the platform's Android signing key. Apps signed with it can only ever be updated by apps signed with it, and a stored key is never replaced.",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "certificateSha256",
+       "source",
+       "createdAt",
+       "createdBy"
+      ]
+     }
+    },
+    {
+     "command": "signing-keys show",
+     "summary": "Show the Android signing key the platform holds: its certificate fingerprint, whether it was generated or imported, when and by whom.",
+     "notes": [
+      "Never the key itself.",
+      "Without a stored key it says so and exits 1. A person with an admin sign-in makes one with `qits signing-keys generate`."
+     ],
+     "examples": [
+      "qits signing-keys show",
+      "qits signing-keys show -o json"
+     ],
+     "operationId": "getSigningKey",
+     "method": "GET",
+     "path": "/release/api/signing-keys/android",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "certificateSha256",
+       "source",
+       "createdAt",
+       "createdBy"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "stt",
    "specVersion": "2026.812.171728",
+   "etag": "\"94c089387f295e4258916fe778f9340042c3e39e961c83070e9f0cf2d5b6101a\"",
    "commands": []
   },
   {

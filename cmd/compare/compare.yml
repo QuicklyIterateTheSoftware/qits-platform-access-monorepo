@@ -56,6 +56,10 @@ allowed:
     is: 'stderr: Go «\S+ \S+ answered HTTP (404|409): .*'
     why: the service's own message instead of Java's; the exit code is the same
     ticket: qits-4481
+  - command: signing-keys generate
+    is: '(stderr|table): Go «.*», Java «(Nothing was generated\.|This generates .*)»'
+    why: Go asks on stderr, so that stdout is the answer's alone
+    ticket: qits-4484
   - command: signing-keys show
     is: 'stderr: Go «\S+ \S+ answered HTTP 404: .*'
     why: the service's own message; the help says to run generate
