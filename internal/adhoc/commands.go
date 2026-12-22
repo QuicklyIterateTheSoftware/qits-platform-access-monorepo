@@ -51,7 +51,8 @@ var Commands = []handwritten.Command{
 			Args: []index.Arg{
 				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Description: "The agent's name: small letters, digits and dashes. Default: a made-up one, such as adhoc-amber-fox."},
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Default: "qits", Description: "The project: its id, slug or name.", Completes: "projects list"},
-				{Key: "workspace", Options: []string{"--workspace"}, Type: "string", Label: "workspace", Offers: []string{"new"}, Description: "The id of the ad-hoc workspace the agent joins, or new for another one. Default: one of the project that runs on this machine, else a new one."},
+				{Key: "workspace", Options: []string{"--workspace"}, Type: "string", Label: "workspace", Offers: []string{"new"}, Description: "The ad-hoc workspace the agent joins, such as ws-18, or new for another one. Default: one of the project that runs on this machine, else a new one."},
+				{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work item", Description: "The work item the agent starts on. It is assigned to the agent, unless it has another assignee."},
 				memoryArg,
 				{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Run Claude Code directly on this machine, in the current folder."},
 				{Key: "claude", Position: 1, Type: "array", Items: "string", Raw: true, Label: "claude options", Description: "With --no-workspace, after --: options for claude, as they are."},
@@ -79,6 +80,33 @@ var Commands = []handwritten.Command{
 		},
 		Behaves: handwritten.Terminal, NoMCP: "needs a terminal", NoTUI: "needs the whole terminal",
 		Run: restore,
+	},
+	{
+		Command: index.Command{
+			Command:   "agents adhoc stop",
+			Summary:   "Stop an ad-hoc agent that runs in a workspace on this machine. `qits agents adhoc restore` brings it back.",
+			Notes:     []string{"The container stops with its last agent. The files and the conversation stay."},
+			ExitCodes: []string{"The agent is stopped, or it did not run.", "There is no such agent of yours, or the platform or Docker failed.", "Used wrongly, or not signed in."},
+			Args:      []index.Arg{{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id."}},
+			NoOutput:  true,
+		},
+		Behaves: handwritten.Local, NoMCP: "it is for the caller's machine",
+		Run: stopAgent,
+	},
+	{
+		Command: index.Command{
+			Command:   "agents adhoc remove",
+			Summary:   "Delete an ad-hoc agent and its worktree. The workspace goes with its last agent: the container, its files and Claude's sessions in it.",
+			Notes:     []string{"It is refused while the agent has work that is not pushed, or while its workspace does not run and so cannot be asked."},
+			ExitCodes: []string{"The agent is removed.", "There is no such agent of yours, it has work that would be lost, or the platform or Docker failed.", "Used wrongly, or not signed in."},
+			Args: []index.Arg{
+				{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id."},
+				{Key: "force", Options: []string{"--force"}, Type: "boolean", Description: "Remove it even if work is lost."},
+			},
+			NoOutput: true,
+		},
+		Behaves: handwritten.Local, NoMCP: "it is for the caller's machine",
+		Run: removeAgent,
 	},
 	{
 		Command: index.Command{
@@ -144,17 +172,17 @@ func start(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	name := call.Text("name")
-	if name == "" {
+	name, here := call.Text("name"), call.On("noWorkspace")
+	if name == "" && here { // else qits-workspaces makes one up
 		name = s.free()
 	}
-	if !goodName.MatchString(name) {
-		return failure.Usagef("'%s' is no name for an agent: it takes small letters, digits and single dashes, a letter first.", name)
+	if name != "" && (!goodName.MatchString(name) || len(name) > longestName) {
+		return failure.Usagef("'%s' is no name for an agent: it takes words of small letters and digits with single dashes between them, at most %d characters.", name, longestName)
 	}
 	if slices.ContainsFunc(s.all(), func(r *record) bool { return r.Name == name }) {
 		return failure.Usagef("%s exists: `qits agents adhoc restore %s` opens it.", name, name)
 	}
-	if !call.On("noWorkspace") {
+	if !here {
 		if len(call.Texts("claude")) > 0 {
 			return failure.Usagef("Options for claude work with --no-workspace only.")
 		}
@@ -164,8 +192,8 @@ func start(ctx context.Context, call *handwritten.Call) error {
 		}
 		return l.new(ctx, name)
 	}
-	if call.Text("workspace") != "" || call.Text("memory") != "" {
-		return failure.Usagef("--workspace and --memory do not go with --no-workspace.")
+	if call.Text("workspace") != "" || call.Text("memory") != "" || call.Text("work") != "" {
+		return failure.Usagef("--workspace, --work and --memory do not go with --no-workspace.")
 	}
 	folder, err := os.Getwd()
 	if err != nil {

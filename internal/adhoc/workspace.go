@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -146,21 +148,67 @@ func (w *workspace) body(s *spec, companion string) map[string]any {
 	}
 }
 
-// errAgain: the lease is over or ends. qits-workspaces gives a new one.
-var errAgain = errors.New("the lease is over")
+// here says whether this machine has the workspace's files, or tried to start
+// it.
+func (w *workspace) here(ctx context.Context) (bool, error) {
+	if w.about().Lease != "" {
+		return true, nil
+	}
+	there, err := w.engine.hasVolume(ctx, w.filesVolume())
+	if err != nil {
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	return there, nil
+}
 
-// up makes sure that the workspace's container runs for the lease.
-func (w *workspace) up(ctx context.Context, call *handwritten.Call, at placed, memory int64) error {
+// clear removes all that this machine has of a workspace that is gone.
+func (w *workspace) clear(ctx context.Context) error {
 	lock, err := private.Acquire(w.file(".start.lock"))
 	if err != nil {
 		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
 	defer lock.Release()
+	w.away(ctx)
+	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
+		if err := w.engine.call(ctx, http.MethodDelete, "/volumes/"+volume, nil, nil); err != nil && !missing(err) {
+			return failure.Failedf("Cannot remove the volume %s: %v", volume, err)
+		}
+	}
+	if err := os.Remove(w.file(".json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return failure.Failedf("Cannot remove what is kept of workspace %s: %v", w.id, err)
+	}
+	return nil
+}
+
+// errAgain: the lease is over or ends. qits-workspaces gives a new one.
+var errAgain = errors.New("the lease is over")
+
+// up makes sure that the workspace's container runs for the lease. One that
+// runs already is not claimed again: what qits needs of it is in Docker.
+func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64) error {
+	lock, err := private.Acquire(w.file(".start.lock"))
+	if err != nil {
+		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	defer lock.Release()
+	found, err := w.engine.inspect(ctx, w.name)
+	if err != nil {
+		return failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
+	}
+	if a := w.about(); found != nil && found.State.Running && found.Config.Labels[labelLease] == w.lease.id && a.Lease == w.lease.id && a.Ended == "" {
+		env := map[string]string{}
+		for _, one := range found.Config.Env {
+			name, value, _ := strings.Cut(one, "=")
+			env[name] = value
+		}
+		w.uid, w.gid, w.daemon = a.Uid, a.Gid, daemonOf(env)
+		return w.resize(ctx, call, memory, &spec{memory: found.HostConfig.Memory, swap: found.HostConfig.MemorySwap})
+	}
 	s, err := w.lease.claim(ctx)
 	switch codeOf(err) {
 	case codeEnding:
 		w.away(ctx)
-		_, _ = w.lease.report(ctx, stateEnded, "", nil)
+		_, _ = w.lease.report(ctx, stateExited, "", nil)
 		return errAgain
 	case codeEnded, codeNotRunning, codeNoLease:
 		w.away(ctx)
@@ -175,28 +223,15 @@ func (w *workspace) up(ctx context.Context, call *handwritten.Call, at placed, m
 	for _, value := range s.env {
 		w.engine.secrets = append(w.engine.secrets, value)
 	}
-	w.daemon = daemonOf(s)
+	w.daemon = daemonOf(s.env)
 	if err := w.allowed(s); err != nil {
 		return w.failed(ctx, err)
 	}
-	found, err := w.engine.inspect(ctx, w.name)
-	if err != nil {
-		return failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
-	}
-	if found != nil && found.State.Running && found.Config.Labels[labelLease] == w.lease.id {
-		return w.resize(ctx, call, memory, s)
-	}
-	if found == nil && at.Host != "" && at.Host != w.lease.host {
-		there, err := w.engine.hasVolume(ctx, w.filesVolume())
-		if err != nil {
-			return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
-		}
-		if !there {
-			return failure.Failedf("The files of workspace %s are on %s. Restore the agent there.", w.id, safetext.Line(at.Host))
-		}
-	}
 	w.away(ctx) // one of an older lease
 	s.limit(memory)
+	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid}); err != nil {
+		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
+	}
 	if err := w.launch(ctx, call, s); err != nil {
 		w.away(context.WithoutCancel(ctx))
 		return w.failed(context.WithoutCancel(ctx), err)
@@ -475,7 +510,7 @@ func (w *workspace) watch(ctx context.Context) {
 			continue // Docker restarts, or the machine shuts down
 		}
 		if found == nil {
-			_ = w.finish(ctx, stateEnded, "its container was removed", nil, true)
+			_ = w.finish(ctx, stateExited, "its container was removed", nil, true)
 			continue
 		}
 		if !found.State.Running {
@@ -521,7 +556,7 @@ func (w *workspace) watch(ctx context.Context) {
 			next = now.Add(waitRetry)
 			continue
 		case state == stateEnding:
-			_ = w.finish(ctx, stateEnded, "the platform stopped it", nil, false)
+			_ = w.finish(ctx, stateExited, "the platform stopped it", nil, false)
 			continue
 		case state != stateRunning && state != "":
 			_ = w.finish(ctx, "", "its lease is "+safetext.Line(state), nil, false)

@@ -50,6 +50,7 @@ type docker struct {
 	asked   []string
 	execs   [][]string
 	started int
+	ended   func() // a container stopped
 }
 
 func newDocker(t *testing.T) (*docker, string) {
@@ -115,6 +116,8 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case parts[0] == "volumes":
 		if d.volumes[parts[1]] == nil {
 			fail(404, "no such volume")
+		} else if r.Method == http.MethodDelete {
+			delete(d.volumes, parts[1])
 		}
 		return
 	case r.URL.Path == "/containers/create":
@@ -151,7 +154,9 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		delete(d.boxes, parts[1])
 	case verb == "json":
 		labels, _ := b.body["Labels"].(map[string]any)
-		answer(map[string]any{"Id": parts[1], "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Labels": labels},
+		host, _ := b.body["HostConfig"].(map[string]any)
+		size := func(name string) int64 { n, _ := host[name].(float64); return int64(n) }
+		answer(map[string]any{"Id": parts[1], "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Labels": labels, "Env": b.body["Env"]}, "HostConfig": map[string]any{"Memory": size("Memory"), "MemorySwap": size("MemorySwap")},
 			"NetworkSettings": map[string]any{"Networks": map[string]any{"bridge": map[string]string{"IPAddress": b.ip}},
 				"Ports": map[string]any{daemonPort: []any{map[string]string{"HostIp": "127.0.0.1", "HostPort": d.port}}}}})
 	case verb == "start":
@@ -171,6 +176,9 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(map[string]int{"StatusCode": b.exit})
 	case verb == "stop":
 		b.running = false
+		if d.ended != nil {
+			d.ended()
+		}
 	case verb == "update":
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -261,7 +269,10 @@ type cloud struct {
 	spec     map[string]any
 	calls    []string
 	silent   bool // agents get no harness
-	onStart  func(agent string)
+	stopping int  // so often the last container still stops
+	leftover bool // removing an agent would lose work
+	assignee any
+	patched  []string
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -283,7 +294,19 @@ func (c *cloud) env(home string) platform.Env {
 }
 
 func (c *cloud) view(at *placed) map[string]any {
-	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "workspaceId": at.Workspace, "leaseId": at.Lease, "host": at.Host, "running": at.Running, "problem": c.problem, "title": at.Title}
+	text := func(s string) any {
+		if s == "" {
+			return nil
+		}
+		return s
+	}
+	state, status := "STOPPED", "STOPPED"
+	if at.Running {
+		state, status = "RUNNING", "QUEUED"
+	}
+	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "sessionId": text(at.Session), "runState": state, "createdAt": "2026-01-01T00:00:00Z", "lastActivityAt": nil,
+		"commandId": text(c.commands[at.ID]), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
+		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": false}}
 }
 
 // ready gives the agent a lease that can be claimed.
@@ -365,11 +388,19 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(200, map[string]string{"id": id, "state": c.leases[id]})
 	case r.URL.Path == adhocPath && r.Method == http.MethodPost:
-		var body struct{ ProjectID, Name, WorkspaceID string }
+		var body struct{ ProjectID, Name, WorkspaceID, WorkID string }
 		_ = json.Unmarshal(raw, &body)
+		if c.stopping > 0 {
+			c.stopping--
+			answer(409, map[string]string{"code": codeStillStopping, "message": "still stopping"})
+			return
+		}
+		if body.Name == "" {
+			body.Name = "made-up"
+		}
 		at := &placed{ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Workspace: body.WorkspaceID}
 		if at.Workspace == "" {
-			at.Workspace = fmt.Sprintf("%d", 7+len(c.agents))
+			at.Workspace = fmt.Sprintf("ws-%d", 7+len(c.agents))
 		}
 		for _, other := range c.agents {
 			if other.Workspace == at.Workspace {
@@ -378,7 +409,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		c.agents[at.ID] = at
 		c.ready(at)
-		answer(201, c.view(at))
+		answer(200, c.view(at))
 	case r.URL.Path == adhocPath:
 		var all []any
 		for _, at := range c.agents {
@@ -386,26 +417,42 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(200, map[string]any{"agents": all})
 	case strings.HasPrefix(r.URL.Path, adhocPath+"/"):
-		at := c.agents[parts[3]]
+		at := c.agents[parts[4]]
+		for _, other := range c.agents {
+			if other.Name == parts[4] {
+				at = other
+			}
+		}
 		if at == nil {
 			answer(404, map[string]string{"message": "no such agent"})
 			return
 		}
-		switch parts[len(parts)-1] {
-		case "start":
+		switch verb := parts[len(parts)-1]; {
+		case verb == "start":
 			c.ready(at)
-			if c.onStart != nil {
-				c.onStart(at.ID)
-			}
+			at.Session = "a session"
 			answer(200, c.view(at))
-		case "stop":
+		case verb == "stop":
 			at.Running = false
 			delete(c.commands, at.ID)
 			answer(200, c.view(at))
+		case r.Method == http.MethodGet:
+			answer(200, c.view(at))
+		case c.leftover && r.URL.Query().Get("force") != "true":
+			answer(409, map[string]string{"code": codeLeftoverWork, "message": "2 commits are not pushed"})
 		default:
 			delete(c.agents, at.ID)
-			w.WriteHeader(204)
+			last := true
+			for _, other := range c.agents {
+				last = last && other.Workspace != at.Workspace
+			}
+			answer(200, map[string]any{"agentId": at.ID, "workspaceId": at.Workspace, "workspaceRemoved": last})
 		}
+	case r.URL.Path == "/projects/api/work/qits-5":
+		if r.Method == http.MethodPatch {
+			c.patched = append(c.patched, r.Header.Get("Content-Type")+" "+string(raw))
+		}
+		answer(200, map[string]any{"qualifiedId": "qits-5", "assignee": c.assignee})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects") && strings.HasSuffix(r.URL.Path, "/work"):
 		answer(200, map[string]any{"entities": []any{map[string]any{"qualifiedId": "qits-1", "status": "IMPLEMENTING", "title": "A title"}}})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
@@ -439,6 +486,7 @@ type inside struct {
 	serve  func(command string, s *websocket.Conn)
 	frames []map[string]any
 	dials  []string
+	open   []*websocket.Conn
 }
 
 func newInside(t *testing.T, c *cloud, serve func(command string, s *websocket.Conn)) *inside {
@@ -476,7 +524,7 @@ func (i *inside) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	i.mu.Lock()
-	i.dials = append(i.dials, command)
+	i.dials, i.open = append(i.dials, command), append(i.open, s)
 	i.mu.Unlock()
 	i.serve(command, s)
 	_ = s.CloseNow()
@@ -541,6 +589,13 @@ func newBench(t *testing.T, serve func(b *bench, command string, s *websocket.Co
 	var address string
 	b.docker, address = newDocker(t)
 	b.docker.port = b.inside.port()
+	b.docker.ended = func() {
+		b.inside.mu.Lock()
+		defer b.inside.mu.Unlock()
+		for _, s := range b.inside.open {
+			_ = s.CloseNow()
+		}
+	}
 	bin := t.TempDir()
 	if err := os.Symlink("/bin/true", filepath.Join(bin, "docker")); err != nil {
 		t.Fatal(err)

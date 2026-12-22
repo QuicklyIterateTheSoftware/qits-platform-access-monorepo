@@ -156,7 +156,11 @@ type inspected struct {
 		ExitCode  int
 		OOMKilled bool
 	}
-	Config          struct{ Labels map[string]string }
+	Config struct {
+		Labels map[string]string
+		Env    []string
+	}
+	HostConfig      struct{ Memory, MemorySwap int64 }
 	NetworkSettings struct {
 		Networks map[string]struct{ IPAddress string }
 		Ports    map[string][]struct{ HostIP, HostPort string }

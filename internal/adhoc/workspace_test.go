@@ -26,14 +26,14 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 	b.cloud.spec["mounts"] = []any{map[string]string{"source": "/", "target": "/host"}}
 	b.cloud.spec["privileged"] = true
 	b.cloud.spec["limits"].(map[string]any)["oomScoreAdj"] = -900
-	w := b.workspace(t, "7", "l1")
-	if err := w.up(t.Context(), b.call, placed{}, 0); err != nil {
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
 	box := b.docker.box(w.name)
 	host := box.body["HostConfig"].(map[string]any)
 	raw, _ := json.Marshal(host)
-	want := `{"Init":true,"Memory":4294967296,"MemorySwap":5368709120,"Mounts":[{"Source":"qits-adhoc-7-files","Target":"/workspace","Type":"volume"},{"Source":"qits-adhoc-7-home","Target":"/claude-home","Type":"volume"}],` +
+	want := `{"Init":true,"Memory":4294967296,"MemorySwap":5368709120,"Mounts":[{"Source":"qits-adhoc-ws-7-files","Target":"/workspace","Type":"volume"},{"Source":"qits-adhoc-ws-7-home","Target":"/claude-home","Type":"volume"}],` +
 		`"NanoCpus":2000000000,"NetworkMode":"bridge","OomScoreAdj":0,"PidsLimit":100,"PortBindings":{"13338/tcp":[{"HostIp":"127.0.0.1","HostPort":""}]},"Privileged":false,"RestartPolicy":{"Name":"no"}}`
 	if string(raw) != want {
 		t.Errorf("%s", raw)
@@ -50,10 +50,10 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 	if box.body["User"] != "1000:0" || has(env, "QITS_NETWORK_ACCESS_PROXY") {
 		t.Error(box.body["User"], env)
 	}
-	if got := b.docker.file("qits-adhoc-7-home", claudeFolder+"/"+loginName); !strings.Contains(got, "access-one") || strings.Contains(got, "mcp-secret") {
+	if got := b.docker.file("qits-adhoc-ws-7-home", claudeFolder+"/"+loginName); !strings.Contains(got, "access-one") || strings.Contains(got, "mcp-secret") {
 		t.Error("only Claude's own login goes in")
 	}
-	if !strings.Contains(b.docker.file("qits-adhoc-7-home", claudeFolder+"/.claude.json"), "hasCompletedOnboarding") {
+	if !strings.Contains(b.docker.file("qits-adhoc-ws-7-home", claudeFolder+"/.claude.json"), "hasCompletedOnboarding") {
 		t.Error("Claude would ask a new user's questions")
 	}
 	// Nothing secret is kept or said.
@@ -64,9 +64,9 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 		}
 	}
 	// The same lease again leaves it alone, and another limit is set at once.
-	started := b.docker.started
-	if err := w.up(t.Context(), b.call, placed{}, 6<<30); err != nil || b.docker.started != started {
-		t.Error(err)
+	started, claims := b.docker.started, b.cloud.claims
+	if err := w.up(t.Context(), b.call, 6<<30); err != nil || b.docker.started != started || b.cloud.claims != claims {
+		t.Error(err, b.cloud.claims)
 	}
 	if host["Memory"] != float64(6<<30) || host["MemorySwap"] != float64(7<<30) {
 		t.Error(host["Memory"], host["MemorySwap"])
@@ -76,9 +76,9 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 func TestNoSecretInAnError(t *testing.T) {
 	b := newBench(t, nobody)
 	b.docker.refuse["POST /containers/create"] = "invalid environment: QITS_TOKEN=" + secret
-	w := b.workspace(t, "7", "l1")
+	w := b.workspace(t, "ws-7", "l1")
 	// The probe is made in the same way, so it fails first.
-	err := w.up(t.Context(), b.call, placed{}, 0)
+	err := w.up(t.Context(), b.call, 0)
 	if err == nil || strings.Contains(err.Error(), secret) || !strings.Contains(err.Error(), "***") {
 		t.Error(err)
 	}
@@ -103,7 +103,7 @@ func TestSpecsThatAreRefused(t *testing.T) {
 	}
 	b := newBench(t, nobody)
 	b.cloud.spec["image"] = "docker.io/evil/workspace:1"
-	if err := b.workspace(t, "7", "l1").up(t.Context(), b.call, placed{}, 0); err == nil || !strings.Contains(err.Error(), "not from this platform's registry") {
+	if err := b.workspace(t, "ws-7", "l1").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "not from this platform's registry") {
 		t.Error(err)
 	}
 	if _, err := workspaceOf(b.call.Platform, nil, store(t.TempDir()), "../x", "l"); err == nil {
@@ -131,8 +131,8 @@ func TestTheWayThroughTheCompanion(t *testing.T) {
 		}
 		return 6
 	}
-	w := b.workspace(t, "7", "l1")
-	if err := w.up(t.Context(), b.call, placed{}, 0); err != nil {
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
 	box := b.docker.box(w.name)
@@ -151,7 +151,7 @@ func TestTheWayThroughTheCompanion(t *testing.T) {
 		}
 		b.docker.probe = func([]string) int { return 6 }
 	})
-	if err := b.workspace(t, "8", "l2").up(t.Context(), b.call, placed{}, 0); err == nil || !strings.Contains(err.Error(), "network-access up") || !strings.Contains(err.Error(), "--no-workspace") {
+	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "network-access up") || !strings.Contains(err.Error(), "--no-workspace") {
 		t.Error(err)
 	}
 }
@@ -176,19 +176,15 @@ func TestTheClaimant(t *testing.T) {
 
 func TestLeasesThatCannotBeClaimed(t *testing.T) {
 	b := newBench(t, nobody)
-	w := b.workspace(t, "7", "l1")
+	w := b.workspace(t, "ws-7", "l1")
 	for _, state := range []string{stateEnding, stateEnded, stateExited, stateFailed} {
 		b.cloud.do(func() { b.cloud.leases["l1"] = state })
-		if err := w.up(t.Context(), b.call, placed{}, 0); !errors.Is(err, errAgain) {
+		if err := w.up(t.Context(), b.call, 0); !errors.Is(err, errAgain) {
 			t.Error(state, err)
 		}
 	}
 	b.cloud.do(func() { b.cloud.leases["l1"], b.cloud.claimant = "QUEUED", "other" })
-	if err := w.up(t.Context(), b.call, placed{}, 0); err == nil || !strings.Contains(err.Error(), "another machine") {
-		t.Error(err)
-	}
-	b.cloud.do(func() { b.cloud.claimant = "" })
-	if err := w.up(t.Context(), b.call, placed{Host: "elsewhere"}, 0); err == nil || !strings.Contains(err.Error(), "are on elsewhere") {
+	if err := w.up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "another machine") {
 		t.Error(err)
 	}
 }
@@ -196,8 +192,8 @@ func TestLeasesThatCannotBeClaimed(t *testing.T) {
 // up starts a workspace and holds it.
 func (b *bench) up(t *testing.T) (*workspace, chan struct{}) {
 	t.Helper()
-	w := b.workspace(t, "7", "l1")
-	if err := w.up(t.Context(), b.call, placed{}, 0); err != nil {
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
 	gone := holds(t, t.Context(), w)
@@ -211,7 +207,7 @@ func TestTheEndsOfALease(t *testing.T) {
 		why    string
 		report string
 	}{
-		"ending":  {func(b *bench, w *workspace) { b.cloud.do(func() { b.cloud.leases["l1"] = stateEnding }) }, "the platform stopped it", "l1 ENDED the platform stopped it"},
+		"ending":  {func(b *bench, w *workspace) { b.cloud.do(func() { b.cloud.leases["l1"] = stateEnding }) }, "the platform stopped it", "l1 EXITED the platform stopped it"},
 		"ended":   {func(b *bench, w *workspace) { b.cloud.do(func() { b.cloud.leases["l1"] = stateEnded }) }, "the platform ended its lease", ""},
 		"claimed": {func(b *bench, w *workspace) { b.cloud.do(func() { b.cloud.claimant = "other" }) }, "another machine has its lease now", ""},
 		"crashed": {func(b *bench, w *workspace) {
@@ -220,7 +216,7 @@ func TestTheEndsOfALease(t *testing.T) {
 		"memory": {func(b *bench, w *workspace) {
 			b.docker.do(func() { b.docker.boxes[w.name].running, b.docker.boxes[w.name].oom = false, true })
 		}, "its container used more memory than its limit; --memory sets another", "l1 EXITED"},
-		"removed":   {func(b *bench, w *workspace) { b.docker.do(func() { delete(b.docker.boxes, w.name) }) }, "its container was removed", "l1 ENDED"},
+		"removed":   {func(b *bench, w *workspace) { b.docker.do(func() { delete(b.docker.boxes, w.name) }) }, "its container was removed", "l1 EXITED"},
 		"withdrawn": {func(b *bench, w *workspace) { b.cloud.do(func() { b.cloud.code, b.cloud.status = codeNoLease, 404 }) }, "the platform ended its lease", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -239,7 +235,7 @@ func TestTheEndsOfALease(t *testing.T) {
 					t.Error(b.cloud.reports)
 				}
 			})
-			if b.docker.volumes["qits-adhoc-7-files"] == nil {
+			if b.docker.volumes["qits-adhoc-ws-7-files"] == nil {
 				t.Error("the files are gone")
 			}
 		})
@@ -282,8 +278,8 @@ func TestASleepingMachine(t *testing.T) {
 // Of several terminals one reports, and the next takes over.
 func TestOneProcessReports(t *testing.T) {
 	b := newBench(t, nobody)
-	w := b.workspace(t, "7", "l1")
-	if err := w.up(t.Context(), b.call, placed{}, 0); err != nil {
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
 	first, leave := context.WithCancel(t.Context())
@@ -291,7 +287,7 @@ func TestOneProcessReports(t *testing.T) {
 	eventually(t, "a report", func() bool { return b.cloud.state("l1") == stateRunning })
 	// The other process reports to a platform of its own, to tell them apart.
 	other := newCloud(t)
-	second := b.workspace(t, "7", "l1")
+	second := b.workspace(t, "ws-7", "l1")
 	second.lease.p = &platform.Platform{Env: other.env(b.home), Err: io.Discard}
 	other.leases["l1"] = "GRANTED"
 	gone := holds(t, t.Context(), second)
@@ -303,11 +299,11 @@ func TestOneProcessReports(t *testing.T) {
 	<-left
 	eventually(t, "the second one reports", func() bool { return other.state("l1") == stateRunning })
 	// When the workspace ends, both know.
-	if err := w.finish(t.Context(), stateEnded, "its last agent is stopped", nil, false); err != nil {
+	if err := w.finish(t.Context(), stateExited, "its last agent is stopped", nil, false); err != nil {
 		t.Error(err)
 	}
 	<-gone
-	if b.cloud.state("l1") != stateEnded {
+	if b.cloud.state("l1") != stateExited {
 		t.Error(b.cloud.state("l1"))
 	}
 }
@@ -354,7 +350,7 @@ func TestTheLoginGoesInOnly(t *testing.T) {
 		b.docker.volumes[w.homeVolume()][path] = []byte("no json")
 	})
 	// The end of the container brings nothing back.
-	if err := w.finish(t.Context(), stateEnded, "stopped", nil, false); err != nil {
+	if err := w.finish(t.Context(), stateExited, "stopped", nil, false); err != nil {
 		t.Error(err)
 	}
 	if here() != mine {
@@ -372,7 +368,7 @@ func TestAnOldLoginIsRenewedHere(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := filepath.Join(b.home, "calls")
-	script := "#!/bin/sh\necho \"$@\" >> " + calls + "\n/bin/cp " + renewed + " " + renewed + ".next && /bin/mv " + renewed + ".next " + filepath.Join(b.home, ".claude", loginName) + "\necho me@example.com\n"
+	script := "#!/bin/sh\necho \"$@ in $PWD\" >> " + calls + "\n/bin/cp " + renewed + " " + renewed + ".next && /bin/mv " + renewed + ".next " + filepath.Join(b.home, ".claude", loginName) + "\necho me@example.com\n"
 	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +380,7 @@ func TestAnOldLoginIsRenewedHere(t *testing.T) {
 	eventually(t, "the renewed login", func() bool {
 		return strings.Contains(b.docker.file(w.homeVolume(), claudeFolder+"/"+loginName), "access-two")
 	})
-	if said, _ := os.ReadFile(calls); string(said) != "auth status --text\n" {
+	if said, _ := os.ReadFile(calls); string(said) != "auth status --text in /\n" {
 		t.Errorf("%q", said)
 	}
 	if strings.Contains(b.errs.String(), "example.com") {

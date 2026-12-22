@@ -76,7 +76,10 @@ func (s store) all() []*record {
 }
 
 // name is a letter first, then what a branch can hold too.
-var goodName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
+// goodName is what qits-workspaces takes too. No part is digits alone.
+var goodName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[0-9]*[a-z][a-z0-9]*)*$`)
+
+const longestName = 50
 
 var (
 	colours = strings.Fields("amber azure coral crimson golden indigo ivory jade olive onyx pearl ruby sable scarlet silver teal umber violet")
@@ -99,7 +102,7 @@ func (s store) free() string {
 			return name
 		}
 	}
-	return fmt.Sprintf("adhoc-%d", time.Now().Unix())
+	return fmt.Sprintf("adhoc-x%x", time.Now().Unix())
 }
 
 func newUUID() string {

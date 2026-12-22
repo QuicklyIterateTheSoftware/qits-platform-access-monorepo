@@ -14,6 +14,7 @@ import (
 	"github.com/coder/websocket"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 )
 
 func TestWhatATerminalSaysByItself(t *testing.T) {
@@ -96,21 +97,29 @@ func TestAgentsThatDoNotStart(t *testing.T) {
 	b := newBench(t, nobody)
 	w, _ := b.up(t)
 	all := service{b.call.Platform}
-	b.cloud.do(func() {
-		b.cloud.agents["a"] = &placed{ID: "a", Name: "adhoc-a", Workspace: "7"}
-		b.cloud.problem = "the branch is gone"
-	})
-	if _, err := w.waitFor(t.Context(), all, "a"); err == nil || !strings.Contains(err.Error(), "the branch is gone") {
+	var phases []string
+	wait := func() error {
+		_, err := w.waitFor(t.Context(), all, "a", func(phase string) { phases = append(phases, phase) })
+		return err
+	}
+	at := &placed{ID: "a", Name: "adhoc-a", Workspace: "ws-7", Running: true}
+	b.cloud.do(func() { b.cloud.agents["a"], b.cloud.problem = at, "the branch is gone" })
+	if err := wait(); err == nil || !strings.Contains(err.Error(), "the branch is gone") {
 		t.Error(err)
 	}
-	before := harnessLimit
-	harnessLimit = 0
-	defer func() { harnessLimit = before }()
-	if _, err := w.waitFor(t.Context(), all, "b"); err == nil || !strings.Contains(err.Error(), "docker logs qits-adhoc-7") {
+	b.cloud.do(func() { b.cloud.problem, at.Running = "", false })
+	if err := wait(); err == nil || !strings.Contains(err.Error(), "has stopped") {
 		t.Error(err)
+	}
+	b.cloud.do(func() { at.Running = true })
+	before := harnessLimit
+	harnessLimit = 50 * time.Millisecond
+	defer func() { harnessLimit = before }()
+	if err := wait(); err == nil || !strings.Contains(err.Error(), "docker logs qits-adhoc-ws-7") || !slices.Equal(phases, []string{"PROVISIONING"}) {
+		t.Error(err, phases)
 	}
 	b.docker.do(func() { b.docker.boxes[w.name].running, b.docker.boxes[w.name].exit = false, 7 })
-	if _, err := w.waitFor(t.Context(), all, "a"); err == nil || !strings.Contains(err.Error(), "exit code 7") {
+	if err := wait(); err == nil || !strings.Contains(err.Error(), "exit code 7") {
 		t.Error(err)
 	}
 }
@@ -167,10 +176,11 @@ func (b *bench) line(values map[string]any) { b.call.Line = &command.Line{Values
 
 func TestARunInAWorkspace(t *testing.T) {
 	b := newBench(t, echo)
-	p := newPerson(t, b)
+	var p *person
 	var spawned [][]string
 	b.call.Spawn = func(args ...string) { spawned = append(spawned, args) }
 	run := func(f func() error) chan error {
+		p = newPerson(t, b) // the last run still reads the keys of its own
 		done := make(chan error, 1)
 		go func() { done <- f() }()
 		return done
@@ -206,18 +216,18 @@ func TestARunInAWorkspace(t *testing.T) {
 	if err := <-one; err != nil {
 		t.Error(err)
 	}
-	box := b.docker.box("qits-adhoc-7")
+	box := b.docker.box("qits-adhoc-ws-7")
 	if box == nil || !box.running || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
 		t.Error("detached is not stopped:", b.errs)
 	}
-	if len(spawned) != 1 || !slices.Equal(spawned[0], []string{"agents", "adhoc", "hold", "7", "lease-1"}) {
+	if len(spawned) != 1 || !slices.Equal(spawned[0], []string{"agents", "adhoc", "hold", "ws-7", "lease-1"}) {
 		t.Error(spawned)
 	}
 
 	// A second one joins the workspace that runs.
 	two := begins("adhoc-two")
 	eventually(t, "the second agent", func() bool { return p.sees("ready-command-agent-adhoc-two") })
-	if b.docker.box("qits-adhoc-7") != box || b.docker.started != 2 { // the probe and the container
+	if b.docker.box("qits-adhoc-ws-7") != box || b.docker.started != 2 { // the probe and the container
 		t.Error("another container")
 	}
 	p.types("Q")
@@ -237,7 +247,7 @@ func TestARunInAWorkspace(t *testing.T) {
 	if err := <-three; err != nil {
 		t.Error(err)
 	}
-	if b.docker.box("qits-adhoc-7") != nil || b.cloud.state("lease-1") != stateEnded || !strings.Contains(b.errs.String(), "last agent of workspace 7") {
+	if b.docker.box("qits-adhoc-ws-7") != nil || b.cloud.state("lease-1") != stateExited || !strings.Contains(b.errs.String(), "last agent of workspace ws-7") {
 		t.Error("the container stays:", b.errs)
 	}
 
@@ -255,15 +265,9 @@ func TestARunInAWorkspace(t *testing.T) {
 	}
 }
 
-func TestALeaseThatIsStillEnding(t *testing.T) {
-	b := newBench(t, echo)
-	p := newPerson(t, b)
-	b.cloud.do(func() {
-		b.cloud.agents["a"] = &placed{ID: "a", Name: "adhoc-a", Project: "qits", Workspace: "7", Lease: "old"}
-		b.cloud.leases["old"] = stateEnding
-	})
+func (b *bench) local(t *testing.T) *local {
+	t.Helper()
 	l := &local{call: b.call, all: service{b.call.Platform}}
-	b.line(map[string]any{})
 	var err error
 	if l.store, err = storeOf(b.call.Platform.Env); err != nil {
 		t.Fatal(err)
@@ -271,9 +275,21 @@ func TestALeaseThatIsStillEnding(t *testing.T) {
 	if l.engine, err = engineOf(t.Context(), b.call.Platform.Env); err != nil {
 		t.Fatal(err)
 	}
+	return l
+}
+
+func TestALeaseThatIsStillEnding(t *testing.T) {
+	b := newBench(t, echo)
+	p := newPerson(t, b)
+	b.cloud.do(func() {
+		b.cloud.agents["a"] = &placed{ID: "a", Name: "adhoc-a", Project: "qits", Workspace: "ws-7", Lease: "old"}
+		b.cloud.leases["old"] = stateEnding
+	})
+	l := b.local(t)
+	b.line(map[string]any{})
 	done := make(chan error, 1)
 	go func() {
-		at, _ := find(t.Context(), l.all, "a")
+		at, _ := l.all.get(t.Context(), "a")
 		from, err := prepare(t.Context(), b.call, "adhoc-a", "qits")
 		if err == nil {
 			err = l.open(t.Context(), at, from, false)
@@ -290,6 +306,95 @@ func TestALeaseThatIsStillEnding(t *testing.T) {
 	}
 }
 
+func TestAnAgentForAnItem(t *testing.T) {
+	b := newBench(t, echo)
+	open := func(values map[string]any) error {
+		t.Helper()
+		p := newPerson(t, b)
+		b.line(values)
+		done := make(chan error, 1)
+		dials := len(b.inside.dials)
+		go func() { done <- start(t.Context(), b.call) }()
+		eventually(t, "a terminal", func() bool {
+			b.inside.mu.Lock()
+			defer b.inside.mu.Unlock()
+			return len(b.inside.dials) > dials || len(done) > 0
+		})
+		p.types("\x1d")
+		return <-done
+	}
+	b.cloud.stopping = 2 // the workspace's last container
+	if err := open(map[string]any{"project": "qits", "work": "qits-5"}); err != nil {
+		t.Error(err)
+	}
+	if !slices.Equal(b.cloud.patched, []string{`application/merge-patch+json {"assignee":"made-up"}`}) {
+		t.Error(b.cloud.patched)
+	}
+	b.cloud.do(func() { b.cloud.assignee = "somebody" })
+	if err := open(map[string]any{"project": "qits", "work": "qits-5", "name": "two", "workspace": "ws-7"}); err != nil {
+		t.Error(err)
+	}
+	if len(b.cloud.patched) != 1 || !strings.Contains(b.errs.String(), "qits-5 stays assigned to somebody") {
+		t.Error("an item is taken from another", b.errs)
+	}
+	if err := open(map[string]any{"project": "qits", "workspace": "ws-99"}); err == nil || !strings.Contains(err.Error(), "does not have the files") {
+		t.Error(err)
+	}
+	if err := open(map[string]any{"project": "qits", "workspace": "../x"}); err == nil || !strings.Contains(err.Error(), "looks like ws-18") {
+		t.Error(err)
+	}
+}
+
+func TestStopAndRemove(t *testing.T) {
+	b := newBench(t, nobody)
+	b.cloud.do(func() {
+		for _, name := range []string{"one", "two"} {
+			b.cloud.agents["id-"+name] = &placed{ID: "id-" + name, Name: name, Project: "qits", Workspace: "ws-7", Lease: "l1", Running: true}
+		}
+	})
+	w, gone := b.up(t)
+	do := func(f func(context.Context, *handwritten.Call) error, name string, force bool) error {
+		b.line(map[string]any{"agent": name, "force": force})
+		return f(t.Context(), b.call)
+	}
+	if err := do(stopAgent, "one", false); err != nil || !strings.Contains(b.errs.String(), "goes on with its other agents") {
+		t.Error(err, b.errs)
+	}
+	if err := do(stopAgent, "one", false); err != nil || !strings.Contains(b.errs.String(), "one does not run") {
+		t.Error(err, b.errs)
+	}
+	if err := do(stopAgent, "two", false); err != nil || b.docker.box(w.name) != nil {
+		t.Fatal(err, "the container stays")
+	}
+	<-gone
+	b.cloud.do(func() { b.cloud.leftover = true })
+	if err := do(removeAgent, "one", false); err == nil || !strings.Contains(err.Error(), "2 commits are not pushed") || !strings.Contains(err.Error(), "--force") {
+		t.Error(err)
+	}
+	if err := do(removeAgent, "one", true); err != nil || b.docker.volumes[w.filesVolume()] == nil {
+		t.Error(err, "the files of the other agent are gone")
+	}
+	if err := do(removeAgent, "two", true); err != nil || len(b.docker.volumes) != 0 || w.about().Lease != "" {
+		t.Error(err, b.docker.volumes)
+	}
+	if err := do(removeAgent, "two", true); err == nil {
+		t.Error("nobody is there")
+	}
+}
+
+func TestAnAgentOfAnotherMachine(t *testing.T) {
+	b := newBench(t, nobody)
+	newPerson(t, b)
+	b.cloud.agents["a"] = &placed{ID: "a", Name: "adhoc-a", Project: "qits", Workspace: "ws-3", Session: "s", Host: "the-laptop"}
+	b.line(map[string]any{"agent": "adhoc-a"})
+	if err := restore(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), "in workspace ws-3 on the-laptop") {
+		t.Error(err)
+	}
+	if len(b.cloud.leases) != 0 {
+		t.Error("it asked for a lease that nobody claims")
+	}
+}
+
 func TestANewAgentThatNeverRan(t *testing.T) {
 	b := newBench(t, nobody)
 	newPerson(t, b)
@@ -298,8 +403,8 @@ func TestANewAgentThatNeverRan(t *testing.T) {
 	if err := start(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), "no space left") {
 		t.Error(err)
 	}
-	if len(b.cloud.agents) != 0 {
-		t.Error("it stays in the list")
+	if len(b.cloud.agents) != 0 || len(b.docker.volumes) != 0 {
+		t.Error("something of it stays")
 	}
 }
 
@@ -330,11 +435,11 @@ func TestHowItIsCalled(t *testing.T) {
 
 func TestTheProcessThatHolds(t *testing.T) {
 	b := newBench(t, nobody)
-	w := b.workspace(t, "7", "l1")
-	if err := w.up(t.Context(), b.call, placed{}, 0); err != nil {
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
 		t.Fatal(err)
 	}
-	b.line(map[string]any{"workspace": "7", "lease": "l1"})
+	b.line(map[string]any{"workspace": "ws-7", "lease": "l1"})
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
 	done := make(chan error, 2)

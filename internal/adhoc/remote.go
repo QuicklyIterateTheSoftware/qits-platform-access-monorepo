@@ -25,8 +25,8 @@ type daemon struct {
 	token string
 }
 
-func daemonOf(s *spec) daemon {
-	return daemon{"/" + strings.Trim(s.env["QITS_WORKSPACE_DAEMON_API_BASE_PATH"], "/") + "/", s.env["QITS_WORKSPACE_DAEMON_API_TOKEN"]}
+func daemonOf(env map[string]string) daemon {
+	return daemon{"/" + strings.Trim(env["QITS_WORKSPACE_DAEMON_API_BASE_PATH"], "/") + "/", env["QITS_WORKSPACE_DAEMON_API_TOKEN"]}
 }
 
 // loopback goes to this machine only, so no proxy of the person counts.
@@ -278,26 +278,32 @@ var automatic = regexp.MustCompile(`^(?:\x1b[P\]_^X][\s\S]+|\x1b\[[?>=<][0-9;:]*
 
 // waitFor waits until the agent's harness runs, and says what is wrong when
 // it does not come up.
-func (w *workspace) waitFor(ctx context.Context, all workspaces, agent string) (string, error) {
-	asked := time.Now()
-	for until := asked.Add(harnessLimit); ; pause(ctx, waitHarness) {
-		command, running, err := w.harness(ctx, agent)
+func (w *workspace) waitFor(ctx context.Context, all workspaces, agent string, phase func(string)) (string, error) {
+	said := ""
+	for until := time.Now().Add(harnessLimit); ; pause(ctx, waitHarness) {
 		if ctx.Err() != nil {
 			return "", ctx.Err()
 		}
-		if errors.Is(err, errGone) {
+		if _, err := w.address(ctx); errors.Is(err, errGone) {
 			return "", failure.Failedf("Workspace %s ended: %s.", w.id, w.ending())
 		}
-		if err == nil && running && command != "" {
-			return command, nil
-		}
-		if time.Since(asked) > waitLook {
-			asked = time.Now()
-			if at, err := find(ctx, all, agent); err == nil && at.Problem != "" {
-				return "", failure.Failedf("The agent does not start: %s", at.Problem)
-			}
+		at, err := all.get(ctx, agent)
+		switch {
+		case err != nil: // it may be the network
+		case at.Command != "":
+			return at.Command, nil
+		case at.Problem != "":
+			return "", failure.Failedf("The agent does not start: %s", at.Problem)
+		case !at.Running:
+			return "", failure.Failedf("The agent has stopped. `docker logs %s` may say more.", w.name)
+		case at.Phase != said:
+			said = at.Phase
+			phase(said)
 		}
 		if time.Now().After(until) {
+			if err != nil {
+				return "", err
+			}
 			return "", failure.Failedf("The agent did not start within %d minutes. `docker logs %s` says more.", int(harnessLimit.Minutes()), w.name)
 		}
 	}

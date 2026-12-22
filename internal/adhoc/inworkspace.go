@@ -4,14 +4,18 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"os/signal"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -50,23 +54,81 @@ func (l *local) new(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	wanted := l.call.Text("workspace")
-	switch wanted {
-	case "new":
-		wanted = ""
-	case "":
-		if wanted, err = l.running(ctx, from.slug); err != nil {
+	item := l.call.Text("work")
+	mine := false // the item is free
+	if item != "" {
+		found, err := answer.Get(ctx, l.call.Platform, "projects", answer.Path("/projects/api/work/{}", item))
+		if err != nil {
 			return err
 		}
-		if wanted != "" {
-			l.call.Warn("The agent joins workspace %s, which runs on this machine. --workspace new makes another.", wanted)
+		if other := found.Text("assignee"); other != "" && other != name {
+			l.call.Warn("%s stays assigned to %s.", item, safetext.Line(other))
+		} else {
+			mine = true
 		}
 	}
-	at, err := l.all.create(ctx, from.project, name, wanted)
+	where := l.call.Text("workspace")
+	switch where {
+	case "new":
+		where = ""
+	case "":
+		if where, err = l.running(ctx, from.slug); err != nil {
+			return err
+		}
+		if where != "" {
+			l.call.Warn("The agent joins workspace %s, which runs on this machine. --workspace new makes another.", where)
+		}
+	default:
+		if where, err = l.known(ctx, where); err != nil {
+			return err
+		}
+	}
+	at, err := l.patient(ctx, func() (placed, error) {
+		return l.all.create(ctx, wanted{Project: from.project, Name: name, Workspace: where, Work: item})
+	})
 	if err != nil {
 		return err
 	}
+	from.name = at.Name
+	if mine { // the tile and the notices follow the assignee
+		if _, err := answer.Call(ctx, l.call.Platform, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", item),
+			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assignee": at.Name}); err != nil {
+			l.call.Warn("%s is not assigned to %s: %v", item, at.Name, err)
+		}
+	}
 	return l.open(ctx, at, from, true)
+}
+
+// patient tries again while the last container of the workspace still stops.
+func (l *local) patient(ctx context.Context, ask func() (placed, error)) (at placed, err error) {
+	for range mostStarts {
+		if at, err = ask(); codeOf(err) != codeStillStopping {
+			return at, err
+		}
+		pause(ctx, waitStart)
+		if ctx.Err() != nil {
+			return at, ctx.Err()
+		}
+	}
+	return at, err
+}
+
+func (l *local) workspace(at placed) (*workspace, error) {
+	return workspaceOf(l.call.Platform, l.engine, l.store, at.Workspace, at.Lease)
+}
+
+// known is the label of a workspace that this machine has.
+func (l *local) known(ctx context.Context, id string) (string, error) {
+	w, err := workspaceOf(l.call.Platform, l.engine, l.store, id, "")
+	if err != nil {
+		return "", failure.Usagef("'%s' is no workspace: it looks like ws-18.", safetext.Line(id))
+	}
+	if here, err := w.here(ctx); err != nil {
+		return "", err
+	} else if !here {
+		return "", failure.Failedf("This machine does not have the files of workspace %s.", id)
+	}
+	return id, nil
 }
 
 // running is a workspace of the project that runs here, or "".
@@ -79,7 +141,7 @@ func (l *local) running(ctx context.Context, project string) (string, error) {
 		if !one.Running || one.Project != project || one.Lease == "" {
 			continue
 		}
-		w, err := workspaceOf(l.call.Platform, l.engine, l.store, one.Workspace, one.Lease)
+		w, err := l.workspace(one)
 		if err != nil {
 			continue
 		}
@@ -97,59 +159,52 @@ func (l *local) restore(ctx context.Context, at placed) error {
 	if err != nil {
 		return err
 	}
-	if at, err = l.all.start(ctx, at.ID); err != nil && failureStatus(err) != 409 {
+	w, err := l.workspace(at)
+	if err != nil {
+		return err
+	}
+	here, err := w.here(ctx)
+	if err != nil {
+		return err
+	}
+	if !here && at.Session != "" { // it ran, but not here
+		where := "another machine"
+		if at.Host != "" {
+			where = at.Host
+		}
+		return failure.Failedf("The files of %s are in workspace %s on %s. Restore it there.", at.Name, at.Workspace, where)
+	}
+	if at, err = l.patient(ctx, func() (placed, error) { return l.all.start(ctx, at.ID) }); err != nil {
 		return err
 	}
 	return l.open(ctx, at, from, false)
 }
 
-func failureStatus(err error) int {
-	var refused *failure.Error
-	if errors.As(err, &refused) {
-		return refused.Status
-	}
-	return 0
-}
-
-const mostStarts = 10
+const mostStarts = 30
 
 var waitStart = 2 * time.Second
 
 // place starts the workspace of the agent. A lease that is over gives way to a
-// new one, and the last one may still be ending.
+// new one.
 func (l *local) place(ctx context.Context, at placed) (*workspace, placed, error) {
-	var last error
-	for range mostStarts {
+	for range 3 {
 		if at.Lease != "" {
-			w, err := workspaceOf(l.call.Platform, l.engine, l.store, at.Workspace, at.Lease)
+			w, err := l.workspace(at)
 			if err != nil {
 				return nil, at, err
 			}
-			if err = w.up(ctx, l.call, at, l.memory); err == nil {
-				return w, at, nil
-			} else if !errors.Is(err, errAgain) {
-				return nil, at, err
+			if err = w.up(ctx, l.call, l.memory); !errors.Is(err, errAgain) {
+				return w, at, err
 			}
-			last = failure.Failedf("The lease of workspace %s ended at once.", at.Workspace)
 		}
 		pause(ctx, waitStart)
-		if ctx.Err() != nil {
-			return nil, at, ctx.Err()
-		}
-		next, err := l.all.start(ctx, at.ID)
-		switch {
-		case err == nil:
-			at = next
-		case failureStatus(err) == 409:
-			last, at.Lease = err, ""
-		default:
+		next, err := l.patient(ctx, func() (placed, error) { return l.all.start(ctx, at.ID) })
+		if err != nil {
 			return nil, at, err
 		}
+		at = next
 	}
-	if last == nil {
-		last = failure.Failedf("qits-workspaces gave workspace %s no lease.", at.Workspace)
-	}
-	return nil, at, last
+	return nil, at, failure.Failedf("Workspace %s has no lease that lasts. Try again.", at.Workspace)
 }
 
 // open shows the agent's terminal below the heading.
@@ -161,7 +216,7 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	w, at, err := l.place(ctx, at)
 	if err != nil {
 		if made { // it never ran
-			_ = l.all.remove(context.WithoutCancel(ctx), at.ID)
+			l.forget(context.WithoutCancel(ctx), at)
 		} else {
 			later()
 		}
@@ -180,7 +235,11 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	defer func() { release(); <-gone }()
 
 	call.Warn("Waiting for %s in workspace %s …", at.Name, w.id)
-	command, err := w.waitFor(ctx, l.all, at.ID)
+	command, err := w.waitFor(ctx, l.all, at.ID, func(phase string) {
+		if text := phases[phase]; text != "" {
+			call.Warn("%s", text)
+		}
+	})
 	if err != nil {
 		later()
 		if ctx.Err() != nil {
@@ -216,6 +275,86 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	return l.stopped(context.WithoutCancel(ctx), w, at)
 }
 
+// phases are the steps on the way to a terminal that take some time.
+var phases = map[string]string{
+	"PROVISIONING": "The workspace starts. The first time it gets the project's repositories, which takes some minutes.",
+	"STARTING":     "Claude Code starts.",
+}
+
+// forget deletes a new agent that never ran.
+func (l *local) forget(ctx context.Context, at placed) {
+	last, err := l.all.remove(ctx, at.ID, false)
+	if err != nil {
+		l.call.Warn("%s never ran and is still there: %v", at.Name, err)
+		return
+	}
+	if w, err := l.workspace(at); err == nil && last {
+		if err := w.clear(ctx); err != nil {
+			l.call.Warn("%v", err)
+		}
+	}
+}
+
+// stopAgent is `qits agents adhoc stop`.
+func stopAgent(ctx context.Context, call *handwritten.Call) error {
+	l, at, err := localAgent(ctx, call)
+	if err != nil {
+		return err
+	}
+	w, err := l.workspace(at)
+	if err != nil {
+		return err
+	}
+	if !at.Running {
+		call.Warn("%s does not run.", at.Name)
+		return nil
+	}
+	return l.stopped(ctx, w, at)
+}
+
+// removeAgent is `qits agents adhoc remove`.
+func removeAgent(ctx context.Context, call *handwritten.Call) error {
+	l, at, err := localAgent(ctx, call)
+	if err != nil {
+		return err
+	}
+	last, err := l.all.remove(ctx, at.ID, call.On("force"))
+	if codeOf(err) == codeLeftoverWork {
+		return failure.Failedf("%s has work that is nowhere else, or its workspace cannot be asked: %v\nRestore it and push the work, or add --force to lose it.", at.Name, err)
+	}
+	if err != nil {
+		return err
+	}
+	w, err := l.workspace(at)
+	if err != nil {
+		return err
+	}
+	if !last {
+		call.Warn("%s is removed. Workspace %s stays for its other agents.", at.Name, at.Workspace)
+		return nil
+	}
+	if err := w.clear(ctx); err != nil {
+		return failure.Failedf("%s is removed, but this machine still has something of it. %v", at.Name, err)
+	}
+	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its volumes on this machine.", at.Name, at.Workspace)
+	return nil
+}
+
+// localAgent is the agent that the command names.
+func localAgent(ctx context.Context, call *handwritten.Call) (*local, placed, error) {
+	l := &local{call: call, all: service{call.Platform}}
+	var err error
+	if l.store, err = storeOf(call.Platform.Env); err != nil {
+		return nil, placed{}, err
+	}
+	at, err := l.all.get(ctx, call.Text("agent"))
+	if err != nil {
+		return nil, at, err
+	}
+	l.engine, err = engineOf(ctx, call.Platform.Env)
+	return l, at, err
+}
+
 // stopped says that the person ended the agent. The container goes with the
 // last one.
 func (l *local) stopped(ctx context.Context, w *workspace, at placed) error {
@@ -231,7 +370,7 @@ func (l *local) stopped(ctx context.Context, w *workspace, at placed) error {
 		l.call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.Name, w.id)
 		return nil
 	}
-	if err := w.finish(ctx, stateEnded, "its last agent is stopped", nil, false); err != nil {
+	if err := w.finish(ctx, stateExited, "its last agent is stopped", nil, false); err != nil {
 		return err
 	}
 	l.call.Warn("%s was the last agent of workspace %s, so its container is stopped. Its files stay on this machine.", at.Name, w.id)
@@ -295,12 +434,16 @@ func holdLease(ctx context.Context, call *handwritten.Call) error {
 
 // titled is the agent as the picker shows it.
 func titled(at placed) session {
-	where := "in workspace " + at.Workspace
+	where := "workspace " + at.Workspace
 	if at.Host != "" {
-		where += " on " + safetext.Line(at.Host)
+		where += " on " + at.Host
 	}
+	title := "stopped"
 	if at.Running {
-		where += ", runs"
+		title = "runs"
 	}
-	return session{id: at.ID, title: at.Title, folder: where, used: at.Used, placed: &at}
+	if len(at.Work) > 0 {
+		title += " · " + strings.Join(at.Work, " · ")
+	}
+	return session{id: at.ID, title: title, folder: where, used: at.Used, placed: &at}
 }
