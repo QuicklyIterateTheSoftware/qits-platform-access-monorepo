@@ -75,6 +75,9 @@ type Command struct {
 	NoOutput  bool     `json:"-"` // there is no -o
 }
 
+// Timeout is how long to wait for the answer to begin; 0 is the default.
+func (c *Command) Timeout() time.Duration { return time.Duration(c.Seconds * float64(time.Second)) }
+
 // Output says what the table shows (qits-4472).
 type Output struct {
 	Rows    string            `json:"rows,omitempty"`
