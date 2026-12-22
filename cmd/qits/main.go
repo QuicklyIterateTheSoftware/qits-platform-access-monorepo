@@ -13,6 +13,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/mcpserver"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
@@ -33,6 +34,7 @@ func main() {
 		os.Exit(1)
 	}
 	env := platform.ProcessEnv()
+	handWritten := append(handWritten, mcpserver.Command(shipped, handWritten))
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app := &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,

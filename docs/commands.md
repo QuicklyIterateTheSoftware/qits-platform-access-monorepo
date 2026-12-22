@@ -59,6 +59,7 @@ Names, options and JSON must stay (stop rule of the epic). These lines would bre
 | `registry-login` | artifacts, idp: lists the npm registries; token refresh | all | none | - | - | no tool | hand-written | edits npm, Maven, Go, Docker and systemd files |
 | `docker-credential` | idp: token refresh | - | text | - | secret on stdout; exit 1 means no login | no tool | hand-written | Docker helper: a token on stdout |
 | `update` | artifacts: daemon version read; GET daemon | `--check` | none | - | - | no tool | hand-written | replaces the running binary |
+| `mcp` | - | - | none | no JSON form | exists only in Go | no tool | hand-written | server: the commands as MCP tools, until stopped |
 | `tui` | - | - | none | - | - | no tool | hand-written | interactive screen |
 | `help guide` | `GET /projects/api/guide`; with `--list` `GET /projects/api/guide/variants` | `--for` (default depends on where it runs), `--list` (chooses the operation), `--hash-only` | none | no JSON form; prints two fields of the answer as text | exit 1 with `--hash-only` when there is no hash | read | hand-written | default by run mode, two operations, and text picked out of the answer |
 | `help skill` | - | - | none | - | - | no tool | hand-written | prints the command tree itself |
