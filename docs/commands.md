@@ -10,9 +10,9 @@ A test fails when a command written in Go has no line here that says so.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 166 |
-| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (33). M: one new combined operation (11). L: more (2). | 46 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 74 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 177 |
+| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (23). M: one new combined operation (11). L: more (2). | 36 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 73 |
 
 These are the 286 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). `completions` and the hidden `help guide` and `help skill` are listed but not counted.
 
@@ -241,31 +241,31 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 ## deployments
 
-`--application` with `--environment` becomes `<environmentId>:<name>`; a full id goes without `--environment`.
+`--application` takes the name, with `--environment`, or the full id `<environmentId>:<name>` without it. The service finds the one application, or refuses.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `deployments settings list` | `GET /deployments/api/settings` | - | none | no | a null or secret value shows as ******** | read | generated | one masked field |
 | `deployments settings set` | `PUT /deployments/api/settings/{application}/{environment}/{key}` | stdin fills the body field value | text (one trailing line break is cut; a terminal or nothing is refused) | value is set to null | the value is never printed | write | hand-written | until the service's spec has the command; text on stdin, one masked field |
 | `deployments settings delete` | `DELETE /deployments/api/settings/{application}/{environment}/{key}` | - | none | 204; prints "deleted" for json too | - | write | generated | - |
-| `deployments settings preview` | `GET /deployments/api/settings/preview/{application}/{environment}` | `--include-extras` becomes extras=include | none | no | the text is a diff with secrets masked and a hint | read | hand-written | until change S: a boolean parameter for the extras. The diff text would become tables or a text field |
+| `deployments settings preview` | `GET /deployments/api/settings/preview/{application}/{environment}` | - | none | no | the service writes the lines, with secrets masked, as the field `text` | read | generated | - |
 | `deployments requests approve` | `POST /deployments/api/deployment-requests/{id}/approve` | - | none | no | - | write | generated | - |
 | `deployments requests decline` | `POST /deployments/api/deployment-requests/{id}/decline` | - | none | no | - | write | generated | - |
-| `deployments rollback` | `POST /deployments/api/applications/{applicationId}/rollback` | - | none | no | the 202 answer has no schema in the spec | write | hand-written | until the service's spec has the command; takes only the full id today |
-| `deployments redeploy` | (application) `POST /deployments/api/applications/{applicationId}/redeploy` | - | none | no | the 202 answer has no schema in the spec | write | hand-written | until change S: `{applicationId}` also takes a name, with an environment parameter |
-| `deployments retire` | (application) `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | the 202 answer has no schema in the spec | write | hand-written | until change S: `{applicationId}` also takes a name, with an environment parameter |
-| `deployments decommission` | (application) `POST /deployments/api/applications/{applicationId}/decommission` | `--repository` repeats | none | no | - | write | hand-written | until change S: `{applicationId}` also takes a name, with an environment parameter. That also works after retire, when the listing no longer has it |
-| `deployments decommissions` | (application) `GET /deployments/api/applications/{applicationId}/decommissions` | - | none | no | - | read | hand-written | until change S: `{applicationId}` also takes a name, with an environment parameter |
+| `deployments rollback` | `POST /deployments/api/applications/{applicationId}/rollback` | - | none | no | - | write | generated | - |
+| `deployments redeploy` | `POST /deployments/api/applications/{applicationId}/redeploy` | - | none | no | - | write | generated | - |
+| `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | - |
+| `deployments decommission` | `POST /deployments/api/applications/{applicationId}/decommission` | `--repository` repeats | none | no | - | write | generated | a name also works after retire |
+| `deployments decommissions` | `GET /deployments/api/applications/{applicationId}/decommissions` | - | none | no | the table counts what was deleted; the JSON names it | read | generated | - |
 | `deployments resolver-drift` | `GET /deployments/api/resolver-drift` | - | none | no | the text also counts by verdict | read | generated | - |
 | `deployments resolver-drift align` | `POST /deployments/api/resolver-drift/align` | - | none | no | the 202 answer has no schema in the spec | write | generated | - |
 | `deployments applications` | `GET /deployments/api/applications` | - | none | no | - | read | generated | - |
-| `deployments list` | `GET /deployments/api/deployments` | - | none | no | - | read | generated | takes the environment id only |
+| `deployments list` | `GET /deployments/api/deployments` | - | none | no | - | read | generated | `--environment` takes the name or the id |
 
 ## egress
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `egress grants list` | `GET /deployments/api/egress-grants` | `--principal` (filtered here), `--application` (short for `--principal` application:`<name>`; excludes `--principal`) | none | no; the filters are ignored in JSON today | text has two tables (routes, refused) | read | hand-written | until change S: `principal` and `application` query parameters. JSON is then filtered too |
+| `egress grants list` | `GET /deployments/api/egress-grants` | - | none | no | the refused files are the field `refusedText`, below the table | read | generated | `--application` and `--principal` filter the JSON too |
 | `egress forward` | WebSocket `/egress/api/forward` | `--listen`, `--url` | none | - | one stderr line per refused connection | no tool | hand-written | local listener that carries TCP over WebSockets |
 
 ## maintenance and userflows
@@ -287,7 +287,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `orchestrator processes` | `GET /orchestrator/api/processes` | - | none | no | the STEPS column is the size of an array | read | generated | - |
 | `orchestrator runs` | `GET /orchestrator/api/processes/{kind}/runs` | - | none | no | a `--limit` below 1 is refused here; the service raises it to 1 | read | generated | - |
 | `orchestrator start` | `POST /orchestrator/api/processes/{kind}/runs` | - | none | no | own sentences for 400, 403, 404 and 409 in front of the service's message: lost unless the service words them | write | generated | - |
-| `orchestrator run` | `GET /orchestrator/api/runs/{id}`; with `--step` `GET /orchestrator/api/runs/{id}/steps/{stepId}` | `--step` chooses the operation; without `--bodies` it sends bodies=false (the service's default is true) | none | no | - | read | change S | a `step` parameter on the run read |
+| `orchestrator run` | `GET /orchestrator/api/runs/{id}` | without `--bodies` it sends bodies=false (the service's default is true) | none | no | - | read | generated | `--step` is the parameter `step` |
 
 ## users
 
@@ -435,7 +435,7 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `dns records` | `GET /dns/api/records` | `--application` (filtered here) | none | no; the filter is ignored in JSON today | - | read | hand-written | until change S: an `application` query parameter |
+| `dns records` | `GET /dns/api/records` | - | none | no | - | read | generated | `--application` filters the JSON too |
 | `dns shadow` | `GET /dns/api/shadow` | `--check` | none | no | exit 3 with `--check` when a change has no `expected`; text counts the changes | read | hand-written | the exit code depends on the answer. Without `--check` it is generated |
 
 ## certificate
@@ -447,17 +447,15 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 
 ## network-access
 
-Each read adds a fixed hint when nothing answers.
-
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `network-access up` | `GET /network-access/api/companion`; GET, `POST /network-access/api/peers...`; `GET /network-access/api/peers/{peerId}/tunnel`; POST ...`/claim` | `--name` defaults to the machine name | none | has no json form | makes a key, pulls and starts a container | no tool | hand-written | runs Docker, local files, several calls |
 | `network-access down` | with `--revoke`: `POST /network-access/api/peers/{peerId}/revoke` | - | none | has no json form | - | no tool | hand-written | runs Docker, local files |
 | `network-access status` | `GET /network-access/api/companion`; `GET /network-access/api/peers/{peerId}`; may do all of up | `--no-refresh` | none | has no json form | exit 1 when not set up, unhealthy or stale | no tool | hand-written | runs Docker, local files, may repair the connection |
-| `network-access peers` | `GET /network-access/api/peers` | - | none | yes: the array is grouped into platform, cli and manual | - | read | hand-written | until change S: the service can answer the three lists, with management always filled in |
+| `network-access peers` | `GET /network-access/api/peer-lists` | - | none | one more list, `peers`, has all of them | - | read | generated | - |
 | `network-access nodes` | `GET /network-access/api/nodes` | - | none | no | - | read | generated | - |
 | `network-access edge` | `GET /network-access/api/private-edge` | - | none | no | - | read | generated | - |
-| `network-access config` | `GET /network-access/api/peers/{peerId}/config`, or with `--app` `GET /network-access/api/peers/{peerId}/app-config` | `--app` chooses the operation | none | has no json form (text) | no secret: the key is a placeholder | read | hand-written | until change S: `/config` takes app=true |
+| `network-access config` | `GET /network-access/api/peers/{peerId}/config` | - | none | has no json form (text) | no secret: the key is a placeholder | read | generated | `--app` sends app=true |
 | `network-access delete-edge` | `DELETE /network-access/api/private-edges/{application}` | - | none | 204, no json form | - | write | generated | - |
 
 ## onboarding and offboarding

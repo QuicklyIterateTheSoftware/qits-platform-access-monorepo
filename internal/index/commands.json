@@ -17,7 +17,6 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"6433002ef9a6d95ef442d5ab7b5dc61cb63f627e28ba8a859b261980c0ddeaeb\"",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -40,6 +39,9 @@
       "A change reaches the application on its next deployment; `preview` shows what that deployment would change.",
       "A secret's value is never shown: the service does not send it back."
      ]
+    },
+    "egress grants": {
+     "summary": "The outbound routes a repository has declared it needs, in its own .config/qits/egress.yml, read off the version qits-deployments has deployed. This only reads what was declared; it never grants or changes one."
     }
    },
    "commands": [
@@ -47,7 +49,7 @@
      "command": "deployments applications",
      "summary": "List every application the deployer deploys, one row per environment it is in: its name, the environment's name and id, the repository it is built from, the branch an environment build follows, and when it was first deployed there.",
      "notes": [
-      "An application's id is <environmentId>:<name>, what `rollback`, `decommission` and `decommissions` take; the environment id is what `qits deployments list --environment` takes."
+      "The commands take the name of the application with the name of its environment."
      ],
      "examples": [
       "qits deployments applications",
@@ -77,10 +79,139 @@
      }
     },
     {
+     "command": "deployments decommission",
+     "summary": "Retire what is left of one application in one environment and DELETE FOR GOOD the packages its repositories published: images, maven, npm and the other artifacts in qits-artifacts. Nothing restores them. The deployer marks its deployments DECOMMISSIONED and purges the artifacts of every repository its release ledger knows, plus each --repository. It prints what it deleted; an empty table means that no published artifact was left.",
+     "notes": [
+      "It takes the name after `retire` too. `qits deployments decommissions` shows every run.",
+      "The deleted packages are gone for good. Run it only for an application nothing will deploy again.",
+      "Calling it again retries a purge that failed; it deletes nothing a first run already deleted.",
+      "A name that the deployer never deployed is taken only as an id, <environmentId>:<name>, and with --repository.",
+      "HTTP 400: not an application id, or a name without --environment, or not a repository name. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: it is still deployed, or a deployment of it is in flight. HTTP 502: retired, but qits-artifacts could not purge; call it again. Each is exit 1."
+     ],
+     "examples": [
+      "qits deployments decommission --application qits-stt --environment dev",
+      "qits deployments decommission --application qits-stt --environment dev --repository qits-stt-service"
+     ],
+     "operationId": "decommissionApplication",
+     "method": "POST",
+     "path": "/deployments/api/applications/{applicationId}/decommission",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "applicationId",
+       "in": "path",
+       "name": "applicationId",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application's name, qits-ci, together with the environment; or its id alone, <environmentId>:<name>.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "body.repositories",
+       "in": "body",
+       "name": "repositories",
+       "options": [
+        "--repository"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "A repository whose published artifacts are the application's too, by name. Repeat it for more. The repositories the release ledger knows are purged without it."
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's name: dev. Leave it out when the application is given by its id.",
+       "completes": "deployments environments"
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "rows": "removedArtifacts",
+      "columns": [
+       "type",
+       "repository",
+       "name",
+       "versions"
+      ]
+     }
+    },
+    {
+     "command": "deployments decommissions",
+     "summary": "List every decommission run of one application in one environment, oldest first: who ran it, the repositories it purged, and the artifacts it deleted, or why the purge failed.",
+     "notes": [
+      "An application with no run on record lists none. HTTP 400: not an application id, or a name without --environment. HTTP 404: no such application in that environment.",
+      "REMOVED counts the kinds of artifacts deleted; -o json names them with their versions."
+     ],
+     "examples": [
+      "qits deployments decommissions --application qits-stt --environment dev"
+     ],
+     "operationId": "listDecommissions",
+     "method": "GET",
+     "path": "/deployments/api/applications/{applicationId}/decommissions",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "applicationId",
+       "in": "path",
+       "name": "applicationId",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application's name, qits-ci, together with the environment; or its id alone, <environmentId>:<name>.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's name: dev. Leave it out when the application is given by its id.",
+       "completes": "deployments environments"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "decommissions",
+      "columns": [
+       "decommissionedAt",
+       "actor",
+       "purgeOutcome",
+       "repositories",
+       "removed",
+       "failureDetail"
+      ]
+     }
+    },
+    {
      "command": "deployments environments",
      "summary": "List the environments the deployer deploys into: id, name, network, whether it is the platform environment, and when it was created.",
      "notes": [
-      "The id is what `qits deployments list --environment` takes; the settings commands take the name."
+      "The commands take the environment's name."
      ],
      "examples": [
       "qits deployments environments",
@@ -100,8 +231,8 @@
      "output": {
       "rows": "environments",
       "columns": [
-       "id",
        "name",
+       "id",
        "network",
        "designated",
        "createdAt"
@@ -112,11 +243,11 @@
      "command": "deployments list",
      "summary": "List one environment's deployments: each application's deployments with their version, status, start and finish, and the detail of a failure.",
      "notes": [
-      "`qits deployments applications` and `qits deployments environments` show each environment's id."
+      "`qits deployments environments` shows the environments."
      ],
      "examples": [
-      "qits deployments list --environment 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
-      "qits deployments list --environment 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f -o json"
+      "qits deployments list --environment dev",
+      "qits deployments list --environment dev -o json"
      ],
      "operationId": "listDeployments",
      "method": "GET",
@@ -137,7 +268,7 @@
         "--environment"
        ],
        "type": "string",
-       "description": "The environment's id, as `qits deployments applications` shows it.",
+       "description": "The environment's name: dev.",
        "required": true,
        "completes": "deployments environments"
       }
@@ -153,6 +284,59 @@
        "finishedAt",
        "id",
        "detail"
+      ]
+     }
+    },
+    {
+     "command": "deployments redeploy",
+     "summary": "Deploy one application in one environment again at the version it is serving, with its current settings: how a `qits deployments settings set` reaches a running application without a new release. No build: the deployer queues an ordinary deployment of that version, and only that application moves, never the rest of its release. It prints the version and the deployment it queued.",
+     "notes": [
+      "HTTP 400: not an application id, or a name without --environment. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: a deployment of it is still in flight, nothing of it is ACTIVE, or it is the deployer itself. Each is exit 1, and nothing was queued."
+     ],
+     "examples": [
+      "qits deployments redeploy --application qits-ci --environment dev"
+     ],
+     "operationId": "redeployApplication",
+     "method": "POST",
+     "path": "/deployments/api/applications/{applicationId}/redeploy",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "applicationId",
+       "in": "path",
+       "name": "applicationId",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application's name, qits-ci, together with the environment; or its id alone, <environmentId>:<name>.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's name: dev. Leave it out when the application is given by its id.",
+       "completes": "deployments environments"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "applicationName",
+       "environmentName",
+       "version",
+       "deploymentId"
       ]
      }
     },
@@ -387,6 +571,139 @@
      }
     },
     {
+     "command": "deployments retire",
+     "summary": "Remove one application in one environment that nothing replaces. The deployer removes its swarm service, its catalogue row, its settings and its idp client (unless a setting still names that client), and marks its deployments DECOMMISSIONED. It keeps its databases and volumes. A rollback does not undo it: only a new release of its repository deploys the application again, and its settings are gone. It prints the service it removes.",
+     "notes": [
+      "The deployer does the work after it answers; `qits deployments` listings show the result.",
+      "Calling it again on a retired application finishes what was left.",
+      "HTTP 400: not an application id, or a name without --environment. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: a deployment of it is still in flight, or it is the deployer itself. Each is exit 1, and nothing was queued."
+     ],
+     "examples": [
+      "qits deployments retire --application qits-stt --environment dev"
+     ],
+     "operationId": "retireApplication",
+     "method": "POST",
+     "path": "/deployments/api/applications/{applicationId}/retire",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "applicationId",
+       "in": "path",
+       "name": "applicationId",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application's name, qits-ci, together with the environment; or its id alone, <environmentId>:<name>.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's name: dev. Leave it out when the application is given by its id.",
+       "completes": "deployments environments"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "applicationName",
+       "environmentName",
+       "serviceName",
+       "previousStatus"
+      ]
+     }
+    },
+    {
+     "command": "deployments rollback",
+     "summary": "Put one application in one environment back on an earlier version that already served there. No build: the deployer queues a deployment of that version, and the serving one stays until the new one passes its health check, so a rollback that fails changes nothing. Only that application moves, never the rest of its release. It prints the versions it moves between and the deployment it replaces.",
+     "notes": [
+      "HTTP 400: not an application id, or a name without --environment, no version or reason, or a reason over 500 characters. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: the version never served there or is the one serving now, it updates stop-first or declares no deployment at that version, it is the deployer itself, a deployment of it is still in flight, or nothing of it is ACTIVE. HTTP 502: the git host could not be read. Each is exit 1, and nothing was queued."
+     ],
+     "examples": [
+      "qits deployments rollback --application qits-ci --environment dev --version 2026.1120.90000 --reason \"the newer version answers 500\""
+     ],
+     "operationId": "rollbackApplication",
+     "method": "POST",
+     "path": "/deployments/api/applications/{applicationId}/rollback",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "applicationId",
+       "in": "path",
+       "name": "applicationId",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application's name, qits-ci, together with the environment; or its id alone, <environmentId>:<name>.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, in at most 500 characters. The deployer writes it to its audit log and its rollback event.",
+       "required": true
+      },
+      {
+       "key": "body.version",
+       "in": "body",
+       "name": "version",
+       "options": [
+        "--version"
+       ],
+       "type": "string",
+       "description": "The version to put back. It must have served this application in this environment before, and must not be the one serving now.",
+       "required": true
+      },
+      {
+       "key": "environment",
+       "in": "query",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment's name: dev. Leave it out when the application is given by its id.",
+       "completes": "deployments environments"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "applicationName",
+       "environmentName",
+       "fromVersion",
+       "toVersion",
+       "deploymentId"
+      ]
+     }
+    },
+    {
      "command": "deployments settings delete",
      "summary": "Delete one setting of an application in an environment.",
      "notes": [
@@ -495,14 +812,193 @@
        "updatedBy"
       ]
      }
+    },
+    {
+     "command": "deployments settings preview",
+     "summary": "Show what the next deployment of an application in an environment would change in its settings, against what the running deployment was given.",
+     "notes": [
+      "One line each: `+ KEY=value` added, `- KEY=value` removed, `~ KEY from -> to` changed, `= KEY=value` kept (with --include-extras), a secret's value as ********; then how many are unchanged.",
+      "`qits deployments redeploy` applies the difference now, without a new release."
+     ],
+     "examples": [
+      "qits deployments settings preview --application qits-ci --environment dev",
+      "qits deployments settings preview --application qits-ci --environment dev --include-extras"
+     ],
+     "operationId": "previewSettings",
+     "method": "GET",
+     "path": "/deployments/api/settings/preview/{application}/{environment}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "path",
+       "name": "application",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "The application, as qits-deployments names it: qits-ci.",
+       "required": true,
+       "completes": "deployments applications"
+      },
+      {
+       "key": "environment",
+       "in": "path",
+       "name": "environment",
+       "options": [
+        "--environment"
+       ],
+       "type": "string",
+       "description": "The environment: dev.",
+       "required": true
+      },
+      {
+       "key": "includeExtras",
+       "in": "query",
+       "name": "includeExtras",
+       "options": [
+        "--include-extras"
+       ],
+       "type": "boolean",
+       "description": "Also list in the text the values the running deployment has that no setting holds, which the next deployment keeps (`= KEY=value`)."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "text": "text"
+     }
+    },
+    {
+     "command": "egress grants list",
+     "summary": "List every repository's declared egress grants: each route's principal, name, target, the secret it is injected with, how it is injected, its methods and the version it was declared at.",
+     "notes": [
+      "A repository the deployer could not read the declaration of (a bad egress.yml, a version it has not deployed) shows under Refused instead, with the reason.",
+      "--principal is an exact match; --application is shorthand for --principal application:<application>. Both together are refused (HTTP 400)."
+     ],
+     "examples": [
+      "qits egress grants list",
+      "qits egress grants list --principal application:qits-ci",
+      "qits egress grants list --principal project:qits",
+      "qits egress grants list --application qits-ci",
+      "qits egress grants list -o json"
+     ],
+     "operationId": "getEgressGrants",
+     "method": "GET",
+     "path": "/deployments/api/egress-grants",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "query",
+       "name": "application",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "Only the grants of this application: qits-ci.",
+       "completes": "deployments applications"
+      },
+      {
+       "key": "principal",
+       "in": "query",
+       "name": "principal",
+       "options": [
+        "--principal"
+       ],
+       "type": "string",
+       "description": "Only the grants of this principal: application:qits-ci, or project:qits by the project's slug."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "routes",
+      "columns": [
+       "principal",
+       "name",
+       "target",
+       "secret",
+       "inject",
+       "methods",
+       "deployedVersion",
+       "projectSlug"
+      ],
+      "text": "refusedText"
+     }
     }
    ]
   },
   {
    "service": "dns",
    "specVersion": "1",
-   "etag": "\"e2b87803df241ef94bbdc48215df7ff9dfe5485a58900aa1edc85f475d688bdd\"",
-   "commands": []
+   "groups": {
+    "dns": {
+     "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
+     "notes": [
+      "The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. A private name answers the service's own address (target service); a public name answers the node (target node).",
+      "qits-dns is a private app: on a workstation it answers through `qits network-access up`."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "dns records",
+     "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node or service) and where that came from (platform or deployment), and what it answers in the public zone, the tunnel view and the overlay view.",
+     "notes": [
+      "An answer is \"A <address>[,...]\", \"CNAME <name>\", or an rcode (SERVFAIL until the service has read its events once). An empty zone answer means nothing is written for the name.",
+      "HTTP 503: the service has not read its projection yet; try again shortly."
+     ],
+     "examples": [
+      "qits dns records",
+      "qits dns records --application qits-ci",
+      "qits dns records -o json"
+     ],
+     "operationId": "listRecords",
+     "method": "GET",
+     "path": "/dns/api/records",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "query",
+       "name": "application",
+       "options": [
+        "--application"
+       ],
+       "type": "string",
+       "description": "Only the names of this application, as its deployments.yml names it: qits-ci.",
+       "completes": "deployments applications"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "exposure",
+       "environment",
+       "application",
+       "target",
+       "source",
+       "answers.zone",
+       "answers.tunnel",
+       "answers.overlay"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "docs",
@@ -1290,7 +1786,6 @@
   {
    "service": "network-access",
    "specVersion": "0",
-   "etag": "\"e5723a886c72514cadc1c23ecef96e7389ee4c3579db02a554a61ae5dd65d208\"",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -1308,6 +1803,50 @@
     }
    },
    "commands": [
+    {
+     "command": "network-access config",
+     "summary": "Prints a device peer's WireGuard config, for a device that joins without the companion. Put the device's own private key where it says <PRIVATE_KEY>: the service never holds it.",
+     "examples": [
+      "qits network-access config --peer 3f0c... > qits.conf",
+      "qits network-access config --peer 3f0c... --app"
+     ],
+     "operationId": "getPeerConfig",
+     "method": "GET",
+     "path": "/network-access/api/peers/{peerId}/config",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "app",
+       "in": "query",
+       "name": "app",
+       "options": [
+        "--app"
+       ],
+       "type": "boolean",
+       "description": "The form for the WireGuard apps: plain DNS, no wg-quick hooks."
+      },
+      {
+       "key": "peerId",
+       "in": "path",
+       "name": "peerId",
+       "options": [
+        "--peer"
+       ],
+       "type": "string",
+       "description": "The device peer: its id.",
+       "required": true,
+       "completes": "network-access peers"
+      }
+     ],
+     "answerType": "text/plain"
+    },
     {
      "command": "network-access delete-edge",
      "summary": "Delete one tunnel endpoint row in qits-network-access.",
@@ -1402,6 +1941,42 @@
        "peer.tunnelIp",
        "lastJoinedAt",
        "targetId"
+      ]
+     }
+    },
+    {
+     "command": "network-access peers",
+     "summary": "Lists the network's peers you may see, by who keeps each one's config current: PLATFORM (joined nodes), CLIENT (the qits CLI on that machine or the qits app) and MANUAL (a config a person downloaded).",
+     "notes": [
+      "Only a peer managed by hand asks a person to download its config again.",
+      "-o json prints them in three lists, platform, cli and manual, and once more in one, peers."
+     ],
+     "examples": [
+      "qits network-access peers",
+      "qits network-access peers -o json"
+     ],
+     "operationId": "getPeerLists",
+     "method": "GET",
+     "path": "/network-access/api/peer-lists",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "peers",
+      "columns": [
+       "id",
+       "name",
+       "management",
+       "tunnelIp",
+       "ownerUserId",
+       "status",
+       "config"
       ]
      }
     }

@@ -1,32 +1,50 @@
-==== $ qits deployments redeploy --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
-  # an application running in an environment
-  $ qits deployments redeploy --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
-  Redeploying contract-app-00000001@2026.101.120000 in 00000000-0000-4000-8000-000000000001 (queued as deploymen
-  t 00000000-0000-4000-8000-000000000002)
+==== $ qits deployments redeploy --application contract-app-00000001 --environment contract-00000001 (exit 0)
+  # an application asked for by its name
+  $ qits deployments redeploy --application contract-app-00000001 --environment contract-00000001
+  applicationName  contract-app-00000001
+  environmentName  contract-00000001
+  version          2026.101.120000
+  deploymentId     00000000-0000-4000-8000-000000000002
 
-==== $ qits deployments retire --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
-  $ qits deployments retire --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
-  Retiring contract-app-00000001 in 00000000-0000-4000-8000-000000000001 (queued; removes service contract-00000
-  001-contract-app-00000001, was ACTIVE)
+==== $ qits deployments retire --application contract-app-00000001 --environment contract-00000001 (exit 0)
+  $ qits deployments retire --application contract-app-00000001 --environment contract-00000001
+  applicationName  contract-app-00000001
+  environmentName  contract-00000001
+  serviceName      contract-00000001-contract-app-00000001
+  previousStatus   ACTIVE
 
 ==== $ qits deployments rollback --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 --version 2026.101.110000 --reason "the newer version answers 500" (exit 0)
   # an application serving with a rollback version
   $ qits deployments rollback --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 --version
    2026.101.110000 --reason "the newer version answers 500"
-  Rolling contract-app-00000001 in 00000000-0000-4000-8000-000000000001 back from 2026.102.120000 to 2026.101.12
-  0000 (queued; replaces deployment 00000000-0000-4000-8000-000000000002)
+  applicationName  contract-app-00000001
+  environmentName  contract-00000001
+  fromVersion      2026.102.120000
+  toVersion        2026.101.120000
+  deploymentId     00000000-0000-4000-8000-000000000002
 
-==== $ qits deployments decommission --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
-  # an application whose only deployment failed
-  $ qits deployments decommission --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
-  Decommissioned contract-app-00000001 in 00000000-0000-4000-8000-000000000001 (was FAILED)
-  Deleted for good:
+==== $ qits deployments decommission --application contract-app-00000001 --environment contract-00000001 (exit 0)
+  # a retired application asked for by its name
+  $ qits deployments decommission --application contract-app-00000001 --environment contract-00000001
   TYPE  REPOSITORY  NAME                        VERSIONS
   oci   oci         qits/contract-app-00000001  2026.101.120000
 
-==== $ qits deployments decommissions --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 (exit 0)
-  # an application decommissioned with its artifacts purged
-  $ qits deployments decommissions --application 00000000-0000-4000-8000-000000000001:contract-app-00000001
-  WHEN                     ACTOR        OUTCOME  REPOSITORIES  REMOVED
-  2026-01-01 00:00:00 UTC  an-operator  PURGED   -             oci qits/contract-app-00000001 2026.101.120000
+==== $ qits deployments decommissions --application contract-app-00000001 --environment contract-00000001 (exit 0)
+  $ qits deployments decommissions --application contract-app-00000001 --environment contract-00000001
+  DECOMMISSIONED AT        ACTOR        PURGE OUTCOME  REPOSITORIES  REMOVED  FAILURE DETAIL
+  2026-01-01 00:00:00 UTC  an-operator  PURGED         -             1        -
+
+==== $ qits deployments retire --application contract-app-00000001 --environment contract-00000001 (exit 1)
+  # no application of that name
+  $ qits deployments retire --application contract-app-00000001 --environment contract-00000001
+  POST https://deployments.qits.example.test/deployments/api/applications/contract-app-00000001/retire?environme
+  nt=contract-00000001 answered HTTP 404: No application contract-app-00000001 in the environment contract-00000
+  001: the deployer knows it in no environment
+
+==== $ qits deployments retire --application contract-app-00000001 (exit 1)
+  # an application name without its environment
+  $ qits deployments retire --application contract-app-00000001
+  POST https://deployments.qits.example.test/deployments/api/applications/contract-app-00000001/retire answered
+  HTTP 400: contract-app-00000001 is an application's name, so name its environment too (it is in contract-00000
+  001, contract-00000002), or give its id <environmentId>:<name>
 

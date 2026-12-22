@@ -570,6 +570,66 @@ allowed:
     is: 'mcp: only (Go|Java) has (kind|state): string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: deployments
+    is: 'help: only Java has (--application \(required\)|example .*)'
+    why: the examples name an environment by its name, not by its id; a line of Java's text begins with an option
+    ticket: qits-4393
+  - command: deployments
+    is: 'request: .*/deployments/api/applications/.*'
+    why: the service finds the application by its name and environment; without --repository no body is sent
+    ticket: qits-4393
+  - command: deployments
+    is: 'stderr: Go «.*/deployments/api/applications/.*», Java «.*/deployments/api/applications/.*»'
+    why: the refusal names the address, which has the name instead of the id
+    ticket: qits-4393
+  - command: deployments
+    is: '(exit: Go .*, Java (2 after nothing «Name the environment: |1 after GET /deployments/api/applications «qits-deployments lists no application ).*|stderr: Go «.*/deployments/api/applications/.*», Java «qits-deployments lists no application .*)'
+    why: the service refuses a name without its environment (HTTP 400) and an unknown one (HTTP 404)
+    ticket: qits-4393
+  - command: deployments decommission
+    is: 'exit: Go .*\"repositories\":\[\].*, Java 2 after nothing «--repository needs a repository name\.»'
+    why: the service refuses an empty list (HTTP 400)
+    ticket: qits-4393
+  - command: deployments decommissions
+    is: 'exit: Go 1 after .* answered HTTP 400: .* is not an application id: .*'
+    why: 'live only: the platform has the service before this change'
+    ticket: qits-4393
+  - command: deployments rollback
+    is: '(help|mcp): only Go has (--environment=|environment: string)'
+    why: it takes the name too
+    ticket: qits-4393
+  - command: deployments rollback
+    is: '(exit|stderr): .*, Java .*«Unknown options?: ''--environment.*'
+    why: it takes the name too
+    ticket: qits-4393
+  - command: deployments settings preview
+    is: 'request: GET \S+: Go \?includeExtras=true, Java \?extras=include'
+    why: the parameter is a boolean; the service takes the old one too
+    ticket: qits-4393
+  - command: dns records
+    is: 'request: GET /dns/api/records: Go \?application=.*, Java nothing'
+    why: the service filters, so the JSON is filtered too (owner, 2026-12-22)
+    ticket: qits-4393
+  - command: egress grants list
+    is: 'request: GET /deployments/api/egress-grants: Go \?(application|principal)=.*, Java nothing'
+    why: the service filters, so the JSON is filtered too (owner, 2026-12-22)
+    ticket: qits-4393
+  - command: egress grants list
+    is: '(help: only Java has example .*|exit: Go 0 after .*application=.*&principal=.*, Java 2 after nothing «--principal and --application cannot both be given\.»)'
+    why: the service refuses both filters together (HTTP 400); the examples name an application
+    ticket: qits-4393
+  - command: network-access config
+    is: 'request: Go GET \S+/config\?app=true, Java GET \S+/app-config'
+    why: one operation answers both forms
+    ticket: qits-4393
+  - command: network-access peers
+    is: '(request: Go GET /network-access/api/peer-lists, Java GET /network-access/api/peers|json: (\.manual, )?\.peers only in Go(, \.platform)?|exit: Go 1 after GET /network-access/api/peer-lists .*, Java 0 after GET /network-access/api/peers «»)'
+    why: the service makes the three lists; peers has all of them. Java's call gets another recorded answer
+    ticket: qits-4393
+  - command: deployments decommission
+    is: 'stderr: used wrongly, Go «.*--repository.*\[,<>\.\.\.\]\)», Java «.*--repository.*»'
+    why: a list of Go takes commas too
+    ticket: qits-4393
 
 # Values for the lines below: run the command `from` on the live platform, and take the first
 # value under the key `take`; two keys look for the second below the first. `where` looks only in
@@ -844,32 +904,6 @@ written:
     - { line: "deployments settings set --application a --environment dev --key K", stdin: "" }
     - { line: "deployments settings set --application a --environment dev --key K", stdin: "\n" }
     - { line: "deployments settings set --application a --environment dev", stdin: "v" }
-  deployments settings preview:
-    - { line: "deployments settings preview --application a --environment dev" }
-    - { line: "deployments settings preview --application a --environment dev --include-extras" }
-    - { line: "deployments settings preview --application a" }
-  deployments rollback:
-    - { line: "deployments rollback --application e:a --version 1 --reason why" }
-    - { line: "deployments rollback --application e:a --version 1" }
-  deployments redeploy:
-    - { line: "deployments redeploy --application e:a" }
-    - { line: "deployments redeploy --application a" }
-    - { line: "deployments redeploy --application no-such --environment dev" }
-  deployments retire:
-    - { line: "deployments retire --application e:a" }
-    - { line: "deployments retire --application a" }
-  deployments decommission:
-    - { line: "deployments decommission --application e:a" }
-    - { line: "deployments decommission --application e:a --repository x --repository y" }
-    - { line: "deployments decommission --application a" }
-  deployments decommissions:
-    - { line: "deployments decommissions --application e:a" }
-    - { line: "deployments decommissions --application a" }
-  egress grants list:
-    - { line: "egress grants list" }
-    - { line: "egress grants list --principal project:x" }
-    - { line: "egress grants list --application a" }
-    - { line: "egress grants list --application a --principal b" }
   egress forward:
     - { line: "egress forward --listen x" }
     - { line: "egress forward --listen 1.2.3.4:99999" }
@@ -885,9 +919,6 @@ written:
     - { line: "events query --filter Build*" }
     - { line: "events query --since soon" }
     - { line: "events query --limit 0" }
-  dns records:
-    - { line: "dns records" }
-    - { line: "dns records --application a" }
   dns shadow:
     - { line: "dns shadow" }
     - { line: "dns shadow --check" }
@@ -1513,15 +1544,6 @@ data: "line":"two"}
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 409 }
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 500 }
     - { line: "users register --token t jan", says: POST /idp/api/auth/register 200, body: "{}" }
-  network-access peers:
-    - { line: "network-access peers" }
-    - { line: "network-access peers", says: GET /network-access/api/peers 403 }
-    - { line: "network-access peers", says: GET /network-access/api/peers 200, body: '[{"id":"1","kind":"NODE"},{"id":"2","kind":"DEVICE"},{"id":"3","management":"CLIENT","configCurrent":false},{"id":"4","management":"CLI","status":"REVOKED"}]' }
-  network-access config:
-    - { line: "network-access config --peer some-peer" }
-    - { line: "network-access config --peer some-peer --app" }
-    - { line: "network-access config" }
-    - { line: "network-access config --peer x", says: "GET /network-access/api/peers/{id}/config 404" }
   onboarding tokens mint:
     - { line: "onboarding tokens mint --kind device --label lap" }
     - { line: "onboarding tokens mint --kind target --label lab --target-id t1 --ttl 2h" }

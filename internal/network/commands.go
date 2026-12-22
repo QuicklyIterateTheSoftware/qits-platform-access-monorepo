@@ -6,7 +6,6 @@ package network
 import (
 	"context"
 	"net/http"
-	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
@@ -42,9 +41,7 @@ var Groups = map[string]index.Group{
 }
 
 var (
-	nameOption   = index.Arg{Key: "name", Options: []string{"--name"}, Type: "string", Label: "label", Description: "The device's name, a DNS label. Default: this machine's short host name."}
-	peersOutput  = []string{"name", "tunnelIp", "ownerUserId", "status"}
-	peerHeadings = []string{"NAME", "TUNNEL IP", "OWNER", "STATUS", "CONFIG", "ID"}
+	nameOption = index.Arg{Key: "name", Options: []string{"--name"}, Type: "string", Label: "label", Description: "The device's name, a DNS label. Default: this machine's short host name."}
 )
 
 func dryRun(description string) index.Arg {
@@ -96,23 +93,6 @@ var Commands = []handwritten.Command{
 		ExitCodes: []string{"The companion is up, healthy and current (or was brought current).", "It is down, not set up, not healthy, or (with --no-refresh) not current.",
 			"Used wrongly, or not on a workstation.", "It had to be brought current, and Docker is missing or not running."},
 		NoOutput: true, Args: []index.Arg{{Key: "no-refresh", Options: []string{"--no-refresh"}, Type: "boolean", Description: "Only report whether the companion is current; never restart it."}},
-	}},
-	{Reads: true, Run: peers, Command: index.Command{
-		Command:  "network-access peers",
-		Summary:  "Lists the network's peers you may see in three lists, by who keeps each one's config current: platform managed (joined nodes), qits clients (the qits CLI on that machine or the qits app) and managed by hand (a config a person downloaded).",
-		Notes:    []string{"Only a peer managed by hand asks a person to download its config again.", "-o json prints the same three lists as {platform, cli, manual}."},
-		Examples: []string{"qits network-access peers", "qits network-access peers -o json"},
-	}},
-	{Reads: true, Run: config, Command: index.Command{
-		Command:  "network-access config",
-		Summary:  "Prints a device peer's WireGuard config, for a device that joins without the companion. Put the device's own private key where it says <PRIVATE_KEY>: the service never holds it.",
-		Examples: []string{"qits network-access config --peer 3f0c... > qits.conf", "qits network-access config --peer 3f0c... --app"},
-		ExitCodes: []string{"Done.", "The platform refused (for example your roles or another person's device, HTTP 403, or no such peer, HTTP 404), or cannot be reached.",
-			"Used wrongly (for example no --peer), not signed in, or the session ended."},
-		NoOutput: true, Args: []index.Arg{
-			{Key: "peer", Options: []string{"--peer"}, Type: "string", Required: true, Label: "peer", Completes: "network-access peers", Description: "The device peer: its id."},
-			{Key: "app", Options: []string{"--app"}, Type: "boolean", Description: "The form for the WireGuard apps: plain DNS, no wg-quick hooks."},
-		},
 	}},
 	onboarding, mint, tokens, offboarding,
 }
@@ -311,58 +291,4 @@ func (m machine) current(ctx context.Context, state *access.State) error {
 		device = machineName()
 	}
 	return m.connect(ctx, d, c, m.register(device))
-}
-
-func peers(ctx context.Context, call *handwritten.Call) error {
-	m := machineOf(call)
-	all, err := m.ask(ctx, http.MethodGet, "/peers", nil)
-	if err != nil {
-		return err
-	}
-	list := answer.Of(map[string]any{"all": all}).Items("all")
-	lists := answer.Of(struct{}{})
-	kinds := []struct{ management, key, heading string }{
-		{"PLATFORM", "platform", "Platform managed (nodes; their runner keeps the config current)"},
-		{"CLI", "cli", "qits clients (the qits CLI or the qits app keeps the config current)"},
-		{"MANUAL", "manual", "Managed by hand (download the config again when it is not current)"},
-	}
-	for _, kind := range kinds {
-		lists.Set(kind.key, answer.List(slices.DeleteFunc(slices.Clone(list), func(p *answer.Value) bool { return management(p) != kind.management })))
-	}
-	return m.Print(lists, func() {
-		for i, kind := range kinds {
-			if i > 0 {
-				m.Println()
-			}
-			m.Println(kind.heading)
-			var rows [][]string
-			for _, p := range lists.Items(kind.key) {
-				var row []string
-				for _, field := range peersOutput {
-					row = append(row, p.Cell(field))
-				}
-				rows = append(rows, append(row, configOf(p, kind.management), p.Cell("id")))
-			}
-			if len(rows) == 0 {
-				m.Println("  none")
-			} else {
-				m.Table(peerHeadings, rows)
-			}
-		}
-	})
-}
-
-// configOf says whether a peer's config is current, and who acts when not.
-func configOf(peer *answer.Value, management string) string {
-	switch {
-	case peer.Text("status") != "" && peer.Text("status") != "ACTIVE":
-		return "-"
-	case peer.Text("configCurrent") != "false":
-		return "current"
-	case management == "PLATFORM":
-		return "not current: its runner updates it"
-	case management == "CLI":
-		return "not current: the qits client on that machine updates it (the CLI at its next up or status)"
-	}
-	return "not current: download it again"
 }
