@@ -59,8 +59,8 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits toggles list
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET                                         │
-   │ toggles-smoke  false    0        1      -          -                                                      │
+   │ SLUG           DECLARED DEFAULT  VERSION  RULES  LAST USED AT  REMOVAL TICKET                             │
+   │ toggles-smoke  no                0        1      -             -                                          │
    │                                                                                                           │
   (10 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T19:14:38Z",
+ "madeAt": "2026-12-22T21:44:44Z",
  "services": [
   {
    "service": "certificates",
@@ -17,7 +17,7 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"3b01150f9f59df19a609445083a97a4a0c461f4cc269784047fdd0914a7b0b0a\"",
+   "etag": "\"303ce913b4f567ee071cd5acfc07b069f562f6a38b18ed137e4f4ab0d8d06562\"",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1003,11 +1003,6 @@
    ]
   },
   {
-   "service": "docs",
-   "specVersion": "2026.1220.23126",
-   "commands": []
-  },
-  {
    "service": "egress",
    "specVersion": "0",
    "etag": "\"97e90ea07a8f05b6533b5f2cc71d0f5fe481bb190ec18e3569467ce0247418ac\"",
@@ -1085,7 +1080,7 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"2bc134650249ed42ed7219ab64f3e5a2f93dd36fc6e0a57a7303cc7ff204e354\"",
+   "etag": "\"4904f7d29f56c9debed9d233e2a6f9ba979d1b29a7b59b5b855c163d75cecce9\"",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -1763,7 +1758,7 @@
      "command": "repositories loc",
      "summary": "The lines of code of every repository at its main branch's tip, by language and category (CODE, DATA, DOCS ...), in main sources and in tests.",
      "notes": [
-      "STATUS is COUNTED, STALE (counted at an older commit; a new count is on its way), PENDING (not counted yet) or EMPTY (no commit).",
+      "STATUS is COUNTED, STALE (counted at an older commit; a new count is on its way), PENDING (not counted yet), EMPTY (no commit) or UNREADABLE (the git host cannot read the repository; the last count, if any).",
       "The table has the number of languages; -o json has the lines of each.",
       "Lists every project's repositories."
      ],
@@ -1941,7 +1936,8 @@
      "command": "repositories stored",
      "summary": "List what the git host stores: every repository's id, and whether its default branch is protected.",
      "notes": [
-      "`qits repositories list --all` shows the records of the repositories: name, project and archetype."
+      "`qits repositories list --all` shows the records of the repositories: name, project and archetype.",
+      "A repository the git host cannot read is listed too; -o json marks it with unreadable."
      ],
      "examples": [
       "qits repositories stored",
@@ -3759,7 +3755,7 @@
   {
    "service": "onboarding",
    "specVersion": "1",
-   "etag": "\"ec3c3c2e71589e8a8f7f70f18bf286d3b85443e52c75467bcd547b9a62bd6a50\"",
+   "etag": "\"53ba17c809380b55c4a1c536f9ddf082649aa3aa158012c996363d680cdcc91c\"",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -3818,6 +3814,88 @@
        "actor",
        "reason",
        "detail"
+      ]
+     }
+    },
+    {
+     "command": "onboarding tokens list",
+     "summary": "Lists the onboarding tokens, newest first: label, kind, state, who minted it and when, when it expires, and the device it was redeemed for. Never the token itself.",
+     "notes": [
+      "Needs qits:admin, qits:system or qits:agent."
+     ],
+     "examples": [
+      "qits onboarding tokens list",
+      "qits onboarding tokens list --state active --kind device",
+      "qits onboarding tokens list -o json"
+     ],
+     "operationId": "listTokens",
+     "method": "GET",
+     "path": "/onboarding/api/tokens",
+     "roles": [
+      "qits:admin",
+      "qits:agent",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "kind",
+       "in": "query",
+       "name": "kind",
+       "options": [
+        "--kind"
+       ],
+       "type": "string",
+       "description": "Only the tokens of this kind, in upper or lower case.",
+       "enum": [
+        "PERSON",
+        "DEVICE",
+        "WORKSTATION",
+        "TARGET"
+       ]
+      },
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "At most this many, 1 to 1000. Default: the service's, 100.",
+       "minimum": 1,
+       "maximum": 1000
+      },
+      {
+       "key": "state",
+       "in": "query",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "Only the tokens in this state, in upper or lower case.",
+       "enum": [
+        "ACTIVE",
+        "REDEEMED",
+        "EXPIRED",
+        "REVOKED"
+       ]
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "tokens",
+      "columns": [
+       "id",
+       "label",
+       "kind",
+       "state",
+       "mintedBy",
+       "mintedAt",
+       "expiresAt",
+       "redeemedAt",
+       "peerName",
+       "peerId"
       ]
      }
     },
@@ -4073,7 +4151,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"5350fd9b75e52ef458973fbc931f3b551e92ee373a73a31323d5559a82d1be80\"",
+   "etag": "\"12387202e62578f4b7a83824a69a99d0ad9e3be48e8b1ab9e01f47cbe3de1595\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -7378,7 +7456,7 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"46a76151db70f55c7c78c09eab7887cb35c459dcc432096c6ee55755281d369b\"",
+   "etag": "\"424b0afbd1073fb1dd19ef190384f05b03e98239b0ff1df14a138a733fea0113\"",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -7905,7 +7983,7 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"ebd46dfb7895380c9805b5fec308b01ba912284413b9b0c8c55d22bd9d0432ef\"",
+   "etag": "\"08d07851a01f345badcf857587cf32f922b6009b7cba534676d7e01b92b31bf2\"",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -10932,7 +11010,7 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"2704f0ec9850b8fa0a100a9ebd9e082973a3bf610fdb729641aab6eecf25de5c\"",
+   "etag": "\"bbef87e28331ac1b5a8ce194149c84955aa350a2978c153766ce669fe8e9b3b5\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -12324,7 +12402,8 @@
         "WORKSPACE",
         "DESK",
         "RELEASE",
-        "IMAGE_BUILD"
+        "IMAGE_BUILD",
+        "ADHOC"
        ]
       },
       {
@@ -13496,13 +13575,183 @@
   },
   {
    "service": "toggles",
-   "specVersion": "2026.1222.132131",
-   "commands": []
+   "specVersion": "0",
+   "etag": "\"3fb6cd34dd0b3ab8cb1a78df00fded3175c04e93bc58430bdb9711430610324d\"",
+   "groups": {
+    "toggles": {
+     "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
+     "notes": [
+      "A toggle is declared in qits-toggles-goservice's code and nowhere else, so there is no create and no delete here.",
+      "Rules are tried in order and the first that matches decides: USER (the caller, or the user a service acts for, is one of userSubjects), TIME (now is at or after afterInstant), and STATIC, which always matches and is always the last.",
+      "Reading takes any signed-in caller. Changing the rules takes qits:admin or qits:desk-admin."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "toggles list",
+     "summary": "List every declared toggle, sorted as the service answers: its slug, its declared default, its rules' version and how many rules it has, when a deployed consumer's pact last used it, and the removal ticket filed once none has for three days.",
+     "examples": [
+      "qits toggles list",
+      "qits toggles list -o json"
+     ],
+     "operationId": "getToggles",
+     "method": "GET",
+     "path": "/toggles/api/toggles",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "slug",
+       "declaredDefault",
+       "version",
+       "rules",
+       "lastUsedAt",
+       "removalTicket"
+      ]
+     }
+    },
+    {
+     "command": "toggles set-rules",
+     "summary": "Replace one toggle's ordered rules.",
+     "notes": [
+      "Reads {\"version\":<n>,\"rules\":[...]} on stdin and sends it unchanged. version is the toggle's version as it was read; a rule is {\"kind\":\"USER\"|\"TIME\"|\"STATIC\",\"value\":true|false,\"userSubjects\":[...],\"afterInstant\":\"<instant>\"}, and exactly one STATIC rule comes last. Prints the toggle as it is now, with its new version.",
+      "To edit the rules as they are, start from `qits toggles show <slug> -o json | jq '{version, rules}' > rules.json`: it prints version and rules in the shape set-rules takes.",
+      "A USER rule's userSubjects are bearer subjects: a person's is their subject id, which `qits users subjects` lists; an agent's is its tok-... id.",
+      "Refusals: 400 rules the service does not take (it names the rule's position) or an unknown slug, 403 a caller without qits:admin or qits:desk-admin, 409 the rules changed since that version was read: show the toggle again and resend with its version."
+     ],
+     "examples": [
+      "qits toggles set-rules toggles-smoke </dev/null",
+      "qits toggles set-rules toggles-smoke < rules.json",
+      "echo '{\"version\":3,\"rules\":[{\"kind\":\"STATIC\",\"value\":true}]}' | qits toggles set-rules toggles-smoke"
+     ],
+     "operationId": "putToggleRules",
+     "method": "PUT",
+     "path": "/toggles/api/toggles/{slug}/rules",
+     "roles": [
+      "qits:admin",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "slug",
+       "in": "path",
+       "name": "slug",
+       "position": 1,
+       "type": "string",
+       "description": "The toggle's slug, as the list names it.",
+       "required": true,
+       "completes": "toggles list"
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "properties": {
+       "rules": {
+        "description": "The whole ordered list, with exactly one STATIC rule, last.",
+        "items": {
+         "properties": {
+          "afterInstant": {
+           "description": "The instant from which a TIME rule matches; null for the other kinds.",
+           "format": "date-time",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "kind": {
+           "description": "USER, TIME or STATIC.",
+           "type": "string"
+          },
+          "userSubjects": {
+           "description": "The bearer subjects a USER rule matches; null for the other kinds.",
+           "items": {
+            "type": "string"
+           },
+           "type": [
+            "array",
+            "null"
+           ]
+          },
+          "value": {
+           "description": "What the rule answers when it matches.",
+           "type": "boolean"
+          }
+         },
+         "type": "object"
+        },
+        "type": "array"
+       },
+       "version": {
+        "description": "The toggle's version as it was read.",
+        "format": "int64",
+        "type": "integer"
+       }
+      },
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "slug",
+       "type",
+       "description",
+       "declaredDefault",
+       "firstDeclaredAt",
+       "version",
+       "lastUsedAt",
+       "removalTicket",
+       "rules"
+      ]
+     }
+    },
+    {
+     "command": "toggles show",
+     "summary": "Show one toggle: its description, declared default, version and usage, and its rules in the order they are tried.",
+     "notes": [
+      "A slug no declaration names is HTTP 404."
+     ],
+     "examples": [
+      "qits toggles show toggles-smoke",
+      "qits toggles show toggles-smoke -o json"
+     ],
+     "operationId": "getToggle",
+     "method": "GET",
+     "path": "/toggles/api/toggles/{slug}",
+     "args": [
+      {
+       "key": "slug",
+       "in": "path",
+       "name": "slug",
+       "position": 1,
+       "type": "string",
+       "description": "The toggle's slug, as the list names it.",
+       "required": true,
+       "completes": "toggles list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "slug",
+       "type",
+       "description",
+       "declaredDefault",
+       "firstDeclaredAt",
+       "version",
+       "lastUsedAt",
+       "removalTicket",
+       "rules"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"96bd691ace5960b73e4ebdc840ff5f3f5a13439eecc1818b26c5c19669f668b7\"",
+   "etag": "\"108c32b288766c37cd6280e008406a9b296ad5c105bce2940579820c6c349b05\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -13935,7 +14184,8 @@
      "notes": [
       "With --work the text is the only word.",
       "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project), or qits:system. qits:agent alone is refused (HTTP 403) by design.",
-      "A removed agent is HTTP 409 AGENT_REMOVED."
+      "A removed agent is HTTP 409 AGENT_REMOVED.",
+      "An ad-hoc agent hears only its leader and the platform: anyone else is HTTP 403 ADHOC_NOT_LEADER."
      ],
      "examples": [
       "qits agents prompt 00000000-0000-4000-8000-0000000000a1 'Check the rounding first.'",
@@ -14267,6 +14517,531 @@
        "runState",
        "phase"
       ]
+     }
+    },
+    {
+     "command": "wait branch",
+     "summary": "Waits until a branch is joined, released or live, or fails, in one repository or in every repository that knows it. Prefer this to `wait release-request` for your own work: a request id goes stale when the request refolds or is superseded, the branch does not.",
+     "notes": [
+      "With --repository the target is the repository's step: joined is JOINED or MOVED, released is RELEASED or LIVE, live is LIVE. Without it the target is the least advanced step across the branch's repositories. Every target also fires early on a step FAILED, CONFLICTED or WITHDRAWN, so a broken delivery wakes you. failed waits for a step FAILED or CONFLICTED.",
+      "A target already reached answers at once: MATCHED, exit 0. A branch already FAILED or CONFLICTED is old news: the wait stays open for the next outcome.",
+      "A wait that can never fire is refused (exit 1, HTTP 409 WAIT_BROKEN) and the message says why.",
+      "Give the branch's whole name, as you pushed it: the wait matches it exactly.",
+      "For a project's long-running agent the wait is held for the item that ticket/<id> or epic/<id> names, unless --work names another.",
+      "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
+     ],
+     "examples": [
+      "qits wait branch ticket/qits-123 --until released",
+      "qits wait branch ticket/qits-123 --until joined --repository qits-ci-service",
+      "qits wait branch ticket/qits-123 --until live --timeout 1d",
+      "qits wait branch ticket/qits-123 --until failed --repository qits-ci-service"
+     ],
+     "operationId": "createWait",
+     "method": "POST",
+     "path": "/workspaces/api/waits",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.branch",
+       "in": "body",
+       "name": "branch",
+       "position": 1,
+       "type": "string",
+       "description": "Wait on this branch's delivery, by its whole name: ticket/qits-123.",
+       "required": true,
+       "label": "branch"
+      },
+      {
+       "key": "body.agent",
+       "in": "body",
+       "name": "agent",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "completes": "agents list"
+      },
+      {
+       "key": "body.desk",
+       "in": "body",
+       "name": "desk",
+       "options": [
+        "--desk"
+       ],
+       "type": "string",
+       "description": "The project whose desk's waits these are: its slug, name or id. Not with `agent`. Default: the holder the caller's token belongs to.",
+       "completes": "projects list"
+      },
+      {
+       "key": "body.label",
+       "in": "body",
+       "name": "label",
+       "options": [
+        "--label"
+       ],
+       "type": "string",
+       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on <label>`. Default: a text made from what the wait is on."
+      },
+      {
+       "key": "body.project",
+       "in": "body",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "Ignored: a branch wait is not scoped by project. Narrow it with `repository`."
+      },
+      {
+       "key": "body.repository",
+       "in": "body",
+       "name": "repository",
+       "options": [
+        "--repository"
+       ],
+       "type": "string",
+       "description": "With `branch`: only this repository's delivery, by name. Default: every repository that knows the branch, by their least advanced step (`everywhere`)."
+      },
+      {
+       "key": "body.timeout",
+       "in": "body",
+       "name": "timeout",
+       "options": [
+        "--timeout"
+       ],
+       "type": "string",
+       "description": "Close the wait and wake the holder after this long, if nothing fitted: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H). Default: 8h; at most 24h. A timer needs one."
+      },
+      {
+       "key": "body.until",
+       "in": "body",
+       "name": "until",
+       "options": [
+        "--until"
+       ],
+       "type": "string",
+       "description": "With `branch`, what to wait for: joined (in a release request), released (tagged), live (deployed, or released for a library; the default) or failed (a red fold or a conflict).",
+       "enum": [
+        "joined",
+        "released",
+        "live",
+        "failed"
+       ],
+       "required": true
+      },
+      {
+       "key": "body.work",
+       "in": "body",
+       "name": "work",
+       "options": [
+        "--work"
+       ],
+       "type": "string",
+       "description": "The work item the wait is held for (qits-123, or its id): an EPIC or a TICKET. Only a project's long-running agent holds a wait for an item, and always for one. Default: `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>."
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "state",
+       "selection.event",
+       "label",
+       "createdAt",
+       "expiresAt"
+      ],
+      "text": "note"
+     }
+    },
+    {
+     "command": "wait cancel",
+     "summary": "Ends one of the holder's open waits. The holder gets no turn for it.",
+     "notes": [
+      "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
+     ],
+     "examples": [
+      "qits wait cancel 7c1e2d3f-0000-4000-8000-000000000001"
+     ],
+     "operationId": "cancelWait",
+     "method": "DELETE",
+     "path": "/workspaces/api/waits/{waitId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "waitId",
+       "in": "path",
+       "name": "waitId",
+       "position": 1,
+       "type": "string",
+       "description": "The wait's id, as `qits wait list` shows it.",
+       "required": true,
+       "label": "wait id"
+      },
+      {
+       "key": "agent",
+       "in": "query",
+       "name": "agent",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "completes": "agents list"
+      },
+      {
+       "key": "desk",
+       "in": "query",
+       "name": "desk",
+       "options": [
+        "--desk"
+       ],
+       "type": "string",
+       "description": "The project whose desk's waits these are: its slug, name or id. Not with `agent`. Default: the holder the caller's token belongs to.",
+       "completes": "projects list"
+      },
+      {
+       "key": "work",
+       "in": "query",
+       "name": "work",
+       "options": [
+        "--work"
+       ],
+       "type": "string",
+       "description": "Ignored: the wait's id is enough."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "state",
+       "selection.event",
+       "label",
+       "createdAt",
+       "closedAt"
+      ]
+     }
+    },
+    {
+     "command": "wait list",
+     "summary": "The holder's waits: id, state, event (none for a timer), label, when it was declared, when it times out and, for a BROKEN wait, why. WORK is the item a project's long-running agent holds it for.",
+     "notes": [
+      "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
+     ],
+     "examples": [
+      "qits wait list",
+      "qits wait list --state OPEN -o json",
+      "qits wait list --work qits-123"
+     ],
+     "operationId": "listWaits",
+     "method": "GET",
+     "path": "/workspaces/api/waits",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "agent",
+       "in": "query",
+       "name": "agent",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "completes": "agents list"
+      },
+      {
+       "key": "desk",
+       "in": "query",
+       "name": "desk",
+       "options": [
+        "--desk"
+       ],
+       "type": "string",
+       "description": "The project whose desk's waits these are: its slug, name or id. Not with `agent`. Default: the holder the caller's token belongs to.",
+       "completes": "projects list"
+      },
+      {
+       "key": "state",
+       "in": "query",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "Only the waits in this state. Default: all.",
+       "enum": [
+        "OPEN",
+        "MATCHED",
+        "TIMED_OUT",
+        "BROKEN",
+        "CANCELLED"
+       ]
+      },
+      {
+       "key": "work",
+       "in": "query",
+       "name": "work",
+       "options": [
+        "--work"
+       ],
+       "type": "string",
+       "description": "Only the waits held for this work item (qits-123, or its id). Only a project's long-running agent holds waits for an item; any other holder's list is not narrowed."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "waits",
+      "columns": [
+       "id",
+       "state",
+       "work",
+       "selection.event",
+       "label",
+       "createdAt",
+       "expiresAt",
+       "brokenReason"
+      ]
+     }
+    },
+    {
+     "command": "wait release-request",
+     "summary": "Waits for a release request's outcome: FINALIZED (success: released, and deployed where it deploys), REJECTED, CONFLICTED or FAILED. Nothing else fires it.",
+     "notes": [
+      "A request already REJECTED, CONFLICTED or FAILED is old news: the wait stays open and fires on its next outcome, after a push folds it again or a rerun. One already FINALIZED answers at once: MATCHED, exit 0.",
+      "A request WITHDRAWN or OBSOLETE, or one that does not exist, can have no outcome.",
+      "A wait that can never fire is refused (exit 1, HTTP 409 WAIT_BROKEN) and the message says why.",
+      "Prefer `wait branch` for your own work: a request id goes stale when it refolds or is superseded.",
+      "Give the whole id, in the case `qits release-request list` shows, or the whole uuid.",
+      "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
+     ],
+     "examples": [
+      "qits wait release-request qits-ci-service-rr-12",
+      "qits wait release-request qits-ci-service-rr-12 --timeout 3h",
+      "qits wait release-request qits-ci-service-rr-12 --desk qits"
+     ],
+     "operationId": "createWait",
+     "method": "POST",
+     "path": "/workspaces/api/waits",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.releaseRequest",
+       "in": "body",
+       "name": "releaseRequest",
+       "position": 1,
+       "type": "string",
+       "description": "Wait on this release request's outcome, by its whole id (qits-ci-service-rr-12) or its whole uuid.",
+       "required": true,
+       "label": "id"
+      },
+      {
+       "key": "body.agent",
+       "in": "body",
+       "name": "agent",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "completes": "agents list"
+      },
+      {
+       "key": "body.desk",
+       "in": "body",
+       "name": "desk",
+       "options": [
+        "--desk"
+       ],
+       "type": "string",
+       "description": "The project whose desk's waits these are: its slug, name or id. Not with `agent`. Default: the holder the caller's token belongs to.",
+       "completes": "projects list"
+      },
+      {
+       "key": "body.label",
+       "in": "body",
+       "name": "label",
+       "options": [
+        "--label"
+       ],
+       "type": "string",
+       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on <label>`. Default: a text made from what the wait is on."
+      },
+      {
+       "key": "body.timeout",
+       "in": "body",
+       "name": "timeout",
+       "options": [
+        "--timeout"
+       ],
+       "type": "string",
+       "description": "Close the wait and wake the holder after this long, if nothing fitted: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H). Default: 8h; at most 24h. A timer needs one."
+      },
+      {
+       "key": "body.work",
+       "in": "body",
+       "name": "work",
+       "options": [
+        "--work"
+       ],
+       "type": "string",
+       "description": "The work item the wait is held for (qits-123, or its id): an EPIC or a TICKET. Only a project's long-running agent holds a wait for an item, and always for one. Default: `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>."
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "state",
+       "selection.event",
+       "label",
+       "createdAt",
+       "expiresAt"
+      ],
+      "text": "note"
+     }
+    },
+    {
+     "command": "wait work",
+     "summary": "Waits until a work item reaches a status.",
+     "notes": [
+      "Each --status is checked against the item's own lifecycle before anything is declared: an issue walks OPEN, RESOLVED and OBSOLETE, the other archetypes REPORTED to DONE and DROPPED. A status outside it is refused with the legal ones. Give --status again to wait for whichever comes first.",
+      "An item already at that status fires it at once: MATCHED, exit 0.",
+      "A wait that can never fire is refused (exit 1, HTTP 409 WAIT_BROKEN) and the message says why.",
+      "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
+     ],
+     "examples": [
+      "qits wait work qits-123 --status VERIFIED",
+      "qits wait work qits-123 --status DONE --timeout 1d --label 'qits-123 to be done'",
+      "qits wait work qits-456 --status RESOLVED --status OBSOLETE"
+     ],
+     "operationId": "createWait",
+     "method": "POST",
+     "path": "/workspaces/api/waits",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.workItem",
+       "in": "body",
+       "name": "workItem",
+       "position": 1,
+       "type": "string",
+       "description": "Wait on this work item to reach one of `statuses`: its id (qits-123).",
+       "required": true,
+       "label": "entity"
+      },
+      {
+       "key": "body.agent",
+       "in": "body",
+       "name": "agent",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "The agent whose waits these are: the work item it works on (qits-123), or its own id. Not with `desk`. Default: the holder the caller's token belongs to.",
+       "completes": "agents list"
+      },
+      {
+       "key": "body.desk",
+       "in": "body",
+       "name": "desk",
+       "options": [
+        "--desk"
+       ],
+       "type": "string",
+       "description": "The project whose desk's waits these are: its slug, name or id. Not with `agent`. Default: the holder the caller's token belongs to.",
+       "completes": "projects list"
+      },
+      {
+       "key": "body.label",
+       "in": "body",
+       "name": "label",
+       "options": [
+        "--label"
+       ],
+       "type": "string",
+       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on <label>`. Default: a text made from what the wait is on."
+      },
+      {
+       "key": "body.statuses",
+       "in": "body",
+       "name": "statuses",
+       "options": [
+        "--status"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "With `workItem`, a status to wait for: a word of the item's lifecycle, such as VERIFIED, DONE or DROPPED for a ticket, RESOLVED or OBSOLETE for an issue. The wait fires on whichever is reached first.",
+       "required": true
+      },
+      {
+       "key": "body.timeout",
+       "in": "body",
+       "name": "timeout",
+       "options": [
+        "--timeout"
+       ],
+       "type": "string",
+       "description": "Close the wait and wake the holder after this long, if nothing fitted: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H). Default: 8h; at most 24h. A timer needs one."
+      },
+      {
+       "key": "body.work",
+       "in": "body",
+       "name": "work",
+       "options": [
+        "--work"
+       ],
+       "type": "string",
+       "description": "The work item the wait is held for (qits-123, or its id): an EPIC or a TICKET. Only a project's long-running agent holds a wait for an item, and always for one. Default: `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>."
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "state",
+       "selection.event",
+       "label",
+       "createdAt",
+       "expiresAt"
+      ],
+      "text": "note"
      }
     },
     {

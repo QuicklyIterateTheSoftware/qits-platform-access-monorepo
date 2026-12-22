@@ -1,4 +1,4 @@
-// Package toggles is `qits toggles`.
+// Package toggles is `qits toggles show` and `set-rules`: they print the rules, not only their number.
 package toggles
 
 import (
@@ -17,19 +17,11 @@ import (
 
 const app = "toggles"
 
-// Commands are all of this package.
+// Commands are all of this package; `toggles list` comes from the spec.
 func Commands() []handwritten.Command {
 	set := operation.Command(app, setRulesText, nil, nil)
 	set.Run = setRules
 	return []handwritten.Command{
-		operation.Command(app, listText, nil, func(call *handwritten.Call, v *answer.Value) {
-			var rows [][]string
-			for _, t := range v.Items("") {
-				rows = append(rows, []string{t.Cell("slug"), t.Cell("declaredDefault"), t.Cell("version"), fmt.Sprint(len(t.Items("rules"))),
-					t.Cell("lastUsedAt"), t.Cell("removalTicket")})
-			}
-			call.Table([]string{"SLUG", "DEFAULT", "VERSION", "RULES", "LAST USED", "REMOVAL TICKET"}, rows)
-		}),
 		operation.Command(app, showText, nil, show),
 		set,
 	}

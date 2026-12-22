@@ -11,12 +11,9 @@ import (
 func TestToggles(t *testing.T) {
 	toggle := `{"slug":"a","declaredDefault":false,"version":3,"rules":[{"kind":"USER","value":true,"userSubjects":["u","v"]},{"kind":"TIME","value":true,"afterInstant":"x"},{"kind":"STATIC","value":false}]}`
 	put := "PUT /toggles/api/toggles/a/rules"
-	s := testkit.NewServices(t, "GET /toggles/api/toggles", `[`+toggle+`]`, "GET /toggles/api/toggles/a", toggle, put, toggle, put, "409 {}", put, "404 {}", put, `400 {"message":"rule 2"}`)
+	s := testkit.NewServices(t, "GET /toggles/api/toggles/a", toggle, put, toggle, put, "409 {}", put, "404 {}", put, `400 {"message":"rule 2"}`)
 	run := func(stdin, line string) commandtest.Outcome {
 		return commandtest.Run(Commands(), s.Env(), stdin, strings.Fields("toggles "+line)...)
-	}
-	if got := run("", "list"); got.Out != "SLUG  DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET\na     false    3        3      -          -\n" {
-		t.Errorf("%+v", got)
 	}
 	if got := run("", "show a"); !strings.Contains(got.Out, "1  USER    true   u, v\n2  TIME    true   after x\n3  STATIC  false  always\n") {
 		t.Errorf("%+v", got)

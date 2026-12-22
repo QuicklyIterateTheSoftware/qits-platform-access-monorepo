@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -204,17 +205,82 @@ func TestTheProgramUpdatesItself(t *testing.T) {
 	})
 }
 
-// Each command written in Go is on the list with its reason.
-func TestHandWrittenCommandsAreListed(t *testing.T) {
+// Each command is on the list once, with the verdict that is true, and the
+// table of the verdicts holds their numbers.
+func TestTheListOfCommands(t *testing.T) {
 	list := string(read(t, "../../docs/commands.md"))
-	for _, c := range append(handWritten, mcpserver.Command(index.Index{}, nil)) {
-		name := c.Command.Command
-		found := false
-		for line := range strings.Lines(list) {
-			found = found || strings.HasPrefix(line, fmt.Sprintf("| `%s` |", name)) && strings.Contains(line, "| hand-written |")
+	verdicts, numbers := map[string]string{}, map[string]int{}
+	column, verdict, reason := 0, 0, 0
+	for line := range strings.Lines(list) {
+		cells := strings.Split(strings.ReplaceAll(strings.TrimSpace(line), `\|`, ""), "|")
+		if !strings.HasPrefix(line, "|") {
+			column = 0
+			continue
 		}
-		if !found || c.Summary == "" || c.Run == nil {
-			t.Errorf("%s: not in docs/commands.md as hand-written, or no summary or Run", name)
+		if column == 0 {
+			column, verdict = slices.Index(cells, " Command "), slices.Index(cells, " Verdict ")
+			reason = max(slices.Index(cells, " Reason or service change "), slices.Index(cells, " Note "))
+			if column < 0 {
+				column = len(cells)
+			}
+			continue
+		}
+		if column >= len(cells) || !strings.HasPrefix(cells[column], " `") {
+			continue
+		}
+		if verdict < 0 {
+			numbers["left"]++
+			continue
+		}
+		name, is := strings.Trim(cells[column], " `"), strings.TrimSpace(cells[verdict])
+		if verdicts[name] != "" {
+			t.Errorf("%s has two lines", name)
+		}
+		verdicts[name] = is
+		if why := strings.TrimSpace(cells[reason]); is == "hand-written" && strings.HasPrefix(why, "until ") {
+			numbers["until"]++
+			is = why[:min(len(why), len("until change S"))]
+		}
+		numbers[is]++
+	}
+
+	written := map[string]bool{"tui": true, "help skill": true} // not in handWritten
+	for _, c := range append(handWritten, mcpserver.Command(index.Index{}, nil)) {
+		written[c.Command.Command] = true
+		if verdicts[c.Command.Command] != "hand-written" || c.Summary == "" || c.Run == nil {
+			t.Errorf("%s: not in docs/commands.md as hand-written, or no summary or Run", c.Command.Command)
+		}
+	}
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands, _ := index.Commands(shipped.Services, index.Index{})
+	generated := map[string]bool{}
+	for _, c := range commands {
+		generated[c.Command] = true
+		if !written[c.Command] && verdicts[c.Command] != "generated" {
+			t.Errorf("%s: not in docs/commands.md as generated", c.Command)
+		}
+	}
+	for name, is := range verdicts {
+		if is == "generated" && !generated[name] || is == "hand-written" && !written[name] {
+			t.Errorf("%s: docs/commands.md says %s, which it is not", name, is)
+		}
+	}
+
+	changes := numbers["change S"] + numbers["change M"] + numbers["change L"]
+	planned := changes + numbers["planned"]
+	for _, want := range []string{
+		fmt.Sprintf("| %d |\n| hand-written |", numbers["generated"]),
+		fmt.Sprintf("more than a plain stream. | %d |", numbers["hand-written"]),
+		fmt.Sprintf("a returned field (%d). M: one new combined operation (%d). L: more (%d). Or its spec only lacks the command (%d). | %d |",
+			numbers["until change S"], numbers["until change M"], numbers["until change L"], numbers["until the serv"], numbers["until"]),
+		fmt.Sprintf("has the named change. | %d |\n| planned | Not there yet: will be hand-written. | %d |", changes, numbers["planned"]),
+		fmt.Sprintf("`qits` has %d commands, %d more are planned, and %d [left it]", len(verdicts)-planned, planned, numbers["left"]),
+	} {
+		if !strings.Contains(list, want) {
+			t.Errorf("docs/commands.md does not say %q", want)
 		}
 	}
 }

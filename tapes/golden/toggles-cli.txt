@@ -1,8 +1,8 @@
 ==== $ qits toggles list (exit 0)
   # a toggle is declared, asked by an admin
   $ qits toggles list
-  SLUG           DEFAULT  VERSION  RULES  LAST USED  REMOVAL TICKET
-  toggles-smoke  false    0        1      -          -
+  SLUG           DECLARED DEFAULT  VERSION  RULES  LAST USED AT  REMOVAL TICKET
+  toggles-smoke  no                0        1      -             -
 
 ==== $ qits toggles show toggles-smoke (exit 0)
   $ qits toggles show toggles-smoke

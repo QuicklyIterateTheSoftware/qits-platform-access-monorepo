@@ -2,19 +2,21 @@
 
 This list says for each `qits` command which operations it calls and whether it can come from a service's spec (epic qits-4393). Read it before you annotate a spec or move a hand-written command into one.
 
-All commands are in Go since 2026-12-22; the Java CLI is gone. A line whose verdict is `change` is hand-written until its service has the named change. "Today" and "differs" speak of the Java CLI.
+All commands are in Go since 2026-12-22; the Java CLI is gone. "Today" and "differs" speak of the Java CLI.
 
-A test fails when a command written in Go has no line here that says so.
+A test holds the verdicts and their numbers to the commands `qits` has.
 
 ## Verdicts
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 177 |
-| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (23). M: one new combined operation (11). L: more (2). | 36 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 73 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 250 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 85 |
+| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
+| change S, M, L | Not there yet: generated once the service has the named change. | 10 |
+| planned | Not there yet: will be hand-written. | 2 |
 
-These are the 286 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). `completions` and the hidden `help guide` and `help skill` are listed but not counted.
+`qits` has 342 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -279,7 +281,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `maintenance adoption latest` | `GET /maintenance/api/adoption/latest` | - | none | no | - | read | generated | `project` takes the slug or name |
 | `maintenance adoption release` | `GET /maintenance/api/adoption/by-release` | two positionals become query parameters; the inherited `--project` and `--repository` are refused | none | no | table: it counts the adopters | read | generated | - |
 | `maintenance memory-limits` | `GET /maintenance/api/memory-limits` | - | none | no | the table has bytes | read | generated | the other half of `observe memory --limits`, with `--application` for `--service` |
-| `userflows trace` | `GET /maintenance/api/userflows/traces` | - | none | no | table: a recursive tree of calls, events and reactions | read | hand-written | hand-written until this is generated: table only: the operation also answers the tree as text/plain. The JSON is generated today |
+| `userflows trace` | `GET /maintenance/api/userflows/traces` | - | none | no | table: a recursive tree of calls, events and reactions | read | hand-written | until the service's spec has the command: the operation also answers the tree as text/plain. Table only |
 
 ## orchestrator
 
@@ -347,16 +349,16 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 ## wait
 
-The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`, `/workspaces/api/desks/{projectId}/waits` or `/workspaces/api/project-agent/waits`. It comes from `--agent`, `--desk` (a name), `QITS_AGENT_ID`, `QITS_DESK_PROJECT`, else the token.
+The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller's token belongs to: an agent, a desk or a project's long-running agent. The service works it out. Only the bare `wait` chooses one of the three older routes itself, and it alone reads `QITS_AGENT_ID` and `QITS_DESK_PROJECT`: `/workspaces/api/agents/{agentId}/waits`, `/workspaces/api/desks/{projectId}/waits` or `/workspaces/api/project-agent/waits`.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `wait` | POST ...`/waits` | `--when` has its own grammar; `--after` and `--until` become an ISO timeout, `--until` from the clock | none | no | BROKEN in the answer is exit 1 with the reason; the text depends on the state | write | hand-written | the `--when` grammar, a timer from the clock, the choice of three operations and an exit code from the answer. Moving all of it to the service would be L |
-| `wait branch` | POST ...`/waits` | work comes from `ticket/<id>` or `epic/<id>`; `--timeout` takes 2h; two ignored options | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | hand-written | until change M: one `POST /waits` that works out the holder from agent, desk or the token and from the branch name; timeout accepts 2h; a wait that is broken at once is refused with an error status |
-| `wait release-request` | POST ...`/waits` | `--timeout` takes 2h; a uuid is lower-cased | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | hand-written | until change M: one `POST /waits` that works out the holder from agent, desk or the token; the rest as wait branch |
-| `wait work` | GET projects work item; GET projects archetypes; POST ...`/waits` | `--status` repeats and becomes a selection on the item id; `--timeout` takes 2h | none | no | BROKEN in the answer is exit 1; a status outside the lifecycle is refused (exit 2) | write | hand-written | until change M: the same `POST /waits`, with a preset `{work item, statuses}` that looks the item up and checks its lifecycle; the rest as wait branch |
-| `wait list` | GET ...`/waits` | `--work` only narrows the project agent's list | none | yes for a project agent: filtered by state in the client and rebuilt | - | write (should be read) | hand-written | until change M: one `GET /waits` with agent, desk, work and any single state |
-| `wait cancel` | DELETE ...`/waits/{waitId}` | - | none | no; a project agent's 204 prints nothing | - | write | hand-written | until change M: one `DELETE /waits/{waitId}` that finds the holder and answers the wait |
+| `wait branch` | `POST /workspaces/api/waits` | `--project` is ignored | none | no; one more field, `note`: where the branch stands and what to do now | a wait that is broken at once is HTTP 409, exit 1 | write | generated | three commands on one operation |
+| `wait release-request` | `POST /workspaces/api/waits` | - | none | no; one more field, `note` | a wait that is broken at once is HTTP 409, exit 1 | write | generated | as wait branch |
+| `wait work` | `POST /workspaces/api/waits` | - | none | no; one more field, `note` | the service checks the statuses against the item's lifecycle (HTTP 400, exit 1) | write | generated | as wait branch |
+| `wait list` | `GET /workspaces/api/waits` | - | none | no | `--work` only narrows the project agent's list | read | generated | - |
+| `wait cancel` | `DELETE /workspaces/api/waits/{waitId}` | - | none | yes for a project agent: its wait, where nothing was | - | write | generated | - |
 
 ## workspaces
 
@@ -428,9 +430,9 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `toggles list` | `GET /toggles/api/toggles` | - | none | no | the RULES column is the size of an array | read | hand-written | until the service's spec has the command |
-| `toggles show` | `GET /toggles/api/toggles/{slug}` | - | none | no | - | read | hand-written | until the service's spec has the command |
-| `toggles set-rules` | `PUT /toggles/api/toggles/{slug}/rules` | - | json | no | empty stdin prints a fixed example and exits 0; own sentences for 404 and 409 | write | hand-written | until the service's spec has the command |
+| `toggles list` | `GET /toggles/api/toggles` | - | none | no | the RULES column is the size of an array | read | generated | - |
+| `toggles show` | `GET /toggles/api/toggles/{slug}` | - | none | no | - | read | hand-written | the rules are the point of the answer, and a generated table shows only their number |
+| `toggles set-rules` | `PUT /toggles/api/toggles/{slug}/rules` | - | json | no | empty stdin prints a fixed example and exits 0; own sentences for 404 and 409 | write | hand-written | the rules are the point of the answer, and a generated table shows only their number |
 
 ## dns
 
@@ -465,7 +467,7 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 |---|---|---|---|---|---|---|---|---|
 | `onboarding` | `POST /onboarding/redeem`, then the steps of network-access up | the token comes from `--token`, QITS_ONBOARDING_TOKEN or a hidden prompt | text (a hidden prompt) | has no json form | calls without a sign-in; makes a key; writes files | no tool | hand-written | a secret, a prompt, Docker and local files |
 | `onboarding tokens mint` | `POST /onboarding/api/tokens` | `--kind` is upper-cased; `--target-id` exactly with kind target | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `onboarding tokens list` | `GET /onboarding/api/tokens` | the spec lists `--state` and `--kind` in upper case only; the service takes any case, so the generator must not check the enum before sending | none | no | - | read | hand-written | until its action is in the spec |
+| `onboarding tokens list` | `GET /onboarding/api/tokens` | - | none | no | - | read | generated | - |
 | `onboarding tokens revoke` | `DELETE /onboarding/api/tokens/{id}` | - | none | no | own texts for 404 and 409; the service's message replaces them | write | generated | the service's 404 and 409 messages say the same |
 | `onboarding audit` | `GET /onboarding/api/audit` | - | none | no | - | read | generated | - |
 | `offboarding` | `POST /network-access/api/peers/{peerId}/revoke`, plus Docker and local files | `--force`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | Docker, local files, a confirmation that lists a local plan |
@@ -475,7 +477,7 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `artifacts baselines pull` | `GET /artifacts/api/repositories/{repo}/blobs/{id}` | all | none | - | the caller's own credential; no symbolic link, `..` or `.git` in a baseline's path; exit 1 refused, 2 could not ask | no tool | hand-written | downloads, checks and writes files |
-| `artifacts apk list` | `GET /artifacts/api/repositories/apk/apks`; with `--name` `GET /artifacts/api/repositories/apk/apks/{apk}/versions` | `--name` (chooses the operation) | none | no | - | read | hand-written | until change M: one operation for both forms |
+| `artifacts apk list` | `GET /artifacts/api/repositories/apk/apks`; with `--name` `GET /artifacts/api/repositories/apk/apks/{apk}/versions` | `--name` (chooses the operation) | none | no | - | read | hand-written | the two forms are two answers with other rows and columns: `{apks}` and, with `--name`, `{versions}`. The format has one list of rows for an operation, and its commands keep their names |
 | `artifacts apk download` | GET ...`/apks/{apk}/versions`; `GET /artifacts/apk/{name}/{version}` | `--out`, `--version` (default: newest) | none | - | - | no tool | hand-written | picks the newest version, writes a file, checks its digest |
 | `artifacts fetch deployed-pacts` | `GET /maintenance/api/deployed-pacts`; GET maven jar per pact | `--out` | none | yes: adds `files` to each pact and `out` | - | no tool | hand-written | downloads and unpacks jars into files; the contract tests of the Go services run it (qits-integrations-golib) |
 
@@ -566,7 +568,7 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-deployments-goservice | `listEnvironments` | `deployments environments` | - | read | generated | - |
 | qits-events-goservice | `getEvent` | `events show` | `<id>` | read | generated | `payload` stays a string, unlike `qits events` |
 | qits-events-goservice | `listEventNames` | `events names` | - | read | generated | - |
-| qits-githost-goservice | `getRaw` | `repositories raw` | `--project`, `--repository`, `--path`, `--rev`, `--out` `<file>` | read | hand-written | binary: writes a file |
+| qits-githost-goservice | `getRaw` | `repositories raw` | `--project`, `--repository`, `--path`, `--rev`, `--out` `<file>` | read | planned | binary: writes a file |
 | qits-githost-goservice | `getRepository` | none | - | - | - | `repositories branches` lists the branches; add the default branch there |
 | qits-githost-goservice | `getRepositoryFile` | `repositories file` | `--project`, `--repository`, `--path`, `--rev` | read | change S | declare the answer in the spec |
 | qits-githost-goservice | `getRepositoryTree` | `repositories tree` | `--project`, `--repository`, `--rev` | read | change S | declare the answer in the spec |
@@ -596,7 +598,7 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-release-service | `getReleaseRequestSubmoduleChangeDiff` | `release-request changes submodule-diff` | `--request`, `--path`, `--file` | read | generated | without `--repository` it is the request's own |
 | qits-release-service | `setReleaseSourcePriority` | `release-request set-priority` | `--request`, `--branch`, `--priority` | write | generated | without `--repository` it is the request's own |
 | qits-release-service | `waiveReleaseRequestAutomations` | `release-request waive-automations` | `--request`, `--sha`, `--reason` | write | generated | asks for confirmation |
-| qits-system-goservice | `openTerminal` | `swarm attach` | `--container`, `--shell` | no tool | hand-written | one command opens, attaches and closes; needs a terminal; not a tool |
+| qits-system-goservice | `openTerminal` | `swarm attach` | `--container`, `--shell` | no tool | planned | one command opens, attaches and closes; needs a terminal; not a tool |
 | qits-system-goservice | `closeTerminal` | none | - | - | - | part of `swarm attach` |
 | qits-system-goservice | `getTerminal` | none | - | - | - | part of `swarm attach` |
 | qits-system-goservice | `getContainerLogs` | `swarm containers logs` | `--node`, `--container`, `--tail` | read | generated | prints the field `text` |

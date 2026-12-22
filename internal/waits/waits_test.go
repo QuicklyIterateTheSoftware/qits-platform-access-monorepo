@@ -24,9 +24,7 @@ const (
 
 func TestDeclare(t *testing.T) {
 	w := clitest.New(t, Commands, "POST /workspaces/api/agents/a/waits", open, "POST "+project, open, "POST /workspaces/api/desks/p1/waits", open,
-		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`,
-		"GET /projects/api/work/qits-1", `{"id":"u-1","qualifiedId":"qits-1","archetype":"TICKET"}`,
-		"GET /projects/api/work/archetypes", `{"archetypes":[{"archetype":"TICKET","lifecycle":["REPORTED","DONE"]}]}`)
+		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`)
 	for _, c := range []struct {
 		line string
 		body string // of the last request
@@ -34,11 +32,8 @@ func TestDeclare(t *testing.T) {
 	}{
 		{"wait --agent a --event X --when a=1,2 --when !b --timeout 90m", `{"selection":{"event":"X","when":[[{"path":"a","op":"exact","value":"1,2"}],[{"path":"b","op":"exists","value":false}]]},"timeout":"PT1H30M"}`, `when     a="b c" !d e? g^="\"" h odd i`},
 		{"wait --desk qits --event X", `{"selection":{"event":"X","when":[]}}`, "End your turn now"},
+		{"wait --event X --work qits-1", `{"selection":{"event":"X","when":[]},"work":"qits-1"}`, "Wait w-1: OPEN"},
 		{"wait --agent a --after 1d --label x", `{"label":"x","timeout":"PT24H"}`, "when the time comes"},
-		{"wait branch ticket/qits-1 --until LIVE --repository r", `{"branch":"ticket/qits-1","repository":"r","until":"live"}`, "branch ticket/qits-1 in r is JOINED now; waiting until live."},
-		{"wait branch ticket/qits-1 --until live --work qits-2 --project x", `{"branch":"ticket/qits-1","until":"live","work":"qits-2"}`, "--project is deprecated"},
-		{"wait release-request 4F2A91C0-1d2e-4c3b-9a8f-0123456789ab --agent a", `{"releaseRequest":"4f2a91c0-1d2e-4c3b-9a8f-0123456789ab"}`, "release request 4f2a91c0 is JOINED"},
-		{"wait work qits-1 --status done", `{"label":"qits-1 to reach DONE","selection":{"event":"EntityTransitioned","when":[[{"path":"entities[].entityId","op":"exact","value":"u-1"},{"path":"entities[].status","op":"exact","value":"DONE"}]]},"work":"qits-1"}`, "Wait w-1: OPEN"},
 	} {
 		asked := w.Want("", c.line, 0, c.says)
 		if last := asked[len(asked)-1]; !strings.HasSuffix(last, " "+c.body) {
@@ -50,8 +45,7 @@ func TestDeclare(t *testing.T) {
 		"wait --event X --agent a --desk b": "mutually exclusive", "wait --after 1h --until x": "mutually exclusive",
 		"wait --until x": "is not an instant", "wait --until 2001-01-01T00:00:00Z": "is not in the future", "wait --until 2999-01-01T00:00Z": "more than 24h away",
 		"wait --after 1h --event X": "takes no --event", "wait --event X --agent a --when a==b": "an operator qits does not know",
-		"wait --event X --timeout 5": "is not a duration", "wait release-request 4f2a": "is neither",
-		"wait work qits-1 --status odd --agent a": "has no status ODD", "wait branch main --until live": "No holder",
+		"wait --event X --timeout 5":                                 "is not a duration",
 		"wait --event X --agent a" + strings.Repeat(" --when a", 17): "the most is 16",
 	} {
 		w.Want("", line, 2, says)
@@ -59,33 +53,12 @@ func TestDeclare(t *testing.T) {
 }
 
 func TestAWaitThatIsOver(t *testing.T) {
-	w := clitest.New(t, Commands, "POST /workspaces/api/agents/a/waits", `{"id":"1","state":"BROKEN","brokenReason":"gone","subjectError":"down"}`,
-		"POST /workspaces/api/agents/a/waits", `{"id":"1","state":"MATCHED","subjectState":"LIVE"}`, "POST /workspaces/api/agents/a/waits", `{"id":"1","state":"TIMED_OUT"}`,
-		"POST /workspaces/api/agents/a/waits", `{"id":"1","subjectState":"FAILED"}`)
-	const line = "wait branch x --until live --agent a"
-	w.Want("", line, 1, "already BROKEN: gone", "cannot read where branch x stands (down)")
-	w.Want("", line, 0, "branch x is already LIVE.", "Matched already", "timer")
+	w := clitest.New(t, Commands, "POST /workspaces/api/agents/a/waits", `{"id":"1","state":"BROKEN","brokenReason":"gone"}`,
+		"POST /workspaces/api/agents/a/waits", `{"id":"1","state":"MATCHED"}`, "POST /workspaces/api/agents/a/waits", `{"id":"1","state":"TIMED_OUT"}`)
+	const line = "wait --event X --agent a"
+	w.Want("", line, 1, "already BROKEN: gone")
+	w.Want("", line, 0, "Matched already", "timer")
 	w.Want("", line, 0, "Already TIMED_OUT")
-	w.Want("", line, 0, "waiting for its next outcome")
-}
-
-func TestListAndCancel(t *testing.T) {
-	two := `{"waits":[{"id":"1","state":"OPEN","work":"qits-1"},{"id":"2","state":"MATCHED"}]}`
-	w := clitest.New(t, Commands, "GET "+project, two, "GET /workspaces/api/agents/a/waits", `[{"wait":{"id":"3","state":"OPEN"}}]`,
-		"GET /workspaces/api/agents/b/waits", `{"entries":[]}`, "DELETE "+project+"/1", "204 ", "DELETE "+project+"/2", `{"id":"2","state":"CANCELLED","closedAt":"x"}`)
-	asked := w.Want("", "wait list --state matched --work qits-1", 0, "2 ", "!qits-1")
-	if asked[0] != "GET "+project+"?work=qits-1&state=all" {
-		t.Error(asked)
-	}
-	if asked := w.Want("", "wait list --state OPEN -o json", 0, `"waits"`); asked[0] != "GET "+project {
-		t.Error(asked)
-	}
-	w.Want("", "wait list", 0, "WORK", "qits-1")
-	w.Want("", "wait list --agent a", 0, "3 ", "!WORK")
-	w.Want("", "wait list --agent b --state BROKEN", 0, "No BROKEN waits.")
-	w.Want("", "wait cancel 1", 0, "Cancelled wait 1.")
-	w.Want("", "wait cancel 1 -o json", 0, "!Cancelled")
-	w.Want("", "wait cancel 2", 0, "Wait 2: CANCELLED", "closed")
 }
 
 // On the MCP server the holder comes from the caller's token, and not from the
@@ -104,8 +77,8 @@ func TestTheHolderOfAToken(t *testing.T) {
 		var out strings.Builder
 		p := &platform.Platform{Env: env, Err: &out, Handed: "x." + base64.RawURLEncoding.EncodeToString([]byte(claims)) + ".y"}
 		app := &cli.App{In: strings.NewReader(""), Out: &out, Err: &out, Platform: p, HandWritten: Commands, Store: &index.Store{Platform: p, Dir: t.TempDir()}}
-		app.Run(context.Background(), []string{"wait", "list"})
-		if asked := s.Asked(); !slices.ContainsFunc(asked, func(a string) bool { return strings.HasPrefix(a, "GET "+want) }) {
+		app.Run(context.Background(), []string{"wait", "--event", "X", "--work", "qits-1"})
+		if asked := s.Asked(); !slices.ContainsFunc(asked, func(a string) bool { return strings.HasPrefix(a, "POST "+want) }) {
 			t.Error(claims, asked)
 		}
 	}

@@ -19,7 +19,7 @@ import (
 
 // apps are the services a command may call. One that is missing here has the
 // address <app>.qits.no-platform.invalid, which cannot exist.
-var apps = []string{"agents", "certificates", "ci", "configuration", "containers", "database", "deployments", "dns", "docs",
+var apps = []string{"agents", "certificates", "ci", "configuration", "containers", "database", "deployments", "dns",
 	"egress", "events", "gateway", "git-host", "githost", "idp", "landing", "maintenance", "mirror", "network-access",
 	"observability", "onboarding", "orchestrator", "projects", "public", "registry", "release", "stt", "system", "toggles",
 	"userflows", "workspaces"}

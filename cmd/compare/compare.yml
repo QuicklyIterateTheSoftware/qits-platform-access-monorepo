@@ -618,6 +618,82 @@ allowed:
     is: 'help: only (Go has --until|Java has --event)'
     why: the prose is broken at another place, so a line begins with the option
     ticket: qits-4393
+  - command: wait branch
+    is: 'request: Go POST /workspaces/api/waits.*, Java .* /workspaces/api/(agents/|project-agent/).*'
+    why: one API for each holder; the service works out who that is
+    ticket: qits-4517
+  - command: wait branch
+    is: 'exit: Go [01] after POST /workspaces/api/waits.*, Java [02] after .*'
+    why: the service finds the holder and checks the values (HTTP 400 or 404, exit 1), and the two calls get different answers here
+    ticket: qits-4517
+  - command: wait branch
+    is: 'json: .*\.note only in Go.*'
+    why: the note says where the subject stands and what to do now; the two calls get different recordings here
+    ticket: qits-4517
+  - command: wait release-request
+    is: 'request: Go POST /workspaces/api/waits.*, Java .* /workspaces/api/(agents/|project-agent/).*'
+    why: one API for each holder; the service works out who that is
+    ticket: qits-4517
+  - command: wait release-request
+    is: 'exit: Go [01] after POST /workspaces/api/waits.*, Java [02] after .*'
+    why: the service finds the holder and checks the values (HTTP 400 or 404, exit 1), and the two calls get different answers here
+    ticket: qits-4517
+  - command: wait release-request
+    is: 'json: .*\.note only in Go.*'
+    why: the note says where the subject stands and what to do now; the two calls get different recordings here
+    ticket: qits-4517
+  - command: wait work
+    is: 'request: Go POST /workspaces/api/waits.*, Java .* /workspaces/api/(agents/|project-agent/).*'
+    why: one API for each holder; the service works out who that is, and looks the item up
+    ticket: qits-4517
+  - command: wait work
+    is: 'exit: Go [01] after POST /workspaces/api/waits.*, Java [02] after .*'
+    why: the service finds the holder and checks the values (HTTP 400 or 404, exit 1), and the two calls get different answers here
+    ticket: qits-4517
+  - command: wait work
+    is: 'json: .*\.note only in Go.*'
+    why: the note says where the subject stands and what to do now; the two calls get different recordings here
+    ticket: qits-4517
+  - command: wait list
+    is: 'request: Go GET /workspaces/api/waits.*, Java .* /workspaces/api/(agents/|project-agent/).*'
+    why: one API for each holder; the service works out who that is
+    ticket: qits-4517
+  - command: wait list
+    is: 'exit: Go [01] after GET /workspaces/api/waits.*, Java [02] after .*'
+    why: the service finds the holder and checks the values (HTTP 400 or 404, exit 1), and the two calls get different answers here
+    ticket: qits-4517
+  - command: wait list
+    is: 'json: (Go prints JSON, Java nothing|\.(waits\[\]\.)?agentId, .*)'
+    why: the two calls get different recordings here
+    ticket: qits-4517
+  - command: wait cancel
+    is: 'request: Go DELETE /workspaces/api/waits.*, Java .* /workspaces/api/(agents/|project-agent/).*'
+    why: one API for each holder; the service works out who that is
+    ticket: qits-4517
+  - command: wait cancel
+    is: 'exit: Go [01] after DELETE /workspaces/api/waits.*, Java [02] after .*'
+    why: the service finds the holder and checks the values (HTTP 400 or 404, exit 1), and the two calls get different answers here
+    ticket: qits-4517
+  - command: wait cancel
+    is: 'json: (Go prints JSON, Java nothing|\.(waits\[\]\.)?agentId, .*)'
+    why: the two calls get different recordings here; the wait is the answer for a project's agent too
+    ticket: qits-4517
+  - command: wait list
+    is: 'stderr: Go .*, Java .*/workspaces/api/project-agent/waits.*'
+    why: the live service refuses the two calls in different ways
+    ticket: qits-4517
+  - command: wait branch
+    is: "stderr: used wrongly, Go «.*'--until' \\(<>\\).*», Java «.*\\(joined\\|released\\|live\\|failed\\).*»"
+    why: Java writes the values in place of a name
+    ticket: qits-4517
+  - command: wait work
+    is: "stderr: used wrongly, Go «Missing required parameter for option '--status' .*"
+    why: Go's help says that the option repeats
+    ticket: qits-4517
+  - command: wait release-request
+    is: 'help: only Java has example qits wait release-request 4f2a91c0-.*'
+    why: the examples name a request by its id, not by its uuid
+    ticket: qits-4517
   - command: login
     is: 'help: only Java has example qits login --idp-url .*'
     why: the options with a service's address go away; QITS_DOMAIN names the platform
@@ -642,6 +718,18 @@ allowed:
     is: 'mcp: only (Go|Java) has (kind|state): string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: onboarding tokens list
+    is: "stderr: used wrongly, Go «[^»]*'--(kind|state)' \\(<>\\)[^»]*», Java «[^»]*\\([a-z|]+\\)[^»]*»"
+    why: Java writes the values in place of a name
+    ticket: qits-4686
+  - command: onboarding tokens list
+    is: 'exit: Go 2 after nothing «--limit is at least 1, not .*'
+    why: the spec has the service's bounds
+    ticket: qits-4686
+  - command: onboarding tokens list
+    is: 'stderr: .*tokens\?kind=DEVICE&state=ACTIVE.*, Java .*tokens\?state=ACTIVE&kind=DEVICE.*'
+    why: the parameters stand in another order
+    ticket: qits-4686
   - command: deployments
     is: 'help: only Java has (--application \(required\)|example .*)'
     why: the examples name an environment by its name, not by its id; a line of Java's text begins with an option
@@ -1517,12 +1605,6 @@ data: "line":"two"}
     - { line: "onboarding tokens mint --kind nonsense --label lab" }
     - { line: "onboarding tokens mint" }
     - { line: "onboarding tokens mint --kind device --label lap", says: POST /onboarding/api/tokens 403 }
-  onboarding tokens list:
-    - { line: "onboarding tokens list" }
-    - { line: "onboarding tokens list --state active --kind device --limit 3" }
-    - { line: "onboarding tokens list --state nonsense" }
-    - { line: "onboarding tokens list --kind nonsense" }
-    - { line: "onboarding tokens list", says: GET /onboarding/api/tokens 403 }
   wait:
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned --when entities[].status=VERIFIED --when a=1 --timeout 1h30m --label x" }
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned" }
@@ -1556,46 +1638,6 @@ data: "line":"two"}
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X", says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"MATCHED","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"","subjectError":""}' }
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X", says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"TIMED_OUT","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"","subjectError":""}' }
     - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X", says: "POST /workspaces/api/agents/{agentId}/waits 409" }
-  wait branch:
-    - { line: "wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001" }
-    - { line: "wait branch ticket/qits-1 --until LIVE --repository r --timeout 1d --label x" }
-    - { line: "wait branch epic/qits-1 --until failed --work qits-2" }
-    - { line: "wait branch main --until live" }
-    - { line: "wait branch ticket/qits-1" }
-    - { line: "wait branch" }
-    - { line: "wait branch x --until nonsense --agent 7c1e2d3f-0000-4000-8000-000000000001" }
-    - { line: "wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001", says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"OPEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"JOINED","subjectError":""}' }
-    - { line: "wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001", says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"OPEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"FAILED","subjectError":""}' }
-    - { line: "wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001", says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"MATCHED","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"LIVE","subjectError":""}' }
-    - { line: "wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001", says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"BROKEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"WITHDRAWN","subjectError":""}' }
-    - { line: "wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001", says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"OPEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"","subjectError":"no answer"}' }
-  wait release-request:
-    - { line: "wait release-request qits-ci-service-rr-12 --agent 7c1e2d3f-0000-4000-8000-000000000001" }
-    - { line: "wait release-request 4F2A91C0-1d2e-4c3b-9a8f-0123456789ab --agent 7c1e2d3f-0000-4000-8000-000000000001 --timeout 3h" }
-    - { line: "wait release-request 4f2a --agent 7c1e2d3f-0000-4000-8000-000000000001" }
-    - { line: "wait release-request qits-ci-service-rr-12" }
-    - { line: "wait release-request qits-ci-service-rr-12 --work qits-1" }
-  wait work:
-    - { line: "wait work qits-1 --status verified --status DONE --timeout 2h --agent 7c1e2d3f-0000-4000-8000-000000000001", says: GET /projects/api/work/archetypes 200, body: '{"archetypes":[{"archetype":"TICKET","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"EPIC","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"FEATURE","lifecycle":["REPORTED","VERIFIED","DONE"]}]}' }
-    - { line: "wait work qits-1 --status VERIFIED", says: GET /projects/api/work/archetypes 200, body: '{"archetypes":[{"archetype":"TICKET","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"EPIC","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"FEATURE","lifecycle":["REPORTED","VERIFIED","DONE"]}]}' }
-    - { line: "wait work qits-1 --status nonsense --agent 7c1e2d3f-0000-4000-8000-000000000001", says: GET /projects/api/work/archetypes 200, body: '{"archetypes":[{"archetype":"TICKET","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"EPIC","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"FEATURE","lifecycle":["REPORTED","VERIFIED","DONE"]}]}' }
-    - { line: "wait work qits-1 --status DONE --agent 7c1e2d3f-0000-4000-8000-000000000001", says: GET /projects/api/work/archetypes 200, body: "{}" }
-    - { line: "wait work qits-1 --agent 7c1e2d3f-0000-4000-8000-000000000001" }
-    - { line: "wait work qits-1 --status DONE --agent 7c1e2d3f-0000-4000-8000-000000000001", says: "GET /projects/api/work/{id} 404" }
-  wait list:
-    - { line: "wait list --agent 7c1e2d3f-0000-4000-8000-000000000001" }
-    - { line: "wait list --agent 7c1e2d3f-0000-4000-8000-000000000001 --state open" }
-    - { line: "wait list" }
-    - { line: "wait list --state OPEN" }
-    - { line: "wait list --state MATCHED --work qits-1" }
-    - { line: "wait list --agent 7c1e2d3f-0000-4000-8000-000000000001 --state nonsense" }
-    - { line: "wait list --desk qits" }
-    - { line: "wait list", says: GET /workspaces/api/project-agent/waits 403 }
-  wait cancel:
-    - { line: "wait cancel w-1 --agent 7c1e2d3f-0000-4000-8000-000000000001" }
-    - { line: "wait cancel w-1" }
-    - { line: "wait cancel" }
-    - { line: "wait cancel w-1 --agent 7c1e2d3f-0000-4000-8000-000000000001", says: "DELETE /workspaces/api/agents/{agentId}/waits/{waitId} 404" }
   # Their work is compared by cmd/qits/machine_java_test.go; here it is the help.
   login:
     - { line: "login --nonsense" }

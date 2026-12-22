@@ -14,64 +14,57 @@
   --until 2026-01-03T12:00:00Z is more than 24h away (it is 2026-01-01T12:00:00Z now): the most any wait may run
    is 24h.
 
-==== $ qits wait work contract-00000001-9 --status VERIFIED --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
-  # an agent with an open wait
-  $ qits wait work contract-00000001-9 --status VERIFIED --agent 00000000-0000-4000-8000-0000000000a1
-  Wait 00000000-0000-4000-8000-000000000100: OPEN
-    label    work contract-00000001-9 VERIFIED
-    event    EntityTransitioned
-    when     entities[].entityId=00000000-0000-4000-8000-000000000001 entities[].status=VERIFIED
-    created  2026-01-01 00:00:00 UTC
-    expires  2026-01-01 00:00:00 UTC
+==== $ qits wait work qits-123 --status VERIFIED (exit 0)
+  # a project agent declaring a wait for a work item
+  $ qits wait work qits-123 --status VERIFIED
+  id               00000000-0000-4000-8000-000000000100
+  state            OPEN
+  selection.event  EntityTransitioned
+  label            qits-123 to reach VERIFIED
+  createdAt        2026-01-01 00:00:00 UTC
+  expiresAt        2026-01-01 00:00:00 UTC
 
   Declared. End your turn now: you get a new turn when it fires or times out. Do not poll.
 
-==== $ qits wait list --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
-  $ qits wait list --agent 00000000-0000-4000-8000-0000000000a1
-  ID                                    STATE  EVENT          LABEL         CREATED     EXPIRES           REASON
-  00000000-0000-4000-8000-0000000000b1  OPEN   ReleaseReque…  release-req…  2026-01-01  2026-01-01 00:00  -
+==== $ qits wait list --work qits-123 (exit 0)
+  # a project agent with an open wait
+  $ qits wait list --work qits-123
+  ID                                    STATE  WORK      SELECTION EVENT  LABEL           CREATED AT  EXPIRES AT
+  00000000-0000-4000-8000-0000000000bb  OPEN   qits-123  ReleaseRequest…  release-reque…  2026-01-01  2026-01-01
+  Not shown, for the terminal is too narrow: BROKEN REASON.
 
-==== $ qits wait cancel 00000000-0000-4000-8000-0000000000b1 --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
-  $ qits wait cancel 00000000-0000-4000-8000-0000000000b1 --agent 00000000-0000-4000-8000-0000000000a1
-  Wait 00000000-0000-4000-8000-0000000000b1: CANCELLED
-    label    release-request 00000000-0000-4000-8000-0000000000c1
-    event    ReleaseRequestStateChanged
-    when     releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=FINALIZED
-    created  2026-01-01 00:00:00 UTC
-    expires  2026-01-01 00:00:00 UTC
-    closed   2026-01-01 00:00:00 UTC
+==== $ qits wait cancel 00000000-0000-4000-8000-0000000000bb (exit 0)
+  $ qits wait cancel 00000000-0000-4000-8000-0000000000bb
+  id               00000000-0000-4000-8000-0000000000bb
+  state            CANCELLED
+  selection.event  ReleaseRequestStateChanged
+  label            release-request 00000000-0000-4000-8000-0000000000c1
+  createdAt        2026-01-01 00:00:00 UTC
+  closedAt         2026-01-01 00:00:00 UTC
 
-==== $ qits wait release-request 00000000-0000-4000-8000-0000000000c1 --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
-  # an agent declaring a wait on a release request
-  $ qits wait release-request 00000000-0000-4000-8000-0000000000c1 --agent 00000000-0000-4000-8000-0000000000a1
-  Wait 00000000-0000-4000-8000-000000000100: OPEN
-    label    release request 00000000 to end
-    event    ReleaseRequestStateChanged
-    when     releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=FINALIZED
-    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=REJECTED
-    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=FAILED
-    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=WITHDRAWN
-    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=OBSOLETE
-    created  2026-01-01 00:00:00 UTC
-    expires  2026-01-01 00:00:00 UTC
+==== $ qits wait release-request contract-qits-rr-7 --agent 00000000-0000-4000-8000-0000000000a1 --timeout 2h (exit 0)
+  # an agent declaring a wait on a pending release request
+  $ qits wait release-request contract-qits-rr-7 --agent 00000000-0000-4000-8000-0000000000a1 --timeout 2h
+  id               00000000-0000-4000-8000-000000000100
+  state            OPEN
+  selection.event  ReleaseRequestStateChanged
+  label            release request contract-qits-rr-7 to end
+  createdAt        2026-01-01 00:00:00 UTC
+  expiresAt        2026-01-01 00:00:00 UTC
 
+  contract-qits-rr-7 is PENDING now; waiting for its outcome.
   Declared. End your turn now: you get a new turn when it fires or times out. Do not poll.
 
-==== $ qits wait branch ticket/contract-00000001-9 --until live (exit 0)
+==== $ qits wait branch ticket/qits-123 --until live --timeout 2h (exit 0)
   # a project agent declaring a wait on a live branch
-  $ qits wait branch ticket/contract-00000001-9 --until live
-  Wait 00000000-0000-4000-8000-000000000100: MATCHED
-    label    branch ticket/qits-123 live everywhere
-    work     qits-123
-    event    BranchDeliveryChanged
-    when     branch=ticket/qits-123 everywhere=LIVE
-    or       branch=ticket/qits-123 step=FAILED
-    or       branch=ticket/qits-123 step=CONFLICTED
-    or       branch=ticket/qits-123 step=WITHDRAWN
-    created  2026-01-01 00:00:00 UTC
-    expires  2026-01-01 00:00:00 UTC
-    closed   2026-01-01 00:00:00 UTC
+  $ qits wait branch ticket/qits-123 --until live --timeout 2h
+  id               00000000-0000-4000-8000-000000000100
+  state            MATCHED
+  selection.event  BranchDeliveryChanged
+  label            branch ticket/qits-123 live everywhere
+  createdAt        2026-01-01 00:00:00 UTC
+  expiresAt        2026-01-01 00:00:00 UTC
 
-  branch ticket/contract-00000001-9 is already LIVE.
+  branch ticket/qits-123 is already LIVE.
   Matched already when declared: carry on, there is nothing to wait for.
 
