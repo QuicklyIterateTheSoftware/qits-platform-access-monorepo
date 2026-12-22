@@ -19,6 +19,8 @@ const tapeFolder = "../../tapes"
 var unrecorded = map[string]string{
 	"mcp": "a service: it shows no screen",
 
+	"agents renew-token": "the answer is not in a pact yet: the door is not in the workspaces spec that the pact is made from",
+
 	"login":                  onTheMachine,
 	"git-login":              onTheMachine,
 	"git-credential":         onTheMachine,

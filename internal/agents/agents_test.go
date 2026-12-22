@@ -65,7 +65,7 @@ func TestList(t *testing.T) {
 func TestVerbs(t *testing.T) {
 	const at = "/workspaces/api/agents/a1"
 	w := clitest.New(t, Commands, named1("POST "+at+"/prompt", `{"agentId":"a1","delivered":true}`, "POST "+at+"/interrupt", `{"interrupted":true,"detail":"why"}`,
-		"POST "+at+"/stop", `{"runState":"STOPPED"}`, "POST "+at+"/restart", `{"runState":"STARTING"}`, "POST "+at+"/discard", `{"state":"REMOVED"}`,
+		"POST "+at+"/stop", `{"runState":"STOPPED"}`, "POST "+at+"/restart", `{"runState":"STARTING"}`, "POST "+at+"/discard", `{"state":"REMOVED"}`, "POST "+at+"/renew-token", `{"runState":"RUNNING","oldTokenDeleted":true}`,
 		"GET "+at+"/sessions", `{"sessions":[{"sessionId":"s1","messageCount":4,"subagents":[{},{}]}]}`, "GET "+at+"/prompt-draft", `{"draft":{"content":"{\"text\":\"a\\nb\"}","updatedAt":"then"}}`,
 		"PUT "+at+"/prompt-draft", `{"draft":{"updatedAt":"now"}}`, "DELETE "+at+"/prompt-draft", "204 ")...)
 	for _, c := range [][3]string{
@@ -74,6 +74,8 @@ func TestVerbs(t *testing.T) {
 		{"interrupt a1", "POST " + at + "/interrupt", "Agent a1: interrupted.\nwhy\n"},
 		{"stop a1", "POST " + at + "/stop", "Agent a1: STOPPED.\n"},
 		{"restart --work qits-1", "POST " + at + "/restart", "Agent a1: STARTING.\n"},
+		{"renew-token --work qits-1", "POST " + at + `/renew-token {"force":false}`, "Agent a1: token renewed, RUNNING.\n"},
+		{"renew-token a1 --force", "POST " + at + `/renew-token {"force":true}`, "Agent a1: token renewed, RUNNING.\n"},
 		{"discard a1 --force", "POST " + at + `/discard {"force":true}`, "Agent a1: REMOVED.\n"},
 		{"sessions a1", "GET " + at + "/sessions", "s1       -        -      4         2\n"},
 		{"draft show a1", "GET " + at + "/prompt-draft", "Draft of agent a1, written then:\n  a\n  b\n"},
@@ -100,6 +102,15 @@ func TestVerbs(t *testing.T) {
 	for answer, want := range map[string]string{`{"agentId":"b","launched":true}`: "Agent b hears it as its first turn", `{"agentId":"a1","resumed":true,"detail":"x"}`: "resumes to hear it.\nx\n",
 		`{"agentId":"a1"}`: "Agent a1 was not told.", `{"delivered":true}`: "Agent a1 was not told."} {
 		clitest.New(t, Commands, "POST "+at+"/prompt", answer).Want("", "agents prompt a1 hi", 0, want)
+	}
+}
+
+func TestRenewTokenOldTokenStays(t *testing.T) {
+	const at = "/workspaces/api/agents/a1"
+	w := clitest.New(t, Commands, "POST "+at+"/renew-token", `{"runState":"STOPPED","oldTokenDeleted":false}`)
+	out, errs, exit := w.Run("", "agents renew-token a1")
+	if exit != 1 || out != "Agent a1: token renewed, STOPPED.\n" || !strings.Contains(errs, "still valid at qits-idp") {
+		t.Error(out, errs, exit)
 	}
 }
 

@@ -147,6 +147,29 @@ var Commands = []handwritten.Command{
 	},
 	{
 		Command: index.Command{
+			Command: "agents renew-token",
+			Summary: "Give the agent a new qits-idp token with the same claims and Git refs, and revoke the old one. A RUNNING agent's harness is restarted on its same session so that it uses the new token; a STOPPED or QUEUED agent is not started, its next start carries it. --force renews it in the middle of a turn.",
+			Notes: []string{
+				"POST /workspaces/api/agents/{id}/renew-token with {\"force\": false|true}. It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project). qits:agent and qits:system are refused (HTTP 403) by design.",
+				"The answer is the agent, as restart's, and whether the old token was deleted at qits-idp (oldTokenDeleted). The token itself is never printed. For a standing agent the old token is refused the moment the new one is minted.",
+				"HTTP 409 AGENT_BUSY when a turn is running (--force stops it and renews anyway), AGENT_REMOVED, or AGENT_NO_TOKEN (the agent holds no token: it gets one on its next start); HTTP 503 AGENT_DAEMON_UNREACHABLE when the daemon of a running agent does not answer the restart; HTTP 404 for an unknown agent.",
+			},
+			Examples: []string{"qits agents renew-token --work qits-123", "qits agents renew-token 00000000-0000-4000-8000-0000000000a1 --force"},
+			ExitCodes: []string{
+				"Done.",
+				"The platform refused (the message names the status), cannot be reached, --work names no active agent or several, or the new token is in place but the old one could not be deleted at qits-idp.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				agent,
+				work,
+				{Key: "force", Options: []string{"--force"}, Type: "boolean", Description: "Renew it even in the middle of a turn, which is stopped."},
+			},
+		},
+		Run: renewToken,
+	},
+	{
+		Command: index.Command{
 			Command: "agents sessions",
 			Summary: "The agent's harness sessions, oldest first, read off the shared harness volume: a removed agent's too. Each with when it started and ended, its messages and its subagents.",
 			Notes: []string{
@@ -389,10 +412,10 @@ var Commands = []handwritten.Command{
 
 // Groups are the texts of the words above the commands.
 var Groups = map[string]index.Group{
-	"agents": {Summary: "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it. Each on qits-workspaces' agent doors.", Notes: []string{
+	"agents": {Summary: "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, renew its token, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it. Each on qits-workspaces' agent doors.", Notes: []string{
 		"An agent is named by its id (`qits agents list` shows it), or by --work <qits-123>: the one active agent working on that item; none, or several, is refused (exit 1).",
 		"`qits agents claude ...` is what Claude Code runs on this machine; a person does not run those.",
-		"The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; discard and draft save|discard need qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.",
+		"The reads are open to every credential, qits:agent included. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; renew-token the same without qits:system; discard and draft save|discard need qits:admin, qits:admin-agent or qits:desk-admin. A refused credential is HTTP 403 by design.",
 		"chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed in now, so none of them takes the slot. qits:agent reaches only its own agent there.",
 	}},
 	"agents files": {Summary: "The agent's worktree, as its Files tab shows it: the tree, one file, and the frameworks and test links the tab draws."},

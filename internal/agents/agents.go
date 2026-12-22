@@ -178,6 +178,26 @@ func discard(ctx context.Context, call *handwritten.Call) error {
 	})
 }
 
+// renewToken gives the agent a new token. The answer never holds it; when the
+// old one is still valid at the idp the command says so and exits 1.
+func renewToken(ctx context.Context, call *handwritten.Call) error {
+	id, _, err := named(ctx, call, "", "")
+	if err != nil {
+		return err
+	}
+	v, err := rest.Send(ctx, call, http.MethodPost, "workspaces", answer.Path(api+"/{}/renew-token", id), map[string]bool{"force": call.On("force")})
+	if err != nil {
+		return err
+	}
+	if err := call.Print(v, func() { rest.Say(call, "Agent %s: token renewed, %s.", id, v.Cell("runState")) }); err != nil {
+		return err
+	}
+	if !v.True("oldTokenDeleted") {
+		return failure.Failedf("The old token of agent %s is still valid at qits-idp: it could not be deleted. The new token is in place.", id)
+	}
+	return nil
+}
+
 func transcript(ctx context.Context, call *handwritten.Call) error {
 	id, session, err := named(ctx, call, "session", "Name the session: its id, as `qits agents sessions` shows it.")
 	if err != nil {

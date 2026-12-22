@@ -31,7 +31,7 @@
    │   interrupt             Interrupt the agent's current turn: ESC into its running harness, as a person at  │
    │   list                  Agents, newest first: what each works on, its slot, how it runs (RUNNING, STOPPED │
    │   prompt                Say a turn to one agent: it hears it once its current turn ends (at once if it is │
-   │   restart               Restart the agent's harness: a RUNNING agent's is stopped and started again on it │
+   │   renew-token           Give the agent a new qits-idp token with the same claims and Git refs, and revoke │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits agents
