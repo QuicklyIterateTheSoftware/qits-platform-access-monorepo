@@ -70,11 +70,12 @@ type parser struct {
 
 func (p *parser) read(rest []token) error {
 	command := p.line.Node.Command
+	ownVersion := command != nil && find(command, "--version") != nil
 	// Help asks for nothing else to be right.
 	for _, t := range rest {
 		if !t.plain {
 			p.line.Help = p.line.Help || t.text == "-h" || t.text == "--help" || t.text == "-hV"
-			p.line.Version = p.line.Version || t.text == "-V" || t.text == "--version"
+			p.line.Version = p.line.Version || t.text == "-V" || t.text == "--version" && !ownVersion
 		}
 	}
 	if p.line.Help || p.line.Version {

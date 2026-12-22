@@ -272,3 +272,16 @@ func TestServicesShareAGroup(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// A command may take --version for itself; -V stays the program's.
+func TestAVersionOfItsOwn(t *testing.T) {
+	root := NewTree([]index.Command{{Command: "rollback", Method: "POST", Path: "/rollbacks",
+		Args: []index.Arg{{Key: "version", Options: []string{"--version"}, In: "query", Name: "version", Type: "string", Required: true}}}}, nil)
+	line, err := root.Parse(split("rollback --version 2026.1204.1"))
+	if err != nil || line.Version || len(line.Values) != 1 {
+		t.Fatalf("%v %+v", err, line)
+	}
+	if line, err = root.Parse(split("rollback -V")); err != nil || !line.Version {
+		t.Errorf("%v %+v", err, line)
+	}
+}

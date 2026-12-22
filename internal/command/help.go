@@ -46,9 +46,13 @@ func (n *Node) Help(w io.Writer) {
 	}
 	text(w, n.Group.Summary)
 	notes = append(notes, n.Group.Notes...)
+	version := "  -V, --version"
+	if n.Command != nil && find(n.Command, "--version") != nil {
+		version = "  -V"
+	}
 	options = append(options,
 		row{"  -h, --help", "Show this help message and exit."},
-		row{"  -V, --version", "Print version information and exit."})
+		row{version, "Print version information and exit."})
 	if n.hasOutput() {
 		options = append(options, row{"  -o, --output=table|json", "table (the default) is for people. json: the service's answer, pretty-printed."})
 	}
