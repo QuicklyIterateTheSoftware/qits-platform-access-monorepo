@@ -17,6 +17,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 func option(name string) catalog.Arg {
@@ -32,6 +33,13 @@ func mustHave(a *catalog.Arg) { a.Required = true }
 
 func leaf(name, behaves string, args ...catalog.Arg) *catalog.Command {
 	return &catalog.Command{Name: name, Description: []string{"The " + name + "."}, Runs: true, Behaves: behaves, Args: args}
+}
+
+// reader is a command that only reads, as one that fills a list must.
+func reader(name string, args ...catalog.Arg) *catalog.Command {
+	c := leaf(name, "", args...)
+	c.Reads = true
+	return c
 }
 
 // commands are made up: the TUI needs no real one.
@@ -56,12 +64,12 @@ func commands() *catalog.Command {
 		leaf("pick", "",
 			with(option("--part"), func(a *catalog.Arg) { a.Completes, a.Column, a.Required = "parts", "THE ID", true }),
 			option("--other"), thing),
-		leaf("things", "", with(option("--output"), func(a *catalog.Arg) { a.Values = []string{"table"} })),
-		leaf("parts", "", with(option("--thing"), func(a *catalog.Arg) { a.Needed = true }), option("--other")),
+		reader("things", with(option("--output"), func(a *catalog.Arg) { a.Values = []string{"table"} })),
+		reader("parts", with(option("--thing"), func(a *catalog.Arg) { a.Needed = true }), option("--other")),
 		stream, secret, hidden,
 		leaf("opener", handwritten.Browser),
 		leaf("loop", "", with(option("--a"), func(a *catalog.Arg) { a.Completes = "as" }), with(option("--b"), func(a *catalog.Arg) { a.Completes = "bs" })),
-		leaf("as", "", with(option("--b"), mustHave)), leaf("bs", "", with(option("--a"), mustHave)),
+		reader("as", with(option("--b"), mustHave)), reader("bs", with(option("--a"), mustHave)),
 	}}
 }
 
@@ -316,6 +324,29 @@ func TestAListThatFailsIsAField(t *testing.T) {
 		w.view()
 	}
 	w.shows("┌ --other ─")
+}
+
+// A list is asked for without a question. So a spec that names a command which
+// changes something gets a field.
+func TestACommandThatWritesFillsNoList(t *testing.T) {
+	root := commands()
+	root.Find("things").Reads = false
+	s := newSelection(root)
+	s.enter(root.Find("pick"))
+	if source := s.source(*s.current().Arg("--thing")); source != nil {
+		t.Error(source.Name)
+	}
+}
+
+func TestNothingATerminalObeysIsDrawn(t *testing.T) {
+	bad := "a\x1b]0;title\x07b\x1b[2Jc\u202ed"
+	v := view{header: bad, title: bad, typed: bad, hint: bad, line: bad, message: bad, outputTitle: bad, output: []string{bad},
+		items: []item{{mark: "*", name: bad, value: bad, extra: bad}}}
+	for _, line := range (frame{100, 30, false}).render(v) {
+		if line = style.ReplaceAllString(line, ""); strings.ContainsFunc(line, safetext.Control) || strings.Contains(line, "title") || strings.Contains(line, "[2J") {
+			t.Errorf("%q", line)
+		}
+	}
 }
 
 func TestListsThatNeedEachOtherAreFields(t *testing.T) {

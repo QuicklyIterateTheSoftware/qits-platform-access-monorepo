@@ -17,6 +17,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // Skill is `qits help skill`. commands is read when it runs.
@@ -130,7 +131,7 @@ func guide(ctx context.Context, call *handwritten.Call) error {
 	if !hashOnly {
 		text += strings.TrimSuffix(answer.Markdown, "\n") + "\n"
 	}
-	_, err = io.WriteString(call.Out, text)
+	_, err = io.WriteString(call.Out, safetext.Text(text))
 	return err
 }
 
@@ -147,7 +148,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	}
 	fmt.Fprintf(call.Out, "%-*s  %s\n", width, "VARIANT", "WHAT IT IS FOR")
 	for _, v := range answer.Variants {
-		fmt.Fprintf(call.Out, "%-*s  %s\n", width, v.Name, v.Description)
+		fmt.Fprintf(call.Out, "%-*s  %s\n", width, safetext.Line(v.Name), safetext.Line(v.Description))
 	}
 	return nil
 }

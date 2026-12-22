@@ -110,7 +110,8 @@ func (s *selection) source(arg catalog.Arg) *catalog.Command {
 		return nil
 	}
 	source := s.root().Find(arg.Completes)
-	if source == nil || !source.Runs || source.Behaves != "" {
+	// It runs without a question, so it must change nothing, whatever a spec says.
+	if source == nil || !source.Runs || !source.Reads || source.Behaves != "" {
 		return nil
 	}
 	for _, other := range source.Args {

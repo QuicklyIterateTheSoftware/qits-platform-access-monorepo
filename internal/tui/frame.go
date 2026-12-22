@@ -164,6 +164,7 @@ func itemStyle(i item, selected bool) string {
 // border is one line: ┌ title ──── right ┐
 func (f frame) border(from, title, right, to string) string {
 	line, end := " "+f.sign(from), f.sign(to)
+	title, right = safetext.Line(title), safetext.Line(right)
 	if title != "" {
 		line += " " + f.sign(title) + " "
 	}
@@ -187,7 +188,7 @@ func (f frame) boxed(text, style string) string {
 func wrap(text string, width int) []string {
 	var lines []string
 	line, used := "", 0
-	for _, r := range text {
+	for _, r := range safetext.Line(text) {
 		if n := safetext.RuneCells(r); used+n > width {
 			lines, line, used = append(lines, line), "", 0
 		}
@@ -197,7 +198,10 @@ func wrap(text string, width int) []string {
 	return append(lines, line)
 }
 
+// cut is the text without what a terminal obeys, at most width cells of it. All
+// that is drawn goes through here or through wrap.
 func cut(text string, width int) string {
+	text = safetext.Line(text)
 	used := 0
 	for i, r := range text {
 		if used += safetext.RuneCells(r); used > width {

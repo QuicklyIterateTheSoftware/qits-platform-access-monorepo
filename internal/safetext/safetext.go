@@ -47,6 +47,19 @@ var sequence = sync.OnceValue(func() *regexp.Regexp {
 		"|\x1b[ -/]*[0-~]?")
 })
 
+// Text keeps the lines and tabs of a text and nothing else that a terminal obeys.
+func Text(text string) string {
+	if strings.ContainsFunc(text, Control) {
+		text = sequence().ReplaceAllString(text, "")
+	}
+	return strings.Map(func(r rune) rune {
+		if r != '\n' && r != '\t' && Control(r) {
+			return -1
+		}
+		return r
+	}, text)
+}
+
 // Line is the text on one line, with nothing in it that a terminal obeys.
 func Line(text string) string {
 	if strings.ContainsFunc(text, Control) {

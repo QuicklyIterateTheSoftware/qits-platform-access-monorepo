@@ -65,7 +65,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		return 0
 	}
 	if said := update.Before(a.Platform.Env, args, update.Installed(), time.Now(), a.Spawn); said != "" {
-		fmt.Fprintln(a.Err, harmless(said))
+		fmt.Fprintln(a.Err, safetext.Text(said))
 	}
 	// Before the index is read or refreshed: Java's commands do not wait.
 	if a.Java != nil && !a.owns(args) {
@@ -337,15 +337,5 @@ func Explain(err error) (message string, exit int) {
 	case errors.As(err, &refused):
 		exit = refused.Exit
 	}
-	return harmless(err.Error()), exit
-}
-
-// harmless drops control characters: a message can hold a service's words.
-func harmless(text string) string {
-	return strings.Map(func(r rune) rune {
-		if r != '\n' && safetext.Control(r) {
-			return -1
-		}
-		return r
-	}, text)
+	return safetext.Text(err.Error()), exit
 }

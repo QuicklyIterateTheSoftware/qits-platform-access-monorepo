@@ -117,7 +117,7 @@ func TestRefusalsKeepTheirExitCode(t *testing.T) {
 		fmt.Fprint(w, `{"message":"Not \u001b[2Jnow."}`)
 	}
 	url := w.env["QITS_PARTS_URL"] + "/parts/api/parts/7"
-	w.want("409", w.run("", "parts", "block", "--part", "7", "x"), 1, "", "PATCH "+url+" answered HTTP 409: Not [2Jnow.\n")
+	w.want("409", w.run("", "parts", "block", "--part", "7", "x"), 1, "", "PATCH "+url+" answered HTTP 409: Not now.\n")
 	w.env["QITS_PARTS_URL"] = "http://127.0.0.1:1"
 	w.want("down", w.run("", "parts", "log", "7"), 1, "", "Cannot reach http://127.0.0.1:1/parts/api/parts/7/log: ")
 	w.env = platform.Env{"XDG_CONFIG_HOME": t.TempDir()}
@@ -224,7 +224,7 @@ func TestAHandWrittenCommand(t *testing.T) {
 		},
 	}}
 	w.want("run", w.run("", "parts", "log", "--loud", "--yes"), 0, "true 2026.1222.1\n", "")
-	w.want("fail", w.run("", "parts", "log", "--secret", "--yes"), 2, "", "No [2Jsecrets.\n")
+	w.want("fail", w.run("", "parts", "log", "--secret", "--yes"), 2, "", "No secrets.\n")
 	w.want("confirm", w.run("", "parts", "log"), 2, "", "Sure? Pass --yes to confirm.")
 	w.want("no -o", w.run("", "parts", "log", "-o", "json"), 2, "", "Unknown options: '-o', 'json'\n")
 	w.want("help", w.run("", "parts", "log", "-h"), 0, "Usage: qits parts log [-hV] [--loud] [--yes]\nWritten in Go\n"+
