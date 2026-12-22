@@ -1,0 +1,66 @@
+[
+ {
+  "name": "orchestrator_processes",
+  "description": "List every technical process the orchestrator knows: its kind, its name, whether it offers a dry rehearsal, and how many steps it has. -o json adds each one's description and its steps with their targets and dependencies.\n\nExamples:\n  qits orchestrator processes\n  qits orchestrator processes -o json",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "output": {
+     "type": "string",
+     "description": "table (the default): aligned columns. json: the service's answer, pretty-printed.",
+     "default": "json"
+    }
+   }
+  }
+ },
+ {
+  "name": "orchestrator_runs",
+  "description": "List one kind's executions, newest first: id, status, what started it (a person or the schedule), whether it was a dry rehearsal, when it started and ended, and its summary.\n\nExamples:\n  qits orchestrator runs --kind scan\n  qits orchestrator runs --kind gc --limit 5 -o json\n\n- Without --limit the service answers its default, 20. An unknown kind is HTTP 404.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "The process's kind, as the processes listing names it: gc, scan, sbom-check."
+    },
+    "limit": {
+     "type": "integer",
+     "description": "At most this many, newest first. Default: the service's, 20."
+    },
+    "output": {
+     "type": "string",
+     "description": "table (the default): aligned columns. json: the service's answer, pretty-printed.",
+     "default": "json"
+    }
+   },
+   "required": [
+    "kind"
+   ]
+  }
+ },
+ {
+  "name": "orchestrator_start",
+  "description": "Start an execution of one process now, beside its schedule, and print its id. With --dry-run it rehearses: every step asks its target what it would do and changes nothing, for the kinds that offer that.\n\nExamples:\n  qits orchestrator start --kind scan\n  qits orchestrator start --kind gc --dry-run\n\n- Refusals: 400 a dry rehearsal of a kind without one, 403 a kind not open to the caller (a commissioned agent may not start scan or sbom-check), 404 an unknown kind, 409 one of that kind is still active.\n- Follow it with `qits orchestrator run --id <id>` until its status is no longer RUNNING.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "description": "The process's kind, as the processes listing names it: gc, scan, sbom-check."
+    },
+    "dry-run": {
+     "type": "boolean",
+     "description": "Rehearse: plan every step and change nothing. Only for a kind that offers it."
+    },
+    "output": {
+     "type": "string",
+     "description": "table (the default): aligned columns. json: the service's answer, pretty-printed.",
+     "default": "json"
+    }
+   },
+   "required": [
+    "kind"
+   ]
+  }
+ }
+]

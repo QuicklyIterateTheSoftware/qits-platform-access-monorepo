@@ -15,7 +15,7 @@ const interval = time.Hour
 
 // quiet are the first words that never start a check: another program reads
 // their output or waits for them. The Java CLI's commands are among them.
-var quiet = []string{"update", "session-daemon", "checkout-daemon", "git-credential", "docker-credential", "agents", "help"}
+var quiet = []string{"update", "session-daemon", "checkout-daemon", "git-credential", "docker-credential", "agents", "help", "mcp"}
 
 // Before runs ahead of each command. It returns the last background failure,
 // to be printed once, and at most once an hour starts `qits update

@@ -19,6 +19,8 @@ type Command struct {
 	// NoMCP and NoTUI are the reasons why the MCP server or the TUI does not
 	// offer it; "" offers it.
 	NoMCP, NoTUI string
+	// Reads: it changes nothing, so a read-only MCP connection offers it.
+	Reads bool
 	// Run does the work. A *failure.Error decides the exit code.
 	Run func(context.Context, *Call) error
 }

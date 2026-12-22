@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/mcpserver"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
@@ -205,7 +207,7 @@ func TestTheProgramUpdatesItself(t *testing.T) {
 // Each command written in Go is on the list with its reason.
 func TestHandWrittenCommandsAreListed(t *testing.T) {
 	list := string(read(t, "../../docs/commands.md"))
-	for _, c := range handWritten {
+	for _, c := range append(handWritten, mcpserver.Command(index.Index{}, nil)) {
 		name := c.Command.Command
 		found := false
 		for line := range strings.Lines(list) {

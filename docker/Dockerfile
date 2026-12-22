@@ -372,6 +372,38 @@ COPY --from=one-file /out/sbom.json /sbom.json
 FROM scratch AS service-sbom
 COPY --from=service-build /qits-build/platform-access-mcp-service/target/sbom.json /sbom.json
 
+# `qits mcp`, the Go MCP service (qits-4506). The tag telemetry adds the exporters, which the CLI
+# leaves out. -p 2: a native compile of 4 GB runs beside it.
+FROM registry.qits.${QITS_DOMAIN}/hub/library/golang:1.27 AS mcp-build
+ARG QITS_DOMAIN
+ARG GOPROXY
+ARG GONOSUMDB
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=secret,id=qits-client-id \
+    --mount=type=secret,id=qits-client-secret \
+    set -eu; \
+    export GOPROXY="${GOPROXY:-https://registry.qits.$QITS_DOMAIN/artifacts/go/go,https://registry.qits.$QITS_DOMAIN/artifacts/go/golang,off}"; \
+    export GONOSUMDB="${GONOSUMDB:-qits.$QITS_DOMAIN}"; \
+    secret="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
+    if [ -n "$secret" ]; then \
+      export NETRC=/tmp/qits-netrc; \
+      (umask 077; printf 'machine registry.qits.%s login %s password %s\n' \
+        "$QITS_DOMAIN" "$(cat /run/secrets/qits-client-id)" "$secret" > "$NETRC"); \
+    fi; \
+    status=0; \
+    go mod download || status=$?; \
+    rm -f /tmp/qits-netrc; \
+    exit "$status"
+COPY pom.xml ./
+COPY cmd cmd
+COPY internal internal
+RUN version="$(sed -n 's:^    <version>\(.*\)</version>$:\1:p' pom.xml)"; \
+    test -n "$version" \
+ && GOPROXY=off go build -p 2 -tags telemetry -trimpath -ldflags "-s -w -X main.version=$version" -o /out/qits ./cmd/qits \
+ && test "$(/out/qits -V)" = "$version"
+
 # THE IMAGE: qits/qits-platform-access-mcp-service, deployed as the application of the same name
 # (`.config/qits/deployments.yml`). The runtime base and its shape are qits-ci-service's final
 # stage: `registry.qits.${QITS_DOMAIN}/redhat/…` is qits-artifacts' pull-through cache pointed at
@@ -383,14 +415,16 @@ WORKDIR /work
 COPY --from=service-it --chown=1001:root \
      /qits-build/platform-access-mcp-service/target/qits-platform-access-mcp-service \
      /work/qits-platform-access-mcp-service
-RUN chmod +x /work/qits-platform-access-mcp-service
+COPY --from=mcp-build --chown=1001:root /out/qits /work/qits
+COPY --chown=1001:root docker/mcp-entrypoint.sh /work/mcp-entrypoint.sh
+RUN chmod +x /work/qits-platform-access-mcp-service /work/mcp-entrypoint.sh
 # 8080: plain HTTP, where the edge proxies and the deployer probes health. 443: TLS with the
 # platform certificate, once the deployer hands it over (tls: wildcard, qits-3260). uid 1001 may
 # bind 443: Docker sets net.ipv4.ip_unprivileged_port_start=0 in the container.
 EXPOSE 8080 443
 USER 1001
-# Quarkus binds 127.0.0.1 outside dev mode, which inside a container means nothing can reach it.
-ENTRYPOINT ["/work/qits-platform-access-mcp-service", "-Dquarkus.http.host=0.0.0.0"]
+# Two applications run this image: the script starts the Go service for deployments.next.yml's.
+ENTRYPOINT ["/work/mcp-entrypoint.sh"]
 
 # The artifact: `--output type=local,dest=out` writes out/qits. The export layout is unchanged by
 # the reactor split on purpose — every recipe and every hand build reads `out/qits` and `/sbom.json`

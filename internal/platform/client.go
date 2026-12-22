@@ -23,8 +23,8 @@ import (
 
 const (
 	connectTimeout = 10 * time.Second
-	// answerTimeout: a service has this long to begin its answer.
-	answerTimeout = 30 * time.Second
+	// AnswerTimeout: a service has this long to begin its answer.
+	AnswerTimeout = 30 * time.Second
 	refusalLimit  = 64 << 10
 )
 
@@ -35,6 +35,8 @@ type Platform struct {
 	Err io.Writer
 	// Handed is the token of the caller this process runs for, else "".
 	Handed string
+	// AnswerLimit is the most bytes of an answer; 0 is no limit.
+	AnswerLimit int64
 	// Now is the clock; nil is the real one.
 	Now func() time.Time
 
@@ -123,13 +125,16 @@ func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
 	}
 	request.Header.Set("Authorization", "Bearer "+token)
 	if r.Timeout == 0 {
-		r.Timeout = answerTimeout
+		r.Timeout = AnswerTimeout
 	}
 	response, err := p.client(r.Timeout).Do(request)
 	if err != nil {
 		return nil, unreachable(request.URL, r.Timeout, err)
 	}
 	if response.StatusCode >= 200 && response.StatusCode < 300 {
+		if p.AnswerLimit > 0 {
+			response.Body = &limited{response.Body, p.AnswerLimit}
+		}
 		return response, nil
 	}
 	defer response.Body.Close()
@@ -139,6 +144,20 @@ func (p *Platform) Do(ctx context.Context, r Request) (*http.Response, error) {
 		refused.Message = said + "\n" + refused.Message
 	}
 	return nil, refused
+}
+
+// limited fails a body that is longer than what is left.
+type limited struct {
+	io.ReadCloser
+	left int64
+}
+
+func (l *limited) Read(into []byte) (int, error) {
+	n, err := l.ReadCloser.Read(into)
+	if l.left -= int64(n); l.left < 0 {
+		return 0, errors.New("it is too long")
+	}
+	return n, err
 }
 
 func unreachable(address *url.URL, timeout time.Duration, err error) error {

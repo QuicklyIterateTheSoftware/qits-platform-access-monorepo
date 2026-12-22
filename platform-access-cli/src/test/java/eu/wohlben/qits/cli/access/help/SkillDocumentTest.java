@@ -59,14 +59,15 @@ class SkillDocumentTest {
         assertThat(committed).as(REGENERATE).isEqualTo(rendered);
     }
 
-    /** docs/commands.md (qits-4629) has one line for each command that runs; the hidden help is not checked. */
+    /** docs/commands.md (qits-4629) has one line for each command that runs; the hidden help and Go's own `mcp` are not checked. */
     @Test
     void theCommandsListHasEveryCommandOnce() throws IOException {
         List<String> runnable = new ArrayList<>();
         collect(QitsCommandLine.withTui(new CommandLine(new AccessCli())), runnable);
         List<String> listed = Pattern.compile("^\\| `([^`]+)` \\|", Pattern.MULTILINE)
                 .matcher(Files.readString(Path.of("..", "docs", "commands.md"), StandardCharsets.UTF_8))
-                .results().map(row -> row.group(1)).filter(name -> !name.startsWith("help ")).toList();
+                .results().map(row -> row.group(1))
+                .filter(name -> !name.startsWith("help ") && !name.equals("mcp")).toList();
         assertThat(listed).as("docs/commands.md: one line per command").containsExactlyInAnyOrderElementsOf(runnable);
     }
 

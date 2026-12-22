@@ -56,3 +56,6 @@ certificate_reload: restart
 # _SECRET, and the gate introspects a caller's qits_tok_ with them. Every caller of this service is an
 # agent with a qits_tok_: without the client the gate refuses each one with 401.
 resources: idp:client
+
+# deployments.next.yml: the Go service of the same image as an application of its own (qits-4506).
+variants: next

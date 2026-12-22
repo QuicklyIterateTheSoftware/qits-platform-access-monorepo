@@ -48,6 +48,8 @@ type App struct {
 	Owned []string
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
+	// Refresh reads a service's spec again; nil is the Store's.
+	Refresh func(ctx context.Context, service string) (index.Part, error)
 }
 
 // Run is the exit code of the command line.
@@ -86,21 +88,18 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		fmt.Fprintln(a.Out, a.Version)
 		return 0
 	}
-	for _, c := range a.HandWritten {
-		if c.Command.Command == line.Node.Command.Command {
-			return a.runHandWritten(ctx, c, line)
+	if a.handWritten(line) == nil {
+		for _, clash := range clashes {
+			if clash.Command == line.Node.Command.Command {
+				fmt.Fprintln(a.Err, clash)
+			}
+		}
+		if a.Spawn != nil && a.Store.Due(line.Node.Command.Service) {
+			a.Spawn(refreshCommand, line.Node.Command.Service)
 		}
 	}
-	for _, clash := range clashes {
-		if clash.Command == line.Node.Command.Command {
-			fmt.Fprintln(a.Err, clash)
-		}
-	}
-	if a.Spawn != nil && a.Store.Due(line.Node.Command.Service) {
-		a.Spawn(refreshCommand, line.Node.Command.Service)
-	}
-	if err := a.call(ctx, line); err != nil {
-		return a.fail(a.outOfStep(ctx, line.Node.Command, err))
+	if err := a.Do(ctx, line); err != nil {
+		return a.fail(err)
 	}
 	return 0
 }
@@ -127,6 +126,26 @@ func (a *App) owns(args []string) bool {
 	})
 }
 
+// Do runs the command of a line. Explain reads its error.
+func (a *App) Do(ctx context.Context, line *command.Line) error {
+	if c := a.handWritten(line); c != nil {
+		return a.runHandWritten(ctx, c, line)
+	}
+	if err := a.call(ctx, line); err != nil {
+		return a.outOfStep(ctx, line.Node.Command, err)
+	}
+	return nil
+}
+
+func (a *App) handWritten(line *command.Line) *handwritten.Command {
+	for i, c := range a.HandWritten {
+		if c.Command.Command == line.Node.Command.Command {
+			return &a.HandWritten[i]
+		}
+	}
+	return nil
+}
+
 func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
 	commands, clashes := index.Commands(parts, a.Store.Shipped)
 	for _, c := range a.HandWritten {
@@ -135,17 +154,14 @@ func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
 	return command.NewTree(commands, parts), clashes
 }
 
-func (a *App) runHandWritten(ctx context.Context, c handwritten.Command, line *command.Line) int {
+func (a *App) runHandWritten(ctx context.Context, c *handwritten.Command, line *command.Line) error {
 	if c.Confirm != "" && !line.Yes {
 		if err := a.confirm(&c.Command); err != nil {
-			return a.fail(err)
+			return err
 		}
 	}
-	if err := c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
-		Platform: a.Platform, Version: a.Version}); err != nil {
-		return a.fail(err)
-	}
-	return 0
+	return c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
+		Platform: a.Platform, Version: a.Version})
 }
 
 func (a *App) call(ctx context.Context, line *command.Line) error {
@@ -263,7 +279,14 @@ func (a *App) outOfStep(ctx context.Context, c *index.Command, err error) error 
 	}
 	ctx, cancel := context.WithTimeout(ctx, refreshTimeout)
 	defer cancel()
-	part, _, failed := a.Store.Refresh(ctx, c.Service)
+	refresh := a.Refresh
+	if refresh == nil {
+		refresh = func(ctx context.Context, service string) (index.Part, error) {
+			part, _, err := a.Store.Refresh(ctx, service)
+			return part, err
+		}
+	}
+	part, failed := refresh(ctx, c.Service)
 	if failed != nil {
 		return err
 	}
@@ -281,17 +304,27 @@ func (a *App) outOfStep(ctx context.Context, c *index.Command, err error) error 
 
 // fail prints the error, with the usage when the line was wrong.
 func (a *App) fail(err error) int {
-	fmt.Fprintln(a.Err, harmless(err.Error()))
+	message, exit := Explain(err)
+	fmt.Fprintln(a.Err, message)
 	var usage *command.UsageError
 	if errors.As(err, &usage) {
 		usage.Node.Help(a.Err)
-		return failure.Usage
 	}
+	return exit
+}
+
+// Explain is what to print for an error, and the exit code.
+func Explain(err error) (message string, exit int) {
+	exit = failure.Failed
+	var usage *command.UsageError
 	var refused *failure.Error
-	if errors.As(err, &refused) {
-		return refused.Exit
+	switch {
+	case errors.As(err, &usage):
+		exit = failure.Usage
+	case errors.As(err, &refused):
+		exit = refused.Exit
 	}
-	return failure.Failed
+	return harmless(err.Error()), exit
 }
 
 // harmless drops control characters: a message can hold a service's words.

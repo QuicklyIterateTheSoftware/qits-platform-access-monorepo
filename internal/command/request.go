@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -24,7 +23,7 @@ var ErrNoBody = errors.New("nothing on stdin")
 func (l *Line) Request(stdin io.Reader, terminal bool) (platform.Request, error) {
 	c := l.Node.Command
 	r := platform.Request{App: c.Service, Method: c.Method, Roles: c.Roles, Header: http.Header{},
-		Timeout: time.Duration(c.Seconds * float64(time.Second))}
+		Timeout: c.Timeout()}
 	body, err := l.stdin(stdin, terminal)
 	if err != nil {
 		return r, err
