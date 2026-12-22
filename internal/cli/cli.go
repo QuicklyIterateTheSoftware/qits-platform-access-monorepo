@@ -44,15 +44,8 @@ type App struct {
 	Version  string
 	// HandWritten are the commands written in Go.
 	HandWritten []handwritten.Command
-	// Groups describe the words above them.
+	// Groups are the texts of the words above them. They go before a service's.
 	Groups map[string]index.Group
-	// Java replaces this process by the Java CLI and returns only when it
-	// cannot; nil is a build without it.
-	Java func() error
-	// Owned are the commands Go answers although Java has them too.
-	Owned []string
-	// Added are the commands Java does not have. Go writes their help too.
-	Added []string
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
 	// Refresh reads a service's spec again; nil is the Store's.
@@ -69,10 +62,6 @@ func (a *App) Run(ctx context.Context, args []string) int {
 	}
 	if said := update.Before(a.Platform.Env, args, update.Installed(), time.Now(), a.Spawn); said != "" {
 		fmt.Fprintln(a.Err, safetext.Text(said))
-	}
-	// Before the index is read or refreshed: Java's commands do not wait.
-	if a.Java != nil && !a.owns(args) {
-		return a.fail(a.Java())
 	}
 	tree, clashes := a.tree(a.Store.Parts())
 	line, err := tree.Parse(args)
@@ -111,35 +100,10 @@ func (a *App) Run(ctx context.Context, args []string) int {
 	return 0
 }
 
-// owns says whether Go answers the line. Java writes the help of every command
-// it has, until the index has them all.
-func (a *App) owns(args []string) bool {
-	if len(args) == 1 && (args[0] == "-V" || args[0] == "--version") {
-		return true
-	}
-	var words []string
-	help := false
-	for i := 0; i < len(args); i++ {
-		switch arg := args[i]; {
-		case slices.Contains([]string{"-h", "--help", "-V", "--version", "-hV", "-Vh"}, arg):
-			help = true
-		case arg == "-o" || arg == "--output": // a group takes it before the command
-			i++
-		case !strings.HasPrefix(arg, "-"):
-			words = append(words, arg)
-		}
-	}
-	line := strings.Join(words, " ") + " "
-	names := func(command string) bool { return strings.HasPrefix(line, command+" ") }
-	return !help && slices.ContainsFunc(a.Owned, names) || slices.ContainsFunc(a.Added, names)
-}
-
-// Catalog is every command that this program runs, Java's too.
+// Catalog is every command that this program runs.
 func (a *App) Catalog() (*catalog.Command, error) {
 	tree, _ := a.tree(a.Store.Parts())
-	return catalog.New(tree, a.HandWritten, a.Java != nil, func(words string) bool {
-		return a.owns(strings.Fields(words))
-	})
+	return catalog.New(tree, a.HandWritten)
 }
 
 // Do runs the command of a line. Explain reads its error.
@@ -167,8 +131,7 @@ func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
 	for _, c := range a.HandWritten {
 		commands = append(commands, c.Command) // the last of a name wins
 	}
-	parts = append(slices.Clone(parts), index.Part{Groups: a.Groups})
-	return command.NewTree(commands, parts), clashes
+	return command.NewTree(commands, append([]index.Part{{Groups: a.Groups}}, parts...)), clashes
 }
 
 func (a *App) runHandWritten(ctx context.Context, c *handwritten.Command, line *command.Line) error {
@@ -178,7 +141,7 @@ func (a *App) runHandWritten(ctx context.Context, c *handwritten.Command, line *
 		}
 	}
 	return c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
-		Width: a.Width, Platform: a.Platform, Version: a.Version})
+		Width: a.Width, Platform: a.Platform, Version: a.Version, Spawn: a.Spawn})
 }
 
 func (a *App) call(ctx context.Context, line *command.Line) error {

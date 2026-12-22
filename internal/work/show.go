@@ -1,0 +1,139 @@
+package work
+
+import (
+	"cmp"
+	"fmt"
+	"strings"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
+)
+
+// agentWaiting is a block that is only an agent waiting for a person.
+const agentWaiting = "AGENT_WAITING"
+
+// table shows a row an item. A column that no item uses is left out.
+func table(call *handwritten.Call, items []*answer.Value) {
+	var rows [][]string
+	for _, i := range items {
+		var needs []string
+		for _, need := range i.Items("needs") {
+			if !need.True("met") {
+				needs = append(needs, need.Text("qualifiedId")+"@"+need.Text("status"))
+			}
+		}
+		if count := i.Int("unmetNeeds"); len(needs) == 0 && count > 0 {
+			needs = append(needs, fmt.Sprint(count, " unmet"))
+		}
+		blocked := rest.Yes(i.True("blocked"))
+		if blocked != "" && i.Text("blockSource") == agentWaiting {
+			blocked = "waiting"
+		}
+		rows = append(rows, []string{label(i), i.Text("archetype"), state(i), blocked, strings.Join(needs, ", "), tags(i),
+			i.Text("assignee"), i.Text("title"), i.Text("updatedAt")})
+	}
+	rest.Table(call, []string{"ID", "ARCHETYPE", "STATUS", "?BLOCKED", "?NEEDS", "?TAGS", "?ASSIGNEE", "TITLE", "UPDATED"}, rows)
+}
+
+func label(i *answer.Value) string { return cmp.Or(i.Text("qualifiedId"), i.Text("id")) }
+
+// state is the status, with why a dropped item was dropped.
+func state(i *answer.Value) string {
+	if outcome := i.Text("outcome"); outcome != "" {
+		return i.Text("status") + " (" + outcome + ")"
+	}
+	return i.Text("status")
+}
+
+func tags(i *answer.Value) string {
+	return strings.ToLower(strings.ReplaceAll(strings.Join(i.Texts("tags"), ", "), "_", " "))
+}
+
+func block(i *answer.Value) string {
+	source := i.Text("blockSource")
+	switch {
+	case i.At("blocked").Null():
+		return ""
+	case !i.True("blocked"):
+		return "no"
+	case source == agentWaiting:
+		return "yes (agent waiting)"
+	}
+	text := "yes"
+	if reason := i.Text("blockReason"); reason != "" {
+		text += ": " + reason
+	}
+	if by := i.Text("blockedBy"); by != "" {
+		text += " (by " + by + ")"
+	}
+	if source == "BOTH" {
+		text += ", agent waiting"
+	}
+	return text
+}
+
+var supersededBy = map[string]string{"DUPLICATE": "?duplicate of", "RESOLVED_ELSEWHERE": "?resolved by"}
+
+// show writes one item in full: its fields, its texts, its thread, its
+// children and what it closes.
+func show(call *handwritten.Call, i *answer.Value, comments, children, closes []*answer.Value, known bool) {
+	rest.Say(call, "%s %s  (%s)", i.Text("archetype"), label(i), i.Text("id"))
+	fields := []string{"title", i.Text("title"), "status", state(i), "?blocked", block(i)}
+	for _, met := range []bool{false, true} {
+		name := map[bool]string{false: "needs", true: "needs met"}[met]
+		for _, need := range i.Items("needs") {
+			if need.True("met") != met {
+				continue
+			}
+			text := need.Text("qualifiedId") + " at " + need.Text("status")
+			if now := need.Text("currentStatus"); now != "" {
+				text += " (now " + now + ")"
+			}
+			fields = append(fields, name, text)
+			name = "" // once
+		}
+	}
+	rest.Fields(call, append(fields, "?tags", tags(i), "?ticket type", i.Text("ticketType"), "?impetus", i.Text("impetus"),
+		"?assignee", i.Text("assignee"), "?parent", i.Text("parent"), "?position", i.Text("position"),
+		"?repository", i.Text("repositoryId"), "?inspired by", cmp.Or(i.Text("inspiredByQualifiedId"), i.Text("inspiredBy")),
+		"?error issue", i.Text("errorIssue"), cmp.Or(supersededBy[i.Text("outcome")], "?superseded by"), i.Text("supersededBy"),
+		"?implemented", i.Text("implementedAt"), "created by", i.Text("createdBy"), "created", i.Text("createdAt"),
+		"updated", i.Text("updatedAt"))...)
+	fmt.Fprintln(call.Out, "Description:")
+	rest.Lines(call, "  ", cmp.Or(strings.TrimRight(i.Text("description"), "\n"), "(none)"))
+	if criteria := i.Texts("acceptanceCriteria"); len(criteria) > 0 {
+		fmt.Fprintln(call.Out, "Acceptance criteria:")
+		for n, text := range criteria {
+			rest.Say(call, "  %d. %s", n+1, text)
+		}
+	}
+	if len(comments) == 0 {
+		fmt.Fprintln(call.Out, "Comments: none.")
+	} else {
+		rest.Say(call, "Comments (%d):", len(comments))
+	}
+	for _, comment := range comments {
+		author := comment.Text("author")
+		if of := comment.Text("authorAgentOf"); of != "" {
+			author = of + "'s agent"
+		}
+		rest.Say(call, "  %s  %s", comment.Cell("createdAt"), answer.Dash(author))
+		rest.Lines(call, "    ", comment.Text("body"))
+	}
+	section(call, "Children", children)
+	if !known {
+		fmt.Fprintln(call.Out, "Closes: could not be read.")
+		return
+	}
+	section(call, "Closes", closes)
+}
+
+func section(call *handwritten.Call, name string, items []*answer.Value) {
+	if len(items) == 0 {
+		rest.Say(call, "%s: none.", name)
+		return
+	}
+	rest.Say(call, "%s (%d):", name, len(items))
+	table(call, items)
+}

@@ -111,6 +111,8 @@ type Arg struct {
 	// Raw takes the value as it is: a comma ends no item of a list, a blank text
 	// is a text, and a list that is a position takes all words. Written in Go only.
 	Raw bool `json:"-"`
+	// Filled: a blank value is refused, not taken as none. Written in Go only.
+	Filled bool `json:"-"`
 }
 
 // Switch says whether the option takes no value.

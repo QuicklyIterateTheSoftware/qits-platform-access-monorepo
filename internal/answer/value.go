@@ -149,8 +149,11 @@ func (v *Value) Int(path string) int64 {
 }
 
 // Items are the values of the array at the path.
-func (v *Value) Items(path string) []*Value {
-	if v = v.At(path); v == nil || v.kind != 'a' {
+func (v *Value) Items(path string) []*Value { return v.At(path).Elements() }
+
+// Elements are the values of the array itself.
+func (v *Value) Elements() []*Value {
+	if v == nil || v.kind != 'a' {
 		return nil
 	}
 	return v.items
@@ -223,6 +226,14 @@ func Dash(text string) string {
 		return "-"
 	}
 	return text
+}
+
+// YesNo is how a table shows true and false.
+func YesNo(on bool) string {
+	if on {
+		return "yes"
+	}
+	return "no"
 }
 
 // MarshalJSON is the value on one line.

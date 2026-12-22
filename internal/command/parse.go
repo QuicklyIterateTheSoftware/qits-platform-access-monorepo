@@ -327,7 +327,7 @@ func (p *parser) finish() error {
 		value, given := p.line.Values[arg.Key]
 		text, isText := value.(string)
 		list, isList := value.([]any)
-		if given && arg.Required && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
+		if given && (arg.Required || arg.Filled) && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
 			return failure.Usagef("%s needs a value.", arg.Shown())
 		}
 		if given && isText && !arg.Raw && strings.TrimSpace(text) == "" { // as in the Java CLI, a blank option is none

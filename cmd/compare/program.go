@@ -109,5 +109,6 @@ var placeholder = regexp.MustCompile(`<[A-Za-z][^<>\n]*>`)
 func said(text, address string) string {
 	text, _, _ = strings.Cut("\n"+text, "\nUsage: ")
 	text = placeholder.ReplaceAllString(text, "<>")
+	text = strings.ReplaceAll(text, strings.Replace(address, "http", "ws", 1), address) // Java names a socket so
 	return strings.TrimSpace(strings.ReplaceAll(text, address, "<address>"))
 }

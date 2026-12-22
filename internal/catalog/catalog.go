@@ -1,5 +1,5 @@
 // Package catalog is every command this program runs, whoever answers it:
-// Go, a generated command or the Java CLI. The TUI and SKILL.md show it.
+// a generated command or one written in Go. The TUI and `qits help skill` show it.
 package catalog
 
 import (
@@ -13,10 +13,10 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 )
 
-// java is the Java CLI's command tree, written by its CommandTreeFileTest.
+// texts describe the program ("") and the groups that no service describes.
 //
-//go:embed java.json
-var java []byte
+//go:embed texts.json
+var texts []byte
 
 // Command is one word of the tree: a command, a group or both.
 type Command struct {
@@ -58,29 +58,24 @@ type Arg struct {
 // Switch says whether the option takes no value.
 func (a Arg) Switch() bool { return a.Type == "boolean" && len(a.Options) > 0 }
 
-// New is the tree of a program that has the commands of root and, withJava,
-// those of the Java CLI. A command of Go wins over Java's. goHas says whether
-// Go answers a command that Java does not know.
-func New(root *command.Node, hand []handwritten.Command, withJava bool, goHas func(words string) bool) (*Command, error) {
-	tree := &Command{}
-	if err := json.Unmarshal(java, tree); err != nil {
-		return nil, fmt.Errorf("the Java command tree cannot be read: %w", err)
+// New is the tree of all commands of root. hand are those written in Go.
+func New(root *command.Node, hand []handwritten.Command) (*Command, error) {
+	m := merger{hand: map[string]handwritten.Command{}}
+	if err := json.Unmarshal(texts, &m.texts); err != nil {
+		return nil, fmt.Errorf("the texts of the groups cannot be read: %w", err)
 	}
-	if !withJava {
-		tree.Commands = nil
-		goHas = func(string) bool { return true }
-	}
-	m := merger{hand: map[string]handwritten.Command{}, goHas: goHas}
 	for _, c := range hand {
 		m.hand[c.Command.Command] = c
 	}
+	top := m.texts[""]
+	tree := &Command{Name: "qits", Description: top.Description, NotesTitle: top.NotesTitle, Notes: top.Notes, ExitCodes: top.ExitCodes}
 	m.merge(tree, root)
 	return tree, nil
 }
 
 type merger struct {
 	hand  map[string]handwritten.Command
-	goHas func(words string) bool
+	texts map[string]Command // by the words of the group
 }
 
 func (m merger) merge(into *Command, from *command.Node) {
@@ -88,26 +83,24 @@ func (m merger) merge(into *Command, from *command.Node) {
 		if node.Hidden() {
 			continue
 		}
-		name := node.Words[len(node.Words)-1]
-		c := into.child(name)
-		isNew := c == nil
-		if isNew {
-			c = &Command{Name: name}
-		}
+		c := &Command{Name: node.Words[len(node.Words)-1]}
 		m.merge(c, node)
-		switch {
-		case node.Command != nil && (c.Runs || m.goHas(node.Command.Command)):
+		if node.Command != nil {
 			m.replace(c, node)
-		case node.Group.Summary != "" && !c.Runs:
+		} else if text, has := m.texts[strings.Join(node.Words, " ")]; node.Group.Summary != "" {
 			c.Description, c.NotesTitle, c.Notes = []string{node.Group.Summary}, "Notes", bullets(node.Group.Notes)
+		} else if has {
+			c.Description, c.NotesTitle, c.Notes = text.Description, text.NotesTitle, text.Notes
+		} else {
+			c.Description = []string{"Commands: " + strings.Join(c.names(), ", ") + "."}
 		}
-		if isNew && (c.Runs || len(c.Commands) > 0) {
+		if c.Runs || len(c.Commands) > 0 {
 			into.Commands = append(into.Commands, c)
 		}
 	}
 }
 
-// replace makes c the command of Go, and keeps the commands below it.
+// replace makes c the command of the node, and keeps the commands below it.
 func (m merger) replace(c *Command, node *command.Node) {
 	from := node.Command
 	hand := m.hand[from.Command]
@@ -181,6 +174,14 @@ func bullets(notes []string) []string {
 		lines = append(lines, "- "+note)
 	}
 	return lines
+}
+
+func (c *Command) names() []string {
+	var names []string
+	for _, child := range c.Commands {
+		names = append(names, child.Name)
+	}
+	return names
 }
 
 func (c *Command) child(name string) *Command {

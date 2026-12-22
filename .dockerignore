@@ -1,14 +1,3 @@
-# What docker/Dockerfile's `COPY . .` must not take in: host builds (a stale target/ could shadow the
-# binary this build makes), the Git metadata nothing reads, and the build's own output. out/ would
-# change the context between the binary and the sbom exports and cost a second native compile.
-target/
-**/target/
 .git
 out/
-# The VHS tapes, their text goldens and their GIF baseline references (epic qits-881): the build
-# reads none of them, and a changed baseline reference must not bust the Docker build cache.
-tapes/
-.baselines/
-# The packed Java CLI of a hand build: the Dockerfile packs the one it builds.
-internal/java/java.gz
-internal/java/java.sum
+.qits-reports/
