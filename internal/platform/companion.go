@@ -37,7 +37,9 @@ type companion struct {
 // names one, or switches it off.
 func companionOf(env Env, err io.Writer) *companion {
 	stated := env.get("QITS_NETWORK_ACCESS_PROXY")
-	if env.Mode() != Workstation || strings.EqualFold(stated, "off") {
+	// A workspace names its companion itself; the files are a workstation's.
+	inWorkspace := env.Mode() == WorkspaceToken && strings.TrimSpace(stated) != ""
+	if env.Mode() != Workstation && !inWorkspace || strings.EqualFold(stated, "off") {
 		return nil
 	}
 	store := session.StoreOf(env)
@@ -62,7 +64,11 @@ func companionOf(env Env, err io.Writer) *companion {
 		proxy.Host += ":47813"
 	}
 	c := &companion{proxy: &url.URL{Scheme: "http", Host: proxy.Host}, err: err}
-	if signedIn, failed := store.Read(); failed == nil && signedIn != nil {
+	if inWorkspace {
+		if domain, failed := env.domain(); failed == nil {
+			c.suffix = ".qits." + strings.ToLower(domain)
+		}
+	} else if signedIn, failed := store.Read(); failed == nil && signedIn != nil {
 		if idp, failed := url.Parse(strings.TrimSpace(signedIn.IdpURL)); failed == nil {
 			if rest, ok := strings.CutPrefix(strings.ToLower(idp.Hostname()), "idp."); ok && strings.Contains(rest, ".") {
 				c.suffix = "." + rest

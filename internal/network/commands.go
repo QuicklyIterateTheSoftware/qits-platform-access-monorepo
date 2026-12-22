@@ -33,7 +33,7 @@ var Groups = map[string]index.Group{
 			"The companion's state is the Docker volume qits-network-access-companion (its private key never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).",
 			"A browser reaches the same tunnel when its proxy auto-config URL is http://127.0.0.1:47813/proxy.pac.",
 			"up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse. `up --dry-run` and `down --dry-run` also run with QITS_TOKEN: they only print the docker commands.",
-			"QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.",
+			"QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct. A workspace container on a machine that needs the companion is told it the same way.",
 			"Only https calls to hosts under the platform's domain go through the companion. When it does not answer, calls go direct with one warning.",
 			"Git follows for the git host only, when `qits git-login --configure` set Git up for it; `qits session-daemon` and `qits git-credential` keep that line in step.",
 		},
