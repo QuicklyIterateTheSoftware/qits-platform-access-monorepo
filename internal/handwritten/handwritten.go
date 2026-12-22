@@ -1,0 +1,40 @@
+// Package handwritten is what a command written in Go states. cmd/qits lists
+// them all.
+package handwritten
+
+import (
+	"context"
+	"io"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+)
+
+// Command wins over a generated command of the same name.
+type Command struct {
+	// Its name, help and arguments, parsed and shown as a generated command's.
+	// It has no service, method or path.
+	index.Command
+	// NoMCP and NoTUI are the reasons why the MCP server or the TUI does not
+	// offer it; "" offers it.
+	NoMCP, NoTUI string
+	// Run does the work. A *failure.Error decides the exit code.
+	Run func(context.Context, *Call) error
+}
+
+// Call is one run, with what it takes from the world.
+type Call struct {
+	Line     *command.Line
+	In       io.Reader
+	Terminal bool // In is one
+	Out, Err io.Writer
+	Platform *platform.Platform
+	Version  string // of this program
+}
+
+// On says whether a switch is given.
+func (c *Call) On(key string) bool {
+	on, _ := c.Line.Values[key].(bool)
+	return on
+}

@@ -70,6 +70,10 @@ type Command struct {
 	Output     Output          `json:"output,omitzero"`
 
 	Service string `json:"-"` // of the part
+
+	// For commands written in Go only.
+	ExitCodes []string `json:"-"` // what 0, 1, 2, ... mean, when help must differ
+	NoOutput  bool     `json:"-"` // there is no -o
 }
 
 // Output says what the table shows (qits-4472).
@@ -99,6 +103,7 @@ type Arg struct {
 	Negate      bool     `json:"negate,omitempty"`
 	Words       bool     `json:"words,omitempty"`
 	Completes   string   `json:"completes,omitempty"`
+	Hidden      bool     `json:"-"` // left out of help; written in Go only
 }
 
 // Switch says whether the option takes no value.
