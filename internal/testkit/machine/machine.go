@@ -223,6 +223,9 @@ type Result struct {
 func (m *Machine) Command(args ...string) *exec.Cmd {
 	command := exec.Command(m.Program, args...)
 	command.Dir = m.Path("home")
+	if folder := os.Getenv("GOCOVERDIR"); folder != "" {
+		command.Env = append(command.Env, "GOCOVERDIR="+folder)
+	}
 	for name, value := range m.Env {
 		command.Env = append(command.Env, name+"="+strings.ReplaceAll(value, "<root>", m.Root))
 	}

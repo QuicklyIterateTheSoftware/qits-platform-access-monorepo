@@ -140,9 +140,14 @@ func (f *fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotImplemented)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
+	kind, body := "application/json", answer.Answer
+	var text string // a golden master holds a text as a JSON string
+	if r.Header.Get("Accept") == "text/plain" && json.Unmarshal(body, &text) == nil {
+		kind, body = "text/plain", []byte(text)
+	}
+	w.Header().Set("Content-Type", kind)
 	w.WriteHeader(answer.Status)
-	_, _ = w.Write(answer.Answer)
+	_, _ = w.Write(body)
 }
 
 // find takes an answer of the tape's state, a refusal too, else any recorded

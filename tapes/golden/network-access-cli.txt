@@ -38,9 +38,17 @@
 
 ==== $ qits network-access config --peer 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits network-access config --peer 00000000-0000-4000-8000-000000000001
-  "# qits network access: laptop (00000000-0000-4000-8000-000000000001), DEVICE\n# Linux: save as /etc/wireguard
-  /qits.conf, then `wg-quick up qits`. Needs systemd-resolved for split DNS.\n[Interface]\nPrivateKey = <PRIVATE
-  _KEY>\nAddress = 100.96.0.10/32\nMTU = 1380\nPostUp = resolvectl dns %i 100.96.0.1; resolvectl domain %i ~wohl
-  ben.eu\nPreDown = resolvectl revert %i\n\n[Peer]\nPublicKey = AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=\nEn
-  dpoint = 46.224.171.33:47812\nAllowedIPs = 100.96.0.1/32\n"
+  # qits network access: laptop (00000000-0000-4000-8000-000000000001), DEVICE
+  # Linux: save as /etc/wireguard/qits.conf, then `wg-quick up qits`. Needs systemd-resolved for split DNS.
+  [Interface]
+  PrivateKey = <PRIVATE_KEY>
+  Address = 100.96.0.10/32
+  MTU = 1380
+  PostUp = resolvectl dns %i 100.96.0.1; resolvectl domain %i ~wohlben.eu
+  PreDown = resolvectl revert %i
+
+  [Peer]
+  PublicKey = AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
+  Endpoint = 46.224.171.33:47812
+  AllowedIPs = 100.96.0.1/32
 
