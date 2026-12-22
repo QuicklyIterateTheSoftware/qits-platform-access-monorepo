@@ -1003,11 +1003,6 @@
    ]
   },
   {
-   "service": "docs",
-   "specVersion": "2026.1220.23126",
-   "commands": []
-  },
-  {
    "service": "egress",
    "specVersion": "0",
    "etag": "\"97e90ea07a8f05b6533b5f2cc71d0f5fe481bb190ec18e3569467ce0247418ac\"",

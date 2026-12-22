@@ -224,9 +224,9 @@ func TestThePlatform(t *testing.T) {
 	}
 	ask("GET", lease, "another")
 	ask("GET", "https://system.qits.example.test/system/api/nonsense", token)
-	ask("GET", "https://docs.qits.example.test/docs/api/sites", token)
+	ask("GET", "https://unknown.qits.example.test/unknown/api", token)
 	err := f.faults()
-	for _, want := range []string{"without the caller's token", "no golden master of system answers GET /system/api/nonsense", "no golden masters of docs"} {
+	for _, want := range []string{"without the caller's token", "no golden master of system answers GET /system/api/nonsense", "no golden masters of unknown"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Error(want, "is not in", err)
 		}

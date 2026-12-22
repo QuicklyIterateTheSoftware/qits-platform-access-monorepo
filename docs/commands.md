@@ -2,19 +2,21 @@
 
 This list says for each `qits` command which operations it calls and whether it can come from a service's spec (epic qits-4393). Read it before you annotate a spec or move a hand-written command into one.
 
-All commands are in Go since 2026-12-22; the Java CLI is gone. A line whose verdict is `change` is hand-written until its service has the named change. "Today" and "differs" speak of the Java CLI.
+All commands are in Go since 2026-12-22; the Java CLI is gone. "Today" and "differs" speak of the Java CLI.
 
-A test fails when a command written in Go has no line here that says so.
+A test holds the verdicts and their numbers to the commands `qits` has.
 
 ## Verdicts
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 177 |
-| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (23). M: one new combined operation (11). L: more (2). | 36 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 73 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 244 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 77 |
+| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (7). L: more (2). Or its spec only lacks the command (5). | 15 |
+| change S, M, L | Not there yet: generated once the service has the named change. | 10 |
+| planned | Not there yet: will be hand-written. | 2 |
 
-These are the 286 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). `completions` and the hidden `help guide` and `help skill` are listed but not counted.
+`qits` has 336 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -279,7 +281,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `maintenance adoption latest` | `GET /maintenance/api/adoption/latest` | - | none | no | - | read | generated | `project` takes the slug or name |
 | `maintenance adoption release` | `GET /maintenance/api/adoption/by-release` | two positionals become query parameters; the inherited `--project` and `--repository` are refused | none | no | table: it counts the adopters | read | generated | - |
 | `maintenance memory-limits` | `GET /maintenance/api/memory-limits` | - | none | no | the table has bytes | read | generated | the other half of `observe memory --limits`, with `--application` for `--service` |
-| `userflows trace` | `GET /maintenance/api/userflows/traces` | - | none | no | table: a recursive tree of calls, events and reactions | read | hand-written | hand-written until this is generated: table only: the operation also answers the tree as text/plain. The JSON is generated today |
+| `userflows trace` | `GET /maintenance/api/userflows/traces` | - | none | no | table: a recursive tree of calls, events and reactions | read | hand-written | until the service's spec has the command: the operation also answers the tree as text/plain. Table only |
 
 ## orchestrator
 
@@ -475,7 +477,7 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `artifacts baselines pull` | `GET /artifacts/api/repositories/{repo}/blobs/{id}` | all | none | - | the caller's own credential; no symbolic link, `..` or `.git` in a baseline's path; exit 1 refused, 2 could not ask | no tool | hand-written | downloads, checks and writes files |
-| `artifacts apk list` | `GET /artifacts/api/repositories/apk/apks`; with `--name` `GET /artifacts/api/repositories/apk/apks/{apk}/versions` | `--name` (chooses the operation) | none | no | - | read | hand-written | until change M: one operation for both forms |
+| `artifacts apk list` | `GET /artifacts/api/repositories/apk/apks`; with `--name` `GET /artifacts/api/repositories/apk/apks/{apk}/versions` | `--name` (chooses the operation) | none | no | - | read | hand-written | the two forms are two answers with other rows and columns: `{apks}` and, with `--name`, `{versions}`. The format has one list of rows for an operation, and its commands keep their names |
 | `artifacts apk download` | GET ...`/apks/{apk}/versions`; `GET /artifacts/apk/{name}/{version}` | `--out`, `--version` (default: newest) | none | - | - | no tool | hand-written | picks the newest version, writes a file, checks its digest |
 | `artifacts fetch deployed-pacts` | `GET /maintenance/api/deployed-pacts`; GET maven jar per pact | `--out` | none | yes: adds `files` to each pact and `out` | - | no tool | hand-written | downloads and unpacks jars into files; the contract tests of the Go services run it (qits-integrations-golib) |
 
@@ -560,7 +562,7 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-deployments-goservice | `listEnvironments` | `deployments environments` | - | read | generated | - |
 | qits-events-goservice | `getEvent` | `events show` | `<id>` | read | generated | `payload` stays a string, unlike `qits events` |
 | qits-events-goservice | `listEventNames` | `events names` | - | read | generated | - |
-| qits-githost-goservice | `getRaw` | `repositories raw` | `--project`, `--repository`, `--path`, `--rev`, `--out` `<file>` | read | hand-written | binary: writes a file |
+| qits-githost-goservice | `getRaw` | `repositories raw` | `--project`, `--repository`, `--path`, `--rev`, `--out` `<file>` | read | planned | binary: writes a file |
 | qits-githost-goservice | `getRepository` | none | - | - | - | `repositories branches` lists the branches; add the default branch there |
 | qits-githost-goservice | `getRepositoryFile` | `repositories file` | `--project`, `--repository`, `--path`, `--rev` | read | change S | declare the answer in the spec |
 | qits-githost-goservice | `getRepositoryTree` | `repositories tree` | `--project`, `--repository`, `--rev` | read | change S | declare the answer in the spec |
@@ -590,7 +592,7 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-release-service | `getReleaseRequestSubmoduleChangeDiff` | `release-request changes submodule-diff` | `--request`, `--path`, `--file` | read | generated | without `--repository` it is the request's own |
 | qits-release-service | `setReleaseSourcePriority` | `release-request set-priority` | `--request`, `--branch`, `--priority` | write | generated | without `--repository` it is the request's own |
 | qits-release-service | `waiveReleaseRequestAutomations` | `release-request waive-automations` | `--request`, `--sha`, `--reason` | write | generated | asks for confirmation |
-| qits-system-goservice | `openTerminal` | `swarm attach` | `--container`, `--shell` | no tool | hand-written | one command opens, attaches and closes; needs a terminal; not a tool |
+| qits-system-goservice | `openTerminal` | `swarm attach` | `--container`, `--shell` | no tool | planned | one command opens, attaches and closes; needs a terminal; not a tool |
 | qits-system-goservice | `closeTerminal` | none | - | - | - | part of `swarm attach` |
 | qits-system-goservice | `getTerminal` | none | - | - | - | part of `swarm attach` |
 | qits-system-goservice | `getContainerLogs` | `swarm containers logs` | `--node`, `--container`, `--tail` | read | generated | prints the field `text` |
