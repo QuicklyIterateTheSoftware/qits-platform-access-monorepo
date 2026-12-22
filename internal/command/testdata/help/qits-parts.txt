@@ -1,0 +1,17 @@
+Usage: qits parts [-hV] [-o=table|json] [COMMAND]
+The parts on the shelves.
+  -h, --help               Show this help message and exit.
+  -o, --output=table|json  table (the default) is for people. json: the
+                             service's answer, pretty-printed.
+  -V, --version            Print version information and exit.
+Commands:
+  add     Add a part
+  block   Block a part
+  delete  Delete a part
+  list    List the parts of a shelf
+  log     Print a part's log
+  note    Write a part's note
+  rank    Move a part
+
+Notes:
+- A shelf holds many parts.

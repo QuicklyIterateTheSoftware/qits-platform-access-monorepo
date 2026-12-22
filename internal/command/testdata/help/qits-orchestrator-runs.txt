@@ -1,0 +1,27 @@
+Usage: qits orchestrator runs [-hV] --kind=<kind> [--limit=<n>] [-o=table|json]
+List one kind's executions, newest first: id, status, what started it (a person
+or the schedule), whether it was a dry rehearsal, when it started and ended, and
+its summary.
+  -h, --help               Show this help message and exit.
+      --kind=<kind>        The process's kind, as the processes listing names
+                             it: gc, scan, sbom-check.
+      --limit=<n>          At most this many, newest first. Default: the
+                             service's, 20.
+  -o, --output=table|json  table (the default) is for people. json: the
+                             service's answer, pretty-printed.
+  -V, --version            Print version information and exit.
+
+Notes:
+- Without --limit the service answers its default, 20. An unknown kind is HTTP
+404.
+- Takes one of the roles qits:admin, qits:admin-agent, qits:agent,
+qits:desk-admin, qits:system.
+
+Exit codes:
+  0   Done.
+  1   The platform refused (the message names the status), or cannot be reached.
+  2   Used wrongly, not signed in, or the session ended (run `qits login`).
+
+Examples:
+  qits orchestrator runs --kind scan
+  qits orchestrator runs --kind gc --limit 5 -o json

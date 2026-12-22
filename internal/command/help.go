@@ -1,0 +1,232 @@
+package command
+
+import (
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+)
+
+const (
+	width = 80
+	// column is the widest place for an option's description to start.
+	column = 28
+)
+
+type row struct{ left, right string }
+
+// Help writes the usage, options, notes, exit codes and examples of a
+// command or a group, in the form the Java CLI has.
+func (n *Node) Help(w io.Writer) {
+	fmt.Fprintln(w, wrap("Usage: "+n.synopsis(), width, "       "))
+	var options []row
+	var notes, examples []string
+	if c := n.Command; c != nil {
+		text(w, c.Summary)
+		options, notes, examples = rows(c), slices.Clone(c.Notes), c.Examples
+		if c.Stdin == "body" {
+			notes = append(notes, "Reads the body on stdin, as JSON. With nothing on stdin it sends nothing, prints the body's JSON schema and exits with 0.")
+		} else if field, ok := strings.CutPrefix(c.Stdin, "body."); ok {
+			notes = append(notes, "Reads the "+field+" on stdin, as text.")
+		}
+		if len(c.Roles) > 0 {
+			notes = append(notes, "Takes one of the roles "+strings.Join(c.Roles, ", ")+".")
+		}
+	}
+	text(w, n.Group.Summary)
+	notes = append(notes, n.Group.Notes...)
+	options = append(options,
+		row{"  -h, --help", "Show this help message and exit."},
+		row{"  -o, --output=table|json", "table (the default) is for people. json: the service's answer, pretty-printed."},
+		row{"  -V, --version", "Print version information and exit."})
+	slices.SortStableFunc(options, func(a, b row) int { return strings.Compare(sortName(a.left), sortName(b.left)) })
+	table(w, options)
+	if len(n.Children) > 0 {
+		fmt.Fprintln(w, "Commands:")
+		var commands []row
+		for _, child := range n.Sorted() {
+			summary := child.Group.Summary
+			if child.Command != nil {
+				summary = child.Command.Summary
+			}
+			if summary == "" {
+				var names []string
+				for _, below := range child.Sorted() {
+					names = append(names, below.Words[len(below.Words)-1])
+				}
+				summary = "Commands: " + strings.Join(names, ", ") + "."
+			}
+			commands = append(commands, row{"  " + child.Words[len(child.Words)-1], summary})
+		}
+		table(w, commands)
+	}
+	if len(notes) > 0 {
+		fmt.Fprint(w, "\nNotes:\n")
+		for _, note := range notes {
+			fmt.Fprintln(w, wrap("- "+note, width, ""))
+		}
+	}
+	if n.Command != nil {
+		fmt.Fprint(w, "\nExit codes:\n"+
+			"  0   Done.\n"+
+			"  1   The platform refused (the message names the status), or cannot be reached.\n"+
+			"  2   Used wrongly, not signed in, or the session ended (run `qits login`).\n")
+	}
+	if len(examples) > 0 {
+		fmt.Fprint(w, "\nExamples:\n")
+		for _, example := range examples {
+			fmt.Fprintln(w, "  "+example) // whole, so it can be copied
+		}
+	}
+}
+
+func text(w io.Writer, line string) {
+	if line != "" {
+		fmt.Fprintln(w, wrap(line, width, ""))
+	}
+}
+
+// sortName: positions first, then options by their long name.
+func sortName(left string) string {
+	if _, long, ok := strings.Cut(left, "--"); ok {
+		return long
+	}
+	return ""
+}
+
+func rows(c *index.Command) []row {
+	var out []row
+	for _, arg := range c.Args {
+		if arg.Fixed != nil {
+			continue
+		}
+		description := arg.Description
+		if values := enum(arg); values != "" {
+			description = strings.TrimSpace(description + " One of: " + values + ".")
+		}
+		if arg.Default != nil && !arg.Switch() {
+			description = strings.TrimSpace(fmt.Sprintf("%s Default: %v.", description, stated(arg.Default)))
+		}
+		if slices.Contains(c.ExactlyOne, arg.Key) {
+			description = strings.TrimSpace(description + " Exactly one of the options " + strings.Join(labels(c), " and ") + ".")
+		}
+		if len(arg.Options) == 0 {
+			out = append(out, row{"      " + arg.Value(), description})
+			continue
+		}
+		left := "      " + strings.Join(arg.Options, ", ")
+		if !arg.Switch() {
+			left += "=" + arg.Value()
+		}
+		out = append(out, row{left, description})
+	}
+	if c.Confirm != "" {
+		out = append(out, row{"      --yes", "Do not ask for the confirmation."})
+	}
+	return out
+}
+
+func enum(arg index.Arg) string {
+	var values []string
+	for _, value := range arg.Enum {
+		values = append(values, fmt.Sprint(value))
+	}
+	return strings.Join(values, ", ")
+}
+
+func labels(c *index.Command) []string {
+	var out []string
+	for _, arg := range c.Args {
+		if slices.Contains(c.ExactlyOne, arg.Key) {
+			out = append(out, arg.Label())
+		}
+	}
+	return out
+}
+
+func (n *Node) synopsis() string {
+	parts := []string{n.Name(), "[-hV]"}
+	if c := n.Command; c != nil {
+		var switches, options, words []string
+		for _, arg := range c.Args {
+			switch {
+			case arg.Fixed != nil:
+			case arg.Switch():
+				switches = append(switches, "["+strings.Join(arg.Options, "|")+"]")
+			case len(arg.Options) > 0:
+				option := arg.Options[0] + "=" + arg.Value()
+				if !arg.Required {
+					option = "[" + option + "]"
+				}
+				if arg.Position > 0 {
+					option = "(" + option + " | <" + strings.TrimPrefix(arg.Options[0], "--") + ">)"
+				}
+				options = append(options, option)
+			default:
+				word := arg.Value()
+				if arg.Words {
+					word += "..."
+				}
+				if !arg.Required {
+					word = "[" + word + "]"
+				}
+				words = append(words, word)
+			}
+		}
+		if c.Confirm != "" {
+			switches = append(switches, "[--yes]")
+		}
+		parts = append(append(parts, switches...), options...)
+		parts = append(append(parts, "[-o=table|json]"), words...)
+	} else {
+		parts = append(parts, "[-o=table|json]")
+	}
+	if len(n.Children) > 0 {
+		parts = append(parts, "[COMMAND]")
+	}
+	return strings.Join(parts, " ")
+}
+
+// table aligns the right side; a left side that is too long has its own line.
+func table(w io.Writer, rows []row) {
+	start := 0
+	for _, r := range rows {
+		start = max(start, len(r.left)+2)
+	}
+	start = min(start, column)
+	for _, r := range rows {
+		if r.right == "" {
+			fmt.Fprintln(w, r.left)
+			continue
+		}
+		left := r.left + strings.Repeat(" ", max(0, start-len(r.left)))
+		if len(r.left)+2 > start {
+			left = r.left + "\n" + strings.Repeat(" ", start)
+		}
+		wrapped := wrap(r.right, width-start-1, "  ")
+		fmt.Fprintln(w, left+strings.ReplaceAll(wrapped, "\n", "\n"+strings.Repeat(" ", start)))
+	}
+}
+
+// wrap breaks the text between words; later lines begin with indent.
+func wrap(text string, width int, indent string) string {
+	var out strings.Builder
+	length := 0
+	for i, word := range strings.Fields(text) {
+		size := len([]rune(word))
+		switch {
+		case i == 0:
+		case length+1+size > width:
+			out.WriteString("\n" + indent)
+			length = len(indent)
+		default:
+			out.WriteByte(' ')
+			length++
+		}
+		out.WriteString(word)
+		length += size
+	}
+	return out.String()
+}

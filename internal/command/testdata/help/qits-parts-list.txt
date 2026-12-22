@@ -1,0 +1,26 @@
+Usage: qits parts list [-hV] [--bodies] (--shelf=<shelf> | <shelf>)
+       [--trace=<trace>] [--limit=<n>] [--tag=<tag>[,<tag>...]] [--view=<view>]
+       [-o=table|json]
+List the parts of a shelf
+      --bodies
+  -h, --help                Show this help message and exit.
+      --limit=<n>           At most this many.
+  -o, --output=table|json   table (the default) is for people. json: the
+                              service's answer, pretty-printed.
+      --shelf=<shelf>       The shelf's id.
+      --tag=<tag>[,<tag>...]
+                            Only with these tags. One of: new, old.
+      --trace=<trace>
+  -V, --version             Print version information and exit.
+      --view=<view>
+
+Notes:
+- A shelf nobody knows is HTTP 404.
+
+Exit codes:
+  0   Done.
+  1   The platform refused (the message names the status), or cannot be reached.
+  2   Used wrongly, not signed in, or the session ended (run `qits login`).
+
+Examples:
+  qits parts list lab --limit 5
