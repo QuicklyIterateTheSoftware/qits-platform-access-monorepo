@@ -1,33 +1,26 @@
 ==== $ qits parity list --project 00000000-0000-4000-8000-000000000001 (exit 0)
   # a project whose mirrored apps released parity reports
   $ qits parity list --project 00000000-0000-4000-8000-000000000001
-  contract-suite-app at 2026.1209.104500: 2 unmatched, 1 ignored, compared with contract-suite-cli at release 20
-  26.1208.170000.
-  STATUS     PROVIDER      OPERATION     MADE BY       LACKED BY      INTRODUCED     ACTIONS       REASON
-  ignored    qits-artifa…  listDaemonV…  contract-su…  contract-sui…  c7310f16d qi…  -             the qits CLI…
-  unmatched  qits-observ…  getMemoryRe…  contract-su…  contract-sui…  4539b547c qi…  add qits-900  -
-  unmatched  qits-releas…  listRelease…  contract-su…  contract-sui…  f35b1c22d qi…  -             -
-
-  contract-suite-cli at 2026.1208.170000: 1 unmatched, 1 ignored, compared with contract-suite-app at release 20
-  26.1208.120000.
-  STATUS     PROVIDER       OPERATION      MADE BY        LACKED BY      INTRODUCED      ACTIONS  REASON
-  ignored    qits-artifac…  getApk         contract-sui…  contract-sui…  d13fe522a qit…  -        the landing o…
-  unmatched  qits-project…  getWorkDossi…  contract-sui…  contract-sui…  e24a0b11c qit…  -        -
+  Nothing to show.
 
 ==== $ qits parity ticket --project 00000000-0000-4000-8000-000000000001 --kind add --provider qits-observability-goservice --operation getMemoryReport --made-by contract-suite-app (exit 0)
   $ qits parity ticket --project 00000000-0000-4000-8000-000000000001 --kind add --provider qits-observability-g
   oservice --operation getMemoryReport --made-by contract-suite-app
-  add ticket qits-901 for qits-observability-goservice getMemoryReport (made by contract-suite-app) (done).
-  by a-person at 2026-01-01 00:00:00 UTC
+  kind    add
+  ticket  qits-901
+  state   done
+  actor   a-person
+  at      2026-01-01 00:00:00 UTC
 
 ==== $ qits parity ignore --project 00000000-0000-4000-8000-000000000001 --provider qits-observability-goservice --operation getMemoryReport --made-by contract-suite-app --reason "no memory report yet" (exit 0)
   $ qits parity ignore --project 00000000-0000-4000-8000-000000000001 --provider qits-observability-goservice --
   operation getMemoryReport --made-by contract-suite-app --reason "no memory report yet"
-  ignore of qits-observability-goservice getMemoryReport (made by contract-suite-app) (done): commit 00000000000
-  0 on maintenance/automations/parity-ignore/qits-observability-goservice/getMemoryReport, release request csc-r
-  r-2.
-  reason: the qits CLI shows no memory report yet
-  by a-person at 2026-01-01 00:00:00 UTC
+  kind     ignore
+  request  csc-rr-2
+  state    done
+  reason   the qits CLI shows no memory report yet
+  actor    a-person
+  at       2026-01-01 00:00:00 UTC
 
 ==== $ qits parity ignore --project 00000000-0000-4000-8000-000000000001 --provider qits-observability-goservice --operation getMemoryReport --made-by contract-suite-app --reason "no memory report yet" (exit 1)
   # a parity entry an agent asks to ignore
@@ -35,6 +28,4 @@
   operation getMemoryReport --made-by contract-suite-app --reason "no memory report yet"
   Your roles do not allow this (HTTP 403): POST https://release.qits.example.test/release/api/projects/00000000-
   0000-4000-8000-000000000001/parity/ignores
-  Ignoring a parity entry is for a person holding qits:admin. File a ticket instead (`qits parity ticket --kind
-  add|remove ...`), or ask a person to ignore it.
 

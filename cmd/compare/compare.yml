@@ -433,13 +433,97 @@ allowed:
     is: 'mcp: only (Go|Java) has kind: string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: release-request approve
+    is: 'stderr: used wrongly, Go «.*''--kind'' \(<\S*>\).*», Java «.*''--kind'' \(.*\|.*\).*»'
+    why: the values are in the help's text
+    ticket: qits-4393
   - command: parity ticket
     is: 'mcp: only (Go|Java) has kind: string.*'
     why: Go's schema names the allowed values
     ticket: qits-4393
+  - command: parity ticket
+    is: 'stderr: used wrongly, Go «.*''--kind'' \(<\S*>\).*», Java «.*''--kind'' \(.*\|.*\).*»'
+    why: the values are in the help's text
+    ticket: qits-4393
+  - command: release-request
+    is: '(exit: Go .* Java 2 after .*GET \S+ «(No project has the |Project \S+ has no repository ).*|request: Go [A-Z]+ \S+.*, Java GET /projects/api/projects \+ .*)'
+    why: the service finds the project, the repository and the request by their names; an unknown one is its 404 (exit 1)
+    ticket: qits-4393
+  - command: release-request
+    is: 'stderr: Go «.*», Java «(.* )?(GET|POST|PUT|PATCH) \S+/release/api/(projects|repositories)/00000000-.*»'
+    why: the message shows the request, and Go sends the names
+    ticket: qits-4393
+  - command: release-request
+    is: 'exit: Go .* Java 2 after nothing «(--\S+( and --\S+)? must not be empty|--limit must be|--kind must be|--reason has|--last takes no|A step id is).*'
+    why: a blank option is as if not given; the service checks the values (exit 1)
+    ticket: qits-4393
+  - command: parity
+    is: '(exit: Go .* Java 2 after .*GET \S+ «(No project has the |Project \S+ has no repository ).*|request: Go [A-Z]+ \S+.*, Java GET /projects/api/projects \+ .*)'
+    why: the service finds the project, the repository and the request by their names; an unknown one is its 404 (exit 1)
+    ticket: qits-4393
+  - command: parity
+    is: 'stderr: Go «.*», Java «(.* )?(GET|POST|PUT|PATCH) \S+/release/api/(projects|repositories)/00000000-.*»'
+    why: the message shows the request, and Go sends the names
+    ticket: qits-4393
+  - command: parity
+    is: 'exit: Go .* Java 2 after nothing «(--\S+( and --\S+)? must not be empty|--limit must be|--kind must be|--reason has|--last takes no|A step id is).*'
+    why: a blank option is as if not given; the service checks the values (exit 1)
+    ticket: qits-4393
+  - command: release-request
+    is: 'exit: Go .* Java 1 after .*GET /release/api/projects/\S+/release-requests/\S+ «.*(answered HTTP 404|has not been folded yet).*'
+    why: the service finds the request itself, and answers for one it cannot judge
+    ticket: qits-4393
+  - command: release-request comments
+    is: 'exit: Go .* Java 2 after .*«(Name the re(quest|pository)).*'
+    why: without both options the service says to name one of them (400, exit 1)
+    ticket: qits-4393
+  - command: release-request
+    is: 'mcp: only (Go|Java) has step-id: (integer|string).*'
+    why: the operation declares a number
+    ticket: qits-4393
+  - command: release-request rerun-step
+    is: 'help: only Java has example qits release-request --project qits steps .*'
+    why: steps has the example itself
+    ticket: qits-4393
+  - command: release-request comments update
+    is: 'help: only (Go has --include-read|Java has --thread.*)'
+    why: a line of the text begins with an option of another command
+    ticket: qits-4393
   - command: release-request preparers
     is: '(help: only Java has --(project|repository)=|mcp: only Java has (project|repository): string)'
     why: the preparers are those of the platform, so the group's options did nothing
+    ticket: qits-4393
+  - command: release-request
+    is: 'stderr: (Java says first )?.*«(The release service (cannot|does not know)|No such step|Step \S+ (has ended|cannot run again)|The checkout of step|Project \S+ has no step).*'
+    why: a hint for some refusals; Go has the service's own message
+    ticket: qits-4393
+  - command: parity ignore
+    is: 'stderr: Go «Your roles do not allow this.*», Java «.* Ignoring a parity entry is for .*»'
+    why: the hint is in the command's help
+    ticket: qits-4393
+  - command: release-request
+    is: 'table: Go «», Java «No (release preparers|steps of project \S+ match)\.»'
+    why: Go says on stderr that a table is empty
+    ticket: qits-4393
+  - command: release-request list
+    is: 'json: \.requests'
+    why: one operation takes the place of three, so another state of the golden masters answers
+    ticket: qits-4393
+  - command: release-request comments
+    is: 'json: \.threads'
+    why: another path, so another state of the golden masters answers
+    ticket: qits-4393
+  - command: release-request list
+    is: 'exit: Go 0 .* Java 1 after GET /projects/api/projects «The platform refused the token.*'
+    why: the project is not looked up, so that made-up refusal is not met
+    ticket: qits-4393
+  - command: release-request approve
+    is: 'help: only Java has --repository'
+    why: a line of Java's text begins with that word; both have the option
+    ticket: qits-4393
+  - command: release-request decline
+    is: 'help: only Java has --repository'
+    why: a line of Java's text begins with that word; both have the option
     ticket: qits-4393
   - command: repositories create
     is: 'stderr: Go «.* for this yet\.», Java «.* on this door yet\.»'
@@ -1036,22 +1120,22 @@ written:
     - { line: "release-request decline --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 404" }
     - { line: "release-request decline --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 200", body: "{\"request\":{\"id\":\"u\",\"repoId\":\"r\"}}" }
   release-request regenerate:
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 403" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 404" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 409" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 503" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 504" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 403" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 404" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 409" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 503" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind cli-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 504" }
     - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind cli-tapes" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request= --kind x" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request= --kind cli-tapes" }
     - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
-    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind x", state: "a project with steps running, next and waiting" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind cli-tapes", state: "a project with steps running, next and waiting" }
   release-request rerun:
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 400" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 403" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 404" }
-    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 409" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 400" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 403" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 404" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase QA", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 409" }
     - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
   release-request hold-deploy:
     - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why" }

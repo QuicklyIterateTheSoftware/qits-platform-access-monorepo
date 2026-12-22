@@ -1,142 +1,70 @@
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 approve --request 00000000-0000-4000-8000-000000000011 --note "Read the diff." (exit 0)
-  queue         WAITING: Ready: waits for its release, behind an earlier ready request of its repository if ther
-  e is one.
-  node          -
-  now           RELEASE: Ready: waits for its release, behind an earlier ready request of its repository if ther
-  e is one.
-  freeze        1 of 3 counted branches (platform default)
-  priority      MEDIUM
-  participants  a-person
-  approval      APPROVED
-  deploy hold   off
-  merged sha    0000000000000000000000000000000000000001
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Quality gates:
-  KIND                POSITION    STATE   DETAIL
-  automations         pre-run-qa  PASSED  No automation is owed on this fold.
-  upstream-in-flight  pre-run-qa  PASSED  The build started; upstream releases no longer hold it.
-  ci                  qa-publish  PASSED  The build of fdc11df77b passed.
-  approval            qa-publish  PASSED  Approved by a-person.
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
-
-  Requirements after approve:
-  ID             REASON                        ADMITS  EXCLUDES AUTHORS  SATISFIED  SATISFIED BY
-  manual-review  the repository asks a perso…  person  no                yes        a-person (person) at 2026-0…
+  # a release request waiting for approval by a person
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 approve --request 00000000-0000-4000-8000-000000000011 --note "Read the diff."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          READY
+  request.approvalState  APPROVED
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         -
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 decline --request 00000000-0000-4000-8000-000000000011 --note "The README promises too much." (exit 0)
-  state         REJECTED
-  queue         WAITING: Rejected: Declined by a-person: The migration drops a column still read.
-  node          -
-  now           PUSH: Rejected: Declined by a-person: The migration drops a column still read.
-  freeze        1 of 3 counted branches (platform default)
-  priority      MEDIUM
-  participants  a-person
-  approval      DECLINED
-  deploy hold   off
-  merged sha    0000000000000000000000000000000000000001
-  detail        Declined by a-person: The migration drops a column still read.
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Quality gates:
-  KIND                POSITION    STATE   DETAIL
-  automations         pre-run-qa  PASSED  No automation is owed on this fold.
-  upstream-in-flight  pre-run-qa  PASSED  The build started; upstream releases no longer hold it.
-  ci                  qa-publish  PASSED  The build of fdc11df77b passed.
-  approval            qa-publish  FAILED  Declined by a-person: The migration drops a column still read.
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
-
-  Requirements after decline:
-  ID             REASON                                        ADMITS  EXCLUDES AUTHORS  SATISFIED  SATISFIED BY
-  manual-review  the repository asks a person to review ever…  person  no                no         -
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 decline --request 00000000-0000-4000-8000-000000000011 --note "The README promises too much."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          REJECTED
+  request.approvalState  DECLINED
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         Declined by a-person: The migration drops a column still read.
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 override --request 00000000-0000-4000-8000-000000000011 --upstream csl-rr-1 --note "A change of the documentation only." (exit 0)
-  Release request csa-rr-1
-  uuid          00000000-0000-4000-8000-000000000011
-  repository    contract-suite-app
-  state         FOLDED
-  queue         WAITING: Waits for Build: Waiting for the build of fdc11df77b to start.
-  node          -
-  now           BUILD: Waits for Build: Waiting for the build of fdc11df77b to start.
-  freeze        1 of 3 counted branches (platform default)
-  priority      MEDIUM
-  participants  a-person
-  approval      NOT_REQUIRED
-  deploy hold   off
-  merged sha    0000000000000000000000000000000000000003
-  detail        Waiting for the build of fdc11df77b to start.
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Quality gates:
-  KIND                POSITION    STATE    DETAIL
-  automations         pre-run-qa  PASSED   No automation is owed on this fold.
-  upstream-in-flight  pre-run-qa  PASSED   Overridden: csl-rr-1 (a-person).
-    -                             -        -
-  ci                  qa-publish  PENDING  Waiting for the build of fdc11df77b to start.
-  approval            qa-publish  PENDING  Waits for the gates before it.
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
+  # a release request held by an upstream request
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 override --request 00000000-0000-4000-8000-000000000011 --upstream csl-rr-1 --note "A change of the
+  documentation only."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  NOT_REQUIRED
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         Waiting for the build of fdc11df77b to start.
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 relocate --request 00000000-0000-4000-8000-000000000011 (exit 0)
   # a mirrored release request waiting for release memory
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 relocate --request 00000000-0000-4000-8000-000000000011
-  csa-rr-1 moves from workstation to laptop now.
-  It moves from workstation to laptop now; its steps run there from the first one whose output its volume held.
-  Follow it:  qits release-request --project contract-00000001 steps --request csa-rr-1
+  qualifiedId   csa-rr-1
+  from          workstation
+  to            laptop
+  waitsForStep  no
+  detail        It moves from workstation to laptop now; its steps run there from the first one whose output its
+   volume held.
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 rerun --request 00000000-0000-4000-8000-000000000011 --phase QA (exit 0)
-  uuid          00000000-0000-4000-8000-000000000011
-  repository    contract-suite-app
-  state         REJECTED
-  queue         WAITING: Rejected: build/npm test failed: The kernel stopped the step: it used more than 2048 MB
-  . A push or a rerun builds it again.
-  node          workstation
-  now           PUSH: Rejected: build/npm test failed: The kernel stopped the step: it used more than 2048 MB. A
-   push or a rerun builds it again.
-  freeze        1 of 3 counted branches (platform default)
-  priority      MEDIUM
-  participants  a-person
-  deploy hold   off
-  merged sha    0000000000000000000000000000000000000003
-  detail        The build of a1b2c3d4e5 failed (MEMORY): build/npm test failed: The kernel stopped the step: it
-  used more than 2048 MB.
-  created       2026-01-01 00:00:00 UTC
-  updated       2026-01-01 00:00:00 UTC
-
-  Quality gates:
-  KIND                POSITION    STATE    DETAIL
-  automations         pre-run-qa  PASSED   No automation is owed on this fold.
-  upstream-in-flight  pre-run-qa  PASSED   No upstream release is in flight.
-  ci                  qa-publish  FAILED   The build of a1b2c3d4e5 failed (MEMORY): build/npm test failed: The…
-  approval            qa-publish  PENDING  Waits for the gates before it.
-
-  Sources:
-  KIND    NAME            REF                        HOW    FREEZE   PRIORITY  ADDED BY
-  BRANCH  main            refs/heads/main            named  -        MEDIUM    a-person
-  BRANCH  ticket/qits-12  refs/heads/ticket/qits-12  named  counted  MEDIUM    a-person
+  # a mirrored release request whose build failed
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 rerun --request 00000000-0000-4000-8000-000000000011 --phase QA
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          REJECTED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         The build of a1b2c3d4e5 failed (MEMORY): build/npm test failed: The kernel stopped the
+  step: it used more than 2048 MB.
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 regenerate --request 00000000-0000-4000-8000-000000000011 --kind cli-tapes (exit 0)
   # a release request carrying a dependency bump
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
   000000002 regenerate --request 00000000-0000-4000-8000-000000000011 --kind cli-tapes
-  Asked for cli-tapes on release request csa-rr-1: automation job 00000000-0000-4000-8000-000000000012
-  The request folds again when the output is committed to maintenance/automations/cli-tapes/00000000-0000-4000-8
-  000-000000000011; QA then runs again.
-  `qits release-request steps --request csa-rr-1` lists its steps.
-  `qits wait release-request csa-rr-1` waits for the re-fold.
+  id  00000000-0000-4000-8000-000000000012
 
