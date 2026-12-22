@@ -10,9 +10,9 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 244 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 249 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 77 |
-| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (7). L: more (2). Or its spec only lacks the command (5). | 15 |
+| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (5). | 10 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
@@ -349,16 +349,16 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 ## wait
 
-The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`, `/workspaces/api/desks/{projectId}/waits` or `/workspaces/api/project-agent/waits`. It comes from `--agent`, `--desk` (a name), `QITS_AGENT_ID`, `QITS_DESK_PROJECT`, else the token.
+The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller's token belongs to: an agent, a desk or a project's long-running agent. The service works it out. Only the bare `wait` chooses one of the three older routes itself, and it alone reads `QITS_AGENT_ID` and `QITS_DESK_PROJECT`: `/workspaces/api/agents/{agentId}/waits`, `/workspaces/api/desks/{projectId}/waits` or `/workspaces/api/project-agent/waits`.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `wait` | POST ...`/waits` | `--when` has its own grammar; `--after` and `--until` become an ISO timeout, `--until` from the clock | none | no | BROKEN in the answer is exit 1 with the reason; the text depends on the state | write | hand-written | the `--when` grammar, a timer from the clock, the choice of three operations and an exit code from the answer. Moving all of it to the service would be L |
-| `wait branch` | POST ...`/waits` | work comes from `ticket/<id>` or `epic/<id>`; `--timeout` takes 2h; two ignored options | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | hand-written | until change M: one `POST /waits` that works out the holder from agent, desk or the token and from the branch name; timeout accepts 2h; a wait that is broken at once is refused with an error status |
-| `wait release-request` | POST ...`/waits` | `--timeout` takes 2h; a uuid is lower-cased | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | hand-written | until change M: one `POST /waits` that works out the holder from agent, desk or the token; the rest as wait branch |
-| `wait work` | GET projects work item; GET projects archetypes; POST ...`/waits` | `--status` repeats and becomes a selection on the item id; `--timeout` takes 2h | none | no | BROKEN in the answer is exit 1; a status outside the lifecycle is refused (exit 2) | write | hand-written | until change M: the same `POST /waits`, with a preset `{work item, statuses}` that looks the item up and checks its lifecycle; the rest as wait branch |
-| `wait list` | GET ...`/waits` | `--work` only narrows the project agent's list | none | yes for a project agent: filtered by state in the client and rebuilt | - | write (should be read) | hand-written | until change M: one `GET /waits` with agent, desk, work and any single state |
-| `wait cancel` | DELETE ...`/waits/{waitId}` | - | none | no; a project agent's 204 prints nothing | - | write | hand-written | until change M: one `DELETE /waits/{waitId}` that finds the holder and answers the wait |
+| `wait branch` | `POST /workspaces/api/waits` | `--project` is ignored | none | no; one more field, `note`: where the branch stands and what to do now | a wait that is broken at once is HTTP 409, exit 1 | write | generated | three commands on one operation |
+| `wait release-request` | `POST /workspaces/api/waits` | - | none | no; one more field, `note` | a wait that is broken at once is HTTP 409, exit 1 | write | generated | as wait branch |
+| `wait work` | `POST /workspaces/api/waits` | - | none | no; one more field, `note` | the service checks the statuses against the item's lifecycle (HTTP 400, exit 1) | write | generated | as wait branch |
+| `wait list` | `GET /workspaces/api/waits` | - | none | no | `--work` only narrows the project agent's list | read | generated | - |
+| `wait cancel` | `DELETE /workspaces/api/waits/{waitId}` | - | none | yes for a project agent: its wait, where nothing was | - | write | generated | - |
 
 ## workspaces
 
