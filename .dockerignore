@@ -9,3 +9,6 @@ out/
 # reads none of them, and a changed baseline reference must not bust the Docker build cache.
 tapes/
 .baselines/
+# The packed Java CLI of a hand build: the Dockerfile packs the one it builds.
+internal/java/java.gz
+internal/java/java.sum

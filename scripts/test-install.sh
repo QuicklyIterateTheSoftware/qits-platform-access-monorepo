@@ -29,6 +29,7 @@ cleanup() {
 trap cleanup EXIT
 
 TEST_VERSION="2026.913.99"
+OLD_VERSION="2026.912.7"
 TEST_TOKEN="FAKE-ACCESS-TOKEN-DO-NOT-PRINT"
 STUB_MARKER="qits-test-stub-ran"
 
@@ -47,6 +48,7 @@ import os
 import sys
 
 VERSION = "$TEST_VERSION"
+OLD_VERSION = "$OLD_VERSION"
 TOKEN = "$TEST_TOKEN"
 STUB_MARKER = "$STUB_MARKER"
 
@@ -92,15 +94,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return
             self._send_json(200, '{"daemons":[{"name":"qits-platform-access-cli","latestVersion":"' + VERSION + '"}]}')
             return
-        if self.path == "/artifacts/daemons/qits-platform-access-cli/" + VERSION:
+        if self.path in ["/artifacts/daemons/qits-platform-access-cli/" + v for v in (VERSION, OLD_VERSION)]:
             if not self._authorized():
                 self._send_json(401, "{}")
                 return
+            binary = BINARY
+            if self.path.endswith("/" + OLD_VERSION):
+                binary = BINARY.replace(STUB_MARKER.encode(), STUB_MARKER.encode() + b"-old")
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
-            self.send_header("Content-Length", str(len(BINARY)))
+            self.send_header("Content-Length", str(len(binary)))
             self.end_headers()
-            self.wfile.write(BINARY)
+            self.wfile.write(binary)
             return
         self._send_json(404, "{}")
 
@@ -201,5 +206,29 @@ EXPECTED_SHIM="$(printf '#!/bin/sh\nexec %s docker-credential "$@"\n' "'$INSTALL
 [[ "$(cat "$SHIM")" == "$EXPECTED_SHIM" ]] || fail "docker-credential-qits is '$(cat "$SHIM")', expected '$EXPECTED_SHIM'"
 SHIM_OUTPUT="$("$SHIM" get </dev/null)"
 [[ "$SHIM_OUTPUT" == "$STUB_MARKER" ]] || fail "docker-credential-qits did not run the installed binary (got: $SHIM_OUTPUT)"
+
+# ---- a stated version ---------------------------------------------------------
+
+# Prints what install.sh says to QITS_CLI_VERSION=$1. The first code works now.
+install_version() {
+    printf 'fake-code\n' | env \
+        HOME="$WORKDIR/home" \
+        GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL" \
+        QITS_IDP_URL="http://127.0.0.1:$PORT" \
+        QITS_ARTIFACTS_URL="http://127.0.0.1:$PORT" \
+        QITS_GIT_HOST_URL="https://githost.test.example" \
+        QITS_INSTALL_DIR="$INSTALL_DIR" \
+        QITS_CLI_VERSION="$1" \
+        "$INSTALL_SCRIPT" 2>&1
+}
+OLD_OUTPUT="$(install_version "$OLD_VERSION")" || fail "QITS_CLI_VERSION=$OLD_VERSION failed: $OLD_OUTPUT"
+[[ "$("$INSTALL_DIR/qits")" == "$STUB_MARKER-old" ]] || fail "QITS_CLI_VERSION did not install that version"
+[[ "$OLD_OUTPUT" == *"QITS_AUTO_UPDATE=false"* ]] || fail "it did not say how to stay on the version"
+for WRONG in 2026.913.1 ../secret; do
+    if WRONG_OUTPUT="$(install_version "$WRONG")"; then
+        fail "QITS_CLI_VERSION=$WRONG was installed: $WRONG_OUTPUT"
+    fi
+    [[ "$("$INSTALL_DIR/qits")" == "$STUB_MARKER-old" ]] || fail "QITS_CLI_VERSION=$WRONG changed the installed file"
+done
 
 echo "PASS: install.sh installed the binary, showed the PATH hint, set up Git, wrote the Docker credential helper, and never printed the token."

@@ -1,5 +1,6 @@
 package eu.wohlben.qits.cli.tui.run;
 
+import eu.wohlben.qits.cli.access.agents.Detached;
 import eu.wohlben.qits.cli.access.observe.SafeText;
 
 import java.io.BufferedReader;
@@ -10,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -56,11 +58,16 @@ public final class CommandRunner {
     }
 
     /**
-     * This binary's own path. {@code /proc/self/exe} is the one that is right whatever the program
-     * was invoked as, and it is Linux-only, which is the slice this CLI targets. Where {@code /proc}
-     * is not mounted, {@link ProcessHandle}'s own answer is the fallback.
+     * The installed binary, so a child finds the Go commands too (qits-4482). When it is not known
+     * or was replaced: {@code /proc/self/exe}, Linux-only like this CLI, still runs what this
+     * process runs. Where {@code /proc} is not mounted, {@link ProcessHandle}'s own answer is the
+     * fallback.
      */
     public static String self() {
+        Optional<Path> installed = Detached.installed();
+        if (installed.isPresent()) {
+            return installed.get().toString();
+        }
         Path exe = Path.of("/proc/self/exe");
         if (Files.exists(exe)) {
             return exe.toString();

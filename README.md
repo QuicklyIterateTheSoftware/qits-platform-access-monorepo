@@ -123,6 +123,7 @@ Environment overrides:
   same way `qits` derives every other service's address (swap the idp host's first label).
 - `QITS_GIT_HOST_URL` — the git host's base URL. Default: derived the same way.
 - `QITS_INSTALL_DIR` — where to install. Default `~/.local/bin`.
+- `QITS_CLI_VERSION` — the version to install. Default: the latest. See "Going back" below.
 
 If the install directory is not on `PATH`, the script says so and prints the line to add:
 
@@ -235,6 +236,24 @@ tags and publishes the binary under, and the build filters `${project.version}` 
 the binary carries it). A build from a working tree therefore names the release it was branched
 from.
 
+**Going back to an earlier version.** Install it, and turn the automatic update off, or `qits` is on
+the newest version again within the hour:
+
+    QITS_CLI_VERSION=2026.1222.95213 ./install.sh
+    echo 'export QITS_AUTO_UPDATE=false' >> ~/.bashrc    # zsh: ~/.zshrc
+
+Scripts and services that do not read that file need the variable too: any `qits` started without it
+updates. Open a new shell, and restart what still runs the other version, such as `qits session-daemon`
+(`systemctl --user restart qits-session-daemon`). The store keeps the last two versions, and older
+ones that somebody downloaded in the last 90 days. Your sign-in stays. To go forward again, remove
+the line and run `qits update`.
+
+**What the file holds.** `qits` is a Go program that carries the Java CLI, which still answers most
+commands. The first command after an update unpacks it to `~/.cache/qits/cli/` (`$XDG_CACHE_HOME`
+when set), about 46 MB, once per version. In a workspace or without a usable home it goes to
+`qits-<uid>` in the temporary folder. Each start checks its content. A copy unused for a day goes with the next
+version, and you can delete the folder at any time.
+
 ## Build
 
     sdk env && ./mvnw package -Dnative -DskipTests   the binary for this host:
@@ -242,7 +261,8 @@ from.
     ./mvnw clean verify                              the tests; packages the pin jar and the
                                                      commands jar
     docker build --target binary --output type=local,dest=out -f docker/Dockerfile .
-                                                     the released form, static: out/qits
+                                                     the released form, static: out/qits, the
+                                                     Go program with the Java CLI inside
 
 Run all three from the repository root: it is a four-module Maven reactor. A root native build
 compiles two programs, the binary and the MCP service; `-pl platform-access-cli -am` (what the

@@ -162,7 +162,7 @@ public class RegistryLoginCommand extends PlatformCommand {
     boolean installDaemon;
 
     /** The running qits binary, beside which the Docker helper goes; a test hands its own. */
-    Supplier<Optional<Path>> binary = AutoUpdate::nativeBinary;
+    Supplier<Optional<Path>> binary = AutoUpdate::installedBinary;
 
     /** Whether a qits session-daemon runs for this session; a test says yes or no. */
     Predicate<SessionFile> daemonRunning = DaemonProbe::running;

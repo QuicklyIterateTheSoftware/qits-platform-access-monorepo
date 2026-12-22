@@ -4,7 +4,8 @@
 # What it does:
 #   0. Signs you in through the idp, the same way `qits login` does, and holds
 #      the access token in memory only.
-#   1. Finds the latest released version in qits-artifacts and downloads it.
+#   1. Finds the latest released version in qits-artifacts, or takes
+#      QITS_CLI_VERSION, and downloads it.
 #   2. Installs it as `qits` in the install directory.
 #   3. Checks whether the install directory is on PATH.
 #   4. Points Git's credential helper at the installed binary, the way
@@ -30,6 +31,8 @@
 #   QITS_GIT_HOST_URL    the git host's base URL (default: derived from the idp
 #                        URL, swapping the idp host label for `githost`)
 #   QITS_INSTALL_DIR     where to install (default ~/.local/bin)
+#   QITS_CLI_VERSION     the version to install (default: the latest). To stay on
+#                        it, also set QITS_AUTO_UPDATE=false in your shell.
 #
 # This script never prints or stores the access token. It needs bash, curl,
 # and one of jq or python3 to read JSON answers.
@@ -49,6 +52,11 @@ else
     exit 2
 fi
 INSTALL_DIR="${QITS_INSTALL_DIR:-$HOME/.local/bin}"
+VERSION="${QITS_CLI_VERSION:-}"
+if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+    echo "QITS_CLI_VERSION is no released version: 2026.1222.95213 is one." >&2
+    exit 2
+fi
 
 # ---- helpers ------------------------------------------------------------
 
@@ -303,20 +311,22 @@ done
 
 echo "Signed in."
 
-# ---- 1. find and download the latest version -----------------------------
+# ---- 1. find and download the version ------------------------------------
 
-echo "Finding the latest published version of $DAEMON_NAME..."
-LIST_URL="${ARTIFACTS_URL}/artifacts/api/repositories/daemons/daemons"
-LIST_BODY="$(printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- "$LIST_URL")" || {
-    echo "Cannot read the daemon list from $LIST_URL." >&2
-    exit 1
-}
-VERSION="$(latest_version_of "$DAEMON_NAME" <<<"$LIST_BODY")"
 if [[ -z "$VERSION" ]]; then
-    echo "No published version of $DAEMON_NAME was found at $LIST_URL." >&2
-    exit 1
+    echo "Finding the latest published version of $DAEMON_NAME..."
+    LIST_URL="${ARTIFACTS_URL}/artifacts/api/repositories/daemons/daemons"
+    LIST_BODY="$(printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- "$LIST_URL")" || {
+        echo "Cannot read the daemon list from $LIST_URL." >&2
+        exit 1
+    }
+    VERSION="$(latest_version_of "$DAEMON_NAME" <<<"$LIST_BODY")"
+    if [[ -z "$VERSION" ]]; then
+        echo "No published version of $DAEMON_NAME was found at $LIST_URL." >&2
+        exit 1
+    fi
+    echo "Latest version: $VERSION"
 fi
-echo "Latest version: $VERSION"
 
 mkdir -p "$INSTALL_DIR"
 TMP_TARGET="$(mktemp "${INSTALL_DIR}/.qits.XXXXXX")"
@@ -327,7 +337,10 @@ trap cleanup EXIT
 
 DOWNLOAD_URL="${ARTIFACTS_URL}/artifacts/daemons/${DAEMON_NAME}/${VERSION}"
 echo "Downloading $DOWNLOAD_URL..."
-printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- -o "$TMP_TARGET" "$DOWNLOAD_URL"
+printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- -o "$TMP_TARGET" "$DOWNLOAD_URL" || {
+    echo "Cannot download qits $VERSION. Nothing was installed." >&2
+    exit 1
+}
 
 if [[ ! -s "$TMP_TARGET" ]]; then
     echo "The download is empty. Nothing was installed." >&2
@@ -357,6 +370,9 @@ TARGET="${INSTALL_DIR}/qits"
 mv -f "$TMP_TARGET" "$TARGET"
 trap - EXIT
 echo "Installed qits $VERSION to $TARGET."
+if [[ -n "${QITS_CLI_VERSION:-}" ]]; then
+    echo "It updates itself to the latest version unless QITS_AUTO_UPDATE=false is set in your shell."
+fi
 
 # ---- 3. PATH check ----------------------------------------------------------
 

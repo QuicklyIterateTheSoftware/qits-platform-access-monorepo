@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Starts this binary again in the background and does not wait for it. What the hook and the status
@@ -13,6 +14,9 @@ import java.util.Optional;
  * automatic {@code qits update --background}.
  */
 public final class Detached {
+
+    /** {@code <process id>:<installed file>}, set by the Go qits that started this one (qits-4482). */
+    static final String INSTALLED = "QITS_CLI_INSTALLED";
 
     private Detached() {
     }
@@ -24,7 +28,7 @@ public final class Detached {
      */
     public static void start(List<String> args) {
         try {
-            Optional<Path> self = self();
+            Optional<Path> self = installed();
             if (self.isEmpty()) {
                 return;
             }
@@ -45,6 +49,25 @@ public final class Detached {
         } catch (Exception | LinkageError cannot) {
             // Nothing started this time.
         }
+    }
+
+    /**
+     * The qits file this workstation has installed: what to start again, and what other programs'
+     * configuration names. The Go qits unpacks this program elsewhere and says where it is itself;
+     * without that it is {@link #self()}.
+     */
+    public static Optional<Path> installed() {
+        String own = ProcessHandle.current().pid() + ":";
+        return installed(System.getenv(INSTALLED), own, Detached::self);
+    }
+
+    /** {@code own}: only the program that became this process knows its id, so no other value counts. */
+    static Optional<Path> installed(String said, String own, Supplier<Optional<Path>> self) {
+        if (said == null || !said.startsWith(own)) {
+            return self.get();
+        }
+        Path path = Path.of(said.substring(own.length()));
+        return path.isAbsolute() ? Optional.of(path) : Optional.empty();
     }
 
     /**
