@@ -1,0 +1,109 @@
+==== $ qits ideas list --project 00000000-0000-4000-8000-000000000004 (exit 0)
+  # a project with ideas
+  $ qits ideas list --project 00000000-0000-4000-8000-000000000004
+  QUALIFIED ID           STATUS   ARCHIVED  PRIORITY  TITLE                  UPDATED AT
+  contract-00000001-i-1  QUEUED   no        -         Faster builds          2026-01-01 00:00:00 UTC
+  contract-00000001-i-2  PLANNED  no        -         Share the build cache  2026-01-01 00:00:00 UTC
+
+==== $ qits ideas list --project 00000000-0000-4000-8000-000000000004 -o json | head -n 25 (exit 0)
+  $ qits ideas list --project 00000000-0000-4000-8000-000000000004 -o json | head -n 25
+  {
+    "ideas" : [ {
+      "id" : "00000000-0000-4000-8000-000000000003",
+      "qualifiedId" : "contract-00000001-i-1",
+      "projectId" : "00000000-0000-4000-8000-000000000004",
+      "title" : "Faster builds",
+      "description" : "Cache the dependencies between runs.\n\nShare the cache across runners.",
+      "enabledBy" : null,
+      "enabledByQualifiedId" : null,
+      "status" : "QUEUED",
+      "archived" : false,
+      "archiveReason" : null,
+      "archivedAt" : null,
+      "priority" : null,
+      "createdAt" : "2026-01-01T00:00:00Z",
+      "updatedAt" : "2026-01-01T00:00:00Z"
+    }, {
+      "id" : "00000000-0000-4000-8000-000000000002",
+      "qualifiedId" : "contract-00000001-i-2",
+      "projectId" : "00000000-0000-4000-8000-000000000004",
+      "title" : "Share the build cache",
+      "description" : null,
+      "enabledBy" : "00000000-0000-4000-8000-000000000003",
+      "enabledByQualifiedId" : "contract-00000001-i-1",
+      "status" : "PLANNED",
+
+==== $ qits ideas details --entity 00000000-0000-4000-8000-000000000003 (exit 0)
+  $ qits ideas details --entity 00000000-0000-4000-8000-000000000003
+  qualifiedId           contract-00000001-i-1
+  status                QUEUED
+  archived              no
+  priority              -
+  title                 Faster builds
+  archiveReason         -
+  enabledByQualifiedId  -
+  description           Cache the dependencies between runs. …
+  enables               1
+  inspired              1
+  createdAt             2026-01-01 00:00:00 UTC
+  updatedAt             2026-01-01 00:00:00 UTC
+
+==== $ echo '{"title": "Share the build cache across runners"}' | qits ideas update --entity 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ echo '{"title": "Share the build cache across runners"}' | qits ideas update --entity 00000000-0000-4000-800
+  0-000000000002
+  qualifiedId  contract-00000001-i-2
+  status       PLANNED
+  archived     no
+  priority     -
+  title        Share the build cache across runners
+  updatedAt    2026-01-01 00:00:00 UTC
+
+==== $ qits ideas archive --entity 00000000-0000-4000-8000-000000000002 --reason "Folded into the cache epic." (exit 0)
+  $ qits ideas archive --entity 00000000-0000-4000-8000-000000000002 --reason "Folded into the cache epic."
+  qualifiedId  contract-00000001-i-2
+  status       PLANNED
+  archived     yes
+  priority     -
+  title        Share the build cache
+  updatedAt    2026-01-01 00:00:00 UTC
+
+==== $ qits ideas unarchive --entity 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits ideas unarchive --entity 00000000-0000-4000-8000-000000000001
+  qualifiedId  contract-00000001-i-3
+  status       PLANNED
+  archived     no
+  priority     -
+  title        Nightly rebuilds
+  updatedAt    2026-01-01 00:00:00 UTC
+
+==== $ echo '{"project": "00000000-0000-4000-8000-000000000004", "title": "Faster builds. Fewer waits. Less cost"}' | qits ideas create (exit 1)
+  $ echo '{"project": "00000000-0000-4000-8000-000000000004", "title": "Faster builds. Fewer waits. Less cost"}'
+   | qits ideas create
+  POST https://projects.qits.example.test/projects/api/ideas answered HTTP 400: title has 2 '.' characters; at m
+  ost one, so one title is one sentence
+
+==== $ echo '{"project": "00000000-0000-4000-8000-000000000001", "title": "Faster builds"}' | qits ideas create (exit 0)
+  # a project with no work
+  $ echo '{"project": "00000000-0000-4000-8000-000000000001", "title": "Faster builds"}' | qits ideas create
+  qualifiedId  contract-00000001-i-1
+  status       PLANNED
+  archived     no
+  priority     -
+  title        Faster builds
+  updatedAt    2026-01-01 00:00:00 UTC
+
+==== $ qits ideas rank --entity 00000000-0000-4000-8000-000000000002 --below 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project with three ideas, one with a priority
+  $ qits ideas rank --entity 00000000-0000-4000-8000-000000000002 --below 00000000-0000-4000-8000-000000000001
+  QUALIFIED ID           PRIORITY
+  contract-00000001-i-1  2
+  contract-00000001-i-3  1
+
+==== $ qits ideas rank 2>&1 | head -n 5 (exit 0)
+  $ qits ideas rank 2>&1 | head -n 5
+  Missing required option: '--entity=<entity>'
+  Usage: qits ideas rank [-hV] [--above=<above>] [--below=<below>]
+         --entity=<entity> [-o=table|json]
+  Move an idea in its project's rank order: directly above or directly below
+  another.
+

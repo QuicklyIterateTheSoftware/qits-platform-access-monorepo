@@ -77,6 +77,8 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/attach    a terminal over a WebSocket: raw mode, size, Ctrl-], reconnects
     internal/claude    `qits agents claude`: the hook and the status line of Claude Code
     internal/contracts checks pacts/ (tests only)
+    internal/golden    reads a service's golden masters (tests and cmd/compare)
+    internal/tapes     plays tapes/ in a terminal (tests only), see "The tapes"
     internal/safetext  the width of a text in a terminal, and text without control characters
 
 - **The TUI names no command** (`TestNoCommandIsNamed`). A command in Go says with `Behaves` how it
@@ -150,6 +152,50 @@ exit code is not 0 when a command is `DIFFERENT`.
 - **The session, the messages, the JSON layout and the update** have tests of their own:
   `QITS_JAVA_CLI=<file> go test -tags javacli ./cmd/qits`.
 
+## The tapes
+
+A tape is a recording of the real `qits` in a terminal of 110x30, against a fake platform that answers
+from the services' golden masters. `tapes/<name>.tape` says what a person does,
+`tapes/golden/<name>.txt` is what they see. `TestTapes` plays all in parallel and compares the texts.
+
+**Every command needs a tape.** To add one, write a few lines, such as `tapes/toggles-cli.tape`:
+
+    # A comment. A state is the name of one in the golden masters.
+    state two toggles
+    $ qits toggles list
+    $ qits toggles show new-menu -o json | head -n 25
+
+or in the TUI, or for a command that asks or streams:
+
+    open toggles list
+    press Ctrl+R
+    see exit 0
+    type q
+
+Then write the texts, **read them**, and commit both:
+
+    QITS_GOLDEN_UPDATE=true go test ./cmd/qits -run TestTapes
+    QITS_TAPES_GIFS=/tmp/tapes go test ./cmd/qits -run TestTapes/toggles   # pictures to watch
+
+- **The steps:** `$` runs a shell line on an empty screen. `open` starts the TUI and goes to a command.
+  `type` types a text, `press` one key: Enter, Escape, Up, Down, Backspace, Ctrl+C. `see` waits for a
+  text that was not there before the keys; more than one space, and the frames, do not count. Before the
+  next `$`, `open` or `state`, and at the end, the player waits until the command has ended.
+- **Never wait for time.** Choose for `see` the last text that comes. The pauses a person needs are only
+  in the pictures' timing.
+- **In a text** `>` marks a highlighted row and `.` a dim one.
+- **An answer** is the one of the state, a refusal too, else any recorded success of the operation. A
+  request that no golden master answers fails the tape.
+- **A service that is new here:** `go get` its golden masters and add it in `internal/tapes/masters.go`.
+- **A command without a tape** stands in `unrecorded` (`cmd/qits/tapes_test.go`) with the reason.
+- **All is fixed:** a new home, a made-up person, UTC, C.UTF-8, and the clock `tapes.Clock` for a
+  command that asks `platform.Platform.Now`, never `time.Now`, for a time that it shows.
+- **In a release request** the platform's automation `cli-tapes` sources `tapes/prepare.sh` at each new
+  state of the branches. It commits changed texts, and uploads their pictures: `.baselines/` names them,
+  and the request shows both. So a bump of a golden master corrects the texts by itself. An agent or a
+  person approves the change. Only a tape that cannot be played, such as one whose state is gone, needs
+  a repair.
+
 ## The MCP service
 
 `qits mcp` (`internal/mcpserver`) serves the commands as tools at `https://mcp.qits.<domain>/mcp`. Agents
@@ -181,8 +227,7 @@ Only through a release request. `qits-release` reads `.config/qits/`; no step st
   `qits-platform-access-cli`, which `install.sh`, `qits update` and the workspace image download, and
   the MCP service as an image. Both come from `docker/Dockerfile`.
 - **`release-steps.yml`:** one step more. It writes the version, which the build reads, and the SBOM.
-- **Never add a `pom.xml`, `mvnw` or `tapes/prepare.sh`.** The platform starts Maven, or the
-  recording of terminals, for a repository that has them.
+- **Never add a `pom.xml` or `mvnw`.** The platform starts Maven for a repository that has them.
 - **No pin jar.** Up to 2026.1222.95213 a release also published
   `eu.wohlben.qits:qits-platform-access-cli-binary`, by which qits-workspace-oci pins the CLI. It has to pin
   the image `qits/qits-platform-access-mcp-service` instead: the same version, and `/work/qits` in it is the CLI.

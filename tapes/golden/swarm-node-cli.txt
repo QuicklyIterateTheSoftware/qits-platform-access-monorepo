@@ -1,0 +1,37 @@
+==== $ qits swarm containers list --node local --all (exit 0)
+  # a single-node swarm
+  $ qits swarm containers list --node local --all
+  NAME                                     IMAGE        STATE    STATUS        HEALTH     PORTS     ID
+  dev-qits-ci.1.k4g0nn1ld7o272jl7fciatg6m  registry.d…  running  Up 4 hours…   healthy    8080/tcp  b248472f7a8…
+  a-stopped-one                            registry.d…  exited   Exited (137…  unhealthy  -         aa11bb22cc3…
+
+==== $ qits swarm containers logs --node local --container dev-qits-ci.1.k4g0nn1ld7o272jl7fciatg6m (exit 0)
+  $ qits swarm containers logs --node local --container dev-qits-ci.1.k4g0nn1ld7o272jl7fciatg6m
+  the first line of the log
+  the last line of the log
+
+==== $ qits swarm images list --node local (exit 0)
+  $ qits swarm images list --node local
+  REPOSITORY                                TAG      SIZE   CREATED SINCE  CONTAINERS  ID
+  registry.dev.localhost:8080/qits/qits-ci  3e501b6  325MB  5 days ago     3           sha256:14beaf669b73
+
+==== $ qits swarm networks list --node local (exit 0)
+  $ qits swarm networks list --node local
+  NAME                                DRIVER   SCOPE  INTERNAL  IPV6  CREATED AT                    ID
+  qits-net                            overlay  swarm  no        no    2026-08-18 02:13:24 +0000 U…  mulnl3uqqi0h
+  qits-system-runner-leases-d2616b57  bridge   local  yes       no    2026-08-15 06:44:01.6717954…  c8c43a515890
+
+==== $ qits swarm volumes list --node local (exit 0)
+  $ qits swarm volumes list --node local
+  NAME                                                              DRIVER  SCOPE  UNUSED  MOUNTPOINT  CREATED A
+  T
+  qits-shared-m2                                                    local   local  no      /var/lib/…  -
+  qits-system-runner-work-ws-10207-d2616b57                         local   local  yes     /var/lib/…  -
+  3f49f7508f534e3614ffc3bdd2c240800f208996d8ce4deb0f2dd9dd5e5e4dc0  local   local  yes     /var/lib/…  -
+
+==== $ qits swarm volumes list --node no-such-node (exit 1)
+  # a swarm node this service cannot reach
+  $ qits swarm volumes list --node no-such-node
+  GET https://system.qits.example.test/system/api/nodes/no-such-node/volumes answered HTTP 409: only the local n
+  ode is reachable in this version
+

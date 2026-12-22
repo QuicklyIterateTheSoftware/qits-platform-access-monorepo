@@ -1,0 +1,85 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   events              Commands: names, show.                                                              │
+   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
+   │   maintenance         Jobs of qits-maintenance.                                                           │
+   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
+   │   observe             Commands: issues, rules, sources, store.                                            │
+   │   onboarding          Commands: audit, tokens.                                                            │
+   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /agent-mcp, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ agent-mcp ────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   credentials       ▸ The credentials of the agent MCP catalog: secrets a catalog entry names by key, sto │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits agent-mcp
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /credentials, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ agent-mcp ▸ credentials ──────────────────────────────────────────────────────────────────────────────────┐
+>  │   delete            ▸ Delete the credential stored under a key.                                           │
+   │   list                List the stored credentials' keys, with when and by whom each was last set. Never a │
+   │   set                 Store one credential under a key, replacing any stored before.                      │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits agent-mcp credentials
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ agent-mcp ▸ credentials ▸ list ───────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits agent-mcp credentials list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ agent-mcp ▸ credentials ▸ list ───────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits agent-mcp credentials list
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ KEY                UPDATED AT               UPDATED BY                                                    │
+   │ env.WEATHER_TOKEN  2026-01-01 00:00:00 UTC  contract-seeder                                               │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # an external MCP server in the catalog
+  $ qits tui
+

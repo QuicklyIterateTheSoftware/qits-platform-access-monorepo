@@ -1,0 +1,60 @@
+==== $ qits work block --entity contract-00000001-1 --reason "Waiting for the database team to confirm the new limit." (exit 0)
+  # a reported ticket
+  $ qits work block --entity contract-00000001-1 --reason "Waiting for the database team to confirm the new limi
+  t."
+  block.archetype    TICKET
+  block.status       REPORTED
+  block.blocked      yes
+  block.blockSource  EXPLICIT
+  block.blockReason  Waiting for the database team to confirm the new limit.
+
+==== $ echo '{"archetype": "TICKET", "title": "Raise the limit"}' | qits work replace --entity contract-00000001-1 (exit 0)
+  $ echo '{"archetype": "TICKET", "title": "Raise the limit"}' | qits work replace --entity contract-00000001-1
+  qualifiedId  contract-00000001-1
+  archetype    TICKET
+  status       REPORTED
+  outcome      -
+  blocked      no
+  unmetNeeds   -
+  tags         -
+  assignee     -
+  title        Database refuses connections during deploys
+  updatedAt    2026-01-01 00:00:00 UTC
+
+==== $ qits work delete --entity contract-00000001-1 (exit 0)
+  $ qits work delete --entity contract-00000001-1
+  success  yes
+
+==== $ qits work unblock --entity contract-00000001-9 --reason "The database team confirmed the new limit." (exit 0)
+  # a bug ticket in detail
+  $ qits work unblock --entity contract-00000001-9 --reason "The database team confirmed the new limit."
+  block.archetype    TICKET
+  block.status       IMPLEMENTING
+  block.blocked      no
+  block.blockSource  -
+  block.blockReason  -
+
+==== $ qits work dispatch --entity contract-00000001-1 --mode FLOW (exit 0)
+  # a ready for dev ticket
+  $ qits work dispatch --entity contract-00000001-1 --mode FLOW
+  dispatch.entityId  00000000-0000-4000-8000-000000000002
+  dispatch.mode      FLOW
+  dispatch.phase     implement
+  dispatch.branch    ticket/contract-00000001-1
+  dispatch.assignee  ws-agent-41
+
+==== $ qits work rank --entity contract-00000001-3 --below contract-00000001-1 (exit 0)
+  # three reported tickets, one with a priority
+  $ qits work rank --entity contract-00000001-3 --below contract-00000001-1
+  QUALIFIED ID         PRIORITY
+  contract-00000001-1  2
+  contract-00000001-3  1
+
+==== $ qits work refinement show --entity contract-00000001-1 (exit 0)
+  # a ticket with a design
+  $ qits work refinement show --entity contract-00000001-1
+  refinement.id             1
+  refinement.entityId       00000000-0000-4000-8000-000000000003
+  refinement.label          refining-export-invoices-as-csv
+  refinement.runtimeStatus  STARTING
+

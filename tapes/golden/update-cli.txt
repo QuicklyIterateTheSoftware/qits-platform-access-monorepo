@@ -1,0 +1,13 @@
+==== $ qits -V (exit 0)
+  $ qits -V
+  2026.101.120000
+
+==== $ qits update --check (exit 1)
+  $ qits update --check
+  The store at https://registry.qits.example.test/artifacts/api/repositories/daemons/daemons names no released v
+  ersion of qits-platform-access-cli.
+
+==== $ QITS_TOKEN=made-up QITS_DOMAIN=example.test qits update (exit 2)
+  $ QITS_TOKEN=made-up QITS_DOMAIN=example.test qits update
+  qits does not update itself in a workspace with QITS_TOKEN: the workspace's image decides which qits it has.
+

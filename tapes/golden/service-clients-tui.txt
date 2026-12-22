@@ -1,0 +1,69 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   events              Commands: names, show.                                                              │
+   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
+   │   maintenance         Jobs of qits-maintenance.                                                           │
+   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
+   │   observe             Commands: issues, rules, sources, store.                                            │
+   │   onboarding          Commands: audit, tokens.                                                            │
+   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /service-clients, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ service-clients ──────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   list              ▸ List the idp's service clients, oldest first: each one's id, when it was created, a │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits service-clients
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ service-clients ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits service-clients list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ service-clients ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits service-clients list
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ CLIENT ID          CREATED AT               ROTATED AT                                                    │
+   │ contract-00000001  2026-01-01 00:00:00 UTC  -                                                             │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a database service client
+  $ qits tui
+

@@ -1,0 +1,23 @@
+==== $ qits agent-mcp credentials list (exit 0)
+  # an external MCP server in the catalog
+  $ qits agent-mcp credentials list
+  KEY                UPDATED AT               UPDATED BY
+  env.WEATHER_TOKEN  2026-01-01 00:00:00 UTC  contract-seeder
+
+==== $ echo "Bearer made-up" | qits agent-mcp credentials set --key env.WEATHER_TOKEN (exit 0)
+  $ echo "Bearer made-up" | qits agent-mcp credentials set --key env.WEATHER_TOKEN
+  key        env.WEATHER_TOKEN
+  updatedAt  2026-01-01 00:00:00 UTC
+  updatedBy  dev
+
+==== $ qits agent-mcp credentials delete --key env.WEATHER_TOKEN (exit 0)
+  $ qits agent-mcp credentials delete --key env.WEATHER_TOKEN
+  Done.
+
+==== $ qits agent-mcp credentials delete --key env.WEATHER_TOKEN (exit 1)
+  # an MCP credential a catalog entry names
+  $ qits agent-mcp credentials delete --key env.WEATHER_TOKEN
+  DELETE https://projects.qits.example.test/projects/api/agent-mcp-catalog/credentials/env.WEATHER_TOKEN answere
+  d HTTP 400: `env.WEATHER_TOKEN` is still named by the catalog entries weather. Point them at another credentia
+  l or delete them first — deleting it here would leave them naming a credential that is not set.
+

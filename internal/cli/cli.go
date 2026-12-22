@@ -116,7 +116,7 @@ func (a *App) Catalog() (*catalog.Command, error) {
 // complete answers the script of `qits completions`, or makes a list for it.
 // Whatever goes wrong, it says nothing: a person is typing.
 func (a *App) complete(ctx context.Context, args []string) {
-	quiet := &platform.Platform{Env: a.Platform.Env, Err: io.Discard}
+	quiet := &platform.Platform{Env: a.Platform.Env, Err: io.Discard, Now: a.Platform.Now}
 	lists := &complete.Lists{Platform: quiet, Dir: a.Platform.Env.CacheFolders("completions")[0], Program: a.Program}
 	tree, _ := a.tree(a.Store.Parts())
 	if len(args) > 2 && args[0] == "list" {

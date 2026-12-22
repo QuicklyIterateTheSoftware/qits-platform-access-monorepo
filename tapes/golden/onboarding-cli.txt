@@ -1,0 +1,18 @@
+==== $ qits onboarding audit --token-id 00000000-0000-4000-8000-000000000001 (exit 0)
+  # an active device token
+  $ qits onboarding audit --token-id 00000000-0000-4000-8000-000000000001
+  AT                       OPERATION  OUTCOME  KIND    TOKEN ID                         ACTOR     REASON  DETAIL
+  2026-01-01 00:00:00 UTC  MINT       OK       DEVICE  00000000-0000-4000-8000-000000…  operator  -       -
+
+==== $ qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001
+  id     00000000-0000-4000-8000-000000000001
+  label  laptop
+  state  REVOKED
+
+==== $ qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001 (exit 1)
+  # a revoked device token
+  $ qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001
+  DELETE https://onboarding.qits.example.test/onboarding/api/tokens/00000000-0000-4000-8000-000000000001 answere
+  d HTTP 409: not-active: only an ACTIVE token can be revoked; this one is REVOKED
+

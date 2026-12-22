@@ -1,0 +1,73 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   events              Commands: names, show.                                                              │
+   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
+   │   maintenance         Jobs of qits-maintenance.                                                           │
+   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
+   │   observe             Commands: issues, rules, sources, store.                                            │
+   │   onboarding          Commands: audit, tokens.                                                            │
+   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /targets, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ targets ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   docker            ▸ A target's own docker containers and volumes: list and inspect them, read a contain │
+   │   leases              The leases a target or a slot type holds: list them, show one or end one.           │
+   │   swarm-services      List the services of the platform's own swarm: each service's name, mode, running a │
+   │   usage               Every target's live use, one row per node: whether its runner is online, CPU busy,  │
+   │   work-volumes        The volumes that keep a piece of work's state on the target it ran on: read them, b │
+   │                                                                                                           │
+  (4 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits targets
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /usage, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ targets ▸ usage ──────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits targets usage
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ targets ▸ usage ──────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --output          ▸ table                table json                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits targets usage
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ NAME  ONLINE  CONNECTION STATE  CPU BUSY PERCENT  CPU CORES  MEMORY USED BYTES  MEMORY TOTAL BYTES  RELEA │
+   │ lab   yes     CONNECTED         42.5              16         12884901888        34359738368         4000  │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a target reporting its usage
+  $ qits tui
+
