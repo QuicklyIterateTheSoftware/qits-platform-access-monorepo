@@ -128,18 +128,24 @@ written in Go.
     internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
 
 - **The hand-over:** `App.Run` gives a command to Java unless `owned` in `cmd/qits/main.go` names it,
-  also when Go has it. A task that moves a command adds it there. Java writes all help, `help skill`
-  and the TUI; the tasks that move those need the Java command tree in the index.
+  also when Go has it. Today that is `update`; a task that moves a command adds it there. `added` are
+  the commands only Go has: `mcp`. Java writes the help of its own commands, `help skill` and the TUI;
+  the tasks that move those need the Java command tree in the index.
 - **The Java copy** is at `~/.cache/qits/cli/<digest>/cli`, started through a link named `qits`, so
   `pgrep -x qits` finds it. Never name the file `qits*` or `java*`: Java would update it or do
   nothing in the background. Its content is checked on every start, in blocks on all cores.
 - **Write nothing into a workspace's home:** `HOME` is `/workspace` there, the repository is cloned
-  into it, and git refuses a folder that is not empty. So the copy goes to the temporary folder.
+  into it, and git refuses a folder that is not empty. So `Env.CacheFolders` puts both caches, the copy and the commands, in the
+  temporary folder there.
 - **The installed path** reaches Java in `QITS_CLI_INSTALLED` as `<process id>:<path>`; Java ignores
   another process's id (`Detached.installed`). Java code that names qits to another program, or
   starts it again, uses that and never `/proc/self/exe`.
 - **Build with Java inside:** `go run ./cmd/onefile pack <java binary>`, then
-  `go build -tags withjava ./cmd/qits`. A plain `go build` has no Java and knows only the Go commands.
+  `go build -tags withjava ./cmd/qits`. A plain `go build` has no Java, so Go answers all it has: the
+  build for tests of the generated commands.
+- **Compare with Java:** `scripts/compare-live.py <plain Go build> <Java qits>` runs the generated GET
+  commands against the live platform and lists what differs. It never writes. A new GET command that
+  needs an argument needs a line there.
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
 - **Parsing is our own**, not the library's `Action.Parse`: messages and exit codes are picocli's, and
