@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
@@ -168,6 +169,10 @@ func live(s *services) *host {
 			request.Header.Set("Accept", accept)
 		}
 		response, err := s.platform.Send(r.Context(), request)
+		for again := 0; err != nil && again < 2; again++ { // a full run makes many calls at once
+			time.Sleep(time.Second)
+			response, err = s.platform.Send(r.Context(), request)
+		}
 		if err != nil {
 			h.fault("%s cannot be read: %v", app, err)
 			return answer{status: http.StatusBadGateway}
