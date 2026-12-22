@@ -8,12 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -24,34 +22,9 @@ var zero = 0.0
 // Commands are all of this package.
 func Commands() []handwritten.Command {
 	return append([]handwritten.Command{
-		command(listText, nil, list),
-		command(showText, byName, show),
-		secret(createText, nil, "declared"),
-		secret(rotateTokenText, byName, "rotated the registration token of"),
-		command(updateText, first(change, byName), updated),
-		command(recalculateText, byName, func(call *handwritten.Call, v *answer.Value) { fields(call, v, -1) }),
-		command(resetMirrorText, first(lower("mirror"), byName), says("Asked target %s to reset the mirror. Its runner does it when it is connected.")),
-		command(greenlightText, byName, func(call *handwritten.Call, v *answer.Value) {
-			outcome := "out of quarantine"
-			if v.True("quarantined") {
-				outcome = "still quarantined"
-			}
-			fmt.Fprintf(call.Out, "Target %s is %s.\n", name(call), outcome)
-		}),
-		command(healthcheckText, byName, says("Queued a health check on target %s.")),
-		command(loginCheckText, byName, says("Asked target %s to check its sign-in.")),
-		command(deleteText, byName, says("Deleted target %s.")),
-		command(leasesText, byName, leases),
-		command(workVolumesListText, byName, workVolumes),
-		command(maintenanceStartText, first(window, byName), started),
-		command(maintenanceEndText, byName, ended),
-		command(maintenanceScheduleAddText, first(schedule, byName), func(call *handwritten.Call, v *answer.Value) {
-			fmt.Fprintf(call.Out, "Added the maintenance schedule %s to target %s: %s.\n", v.Cell("id"), name(call), scheduled(v))
-		}),
-		command(maintenanceScheduleListText, byName, schedules),
-		command(maintenanceScheduleRemoveText, byName, says("Removed the maintenance schedule from target %s.")),
-		command(runnerImageSetText, byName, runnerImage),
-		command(runnerImageClearText, byName, runnerImage),
+		secret(createText, "declared"),
+		secret(rotateTokenText, "rotated the registration token of"),
+		command(updateText, change, updated),
 		signIn,
 	}, docker()...)
 }
@@ -60,64 +33,19 @@ func command(text index.Command, before operation.Before, show operation.Show) h
 	return operation.Command(app, text, before, show)
 }
 
-// first runs the checks that need no call before the lookup.
-func first(checks ...operation.Before) operation.Before {
-	return func(ctx context.Context, call *handwritten.Call) error {
-		for _, check := range checks {
-			if err := check(ctx, call); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-}
-
-// given keeps what the person typed for --target, for what is said later.
-const given = "target as given"
-
-// byName puts the id in the place of the target's name.
-func byName(ctx context.Context, call *handwritten.Call) error {
-	wanted := call.Text("target")
-	if wanted == "" {
-		return nil // optional, or refused before
-	}
-	id, err := resolve.Target(ctx, call.Platform, wanted)
-	call.Line.Values[given], call.Line.Values["target"] = wanted, id
-	return err
-}
-
-func name(call *handwritten.Call) string { return safetext.Line(call.Text(given)) }
-
-// says prints a sentence about the target.
-func says(sentence string) operation.Show {
-	return func(call *handwritten.Call, _ *answer.Value) { fmt.Fprintf(call.Out, sentence+"\n", name(call)) }
-}
-
-func lower(key string) operation.Before {
-	return func(_ context.Context, call *handwritten.Call) error {
-		call.Line.Values[key] = strings.ToLower(call.Text(key))
-		return nil
-	}
-}
-
 // secret is a command whose answer holds a one-time token. The install line
 // that carries it goes to stdout alone, and no message quotes the answer.
-func secret(text index.Command, before operation.Before, did string) handwritten.Command {
-	c := command(text, before, nil)
+func secret(text index.Command, did string) handwritten.Command {
+	c := command(text, nil, nil)
 	c.NoMCP = "it prints a one-time token"
 	c.Run = func(ctx context.Context, call *handwritten.Call) error {
-		if before != nil {
-			if err := before(ctx, call); err != nil {
-				return err
-			}
-		}
 		v, err := operation.Ask(ctx, call, app)
 		if err != nil {
 			return err
 		}
 		named := safetext.Line(v.Text("target.name"))
 		if named == "" {
-			named = name(call) + safetext.Line(call.Text("name"))
+			named = safetext.Line(call.Text("target") + call.Text("name"))
 		}
 		described := named
 		line := safetext.Line(v.Text("installLine"))

@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T13:54:50Z",
+ "madeAt": "2026-12-22T18:06:33Z",
  "services": [
   {
    "service": "certificates",
@@ -4726,7 +4726,6 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"ac5c67b70dfe280c153e62d82c87dccb2aa845fae301d4483b78b28da3879cb7\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -4762,7 +4761,7 @@
     "targets": {
      "summary": "The execution targets qits-system-runner runs on, their leases, their docker resources and their maintenance windows.",
      "notes": [
-      "A target is named by its name or its id (`qits targets list` shows both).",
+      "A target is named by its name (`qits targets list`).",
       "Reading is open to qits:agent, except for the docker commands and a sign-in.",
       "Declaring, rotating a registration token, updating, recalculating, resetting a node mirror, lifting a quarantine, deleting, signing in, and setting or clearing a runner image need qits:admin, qits:admin-agent or qits:desk-admin. qits:agent, qits:desk and qits:system are refused (HTTP 403).",
       "Asking for a health check or a login check needs one of those or qits:system.",
@@ -4780,8 +4779,29 @@
       "An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***."
      ]
     },
+    "targets docker gc": {
+     "summary": "Free a target's disk: remove its unused images, its unused volumes or prune its build cache, as far as the target's host cleanup scope allows (OWN: dangling images and build cache only; NODE: also unused, unpinned tagged images and anonymous unused volumes; `qits targets update --host-cleanup OWN|NODE`).",
+     "notes": [
+      "Every command is a DRY RUN unless given --no-dry-run: it reports what would go and removes nothing."
+     ]
+    },
     "targets leases": {
      "summary": "The leases a target or a slot type holds: list them, show one or end one."
+    },
+    "targets maintenance": {
+     "summary": "A target's maintenance windows. While a window holds a target, it is granted no new lease; its running leases finish (drain, the default) or are ended when the window starts (--end-leases). `start` and `end` set and end the target's one ad hoc window, now or from a time, until a time or until ended; `schedule add|list|remove` are its recurring windows (days of the week, a start and an end in a time zone), which always drain.",
+     "notes": [
+      "`qits targets show` says which window holds a target and until when; `qits targets maintenance schedule list` says when its schedules next start."
+     ]
+    },
+    "targets maintenance schedule": {
+     "summary": "A target's recurring maintenance windows: on the given days of the week, from a start to an end time in a time zone. A scheduled window always drains: running leases finish, and nothing new is granted while it holds."
+    },
+    "targets runner-image": {
+     "summary": "Pin one target's runner to an image of its own, instead of the version the service pins for every target. `set` names the image; `clear` returns the target to the service pin. A connected runner on another version is drained (no new leases) and told to upgrade to the image before the command answers; a target with no runner connected takes it at its runner's next hello. `qits targets show` shows the effective pin: its version, its image and its source, TARGET for the target's own image and SERVICE for the service pin.",
+     "notes": [
+      "The image must be a tag of the runner's repository at the service pin's registry, <registry>/qits/qits-system-runner:<tag> or <registry>/qits/qits-system-runner-go:<tag>."
+     ]
     },
     "targets work-volumes": {
      "summary": "The volumes that keep a piece of work's state on the target it ran on: read them, by owner and target, or purge one so that work is free to run on any target again.",
@@ -4909,7 +4929,7 @@
         "--node"
        ],
        "type": "string",
-       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
        "required": true,
        "completes": "swarm nodes list"
       }
@@ -4970,7 +4990,7 @@
         "--node"
        ],
        "type": "string",
-       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
        "required": true,
        "completes": "swarm nodes list"
       },
@@ -5024,7 +5044,7 @@
         "--node"
        ],
        "type": "string",
-       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
        "required": true,
        "completes": "swarm nodes list"
       }
@@ -5070,7 +5090,7 @@
         "--node"
        ],
        "type": "string",
-       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
        "required": true,
        "completes": "swarm nodes list"
       }
@@ -5111,14 +5131,14 @@
      "answerType": "application/json",
      "output": {
       "columns": [
-       "id",
        "hostname",
        "role",
        "status",
        "availability",
        "managerStatus",
        "engineVersion",
-       "self"
+       "self",
+       "id"
       ]
      }
     },
@@ -5342,7 +5362,7 @@
         "--node"
        ],
        "type": "string",
-       "description": "The node's id, or local for the node qits-system runs on, the only one that can be read.",
+       "description": "The node's hostname, or local for the node qits-system runs on, the only one that can be read.",
        "required": true,
        "completes": "swarm nodes list"
       }
@@ -5358,6 +5378,38 @@
        "createdAt"
       ]
      }
+    },
+    {
+     "command": "targets delete",
+     "summary": "Decommission a target: retire its runner and give its credentials back.",
+     "notes": [
+      "A target that still holds a lease that has not ended is refused: HTTP 409 TARGET_BUSY."
+     ],
+     "examples": [
+      "qits targets delete --target localhost"
+     ],
+     "operationId": "deleteTarget",
+     "method": "DELETE",
+     "path": "/system/api/targets/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ]
     },
     {
      "command": "targets docker audit",
@@ -5386,8 +5438,9 @@
         "--target"
        ],
        "type": "string",
-       "description": "The target's name or id.",
-       "required": true
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
       },
       {
        "key": "limit",
@@ -5446,8 +5499,9 @@
         "--target"
        ],
        "type": "string",
-       "description": "The target's name or id.",
-       "required": true
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
       }
      ],
      "seconds": 150,
@@ -5460,6 +5514,261 @@
        "Active",
        "Size",
        "Reclaimable"
+      ]
+     }
+    },
+    {
+     "command": "targets docker gc build-cache",
+     "summary": "Prune a target's build cache, the host's and each builder's, down to what --keep-storage-bytes and --builder-keep-storage-bytes leave. It prunes on every host cleanup scope.",
+     "notes": [
+      "A DRY RUN unless given --no-dry-run. Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back.",
+      "Left out, each size is the runner's default. A dry run reports what it would prune down to in the detail and reclaims 0 bytes.",
+      "HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s."
+     ],
+     "examples": [
+      "qits targets docker gc build-cache --target localhost",
+      "qits targets docker gc build-cache --target localhost --no-dry-run --keep-storage-bytes 10737418240"
+     ],
+     "operationId": "gcTargetBuildCache",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/docker/gc/build-cache",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.builderKeepStorageBytes",
+       "in": "body",
+       "name": "builderKeepStorageBytes",
+       "options": [
+        "--builder-keep-storage-bytes"
+       ],
+       "type": "integer",
+       "description": "What each builder's cache is pruned down to, at least 0; absent or null is the runner's default",
+       "minimum": 0
+      },
+      {
+       "key": "body.dryRun",
+       "in": "body",
+       "name": "dryRun",
+       "options": [
+        "--no-dry-run",
+        "--dry-run"
+       ],
+       "type": "boolean",
+       "description": "A dry run, the default, reports what would go and removes nothing. false (--no-dry-run) removes",
+       "default": true,
+       "negate": true
+      },
+      {
+       "key": "body.keepStorageBytes",
+       "in": "body",
+       "name": "keepStorageBytes",
+       "options": [
+        "--keep-storage-bytes"
+       ],
+       "type": "integer",
+       "description": "What the host's build cache is pruned down to, at least 0; absent or null is the runner's default",
+       "minimum": 0
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "seconds": 620,
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "scope",
+       "dryRun",
+       "host.reclaimedBytes",
+       "host.detail",
+       "host.error",
+       "builders"
+      ]
+     }
+    },
+    {
+     "command": "targets docker gc images",
+     "summary": "Remove a target's unused images within its host cleanup scope. OWN removes only dangling images; NODE also removes unused tagged images nothing pins. An image in use, younger than --min-age, or named by --keep or --keep-prefix is always kept.",
+     "notes": [
+      "A DRY RUN unless given --no-dry-run. Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back.",
+      "Kept reasons: IN_USE, PROTECTED, PINNED, TOO_YOUNG, OUT_OF_SCOPE. Removed: DANGLING, UNPINNED.",
+      "-o json prints the whole report.",
+      "HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s."
+     ],
+     "examples": [
+      "qits targets docker gc images --target localhost",
+      "qits targets docker gc images --target localhost --min-age PT6H --keep-prefix registry.qits.wohlben.eu/qits/workspace:2026",
+      "qits targets docker gc images --target localhost --no-dry-run -o json"
+     ],
+     "operationId": "gcTargetImages",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/docker/gc/images",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.dryRun",
+       "in": "body",
+       "name": "dryRun",
+       "options": [
+        "--no-dry-run",
+        "--dry-run"
+       ],
+       "type": "boolean",
+       "description": "A dry run, the default, reports what would go and removes nothing. false (--no-dry-run) removes",
+       "default": true,
+       "negate": true
+      },
+      {
+       "key": "body.keep",
+       "in": "body",
+       "name": "keep",
+       "options": [
+        "--keep"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "Image references kept PINNED"
+      },
+      {
+       "key": "body.keepPrefixes",
+       "in": "body",
+       "name": "keepPrefixes",
+       "options": [
+        "--keep-prefix"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "Reference prefixes whose images are kept PINNED"
+      },
+      {
+       "key": "body.minAge",
+       "in": "body",
+       "name": "minAge",
+       "options": [
+        "--min-age"
+       ],
+       "type": "string",
+       "description": "An ISO-8601 duration (PT2H, P1D): an image younger than it is kept TOO_YOUNG. Absent, null or blank is the runner's default"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "seconds": 620,
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "scope",
+       "dryRun",
+       "examined",
+       "removed",
+       "kept",
+       "failed",
+       "bytesReclaimed",
+       "stopped"
+      ]
+     }
+    },
+    {
+     "command": "targets docker gc volumes",
+     "summary": "Remove a target's anonymous unused volumes, within its host cleanup scope: only NODE removes any. A named volume, a volume in use or one younger than --min-age is kept.",
+     "notes": [
+      "A DRY RUN unless given --no-dry-run. Every call is audited, refusals and timeouts included; `qits targets docker audit` reads the rows back.",
+      "Kept reasons: IN_USE, NAMED, TOO_YOUNG, OUT_OF_SCOPE. Removed: ANONYMOUS_UNUSED.",
+      "-o json prints the whole report.",
+      "HTTP 404: no such target. HTTP 409 TARGET_OFFLINE: the target is not connected; HTTP 409 RUNNER_TOO_OLD: its runner predates host cleanup. HTTP 400: a bad option. HTTP 502 DOCKER_FAILED: the runner failed. HTTP 504 DOCKER_TIMEOUT: no answer within 615 s."
+     ],
+     "examples": [
+      "qits targets docker gc volumes --target localhost",
+      "qits targets docker gc volumes --target localhost --no-dry-run --min-age PT1H"
+     ],
+     "operationId": "gcTargetVolumes",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/docker/gc/volumes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.dryRun",
+       "in": "body",
+       "name": "dryRun",
+       "options": [
+        "--no-dry-run",
+        "--dry-run"
+       ],
+       "type": "boolean",
+       "description": "A dry run, the default, reports what would go and removes nothing. false (--no-dry-run) removes",
+       "default": true,
+       "negate": true
+      },
+      {
+       "key": "body.minAge",
+       "in": "body",
+       "name": "minAge",
+       "options": [
+        "--min-age"
+       ],
+       "type": "string",
+       "description": "An ISO-8601 duration (PT1H): a volume younger than it is kept TOO_YOUNG. Absent, null or blank is the runner's default"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "seconds": 620,
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "scope",
+       "dryRun",
+       "examined",
+       "removedByReason",
+       "keptByReason",
+       "failed"
       ]
      }
     },
@@ -5501,8 +5810,9 @@
         "--target"
        ],
        "type": "string",
-       "description": "The target's name or id.",
-       "required": true
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
       }
      ],
      "answerType": "application/json"
@@ -5535,8 +5845,9 @@
         "--target"
        ],
        "type": "string",
-       "description": "The target's name or id.",
-       "required": true
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
       }
      ],
      "answerType": "application/json",
@@ -5585,8 +5896,9 @@
         "--target"
        ],
        "type": "string",
-       "description": "The target's name or id.",
-       "required": true
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
       }
      ],
      "answerType": "application/json",
@@ -5634,8 +5946,9 @@
         "--target"
        ],
        "type": "string",
-       "description": "The target's name or id.",
-       "required": true
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
       }
      ],
      "answerType": "application/json",
@@ -5684,11 +5997,177 @@
         "--target"
        ],
        "type": "string",
-       "description": "The target's name or id.",
-       "required": true
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
       }
      ],
      "answerType": "application/json"
+    },
+    {
+     "command": "targets greenlight",
+     "summary": "Lift a target's quarantine. The service quarantines a target itself, after a failed health check, or when it registers.",
+     "examples": [
+      "qits targets greenlight --target localhost"
+     ],
+     "operationId": "greenlightTarget",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/greenlight",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "quarantined",
+       "quarantineReason"
+      ]
+     }
+    },
+    {
+     "command": "targets healthcheck",
+     "summary": "Ask a connected target for a health check now. The result arrives with a later `qits targets show`.",
+     "notes": [
+      "A disconnected target is refused: HTTP 409 TARGET_UNAVAILABLE."
+     ],
+     "examples": [
+      "qits targets healthcheck --target localhost"
+     ],
+     "operationId": "requestTargetHealthCheck",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/healthcheck",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "requestId"
+      ]
+     }
+    },
+    {
+     "command": "targets leases",
+     "summary": "Leases, oldest first: filter by target, slot type (workspace, desk or release) or state. Each lease shows its work key and, for a release lease, the MB of release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end ends one.",
+     "notes": [
+      "qits:system reads only its own leases."
+     ],
+     "examples": [
+      "qits targets leases",
+      "qits targets leases --target localhost",
+      "qits targets leases --type workspace --state RUNNING",
+      "qits targets leases --type release",
+      "qits targets leases --type release --state QUEUED"
+     ],
+     "operationId": "listLeases",
+     "method": "GET",
+     "path": "/system/api/leases",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "slotType",
+       "in": "query",
+       "name": "slotType",
+       "options": [
+        "--type"
+       ],
+       "type": "string",
+       "description": "Only the leases of this slot type.",
+       "enum": [
+        "WORKSPACE",
+        "DESK",
+        "RELEASE",
+        "IMAGE_BUILD"
+       ]
+      },
+      {
+       "key": "state",
+       "in": "query",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "Only the leases in this state.",
+       "enum": [
+        "QUEUED",
+        "GRANTED",
+        "RUNNING",
+        "EXITED",
+        "FAILED",
+        "ENDING",
+        "ENDED"
+       ]
+      },
+      {
+       "key": "targetId",
+       "in": "query",
+       "name": "targetId",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "Only the leases on this target, by its name.",
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "slotType",
+       "ownerApp",
+       "ownerRef",
+       "workKey",
+       "state",
+       "targetName",
+       "releaseMemory",
+       "detail",
+       "resolvers",
+       "resolversStale",
+       "requestedAt"
+      ]
+     }
     },
     {
      "command": "targets leases end",
@@ -5826,6 +6305,808 @@
      }
     },
     {
+     "command": "targets list",
+     "summary": "Every target, by name: its connection, version, slots, release memory, login, quarantine, maintenance and host cleanup scope.",
+     "notes": [
+      "CONNECTION STATE UPGRADING: its runner takes no new leases, finishes its running ones, then restarts at the new version.",
+      "A reservation is a floor, not a limit: a type may use more while shared slots are free.",
+      "HOST CLEANUP is what its runner may clean on its node, OWN or NODE (`qits targets docker gc`).",
+      "Release memory is the MB a target offers to release work, and what its release leases take of it. RELEASE MEMORY QUEUED are the release leases that wait for it: they wait for any target, so the number is the same on each."
+     ],
+     "examples": [
+      "qits targets list",
+      "qits targets list -o json"
+     ],
+     "operationId": "listTargets",
+     "method": "GET",
+     "path": "/system/api/targets",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "connectionState",
+       "quarantined",
+       "maintenance.active",
+       "used.workspace",
+       "used.desk",
+       "slotsTotal",
+       "login.claude",
+       "login.kimi",
+       "releaseMemory.used",
+       "releaseMemory.total",
+       "releaseMemory.queued",
+       "runnerVersion",
+       "reservations.workspace",
+       "reservations.desk",
+       "maintenance.until",
+       "hostCleanup"
+      ]
+     }
+    },
+    {
+     "command": "targets login-check",
+     "summary": "Ask a connected target to probe its credential volume's sign-in again. The result shows in a later `qits targets show` or `qits targets list`.",
+     "notes": [
+      "A disconnected target is refused: HTTP 409 TARGET_UNAVAILABLE."
+     ],
+     "examples": [
+      "qits targets login-check --target localhost"
+     ],
+     "operationId": "requestTargetLoginCheck",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/login-check",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ]
+    },
+    {
+     "command": "targets maintenance end",
+     "summary": "End a target's ad hoc maintenance window now, whether it is active or still to start. Its schedules stay: `qits targets maintenance schedule remove` removes one.",
+     "notes": [
+      "A target with no ad hoc window is answered the same, and nothing changes."
+     ],
+     "examples": [
+      "qits targets maintenance end --target lab"
+     ],
+     "operationId": "clearTargetMaintenance",
+     "method": "DELETE",
+     "path": "/system/api/targets/{id}/maintenance",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "maintenance.active",
+       "maintenance.until",
+       "maintenanceWindow.startsAt",
+       "maintenanceWindow.until",
+       "maintenanceWindow.leases",
+       "maintenanceWindow.reason"
+      ]
+     }
+    },
+    {
+     "command": "targets maintenance schedule add",
+     "summary": "Add a recurring maintenance window to a target: on --days (every day when left out), from --start to --end, local time in --zone. An --end at or before --start ends the next day (22:00 to 06:00 runs over midnight); equal to --start is a whole day.",
+     "notes": [
+      "--days takes MON..SUN or the whole names, any case, comma-separated.",
+      "HTTP 400: an unknown zone, or a target that holds 32 schedules already.",
+      "-o json prints the schedule as the service answers it."
+     ],
+     "examples": [
+      "qits targets maintenance schedule add --target lab --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason 'nightly backups'",
+      "qits targets maintenance schedule add --target lab --start 03:00 --end 04:00 --zone UTC"
+     ],
+     "operationId": "addTargetMaintenanceSchedule",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/maintenance/schedules",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.days",
+       "in": "body",
+       "name": "days",
+       "options": [
+        "--days"
+       ],
+       "type": "array",
+       "items": "string",
+       "description": "The days a window starts on, in any case. Absent or empty is every day",
+       "enum": [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT",
+        "SUN",
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY"
+       ]
+      },
+      {
+       "key": "body.end",
+       "in": "body",
+       "name": "end",
+       "options": [
+        "--end"
+       ],
+       "type": "string",
+       "description": "When each window ends, HH:mm local time in zone. At or before start ends on the next day (22:00 to 06:00 runs over midnight); equal to start is a whole day",
+       "required": true
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, at most 1024 characters"
+      },
+      {
+       "key": "body.start",
+       "in": "body",
+       "name": "start",
+       "options": [
+        "--start"
+       ],
+       "type": "string",
+       "description": "When each window starts, HH:mm local time in zone",
+       "required": true
+      },
+      {
+       "key": "body.zone",
+       "in": "body",
+       "name": "zone",
+       "options": [
+        "--zone"
+       ],
+       "type": "string",
+       "description": "The IANA time zone the times are read in, such as Europe/Berlin",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "days",
+       "start",
+       "end",
+       "zone",
+       "nextStartsAt",
+       "reason",
+       "createdBy"
+      ]
+     }
+    },
+    {
+     "command": "targets maintenance schedule list",
+     "summary": "A target's recurring maintenance windows, oldest first: each one's id, days, start, end, zone, next start, reason and who added it.",
+     "examples": [
+      "qits targets maintenance schedule list --target lab",
+      "qits targets maintenance schedule list --target lab -o json"
+     ],
+     "operationId": "listTargetMaintenanceSchedules",
+     "method": "GET",
+     "path": "/system/api/targets/{id}/maintenance/schedules",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "days",
+       "start",
+       "end",
+       "zone",
+       "nextStartsAt",
+       "reason",
+       "createdBy"
+      ]
+     }
+    },
+    {
+     "command": "targets maintenance schedule remove",
+     "summary": "Remove one of a target's recurring maintenance windows. A window of it that holds the target now ends with it.",
+     "notes": [
+      "`qits targets maintenance schedule list` shows each schedule's id. HTTP 404: no such schedule on that target."
+     ],
+     "examples": [
+      "qits targets maintenance schedule remove --target lab --schedule 3f2a9c1e-0000-4000-8000-000000000003"
+     ],
+     "operationId": "removeTargetMaintenanceSchedule",
+     "method": "DELETE",
+     "path": "/system/api/targets/{id}/maintenance/schedules/{scheduleId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      },
+      {
+       "key": "scheduleId",
+       "in": "path",
+       "name": "scheduleId",
+       "options": [
+        "--schedule"
+       ],
+       "type": "string",
+       "description": "The schedule's id, as the list of the schedules shows it.",
+       "required": true,
+       "completes": "targets maintenance schedule list"
+      }
+     ]
+    },
+    {
+     "command": "targets maintenance start",
+     "summary": "Put a target in maintenance: set its ad hoc window, now or from --starts-at, until --until or until `qits targets maintenance end`. While it holds, the target is granted no new lease; its running leases finish (drain), or with --end-leases are ended when the window starts. A target has one ad hoc window: starting another replaces it.",
+     "notes": [
+      "--until and --starts-at take an instant (2026-12-17T18:00:00Z, or with an offset) or a duration (2h, 90m, 1d, 1h30m, PT2H). A duration in --until counts from --starts-at when given, else from now.",
+      "HTTP 400: a malformed time, an --until not after the start and now, or a reason over 1024 characters."
+     ],
+     "examples": [
+      "qits targets maintenance start --target lab --until 2h --reason 'kernel upgrade'",
+      "qits targets maintenance start --target lab --starts-at 2026-12-18T22:00:00Z --until 4h",
+      "qits targets maintenance start --target lab --end-leases"
+     ],
+     "operationId": "setTargetMaintenance",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/maintenance",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.endLeases",
+       "in": "body",
+       "name": "endLeases",
+       "options": [
+        "--end-leases"
+       ],
+       "type": "boolean",
+       "description": "End the target's running leases when the window starts, rather than let them finish. true is leases END, false is DRAIN"
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why, at most 1024 characters; shown to whoever reads the target"
+      },
+      {
+       "key": "body.startsAt",
+       "in": "body",
+       "name": "startsAt",
+       "options": [
+        "--starts-at"
+       ],
+       "type": "string",
+       "description": "When the window starts: an ISO-8601 instant, or a duration from now such as 30m, 2h, 1d or PT2H. Absent is now"
+      },
+      {
+       "key": "body.until",
+       "in": "body",
+       "name": "until",
+       "options": [
+        "--until"
+       ],
+       "type": "string",
+       "description": "When the window ends by itself: an ISO-8601 instant after its start and after now, or a duration such as 2h, which counts from its start. Absent: until somebody ends it"
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "maintenance.active",
+       "maintenance.until",
+       "maintenanceWindow.startsAt",
+       "maintenanceWindow.until",
+       "maintenanceWindow.leases",
+       "maintenanceWindow.reason"
+      ]
+     }
+    },
+    {
+     "command": "targets recalculate",
+     "summary": "Work a target's slots total out again now, from its memory, the operator's slots setting and what its runner reported, and print the target as `qits targets show` does. The service does this itself on the runner's hello, on a memory report that moved, on an update and at every boot; this is for when a slot type's price (its last charge there) has moved since. A total that moves is sent to the target's runner and may grant leases that were waiting.",
+     "notes": [
+      "The slots total is the smaller of the operator's setting (`qits targets update --slots`) and what the target's memory holds, else what its runner reported."
+     ],
+     "examples": [
+      "qits targets recalculate --target localhost",
+      "qits targets recalculate --target localhost -o json"
+     ],
+     "operationId": "recalculateTargetSlots",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/slots/recalculate",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "name",
+       "description",
+       "connectionState",
+       "connectedSince",
+       "upgradingFrom",
+       "upgradingTo",
+       "upgradingSince",
+       "runnerVersion",
+       "reservations.workspace",
+       "reservations.desk",
+       "maximums.workspace",
+       "maximums.desk",
+       "used.workspace",
+       "used.desk",
+       "slotsTotal",
+       "slots.source",
+       "slots.setting",
+       "slots.byMemory",
+       "slots.reported",
+       "credentialVolume",
+       "login.claude",
+       "login.kimi",
+       "login.checkedAt",
+       "loginCommand",
+       "kimiLoginCommand",
+       "quarantined",
+       "quarantineReason",
+       "registered",
+       "registeredAt",
+       "lastSeenAt",
+       "lastHealthCheckAt",
+       "lastHealthCheckOk",
+       "memory.nodeOomKills",
+       "memory.kernelOomKills",
+       "memory.memoryMaxBytes",
+       "memory.reportedAt",
+       "memory.nodeMemoryReserveBytes",
+       "releaseMemory.total",
+       "releaseMemory.used",
+       "releaseMemory.free",
+       "releaseMemory.queued",
+       "gitMirror",
+       "artifactsMirror",
+       "imageMirror",
+       "hostCleanup",
+       "maintenance.active",
+       "maintenance.kind",
+       "maintenance.startedAt",
+       "maintenance.until",
+       "maintenance.startedBy",
+       "maintenance.leases",
+       "maintenance.reason",
+       "maintenanceWindow.startsAt",
+       "maintenanceWindow.until",
+       "maintenanceWindow.leases",
+       "maintenanceWindow.setBy",
+       "maintenanceWindow.reason",
+       "maintenanceSchedules",
+       "runnerImage",
+       "runnerPin.version",
+       "runnerPin.source",
+       "runnerPin.image",
+       "createdAt",
+       "capabilities"
+      ]
+     }
+    },
+    {
+     "command": "targets reset-mirror",
+     "summary": "Reset one of a target's node mirror caches: its runner drops the cache (the git mirror's container and its state volume, or the node's artifacts or image cache) and, while that option is on, starts it again empty, git from a fresh clone. It is always available, whether the option is on or off and whether the target is connected or not: the service records the reset and its runner applies it asynchronously, at once when it is connected, else at its next ack. While the git mirror rebuilds, leases read from githost. --mirror artifacts deletes the node's artifacts cache: the next builds there fetch everything again from qits-artifacts and the upstream mirrors. --mirror images deletes the node's image cache: the next builds there fetch every base layer again from the registry and the platform's image mirror. Turning an option off keeps its cache; this is how to drop it.",
+     "notes": [
+      "`qits targets show -o json` reads mirrorResets.<mirror>.generation, the reset asked for; the runner's nodeMirror health check reports the one it applied."
+     ],
+     "examples": [
+      "qits targets reset-mirror --target localhost --mirror git",
+      "qits targets reset-mirror --target localhost --mirror artifacts",
+      "qits targets reset-mirror --target localhost --mirror images",
+      "qits targets reset-mirror --target localhost --mirror git -o json"
+     ],
+     "operationId": "resetTargetNodeMirror",
+     "method": "POST",
+     "path": "/system/api/targets/{id}/node-mirror/reset",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.mirror",
+       "in": "body",
+       "name": "mirror",
+       "options": [
+        "--mirror"
+       ],
+       "type": "string",
+       "description": "The node mirror whose cache to reset: git (its clones, cloned afresh), artifacts (the next builds there fetch everything again) or images (the next builds there fetch every base layer again)",
+       "enum": [
+        "git",
+        "artifacts",
+        "images"
+       ],
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "mirrorResets",
+       "gitMirror",
+       "artifactsMirror",
+       "imageMirror"
+      ]
+     }
+    },
+    {
+     "command": "targets runner-image clear",
+     "summary": "Clear a target's own runner image: it follows the service pin again. A connected runner on another version than the service pin is drained and told to upgrade to it. Clearing a target that has no image of its own changes nothing and answers the same.",
+     "examples": [
+      "qits targets runner-image clear --target lab",
+      "qits targets runner-image clear --target lab -o json"
+     ],
+     "operationId": "clearTargetRunnerImage",
+     "method": "DELETE",
+     "path": "/system/api/targets/{id}/runner-image",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "id",
+       "runnerVersion",
+       "runnerImage",
+       "runnerPin.version",
+       "runnerPin.source",
+       "runnerPin.image"
+      ]
+     }
+    },
+    {
+     "command": "targets runner-image set",
+     "summary": "Pin a target's runner to an image of its own. Its runner is drained and told to upgrade to it when it runs another version. Setting the image the target already has changes nothing.",
+     "notes": [
+      "`qits targets runner-image clear` returns the target to the service pin."
+     ],
+     "examples": [
+      "qits targets runner-image set --target lab --image registry.example/qits/qits-system-runner:2026.1222.33227"
+     ],
+     "operationId": "setTargetRunnerImage",
+     "method": "PUT",
+     "path": "/system/api/targets/{id}/runner-image",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.runnerImage",
+       "in": "body",
+       "name": "runnerImage",
+       "options": [
+        "--image"
+       ],
+       "type": "string",
+       "description": "A full image reference of the Java runner's repository, <registry>/qits/qits-system-runner:<tag>, or of the Go runner's, <registry>/qits/qits-system-runner-go:<tag>, e.g. registry.qits.<domain>/qits/qits-system-runner:2026.1222.33227. A digest, another registry or another repository is refused",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "id",
+       "runnerVersion",
+       "runnerImage",
+       "runnerPin.version",
+       "runnerPin.source",
+       "runnerPin.image"
+      ]
+     }
+    },
+    {
+     "command": "targets show",
+     "summary": "Show one target in full: its connection, slots, logins, quarantine, health, memory, release memory, node mirrors, host cleanup scope, maintenance and runner image.",
+     "notes": [
+      "The slots total is the smaller of the slots setting and what the memory holds, else what the runner reported; slots.source says which.",
+      "loginCommand and kimiLoginCommand sign its credential volume in. They are empty until a login state has arrived on its current connection: `qits targets sign-in` names that.",
+      "releaseMemory.queued are the release leases that wait for release memory on any target, not on this one.",
+      "maintenanceSchedules is their number: `qits targets maintenance schedule list` lists them."
+     ],
+     "examples": [
+      "qits targets show --target localhost",
+      "qits targets show --target localhost -o json"
+     ],
+     "operationId": "getTarget",
+     "method": "GET",
+     "path": "/system/api/targets/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "name",
+       "description",
+       "connectionState",
+       "connectedSince",
+       "upgradingFrom",
+       "upgradingTo",
+       "upgradingSince",
+       "runnerVersion",
+       "reservations.workspace",
+       "reservations.desk",
+       "maximums.workspace",
+       "maximums.desk",
+       "used.workspace",
+       "used.desk",
+       "slotsTotal",
+       "slots.source",
+       "slots.setting",
+       "slots.byMemory",
+       "slots.reported",
+       "credentialVolume",
+       "login.claude",
+       "login.kimi",
+       "login.checkedAt",
+       "loginCommand",
+       "kimiLoginCommand",
+       "quarantined",
+       "quarantineReason",
+       "registered",
+       "registeredAt",
+       "lastSeenAt",
+       "lastHealthCheckAt",
+       "lastHealthCheckOk",
+       "memory.nodeOomKills",
+       "memory.kernelOomKills",
+       "memory.memoryMaxBytes",
+       "memory.reportedAt",
+       "memory.nodeMemoryReserveBytes",
+       "releaseMemory.total",
+       "releaseMemory.used",
+       "releaseMemory.free",
+       "releaseMemory.queued",
+       "gitMirror",
+       "artifactsMirror",
+       "imageMirror",
+       "hostCleanup",
+       "maintenance.active",
+       "maintenance.kind",
+       "maintenance.startedAt",
+       "maintenance.until",
+       "maintenance.startedBy",
+       "maintenance.leases",
+       "maintenance.reason",
+       "maintenanceWindow.startsAt",
+       "maintenanceWindow.until",
+       "maintenanceWindow.leases",
+       "maintenanceWindow.setBy",
+       "maintenanceWindow.reason",
+       "maintenanceSchedules",
+       "runnerImage",
+       "runnerPin.version",
+       "runnerPin.source",
+       "runnerPin.image",
+       "createdAt",
+       "capabilities"
+      ]
+     }
+    },
+    {
      "command": "targets swarm-services",
      "summary": "List the services of the platform's own swarm: each service's name, mode, running and wanted replicas, image, published ports and when it was last updated.",
      "notes": [
@@ -5900,6 +7181,58 @@
        "leases.running",
        "leases.queued",
        "sampledAt"
+      ]
+     }
+    },
+    {
+     "command": "targets work-volumes list",
+     "summary": "Every work volume, by owner then work key: its owner, work key, target (by name), volume name, and since when a purge is pending, if one is.",
+     "examples": [
+      "qits targets work-volumes list",
+      "qits targets work-volumes list --owner qits-workspaces",
+      "qits targets work-volumes list --target localhost -o json"
+     ],
+     "operationId": "listWorkVolumes",
+     "method": "GET",
+     "path": "/system/api/work-volumes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "ownerApp",
+       "in": "query",
+       "name": "ownerApp",
+       "options": [
+        "--owner"
+       ],
+       "type": "string",
+       "description": "Only this owner's volumes (qits-workspaces, qits-projects)"
+      },
+      {
+       "key": "targetId",
+       "in": "query",
+       "name": "targetId",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "Only the volumes on this target, by its name",
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "ownerApp",
+       "workKey",
+       "targetName",
+       "volumeName",
+       "purgeRequestedAt"
       ]
      }
     },

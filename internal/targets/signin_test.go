@@ -28,7 +28,7 @@ func TestSignIn(t *testing.T) {
 			answers: []string{"GET " + path, absent, "GET " + path, absent, "GET " + path, box, "POST " + path + "/sign-ins", state("STARTING", ""),
 				"GET " + at, state("AWAITING_CODE", url), "POST " + at + "/code", state("AWAITING_CODE", url), "GET " + at, state("SUCCEEDED", url)},
 			asked: []string{`POST ` + at + `/code {"code":"123"}`, "GET " + at, "GET " + path, "GET " + path}},
-		{name: "no code", exit: 1, err: "No code given. Resume with `qits targets sign-in --target " + id + " --sign-in s1 --code <code>`.",
+		{name: "no code", exit: 1, err: "No code given. Resume with `qits targets sign-in --target box --sign-in s1 --code <code>`.",
 			answers: []string{"GET " + path, absent, "POST " + path + "/sign-ins", state("AWAITING_CODE", "")}},
 		{name: "kimi shows a code", args: " --harness KIMI", out: "Open this URL in a browser and sign in:\n  https://claude.example/x\nEnter the code AB there.\n", exit: 1,
 			err:     "Sign-in for box FAILED: no luck.",
@@ -43,7 +43,7 @@ func TestSignIn(t *testing.T) {
 		{name: "refused", exit: 1, err: "Your roles do not allow this", answers: []string{"GET " + path, absent, "POST " + path + "/sign-ins", "403 {}"}},
 	} {
 		s := testkit.NewServices(t, c.answers...)
-		got := commandtest.Run(Commands(), s.Env(), c.stdin, strings.Fields("targets sign-in --target "+id+c.args)...)
+		got := commandtest.Run(Commands(), s.Env(), c.stdin, strings.Fields("targets sign-in --target box"+c.args)...)
 		asked := s.Asked()
 		if got.Exit != c.exit || c.out != "" && got.Out != c.out || !strings.Contains(got.Err, c.err) || c.err == "" && got.Err != "" ||
 			!slices.Equal(asked[max(0, len(asked)-len(c.asked)):], c.asked) {

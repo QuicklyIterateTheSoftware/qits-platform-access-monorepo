@@ -20,7 +20,7 @@ import (
 func init() {
 	handWritten = slices.Concat(handWritten, targets.Commands(), observe.Commands(), deployments.Commands(), egress.Commands(),
 		events.Commands(), dns.Commands(), toggles.Commands(), uibuilder.Commands(), artifacts.Commands())
-	for _, more := range []map[string]index.Group{targets.Groups, deployments.Groups, egress.Groups, dns.Groups, toggles.Groups,
+	for _, more := range []map[string]index.Group{deployments.Groups, egress.Groups, dns.Groups, toggles.Groups,
 		uibuilder.Groups, artifacts.Groups} {
 		maps.Copy(groups, more)
 	}

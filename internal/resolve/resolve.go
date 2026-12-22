@@ -1,6 +1,6 @@
 // Package resolve finds what a command line names: a project, a repository, a
-// release request, a refinement room or a target. An unknown name is a usage
-// error, as in the Java CLI.
+// release request or a refinement room. An unknown name is a usage error, as in
+// the Java CLI.
 //
 // Two things need no lookup. A service takes a work item's qualified id as it
 // is. And no command reads a name from the current checkout.
@@ -234,24 +234,3 @@ var uuid = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{1
 
 // IsUUID says whether the text has the form of a uuid.
 func IsUUID(text string) bool { return uuid.MatchString(strings.TrimSpace(text)) }
-
-// Target is the id of the execution target with this name. An id is taken as
-// it is.
-func Target(ctx context.Context, p *platform.Platform, wanted string) (string, error) {
-	if wanted = strings.TrimSpace(wanted); wanted == "" {
-		return "", failure.Usagef("Name the target: its name or id (`qits targets list` shows it).")
-	}
-	if IsUUID(wanted) {
-		return wanted, nil
-	}
-	all, err := answer.Get(ctx, p, "system", "/system/api/targets")
-	if err != nil {
-		return "", err
-	}
-	for _, target := range all.Elements() {
-		if target.Text("name") == wanted {
-			return target.Text("id"), nil
-		}
-	}
-	return "", failure.Usagef("No target named '%s'.", wanted)
-}

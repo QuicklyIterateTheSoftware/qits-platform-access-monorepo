@@ -1,52 +1,59 @@
 ==== $ qits targets list (exit 0)
   # a connected target with leases
   $ qits targets list
-  NAME  CONNECTED  VERSION      SLOTS        RELEASE MEMORY  LOGIN        QUARANTINED  MAINTENANCE  HOST CLEANUP
-  lab   yes        frozen-tok…  ws 1/2, de…  -               claude:PRE…  no           -            OWN
-  Not shown, for the terminal is too narrow: CAPABILITIES.
+  NAME  CONNECTION…   QUARANTINED  MAINTENANCE…  USED WORKSPA…  USED DESK  SLOTS TOTAL  LOGIN CLAUDE  LOGIN KIMI
+  lab   CONNECTED     no           no            1              1          6            PRESENT       ABSENT
+  Not shown, for the terminal is too narrow: RELEASE MEMORY USED, RELEASE MEMORY TOTAL, RELEASE MEMORY QUEUED, R
+  UNNER VERSION, RESERVATIONS WORKSPACE, RESERVATIONS DESK, MAINTENANCE UNTIL, HOST CLEANUP.
 
 ==== $ qits targets leases (exit 0)
   $ qits targets leases
-  ID                                    TYPE       OWNER       WORK   STATE    RELEASE MEMORY  DETAIL  RESOLVERS
-  00000000-0000-4000-8000-000000000003  DESK       qits-proj…  -      RUNNING  -               -       default
-  00000000-0000-4000-8000-000000000005  WORKSPACE  qits-work…  ws-17  RUNNING  -               -       default
-  Not shown, for the terminal is too narrow: REQUESTED.
+  ID                                    SLOT TYPE  OWNER APP      OWNER REF       WORK KEY  STATE    TARGET NAME
+  00000000-0000-4000-8000-000000000003  DESK       qits-projects  00000000-0000…  -         RUNNING  lab
+  00000000-0000-4000-8000-000000000005  WORKSPACE  qits-workspa…  00000000-0000…  ws-17     RUNNING  lab
+  Not shown, for the terminal is too narrow: RELEASE MEMORY, DETAIL, RESOLVERS, RESOLVERS STALE, REQUESTED AT.
 
 ==== $ qits targets show --target lab (exit 0)
-  kimi login command                -
-  quarantined                       no
-  registered                        yes at 2026-01-01 00:00:00 UTC
-  last seen                         2026-01-01 00:00:00 UTC
-  last health check                 never
-  oom kills                         node -, kernel -
-  node memory reserve               2.0 GiB
-  release memory                    none
-  git mirror                        no
-  artifacts mirror                  no
-  image mirror                      no
-  host cleanup                      OWN
-  maintenance                       yes, ad hoc since 2026-01-01 00:00:00 UTC, until ended, leases drain, set by
-   an-operator: kernel upgrade
-  maintenance window                from 2026-01-01 00:00:00 UTC, until ended, leases drain, set by an-operator:
-   kernel upgrade
-  runner image                      - (follows the service pin)
-  runner pin                        frozen-token-1, SERVICE
-  runner pin image                  registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
-  created                           2026-01-01 00:00:00 UTC
-  capability arch                   amd64
-  capability buildkit               yes
-  capability credentialVolume       qits-system-runner-dot-claude-00000000
-  capability docker                 yes
-  capability engineId               ENGINE-1
-  capability hostname               node-1
-  capability os                     linux
-  capability releaseIsolation       yes
-  capability slots                  4
+  releaseMemory.total            -
+  releaseMemory.used             -
+  releaseMemory.free             -
+  releaseMemory.queued           -
+  gitMirror                      no
+  artifactsMirror                no
+  imageMirror                    no
+  hostCleanup                    OWN
+  maintenance.active             no
+  maintenance.kind               -
+  maintenance.startedAt          -
+  maintenance.until              -
+  maintenance.startedBy          -
+  maintenance.leases             -
+  maintenance.reason             -
+  maintenanceWindow.startsAt     -
+  maintenanceWindow.until        -
+  maintenanceWindow.leases       -
+  maintenanceWindow.setBy        -
+  maintenanceWindow.reason       -
+  maintenanceSchedules           -
+  runnerImage                    -
+  runnerPin.version              frozen-token-1
+  runnerPin.source               SERVICE
+  runnerPin.image                registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
+  createdAt                      2026-01-01 00:00:00 UTC
+  capabilities                   {"arch":"amd64","buildkit":true,"credentialVolume":"qits-system-runner-dot-clau
+  de-00000000","docker":true,"engineId":"ENGINE-1","hostname":"node-1","os":"linux","releaseIsolation":true,"slo
+  ts":4}
 
-==== $ qits targets work-volumes list (exit 0)
-  $ qits targets work-volumes list
-  OWNER                      WORK KEY  TARGET  VOLUME                                  PURGING SINCE
-  qits-workspaces-goservice  ws-17     lab     qits-system-runner-work-ws-17-00000000  -
+==== $ qits targets leases --target lab (exit 0)
+  $ qits targets leases --target lab
+  ID                                    SLOT TYPE  OWNER APP      OWNER REF       WORK KEY  STATE    TARGET NAME
+  00000000-0000-4000-8000-000000000003  WORKSPACE  qits-workspa…  00000000-0000…  ws-17     RUNNING  lab
+  Not shown, for the terminal is too narrow: RELEASE MEMORY, DETAIL, RESOLVERS, RESOLVERS STALE, REQUESTED AT.
+
+==== $ qits targets work-volumes list --target lab (exit 0)
+  $ qits targets work-volumes list --target lab
+  OWNER APP                  WORK KEY  TARGET NAME  VOLUME NAME                             PURGE REQUESTED AT
+  qits-workspaces-goservice  ws-17     lab          qits-system-runner-work-ws-17-00000000  -
 
 ==== $ qits targets list (exit 0)
   # no target
@@ -62,4 +69,9 @@
   Install line for target lab (00000000-0000-4000-8000-000000000003): shown only this once. Run it on the target
   's own machine; it installs the runner, which registers with it once. Lost, `qits targets rotate-token --targe
   t lab` makes a new one.
+
+==== $ qits targets show --target nowhere (exit 1)
+  # no target of that name
+  $ qits targets show --target nowhere
+  GET https://system.qits.example.test/system/api/targets/nowhere answered HTTP 404: No target nowhere
 

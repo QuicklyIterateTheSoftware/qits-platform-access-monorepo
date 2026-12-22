@@ -1,8 +1,8 @@
 ==== $ qits swarm nodes list (exit 0)
   # a single-node swarm
   $ qits swarm nodes list
-  ID                         HOSTNAME   ROLE     STATUS  AVAILABILITY  MANAGER STATUS  ENGINE VERSION  SELF
-  iwbwrdui2z0n62kqcjfo1erwh  fake-host  manager  Ready   Active        Leader          29.7.2          yes
+  HOSTNAME   ROLE     STATUS  AVAILABILITY  MANAGER STATUS  ENGINE VERSION  SELF  ID
+  fake-host  manager  Ready   Active        Leader          29.7.2          yes   iwbwrdui2z0n62kqcjfo1erwh
 
 ==== $ qits swarm nodes show --node iwbwrdui2z0n62kqcjfo1erwh (exit 0)
   $ qits swarm nodes show --node iwbwrdui2z0n62kqcjfo1erwh
