@@ -10,5 +10,5 @@ $ qits repositories unarchive --project 00000000-0000-4000-8000-000000000001 --r
 $ qits repositories restore --project 00000000-0000-4000-8000-000000000001 --name contract-service
 state two repositories
 $ qits repositories stored
-state two repositories, one counted
+state a repository with counted lines
 $ qits repositories loc

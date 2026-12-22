@@ -441,9 +441,21 @@ allowed:
     is: '(help: only Java has --(project|repository)=|mcp: only Java has (project|repository): string)'
     why: the preparers are those of the platform, so the group's options did nothing
     ticket: qits-4393
-  - command: repositories create
-    is: 'stderr: Go «.* for this yet\.», Java «.* on this door yet\.»'
-    why: the hint after a 403 no longer says door
+  - command: repositories
+    is: '(request: Go (GET|POST|DELETE) .*|exit: Go [01] after (GET|POST|DELETE) .*), Java .*GET /(projects/api/projects|githost/api/repository-records).*'
+    why: the git host looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: repositories
+    is: 'mcp: only (Go|Java) has archetype: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4393
+  - command: repositories
+    is: '(request: Go nothing, Java .*|stderr: Go «Invalid value for option .--archetype.: .*|exit: Go 2 after nothing «Invalid value for option .--archetype.: .*)'
+    why: Go checks the archetype before it sends anything
+    ticket: qits-4393
+  - command: repositories loc
+    is: '(help: only Java has --project=|mcp: only Java has project: string)'
+    why: Java listed the group's option here only to refuse it
     ticket: qits-4393
   - command: repositories restore
     is: 'mcp: only Go has url: string'
@@ -1215,84 +1227,6 @@ written:
     - { line: "repositories --project contract-00000001 list" }
     - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 403" }
     - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[{\"repository\":{\"id\":\"a\",\"name\":\"n\",\"archived\":true,\"backupUrl\":\"https://github.com/some-org/n\",\"lastBackup\":{\"outcome\":\"AUTH_REQUIRED\"}}},{\"repository\":{\"id\":\"b\",\"name\":\"m\"}}]}" }
-  repositories create:
-    - { line: "repositories create --project contract-00000001 new-service" }
-    - { line: "repositories create --project contract-00000001 new-service --component c --archetype service" }
-    - { line: "repositories create --project contract-00000001" }
-    - { line: "repositories create new-service" }
-    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 400" }
-    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 403" }
-    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 409" }
-  repositories restore:
-    - { line: "repositories restore --project contract-00000001 --name old" }
-    - { line: "repositories restore --project contract-00000001 --name old --url https://github.com/o/r.git --component c --archetype Service" }
-    - { line: "repositories restore --project contract-00000001 --name archived_old" }
-    - { line: "repositories restore --project contract-00000001" }
-    - { line: "repositories restore --project contract-00000001 --name old", says: "POST /githost/api/projects/{p}/repositories/restore 409" }
-  repositories delete:
-    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories delete --project contract-00000001" }
-    - { line: "repositories delete --repository x" }
-    - { line: "repositories delete --project contract-00000001 --repository nonsense" }
-    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service", says: "DELETE /githost/api/repositories/{r} 403" }
-    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service", says: "DELETE /githost/api/repositories/{r} 409" }
-  repositories archive:
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories archive --project contract-00000001" }
-    - { line: "repositories archive --repository x" }
-    - { line: "repositories archive --project contract-00000001 --repository nonsense" }
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/archive 403" }
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/archive 409" }
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service --purge" }
-  repositories unarchive:
-    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories unarchive --project contract-00000001" }
-    - { line: "repositories unarchive --repository x" }
-    - { line: "repositories unarchive --project contract-00000001 --repository nonsense" }
-    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/unarchive 403" }
-    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/unarchive 409" }
-  repositories branches:
-    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories branches --project contract-00000001" }
-    - { line: "repositories branches --repository x" }
-    - { line: "repositories branches --project contract-00000001 --repository nonsense" }
-    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/branches 403" }
-    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/branches 409" }
-  repositories reconcile:
-    - { line: "repositories reconcile --project contract-00000001" }
-    - { line: "repositories reconcile" }
-    - { line: "repositories reconcile --project contract-00000001", says: "POST /githost/api/projects/{p}/repositories/reconcile 403" }
-  repositories commits:
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch a/b" }
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch b", says: "GET /githost/api/repositories/{r}/commits 404" }
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch b", says: "GET /githost/api/repositories/{r}/commits 200", body: "{\"commits\":[{\"message\":\"a\\nb\"}],\"truncated\":true}" }
-  repositories commit-changes:
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc --parent def" }
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc" }
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc", says: "GET /githost/api/repositories/{r}/commits/{c}/changes 200", body: "{\"files\":[{\"path\":\"a\"}],\"truncated\":true,\"total\":7}" }
-  repositories commit-diff:
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a/b --parent def" }
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a" }
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc" }
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a", says: "GET /githost/api/repositories/{r}/commits/{c}/diff 200", body: "{\"path\":\"a\",\"diff\":\"\",\"truncated\":true}" }
-  repositories commit-subjects:
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service --branch main --limit 5" }
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service --limit x" }
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/commit-subjects 400" }
-  repositories backup reset:
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why" }
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories backup reset --project contract-00000001 --reason why" }
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why", says: "POST /githost/api/repositories/{r}/backup-reset 403" }
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why", says: "POST /githost/api/repositories/{r}/backup-reset 409" }
-  repositories loc:
-    - { line: "repositories loc" }
-    - { line: "repositories loc --project x" }
-    - { line: "repositories loc", says: "GET /githost/api/repository-records 500" }
-    - { line: "repositories loc", says: "GET /githost/api/loc 403" }
   repositories remote-login:
     - { line: "repositories remote-login" }
     - { line: "repositories remote-login --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[]}" }

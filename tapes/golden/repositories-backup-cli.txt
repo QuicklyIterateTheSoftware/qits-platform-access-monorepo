@@ -2,11 +2,12 @@
   # a repository whose backup twin has other history
   $ qits repositories backup reset --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-400
   0-8000-000000000002 --reason "The forge seeded the twin with a commit."
-  repository  contract-frontend
-  kind        UNRELATED_RESET
-  twin main   0000000000000000000000000000000000000001 -> 0000000000000000000000000000000000000002
-  decided by  test-subject
-  reason      the twin was created by hand with its own history
+  repository     contract-service
+  kind           UNRELATED_RESET
+  twinShaBefore  0000000000000000000000000000000000000001
+  pushedSha      0000000000000000000000000000000000000002
+  decidedBy      test-subject
+  reason         the twin was created by hand with its own history
 
 ==== $ qits repositories remote-login --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003
   # a project whose components back up to twins
