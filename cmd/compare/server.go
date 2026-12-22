@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"gopkg.in/yaml.v3"
+
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
@@ -83,7 +85,17 @@ func (h *host) serveSpec(w http.ResponseWriter, r *http.Request, app string) {
 		w.WriteHeader(http.StatusInternalServerError)
 		return
 	}
-	_, _ = w.Write(known.spec)
+	spec := known.spec
+	if r.URL.Query().Get("format") == "json" {
+		var doc any
+		if err = yaml.Unmarshal(spec, &doc); err == nil {
+			spec, err = json.Marshal(doc)
+		}
+		if err != nil {
+			h.fault("the spec of %s cannot be written as JSON: %v", app, err)
+		}
+	}
+	_, _ = w.Write(spec)
 }
 
 func (h *host) fault(format string, args ...any) {

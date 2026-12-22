@@ -27,7 +27,7 @@ allowed:
   - is: '(help|mcp): Go requires .*'
     why: Java checks these by hand, so its help and its MCP schema do not say that they are required
     ticket: qits-4399
-  - is: 'stderr: used wrongly, Go «(Missing required option: .*|Give exactly one of .*|The payload on stdin is not JSON .*|Nothing on stdin: .*)», Java .*'
+  - is: 'stderr: used wrongly, Go «(Missing required options?: .*|Give exactly one of .*|The payload on stdin is not JSON .*|Nothing on stdin: .*)», Java .*'
     why: Go has one wording for all commands; both exit with 2 and send nothing
     ticket: qits-4399
   - is: 'exit: Go 0 after nothing .* Java 1 after nothing «Nothing was sent\. The payload.s schema comes from the service.s OpenAPI document.*'
@@ -85,6 +85,30 @@ allowed:
     why: the read of a run answers one step too, with the same bytes
     ticket: qits-4680
 
+  - is: 'stderr: Go «Nothing on stdin, so nothing was sent\..*», Java «»'
+    why: Java says this on stdout, before the schema
+    ticket: qits-4393
+  - command: work list
+    is: '(help: only Java has --entity=|mcp: only Java has entity: string|mcp: only (Go|Java) has outcome: string.*)'
+    why: the group's --entity did nothing; Go's schema names the allowed outcomes
+    ticket: qits-4393
+  - command: work list
+    is: 'json: \.entities'
+    why: Java filters again what the service has filtered by --outcome; the fake does not filter
+    ticket: qits-4393
+  - command: work create
+    is: '(help: only Java has --entity=|mcp: only Java has entity: string)'
+    why: a new item has no id, so the group's --entity did nothing
+    ticket: qits-4393
+  - command: work transition
+    is: 'table: Go «», Java «ID ARCHETYPE STATUS TITLE UPDATED - - - - -»'
+    why: the fake answers for another item than the one asked for
+    ticket: qits-4393
+  - command: ideas spawn
+    is: 'mcp: only (Go|Java) has archetype: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4393
+
   - command: ideas
     is: '(help: only Java has --entity=|mcp: only Java has entity: string)'
     why: list and create work on no existing idea, so the group's option did nothing
@@ -93,7 +117,7 @@ allowed:
     is: '(help: only Java has --pitch=|mcp: only Java has pitch: string)'
     why: list and create work on no existing pitch, so the group's option did nothing
     ticket: qits-4502
-  - is: 'help: only (Go has --above|Java has --entity)'
+  - is: 'help: only (Go has --above|Java has --(entity|request))'
     why: the usage line is broken at another place
     ticket: qits-4399
   - command: ideas list
@@ -208,6 +232,31 @@ allowed:
     why: the operation takes no body
     ticket: qits-4448
 
+  - command: release-request approve
+    is: 'mcp: only (Go|Java) has kind: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4393
+  - command: parity ticket
+    is: 'mcp: only (Go|Java) has kind: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4393
+  - command: release-request preparers
+    is: '(help: only Java has --(project|repository)=|mcp: only Java has (project|repository): string)'
+    why: the preparers are those of the platform, so the group's options did nothing
+    ticket: qits-4393
+  - command: repositories create
+    is: 'stderr: Go «.* for this yet\.», Java «.* on this door yet\.»'
+    why: the hint after a 403 no longer says door
+    ticket: qits-4393
+  - command: repositories restore
+    is: 'mcp: only Go has url: string'
+    why: Java leaves out each option that ends in -url, and so this one, which names a repository
+    ticket: qits-4393
+  - command: signing-keys export
+    is: '(stderr|table): Go «.*», Java «(The stored key.s fingerprint is .*|No fingerprint was typed; .*)»'
+    why: Go asks on stderr, so that stdout has only the paths
+    ticket: qits-4393
+
 # Values for the lines below: run the command `from` on the live platform, and take the first
 # value under the key `take`; two keys look for the second below the first. `where` looks only in
 # the first object with these fields.
@@ -230,6 +279,10 @@ values:
   artifact: { from: maintenance artifacts, take: name }
   ecosystem: { from: maintenance artifacts, take: ecosystem }
   request: { from: "deployments list --environment {environment}", take: requestId }
+  released-request: { from: release-request list --project qits --last, take: qualifiedId, where: { state: FINALIZED } }
+  released-in: { from: release-request list --project qits --last, take: repoName, where: { state: FINALIZED } }
+  released-sha: { from: release-request list --project qits --last, take: mergedSha, where: { state: FINALIZED } }
+  step: { from: release-request steps --project qits --state finished --limit 5, take: id }
 
 # Reads on the live platform. One whose command needs no argument runs without a line here.
 live:
@@ -272,7 +325,575 @@ live:
   - workspaces agents sign-in status --workspace {workspace}
   - workspaces history {work}
   - workspaces history no-such-1
+  - work list --project qits --limit 5
+  - work list --project qits --archetype epic --status implementing
+  - work list --project nonsense
+  - work details --entity {work}
+  - work details --entity no-such-1
+  - work design list --entity {work}
+  - work refinement prompt show --entity {work}
+  - release-request list --project qits
+  - release-request list --project qits --last
+  - release-request list --project qits --repository {released-in}
+  - release-request list --project qits --repository {released-in} --state all --limit 5
+  - release-request dependencies --project qits --repository {released-in} --request {released-request}
+  - release-request builds --project qits --repository {released-in} --request {released-request}
+  - release-request parity --project qits --repository {released-in} --request {released-request}
+  - release-request steps --project qits --state live
+  - release-request steps --project qits --state FAILED --limit 5
+  - release-request steps --project qits --state nonsense
+  - release-request step --project qits {step}
+  - release-request step --project qits {step} --logs
+  - release-request step --project qits 1
+  - release-request preparers
+  - parity list --project qits
+  - repositories list --project qits
+  - repositories list --project qits --archived
+  - repositories list --all
+  - repositories loc
+  - repositories branches --project qits --repository {released-in}
+  - repositories commits --project qits --repository {released-in} --branch main
+  - repositories commit-changes --project qits --repository {released-in} --commit {released-sha}
+  - repositories commit-diff --project qits --repository {released-in} --commit {released-sha} --path README.md
+  - repositories commit-subjects --project qits --repository {released-in} --limit 20
+  - maintenance artifacts
+  - maintenance adoption latest
+  - maintenance adoption latest --project qits
+  - userflows trace --consumer qits-landing-app
+  - userflows trace --consumer qits-landing-app --interaction transition-work-status
 
 # Commands written in Go, with their lines for the fake: `- { line: work create --x y, stdin: "{}" }`.
-# The words of a line are split at spaces.
-written: {}
+# The words of a line are split at spaces. Each runs as a table and as JSON. `says: GET /a/{id} 404`
+# answers one of its calls with that status, and with `body`.
+written:
+  work list:
+    - { line: work list --project qits }
+    - { line: work list }
+    - { line: work list --project qits --archetype epic --status refined --parent qits-1 --tag reserved-for-human --by-priority --limit 7 }
+    - { line: work list --project qits --outcome duplicate }
+    - { line: work list --project qits --outcome nonsense }
+    - { line: work list --project qits --limit 0 }
+    - { line: work list --project qits --limit 201 }
+    - { line: work list --project qits --assignee developer }
+    - { line: work list --project qits --assignee developer --unassigned }
+    - { line: work list --assigned-to-me --unassigned }
+    - { line: work list --assigned-to-me --assignee x }
+    - { line: work list --assigned-to-me }
+    - { line: work list --assigned-to-me --project other }
+    - { line: work list --unassigned --by-priority }
+    - { line: work list --assigned-to-me, says: GET /workspaces/api/agents/me 404 }
+    - { line: work list --assigned-to-me, says: GET /workspaces/api/agents/me 500 }
+    - { line: work list --unassigned, says: GET /workspaces/api/agents/me 404 }
+    - { line: work list --project qits, says: "GET /projects/api/projects/{p}/work 404" }
+  work details:
+    - { line: work details --entity qits-1 }
+    - { line: work --entity qits-1 details }
+    - { line: work details }
+    - { line: "work details --entity ä/b?c" }
+    - { line: work details --entity qits-1, says: "GET /projects/api/work/{id} 404" }
+    - { line: work details --entity qits-1, says: "GET /projects/api/work/{id}/comments 403" }
+    - { line: work details --entity qits-1, says: "GET /projects/api/projects/{id}/work 500" }
+  work create:
+    - { line: work create --archetype ticket }
+    - { line: work create }
+    - { line: work create, stdin: "{}" }
+    - { line: work create --archetype ticket, stdin: '{"project":"qits","title":"a <b> & ü","n":1.50}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":"TICKET","title":"a"}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":" ticket","title":"a"}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":null,"title":"a"}' }
+    - { line: work create --archetype ticket, stdin: '{"archetype":"EPIC","title":"a"}' }
+    - { line: work create --archetype ticket, stdin: "[1]" }
+    - { line: work create --archetype ticket, stdin: nonsense }
+    - { line: work create --archetype ticket, stdin: '{"title":"a"}', says: POST /projects/api/work 400 }
+    - { line: work create --archetype nonsense, says: "GET /projects/api/work/archetypes/{a}/schemas/create 404" }
+  work update:
+    - { line: work update --entity qits-1 }
+    - { line: work update }
+    - { line: work update --entity qits-1, stdin: '{"title":"b","assignee":null}' }
+    - { line: work update --entity qits-1, stdin: "3" }
+    - { line: work update --entity qits-1, stdin: "{}", says: "PATCH /projects/api/work/{id} 409" }
+    - { line: work update --entity qits-1, says: "GET /projects/api/work/{id} 404" }
+  work transition:
+    - { line: work transition --entity qits-1 --archetype ticket }
+    - { line: work transition --entity qits-1 --archetype epic, says: "GET /projects/api/work/archetypes/{a}/schemas/transition 200", body: '{"required":["title","membership"],"properties":{"title":{},"status":{},"membership":{"required":["parent","position"]}}}' }
+    - { line: work transition --entity qits-1 --archetype epic, says: "GET /projects/api/work/archetypes/{a}/schemas/transition 200", body: '{}' }
+    - { line: work transition --entity qits-1 --archetype epic, stdin: '{"tags":[1]}', says: "GET /projects/api/work/archetypes/{a}/schemas/transition 200", body: '{"properties":{"title":{},"membership":{}}}' }
+    - { line: work transition --entity qits-1 --archetype ticket, stdin: "{}" }
+    - { line: work transition --entity qits-1 --archetype ticket, stdin: '{"membership":{"parent":"qits-120"},"nonsense":1,"description":null}' }
+    - { line: work transition --entity qits-1 }
+    - { line: work transition --archetype epic }
+    - { line: work transition --map }
+    - { line: work transition --map --entity qits-1 }
+    - { line: work transition --map, stdin: '{"qits-1":{"archetype":"EPIC","title":"x"}}' }
+    - { line: work transition --entity qits-1 --archetype ticket, stdin: "{}", says: POST /projects/api/work/transition 409 }
+  work status:
+    - { line: work status --entity qits-1 }
+    - { line: work status }
+    - { line: work status --entity qits-1, stdin: '{"target":"REFINED"}' }
+    - { line: work status --entity qits-1, stdin: '{"target":"REFINED"}', says: "POST /projects/api/work/{id}/status 409" }
+    - { line: work status --entity qits-1, says: GET /projects/api/work/archetypes 500 }
+  work dossier put:
+    - { line: work dossier put }
+    - { line: work dossier put --page data-flow }
+    - { line: work dossier put, stdin: "{}" }
+    - { line: work dossier put --entity qits-1, stdin: '{"title":"a","body":"b"}' }
+    - { line: work dossier put --entity qits-1 --page reproduction, stdin: '{"body":"b","version":3}' }
+    - { line: work dossier put --entity qits-1 --page data-flow, stdin: '{"body":"b","version":3}', says: "PUT /projects/api/work/{id}/dossier/{page} 409" }
+  work refinement open:
+    - { line: work refinement open --entity qits-1 }
+    - { line: work refinement open }
+    - { line: work refinement open --entity qits-1, says: "POST /projects/api/work/{id}/refinement 409" }
+    - { line: work refinement open --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure-container 404" }
+  work refinement discard:
+    - { line: work refinement discard --entity qits-1 }
+    - { line: work refinement discard }
+    - { line: work refinement discard --entity qits-1, says: "POST /projects/api/refinements/{id}/discard 403" }
+    - { line: work refinement discard --entity qits-1, says: "GET /projects/api/work/{id}/refinement 404" }
+  work refinement start:
+    - { line: work refinement start --entity qits-1 }
+    - { line: work refinement start }
+    - { line: work refinement start --entity qits-1, says: "POST /projects/api/refinements/{id}/ensure 409" }
+  work refinement stop:
+    - { line: work refinement stop --entity qits-1 }
+    - { line: work refinement stop --entity qits-1, says: "POST /projects/api/refinements/{id}/stop 409" }
+  work refinement prompt show:
+    - { line: work refinement prompt show --entity qits-1 }
+    - { line: work refinement prompt show --entity qits-1, says: "GET /projects/api/refinements/{id}/prompt-draft 404" }
+  work refinement prompt save:
+    - { line: work refinement prompt save }
+    - { line: work refinement prompt save, stdin: "{}" }
+    - { line: work refinement prompt save --entity qits-1, stdin: '{"content":"{\"type\":\"doc\"}"}' }
+    - { line: work refinement prompt save --entity qits-1, stdin: "[]" }
+  work refinement prompt discard:
+    - { line: work refinement prompt discard --entity qits-1 }
+  work refinement images list:
+    - { line: work refinement images list --entity qits-1 }
+    - { line: work refinement images list }
+  work refinement images add:
+    - { line: work refinement images add }
+    - { line: work refinement images add --entity qits-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
+  work refinement images replace:
+    - { line: work refinement images replace }
+    - { line: work refinement images replace --entity qits-1, stdin: "{}" }
+    - { line: work refinement images replace --entity qits-1 --image i-1, stdin: '{"label":"a","source":"PASTE","dataBase64":"aGk="}' }
+  work refinement images delete:
+    - { line: work refinement images delete --entity qits-1 --image i-1 }
+    - { line: work refinement images delete --entity qits-1 }
+  work design list:
+    - { line: work design list --entity qits-1 }
+    - { line: work design list }
+    - { line: work design list --entity qits-1, says: "GET /projects/api/refinements/{id}/designs 403" }
+  work design get:
+    - { line: work design get --entity qits-1 --design d-1 }
+    - { line: work design get --entity qits-1 }
+  work design put:
+    - { line: work design put }
+    - { line: work design put --design d-1 }
+    - { line: work design put --entity qits-1, stdin: '{"title":"a","html":"<p>&amp;"}' }
+    - { line: work design put --entity qits-1 --design d-1, stdin: '{"title":"a","version":1}' }
+  work design delete:
+    - { line: work design delete --entity qits-1 --design d-1 }
+    - { line: work design delete --design d-1 }
+  ideas spawn:
+    - { line: ideas spawn --entity qits-i-1 --archetype ticket }
+    - { line: ideas spawn --archetype epic }
+    - { line: ideas spawn --entity qits-i-1 }
+    - { line: ideas spawn --entity qits-i-1 --archetype feature }
+    - { line: ideas spawn --entity qits-i-1 --archetype epic, stdin: '{"archetype":"TICKET"}' }
+    - { line: ideas spawn --entity qits-i-1 --archetype ticket, stdin: '{"ticketType":"BUG","description":null}' }
+    - { line: ideas --entity qits-i-1 spawn --archetype epic, stdin: "{}", says: POST /projects/api/work 403 }
+    - { line: ideas spawn --entity qits-i-1 --archetype epic, stdin: "{}", says: "GET /projects/api/ideas/{id} 404" }
+  pitches show:
+    - { line: pitches show --pitch p-1 }
+    - { line: pitches show }
+    - { line: pitches show --pitch p-1 --number LATEST }
+    - { line: pitches show --pitch p-1 --number 2, says: "GET /projects/api/pitches/{id}/versions/2 200", body: '{"number":2,"html":"<p>"}' }
+    - { line: pitches show --pitch p-1 --number 0 }
+    - { line: pitches show --pitch p-1 --number x }
+    - { line: pitches show --pitch p-1, says: "GET /projects/api/pitches/{id} 404" }
+  # Agent A
+  release-request list:
+    - { line: "release-request list --project contract-00000001" }
+    - { line: "release-request list --project contract-00000001 --state all" }
+    - { line: "release-request list --project contract-00000001 --state ready --limit 1" }
+    - { line: "release-request list --project contract-00000001 --limit 0" }
+    - { line: "release-request list --project contract-00000001 --limit 1" }
+    - { line: "release-request list --project contract-00000001 --repository qits-ci-service" }
+    - { line: "release-request list --project contract-00000001 --repository qits-ci-service --state all" }
+    - { line: "release-request list --project contract-00000001 --repository qits-ci-service --limit 5" }
+    - { line: "release-request list --project contract-00000001 --last" }
+    - { line: "release-request list --project contract-00000001 --last --repository contract-service" }
+    - { line: "release-request list --project contract-00000001 --last --limit 1" }
+    - { line: "release-request list --project contract-00000001 --last --state READY" }
+    - { line: "release-request list --repository x" }
+    - { line: "release-request list --project nonsense" }
+    - { line: "release-request list --project contract-00000001 --repository nonsense" }
+    - { line: "release-request list --project contract-00000001 --state=" }
+    - { line: "release-request --project contract-00000001 --repository qits-ci-service list" }
+    - { line: "release-request list --project contract-00000001", says: "GET /release/api/projects/{p}/release-requests 403" }
+    - { line: "release-request list --project contract-00000001 --repository qits-ci-service", says: "GET /release/api/repositories/{r}/release-requests 500" }
+    - { line: "release-request list --project contract-00000001", says: "GET /projects/api/projects 401" }
+  release-request create:
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch ticket/qits-1" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch main --priority high" }
+    - { line: "release-request create --branch x" }
+    - { line: "release-request create --project contract-00000001 --branch x" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch=" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch x nonsense" }
+    - { line: "release-request create --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003 --branch a/b&c" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch x", says: "POST /release/api/repositories/{r}/release-requests 400" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch x", says: "POST /release/api/repositories/{r}/release-requests 403" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch x", says: "POST /release/api/repositories/{r}/release-requests 404" }
+    - { line: "release-request create --project contract-00000001 --repository qits-ci-service --branch x", says: "POST /release/api/repositories/{r}/release-requests 409" }
+  release-request join:
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --priority low" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --priority low", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources 400" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --priority low", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources 403" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --priority low", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources 404" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --priority low", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources 409" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request csa-rr-1 --branch b", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources 409" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request CSA-RR-1 --branch b" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request 00000000 --branch b" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request 00000000-0000-4000-8000-000000000011 --branch b" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request nonsense --branch b" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request= --branch b" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --branch b" }
+    - { line: "release-request join --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+  release-request move:
+    - { line: "release-request move --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --reason why" }
+    - { line: "release-request move --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources/move 400" }
+    - { line: "release-request move --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources/move 403" }
+    - { line: "release-request move --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources/move 404" }
+    - { line: "release-request move --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources/move 409" }
+    - { line: "release-request move --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/sources/move 500" }
+    - { line: "release-request move --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --branch b" }
+  release-request withdraw:
+    - { line: "release-request withdraw --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why" }
+    - { line: "release-request withdraw --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/withdraw 403" }
+    - { line: "release-request withdraw --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/withdraw 404" }
+    - { line: "release-request withdraw --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why", says: "POST /release/api/repositories/{r}/release-requests/{q}/withdraw 409" }
+    - { line: "release-request withdraw --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+    - { line: "release-request withdraw --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason=" }
+    - { line: "release-request withdraw --project contract-00000001 --repository qits-ci-service --request csa-rr-1", says: "POST /release/api/repositories/{r}/release-requests/{q}/withdraw 409" }
+  release-request override:
+    - { line: "release-request override --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --upstream x-rr-1 --note why" }
+    - { line: "release-request override --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --upstream x-rr-1 --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/upstream-overrides 400" }
+    - { line: "release-request override --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --upstream x-rr-1 --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/upstream-overrides 404" }
+    - { line: "release-request override --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --upstream x-rr-1 --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/upstream-overrides 409" }
+    - { line: "release-request override --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --upstream x" }
+  release-request approve:
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --note why" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/approve 403" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/approve 404" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/approve 409" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha=" }
+    - { line: "release-request approve --project contract-00000001" }
+    - { line: "release-request approve --project contract-00000001 --repository qits-ci-service --request csa-rr-1" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 404" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 200", body: "{\"request\":{\"id\":\"u\",\"repoId\":\"r\"}}" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --kind=sha" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --kind=request" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --kind=REQUEST" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --kind=nonsense" }
+    - { line: "release-request approve --project contract-00000001 --request csa-rr-1 --sha abc --kind=" }
+  release-request decline:
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1 --sha abc --note why" }
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1 --sha abc --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/decline 403" }
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1 --sha abc --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/decline 404" }
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1 --sha abc --note why", says: "POST /release/api/repositories/{r}/release-requests/{q}/decline 409" }
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1" }
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1 --sha=" }
+    - { line: "release-request decline --project contract-00000001" }
+    - { line: "release-request decline --project contract-00000001 --repository qits-ci-service --request csa-rr-1" }
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 404" }
+    - { line: "release-request decline --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 200", body: "{\"request\":{\"id\":\"u\",\"repoId\":\"r\"}}" }
+  release-request regenerate:
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 403" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 404" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 409" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 503" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --kind CLI-tapes", says: "POST /release/api/repositories/{r}/release-requests/{q}/automations/{k}/runs 504" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind cli-tapes" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request= --kind x" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+    - { line: "release-request regenerate --project contract-00000001 --repository qits-ci-service --kind x", state: "a project with steps running, next and waiting" }
+  release-request rerun:
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 400" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 403" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 404" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --phase qa", says: "POST /release/api/repositories/{r}/release-requests/{q}/pipeline/{k}/rerun 409" }
+    - { line: "release-request rerun --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+  release-request hold-deploy:
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why" }
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why", says: "PUT /release/api/repositories/{r}/release-requests/{q}/deploy-hold 403" }
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why", says: "PUT /release/api/repositories/{r}/release-requests/{q}/deploy-hold 404" }
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason why", says: "PUT /release/api/repositories/{r}/release-requests/{q}/deploy-hold 409" }
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service" }
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --off" }
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --reason=" }
+    - { line: "release-request hold-deploy --project contract-00000001 --repository qits-ci-service --request=" }
+  release-request relocate:
+    - { line: "release-request relocate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --target node --force" }
+    - { line: "release-request relocate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --target node --force", says: "POST /release/api/repositories/{r}/release-requests/{q}/relocate 403" }
+    - { line: "release-request relocate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --target node --force", says: "POST /release/api/repositories/{r}/release-requests/{q}/relocate 404" }
+    - { line: "release-request relocate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --target node --force", says: "POST /release/api/repositories/{r}/release-requests/{q}/relocate 409" }
+    - { line: "release-request relocate --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+    - { line: "release-request relocate --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --target=" }
+    - { line: "release-request relocate --project contract-00000001 --repository qits-ci-service" }
+  release-request dependencies:
+    - { line: "release-request dependencies --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+    - { line: "release-request dependencies --project contract-00000001 --repository qits-ci-service --request csa-rr-2", says: "GET /release/api/repositories/{r}/release-requests/{q}/dependency-changes 403" }
+    - { line: "release-request dependencies --project contract-00000001 --repository qits-ci-service --request csa-rr-2", says: "GET /release/api/repositories/{r}/release-requests/{q}/dependency-changes 404" }
+    - { line: "release-request dependencies --project contract-00000001 --repository qits-ci-service" }
+    - { line: "release-request dependencies --project contract-00000001 --repository qits-ci-service --request=" }
+    - { line: "release-request dependencies --project contract-00000001" }
+  release-request builds:
+    - { line: "release-request builds --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+    - { line: "release-request builds --project contract-00000001 --repository qits-ci-service --request csa-rr-2", says: "GET /release/api/repositories/{r}/release-requests/{q}/builds 403" }
+    - { line: "release-request builds --project contract-00000001 --repository qits-ci-service --request csa-rr-2", says: "GET /release/api/repositories/{r}/release-requests/{q}/builds 404" }
+    - { line: "release-request builds --project contract-00000001 --repository qits-ci-service" }
+    - { line: "release-request builds --project contract-00000001 --repository qits-ci-service --request=" }
+    - { line: "release-request builds --project contract-00000001" }
+    - { line: "release-request builds --project contract-00000001 --repository qits-ci-service --request csa-rr-2", state: "a finalized release request that kept the preparations" }
+  release-request parity:
+    - { line: "release-request parity --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+    - { line: "release-request parity --project contract-00000001 --repository qits-ci-service --request csa-rr-2", says: "GET /release/api/repositories/{r}/release-requests/{q}/reports 403" }
+    - { line: "release-request parity --project contract-00000001 --repository qits-ci-service --request csa-rr-2", says: "GET /release/api/repositories/{r}/release-requests/{q}/reports 404" }
+    - { line: "release-request parity --project contract-00000001 --repository qits-ci-service" }
+    - { line: "release-request parity --project contract-00000001 --repository qits-ci-service --request=" }
+    - { line: "release-request parity --project contract-00000001" }
+    - { line: "release-request parity --project contract-00000001 --repository qits-ci-service --request csa-rr-2", state: "a project whose mirrored apps released parity reports" }
+  release-request comments:
+    - { line: "release-request comments --project contract-00000001 --request csa-rr-1" }
+    - { line: "release-request comments --project contract-00000001 --request csa-rr-1 --include-read" }
+    - { line: "release-request comments --project contract-00000001 --repository qits-ci-service" }
+    - { line: "release-request comments --project contract-00000001 --repository qits-ci-service --request csa-rr-2" }
+    - { line: "release-request comments --project contract-00000001" }
+    - { line: "release-request comments --project contract-00000001 --request=" }
+    - { line: "release-request comments --project contract-00000001 --request csa-rr-1", says: "GET /release/api/repositories/{r}/release-requests/{q}/threads 403" }
+    - { line: "release-request comments --project contract-00000001 --request csa-rr-1", says: "GET /release/api/projects/{p}/release-requests/{q} 404" }
+    - { line: "release-request comments --project contract-00000001 --request csa-rr-1", says: "GET /release/api/repositories/{r}/release-requests/{q}/threads 200", body: "{\"threads\":[]}" }
+  release-request comments create:
+    - { line: "release-request comments create" }
+    - { line: "release-request comments create --thread t" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --repository qits-ci-service --request csa-rr-2 --thread 00000000-0000-4000-8000-000000000031", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --thread=", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor src/a.go:4", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor src/a.go:4:9", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor a:b:3", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor src/a.go", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor a:0", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor a:5:4", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor a:1234567890", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor a:1", stdin: "{\"body\":\"x\",\"anchor\":{}}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --anchor a:1 --thread t", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1", stdin: "nonsense" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1", stdin: "[1]" }
+    - { line: "release-request comments create --project contract-00000001", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1", stdin: "{\"body\":\"a <b> & ü\"}", says: "POST /release/api/repositories/{r}/release-requests/{q}/threads 409" }
+    - { line: "release-request comments create --project contract-00000001 --request csa-rr-1 --thread t", stdin: "{\"body\":\"a <b> & ü\"}", says: "POST /release/api/repositories/{r}/release-requests/{q}/threads/{t}/comments 404" }
+    - { line: "release-request --project contract-00000001 comments --request csa-rr-1 create", stdin: "{\"body\":\"a <b> & ü\"}" }
+  release-request comments update:
+    - { line: "release-request comments update" }
+    - { line: "release-request comments update --project contract-00000001 --request csa-rr-1 --thread 00000000-0000-4000-8000-000000000031 --comment c", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments update --project contract-00000001 --request csa-rr-1 --comment c", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments update --project contract-00000001 --request csa-rr-1 --thread t", stdin: "{\"body\":\"a <b> & ü\"}" }
+    - { line: "release-request comments update --project contract-00000001 --request csa-rr-1 --thread t --comment c", stdin: "{\"body\":\"a <b> & ü\"}", says: "PATCH /release/api/repositories/{r}/release-requests/{q}/threads/{t}/comments/{c} 403" }
+  release-request comments resolve:
+    - { line: "release-request comments resolve --project contract-00000001 --request csa-rr-1 --thread 00000000-0000-4000-8000-000000000031" }
+    - { line: "release-request comments resolve --project contract-00000001 --repository qits-ci-service --thread 00000000-0000-4000-8000-000000000031" }
+    - { line: "release-request comments resolve --project contract-00000001 --request csa-rr-1" }
+    - { line: "release-request comments resolve --project contract-00000001 --request csa-rr-1 --thread=" }
+    - { line: "release-request comments resolve --project contract-00000001 --request csa-rr-1 --thread t", says: "PUT /release/api/repositories/{r}/release-requests/{q}/threads/{t}/resolved 404" }
+  release-request comments unresolve:
+    - { line: "release-request comments unresolve --project contract-00000001 --request csa-rr-1 --thread 00000000-0000-4000-8000-000000000031" }
+    - { line: "release-request comments unresolve --project contract-00000001 --repository qits-ci-service --thread 00000000-0000-4000-8000-000000000031" }
+    - { line: "release-request comments unresolve --project contract-00000001 --request csa-rr-1" }
+    - { line: "release-request comments unresolve --project contract-00000001 --request csa-rr-1 --thread=" }
+    - { line: "release-request comments unresolve --project contract-00000001 --request csa-rr-1 --thread t", says: "PUT /release/api/repositories/{r}/release-requests/{q}/threads/{t}/resolved 404" }
+  release-request steps:
+    - { line: "release-request steps --project contract-00000001" }
+    - { line: "release-request steps --project contract-00000001 --repository qits-ci-service --state next,waiting --request csa-rr-1 --limit 5" }
+    - { line: "release-request steps --project contract-00000001 --limit 0" }
+    - { line: "release-request steps --project contract-00000001 --limit 501" }
+    - { line: "release-request steps --project contract-00000001 --limit x" }
+    - { line: "release-request steps --project contract-00000001 --request=" }
+    - { line: "release-request steps" }
+    - { line: "release-request steps --project contract-00000001", says: "GET /release/api/projects/{p}/steps 400" }
+    - { line: "release-request steps --project contract-00000001", says: "GET /release/api/projects/{p}/steps 200", body: "{\"steps\":[]}" }
+  release-request step:
+    - { line: "release-request step --project contract-00000001 322" }
+    - { line: "release-request step --project contract-00000001 322 --logs" }
+    - { line: "release-request step --project contract-00000001" }
+    - { line: "release-request step --project contract-00000001 x" }
+    - { line: "release-request step --project contract-00000001 0" }
+    - { line: "release-request step --project contract-00000001 322", says: "GET /release/api/projects/{p}/steps/{s} 404" }
+    - { line: "release-request step --project contract-00000001 322", says: "GET /release/api/projects/{p}/steps/{s} 403" }
+    - { line: "release-request step --project contract-00000001 4", says: "GET /release/api/projects/{p}/steps/{s} 200", body: "{\"step\":{\"id\":4,\"repoId\":\"r\",\"requestId\":\"q\",\"state\":\"FAILED\",\"requestQualifiedId\":\"x-rr-1\"}}" }
+    - { line: "release-request step --project contract-00000001 322 --logs", says: "GET /release/api/repositories/{r}/release-requests/{q}/steps/{s}/log 404" }
+    - { line: "release-request step --project contract-00000001 322 --logs", says: "GET /release/api/repositories/{r}/release-requests/{q}/steps/{s}/log 200", body: "{\"text\":\"\",\"source\":\"STORED\"}" }
+  release-request cancel-step:
+    - { line: "release-request cancel-step --project contract-00000001 322" }
+    - { line: "release-request cancel-step --project contract-00000001 x" }
+    - { line: "release-request cancel-step --project contract-00000001" }
+    - { line: "release-request cancel-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/cancel 403" }
+    - { line: "release-request cancel-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/cancel 404" }
+    - { line: "release-request cancel-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/cancel 409" }
+    - { line: "release-request cancel-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/cancel 503" }
+    - { line: "release-request cancel-step --project contract-00000001 322 --reason why" }
+    - { line: "release-request cancel-step --project contract-00000001 322 --reason=" }
+  release-request rerun-step:
+    - { line: "release-request rerun-step --project contract-00000001 322" }
+    - { line: "release-request rerun-step --project contract-00000001 x" }
+    - { line: "release-request rerun-step --project contract-00000001" }
+    - { line: "release-request rerun-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/rerun 403" }
+    - { line: "release-request rerun-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/rerun 404" }
+    - { line: "release-request rerun-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/rerun 409" }
+    - { line: "release-request rerun-step --project contract-00000001 322", says: "POST /release/api/repositories/{r}/release-requests/{q}/steps/{s}/rerun 503" }
+  release-request preparers:
+    - { line: "release-request preparers" }
+    - { line: "release-request preparers", says: "GET /release/api/preparers 503" }
+    - { line: "release-request preparers", says: "GET /release/api/preparers 200", body: "{\"preparers\":[]}" }
+  parity list:
+    - { line: "parity list --project contract-00000001" }
+    - { line: "parity list --project contract-00000001 --repository qits-landing-app --unmatched" }
+    - { line: "parity list --project contract-00000001 --repository nonsense" }
+    - { line: "parity list" }
+    - { line: "parity list --project contract-00000001", says: "GET /release/api/projects/{p}/parity 403" }
+  parity ticket:
+    - { line: "parity ticket --project contract-00000001 --kind add --provider p --operation o --made-by m" }
+    - { line: "parity ticket --project contract-00000001 --kind REMOVE --provider p --operation o --made-by m" }
+    - { line: "parity ticket --project contract-00000001 --kind nonsense --provider p --operation o --made-by m" }
+    - { line: "parity ticket --project contract-00000001 --provider p --operation o --made-by m" }
+    - { line: "parity ticket --project contract-00000001 --kind add --provider p --operation o" }
+    - { line: "parity ticket --project contract-00000001 --kind add --provider p --operation o --made-by m", says: "POST /release/api/projects/{p}/parity/tickets 404" }
+  parity ignore:
+    - { line: "parity ignore --project contract-00000001 --provider p --operation o --made-by m --reason why" }
+    - { line: "parity ignore --project contract-00000001 --provider p --operation o --made-by m" }
+    - { line: "parity ignore --project contract-00000001 --provider p --operation o --made-by m --reason xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }
+    - { line: "parity ignore --project contract-00000001 --provider p --operation o --made-by m --reason why", says: "POST /release/api/projects/{p}/parity/ignores 403" }
+    - { line: "parity ignore --project contract-00000001 --provider p --operation o --made-by m --reason why", says: "POST /release/api/projects/{p}/parity/ignores 409" }
+  repositories list:
+    - { line: "repositories list --project contract-00000001" }
+    - { line: "repositories list --project contract-00000001 --archived" }
+    - { line: "repositories list --all" }
+    - { line: "repositories list --all --archived" }
+    - { line: "repositories list --all --project x" }
+    - { line: "repositories list" }
+    - { line: "repositories list --project nonsense" }
+    - { line: "repositories --project contract-00000001 list" }
+    - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 403" }
+    - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[{\"repository\":{\"id\":\"a\",\"name\":\"n\",\"archived\":true,\"backupUrl\":\"https://github.com/some-org/n\",\"lastBackup\":{\"outcome\":\"AUTH_REQUIRED\"}}},{\"repository\":{\"id\":\"b\",\"name\":\"m\"}}]}" }
+  repositories create:
+    - { line: "repositories create --project contract-00000001 new-service" }
+    - { line: "repositories create --project contract-00000001 new-service --component c --archetype service" }
+    - { line: "repositories create --project contract-00000001" }
+    - { line: "repositories create new-service" }
+    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 400" }
+    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 403" }
+    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 409" }
+  repositories restore:
+    - { line: "repositories restore --project contract-00000001 --name old" }
+    - { line: "repositories restore --project contract-00000001 --name old --url https://github.com/o/r.git --component c --archetype Service" }
+    - { line: "repositories restore --project contract-00000001 --name archived_old" }
+    - { line: "repositories restore --project contract-00000001" }
+    - { line: "repositories restore --project contract-00000001 --name old", says: "POST /githost/api/projects/{p}/repositories/restore 409" }
+  repositories delete:
+    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories delete --project contract-00000001" }
+    - { line: "repositories delete --repository x" }
+    - { line: "repositories delete --project contract-00000001 --repository nonsense" }
+    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service", says: "DELETE /githost/api/repositories/{r} 403" }
+    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service", says: "DELETE /githost/api/repositories/{r} 409" }
+  repositories archive:
+    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories archive --project contract-00000001" }
+    - { line: "repositories archive --repository x" }
+    - { line: "repositories archive --project contract-00000001 --repository nonsense" }
+    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/archive 403" }
+    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/archive 409" }
+    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service --purge" }
+  repositories unarchive:
+    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories unarchive --project contract-00000001" }
+    - { line: "repositories unarchive --repository x" }
+    - { line: "repositories unarchive --project contract-00000001 --repository nonsense" }
+    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/unarchive 403" }
+    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/unarchive 409" }
+  repositories branches:
+    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories branches --project contract-00000001" }
+    - { line: "repositories branches --repository x" }
+    - { line: "repositories branches --project contract-00000001 --repository nonsense" }
+    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/branches 403" }
+    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/branches 409" }
+  repositories reconcile:
+    - { line: "repositories reconcile --project contract-00000001" }
+    - { line: "repositories reconcile" }
+    - { line: "repositories reconcile --project contract-00000001", says: "POST /githost/api/projects/{p}/repositories/reconcile 403" }
+  repositories commits:
+    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch a/b" }
+    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch b", says: "GET /githost/api/repositories/{r}/commits 404" }
+    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch b", says: "GET /githost/api/repositories/{r}/commits 200", body: "{\"commits\":[{\"message\":\"a\\nb\"}],\"truncated\":true}" }
+  repositories commit-changes:
+    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc --parent def" }
+    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc" }
+    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc", says: "GET /githost/api/repositories/{r}/commits/{c}/changes 200", body: "{\"files\":[{\"path\":\"a\"}],\"truncated\":true,\"total\":7}" }
+  repositories commit-diff:
+    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a/b --parent def" }
+    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a" }
+    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc" }
+    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a", says: "GET /githost/api/repositories/{r}/commits/{c}/diff 200", body: "{\"path\":\"a\",\"diff\":\"\",\"truncated\":true}" }
+  repositories commit-subjects:
+    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service --branch main --limit 5" }
+    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service --limit x" }
+    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/commit-subjects 400" }
+  repositories backup reset:
+    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why" }
+    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service" }
+    - { line: "repositories backup reset --project contract-00000001 --reason why" }
+    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why", says: "POST /githost/api/repositories/{r}/backup-reset 403" }
+    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why", says: "POST /githost/api/repositories/{r}/backup-reset 409" }
+  repositories loc:
+    - { line: "repositories loc" }
+    - { line: "repositories loc --project x" }
+    - { line: "repositories loc", says: "GET /githost/api/repository-records 500" }
+    - { line: "repositories loc", says: "GET /githost/api/loc 403" }
+  repositories remote-login:
+    - { line: "repositories remote-login" }
+    - { line: "repositories remote-login --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[]}" }
+    - { line: "repositories remote-login --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[{\"repository\":{\"id\":\"a\",\"name\":\"qits-ci-service\",\"backupUrl\":null}}]}" }
+  maintenance artifacts:
+    - { line: "maintenance artifacts" }
+    - { line: "maintenance artifacts --repository nonsense" }
+    - { line: "maintenance artifacts --project x" }
+    - { line: "maintenance artifacts", says: "GET /maintenance/api/artifacts 403" }
+  maintenance adoption latest:
+    - { line: "maintenance adoption latest" }
+    - { line: "maintenance adoption latest --project contract-00000001" }
+    - { line: "maintenance adoption latest --repository x" }
+    - { line: "maintenance adoption latest --project nonsense" }
+    - { line: "maintenance adoption latest", says: "GET /maintenance/api/adoption/latest 200", body: "{\"repositories\":[]}" }
+  maintenance sbom reread:
+    - { line: "maintenance sbom reread --ecosystem maven --name a:b --version 1" }
+    - { line: "maintenance sbom reread --ecosystem maven --name a:b" }
+    - { line: "maintenance sbom reread --ecosystem maven --name a:b --version 1", says: "POST /maintenance/api/artifacts/ingest 404" }
+  userflows trace:
+    - { line: "userflows trace --consumer qits-landing-app" }
+    - { line: "userflows trace --consumer a --interaction b" }
+    - { line: "userflows trace" }
+    - { line: "userflows trace --consumer a", says: "GET /maintenance/api/userflows/traces 200", body: "{\"traces\":[]}" }
+  signing-keys export:
+    - { line: "signing-keys export" }
+    - { line: "signing-keys export --out no-such-dir" }
+    - { line: "signing-keys export --out no-such-dir", says: "GET /release/api/signing-keys/android 404" }
+    - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 409" }
+    - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 200", body: "{}" }

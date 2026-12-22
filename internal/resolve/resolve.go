@@ -14,8 +14,23 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
+
+// The options that name a project and a repository, for commands that need them.
+var (
+	ProjectArg = index.Arg{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Required: true,
+		Completes: "projects list", Description: "The project: its id, slug or name."}
+	RepositoryArg = index.Arg{Key: "repository", Options: []string{"--repository"}, Type: "string", Label: "repository", Required: true,
+		Completes: "repositories list", Description: "The repository: its id or name."}
+)
+
+// Optional is the argument for a command that also works without it.
+func Optional(arg index.Arg) index.Arg {
+	arg.Required = false
+	return arg
+}
 
 // Project is the project with this id, slug or name.
 func Project(ctx context.Context, p *platform.Platform, wanted string) (*answer.Value, error) {
@@ -233,7 +248,7 @@ func Target(ctx context.Context, p *platform.Platform, wanted string) (string, e
 	if err != nil {
 		return "", err
 	}
-	for _, target := range answer.Of(map[string]any{"targets": all}).Items("targets") {
+	for _, target := range all.Elements() {
 		if target.Text("name") == wanted {
 			return target.Text("id"), nil
 		}

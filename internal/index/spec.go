@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -163,3 +164,28 @@ func without(m map[string]any, name string) map[string]any {
 	}
 	return out
 }
+
+// BodySchema is the schema of an operation's body, its references resolved,
+// and its media type. The names in the path's braces do not count.
+func BodySchema(raw []byte, method, path string) (json.RawMessage, string, error) {
+	var doc map[string]any
+	if yaml.Unmarshal(raw, &doc) != nil || doc["paths"] == nil {
+		return nil, "", errors.New("the answer is no OpenAPI document")
+	}
+	paths, _ := doc["paths"].(map[string]any)
+	for _, template := range slices.Sorted(maps.Keys(paths)) {
+		if brace.ReplaceAllString(template, "{}") != brace.ReplaceAllString(path, "{}") {
+			continue
+		}
+		content, _ := at(paths[template], strings.ToLower(method), "requestBody", "content").(map[string]any)
+		for _, kind := range slices.Sorted(maps.Keys(content)) {
+			if schema := at(content[kind], "schema"); schema != nil {
+				text, err := json.Marshal(resolve(schema, doc, nil))
+				return text, kind, err
+			}
+		}
+	}
+	return nil, "", fmt.Errorf("it describes no body for %s %s", method, path)
+}
+
+var brace = regexp.MustCompile(`\{[^}/]*\}`)
