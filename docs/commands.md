@@ -1,6 +1,8 @@
 # Commands of the qits CLI
 
-This list says how each `qits` command moves to the Go binary (epic qits-4393). Read it before you annotate a spec or port a command. State: 2026-12-22, read from the Java code and the services' specs on `main`.
+This list says for each `qits` command which operations it calls and whether it can come from a service's spec (epic qits-4393). Read it before you annotate a spec or move a hand-written command into one.
+
+All commands are in Go since 2026-12-22; the Java CLI is gone. A line whose verdict is `change` is hand-written until its service has the named change. "Today" and "differs" speak of the Java CLI.
 
 A test fails when a command written in Go has no line here that says so.
 
@@ -25,15 +27,14 @@ The verdict judges `-o json`. Tables may get plainer. "Table only" marks a chang
 - **Notes:** stderr, secrets, exit codes that depend on the answer, and tables that are more than plain columns.
 - **MCP:** the tool as offered today. "Should be read" marks a read that is a write today only because nobody marked it.
 
-## Open for the owner
+## Decided by the owner
 
-Names, options and JSON must stay (stop rule of the epic). These lines would break that, so ask first:
+Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 
-- **JSON becomes filtered.** Today the option filters only the table: `dns records --application`, `egress grants list`, `maintenance artifacts --repository`, `parity list`.
-- **`-o json` prints a sentence today:** `agent-mcp credentials delete`, `deployments settings delete`, `users delete`, `remembered-devices revoke`. Generated, they print the answer, or nothing for a 204.
-- **`observe query`** gets a new JSON field `note`.
-- **`--work` moves the positionals** in `agents prompt`, `agents transcript`, `agents files read` and `agents draft save`. They are hand-written unless `--work` may go there.
-- **Splitting a command** is cheaper than the change for `orchestrator run --step`, `observe metrics --history` and `artifacts apk list --name`. It moves an option to a new command.
+- Four filters apply to the JSON too: `dns records --application`, `egress grants list`, `maintenance artifacts --repository`, `parity list`.
+- Four deletes print no sentence as JSON: `agent-mcp credentials delete`, `deployments settings delete`, `users delete`, `remembered-devices revoke`.
+- `observe query` has one more JSON field, `note`.
+- The `--...-url` options are gone.
 
 ## What the format must also express
 
