@@ -36,10 +36,25 @@ func Own(dir string) error {
 	return nil
 }
 
+// Mine is Own, but first closes a folder of ours that others can write: an
+// older qits made some with the umask. A link is never followed.
+func Mine(dir string) error {
+	if info, err := os.Lstat(dir); err == nil && info.IsDir() && ownedByUs(info) && !Ours(info) {
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return err
+		}
+	}
+	return Own(dir)
+}
+
+func ownedByUs(info os.FileInfo) bool {
+	owner, ok := info.Sys().(*syscall.Stat_t)
+	return ok && int(owner.Uid) == os.Geteuid()
+}
+
 // Ours says whether only this user can write the file.
 func Ours(info os.FileInfo) bool {
-	owner, ok := info.Sys().(*syscall.Stat_t)
-	return ok && int(owner.Uid) == os.Geteuid() && info.Mode().Perm()&0o022 == 0
+	return ownedByUs(info) && info.Mode().Perm()&0o022 == 0
 }
 
 // Write replaces the file in one step, so a reader never sees half of it and

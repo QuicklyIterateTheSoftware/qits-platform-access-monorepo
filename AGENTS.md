@@ -69,6 +69,11 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/manual    `qits help skill` and `qits help guide`
     internal/{targets,observe,deployments,egress,events,dns,toggles,uibuilder,artifacts}  the commands
                        of these groups; text.go has their help
+    internal/work      `qits work`, `ideas spawn` and `pitches show`, as far as they are not generated
+    internal/projects, internal/agents, internal/workspaces  the same for these groups
+    internal/rest      what those four share: the payload on stdin, its schema, tables with optional columns
+    internal/attach    a terminal over a WebSocket: raw mode, size, Ctrl-], reconnects
+    internal/claude    `qits agents claude`: the hook and the status line of Claude Code
     internal/contracts checks pacts/ (tests only)
     internal/safetext  the width of a text in a terminal, and text without control characters
 
@@ -101,6 +106,8 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
   `update.json`.
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
+- **Claude Code's hook and status line** run inside people's sessions: no network, no error, exit 0.
+  Both print byte for byte what Java printed: `QITS_JAVA_CLI=<its binary> go test -tags javacli -run Claude ./cmd/qits`.
 - **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:
   `QITS_GOLDEN_UPDATE=true` writes them. No test
   needs the platform or Docker. `scripts/test-image.sh` builds the image and tries it, with Docker.
