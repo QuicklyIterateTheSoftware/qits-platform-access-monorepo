@@ -15,11 +15,13 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
 
@@ -127,6 +129,14 @@ func (a *App) owns(args []string) bool {
 	line := strings.Join(words, " ") + " "
 	names := func(command string) bool { return strings.HasPrefix(line, command+" ") }
 	return !help && slices.ContainsFunc(a.Owned, names) || slices.ContainsFunc(a.Added, names)
+}
+
+// Catalog is every command that this program runs, Java's too.
+func (a *App) Catalog() (*catalog.Command, error) {
+	tree, _ := a.tree(a.Store.Parts())
+	return catalog.New(tree, a.HandWritten, a.Java != nil, func(words string) bool {
+		return a.owns(strings.Fields(words))
+	})
 }
 
 // Do runs the command of a line. Explain reads its error.
@@ -333,7 +343,7 @@ func Explain(err error) (message string, exit int) {
 // harmless drops control characters: a message can hold a service's words.
 func harmless(text string) string {
 	return strings.Map(func(r rune) rune {
-		if r != '\n' && control(r) {
+		if r != '\n' && safetext.Control(r) {
 			return -1
 		}
 		return r

@@ -105,9 +105,3 @@ func quote(out *strings.Builder, text string) {
 	}
 	out.WriteByte('"')
 }
-
-// control: C0, DEL, C1, the bidirectional controls and the line separators.
-func control(r rune) bool {
-	return r < 0x20 || r >= 0x7F && r <= 0x9F || r == 0x061C || r == 0x200E || r == 0x200F ||
-		r >= 0x2028 && r <= 0x202E || r >= 0x2066 && r <= 0x2069
-}

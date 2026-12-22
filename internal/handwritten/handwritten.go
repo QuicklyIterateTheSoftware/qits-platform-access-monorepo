@@ -11,6 +11,15 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
+// What a command does when it does not just print and end.
+const (
+	Streaming = "streaming" // runs until it is stopped
+	Terminal  = "terminal"  // takes over the terminal
+	Browser   = "browser"   // opens a browser
+	CI        = "ci"        // is meant for a CI step
+	Local     = "local"     // means something only on the caller's machine
+)
+
 // Command wins over a generated command of the same name.
 type Command struct {
 	// Its name, help and arguments, parsed and shown as a generated command's.
@@ -19,6 +28,8 @@ type Command struct {
 	// NoMCP and NoTUI are the reasons why the MCP server or the TUI does not
 	// offer it; "" offers it.
 	NoMCP, NoTUI string
+	// Behaves is how it runs, for the TUI: one of the words below, or "".
+	Behaves string
 	// Reads: it changes nothing, so a read-only MCP connection offers it.
 	Reads bool
 	// Run does the work. A *failure.Error decides the exit code.

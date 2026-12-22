@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode"
 
-	"golang.org/x/text/width"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // gap is the space between two columns.
@@ -61,7 +61,7 @@ func (a *App) table(columns []string, rows []any) {
 	widths := make([]int, len(columns))
 	for _, line := range lines {
 		for i, text := range line {
-			widths[i] = max(widths[i], cells(text))
+			widths[i] = max(widths[i], safetext.Cells(text))
 		}
 	}
 	if a.Width > 0 {
@@ -71,7 +71,7 @@ func (a *App) table(columns []string, rows []any) {
 		var out strings.Builder
 		for i, text := range line {
 			text = cut(text, widths[i])
-			out.WriteString(text + strings.Repeat(" ", widths[i]-cells(text)+gap))
+			out.WriteString(text + strings.Repeat(" ", widths[i]-safetext.Cells(text)+gap))
 		}
 		fmt.Fprintln(a.Out, strings.TrimRight(out.String(), " "))
 	}
@@ -192,7 +192,7 @@ func line(text string) string {
 
 // visible escapes control characters, as the JSON output does.
 func visible(text string) string {
-	if !slices.ContainsFunc([]rune(text), control) {
+	if !slices.ContainsFunc([]rune(text), safetext.Control) {
 		return text
 	}
 	var out strings.Builder
@@ -203,40 +203,20 @@ func visible(text string) string {
 }
 
 func escaped(r rune) string {
-	if control(r) {
+	if safetext.Control(r) {
 		return fmt.Sprintf(`\u%04X`, r)
 	}
 	return string(r)
 }
 
-// cells is the room the text takes in a terminal.
-func cells(text string) int {
-	n := 0
-	for _, r := range text {
-		n += runeCells(r)
-	}
-	return n
-}
-
-func runeCells(r rune) int {
-	if unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf) {
-		return 0
-	}
-	switch width.LookupRune(r).Kind() {
-	case width.EastAsianWide, width.EastAsianFullwidth:
-		return 2
-	}
-	return 1
-}
-
 // cut shortens the text to n cells, the last one a "…".
 func cut(text string, n int) string {
-	if cells(text) <= n {
+	if safetext.Cells(text) <= n {
 		return text
 	}
 	used, end := 0, 0
 	for i, r := range text {
-		if used += runeCells(r); used > n-1 {
+		if used += safetext.RuneCells(r); used > n-1 {
 			end = i
 			break
 		}
