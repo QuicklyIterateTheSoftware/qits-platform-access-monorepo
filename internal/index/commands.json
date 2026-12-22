@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T18:24:26Z",
+ "madeAt": "2026-12-22T18:48:19Z",
  "services": [
   {
    "service": "certificates",
@@ -1997,7 +1997,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"c4578f7d909570a19a67147e88b26263c98447bf9de626fa41c517a2441202e5\"",
+   "etag": "\"5350fd9b75e52ef458973fbc931f3b551e92ee373a73a31323d5559a82d1be80\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -2306,7 +2306,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -2630,7 +2630,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
         "type": [
          "string",
          "null"
@@ -5829,6 +5829,7 @@
   {
    "service": "release",
    "specVersion": "planned",
+   "etag": "\"85f193270a3ab3c9e0450bcd94396d573a5d70033f58cb9308abd1226c136909\"",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -7385,6 +7386,54 @@
      }
     },
     {
+     "command": "release-request flaky-tests",
+     "summary": "List the project's flaky tests, with how often each failed and its ticket.",
+     "notes": [
+      "A test is flaky when it passed before, failed, and passed again on the commit it failed at. Its release went on, and it got a bug ticket.",
+      "The newest failure comes first. -o json also has its error lines and its request."
+     ],
+     "examples": [
+      "qits release-request --project qits flaky-tests",
+      "qits release-request --project qits flaky-tests -o json"
+     ],
+     "operationId": "listProjectFlakyTests",
+     "method": "GET",
+     "path": "/release/api/projects/{projectId}/flaky-tests",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, name or id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "tests",
+      "columns": [
+       "repoName",
+       "name",
+       "failures",
+       "lastFailedAt",
+       "requestQualifiedId",
+       "ticket"
+      ]
+     }
+    },
+    {
      "command": "release-request hold-deploy",
      "summary": "Hold a release request's deploy for a person's approval, or release the hold with --off.",
      "notes": [
@@ -8815,6 +8864,7 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
+   "etag": "\"2704f0ec9850b8fa0a100a9ebd9e082973a3bf610fdb729641aab6eecf25de5c\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -10395,12 +10445,11 @@
     },
     {
      "command": "targets list",
-     "summary": "Every target, by name: its connection, version, slots, release memory, login, quarantine, maintenance and host cleanup scope.",
+     "summary": "Every target, by name: its connection, version, slots, release memory, login, quarantine and maintenance.",
      "notes": [
       "CONNECTION STATE UPGRADING: its runner takes no new leases, finishes its running ones, then restarts at the new version.",
-      "A reservation is a floor, not a limit: a type may use more while shared slots are free.",
-      "HOST CLEANUP is what its runner may clean on its node, OWN or NODE (`qits targets docker gc`).",
-      "Release memory is the MB a target offers to release work, and what its release leases take of it. RELEASE MEMORY QUEUED are the release leases that wait for it: they wait for any target, so the number is the same on each."
+      "Release memory is the MB a target offers to release work, and what its release leases take of it.",
+      "`qits targets show` and -o json have the rest: reservations, the release leases that wait for memory, until when a maintenance lasts, and the host cleanup scope."
      ],
      "examples": [
       "qits targets list",
@@ -10421,21 +10470,16 @@
       "columns": [
        "name",
        "connectionState",
-       "quarantined",
-       "maintenance.active",
+       "runnerVersion",
        "used.workspace",
        "used.desk",
        "slotsTotal",
-       "login.claude",
-       "login.kimi",
        "releaseMemory.used",
        "releaseMemory.total",
-       "releaseMemory.queued",
-       "runnerVersion",
-       "reservations.workspace",
-       "reservations.desk",
-       "maintenance.until",
-       "hostCleanup"
+       "login.claude",
+       "login.kimi",
+       "quarantined",
+       "maintenance.active"
       ]
      }
     },
@@ -11390,6 +11434,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
+   "etag": "\"9931f7c8f9e91aefdbf3af2d58a6965fdecf1dd46365b78ca4da4253db0d8763\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

@@ -96,3 +96,9 @@
   TARGET NAME  STATE    MEMORY HE…  MEMORY AS…  MEMORY LIM…  COMMANDS  LAST COMMAND RE…  LAST COMMA…  DETAIL
   workstation  RUNNING  1000        2000        1000         2         contract-suite-…  checkout     waits for…
 
+==== $ qits release-request flaky-tests --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project with a flaky test
+  $ qits release-request flaky-tests --project 00000000-0000-4000-8000-000000000001
+  REPO NAME           NAME                     FAILURES  LAST FAILED AT           REQUEST QUALIFIED ID  TICKET
+  contract-suite-app  qits.wohlben.eu/contra…  2         2026-01-01 00:00:00 UTC  csa-rr-1              qits-900
+

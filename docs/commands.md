@@ -10,11 +10,11 @@ A test fails when a command written in Go has no line here that says so.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 113 |
-| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (80). M: one new combined operation (25). L: more (2). | 107 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 62 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 166 |
+| change S, M, L | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (33). M: one new combined operation (11). L: more (2). | 46 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 74 |
 
-These are the 282 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). `completions` and the hidden `help guide` and `help skill` are listed but not counted.
+These are the 286 commands that stay in `qits`. 19 more leave it, see [the end of the list](#commands-that-leave-qits). `completions` and the hidden `help guide` and `help skill` are listed but not counted.
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -35,6 +35,10 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 - Four deletes print no sentence as JSON: `agent-mcp credentials delete`, `deployments settings delete`, `users delete`, `remembered-devices revoke`.
 - `observe query` has one more JSON field, `note`.
 - The `--...-url` options are gone.
+- `release-request approve` and `decline` without `--sha` judge the fold that is there when the call arrives.
+- A service takes a logical id (`qits-123`, a slug, a name) wherever the thing has one. Events and the like keep their technical id.
+
+What follows from generating a command: an unknown name is the service's 404 with exit code 1, a call that answers nothing (HTTP 204) prints nothing with `-o json`, and a table is plain columns.
 
 ## What the format must also express
 
@@ -225,6 +229,7 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 | `release-request cancel-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/cancel` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
 | `release-request rerun-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/rerun` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
 | `release-request preparers` | `GET /release/api/preparers` | - | none | no | - | read | generated | no name in it |
+| `release-request flaky-tests` | `GET /release/api/projects/{projectId}/flaky-tests` | - | none | no | - | read | generated | the service takes the project's name |
 
 ## parity
 

@@ -1,10 +1,9 @@
 ==== $ qits targets list (exit 0)
   # a connected target with leases
   $ qits targets list
-  NAME  CONNECTION…   QUARANTINED  MAINTENANCE…  USED WORKSPA…  USED DESK  SLOTS TOTAL  LOGIN CLAUDE  LOGIN KIMI
-  lab   CONNECTED     no           no            1              1          6            PRESENT       ABSENT
-  Not shown, for the terminal is too narrow: RELEASE MEMORY USED, RELEASE MEMORY TOTAL, RELEASE MEMORY QUEUED, R
-  UNNER VERSION, RESERVATIONS WORKSPACE, RESERVATIONS DESK, MAINTENANCE UNTIL, HOST CLEANUP.
+  NAME  CONNECTION…  RUNNER VERSION  USED WORKS…  USED DESK  SLOTS TOTAL  RELEASE ME…  RELEASE ME…  LOGIN CLAUDE
+  lab   CONNECTED    frozen-token-1  1            1          6            -            -            PRESENT
+  Not shown, for the terminal is too narrow: LOGIN KIMI, QUARANTINED, MAINTENANCE ACTIVE.
 
 ==== $ qits targets leases (exit 0)
   $ qits targets leases
