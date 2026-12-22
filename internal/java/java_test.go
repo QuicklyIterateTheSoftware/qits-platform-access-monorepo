@@ -87,10 +87,15 @@ func TestUnpacked(t *testing.T) {
 		"start is a file": func() { os.Remove(start); os.WriteFile(start, []byte("x"), 0o500) },
 	} {
 		before := again()
+		held, err := os.Open(file) // else a new file may get the old one's inode
+		if err != nil {
+			t.Fatal(err)
+		}
 		damage()
 		if os.SameFile(before, again()) {
 			t.Error("not replaced:", what)
 		}
+		held.Close()
 	}
 	if files, _ := os.ReadDir(filepath.Dir(file)); len(files) != 2 {
 		t.Error(files)
