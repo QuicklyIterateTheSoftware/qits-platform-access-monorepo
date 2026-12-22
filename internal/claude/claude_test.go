@@ -172,7 +172,7 @@ func TestABlockOverSeveralEvents(t *testing.T) {
 		t.Error(left, err)
 	}
 	h.env["XDG_RUNTIME_DIR"] = "/proc/none" // cannot be written
-	if got := h.run(workLinks, `{"message_id":"a","delta":"qits-1\n`+"```"+`"}`, nil); got != "" {
+	if got := h.run(workLinks, `{"message_id":"a","delta":"qits-1\n`+"```"+`"}`, nil); !strings.Contains(got, "[qits-1](") {
 		t.Error(got)
 	}
 }
@@ -236,10 +236,65 @@ func TestTheStatusLine(t *testing.T) {
 	}
 }
 
-func TestWithoutAHome(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
-	if at := slugsAt(platform.Env{}); !strings.HasPrefix(at, os.TempDir()) {
-		t.Error(at)
+// Without a home the caches are in the shared temporary folder, where
+// somebody else may have been first. The hook then works without them, and
+// touches nothing.
+func TestAFolderOfSomebodyElse(t *testing.T) {
+	const event = `{"message_id":"m","index":1,"delta":"qits-1"}`
+	h := newHome(t)
+	delete(h.env, "XDG_CACHE_HOME")
+	begin := func() (cache string) {
+		t.Setenv("TMPDIR", t.TempDir())
+		return h.env.CacheFolders("claude")[0]
+	}
+	cache := begin()
+	if got := h.run(workLinks, event, nil); got != shown || len(h.spawned) != 1 {
+		t.Error("nobody was there:", got, h.spawned)
+	}
+	if info, err := os.Lstat(cache); err != nil || info.Mode().Perm() != 0o700 {
+		t.Error(info, err)
+	}
+
+	// A link to a folder of ours, with a cache in it.
+	cache = begin()
+	target := t.TempDir()
+	os.Chmod(target, 0o755)
+	planted := `{"slugs":["evil"]}`
+	if os.WriteFile(filepath.Join(target, slugsFile), []byte(planted), 0o600) != nil || os.Symlink(target, cache) != nil {
+		t.Fatal(cache)
+	}
+	if got := h.run(workLinks, event, nil); got != shown || h.spawned != nil {
+		t.Error("a link:", got, h.spawned)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(target, slugsFile)); string(raw) != planted {
+		t.Error(string(raw))
+	}
+	if info, _ := os.Stat(target); info.Mode().Perm() != 0o755 {
+		t.Error(info.Mode())
+	}
+	if got := h.run(workItems, `{"transcript_path":"/none"}`, nil); got != "" {
+		t.Error(got)
+	}
+
+	// Files that are links, in a folder of ours.
+	cache = begin()
+	victim := filepath.Join(t.TempDir(), "victim")
+	if os.WriteFile(victim, []byte(planted), 0o600) != nil || os.Mkdir(cache, 0o700) != nil {
+		t.Fatal(cache)
+	}
+	for _, name := range []string{slugsFile, statesFile} {
+		if err := os.Symlink(victim, filepath.Join(cache, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := h.run(workLinks, event, nil); got != shown {
+		t.Error("a linked file:", got)
+	}
+	if readStates(h.env).write() != nil {
+		t.Error("the link is not replaced")
+	}
+	if raw, _ := os.ReadFile(victim); string(raw) != planted {
+		t.Error(string(raw))
 	}
 }
 

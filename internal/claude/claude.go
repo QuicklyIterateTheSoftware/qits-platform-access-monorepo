@@ -13,11 +13,13 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
 // quietly runs what must never fail a session.
@@ -68,21 +70,25 @@ var strange = regexp.MustCompile(`[^\w-]`)
 
 // display is the hook's answer, or "" to leave the text as it is. A code
 // block can go on in the next event of the message, so a file in the folder
-// says that one is open.
+// says that one is open. Without a folder ("") nobody knows.
 func display(l links, event *answer.Value, folder string) string {
 	delta := event.Text("delta")
-	open := filepath.Join(folder, strange.ReplaceAllString(event.Text("message_id"), ""))
-	if open == folder {
-		open = filepath.Join(folder, "x")
+	name := strange.ReplaceAllString(event.Text("message_id"), "")
+	if name == "" {
+		name = "x"
 	}
-	_, missing := os.Stat(open)
-	text, inFence := l.text(delta, event.Int("index") > 0 && missing == nil)
-	if inFence && event.Text("final") != "true" {
-		if os.MkdirAll(folder, 0o755) != nil || os.WriteFile(open, nil, 0o644) != nil {
-			return ""
-		}
-	} else if missing == nil {
+	open := filepath.Join(folder, name)
+	_, missing := os.Lstat(open)
+	was := folder != "" && missing == nil
+	text, inFence := l.text(delta, was && event.Int("index") > 0)
+	inFence = inFence && event.Text("final") != "true"
+	switch {
+	case was && !inFence:
 		_ = os.Remove(open)
+	case !was && inFence && folder != "":
+		if file, err := os.OpenFile(open, os.O_CREATE|os.O_EXCL|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600); err == nil {
+			_ = file.Close()
+		}
 	}
 	if text == delta {
 		return ""
@@ -90,12 +96,21 @@ func display(l links, event *answer.Value, folder string) string {
 	return `{"hookSpecificOutput":{"hookEventName":"MessageDisplay","displayContent":` + quote(text) + `}}`
 }
 
+// fences is the folder for display, "" when it is not ours alone.
 func fences(call *handwritten.Call) string {
 	env := call.Platform.Env
-	if runtime := env["XDG_RUNTIME_DIR"]; filepath.IsAbs(runtime) {
-		return filepath.Join(runtime, "qits-work-links")
+	parent := env["XDG_RUNTIME_DIR"]
+	if !filepath.IsAbs(parent) {
+		var err error
+		if parent, err = folder(env); err != nil {
+			return ""
+		}
 	}
-	return filepath.Join(folder(env), "qits-work-links")
+	dir := filepath.Join(parent, "qits-work-links")
+	if private.Mine(dir) != nil {
+		return ""
+	}
+	return dir
 }
 
 var short = map[rune]string{'"': `\"`, '\\': `\\`, '\n': `\n`, '\r': `\r`, '\t': `\t`, '\b': `\b`, '\f': `\f`}
@@ -132,7 +147,7 @@ func refreshSlugs(ctx context.Context, call *handwritten.Call) error {
 	}
 	raw, err := json.Marshal(known)
 	if err == nil {
-		err = replace(slugsAt(call.Platform.Env), raw)
+		err = replace(call.Platform.Env, slugsFile, raw)
 	}
 	if err != nil {
 		return failure.Failedf("Cannot write the work-links cache: %v", err)

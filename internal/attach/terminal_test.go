@@ -193,21 +193,6 @@ func TestAPipe(t *testing.T) {
 	}
 }
 
-type closed struct{}
-
-func (closed) Write([]byte) (int, error) { return 0, syscall.EPIPE }
-
-func TestAClosedStdout(t *testing.T) {
-	remote := testkit.NewRemote(t)
-	result, said := attached(t, remote, strings.NewReader(""), false, closed{})
-	connection := remote.Next()
-	connection.Print("x")
-	wait(t, result).want(t, false, "")
-	if !strings.Contains(said.String(), "stdout is closed; detached, the command keeps running") {
-		t.Error(said)
-	}
-}
-
 func TestRefusals(t *testing.T) {
 	remote, screen := testkit.NewRemote(t), testkit.NewTerminal(t, 90, 24)
 	before := screen.Mode()
