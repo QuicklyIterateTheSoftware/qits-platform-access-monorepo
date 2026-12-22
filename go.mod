@@ -32,7 +32,7 @@ require (
 	qits.wohlben.eu/qits-system-golden-masters v0.20261222.182103
 	qits.wohlben.eu/qits-toggles-goservice-golden-masters v0.20261222.123440
 	qits.wohlben.eu/qits-workspace-daemon-golden-masters v0.20261222.174946
-	qits.wohlben.eu/qits-workspaces-golden-masters v0.20261222.193528
+	qits.wohlben.eu/qits-workspaces-golden-masters v0.20261222.204752
 )
 
 require (
