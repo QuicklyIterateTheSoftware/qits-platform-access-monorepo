@@ -89,7 +89,7 @@ paths:
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses: { "200": { content: { text/plain: { schema: { type: string } } } } }
-      x-qits-action: { command: parts log, summary: Print a part's log, timeout: 90s, args: { id: { position: 1 } } }
+      x-qits-action: { command: parts log, summary: Print a part's log, timeout: 90s, args: { id: { position: 1, label: part id } } }
   /parts/api/broken:
     get:
       responses: { "200": { description: ok } }

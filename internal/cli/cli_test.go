@@ -122,7 +122,7 @@ func TestRefusalsKeepTheirExitCode(t *testing.T) {
 	w.want("down", w.run("", "parts", "log", "7"), 1, "", "Cannot reach http://127.0.0.1:1/parts/api/parts/7/log: ")
 	w.env = platform.Env{"XDG_CONFIG_HOME": t.TempDir()}
 	w.want("signed out", w.run("", "parts", "log", "7"), 2, "", "Not signed in — run `qits login`.\n")
-	w.want("wrong", w.run("", "parts", "log"), 2, "", "Missing required parameter: '<id>'\nUsage: qits parts log [-hV]")
+	w.want("wrong", w.run("", "parts", "log"), 2, "", "Missing required parameter: '<part id>'\nUsage: qits parts log [-hV]")
 }
 
 func TestHelpWorksSignedOutAndOffline(t *testing.T) {

@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T12:31:46Z",
+ "madeAt": "2026-12-22T12:39:50Z",
  "services": [
   {
    "service": "certificates",
@@ -1002,14 +1002,390 @@
   {
    "service": "network-access",
    "specVersion": "0",
-   "etag": "\"f6d55499e87ce3f5ae76450abfa050d65978c28fbbc23b4dfe089bcdb71a59a2\"",
-   "commands": []
+   "etag": "\"e5723a886c72514cadc1c23ecef96e7389ee4c3579db02a554a61ae5dd65d208\"",
+   "groups": {
+    "network-access": {
+     "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
+     "notes": [
+      "The companion's state is the Docker volume qits-network-access-companion (its private key never leaves it) and $XDG_CONFIG_HOME/qits/access.json (the peer and the proxy).",
+      "A browser reaches the same tunnel through the companion's proxy auto-config file: set its proxy auto-config URL to http://127.0.0.1:47813/proxy.pac.",
+      "peers, nodes, edge and config read what the network-access page shows: the peers in three lists (platform managed, qits clients, managed by hand), the joined execution targets, the WireGuard gateway the tunnels end at, and a device's WireGuard config.",
+      "delete-edge deletes one stale tunnel endpoint row.",
+      "up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the platform's services over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.",
+      "Registering a device takes qits:admin.",
+      "QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.",
+      "Only https and wss calls to hosts under the platform's domain go through the companion; loopback and every QITS_URL_* address go direct. When the companion does not answer, calls go direct with one warning.",
+      "Git follows too, for the git host only and with no command of its own: when `qits git-login --configure` set Git up for it, `up` sets that host's http.<origin>.proxy in your --global Git config to the companion and `down` unsets it, `qits session-daemon` keeps the line in step while it runs (reconnects included), and `qits git-credential` repairs it on the next fetch."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "network-access delete-edge",
+     "summary": "Delete one tunnel endpoint row in qits-network-access.",
+     "notes": [
+      "Every WireGuard config and tunnel answer is rendered against the row that wins: qits-gateway's while it has one, else the newest announced. The edges are retired, so the only use left is clearing a stale row; never delete qits-gateway's: the rows left behind would point at an address that no longer answers.",
+      "It changes no tunnel that is up: a device or node keeps the config it holds until it fetches a new one (`qits network-access up` again, a node's next join, or a config downloaded again). A gateway that announces itself again writes its row back.",
+      "`qits network-access edge` shows the gateway configs render against now.",
+      "HTTP 404: no row for that application. HTTP 400: not a DNS label.",
+      "Takes qits:admin or qits:system."
+     ],
+     "examples": [
+      "qits network-access delete-edge <application>"
+     ],
+     "operationId": "deletePrivateEdge",
+     "method": "DELETE",
+     "path": "/network-access/api/private-edges/{application}",
+     "roles": [
+      "qits:admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "application",
+       "in": "path",
+       "name": "application",
+       "position": 1,
+       "type": "string",
+       "description": "The row's application, as `edge` names it.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "network-access edge",
+     "summary": "Show the WireGuard gateway the network runs through (qits-gateway): its public address and port, its WireGuard key, the tunnel network, its DNS address, MTU and domain, and when it last announced itself.",
+     "notes": [
+      "HTTP 404: no gateway has announced itself."
+     ],
+     "examples": [
+      "qits network-access edge",
+      "qits network-access edge -o json"
+     ],
+     "operationId": "getPrivateEdge",
+     "method": "GET",
+     "path": "/network-access/api/private-edge",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "application",
+       "publicAddress",
+       "listenPort",
+       "publicKey",
+       "tunnelAddress",
+       "tunnelCidr",
+       "dnsAddress",
+       "mtu",
+       "domain",
+       "announcedAt"
+      ]
+     }
+    },
+    {
+     "command": "network-access nodes",
+     "summary": "List the execution targets joined to the private network: name, tunnel address, when each last joined, and its target id.",
+     "examples": [
+      "qits network-access nodes",
+      "qits network-access nodes -o json"
+     ],
+     "operationId": "getNodes",
+     "method": "GET",
+     "path": "/network-access/api/nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "peer.tunnelIp",
+       "lastJoinedAt",
+       "targetId"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
-   "etag": "\"3183ecb86d7452ad3ba0f9e5db5f55aecf66f8e6d8ec35d07482a78a3a2ae0ed\"",
-   "commands": []
+   "etag": "\"b6771c0e936c76218b988ea90af5cb162b67feaf731aa5cbe1c33101d8dcc5be\"",
+   "groups": {
+    "observe issues": {
+     "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
+     "notes": [
+      "An issue stays OPEN until a person dismisses it, and opens again when it recurs.",
+      "list reads the issues, show one issue in full and the tickets made from it, dismiss closes one."
+     ]
+    },
+    "observe rules": {
+     "summary": "Metric rules: the thresholds a deployed repository declares over its own metrics, evaluated by qits-observability.",
+     "notes": [
+      "A rule is OK, WARN or CRIT, has NO_DATA when its metric has not arrived, and is INVALID when it cannot be evaluated.",
+      "list reads the rules, not-OK first; show one rule with its transitions and evaluation points."
+     ]
+    }
+   },
+   "commands": [
+    {
+     "command": "observe issues dismiss",
+     "summary": "Dismiss an error issue: it is closed until its fingerprint occurs again, when it opens again as a regression and keeps its history.",
+     "notes": [
+      "A person decides this: qits:admin, qits:admin-agent or qits:desk-admin may, and the agent credential (qits:agent) is refused with HTTP 403."
+     ],
+     "examples": [
+      "qits observe issues dismiss 0123456789abcdef0123456789abcdef"
+     ],
+     "operationId": "dismissErrorIssue",
+     "method": "POST",
+     "path": "/observability/api/error-issues/{fingerprint}/dismiss",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "fingerprint",
+       "in": "path",
+       "name": "fingerprint",
+       "position": 1,
+       "type": "string",
+       "description": "The issue's fingerprint, 32 lower-case hex characters.",
+       "required": true,
+       "completes": "observe issues list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "fingerprint",
+       "state"
+      ]
+     }
+    },
+    {
+     "command": "observe issues list",
+     "summary": "The stored error issues, the last seen first: fingerprint, state, service, how often it occurred, when it was last seen, and its exception type and message.",
+     "notes": [
+      "The fingerprint is what show and dismiss take."
+     ],
+     "examples": [
+      "qits observe issues list",
+      "qits observe issues list --state ALL --service qits-ci",
+      "qits observe issues list --state DISMISSED -o json"
+     ],
+     "operationId": "listErrorIssues",
+     "method": "GET",
+     "path": "/observability/api/error-issues",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "limit",
+       "in": "query",
+       "name": "limit",
+       "options": [
+        "--limit"
+       ],
+       "type": "integer",
+       "description": "At most n issues, 1 to 1000. Default: 200.",
+       "minimum": 1,
+       "maximum": 1000
+      },
+      {
+       "key": "service",
+       "in": "query",
+       "name": "service",
+       "options": [
+        "--service"
+       ],
+       "type": "string",
+       "description": "Only issues of this service.name."
+      },
+      {
+       "key": "state",
+       "in": "query",
+       "name": "state",
+       "options": [
+        "--state"
+       ],
+       "type": "string",
+       "description": "Only issues in this state: OPEN, DISMISSED or ALL. Default: OPEN."
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "issues",
+      "columns": [
+       "fingerprint",
+       "state",
+       "serviceName",
+       "occurrences",
+       "lastSeen",
+       "exceptionType",
+       "message"
+      ],
+      "warn": {
+       "truncated": "There are more issues. Raise --limit for more."
+      }
+     }
+    },
+    {
+     "command": "observe rules show",
+     "summary": "One metric rule in full: its state and value, the metric it watches and how, its thresholds, the version that declared it, then its state transitions and the points of its recent evaluation (time, value, state), in the order the service sends them.",
+     "notes": [
+      "The table counts the transitions and points. -o json prints the service's answer: {\"rule\": ..., \"transitions\": [...], \"points\": [...]}."
+     ],
+     "examples": [
+      "qits observe rules show 00000000-0000-4000-8000-0000000000a1 latency-p95",
+      "qits observe rules show <repositoryId> <ruleId> -o json"
+     ],
+     "operationId": "getMetricRule",
+     "method": "GET",
+     "path": "/observability/api/rules/{repositoryId}/{ruleId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "repositoryId",
+       "in": "path",
+       "name": "repositoryId",
+       "position": 1,
+       "type": "string",
+       "description": "The repository's id, as `qits observe rules list` shows it.",
+       "required": true
+      },
+      {
+       "key": "ruleId",
+       "in": "path",
+       "name": "ruleId",
+       "position": 2,
+       "type": "string",
+       "description": "The rule's id within its repository.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "rule.repoName",
+       "rule.ruleId",
+       "rule.description",
+       "rule.state",
+       "rule.since",
+       "rule.value",
+       "rule.repositoryId",
+       "rule.projectId",
+       "rule.application",
+       "rule.metric",
+       "rule.where",
+       "rule.aggregation",
+       "rule.window",
+       "rule.direction",
+       "rule.warn",
+       "rule.crit",
+       "rule.warmingUp",
+       "rule.coveredFrom",
+       "rule.error",
+       "rule.note",
+       "rule.version",
+       "rule.commitSha",
+       "rule.openIssue",
+       "transitions",
+       "points"
+      ]
+     }
+    },
+    {
+     "command": "observe sources",
+     "summary": "List the buckets qits-observability holds telemetry in: each one's key, kind (SERVICE, WORKSPACE or UNSCOPED), label, repository and workspace ids, and how many spans, logs and metric series it holds.",
+     "notes": [
+      "The key is what --source takes; pass it back as it is."
+     ],
+     "examples": [
+      "qits observe sources",
+      "qits observe sources -o json"
+     ],
+     "operationId": "listTelemetrySources",
+     "method": "GET",
+     "path": "/observability/api/telemetry/sources",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "sources",
+      "columns": [
+       "key",
+       "kind",
+       "label",
+       "spans",
+       "logs",
+       "metricSeries",
+       "newestReceivedAt"
+      ]
+     }
+    },
+    {
+     "command": "observe store",
+     "summary": "Show the telemetry buffer's own state: since when it runs, its size and limits, how many buckets it holds, and how many records it evicted or dropped.",
+     "notes": [
+      "-o json adds the caps per bucket and each metric that declares its own series limit."
+     ],
+     "examples": [
+      "qits observe store",
+      "qits observe store -o json"
+     ],
+     "operationId": "getTelemetryStore",
+     "method": "GET",
+     "path": "/observability/api/telemetry/store",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "startedAt",
+       "totalBytes",
+       "maxTotalBytes",
+       "maxBytesPerSource",
+       "sourceCount",
+       "evictedSpans",
+       "evictedLogs",
+       "droppedMetricSeries",
+       "evictedMetricPoints"
+      ]
+     }
+    }
+   ]
   },
   {
    "service": "onboarding",

@@ -126,7 +126,7 @@ func (p *parser) read(rest []token) error {
 			switch strings.ToLower(format) {
 			case "json":
 				p.line.JSON = true
-			case "table":
+			case "table", "text": // `observe` calls it text
 			default:
 				return failure.Usagef("--output is table or json, not '%s'.", format)
 			}

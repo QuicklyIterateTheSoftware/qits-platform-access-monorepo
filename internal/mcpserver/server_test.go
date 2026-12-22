@@ -99,7 +99,7 @@ func TestSchemasAndDescriptions(t *testing.T) {
 		"parts_note": `{` + output + `,"part":{"description":"The part's id.","type":"string"},"payload":{"description":"` + textPayload + `","type":"string"}}["part","payload"]`,
 		"parts_block": `{"level":{"default":3,"type":"integer"},` + output + `,"part":{"description":"The part's id.","type":"string"},` +
 			`"text":{"items":{"type":"string"},"type":"array"}}["text","part"]`,
-		"parts_log": `{"id":{"type":"string"},` + output + `}["id"]`,
+		"parts_log": `{` + output + `,"part-id":{"type":"string"}}["part-id"]`,
 	} {
 		if properties[name] != want {
 			t.Errorf("%s:\n%s\nwant\n%s", name, properties[name], want)
@@ -347,17 +347,6 @@ func TestEnvironment(t *testing.T) {
 		"QITS_NETWORK_ACCESS_PROXY": "x", "QITS_RESOURCE_IDP_CLIENT_SECRET": "s", "QITS_DOMAIN": "d.e", "QITS_PARTS_URL": "http://p", "QITS_URL_PARTS": "http://q"})
 	want := platform.Env{"QITS_PLATFORM": "true", "QITS_DOMAIN": "d.e", "QITS_PARTS_URL": "http://p", "QITS_URL_PARTS": "http://q"}
 	if !reflect.DeepEqual(got, want) {
-		t.Error(got)
-	}
-}
-
-func TestALabelNamesTheArgument(t *testing.T) {
-	arg := index.Arg{Name: "leaseId", Type: "string", Position: 1}
-	if got := propertyOf(arg).name; got != "lease-id" {
-		t.Error(got)
-	}
-	arg.Label = "the lease"
-	if got := propertyOf(arg).name; got != "the-lease" {
 		t.Error(got)
 	}
 }

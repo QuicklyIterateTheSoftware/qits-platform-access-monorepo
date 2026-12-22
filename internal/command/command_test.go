@@ -114,6 +114,14 @@ func TestRequestHeaders(t *testing.T) {
 	}
 }
 
+func TestTextIsTheTable(t *testing.T) {
+	for output, json := range map[string]bool{"table": false, "text": false, "json": true} {
+		if line, err := tree(t).Parse(split("orchestrator processes -o " + output)); err != nil || line.JSON != json {
+			t.Error(output, line, err)
+		}
+	}
+}
+
 // The messages are the Java CLI's where it has them.
 func TestWrongLines(t *testing.T) {
 	for _, c := range []struct {
