@@ -123,8 +123,9 @@ func (w *workspace) renewLogin(ctx context.Context) {
 	}
 	defer lock.Release()
 	if near() {
-		// What it says names the person's account, so it goes nowhere.
-		_, _ = program.Run(ctx, program.Command{Args: []string{claude, "auth", "status", "--text"}, Env: ownEnv(w.env), Limit: renewLimit})
+		// What it says names the person's account, so it goes nowhere. It runs
+		// in no project: the settings of one could run programs.
+		_, _ = program.Run(ctx, program.Command{Args: []string{claude, "auth", "status", "--text"}, Env: ownEnv(w.env), Dir: "/", Limit: renewLimit})
 	}
 }
 
