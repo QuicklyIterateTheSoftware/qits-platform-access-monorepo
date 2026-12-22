@@ -1,13 +1,14 @@
 ==== $ qits dns records (exit 0)
   $ qits dns records
-  NAME                   EXPOSURE  ENV  APPLICATION  TARGET   SOURCE      ZONE         TUNNEL       OVERLAY
-  ci.qits.example.test   private   dev  qits-ci      service  deployment  -            A 10.231.0…  A 10.231.0.9
-  idp.qits.example.test  public    dev  qits-idp     node     platform    A 203.0.11…  A 203.0.11…  A 203.0.113…
+  NAME                   EXPOSURE  ENVIRONMENT  APPLICATION  TARGET   SOURCE      ANSWERS ZONE   ANSWERS TUNNEL
+  ci.qits.example.test   private   dev          qits-ci      service  deployment  -              A 10.231.0.9
+  idp.qits.example.test  public    dev          qits-idp     node     platform    A 203.0.113.9  A 203.0.113.9
+  Not shown, for the terminal is too narrow: ANSWERS OVERLAY.
 
 ==== $ qits dns records --application qits-ci (exit 0)
   $ qits dns records --application qits-ci
-  NAME                  EXPOSURE  ENV  APPLICATION  TARGET   SOURCE      ZONE  TUNNEL        OVERLAY
-  ci.qits.example.test  private   dev  qits-ci      service  deployment  -     A 10.231.0.9  A 10.231.0.9
+  NAME     EXPOSURE  ENVIRONMENT  APPLICATION  TARGET   SOURCE      ANSWERS ZONE  ANSWERS TUNNEL  ANSWERS OVERL…
+  ci.qits  private   dev          qits-ci      service  deployment  -             A 10.231.0.9    A 10.231.0.9
 
 ==== $ qits dns shadow --check (exit 3)
   $ qits dns shadow --check

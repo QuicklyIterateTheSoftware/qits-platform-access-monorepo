@@ -12,6 +12,4 @@
   - LEGACY_FLAG=on
   ~ LOG_LEVEL info -> debug
   1 unchanged.
-  Apply it now with: qits deployments redeploy --application contract-app-00000001 --environment contract-000000
-  01
 

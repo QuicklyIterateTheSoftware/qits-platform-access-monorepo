@@ -1,4 +1,4 @@
-// Package dns is `qits dns`.
+// Package dns is `qits dns shadow`: its exit code depends on the answer.
 package dns
 
 import (
@@ -14,18 +14,6 @@ import (
 // Commands are all of this package.
 func Commands() []handwritten.Command {
 	return []handwritten.Command{
-		operation.Command("dns", recordsText, nil, func(call *handwritten.Call, v *answer.Value) {
-			var shown []*answer.Value
-			for _, r := range v.Items("") {
-				if wanted := call.Text("application"); wanted == "" || r.Text("application") == wanted {
-					shown = append(shown, r)
-				}
-			}
-			operation.Table(call, shown, []operation.Column{{Heading: "NAME", Path: "name"}, {Heading: "EXPOSURE", Path: "exposure"},
-				{Heading: "ENV", Path: "environment"}, {Heading: "APPLICATION", Path: "application"}, {Heading: "TARGET", Path: "target"},
-				{Heading: "SOURCE", Path: "source"}, {Heading: "ZONE", Path: "answers.zone"}, {Heading: "TUNNEL", Path: "answers.tunnel"},
-				{Heading: "OVERLAY", Path: "answers.overlay"}}...)
-		}),
 		{Command: shadowText, Reads: true, Run: shadow},
 	}
 }

@@ -51,8 +51,8 @@
 ==== type /list, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ egress ▸ grants ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
->  │   --principal         ▸ (any)                                                                             │
-   │   --application         (any)                                                                             │
+>  │   --application       ▸ (any)                                                                             │
+   │   --principal           (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (6 more rows like this)
@@ -67,8 +67,8 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ egress ▸ grants ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
->  │   --principal         ▸ (any)                                                                             │
-   │   --application         (any)                                                                             │
+>  │   --application       ▸ (any)                                                                             │
+   │   --principal           (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (6 more rows like this)
@@ -76,10 +76,10 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits egress grants list
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ PRINCIPAL                                     ROUTE    TARGET       SECRET       INJECT      METHODS      │
+   │ PRINCIPAL                                     NAME     TARGET       SECRET       INJECT      METHODS      │
    │ project:00000000-0000-4000-8000-000000000001  portal   https://po…  PROJECT_CO…  cookie:sid  GET, HEAD    │
    │ application:qits-edge                         hetzner  https://ap…  HETZNER_DNS  bearer      DELETE, GET… │
-   │ Not shown, for the terminal is too narrow: VERSION.                                                       │
+   │ Not shown, for the terminal is too narrow: DEPLOYED VERSION, PROJECT SLUG.                                │
    │                                                                                                           │
   (8 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -1,10 +1,16 @@
 ==== $ qits egress grants list (exit 0)
   # an egress grant table with a project route
   $ qits egress grants list
-  PRINCIPAL                                     ROUTE    TARGET         SECRET         INJECT      METHODS
+  PRINCIPAL                                     NAME     TARGET         SECRET         INJECT      METHODS
   project:00000000-0000-4000-8000-000000000001  portal   https://port…  PROJECT_CONT…  cookie:sid  GET, HEAD
   application:qits-edge                         hetzner  https://api.…  HETZNER_DNS    bearer      DELETE, GET,…
-  Not shown, for the terminal is too narrow: VERSION.
+  Not shown, for the terminal is too narrow: DEPLOYED VERSION, PROJECT SLUG.
+
+==== $ qits egress grants list --application qits-edge (exit 0)
+  # the egress grants of one application
+  $ qits egress grants list --application qits-edge
+  PRINCIPAL              NAME     TARGET       SECRET       INJECT  METHODS       DEPLOYED VERSION  PROJECT SLUG
+  application:qits-edge  hetzner  https://ap…  HETZNER_DNS  bearer  DELETE, GET…  2026.1201.101010  -
 
 ==== $ qits egress grants list (exit 0)
   # an empty egress grant table

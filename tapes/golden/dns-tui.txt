@@ -60,11 +60,12 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits dns records
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ NAME                   EXPOSURE  ENV  APPLICATI…  TARGET   SOURCE      ZONE        TUNNEL      OVERLAY    │
-   │ ci.qits.example.test   private   dev  qits-ci     service  deployment  -           A 10.231.…  A 10.231.… │
-   │ idp.qits.example.test  public    dev  qits-idp    node     platform    A 203.0.1…  A 203.0.1…  A 203.0.1… │
+   │ NAME                   EXPOSURE  ENVIRONME…  APPLICATI…  TARGET   SOURCE      ANSWERS ZONE  ANSWERS TUNN… │
+   │ ci.qits.example.test   private   dev         qits-ci     service  deployment  -             A 10.231.0.9  │
+   │ idp.qits.example.test  public    dev         qits-idp    node     platform    A 203.0.113…  A 203.0.113.9 │
+   │ Not shown, for the terminal is too narrow: ANSWERS OVERLAY.                                               │
    │                                                                                                           │
-  (9 more rows like this)
+  (8 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)

@@ -75,25 +75,8 @@ func init() { machineScenes = append(machineScenes, moreScenes...) }
 // TestReads are the commands whose tables differ from Java's: cmd/compare
 // compares what they send.
 func TestReads(t *testing.T) {
-	const phone = `{"id":"p2","name":"phone","ownerUsername":"kim","status":"ACTIVE","management":"MANUAL","configCurrent":false,"tunnelIp":"10.0.0.6"}`
 	program := goBinary(t)
 	for _, scene := range []machineScene{
-		{name: "peers", setup: func(m *machine.Machine) {
-			signedIn(m)
-			m.Answers["GET /network-access/api/peers"] = `200 [` + phone + `,{"id":"n","name":"node","status":"ACTIVE","management":"PLATFORM","configCurrent":false},` +
-				`{"id":"c","name":"cli","status":"ACTIVE","management":"CLI","configCurrent":false},{"id":"r","name":"old","status":"REVOKED"},{"id":"g","name":"good\u001b[31m","status":"ACTIVE","management":"CLI"}]`
-			m.Answers["GET /network-access/api/peers/p2/config"] = "200 [Interface]\r\nDNS = \x1b[31m1\n"
-			m.Answers["GET /network-access/api/peers/p2/app-config"] = "200 app\n"
-		}, steps: []machineStep{
-			{"", "network-access peers", 0, "not current: download it again"},
-			{"", "network-access peers", 0, "not current: its runner updates it"},
-			{"", "network-access peers", 0, "not current: the qits client"},
-			{"", "network-access peers -o json", 0, `"phone"`},
-			{"", "network-access config --peer p2", 0, "[Interface]\nDNS = "},
-			{"", "network-access config --peer p2 --app", 0, "app\n"},
-			{"", "network-access config --peer x", 1, "HTTP 404"},
-		}},
-		{name: "peers are refused", setup: signedIn, steps: []machineStep{{"", "network-access peers", 1, "HTTP 404"}}},
 		{name: "tokens", setup: func(m *machine.Machine) {
 			signedIn(m)
 			m.Answers["GET /onboarding/api/tokens"] = `200 {"tokens":[{"id":"t1","label":"a","kind":"DEVICE","state":"REDEEMED","peerName":"lap"},{"id":"t2","label":"b","peerId":"p7"}]}`

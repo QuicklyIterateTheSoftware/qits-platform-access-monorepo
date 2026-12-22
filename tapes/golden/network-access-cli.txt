@@ -26,15 +26,8 @@
 ==== $ qits network-access peers (exit 0)
   # a device peer behind an announced private edge
   $ qits network-access peers
-  Platform managed (nodes; their runner keeps the config current)
-    none
-
-  qits clients (the qits CLI or the qits app keeps the config current)
-    none
-
-  Managed by hand (download the config again when it is not current)
-  NAME    TUNNEL IP    OWNER     STATUS  CONFIG   ID
-  laptop  100.96.0.10  operator  ACTIVE  current  00000000-0000-4000-8000-000000000001
+  ID                                    NAME    MANAGEMENT  TUNNEL IP    OWNER USER ID  STATUS  CONFIG
+  00000000-0000-4000-8000-000000000001  laptop  MANUAL      100.96.0.10  operator       ACTIVE  current
 
 ==== $ qits network-access config --peer 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits network-access config --peer 00000000-0000-4000-8000-000000000001
@@ -46,6 +39,21 @@
   MTU = 1380
   PostUp = resolvectl dns %i 100.96.0.1; resolvectl domain %i ~wohlben.eu
   PreDown = resolvectl revert %i
+
+  [Peer]
+  PublicKey = AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
+  Endpoint = 46.224.171.33:47812
+  AllowedIPs = 100.96.0.1/32
+
+==== $ qits network-access config --peer 00000000-0000-4000-8000-000000000001 --app (exit 0)
+  # a device with a WireGuard app behind an announced private edge
+  $ qits network-access config --peer 00000000-0000-4000-8000-000000000001 --app
+  # qits network access: phone (00000000-0000-4000-8000-000000000001), DEVICE
+  [Interface]
+  PrivateKey = <PRIVATE_KEY>
+  Address = 100.96.0.10/32
+  DNS = 100.96.0.1
+  MTU = 1380
 
   [Peer]
   PublicKey = AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
