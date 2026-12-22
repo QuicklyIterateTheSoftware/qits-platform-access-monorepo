@@ -1,0 +1,73 @@
+==== $ qits targets docker ps --target lab (exit 0)
+  # a connected target with a lease container
+  $ qits targets docker ps --target lab
+  NAMES                                                                   IMAGE                       STATUS
+  qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000  registry.qits.wohlben.eu/…  Up 2 hours
+
+==== $ qits targets docker df --target lab (exit 0)
+  $ qits targets docker df --target lab
+  TYPE           TOTAL COUNT  ACTIVE  SIZE   RECLAIMABLE
+  Images         3            1       2.1GB  1.4GB (66%)
+  Containers     1            1       12kB   0B (0%)
+  Local Volumes  1            1       48MB   0B (0%)
+  Build Cache    0            0       0B     0B
+
+==== $ qits targets docker audit --target lab (exit 0)
+  $ qits targets docker audit --target lab
+  AT                       ACTOR        OPERATION               RESOURCE                         OUTCOME  DETAIL
+  2026-01-01 00:00:00 UTC  an-operator  DOCKER_LOGS             qits-system-runner-lease-00000…  OK       -
+  2026-01-01 00:00:00 UTC  an-operator  DOCKER_LIST_CONTAINERS  -                                OK       -
+
+==== $ qits targets docker inspect --target lab qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000 | head -n 25 (exit 0)
+  $ qits targets docker inspect --target lab qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000
+  000 | head -n 25
+  {
+    "Id" : "3f9c1a7e5b2d4c6e8a0f1b3d5c7e9a1b2c4d6e8f0a1b3c5d7e9f1a2b4c6d8e0f",
+    "Created" : "2026-01-01T00:00:00Z",
+    "Name" : "/qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
+    "State" : {
+      "Status" : "running",
+      "Running" : true,
+      "OOMKilled" : false,
+      "ExitCode" : 0,
+      "StartedAt" : "2026-01-01T00:00:00Z"
+    },
+    "Config" : {
+      "Image" : "registry.qits.wohlben.eu/qits/workspace:2026.1",
+      "User" : "1000",
+      "Env" : [ "QITS_TOKEN=***", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" ],
+      "Labels" : {
+        "qits.system.runner" : "00000000-0000-4000-8000-000000000001",
+        "qits.system.runner.lease" : "00000000-0000-4000-8000-000000000002"
+      }
+    },
+    "HostConfig" : {
+      "Memory" : 4294967296
+    },
+    "Mounts" : [ {
+      "Type" : "volume",
+
+==== $ qits targets docker volume --target lab qits-system-runner-work-ws-17-00000000 (exit 0)
+  $ qits targets docker volume --target lab qits-system-runner-work-ws-17-00000000
+  {
+    "CreatedAt" : "2026-01-01T00:00:00Z",
+    "Driver" : "local",
+    "Labels" : {
+      "qits.system.runner" : "00000000-0000-4000-8000-000000000001"
+    },
+    "Mountpoint" : "/var/lib/docker/volumes/qits-system-runner-work-ws-17-00000000/_data",
+    "Name" : "qits-system-runner-work-ws-17-00000000",
+    "Options" : null,
+    "Scope" : "local"
+  }
+
+==== $ qits targets docker stop --target lab qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000 (exit 0)
+  $ qits targets docker stop --target lab qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000
+  name    qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000
+  output  qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000
+
+==== $ qits targets docker rm --target lab qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000 (exit 0)
+  $ qits targets docker rm --target lab qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000
+  name    qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000
+  output  qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000
+

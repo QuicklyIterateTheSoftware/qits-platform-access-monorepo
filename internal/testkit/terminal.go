@@ -24,24 +24,13 @@ type Terminal struct {
 
 func NewTerminal(t *testing.T, width, height uint16) *Terminal {
 	t.Helper()
-	person, err := os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
+	person, program, err := PseudoTerminal(width, height)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { person.Close() })
-	terminal := &Terminal{Person: person, t: t}
-	number, err := unix.IoctlGetInt(int(person.Fd()), unix.TIOCGPTN)
-	if err == nil {
-		err = unix.IoctlSetPointerInt(int(person.Fd()), unix.TIOCSPTLCK, 0)
-	}
-	if err == nil {
-		terminal.Resize(width, height)
-		terminal.Program, err = os.OpenFile(fmt.Sprintf("/dev/pts/%d", number), os.O_RDWR|unix.O_NOCTTY, 0)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { terminal.Program.Close() })
+	t.Cleanup(func() { program.Close() })
+	terminal := &Terminal{Person: person, Program: program, t: t}
 	go func() {
 		buffer := make([]byte, 1<<16)
 		for {
@@ -97,4 +86,27 @@ func (c *Terminal) Mode() unix.Termios {
 		c.t.Fatal(err)
 	}
 	return *mode
+}
+
+// PseudoTerminal is both its ends: a person's and the program's.
+func PseudoTerminal(width, height uint16) (person, program *os.File, err error) {
+	person, err = os.OpenFile("/dev/ptmx", os.O_RDWR|unix.O_NOCTTY, 0)
+	if err != nil {
+		return nil, nil, err
+	}
+	number, err := unix.IoctlGetInt(int(person.Fd()), unix.TIOCGPTN)
+	if err == nil {
+		err = unix.IoctlSetPointerInt(int(person.Fd()), unix.TIOCSPTLCK, 0)
+	}
+	if err == nil {
+		err = unix.IoctlSetWinsize(int(person.Fd()), unix.TIOCSWINSZ, &unix.Winsize{Row: height, Col: width})
+	}
+	if err == nil {
+		program, err = os.OpenFile(fmt.Sprintf("/dev/pts/%d", number), os.O_RDWR|unix.O_NOCTTY, 0)
+	}
+	if err != nil {
+		person.Close()
+		return nil, nil, err
+	}
+	return person, program, nil
 }

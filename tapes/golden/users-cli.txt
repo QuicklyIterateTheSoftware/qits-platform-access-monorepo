@@ -1,0 +1,35 @@
+==== $ qits users list (exit 0)
+  # an admin signed in to the CLI
+  $ qits users list
+  USERNAME                                       CREATED AT               ROLES
+  contract-00000000-0000-4000-8000-000000000002  2026-01-01 00:00:00 UTC  qits:admin
+
+==== $ qits users list -o json (exit 0)
+  $ qits users list -o json
+  [ {
+    "username" : "contract-00000000-0000-4000-8000-000000000002",
+    "createdAt" : "2026-01-01T00:00:00Z",
+    "roles" : [ "qits:admin" ]
+  } ]
+
+==== $ qits users subjects (exit 0)
+  $ qits users subjects
+  USERNAME                                       SUBJECT
+  contract-00000000-0000-4000-8000-000000000002  00000000-0000-4000-8000-000000000002
+
+==== $ qits users delete contract-00000000-0000-4000-8000-000000000002 (exit 0)
+  $ qits users delete contract-00000000-0000-4000-8000-000000000002
+  Done.
+
+==== $ qits users delete contract-unknown-user (exit 1)
+  # no user with the given name
+  $ qits users delete contract-unknown-user
+  DELETE https://idp.qits.example.test/idp/api/users/contract-unknown-user answered HTTP 404: not_found: no such
+   user
+
+==== $ qits users subjects (exit 1)
+  # a person without the admin role signed in to the CLI
+  $ qits users subjects
+  Your roles do not allow this (HTTP 403): GET https://idp.qits.example.test/idp/api/user-subjects: access_denie
+  d: the bearer lacks every role of [qits:admin, qits:desk-admin, qits:system]
+

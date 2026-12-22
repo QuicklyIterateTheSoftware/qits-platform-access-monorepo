@@ -1,0 +1,227 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
+   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
+   │   deployments         The deployer, qits-deployments.                                                     │
+   │   events              Commands: names, show.                                                              │
+   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
+   │   maintenance         Jobs of qits-maintenance.                                                           │
+   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
+   │   observe             Commands: issues, rules, sources, store.                                            │
+   │   onboarding          Commands: audit, tokens.                                                            │
+   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /work, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   block             ▸ Block a ticket or an epic: say that the phase its status started cannot go on, and  │
+   │   comment             The comment thread of a work entity: create adds a comment, update edits one, delet │
+   │   delete              Delete a work item, its children and their comment threads. The audit log keeps the │
+   │   dispatch            Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons of │
+   │   dossier             The dossier of an epic or a ticket: Markdown pages in reading order, for what the i │
+   │   rank                Move a work item in the order of its siblings: directly above or directly below one │
+   │   refinement          An epic's or a ticket's refinement room: the workspace with its own container and i │
+   │   replace             Write a work item's whole state, as the work item page's Reshape does.              │
+   │   unblock             Unblock a ticket or an epic: say that what was in the way is gone and its phase can │
+   │                                                                                                           │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /unblock, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --entity          ▸                                                                                     │
+   │   --reason            (any)                                                                               │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--entity
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ──────────────────────────────────────────────────────────────────────────────── /--entity ┐
+>  │ * --entity          ▸                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --entity ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ _                                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type contract-00000001-9
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --entity ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ contract-00000001-9_                                                                                  │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ──────────────────────────────────────────────────────────────────────────────── /--entity ┐
+>  │ * --entity          ▸ contract-00000001-9                                                                 │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Escape
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --entity          ▸ contract-00000001-9                                                                 │
+   │   --reason            (any)                                                                               │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--reason
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ──────────────────────────────────────────────────────────────────────────────── /--reason ┐
+>  │   --reason          ▸ (any)                                                                               │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --reason ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ _                                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type The database team confirmed the new limit.
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --reason ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ The database team confirmed the new limit._                                                           │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ──────────────────────────────────────────────────────────────────────────────── /--reason ┐
+>  │   --reason          ▸ The database team confirmed the new limit.                                          │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9 --reason 'The database team confirmed the new limit.'
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Escape
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --entity          ▸ contract-00000001-9                                                                 │
+   │   --reason            The database team confirmed the new limit.                                          │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9 --reason 'The database team confirmed the new limit.'
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --entity          ▸ contract-00000001-9                                                                 │
+   │   --reason            The database team confirmed the new limit.                                          │
+   │   --output            table                table json                                                     │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9 --reason 'The database team confirmed the new limit.'
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ block.archetype    TICKET                                                                                 │
+   │ block.status       IMPLEMENTING                                                                           │
+   │ block.blocked      no                                                                                     │
+   │ block.blockSource  -                                                                                      │
+   │ block.blockReason  -                                                                                      │
+   │                                                                                                           │
+  (7 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a bug ticket in detail
+  $ qits tui
+

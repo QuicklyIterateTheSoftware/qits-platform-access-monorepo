@@ -1,0 +1,139 @@
+==== $ qits targets leases --help (exit 0)
+  $ qits targets leases --help
+  Usage: qits targets leases [-hV] [-o=table|json] [COMMAND]
+  The leases a target or a slot type holds: list them, show one or end one.
+    -h, --help               Show this help message and exit.
+    -o, --output=table|json  table (the default) is for people. json: the
+                               service's answer, pretty-printed.
+    -V, --version            Print version information and exit.
+  Commands:
+    end   End a lease, then show it.
+    show  Show one lease: its slot type, owner, state and detail, its resolvers
+            and whether they are stale, its target, its OOM kills and peak
+            memory, and when it was requested, granted, started and ended.
+
+==== $ qits targets leases show --help (exit 0)
+  $ qits targets leases show --help
+  Usage: qits targets leases show [-hV] [-o=table|json] <lease id>
+  Show one lease: its slot type, owner, state and detail, its resolvers and
+  whether they are stale, its target, its OOM kills and peak memory, and when it
+  was requested, granted, started and ended.
+        <lease id>           The lease's id.
+    -h, --help               Show this help message and exit.
+    -o, --output=table|json  table (the default) is for people. json: the
+                               service's answer, pretty-printed.
+    -V, --version            Print version information and exit.
+
+  Notes:
+  - A lease the ENDING deadline or an operator ended says so in its detail.
+  - qits:admin, qits:admin-agent, qits:desk-admin and qits:agent read any lease;
+  qits:system reads only its own.
+  - Takes one of the roles qits:admin, qits:admin-agent, qits:agent,
+  qits:desk-admin, qits:system.
+
+  Exit codes:
+    0   Done.
+    1   The platform refused (the message names the status), or cannot be reached.
+    2   Used wrongly, not signed in, or the session ended (run `qits login`).
+
+  Examples:
+    qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001
+    qits targets leases show 3f2a9c1e-0000-4000-8000-000000000001 -o json
+
+==== $ qits targets lease (exit 2)
+    leases          The leases a target or a slot type holds: list them, show one
+                      or end one.
+    swarm-services  List the services of the platform's own swarm: each service's
+                      name, mode, running and wanted replicas, image, published
+                      ports and when it was last updated.
+    usage           Every target's live use, one row per node: whether its runner
+                      is online, CPU busy, memory, release memory (MB) and
+                      storage used of total (the disk docker keeps its data on),
+                      its running and queued leases, and when its runner sent the
+                      figures.
+    work-volumes    The volumes that keep a piece of work's state on the target
+                      it ran on: read them, by owner and target, or purge one so
+                      that work is free to run on any target again.
+
+  Notes:
+  - A target is named by its name or its id (`qits targets list` shows both).
+  - Reading is open to qits:agent, except for the docker commands and a sign-in.
+  - Declaring, rotating a registration token, updating, recalculating, resetting a
+  node mirror, lifting a quarantine, deleting, signing in, and setting or clearing
+  a runner image need qits:admin, qits:admin-agent or qits:desk-admin. qits:agent,
+  qits:desk and qits:system are refused (HTTP 403).
+  - Asking for a health check or a login check needs one of those or qits:system.
+  - Ending a lease takes qits:admin, qits:admin-agent or qits:desk-admin, which
+  end any lease and are audited, or qits:system, which ends its own.
+  - `qits targets maintenance` start, end, schedule add and schedule remove need
+  qits:admin, qits:admin-agent, qits:desk-admin, qits:desk or qits:system;
+  schedule list is open to qits:agent.
+  - create and rotate-token print an install line that carries a one-time token:
+  alone on stdout, shown once, and not served by the qits MCP server.
+
+==== $ echo | qits tui (exit 2)
+  $ echo | qits tui
+  qits tui needs an interactive terminal.
+
+==== $ TERM=dumb qits tui (exit 2)
+  $ TERM=dumb qits tui
+  qits tui needs an interactive terminal.
+
+==== $ qits help guide --for workstation | head -n 25 (exit 0)
+  $ qits help guide --for workstation | head -n 25
+  guide-hash: fab1fdd7b28964f7
+  # Development guide: workstation
+
+  How to develop on the qits platform from your own machine. Inside the platform, run
+  `qits help guide` there: agents get their own variant.
+
+  ## Sign in
+
+  1. `qits login` signs you in through the browser. The session is stored in
+     `~/.config/qits/t.json`.
+  2. Keep `qits session-daemon` running (the CLI's README has a systemd user unit). It keeps
+     the session fresh, and the registry logins below.
+  3. `qits git-login` lets Git push to the platform's git host. Git gets its token from
+     `qits git-credential`; do not store one by hand.
+
+  ## Registries for npm, Maven and Docker
+
+  `qits registry-login --configure` writes a login for the platform's registries into blocks of
+  `~/.npmrc` and `~/.m2/settings.xml` that the CLI owns. The rest of each file stays as it is.
+
+  - Run it with `--dry-run` first: it prints the changes as a redacted diff and writes nothing.
+  - `--remove-stale` also drops old `*.dev.localhost` registries and duplicate entries.
+  - From then on `qits session-daemon` writes each new token into the blocks.
+  - Never write a registry token by hand.
+  - `--configure` also points Docker at the CLI for the platform registry: it adds
+
+==== $ qits help skill | head -n 25 (exit 0)
+
+  ## Platform rules
+
+  - Sign in once with `qits login`, and keep `qits session-daemon` running so the session stays fresh.
+  - Release only through a release request: `qits release-request create`, or `join` to add a branch to an open
+  one. A push releases nothing.
+  - Push only branches under refs/heads/external/, after `qits git-login`. Git gets the token from `qits git-cre
+  dential`. The git host is a private app: on a workstation Git reaches it through the companion `qits network-a
+  ccess up` runs.
+  - On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits registry-login --config
+  ure`: npm, Maven and Go a token kept fresh by `qits session-daemon` (Go's GOPROXY and GONOSUMDB in its go env
+  file, the token in ~/.netrc), Docker its helper `qits docker-credential`. Do not write registry tokens by hand
+  . For scratch files, such as a private login for one build, drop --configure: `qits registry-login --maven-set
+  tings <file>` (or --npmrc, --netrc, --go-env, --docker-config) writes the token once into those files and reco
+  rds nothing. --configure with scratch paths would leave the real files stale.
+  - In a CI step, Go is published like npm and Maven: `qits artifacts publish go --name <path below qits.<QITS_D
+  OMAIN>/> --if-changed` publishes a module as v0.YYYYMMDD.HMMSS.
+  - qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, and `qits docke
+  r-credential get`, which Docker runs. Two commands print a secret meant for one person: `qits users invite` (a
+   register token) and `qits users register` (the new password, once).
+  - To wait for something on the platform, declare it with `qits wait` and end your turn: you get a new turn whe
+  n it happens. Never poll for it in a background loop.
+  - A command that says `Not signed in` or `Session ended` exits with 2: run `qits login`.
+  - For how to develop on the platform, run `qits help guide`: it prints the platform's current guide for where
+  it runs (a workstation, or an agent, desk or refinement room inside). It leads with `guide-hash: <hash>` when
+  the service sends one; `--hash-only` prints just that line, to check cheaply whether the guide changed.
+
+  ## Exit codes
+

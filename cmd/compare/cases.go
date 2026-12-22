@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/golden"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 )
 
@@ -64,22 +65,22 @@ const (
 // tests are the cases of a generated command: each recorded answer, each
 // option, each refusal, and wrong usage.
 func tests(c *index.Command, known *service) []test {
-	var recorded []*recording
+	var recorded []*golden.Recording
 	for _, r := range known.recordings {
-		if r.operation == c.OperationID && r.method == c.Method {
+		if r.Operation == c.OperationID && r.Method == c.Method {
 			recorded = append(recorded, r)
 		}
 	}
-	slices.SortStableFunc(recorded, func(a, b *recording) int { return a.status/100 - b.status/100 })
+	slices.SortStableFunc(recorded, func(a, b *golden.Recording) int { return a.Status/100 - b.Status/100 })
 	var out []test
 	base := made(c, nil)
 	var good *answer // stays nil without a recorded success, which the fake then reports
 	state := ""
 	if len(recorded) > 0 {
 		base = made(c, recorded[0])
-		if recorded[0].ok() {
-			said := recorded[0].said()
-			good, state = &said, recorded[0].state
+		if recorded[0].OK() {
+			said := replayed(recorded[0])
+			good, state = &said, recorded[0].State
 		}
 	}
 	stdin := ""
@@ -95,8 +96,8 @@ func tests(c *index.Command, known *service) []test {
 				add(wrong+" on stdin", base, good, json1)
 			}
 			stdin = "{}"
-			if len(recorded) > 0 && recorded[0].body != nil {
-				stdin = compact(recorded[0].body)
+			if len(recorded) > 0 && recorded[0].Body != nil {
+				stdin = compact(recorded[0].Body)
 			}
 		}
 	}
@@ -104,8 +105,8 @@ func tests(c *index.Command, known *service) []test {
 		add("a success", base, nil, json1)
 	}
 	for _, r := range recorded {
-		said := r.said()
-		out = append(out, test{name: fmt.Sprintf("HTTP %d: %s", r.status, r.state), args: made(c, r).args(json1), stdin: stdin, own: &said, state: r.state})
+		said := replayed(r)
+		out = append(out, test{name: fmt.Sprintf("HTTP %d: %s", r.Status, r.State), args: made(c, r).args(json1), stdin: stdin, own: &said, state: r.State})
 	}
 	add("as a table", base, good)
 	least := base
@@ -170,20 +171,20 @@ func tests(c *index.Command, known *service) []test {
 
 // made is the line that asks for a recording, with made-up values where the
 // recording has none.
-func made(c *index.Command, r *recording) line {
+func made(c *index.Command, r *golden.Recording) line {
 	l := line{c, map[string]string{}}
 	for _, arg := range c.Args {
 		value, given := "", false
 		if r != nil {
 			switch arg.In {
 			case "path":
-				value, given = segment(c.Path, arg.Name, r.path)
+				value, given = segment(c.Path, arg.Name, r.Path)
 			case "query":
-				value, given = r.query.Get(arg.Name), r.query.Has(arg.Name)
+				value, given = r.Query.Get(arg.Name), r.Query.Has(arg.Name)
 			case "header":
-				value, given = r.headers[strings.ToLower(arg.Name)]
+				value, given = r.Headers[strings.ToLower(arg.Name)]
 			case "body":
-				value, given = field(r.body, arg.Name)
+				value, given = field(r.Body, arg.Name)
 			}
 		}
 		if given && arg.Switch() && value != "true" {

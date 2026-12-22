@@ -55,5 +55,9 @@ ENTRYPOINT ["/work/qits", "mcp"]
 FROM scratch AS sbom
 COPY .sbom/sbom.json /sbom.json
 
+# The platform builds this target before it plays the tapes. Ours need nothing from it.
+FROM scratch AS tapes-kit
+COPY tapes/prepare.sh /prepare.sh
+
 FROM scratch AS binary
 COPY --from=build /out/qits /qits

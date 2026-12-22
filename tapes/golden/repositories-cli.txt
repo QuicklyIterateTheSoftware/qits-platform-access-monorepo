@@ -1,0 +1,7 @@
+==== $ qits repositories stored (exit 0)
+  # two repositories
+  $ qits repositories stored
+  ID                                    PROTECT DEFAULT BRANCH
+  00000000-0000-4000-8000-000000000001  no
+  00000000-0000-4000-8000-000000000002  no
+

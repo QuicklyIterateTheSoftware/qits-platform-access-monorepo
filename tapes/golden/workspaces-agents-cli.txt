@@ -1,0 +1,23 @@
+==== $ qits workspaces agents sign-in status --workspace 1 (exit 0)
+  # a workspace slot with its daemon connected
+  $ qits workspaces agents sign-in status --workspace 1
+  HARNESS  AUTHENTICATED  AUTH DETAIL
+  CLAUDE   yes            Signed in on the shared credential volume.
+
+==== $ qits workspaces agents plugins list --workspace 1 (exit 0)
+  $ qits workspaces agents plugins list --workspace 1
+  PLUGIN ID                               ENABLED
+  jdtls-lsp@claude-plugins-official       yes
+  typescript-lsp@claude-plugins-official  no
+
+==== $ qits workspaces agents plugins install --workspace 1 pyright-lsp (exit 0)
+  $ qits workspaces agents plugins install --workspace 1 pyright-lsp
+  PLUGIN ID                               ENABLED
+  jdtls-lsp@claude-plugins-official       yes
+  typescript-lsp@claude-plugins-official  no
+  pyright-lsp@claude-plugins-official     yes
+
+==== $ qits workspaces agents refine --workspace 1 "uh so the login um it fails when the name has spaces" (exit 0)
+  $ qits workspaces agents refine --workspace 1 "uh so the login um it fails when the name has spaces"
+  Fix the login form so a user name with surrounding spaces still signs in.
+
