@@ -1,5 +1,5 @@
 // Command qits is the qits CLI in Go. It has the generated commands and those
-// written in Go; the Java CLI still has all others.
+// written in Go; the Java CLI inside this file has all others.
 package main
 
 import (
@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"syscall"
 	"unsafe"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/java"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
@@ -22,6 +24,13 @@ import (
 var handWritten = []handwritten.Command{
 	update.Command,
 }
+
+// owned are the commands Go answers. All others go to the Java CLI until the
+// task that moves them adds them here.
+var owned = []string{"update"}
+
+// publishAlias is a name for this file that means `qits artifacts publish`.
+const publishAlias = "qits-publish"
 
 // version is set by the release: -ldflags "-X main.version=...".
 var version = "unknown"
@@ -36,10 +45,27 @@ func main() {
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app := &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten,
+		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Owned: owned,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: index.CacheDir(env)},
 	}
-	os.Exit(app.Run(context.Background(), os.Args[1:]))
+	if java.Carried() {
+		app.Java = func() error {
+			installed, err := filepath.EvalSymlinks("/proc/self/exe")
+			if err != nil { // replaced since the start
+				installed = ""
+			}
+			cache := index.CacheDir(env)
+			if cache != "" {
+				cache = filepath.Dir(cache)
+			}
+			return java.Run(java.Folders(cache), os.Args, os.Environ(), installed)
+		}
+	}
+	args := os.Args[1:]
+	if filepath.Base(os.Args[0]) == publishAlias {
+		args = append([]string{"artifacts", "publish"}, args...) // Java reads the name itself
+	}
+	os.Exit(app.Run(context.Background(), args))
 }
 
 // terminal says whether a person would have to type the input.

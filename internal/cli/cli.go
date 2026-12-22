@@ -41,6 +41,11 @@ type App struct {
 	Version  string
 	// HandWritten are the commands written in Go.
 	HandWritten []handwritten.Command
+	// Java replaces this process by the Java CLI and returns only when it
+	// cannot; nil is a build without it.
+	Java func() error
+	// Owned are the commands Go answers although Java has them too.
+	Owned []string
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
 }
@@ -56,10 +61,13 @@ func (a *App) Run(ctx context.Context, args []string) int {
 	if said := update.Before(a.Platform.Env, args, update.Installed(), time.Now(), a.Spawn); said != "" {
 		fmt.Fprintln(a.Err, harmless(said))
 	}
+	// Before the index is read or refreshed: Java's commands do not wait.
+	if a.Java != nil && !a.owns(args) {
+		return a.fail(a.Java())
+	}
 	tree, clashes := a.tree(a.Store.Parts())
 	line, err := tree.Parse(args)
-	// A command the index does not have. The Java CLI's commands must be
-	// handed over here, before the refresh (qits-4482).
+	// A command the index does not have.
 	var usage *command.UsageError
 	if errors.As(err, &usage) && usage.Unknown {
 		limited, cancel := context.WithTimeout(ctx, refreshTimeout)
@@ -95,6 +103,28 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		return a.fail(a.outOfStep(ctx, line.Node.Command, err))
 	}
 	return 0
+}
+
+// owns says whether Go answers the line. Java knows every command, so it
+// writes all help until the index has its commands too.
+func (a *App) owns(args []string) bool {
+	if len(args) == 1 && (args[0] == "-V" || args[0] == "--version") {
+		return true
+	}
+	var words []string
+	for i := 0; i < len(args); i++ {
+		switch arg := args[i]; {
+		case slices.Contains([]string{"-h", "--help", "-V", "--version", "-hV", "-Vh"}, arg):
+			return false
+		case arg == "-o" || arg == "--output": // a group takes it before the command
+			i++
+		case !strings.HasPrefix(arg, "-"):
+			words = append(words, arg)
+		}
+	}
+	return slices.ContainsFunc(a.Owned, func(command string) bool {
+		return strings.HasPrefix(strings.Join(words, " ")+" ", command+" ")
+	})
 }
 
 func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
