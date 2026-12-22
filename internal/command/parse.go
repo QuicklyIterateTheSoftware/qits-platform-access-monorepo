@@ -113,7 +113,7 @@ func (p *parser) read(rest []token) error {
 			if err := p.option(arg, name, value, attached, next); err != nil {
 				return err
 			}
-		case name == "-o" || name == "--output":
+		case (name == "-o" || name == "--output") && p.line.Node.hasOutput():
 			format, err := next("table|json")
 			if err != nil {
 				return err

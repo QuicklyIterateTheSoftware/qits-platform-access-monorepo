@@ -15,7 +15,16 @@ const (
 	column = 28
 )
 
+var exitCodes = []string{
+	"Done.",
+	"The platform refused (the message names the status), or cannot be reached.",
+	"Used wrongly, not signed in, or the session ended (run `qits login`).",
+}
+
 type row struct{ left, right string }
+
+// hasOutput: a command may have no -o.
+func (n *Node) hasOutput() bool { return n.Command == nil || !n.Command.NoOutput }
 
 // Help writes the usage, options, notes, exit codes and examples of a
 // command or a group, in the form the Java CLI has.
@@ -39,8 +48,10 @@ func (n *Node) Help(w io.Writer) {
 	notes = append(notes, n.Group.Notes...)
 	options = append(options,
 		row{"  -h, --help", "Show this help message and exit."},
-		row{"  -o, --output=table|json", "table (the default) is for people. json: the service's answer, pretty-printed."},
 		row{"  -V, --version", "Print version information and exit."})
+	if n.hasOutput() {
+		options = append(options, row{"  -o, --output=table|json", "table (the default) is for people. json: the service's answer, pretty-printed."})
+	}
 	slices.SortStableFunc(options, func(a, b row) int { return strings.Compare(sortName(a.left), sortName(b.left)) })
 	table(w, options)
 	if len(n.Children) > 0 {
@@ -69,10 +80,14 @@ func (n *Node) Help(w io.Writer) {
 		}
 	}
 	if n.Command != nil {
-		fmt.Fprint(w, "\nExit codes:\n"+
-			"  0   Done.\n"+
-			"  1   The platform refused (the message names the status), or cannot be reached.\n"+
-			"  2   Used wrongly, not signed in, or the session ended (run `qits login`).\n")
+		meanings := n.Command.ExitCodes
+		if meanings == nil {
+			meanings = exitCodes
+		}
+		fmt.Fprint(w, "\nExit codes:\n")
+		for code, meaning := range meanings {
+			fmt.Fprintf(w, "  %d   %s\n", code, strings.ReplaceAll(wrap(meaning, width-6, ""), "\n", "\n      "))
+		}
 	}
 	if len(examples) > 0 {
 		fmt.Fprint(w, "\nExamples:\n")
@@ -99,7 +114,7 @@ func sortName(left string) string {
 func rows(c *index.Command) []row {
 	var out []row
 	for _, arg := range c.Args {
-		if arg.Fixed != nil {
+		if arg.Fixed != nil || arg.Hidden {
 			continue
 		}
 		description := arg.Description
@@ -152,7 +167,7 @@ func (n *Node) synopsis() string {
 		var switches, options, words []string
 		for _, arg := range c.Args {
 			switch {
-			case arg.Fixed != nil:
+			case arg.Fixed != nil || arg.Hidden:
 			case arg.Switch():
 				switches = append(switches, "["+strings.Join(arg.Options, "|")+"]")
 			case len(arg.Options) > 0:
@@ -179,7 +194,10 @@ func (n *Node) synopsis() string {
 			switches = append(switches, "[--yes]")
 		}
 		parts = append(append(parts, switches...), options...)
-		parts = append(append(parts, "[-o=table|json]"), words...)
+		if n.hasOutput() {
+			parts = append(parts, "[-o=table|json]")
+		}
+		parts = append(parts, words...)
 	} else {
 		parts = append(parts, "[-o=table|json]")
 	}

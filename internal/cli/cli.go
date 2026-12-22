@@ -17,8 +17,10 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
 
 // refreshCommand is the hidden command of the background process. It is no
@@ -37,6 +39,8 @@ type App struct {
 	Platform *platform.Platform
 	Store    *index.Store
 	Version  string
+	// HandWritten are the commands written in Go.
+	HandWritten []handwritten.Command
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
 }
@@ -48,6 +52,9 @@ func (a *App) Run(ctx context.Context, args []string) int {
 			return a.fail(err)
 		}
 		return 0
+	}
+	if said := update.Before(a.Platform.Env, args, update.Installed(), time.Now(), a.Spawn); said != "" {
+		fmt.Fprintln(a.Err, harmless(said))
 	}
 	tree, clashes := a.tree(a.Store.Parts())
 	line, err := tree.Parse(args)
@@ -71,6 +78,11 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		fmt.Fprintln(a.Out, a.Version)
 		return 0
 	}
+	for _, c := range a.HandWritten {
+		if c.Command.Command == line.Node.Command.Command {
+			return a.runHandWritten(ctx, c, line)
+		}
+	}
 	for _, clash := range clashes {
 		if clash.Command == line.Node.Command.Command {
 			fmt.Fprintln(a.Err, clash)
@@ -87,7 +99,23 @@ func (a *App) Run(ctx context.Context, args []string) int {
 
 func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
 	commands, clashes := index.Commands(parts, a.Store.Shipped)
+	for _, c := range a.HandWritten {
+		commands = append(commands, c.Command) // the last of a name wins
+	}
 	return command.NewTree(commands, parts), clashes
+}
+
+func (a *App) runHandWritten(ctx context.Context, c handwritten.Command, line *command.Line) int {
+	if c.Confirm != "" && !line.Yes {
+		if err := a.confirm(&c.Command); err != nil {
+			return a.fail(err)
+		}
+	}
+	if err := c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
+		Platform: a.Platform, Version: a.Version}); err != nil {
+		return a.fail(err)
+	}
+	return 0
 }
 
 func (a *App) call(ctx context.Context, line *command.Line) error {
