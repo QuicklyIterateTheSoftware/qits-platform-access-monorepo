@@ -1,6 +1,6 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T13:12:52Z",
+ "madeAt": "2026-12-22T13:24:18Z",
  "services": [
   {
    "service": "certificates",
@@ -1835,7 +1835,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"00814de7ecb096d8ae8f8d2e05ccfec0e82699afa530b8e3aa9316dba9394b4c\"",
+   "etag": "\"97de2020cfbb4abc55553085a30216422366170f825ed506c250f7255ef1b47e\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -3255,6 +3255,10 @@
        ],
        "type": "string",
        "description": "FLOW (every phase from here on) or PHASE (the next one only), in any case.",
+       "enum": [
+        "FLOW",
+        "PHASE"
+       ],
        "required": true
       },
       {
@@ -3476,6 +3480,10 @@
        ],
        "type": "string",
        "description": "IMAGE for a sketch, DESIGN for a design, in any case.",
+       "enum": [
+        "IMAGE",
+        "DESIGN"
+       ],
        "required": true
       },
       {
