@@ -10,6 +10,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/attach"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 )
 
@@ -58,7 +59,7 @@ func remoteLogin(ctx context.Context, call *handwritten.Call) error {
 		fmt.Fprintln(call.Err, "qits: it waits about a minute for you to attach again: run the same command.")
 		return nil
 	}
-	asked, err := send(ctx, call, http.MethodPost, path+"/backup-sync", nil)
+	asked, err := answer.Call(ctx, call.Platform, platform.Request{App: "githost", Method: http.MethodPost, Path: path + "/backup-sync"}, nil)
 	if err != nil {
 		return err
 	}

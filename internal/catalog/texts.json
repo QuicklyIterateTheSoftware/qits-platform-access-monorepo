@@ -69,26 +69,6 @@
    "- Every subcommand takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403), list and answer included, although neither writes."
   ]
  },
- "repositories": {
-  "description": [
-   "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper. Release requests take a repository's id or name as --repository.",
-   "reconcile here is the repository rows alone; the project's own configuration (project.yml) and its dns record are `qits projects reconcile`.",
-   "branches, commits, commit-changes, commit-diff and commit-subjects read one repository's git history; each takes the repository as --repository <id or name>.",
-   "Every repository read and write (list, create, delete, reconcile, archive, unarchive, restore, the history reads, backup reset, remote-login and every lookup of --repository) asks the githost (qits-githost-goservice). The project itself is still looked up on the projects service.",
-   "archive runs safety pre-checks, renames the repository to archived_<name> in the catalog (and its GitHub backup twin, when it has one), opens a wrapper release request to remove the submodule when declared, and with --purge also removes its published packages from qits-artifacts. unarchive strips archived_ and restores it in the catalog without touching the wrapper. restore brings back a repository that is gone from the git host, from its GitHub backup twin, straight into the archive as archived_<name>.",
-   "To retire a repository, archive it. delete refuses a repository that has history and is not archived (HTTP 409, archive-first), and on an archived one it destroys the history for good.",
-   "remote-login attaches this terminal to a repository's backup-remote sign-in, where git asks for the credentials the project's backups push with.",
-   "The backups push to GitHub through qits-egress-goservice with the project's token, the setting QITS_EGRESS_SECRET_PROJECT_<SLUG>_GITHUB_BACKUP. When it is missing or rejected, list prints a prefilled link to GitHub's fine-grained token form for the backup organisation and the qits deployments settings set command that stores it.",
-   "loc lists every repository's lines of code per language, as the githost counts them at its main branch's tip.",
-   "backup reset makes a repository's backup twin ours when its main shares no history with ours (a forge's seed commit).",
-   "A repository's name says the role it plays to a reader, but it decides nothing (owner ruling 2026-11-03): state the kind with create's --archetype, or declare it in the repository's own .config/qits/repository.yml (repository.archetype), which the wrapper reconcile applies. With neither, the repository simply has no archetype yet."
-  ]
- },
- "repositories backup": {
-  "description": [
-   "A repository's backup twin, the copy on the forge the project's backups push to: reset makes the twin's main ours when it shares no history with ours (a forge's seed commit)."
-  ]
- },
  "work": {
   "description": [
    "Work items of every archetype - epics, tickets, features, tasks and issues - and their comment threads. list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, delete removes it, dispatch puts an agent on it, and comment writes to its thread.",
@@ -251,25 +231,6 @@
   "notesTitle": "Notes",
   "notes": [
    "- --output and --deployments-url may come before or after the command."
-  ]
- },
- "maintenance": {
-  "description": [
-   "Jobs of qits-maintenance: bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, artifacts lists every released artifact at its newest version, and adoption shows how far the libraries' releases got adopted."
-  ],
-  "notesTitle": "Notes",
-  "notes": [
-   "- --project, --repository, --output and --maintenance-url may come before or after the command."
-  ]
- },
- "maintenance sbom": {
-  "description": [
-   "One artifact's released versions and whether qits-maintenance has read each one's SBOM. `versions` lists them; `reread` queues a fresh read of one."
-  ]
- },
- "maintenance adoption": {
-  "description": [
-   "How far the libraries' releases got adopted. `latest` lists each library's newest release and how many downstream repositories adopted it; `release` follows one release through every downstream repository."
   ]
  },
  "userflows": {

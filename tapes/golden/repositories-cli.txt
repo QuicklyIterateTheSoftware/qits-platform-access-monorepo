@@ -9,16 +9,15 @@
   # a project with a wrapper repository
   $ qits repositories create contract-docs-app --project 00000000-0000-4000-8000-000000000001 --component contra
   ct-docs --archetype app
-  Repository contract-api
-  archetype      SERVICE
-  component      contract
-  id             00000000-0000-4000-8000-000000000006
-  wrapper entry  components/contract/contract-api
+  repository.name       contract-api
+  repository.archetype  SERVICE
+  repository.component  contract
+  wrapperPath           components/contract/contract-api
 
 ==== $ qits repositories delete --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000004 (exit 0)
   $ qits repositories delete --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000
   -000000000004
-  Deleted repository contract-old-service.
+  success  yes
 
 ==== $ qits repositories reconcile --project 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits repositories reconcile --project 00000000-0000-4000-8000-000000000001
@@ -30,29 +29,36 @@
   # an archived repository and an active one
   $ qits repositories archive --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-800
   0-000000000002
-  outcome        unchanged
-  archived       yes
-  previous name  archived_contract-archived
-  name           archived_contract-archived
-  purged         no
-  detail         Repository archived_contract-archived is already archived; nothing changed.
+  outcome          unchanged
+  archived         yes
+  previousName     archived_contract-archived
+  name             archived_contract-archived
+  purged           no
+  removedPackages  -
+  branch           -
+  qualifiedId      -
+  detail           Repository archived_contract-archived is already archived; nothing changed.
 
 ==== $ qits repositories unarchive --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000003 (exit 0)
   $ qits repositories unarchive --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8
   000-000000000003
-  outcome        unchanged
-  archived       no
-  previous name  contract-active
-  name           contract-active
-  purged         no
-  detail         Repository contract-active is not archived; nothing changed.
+  outcome          unchanged
+  archived         no
+  previousName     contract-active
+  name             contract-active
+  purged           no
+  removedPackages  -
+  branch           -
+  qualifiedId      -
+  detail           Repository contract-active is not archived; nothing changed.
 
 ==== $ qits repositories restore --project 00000000-0000-4000-8000-000000000001 --name contract-service (exit 0)
   $ qits repositories restore --project 00000000-0000-4000-8000-000000000001 --name contract-service
-  Restored repository archived_contract-archived into the archive.
-  archived   yes
-  archetype  SERVICE
-  id         00000000-0000-4000-8000-000000000003
+  repository.name       archived_contract-archived
+  repository.archived   yes
+  repository.archetype  SERVICE
+  repository.component  -
+  repository.backupUrl  -
 
 ==== $ qits repositories stored (exit 0)
   # two repositories
@@ -62,12 +68,8 @@
   00000000-0000-4000-8000-000000000002  no
 
 ==== $ qits repositories loc (exit 0)
-  # two repositories, one counted
+  # a repository with counted lines
   $ qits repositories loc
-  REPOSITORY                            STATUS   COMMIT        LANGUAGE    CATEGORY  MAIN  TEST
-  00000000-0000-4000-8000-000000000002  COUNTED  000000000000  Java        CODE      3     2
-  00000000-0000-4000-8000-000000000002  COUNTED  000000000000  TypeScript  CODE      4     1
-  00000000-0000-4000-8000-000000000002  COUNTED  000000000000  JSON        DATA      3     0
-  00000000-0000-4000-8000-000000000002  COUNTED  000000000000  Markdown    DOCS      1     0
-  qits-ci-service                       PENDING  000000000000  -           -         -     -
+  REPOSITORY        STATUS   COMMIT SHA                                LANGUAGES
+  contract-service  COUNTED  0000000000000000000000000000000000000001  4
 

@@ -12,6 +12,5 @@ import (
 func init() {
 	handWritten = slices.Concat(handWritten, releases.Commands, repositories.Commands, maintenance.Commands)
 	maps.Copy(groups, releases.Groups)
-	maps.Copy(groups, repositories.Groups)
 	maps.Copy(groups, maintenance.Groups)
 }

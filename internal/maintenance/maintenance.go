@@ -5,89 +5,15 @@ package maintenance
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 func get(ctx context.Context, call *handwritten.Call, path string) (*answer.Value, error) {
 	return answer.Get(ctx, call.Platform, "maintenance", path)
-}
-
-func sbomReread(ctx context.Context, call *handwritten.Call) error {
-	ecosystem, name, version := call.Text("ecosystem"), call.Text("name"), call.Text("version")
-	said, err := answer.Call(ctx, call.Platform, platform.Request{App: "maintenance", Method: http.MethodPost, Path: "/maintenance/api/artifacts/ingest"},
-		map[string]string{"ecosystem": ecosystem, "name": name, "version": version})
-	if err != nil {
-		return err
-	}
-	return call.Print(said, func() {
-		fmt.Fprintf(call.Out, "Queued an SBOM read of %s %s (%s): job %s\n", name, version, ecosystem, safetext.Line(said.Text("id")))
-		fmt.Fprintln(call.Out, "It is read asynchronously; run `qits maintenance sbom versions` again to see the result.")
-	})
-}
-
-func artifacts(ctx context.Context, call *handwritten.Call) error {
-	if call.Text("project") != "" {
-		return failure.Usagef("artifacts lists every project's artifacts: leave --project out, or narrow it with --repository.")
-	}
-	said, err := get(ctx, call, "/maintenance/api/artifacts")
-	if err != nil {
-		return err
-	}
-	return call.Print(said, func() {
-		wanted := call.Text("repository")
-		var rows [][]string
-		for _, a := range said.Elements() {
-			if wanted == "" || wanted == a.Text("repository") {
-				rows = append(rows, []string{a.Cell("name"), a.Cell("ecosystem"), a.Cell("repository"), a.Cell("version"), a.Cell("latest"),
-					a.Cell("occurredAt"), a.Cell("sbomStatus"), fmt.Sprint(a.Int("dependentCount")), fmt.Sprint(a.Int("behindCount"))})
-			}
-		}
-		switch {
-		case len(rows) > 0:
-			call.Table([]string{"NAME", "ECOSYSTEM", "REPOSITORY", "VERSION", "LATEST", "RELEASED", "SBOM", "DEPENDENTS", "BEHIND"}, rows)
-		case wanted == "":
-			fmt.Fprintln(call.Out, "No artifact is released.")
-		default:
-			fmt.Fprintf(call.Out, "No artifact of %s is released.\n", wanted)
-		}
-	})
-}
-
-func adoptionLatest(ctx context.Context, call *handwritten.Call) error {
-	if call.Text("repository") != "" {
-		return failure.Usagef("latest lists every library: leave --repository out, or follow one release with `qits maintenance adoption release <repository> <version>`.")
-	}
-	id, of := "", ""
-	if wanted := call.Text("project"); wanted != "" {
-		project, err := resolve.Project(ctx, call.Platform, wanted)
-		if err != nil {
-			return err
-		}
-		id, of = project.Text("id"), " of project "+resolve.Label(project)
-	}
-	said, err := get(ctx, call, "/maintenance/api/adoption/latest"+answer.Query("project", id))
-	if err != nil {
-		return err
-	}
-	return call.Print(said, func() {
-		var rows [][]string
-		for _, r := range said.Items("repositories") {
-			rows = append(rows, []string{r.Cell("repository"), r.Cell("version"), fmt.Sprint(r.Int("adopted")), fmt.Sprint(r.Int("adopters"))})
-		}
-		if len(rows) == 0 {
-			fmt.Fprintf(call.Out, "No released library%s is consumed by another repository.\n", of)
-			return
-		}
-		call.Table([]string{"REPOSITORY", "VERSION", "ADOPTED", "ADOPTERS"}, rows)
-	})
 }
 
 func trace(ctx context.Context, call *handwritten.Call) error {

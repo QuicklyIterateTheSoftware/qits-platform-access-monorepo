@@ -3,80 +3,11 @@ package maintenance
 import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 )
 
 // Commands are written by hand until the services have what docs/commands.md
 // names.
 var Commands = []handwritten.Command{
-	{
-		Command: index.Command{
-			Command: "maintenance sbom reread",
-			Summary: "Queue a fresh read of one released version's SBOM.",
-			Notes: []string{
-				"The read happens asynchronously: this only queues it and prints the job's id. Run `qits maintenance sbom versions` again, once it has had time to run, to see the result.",
-			},
-			Examples: []string{
-				"qits maintenance sbom reread --ecosystem maven --name eu.wohlben.qits:qits-eventstream --version 2026.811.1",
-			},
-			Args: []index.Arg{
-				{Key: "ecosystem", Options: []string{"--ecosystem"}, Type: "string", Label: "maven|npm|docker|daemon", Required: true, Offers: []string{"maven", "npm", "docker", "daemon"},
-					Description: "The package ecosystem."},
-				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Required: true,
-					Description: "The artifact's name, as the ecosystem spells it (eu.wohlben.qits:qits-eventstream)."},
-				{Key: "version", Options: []string{"--version"}, Type: "string", Label: "version", Required: true,
-					Description: "The released version to read again."},
-				resolve.Optional(resolve.ProjectArg),
-				resolve.Optional(resolve.RepositoryArg),
-			},
-		},
-		Run: sbomReread,
-	},
-	{
-		Command: index.Command{
-			Command: "maintenance artifacts",
-			Summary: "List the released artifacts: every package, image and daemon the platform's repositories publish, at its newest released version, with the repository that releases it, when, how far its SBOM got, how many repositories pin it and how many of those are behind.",
-			Notes: []string{
-				"GET /maintenance/api/artifacts (HTTP 200, a list of {ecosystem, name, repository, version, latest, occurredAt, sbomStatus, dependentCount, behindCount}). With --repository the table keeps that repository's artifacts only; -o json is the whole answer. `qits maintenance sbom versions` lists one artifact's older versions.",
-				"SBOM is PENDING, INGESTED, MISSING or FAILED.",
-				"Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.",
-			},
-			Examples: []string{
-				"qits maintenance artifacts",
-				"qits maintenance artifacts --repository qits-eventstream-javalib",
-				"qits maintenance artifacts -o json",
-			},
-			Args: []index.Arg{
-				resolve.Optional(resolve.ProjectArg),
-				resolve.Optional(resolve.RepositoryArg),
-			},
-		},
-		Reads: true,
-		Run:   artifacts,
-	},
-	{
-		Command: index.Command{
-			Command: "maintenance adoption latest",
-			Summary: "List each library's newest release and how far it got: how many of the repositories downstream of it adopted it, of how many there are.",
-			Notes: []string{
-				"GET /maintenance/api/adoption/latest (HTTP 200, {repositories:[{repository, catalogId, version, adopted, adopters}]}). --project narrows it to that project's libraries; -o json is the whole answer.",
-				"A library no repository consumes is not listed.",
-				"`qits maintenance adoption release <repository> <version>` shows who has not adopted it yet.",
-				"Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent.",
-			},
-			Examples: []string{
-				"qits maintenance adoption latest",
-				"qits maintenance adoption latest --project qits",
-				"qits maintenance adoption latest -o json",
-			},
-			Args: []index.Arg{
-				resolve.Optional(resolve.ProjectArg),
-				resolve.Optional(resolve.RepositoryArg),
-			},
-		},
-		Reads: true,
-		Run:   adoptionLatest,
-	},
 	{
 		Command: index.Command{
 			Command: "userflows trace",
@@ -107,18 +38,6 @@ var Commands = []handwritten.Command{
 
 // Groups are the texts of the words above the commands.
 var Groups = map[string]index.Group{
-	"maintenance": {
-		Summary: "Jobs of qits-maintenance: bumps lists every owed version bump and where it stands, sbom lists an artifact's released versions and their SBOM ingestion, artifacts lists every released artifact at its newest version, and adoption shows how far the libraries' releases got adopted.",
-		Notes: []string{
-			"--project, --repository and --output may come before or after the command.",
-		},
-	},
-	"maintenance sbom": {
-		Summary: "One artifact's released versions and whether qits-maintenance has read each one's SBOM. `versions` lists them; `reread` queues a fresh read of one.",
-	},
-	"maintenance adoption": {
-		Summary: "How far the libraries' releases got adopted. `latest` lists each library's newest release and how many downstream repositories adopted it; `release` follows one release through every downstream repository.",
-	},
 	"userflows": {
 		Summary: "What a repository's UI sets off on the platform: trace shows, for each UI interaction, the calls it makes, the calls behind them and the domain event names they publish.",
 		Notes:   []string{},

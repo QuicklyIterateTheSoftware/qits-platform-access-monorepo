@@ -69,61 +69,6 @@ var queryText = index.Command{
 	},
 }
 
-var errorsText = index.Command{
-	Command: "observe errors",
-	Summary: "Recent errors in one bucket, grouped by trace: spans with an error status, their exception events with stack traces, and ERROR logs. Start here when a failure needs explaining; follow a trace with `qits observe query --filter 'trace=<id>'`.",
-	Notes: []string{
-		"The table shows each trace, its service, how many error spans and logs it has, and the first message; -o json has every span, event and log in full.",
-	},
-	Examples: []string{
-		"qits observe errors --source _service/qits-ci --since-minutes 30",
-		"qits observe errors --repository-id <repo> --workspace-id <workspace> -o json",
-	},
-	ExitCodes: []string{
-		"Done.",
-		"The platform refused (for example a --limit above 1000, HTTP 400), or cannot be reached.",
-		"Used wrongly (for example no bucket named), not signed in, or the session ended.",
-	},
-	Method: "GET", Path: "/observability/api/telemetry/errors",
-	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
-	Args: []index.Arg{
-		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Completes: "observe sources", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
-		{Key: "repository-id", In: "query", Name: "repositoryId", Options: []string{"--repository-id"}, Type: "string", Label: "id", Description: "With --workspace-id, the bucket of one workspace: its repository's id."},
-		{Key: "workspace-id", In: "query", Name: "workspaceId", Options: []string{"--workspace-id"}, Type: "string", Label: "id", Description: "With --repository-id, the bucket of one workspace: its id."},
-		{Key: "service", In: "query", Name: "service", Options: []string{"--service"}, Type: "string", Label: "name", Description: "Only records of this service.name."},
-		{Key: "since-minutes", In: "query", Name: "sinceMinutes", Options: []string{"--since-minutes"}, Type: "integer", Description: "Only errors received in the last n minutes. Default: everything buffered."},
-		{Key: "limit", In: "query", Name: "limit", Options: []string{"--limit"}, Type: "integer", Description: "At most n traces, 1 to 1000. Default: 200."},
-	},
-}
-
-var slowSpansText = index.Command{
-	Command: "observe slow-spans",
-	Summary: "Spans in one bucket that took at least --threshold-ms, slowest first: duration, service, span name, status and trace.",
-	Notes: []string{
-		"-o json has each span's attributes and events too.",
-	},
-	Examples: []string{
-		"qits observe slow-spans --source _service/qits-ci --threshold-ms 1000",
-		"qits observe slow-spans --repository-id <repo> --workspace-id <workspace> --since-minutes 10",
-	},
-	ExitCodes: []string{
-		"Done.",
-		"The platform refused (for example a --limit above 1000, HTTP 400), or cannot be reached.",
-		"Used wrongly (for example no bucket named), not signed in, or the session ended.",
-	},
-	Method: "GET", Path: "/observability/api/telemetry/slow-spans",
-	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
-	Args: []index.Arg{
-		{Key: "source", In: "query", Name: "source", Options: []string{"--source"}, Type: "string", Label: "key", Completes: "observe sources", Description: "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over --repository-id and --workspace-id."},
-		{Key: "repository-id", In: "query", Name: "repositoryId", Options: []string{"--repository-id"}, Type: "string", Label: "id", Description: "With --workspace-id, the bucket of one workspace: its repository's id."},
-		{Key: "workspace-id", In: "query", Name: "workspaceId", Options: []string{"--workspace-id"}, Type: "string", Label: "id", Description: "With --repository-id, the bucket of one workspace: its id."},
-		{Key: "service", In: "query", Name: "service", Options: []string{"--service"}, Type: "string", Label: "name", Description: "Only records of this service.name."},
-		{Key: "threshold-ms", In: "query", Name: "thresholdMs", Options: []string{"--threshold-ms"}, Type: "integer", Label: "ms", Default: float64(500), Description: "The shortest duration to list, in milliseconds."},
-		{Key: "since-minutes", In: "query", Name: "sinceMinutes", Options: []string{"--since-minutes"}, Type: "integer", Description: "Only spans received in the last n minutes. Default: everything buffered."},
-		{Key: "limit", In: "query", Name: "limit", Options: []string{"--limit"}, Type: "integer", Description: "At most n spans, 1 to 1000. Default: 200."},
-	},
-}
-
 var metricsText = index.Command{
 	Command: "observe metrics",
 	Summary: "The latest value of every metric series in one bucket: name, type, value, unit, service and the series' attributes. Gauges, counters and histograms alike, with no maths over time. TYPE is GAUGE, COUNTER, UP_DOWN_COUNTER, HISTOGRAM or EXPONENTIAL_HISTOGRAM and, for the sums and histograms, the temporality (CUMULATIVE or DELTA) follows it; -o json has the histogram fields too (count, sum, min, max, bounds, counts).",
@@ -207,30 +152,5 @@ var issuesShowText = index.Command{
 		{Key: "fingerprint", In: "path", Name: "fingerprint", Position: 1, Type: "string", Required: true, Completes: "observe issues list", Description: "The issue's fingerprint, 32 hex characters."},
 		{Key: "hours", In: "query", Name: "hours", Options: []string{"--hours"}, Type: "integer", Minimum: &one, Maximum: &twoMonths, Description: "The hourly counts of the last n hours, 1 to 720. Default: 168."},
 		{Key: "project", Name: "project", Options: []string{"--project"}, Type: "string", Completes: "projects list", Default: "qits", Description: "The project whose tickets made from the issue are shown: its id or its slug."},
-	},
-}
-
-var rulesListText = index.Command{
-	Command: "observe rules list",
-	Summary: "The metric rules of every deployed repository, the ones that are not OK first: state, since when, repository, rule, the value, the warn and crit thresholds and the description. A last column says when a rule is warming up (its window is not covered yet), carries a note, or has an error.",
-	Notes: []string{
-		"The repository id and rule id are what show takes.",
-	},
-	Examples: []string{
-		"qits observe rules list",
-		"qits observe rules list --project qits --state CRIT",
-		"qits observe rules list --repository-id <repo> -o json",
-	},
-	ExitCodes: []string{
-		"Done.",
-		"The platform refused (the message names the status), or cannot be reached.",
-		"Used wrongly (for example a --state that is none of the five), not signed in, or the session ended.",
-	},
-	Method: "GET", Path: "/observability/api/rules",
-	Roles: []string{"qits:admin", "qits:admin-agent", "qits:agent", "qits:desk-admin"},
-	Args: []index.Arg{
-		{Key: "project", In: "query", Name: "project", Options: []string{"--project"}, Type: "string", Completes: "projects list", Description: "Only the rules of this project: its id or its slug."},
-		{Key: "repository-id", In: "query", Name: "repositoryId", Options: []string{"--repository-id"}, Type: "string", Label: "id", Description: "Only the rules of this repository (its id)."},
-		{Key: "state", In: "query", Name: "state", Options: []string{"--state"}, Type: "string", Enum: []any{"OK", "WARN", "CRIT", "NO_DATA", "INVALID"}, Description: "Only rules in this state."},
 	},
 }

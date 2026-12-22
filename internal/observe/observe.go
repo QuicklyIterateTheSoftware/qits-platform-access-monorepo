@@ -17,7 +17,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -29,28 +28,9 @@ func Commands() []handwritten.Command {
 	return []handwritten.Command{
 		{Command: observeText, NoMCP: "it runs until it is stopped", Behaves: handwritten.Streaming, Reads: true, Run: live},
 		{Command: queryText, Reads: true, Run: query},
-		operation.Command(app, errorsText, bucket, showErrors),
-		operation.Command(app, slowSpansText, bucket, func(call *handwritten.Call, v *answer.Value) {
-			var rows [][]string
-			for _, s := range v.Items("spans") {
-				rows = append(rows, []string{s.Cell("durationMs") + " ms", s.Cell("serviceName"), s.Cell("name"), s.Cell("status"), s.Cell("traceId")})
-			}
-			call.Table([]string{"DURATION", "SERVICE", "NAME", "STATUS", "TRACE"}, rows)
-			cut(call, v, len(rows))
-		}),
 		operation.Command(app, metricsText, metrics, showMetrics),
 		command(handwritten.Command{Command: memoryText, Run: memory}),
 		command(handwritten.Command{Command: issuesShowText, Run: issue}),
-		operation.Command(app, rulesListText, rules, func(call *handwritten.Call, v *answer.Value) {
-			for _, rule := range v.Items("rules") {
-				rule.Set("note", strings.Join(notes(rule), "; "))
-				for _, number := range []string{"value", "warn", "crit"} {
-					rule.Set(number, short(rule.At(number)))
-				}
-			}
-			operation.Table(call, v.Items("rules"), columns("STATE state", "SINCE since", "REPOSITORY repositoryId", "NAME repoName", "RULE ruleId",
-				"VALUE value", "WARN warn", "CRIT crit", "DESCRIPTION description", "NOTE note")...)
-		}),
 	}
 }
 
@@ -60,12 +40,6 @@ func columns(texts ...string) (out []operation.Column) {
 		out = append(out, operation.Column{Heading: text[:i], Path: text[i+1:]})
 	}
 	return out
-}
-
-func cut(call *handwritten.Call, v *answer.Value, shown int) {
-	if v.True("truncated") {
-		fmt.Fprintf(call.Out, "Showing %d of %d. Raise --limit for more.\n", shown, v.Int("total"))
-	}
 }
 
 func query(ctx context.Context, call *handwritten.Call) error {
@@ -155,22 +129,6 @@ func bucket(_ context.Context, call *handwritten.Call) error {
 		return failure.Usagef("--repository-id and --workspace-id go together: give both, or --source <key>.")
 	}
 	return failure.Usagef("Name the bucket: --source <key> (see `qits observe sources`), or --repository-id <id> with --workspace-id <id>.")
-}
-
-func showErrors(call *handwritten.Call, v *answer.Value) {
-	var rows [][]string
-	for _, g := range v.Items("groups") {
-		spans, logs := g.Items("errorSpans"), g.Items("errorLogs")
-		first := "-"
-		if len(spans) > 0 {
-			first = spans[0].Cell("name") + ": " + spans[0].Cell("statusMessage")
-		} else if len(logs) > 0 {
-			first = logs[0].Cell("body")
-		}
-		rows = append(rows, []string{g.Cell("traceId"), g.Cell("serviceName"), fmt.Sprint(len(spans)), fmt.Sprint(len(logs)), first})
-	}
-	call.Table([]string{"TRACE", "SERVICE", "SPANS", "LOGS", "FIRST"}, rows)
-	cut(call, v, len(rows))
 }
 
 // metrics checks the line. --history reads another path.
@@ -275,39 +233,4 @@ func showIssue(call *handwritten.Call, issue, both *answer.Value, wanted string)
 		operation.Table(call, tickets.Items(""), columns("TICKET qualifiedId", "STATUS status", "TITLE title")...)
 	}
 	fmt.Fprintf(call.Out, "logs: qits observe query --filter 'kind=log attr.qits.error.fingerprint=%s' --since 1d\n", wanted)
-}
-
-func rules(ctx context.Context, call *handwritten.Call) error {
-	project := call.Text("project")
-	if project == "" || resolve.IsUUID(project) {
-		return nil
-	}
-	found, err := resolve.Project(ctx, call.Platform, project)
-	call.Line.Values["project"] = found.Text("id")
-	return err
-}
-
-// notes are what a rule's last column says.
-func notes(rule *answer.Value) (out []string) {
-	if rule.True("warmingUp") {
-		out = append(out, "warming up")
-	}
-	for _, field := range []string{"error", "note"} {
-		if rule.Text(field) != "" {
-			out = append(out, field+": "+rule.Text(field))
-		}
-	}
-	return out
-}
-
-// short is a number with four digits that count.
-func short(v *answer.Value) string {
-	n, err := strconv.ParseFloat(v.String(), 64)
-	if err != nil {
-		return v.String()
-	}
-	if n, err = strconv.ParseFloat(strconv.FormatFloat(n, 'g', 4, 64), 64); err != nil {
-		return v.String()
-	}
-	return strconv.FormatFloat(n, 'f', -1, 64)
 }

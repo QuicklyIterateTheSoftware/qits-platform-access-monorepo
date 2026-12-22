@@ -27,10 +27,10 @@
    │   branches              List a repository's branches: each with its parent, how far it is ahead of and be │
    │   commit-changes        List the files one commit changed against its first parent, or against --parent:  │
    │   commit-diff           Print the unified diff of one file in one commit, against the same base as commit │
-   │   commit-subjects       Count how many of a branch's newest commits fit one of qits-githost's accepted co │
+   │   commit-subjects       Count how many of a branch's newest commits fit one of the accepted commit-messag │
    │   commits               List the commits on a branch that are not on its parent, newest first, each with  │
-   │   create                Create a repository in the project: a blank one on the platform's git host, seede │
-   │   delete                Delete a repository for good: its row and its bare repository on the platform's g │
+   │   create                Create a repository in the project: a blank one on the git host, seeded with the  │
+   │   delete                Delete a repository for good: its row and its bare repository on the git host. It │
    │   list                  List the project's repositories: name, archetype, component and id. --project may │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

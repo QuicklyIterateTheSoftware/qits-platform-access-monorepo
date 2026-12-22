@@ -407,6 +407,62 @@ allowed:
     is: 'table: Go «», Java «No egress grants.*»'
     why: Go says on stderr that a table is empty
     ticket: qits-4393
+  - command: maintenance adoption latest
+    is: '(exit: Go . after .*, Java 2 after .*«No project has the id, slug or name .*|request: Go GET /maintenance/api/adoption/latest\?.*, Java GET /projects/api/projects.*)'
+    why: the service looks the project up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: maintenance adoption latest
+    is: '(help: only Java has --repository=|mcp: only Java has repository: string)'
+    why: Java refuses this option, which the group gives it
+    ticket: qits-4393
+  - command: maintenance artifacts
+    is: 'request: GET /maintenance/api/artifacts: Go \?repository=\S+, Java nothing'
+    why: the service filters, so the JSON is filtered too
+    ticket: qits-4393
+  - command: maintenance artifacts
+    is: '(help: only Java has --project=|mcp: only Java has project: string)'
+    why: Java refuses this option, which the group gives it
+    ticket: qits-4393
+  - command: maintenance sbom reread
+    is: '(help: only Java has --(project|repository)=|mcp: only Java has (project|repository): string)'
+    why: these two options, which the group gives it, do nothing in Java
+    ticket: qits-4393
+  - command: maintenance sbom reread
+    is: "(mcp: only (Go|Java) has ecosystem: string.*|exit: Go 2 after nothing «Invalid value for option '--ecosystem'.*|request: POST /maintenance/api/artifacts/ingest: Go .*\"ecosystem\":\"maven\".*, Java .*\"ecosystem\":\"MAVEN\".*)"
+    why: the spec names the ecosystems; the service refuses the others
+    ticket: qits-4393
+  - command: observe rules list
+    is: '(exit: Go . after .*, Java 2 after .*«No project has the id, slug or name .*|request: Go GET /observability/api/rules\?.*, Java GET /projects/api/projects.*)'
+    why: the service looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: observe rules list
+    is: "exit: Go 0 after .* Java 2 after nothing «--state must be .*, not ''\\.»"
+    why: a blank option is none in Go, as in most commands of Java
+    ticket: qits-4393
+  - command: observe rules
+    is: 'help: only Java has example qits observe rules .*'
+    why: the examples name a repository by its name
+    ticket: qits-4393
+  - command: observe rules show
+    is: '(help: only Go has --project=|mcp: only Go has project: string|(exit|stderr): .* Java .*«Unknown options?: .--project.*)'
+    why: a repository's name may need its project
+    ticket: qits-4393
+  - command: observe
+    is: 'exit: Go . after GET /observability/api/telemetry/(errors|slow-spans).*, Java 2 after nothing «(Name the bucket|--repository-id and --workspace-id go together).*'
+    why: the service refuses a request that names no bucket, with HTTP 400
+    ticket: qits-4393
+  - command: observe
+    is: 'help: only Java has --repository-id'
+    why: Java's help of --source names the other two options
+    ticket: qits-4393
+  - command: observe slow-spans
+    is: '(request: GET /observability/api/telemetry/slow-spans: Go .*, Java .*thresholdMs=500|stderr: Go «There are more spans\..*)'
+    why: 500 is the service's own default, and the spec warns of a cut list
+    ticket: qits-4393
+  - command: observe errors
+    is: 'stderr: Go «There are more traces\..*'
+    why: the spec warns of a cut list
+    ticket: qits-4393
   - command: observe rules list
     is: 'mcp: only (Go|Java) has state: string.*'
     why: Go's schema names the allowed values
@@ -528,6 +584,22 @@ allowed:
   - command: repositories create
     is: 'stderr: Go «.* for this yet\.», Java «.* on this door yet\.»'
     why: the hint after a 403 no longer says door
+    ticket: qits-4393
+  - command: repositories
+    is: '(request: Go (GET|POST|DELETE) .*|exit: Go [01] after (GET|POST|DELETE) .*), Java .*GET /(projects/api/projects|githost/api/repository-records).*'
+    why: the git host looks the names up; it answers an unknown one with HTTP 404
+    ticket: qits-4393
+  - command: repositories
+    is: 'mcp: only (Go|Java) has archetype: string.*'
+    why: Go's schema names the allowed values
+    ticket: qits-4393
+  - command: repositories
+    is: '(request: Go nothing, Java .*|stderr: Go «Invalid value for option .--archetype.: .*|exit: Go 2 after nothing «Invalid value for option .--archetype.: .*)'
+    why: Go checks the archetype before it sends anything
+    ticket: qits-4393
+  - command: repositories loc
+    is: '(help: only Java has --project=|mcp: only Java has project: string)'
+    why: Java listed the group's option here only to refuse it
     ticket: qits-4393
   - command: repositories restore
     is: 'mcp: only Go has url: string'
@@ -861,15 +933,6 @@ written:
     - { line: "observe query --filter kind=log --since 2026-12-02T00:00:00Z --until 2026-12-01T00:00:00Z" }
     - { line: "observe query --filter kind=log --limit 1001" }
     - { line: "observe query" }
-  observe errors:
-    - { line: "observe errors --source _service/qits-ci" }
-    - { line: "observe errors --repository-id a --workspace-id b --service c --since-minutes 5 --limit 3" }
-    - { line: "observe errors" }
-    - { line: "observe errors --workspace-id b" }
-  observe slow-spans:
-    - { line: "observe slow-spans --source _service/qits-ci" }
-    - { line: "observe slow-spans --source _service/qits-ci --threshold-ms 5 --since-minutes 5 --limit 3" }
-    - { line: "observe slow-spans --repository-id b" }
   observe metrics:
     - { line: "observe metrics --source _service/qits-ci" }
     - { line: "observe metrics --source _service/qits-ci --history --name m --attr a=b,c --attr d=e" }
@@ -891,12 +954,6 @@ written:
     - { line: "observe issues show 0123456789abcdef0123456789abcdef --hours 24" }
     - { line: "observe issues show x" }
     - { line: "observe issues show 0123456789abcdef0123456789abcdef --hours 0" }
-  observe rules list:
-    - { line: "observe rules list" }
-    - { line: "observe rules list --state crit --repository-id r" }
-    - { line: "observe rules list --project 00000000-0000-4000-8000-000000000001" }
-    - { line: "observe rules list --project no-such-project" }
-    - { line: "observe rules list --state x" }
   deployments settings set:
     - { line: "deployments settings set --application a --environment dev --key K", stdin: "v\n" }
     - { line: "deployments settings set --application a --environment dev --key K", stdin: "v" }
@@ -1330,103 +1387,10 @@ written:
     - { line: "repositories --project contract-00000001 list" }
     - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 403" }
     - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[{\"repository\":{\"id\":\"a\",\"name\":\"n\",\"archived\":true,\"backupUrl\":\"https://github.com/some-org/n\",\"lastBackup\":{\"outcome\":\"AUTH_REQUIRED\"}}},{\"repository\":{\"id\":\"b\",\"name\":\"m\"}}]}" }
-  repositories create:
-    - { line: "repositories create --project contract-00000001 new-service" }
-    - { line: "repositories create --project contract-00000001 new-service --component c --archetype service" }
-    - { line: "repositories create --project contract-00000001" }
-    - { line: "repositories create new-service" }
-    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 400" }
-    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 403" }
-    - { line: "repositories create --project contract-00000001 new-service", says: "POST /githost/api/projects/{p}/repositories 409" }
-  repositories restore:
-    - { line: "repositories restore --project contract-00000001 --name old" }
-    - { line: "repositories restore --project contract-00000001 --name old --url https://github.com/o/r.git --component c --archetype Service" }
-    - { line: "repositories restore --project contract-00000001 --name archived_old" }
-    - { line: "repositories restore --project contract-00000001" }
-    - { line: "repositories restore --project contract-00000001 --name old", says: "POST /githost/api/projects/{p}/repositories/restore 409" }
-  repositories delete:
-    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories delete --project contract-00000001" }
-    - { line: "repositories delete --repository x" }
-    - { line: "repositories delete --project contract-00000001 --repository nonsense" }
-    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service", says: "DELETE /githost/api/repositories/{r} 403" }
-    - { line: "repositories delete --project contract-00000001 --repository qits-ci-service", says: "DELETE /githost/api/repositories/{r} 409" }
-  repositories archive:
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories archive --project contract-00000001" }
-    - { line: "repositories archive --repository x" }
-    - { line: "repositories archive --project contract-00000001 --repository nonsense" }
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/archive 403" }
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/archive 409" }
-    - { line: "repositories archive --project contract-00000001 --repository qits-ci-service --purge" }
-  repositories unarchive:
-    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories unarchive --project contract-00000001" }
-    - { line: "repositories unarchive --repository x" }
-    - { line: "repositories unarchive --project contract-00000001 --repository nonsense" }
-    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/unarchive 403" }
-    - { line: "repositories unarchive --project contract-00000001 --repository qits-ci-service", says: "POST /githost/api/repositories/{r}/unarchive 409" }
-  repositories branches:
-    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories branches --project contract-00000001" }
-    - { line: "repositories branches --repository x" }
-    - { line: "repositories branches --project contract-00000001 --repository nonsense" }
-    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/branches 403" }
-    - { line: "repositories branches --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/branches 409" }
-  repositories reconcile:
-    - { line: "repositories reconcile --project contract-00000001" }
-    - { line: "repositories reconcile" }
-    - { line: "repositories reconcile --project contract-00000001", says: "POST /githost/api/projects/{p}/repositories/reconcile 403" }
-  repositories commits:
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch a/b" }
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch b", says: "GET /githost/api/repositories/{r}/commits 404" }
-    - { line: "repositories commits --project contract-00000001 --repository qits-ci-service --branch b", says: "GET /githost/api/repositories/{r}/commits 200", body: "{\"commits\":[{\"message\":\"a\\nb\"}],\"truncated\":true}" }
-  repositories commit-changes:
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc --parent def" }
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc" }
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories commit-changes --project contract-00000001 --repository qits-ci-service --commit abc", says: "GET /githost/api/repositories/{r}/commits/{c}/changes 200", body: "{\"files\":[{\"path\":\"a\"}],\"truncated\":true,\"total\":7}" }
-  repositories commit-diff:
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a/b --parent def" }
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a" }
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc" }
-    - { line: "repositories commit-diff --project contract-00000001 --repository qits-ci-service --commit abc --path a", says: "GET /githost/api/repositories/{r}/commits/{c}/diff 200", body: "{\"path\":\"a\",\"diff\":\"\",\"truncated\":true}" }
-  repositories commit-subjects:
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service --branch main --limit 5" }
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service --limit x" }
-    - { line: "repositories commit-subjects --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/repositories/{r}/commit-subjects 400" }
-  repositories backup reset:
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why" }
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service" }
-    - { line: "repositories backup reset --project contract-00000001 --reason why" }
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why", says: "POST /githost/api/repositories/{r}/backup-reset 403" }
-    - { line: "repositories backup reset --project contract-00000001 --repository qits-ci-service --reason why", says: "POST /githost/api/repositories/{r}/backup-reset 409" }
-  repositories loc:
-    - { line: "repositories loc" }
-    - { line: "repositories loc --project x" }
-    - { line: "repositories loc", says: "GET /githost/api/repository-records 500" }
-    - { line: "repositories loc", says: "GET /githost/api/loc 403" }
   repositories remote-login:
     - { line: "repositories remote-login" }
     - { line: "repositories remote-login --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[]}" }
     - { line: "repositories remote-login --project contract-00000001 --repository qits-ci-service", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[{\"repository\":{\"id\":\"a\",\"name\":\"qits-ci-service\",\"backupUrl\":null}}]}" }
-  maintenance artifacts:
-    - { line: "maintenance artifacts" }
-    - { line: "maintenance artifacts --repository nonsense" }
-    - { line: "maintenance artifacts --project x" }
-    - { line: "maintenance artifacts", says: "GET /maintenance/api/artifacts 403" }
-  maintenance adoption latest:
-    - { line: "maintenance adoption latest" }
-    - { line: "maintenance adoption latest --project contract-00000001" }
-    - { line: "maintenance adoption latest --repository x" }
-    - { line: "maintenance adoption latest --project nonsense" }
-    - { line: "maintenance adoption latest", says: "GET /maintenance/api/adoption/latest 200", body: "{\"repositories\":[]}" }
-  maintenance sbom reread:
-    - { line: "maintenance sbom reread --ecosystem maven --name a:b --version 1" }
-    - { line: "maintenance sbom reread --ecosystem maven --name a:b" }
-    - { line: "maintenance sbom reread --ecosystem maven --name a:b --version 1", says: "POST /maintenance/api/artifacts/ingest 404" }
   userflows trace:
     - { line: "userflows trace --consumer qits-landing-app" }
     - { line: "userflows trace --consumer a --interaction b" }
