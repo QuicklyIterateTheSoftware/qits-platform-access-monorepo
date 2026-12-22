@@ -1,6 +1,7 @@
-# HOW THE RELEASED BINARY IS BUILT: `qits`, a fully static musl native image that runs on any Linux,
-# glibc or musl (alpine) alike. The last stage is a `FROM scratch` holding the one file, and a build
-# is an `--output type=local` of it.
+# HOW THE RELEASED BINARY IS BUILT: `qits`, one static file that runs on any Linux, glibc or musl
+# (alpine) alike: a Go program (stage `one-file`) that carries the Java CLI, a static musl native
+# image (stage `build`). The last stage is a `FROM scratch` holding the one file, and a build is an
+# `--output type=local` of it.
 #
 # AND THE ONE IMAGE THIS REPOSITORY SHIPS, `--target service`: the MCP service
 # (platform-access-mcp-service), the same commands served as MCP tools at /mcp. Its own build stage
@@ -275,8 +276,8 @@ RUN --mount=type=secret,id=qits-client-id \
       test-compile failsafe:integration-test failsafe:verify
 
 # THE TAPES' KIT (epic qits-881): what `tapes/prepare.sh` needs to play the VHS tapes, exported with
-# `--target tapes-kit --output type=local,dest=<dir>`. The tapes run the binary this file builds, so
-# the kit is `build`'s own `qits` — the very bytes `binary` exports — beside the class path of the
+# `--target tapes-kit --output type=local,dest=<dir>`. The kit is `build`'s own
+# `qits`, the Java CLI that `binary` carries and that still draws every screen, beside the class path of the
 # fake platform they talk to (FakePlatformMain, in the commands module's test classes):
 #
 #     qits            the static musl binary, from `build`
@@ -313,10 +314,58 @@ RUN --mount=type=secret,id=qits-client-id \
 FROM scratch AS tapes-kit
 COPY --from=tapes-kit-build /tapes-kit/ /
 
+# THE ONE FILE (qits-4482): the Go `qits` with the Java binary of `build` inside it, compressed, and
+# one SBOM for both. The version is what the Java binary answers to -V, so the two cannot differ.
+# The Go modules are fetched as in the Go services' Dockerfiles, with the same two secrets.
+FROM registry.qits.${QITS_DOMAIN}/hub/library/golang:1.27 AS go-modules
+ARG QITS_DOMAIN
+ARG GOPROXY
+ARG GONOSUMDB
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=secret,id=qits-client-id \
+    --mount=type=secret,id=qits-client-secret \
+    set -eu; \
+    : "${QITS_DOMAIN:?QITS_DOMAIN build arg is required}"; \
+    GOPROXY="${GOPROXY:-https://registry.qits.$QITS_DOMAIN/artifacts/go/go,https://registry.qits.$QITS_DOMAIN/artifacts/go/golang,off}"; \
+    GONOSUMDB="${GONOSUMDB:-qits.$QITS_DOMAIN}"; \
+    export GOPROXY GONOSUMDB; \
+    id="$(cat /run/secrets/qits-client-id 2>/dev/null || true)"; \
+    secret="$(cat /run/secrets/qits-client-secret 2>/dev/null || true)"; \
+    if [ -n "$secret" ]; then \
+      NETRC=/tmp/qits-netrc; export NETRC; \
+      (umask 077; printf 'machine registry.qits.%s login %s password %s\n' \
+        "$QITS_DOMAIN" "$id" "$secret" > "$NETRC"); \
+    fi; \
+    status=0; \
+    go mod download || status=$?; \
+    rm -f /tmp/qits-netrc; \
+    exit "$status"
+
+FROM go-modules AS one-file
+COPY cmd cmd
+COPY internal internal
+COPY --from=build /qits-build/platform-access-cli/target/qits /java/qits
+COPY --from=build /qits-build/platform-access-cli/target/sbom.json /java/sbom.json
+RUN set -eu; \
+    export GOPROXY=off; \
+    version=$(/java/qits -V); \
+    go run ./cmd/onefile pack /java/qits; \
+    go build -trimpath -tags withjava -ldflags "-s -w -X main.version=$version" -o /out/qits ./cmd/qits; \
+    go run ./cmd/onefile sbom /java/sbom.json /out/qits /out/sbom.json
+# It starts, and Java answers through it.
+RUN set -eu; \
+    test "$(/out/qits -V)" = "$(/java/qits -V)"; \
+    /java/qits --help > /tmp/java; \
+    /out/qits --help > /tmp/one; \
+    cmp /tmp/java /tmp/one; \
+    echo "the one file: $(wc -c < /out/qits) bytes"
+
 # The CycloneDX document, for the release step's SBOM PUT. Before `binary`, so that stays the
-# default. The application module's document: the closure that made the bytes.
+# default. The application module's document with the Go modules added: all that made the bytes.
 FROM scratch AS sbom
-COPY --from=build /qits-build/platform-access-cli/target/sbom.json /sbom.json
+COPY --from=one-file /out/sbom.json /sbom.json
 
 # The service's document, exported to out/service by the release step, which declares it as the
 # image's `sbom:`. Same args and secrets as the image build, so it is a cache hit on that compile.
@@ -347,4 +396,4 @@ ENTRYPOINT ["/work/qits-platform-access-mcp-service", "-Dquarkus.http.host=0.0.0
 # the reactor split on purpose — every recipe and every hand build reads `out/qits` and `/sbom.json`
 # as before; only the paths inside the build stage moved.
 FROM scratch AS binary
-COPY --from=build /qits-build/platform-access-cli/target/qits /qits
+COPY --from=one-file /out/qits /qits
