@@ -1,0 +1,123 @@
+{
+ "format": 1,
+ "madeAt": "2026-12-22T11:43:12Z",
+ "services": [
+  {
+   "service": "certificates",
+   "specVersion": "0",
+   "etag": "\"c4dbf522d25f616422b797c5d64b13c8f24748aba2e4efc04e68d7c5ae4d44ac\"",
+   "commands": []
+  },
+  {
+   "service": "database",
+   "specVersion": "1",
+   "etag": "\"4c6554614c5a8212edd943993b7b5f60e673fea91c729aeec1a1640ed8e13077\"",
+   "commands": []
+  },
+  {
+   "service": "deployments",
+   "specVersion": "2026.1219.215302",
+   "etag": "\"4a6bb8d7c582515df0bcf1b3e7e5a9de67828d7cd9f9201ff69eaada83256470\"",
+   "commands": []
+  },
+  {
+   "service": "dns",
+   "specVersion": "1",
+   "etag": "\"dd7dc243a5b5ca369f21c457c6bc47828210d87cd48bcba537c882a8341345ab\"",
+   "commands": []
+  },
+  {
+   "service": "docs",
+   "specVersion": "2026.1220.23126",
+   "commands": []
+  },
+  {
+   "service": "egress",
+   "specVersion": "0",
+   "etag": "\"97e90ea07a8f05b6533b5f2cc71d0f5fe481bb190ec18e3569467ce0247418ac\"",
+   "commands": []
+  },
+  {
+   "service": "events",
+   "specVersion": "2026.1208.151428",
+   "etag": "\"94758a158c3a895dc2aff27b29ee6941992ba1026e5c10bcddd8112119dc633f\"",
+   "commands": []
+  },
+  {
+   "service": "githost",
+   "specVersion": "2026.1026.181411",
+   "etag": "\"618ce1e21c93048a72e32f36044404243a44dc126a748ee93628538983017b0a\"",
+   "commands": []
+  },
+  {
+   "service": "idp",
+   "specVersion": "2026.1209.162656",
+   "etag": "\"fa8c0a6072b015e00285704ef74179d49b32419e663e4e62573928fc7b2d0b98\"",
+   "commands": []
+  },
+  {
+   "service": "maintenance",
+   "specVersion": "2026.1216.170033",
+   "etag": "\"7ba7e17217336b3d8dcd7ea2d7a6f221f9bb268bba8367ac91e2ade2632949d4\"",
+   "commands": []
+  },
+  {
+   "service": "network-access",
+   "specVersion": "0",
+   "etag": "\"f6d55499e87ce3f5ae76450abfa050d65978c28fbbc23b4dfe089bcdb71a59a2\"",
+   "commands": []
+  },
+  {
+   "service": "observability",
+   "specVersion": "2026.1210.140655",
+   "etag": "\"3183ecb86d7452ad3ba0f9e5db5f55aecf66f8e6d8ec35d07482a78a3a2ae0ed\"",
+   "commands": []
+  },
+  {
+   "service": "onboarding",
+   "specVersion": "1",
+   "etag": "\"a7e4a99713aaf29f9acea30d98c3a7bce0a6e019166c0bcd7db73ce0b021e73a\"",
+   "commands": []
+  },
+  {
+   "service": "orchestrator",
+   "specVersion": "2026.1121.75621",
+   "etag": "\"4e39b6c7f340ea8e30b5cdbcbd1c066bfb95ca7548a98c4cea2f69ecabcaf4f6\"",
+   "commands": []
+  },
+  {
+   "service": "projects",
+   "specVersion": "0",
+   "etag": "\"e839111c1fe55e3cb9554a836e11ba3700a02f1e57b0bc12058842af00079d92\"",
+   "commands": []
+  },
+  {
+   "service": "registry",
+   "specVersion": "2026.1207.43722",
+   "etag": "\"f4f44f0ff7a550dd335abb2f3629557de02aa80f607df6b43d02cea4ccc7c99e\"",
+   "commands": []
+  },
+  {
+   "service": "release",
+   "specVersion": "planned",
+   "commands": []
+  },
+  {
+   "service": "system",
+   "specVersion": "2026.1217.114945",
+   "etag": "\"ad5868e4f6f44d69af384738534def74e83a9237b5dc731d4711f04c39ac9219\"",
+   "commands": []
+  },
+  {
+   "service": "toggles",
+   "specVersion": "2026.1222.93657",
+   "commands": []
+  },
+  {
+   "service": "workspaces",
+   "specVersion": "0",
+   "etag": "\"2be4e7a509374b0c9bba270c6d0a0a5090a0224a7aa58649899103806cd3c8d9\"",
+   "commands": []
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+# A made-up service that uses each field of x-qits-action.
+openapi: 3.1.0
+info: { title: parts, version: "7" }
+components:
+  schemas:
+    Part:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, description: The part's name. }
+        weight: { type: number, minimum: 0.5 }
+        contains: { type: array, items: { $ref: "#/components/schemas/Part" } }
+paths:
+  /parts/api/shelves:
+    get:
+      summary: List the shelves
+      security: [{ SecurityScheme: ["qits:admin", "qits:agent"] }]
+      responses: { "200": { content: { application/json: { schema: { type: array, items: { type: object, properties: { id: { type: string } } } } } } } }
+      x-qits-action: { command: shelves list, output: { columns: [id] } }
+  /parts/api/shelves/{shelfId}/parts:
+    parameters:
+      - { name: shelfId, in: path, required: true, description: The shelf's id., schema: { type: string } }
+    get:
+      parameters:
+        - { name: limit, in: query, description: At most this many., schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: tag, in: query, description: Only with these tags., schema: { type: array, items: { type: string, enum: [new, old] } } }
+        - { name: bodies, in: query, schema: { type: boolean } }
+        - { name: kind, in: query, schema: { type: string } }
+        - { name: X-Trace, in: header, schema: { type: string } }
+        - { name: view, in: cookie, schema: { type: string } }
+      responses: { "200": { content: { application/json: { schema: { type: object } } } } }
+      x-qits-action:
+        command: parts list
+        summary: List the parts of a shelf
+        notes: [A shelf nobody knows is HTTP 404.]
+        examples: [qits parts list lab --limit 5]
+        args:
+          shelfId: { option: --shelf, position: 1, completes: shelves list }
+          limit: {}
+          tag: {}
+          bodies: { default: false }
+          kind: { fixed: part }
+          X-Trace: { option: --trace }
+          view: {}
+    post:
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Part" } } } }
+      responses: { "201": { content: { application/json: { schema: { $ref: "#/components/schemas/Part" } } } } }
+      x-qits-action: { command: parts add, summary: Add a part, stdin: body, args: { shelfId: { option: --shelf } } }
+  /parts/api/parts/{id}:
+    parameters:
+      - { name: id, in: path, required: true, description: The part's id., schema: { type: string } }
+    delete:
+      security: [{ SecurityScheme: ["qits:admin"] }]
+      responses: { "204": { description: Gone } }
+      x-qits-action: { command: parts delete, summary: Delete a part, confirm: This deletes the part for good., args: { id: { position: 1 } } }
+    patch:
+      requestBody:
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              properties:
+                blocked: { type: boolean }
+                dryRun: { type: boolean, description: Change nothing. }
+                note: { type: object, properties: { text: { type: string }, level: { type: integer } } }
+                above: { type: string }
+                below: { type: string }
+                sizes: { type: array, items: { type: integer, maximum: 9 } }
+                weight: { type: number }
+      responses: { "200": { content: { application/json: { schema: { type: object } } } } }
+      x-qits-action:
+        - command: parts block
+          summary: Block a part
+          args: { id: { option: --part }, body.blocked: { fixed: true }, body.note.text: { position: 1, words: true, required: true }, body.note.level: { default: 3 } }
+        - command: parts rank
+          summary: Move a part
+          args: { id: { option: --part }, body.above: {}, body.below: {}, body.dryRun: { negate: true, default: true }, body.sizes: {}, body.weight: {} }
+          exactlyOne: [body.above, body.below]
+        - command: parts note
+          summary: Write a part's note
+          stdin: body.note.text
+          args: { id: { option: --part } }
+  /parts/api/parts/{id}/log:
+    get:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses: { "200": { content: { text/plain: { schema: { type: string } } } } }
+      x-qits-action: { command: parts log, summary: Print a part's log, timeout: 90s, args: { id: { position: 1 } } }
+  /parts/api/broken:
+    get:
+      responses: { "200": { description: ok } }
+      x-qits-action: { command: parts broken, summary: Cannot be built, args: { nope: {} } }
