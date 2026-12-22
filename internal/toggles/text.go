@@ -2,16 +2,6 @@ package toggles
 
 import "qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 
-var listText = index.Command{
-	Command: "toggles list",
-	Summary: "List every declared toggle, sorted as the service answers: its slug, its declared default, its rules' version and how many rules it has, when a deployed consumer's pact last used it, and the removal ticket filed once none has for three days.",
-	Examples: []string{
-		"qits toggles list",
-		"qits toggles list -o json",
-	},
-	Method: "GET", Path: "/toggles/api/toggles",
-}
-
 var showText = index.Command{
 	Command: "toggles show",
 	Summary: "Show one toggle: its description, declared default, version and usage, and its rules in the order they are tried.",

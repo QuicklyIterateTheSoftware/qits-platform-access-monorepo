@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 249 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 77 |
-| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (5). | 10 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 250 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 85 |
+| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 336 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 342 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -430,9 +430,9 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `toggles list` | `GET /toggles/api/toggles` | - | none | no | the RULES column is the size of an array | read | hand-written | until the service's spec has the command |
-| `toggles show` | `GET /toggles/api/toggles/{slug}` | - | none | no | - | read | hand-written | until the service's spec has the command |
-| `toggles set-rules` | `PUT /toggles/api/toggles/{slug}/rules` | - | json | no | empty stdin prints a fixed example and exits 0; own sentences for 404 and 409 | write | hand-written | until the service's spec has the command |
+| `toggles list` | `GET /toggles/api/toggles` | - | none | no | the RULES column is the size of an array | read | generated | - |
+| `toggles show` | `GET /toggles/api/toggles/{slug}` | - | none | no | - | read | hand-written | the rules are the point of the answer, and a generated table shows only their number |
+| `toggles set-rules` | `PUT /toggles/api/toggles/{slug}/rules` | - | json | no | empty stdin prints a fixed example and exits 0; own sentences for 404 and 409 | write | hand-written | the rules are the point of the answer, and a generated table shows only their number |
 
 ## dns
 
