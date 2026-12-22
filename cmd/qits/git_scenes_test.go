@@ -68,6 +68,19 @@ func heads(m *machine.Machine) string {
 	return out + m.Git(clone, "worktree", "list") + "\n" + m.Git(clone, "branch", "-a")
 }
 
+// release changes the webui and releases the wrapper with it.
+func release(m *machine.Machine, version string) {
+	change(m, "webui", "index.html", version)
+	m.Git("home/repos/seed/svc/src/webui", "pull", "-q", "origin", "main")
+	commitAll(m, "svc", "bump "+version)
+	m.Git("home/repos/seed/wrap/parts/svc", "pull", "-q", "origin", "main")
+	m.Git("home/repos/seed/wrap", "add", "parts/svc")
+	commitAll(m, "wrap", "bump "+version)
+	m.Git("home/repos/seed/wrap", "tag", version)
+	m.Git("home/repos/seed/wrap", "push", "-q", "origin", version)
+	m.Answers["GET /events/api/events"] = `200 {"events":[{"name":"ReleaseRequestStateChanged","payload":"{\"repoName\":\"wrap\",\"version\":\"` + version + `\",\"state\":\"FINALIZED\"}"}]}`
+}
+
 func change(m *machine.Machine, name, file, text string) {
 	m.Write("home/repos/seed/"+name+"/"+file, text, 0o644)
 	commitAll(m, name, "change "+text)
@@ -156,6 +169,29 @@ var gitScenes = []machineScene{
 			m.Git(clone, "checkout", "-q", "--detach")
 			m.Git(clone, "tag", "2026.1.1")
 		},
+	}},
+	{name: "checkout-daemon", setup: func(m *machine.Machine) { estate(m); signedIn(m) }, look: heads, steps: []machineStep{
+		{"", "checkout-daemon --once --path repos/work/wrap", 2, "Pass --repository <name>"},
+		{"", "checkout-daemon --once --path repos/work/wrap --repository wrap", 0, "nothing is released yet"},
+		{"", "checkout-daemon --once --path repos/work/wrap --repository wrap", 0, "at 2026.1.2"},
+		{"", "checkout-daemon --once --path repos/work/wrap --repository wrap", 0, "already at 2026.1.2"},
+		{"", "checkout-daemon --once --path repos/work/wrap --repository wrap", 1, "changes in the submodule"},
+		{"", "checkout-daemon --once --path repos/work/wrap --repository wrap", 1, "that no branch or tag holds"},
+		{"", "checkout-daemon --once --path repos/work/wrap --repository wrap", 0, "at 2026.1.3"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { m.Answers["GET /events/api/events"] = `200 {"events":[]}` },
+		2: func(m *machine.Machine) { release(m, "2026.1.2") },
+		4: func(m *machine.Machine) {
+			release(m, "2026.1.3")
+			m.Write(clone+"/parts/svc/src/webui/index.html", "mine", 0o644)
+			m.Write(clone+"/parts/lib/lib.go", "mine", 0o644)
+			m.Write(clone+"/parts/lib/untracked", "mine", 0o644)
+		},
+		5: func(m *machine.Machine) {
+			m.Git(clone+"/parts/lib", "checkout", "-q", "lib.go")
+			m.Git(clone+"/parts/svc/src/webui", "commit", "-qam", "mine")
+		},
+		6: func(m *machine.Machine) { m.Git(clone+"/parts/svc/src/webui", "branch", "mine") },
 	}},
 	{name: "worktree", setup: worktrees, look: lookAtItem, steps: []machineStep{
 		{"", "worktree show qits-7", 0, "none for qits-7"},

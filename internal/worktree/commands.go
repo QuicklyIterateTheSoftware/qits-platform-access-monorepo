@@ -93,7 +93,7 @@ var Commands = []handwritten.Command{
 			"qits worktree drop-artifact qits-123 eu.wohlben.qits:qits-coding-agents"},
 		ExitCodes: []string{"Deleted, or it was not there.", "It could not be deleted.",
 			"Used wrongly (an item that is not a qualified id, a coordinate that is not <groupId>:<artifactId>[:<version>]), or turned off by QITS_WORKTREE_COMMANDS."},
-		Args: []index.Arg{{Key: "coordinate", Type: "string", Position: 2, Required: true, Label: "coordinate", Description: "<groupId>:<artifactId>[:<version>], as Maven names it."}},
+		Args: []index.Arg{{Key: "coordinate", Type: "string", Position: 2, Required: true, Label: "coordinate", Description: "As Maven names it: <groupId>:<artifactId>[:<version>]."}},
 	}),
 }
 

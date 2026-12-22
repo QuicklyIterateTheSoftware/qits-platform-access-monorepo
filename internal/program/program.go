@@ -47,7 +47,11 @@ func Find(env map[string]string, name string) string {
 	if strings.Contains(name, "/") {
 		return name
 	}
-	for _, dir := range filepath.SplitList(env["PATH"]) {
+	path, set := env["PATH"]
+	if !set && name == "git" { // as execvp does; docker must be named by the person
+		path = "/usr/bin:/bin"
+	}
+	for _, dir := range filepath.SplitList(path) {
 		if strings.TrimSpace(dir) == "" {
 			continue
 		}
