@@ -321,7 +321,7 @@ Names, options and JSON stay as they were, with these exceptions (2026-12-22):
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `events` | `GET /events/api/stream` | `--filter` (joined list; a pattern is refused here) | none | yes: `payload` arrives as a string and is printed as JSON | reconnect and idle notes on stderr; 4xx ends with 1 | no tool | hand-written | changes each event, and reconnects with an idle limit. GENERATED only if the service can send payload as JSON and the shared stream code reconnects |
-| `events query` | `GET /events/api/events`, repeated per page | `--since`, `--until` (relative times; no `until` in the API: a cursor is made from it), `--limit` over pages | none | yes: `{events, truncated, window}`; order reversed, two fields removed, payload parsed | - | read | hand-written | until change M: a window search that takes relative since/until and a limit, and answers `{events, truncated, window}` oldest first with payload as JSON |
+| `events query` | `GET /events/api/events`, repeated per page | `--since`, `--until` (relative times; no `until` in the API: a cursor is made from it), `--limit` over pages | none | yes: `{events, truncated, window}`; order reversed, two fields removed, payload parsed | - | read | hand-written | one answer of the log is cut at 500 events and 1 MiB, so a window of up to 1000 is read over several pages; the text form is one JSON line for each event, for a pipe |
 
 ## observe
 
@@ -558,10 +558,10 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-events-goservice | `listEventNames` | `events names` | - | read | generated | - |
 | qits-githost-goservice | `getRaw` | `repositories raw` | `--project`, `--repository`, `--path`, `--rev`, `--out` `<file>` | read | hand-written | binary: writes a file |
 | qits-githost-goservice | `getRepository` | none | - | - | - | `repositories branches` lists the branches; add the default branch there |
-| qits-githost-goservice | `getRepositoryFile` | `repositories file` | `--project`, `--repository`, `--path`, `--rev` | read | change S | accept a repository name with its project; declare the answer in the spec |
-| qits-githost-goservice | `getRepositoryTree` | `repositories tree` | `--project`, `--repository`, `--rev` | read | change S | accept a repository name with its project; declare the answer in the spec |
+| qits-githost-goservice | `getRepositoryFile` | `repositories file` | `--project`, `--repository`, `--path`, `--rev` | read | change S | declare the answer in the spec |
+| qits-githost-goservice | `getRepositoryTree` | `repositories tree` | `--project`, `--repository`, `--rev` | read | change S | declare the answer in the spec |
 | qits-githost-goservice | `listRepositories` | `repositories stored` | - | read | generated | what the git host stores; `repositories list --all` shows the records |
-| qits-githost-goservice | `listTags` | `repositories tags` | `--project`, `--repository`, `--limit` | read | change S | accept a repository name with its project; declare the answer in the spec |
+| qits-githost-goservice | `listTags` | `repositories tags` | `--project`, `--repository`, `--limit` | read | change S | declare the answer in the spec |
 | qits-maintenance-goservice | `getRepository` | `maintenance repositories show` | `<repository>` | read | generated | - |
 | qits-maintenance-goservice | `getRepositoryDownstream` | `maintenance repositories downstream` | `<repository>` | read | generated | - |
 | qits-maintenance-goservice | `listRepositoryDependents` | `maintenance repositories dependents` | `<repository>` | read | generated | - |
