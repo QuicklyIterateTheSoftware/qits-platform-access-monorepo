@@ -11434,7 +11434,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"9931f7c8f9e91aefdbf3af2d58a6965fdecf1dd46365b78ca4da4253db0d8763\"",
+   "etag": "\"96bd691ace5960b73e4ebdc840ff5f3f5a13439eecc1818b26c5c19669f668b7\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -11929,6 +11929,66 @@
        "launched",
        "resumed",
        "detail"
+      ]
+     }
+    },
+    {
+     "command": "agents renew-token",
+     "summary": "Renew the agent's qits-idp token without ending it: a new token with the same claims and Git refs is stored, the old one is revoked, and a RUNNING agent's harness is started again on its session with the new one. A QUEUED or STOPPED agent is not started; its next start carries it.",
+     "notes": [
+      "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project). qits:agent and qits:system are refused (HTTP 403) by design. No token value is answered or printed.",
+      "HTTP 409 AGENT_BUSY while a turn is running (--force stops it and renews anyway), AGENT_REMOVED, AGENT_NO_TOKEN (the agent holds none: it gets one on its next start) or AGENT_TOKEN_CHANGED (renew again); HTTP 502 AGENT_TOKEN_UNAVAILABLE when qits-idp did not mint the new token, nothing changed; HTTP 503 AGENT_DAEMON_UNREACHABLE when a running agent's daemon does not answer: the new token is stored and the old one revoked all the same, so restart the agent once its daemon is back.",
+      "A standing agent's old token is refused the moment the new one is minted. For any other agent, oldTokenDeleted false in the answer means the old token is still valid at qits-idp until the commission reconcile deletes it."
+     ],
+     "examples": [
+      "qits agents renew-token --work qits-123",
+      "qits agents renew-token 00000000-0000-4000-8000-0000000000a1 --force"
+     ],
+     "operationId": "renewAgentToken",
+     "method": "POST",
+     "path": "/workspaces/api/agents/{id}/renew-token",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--work"
+       ],
+       "position": 1,
+       "type": "string",
+       "description": "The agent: the work item it works on (qits-123), or the agent's own id, as `qits agents list` shows it. A work item means its one ACTIVE agent; none is HTTP 404.",
+       "required": true,
+       "label": "agent",
+       "completes": "agents list"
+      },
+      {
+       "key": "body.force",
+       "in": "body",
+       "name": "force",
+       "options": [
+        "--force"
+       ],
+       "type": "boolean",
+       "description": "Renew even while a turn is running; the restart stops it.",
+       "default": false
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "agentId",
+       "entityId",
+       "state",
+       "runState",
+       "oldTokenDeleted"
       ]
      }
     },
