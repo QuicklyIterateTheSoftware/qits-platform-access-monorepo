@@ -312,15 +312,16 @@ func (w *workspace) waitFor(ctx context.Context, all workspaces, agent string, p
 var (
 	harnessLimit = 15 * time.Minute // the first start clones the repositories
 	waitHarness  = time.Second
+	waitEnding   = 10 * time.Second
 )
 
 // ending is why the workspace's container is gone.
 func (w *workspace) ending() string {
-	for range 20 { // the process that ends it writes this down last
+	// The process that ends it writes this down last.
+	for until := time.Now().Add(waitEnding); time.Now().Before(until); time.Sleep(waitLook / 10) {
 		if a := w.about(); a.Lease == w.lease.id && a.Ended != "" {
 			return a.Ended
 		}
-		time.Sleep(waitLook / 10)
 	}
 	return "its container is gone"
 }
