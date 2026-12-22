@@ -81,6 +81,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/projects, internal/agents, internal/workspaces  the same for these groups
     internal/rest      what those four share: the payload on stdin, its schema, tables with optional columns
     internal/attach    a terminal over a WebSocket: raw mode, size, Ctrl-], reconnects
+    internal/adhoc     `qits agents adhoc`: Claude Code below a heading, in an emulated terminal; an experiment
     internal/claude    `qits agents claude`: the hook and the status line of Claude Code
     internal/contracts checks pacts/ (tests only)
     internal/golden    reads a service's golden masters (tests and cmd/compare)
