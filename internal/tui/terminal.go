@@ -169,6 +169,7 @@ func (p *painter) paint(v view, width, height int) {
 	}
 	p.lines = next
 	if out.Len() > 0 {
-		_, _ = io.WriteString(p.out, out.String())
+		// The terminal shows it as a whole; one that cannot does not mind.
+		_, _ = io.WriteString(p.out, "\x1b[?2026h"+out.String()+"\x1b[?2026l")
 	}
 }
