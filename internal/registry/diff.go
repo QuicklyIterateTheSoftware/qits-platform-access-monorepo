@@ -20,7 +20,9 @@ func diff(path, before, after string, mask func(string) string, own map[int]bool
 	if before == after {
 		return ""
 	}
-	a, b, shownA, shownB := lines(before), lines(after), lines(mask(before)), lines(mask(after))
+	a, b := lines(before), lines(after)
+	// The masks know only \n, and keep it: so each line has its masked one.
+	shownA, shownB := strings.Split(mask(joined(a)), "\n"), strings.Split(mask(joined(b)), "\n")
 	ops := edits(a, b)
 	context := func(k int) bool { return ops[k].kind == ' ' && own[ops[k].new] }
 	out := "--- " + path + "\n+++ " + path + "\n"

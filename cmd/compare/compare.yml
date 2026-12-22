@@ -1171,3 +1171,111 @@ data: "line":"two"}
     - { line: 'agents draft discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": []}' }
     - { line: 'agents draft discard --work qits-1', says: 'GET /workspaces/api/agents 200', body: '{"agents": [{"agentId": "a", "workspaceRowId": 1, "runState": "RUNNING"}, {"agentId": "b", "workspaceRowId": 2, "runState": "STOPPED"}]}' }
     - { line: 'agents draft discard 00000000-0000-4000-8000-0000000000a1', says: 'DELETE /workspaces/api/agents/{id}/prompt-draft 404' }
+  users invite:
+    - { line: users invite }
+    - { line: users invite, says: POST /idp/api/register-tokens 403 }
+  users register:
+    - { line: users register --token t jan }
+    - { line: users register jan }
+    - { line: users register --token t }
+    - { line: users register --token t jan, says: POST /idp/api/auth/register 401 }
+    - { line: users register --token t jan, says: POST /idp/api/auth/register 409 }
+    - { line: users register --token t jan, says: POST /idp/api/auth/register 500 }
+    - { line: users register --token t jan, says: POST /idp/api/auth/register 200, body: "{}" }
+  network-access peers:
+    - { line: network-access peers }
+    - { line: network-access peers, says: GET /network-access/api/peers 403 }
+    - { line: network-access peers, says: GET /network-access/api/peers 200, body: '[{"id":"1","kind":"NODE"},{"id":"2","kind":"DEVICE"},{"id":"3","management":"CLIENT","configCurrent":false},{"id":"4","management":"CLI","status":"REVOKED"}]' }
+  network-access config:
+    - { line: network-access config --peer some-peer }
+    - { line: network-access config --peer some-peer --app }
+    - { line: network-access config }
+    - { line: network-access config --peer x, says: "GET /network-access/api/peers/{id}/config 404" }
+  onboarding tokens mint:
+    - { line: onboarding tokens mint --kind device --label lap }
+    - { line: onboarding tokens mint --kind target --label lab --target-id t1 --ttl 2h }
+    - { line: onboarding tokens mint --kind workstation --label lab --owner-user-id u1 }
+    - { line: onboarding tokens mint --kind target --label lab }
+    - { line: onboarding tokens mint --kind device --label lab --target-id x }
+    - { line: onboarding tokens mint --kind nonsense --label lab }
+    - { line: onboarding tokens mint }
+    - { line: onboarding tokens mint --kind device --label lap, says: POST /onboarding/api/tokens 403 }
+  onboarding tokens list:
+    - { line: onboarding tokens list }
+    - { line: onboarding tokens list --state active --kind device --limit 3 }
+    - { line: onboarding tokens list --state nonsense }
+    - { line: onboarding tokens list --kind nonsense }
+    - { line: onboarding tokens list, says: GET /onboarding/api/tokens 403 }
+  wait:
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned --when entities[].status=VERIFIED --when a=1 --timeout 1h30m --label x }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event EntityTransitioned }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event 1x }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --after 2h --label x }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --after PT90M }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --after 2h --until 2999-01-01T00:00:00Z }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --after 2h --event X }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --after 2h --timeout 3h }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --until 2999-01-01T00:00:00 }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --after 2x }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --after 0m }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --timeout nonsense }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --desk qits --event X }
+    - { line: wait --event X }
+    - { line: wait --event X --work qits-1 }
+    - { line: wait --desk qits --event X }
+    - { line: wait --desk no-such --event X }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a==b" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a=" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when !a=b" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a.b.c.d.e.f.g.h.i=1" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a?x" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a^=" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when 1a=b" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a[]b=c" }
+    - { line: "wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X --when a='b'" }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"BROKEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"","subjectError":""}' }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"MATCHED","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"","subjectError":""}' }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"TIMED_OUT","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"","subjectError":""}' }
+    - { line: wait --agent 7c1e2d3f-0000-4000-8000-000000000001 --event X, says: "POST /workspaces/api/agents/{agentId}/waits 409" }
+  wait branch:
+    - { line: wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait branch ticket/qits-1 --until LIVE --repository r --timeout 1d --label x }
+    - { line: wait branch epic/qits-1 --until failed --work qits-2 }
+    - { line: wait branch main --until live }
+    - { line: wait branch ticket/qits-1 }
+    - { line: wait branch }
+    - { line: wait branch x --until nonsense --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"OPEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"JOINED","subjectError":""}' }
+    - { line: wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"OPEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"FAILED","subjectError":""}' }
+    - { line: wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"MATCHED","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"LIVE","subjectError":""}' }
+    - { line: wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"BROKEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"WITHDRAWN","subjectError":""}' }
+    - { line: wait branch ticket/qits-1 --until released --agent 7c1e2d3f-0000-4000-8000-000000000001, says: "POST /workspaces/api/agents/{agentId}/waits 201", body: '{"id":"w-1","state":"OPEN","label":"l","work":"qits-1","selection":{"event":"E","when":[[{"path":"a","op":"exact","value":"b c"},{"path":"d","op":"exists","value":false}],[{"path":"e","op":"prefix","value":"f"}]]},"createdAt":"2026-01-01T00:00:00Z","brokenReason":"gone","subjectState":"","subjectError":"no answer"}' }
+  wait release-request:
+    - { line: wait release-request qits-ci-service-rr-12 --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait release-request 4F2A91C0-1d2e-4c3b-9a8f-0123456789ab --agent 7c1e2d3f-0000-4000-8000-000000000001 --timeout 3h }
+    - { line: wait release-request 4f2a --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait release-request qits-ci-service-rr-12 }
+    - { line: wait release-request qits-ci-service-rr-12 --work qits-1 }
+  wait work:
+    - { line: wait work qits-1 --status verified --status DONE --timeout 2h --agent 7c1e2d3f-0000-4000-8000-000000000001, says: GET /projects/api/work/archetypes 200, body: '{"archetypes":[{"archetype":"TICKET","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"EPIC","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"FEATURE","lifecycle":["REPORTED","VERIFIED","DONE"]}]}' }
+    - { line: wait work qits-1 --status VERIFIED, says: GET /projects/api/work/archetypes 200, body: '{"archetypes":[{"archetype":"TICKET","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"EPIC","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"FEATURE","lifecycle":["REPORTED","VERIFIED","DONE"]}]}' }
+    - { line: wait work qits-1 --status nonsense --agent 7c1e2d3f-0000-4000-8000-000000000001, says: GET /projects/api/work/archetypes 200, body: '{"archetypes":[{"archetype":"TICKET","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"EPIC","lifecycle":["REPORTED","VERIFIED","DONE"]},{"archetype":"FEATURE","lifecycle":["REPORTED","VERIFIED","DONE"]}]}' }
+    - { line: wait work qits-1 --status DONE --agent 7c1e2d3f-0000-4000-8000-000000000001, says: GET /projects/api/work/archetypes 200, body: "{}" }
+    - { line: wait work qits-1 --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait work qits-1 --status DONE --agent 7c1e2d3f-0000-4000-8000-000000000001, says: "GET /projects/api/work/{id} 404" }
+  wait list:
+    - { line: wait list --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait list --agent 7c1e2d3f-0000-4000-8000-000000000001 --state open }
+    - { line: wait list }
+    - { line: wait list --state OPEN }
+    - { line: wait list --state MATCHED --work qits-1 }
+    - { line: wait list --agent 7c1e2d3f-0000-4000-8000-000000000001 --state nonsense }
+    - { line: wait list --desk qits }
+    - { line: wait list, says: GET /workspaces/api/project-agent/waits 403 }
+  wait cancel:
+    - { line: wait cancel w-1 --agent 7c1e2d3f-0000-4000-8000-000000000001 }
+    - { line: wait cancel w-1 }
+    - { line: wait cancel }
+    - { line: wait cancel w-1 --agent 7c1e2d3f-0000-4000-8000-000000000001, says: "DELETE /workspaces/api/agents/{agentId}/waits/{waitId} 404" }

@@ -15,6 +15,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
@@ -333,8 +334,12 @@ func (s *setup) npmRegistries(ctx context.Context, app, base, path, kind, fallba
 	}
 	var keys []string
 	for _, one := range listed.Items("repositories") {
-		if one.Text("type") == kind {
-			keys = append(keys, key+one.Text("name")+"/")
+		switch name := one.Text("name"); {
+		case one.Text("type") != kind:
+		case !repositoryName.MatchString(name):
+			s.Warn("Skipping the registry '%s': its name has characters that no registry's has.", safetext.Line(name))
+		default:
+			keys = append(keys, key+name+"/")
 		}
 	}
 	return keys

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -23,6 +24,8 @@ type Idp struct {
 	Replays   int
 	// Answer, when set, answers in place of the idp.
 	Answer http.HandlerFunc
+	// AnyClient takes the refresh tokens of other clients too.
+	AnyClient bool
 	// Lives is how long an access token lives, in seconds.
 	Lives int
 }
@@ -37,7 +40,7 @@ func NewIdp(t *testing.T) *Idp {
 		idp.mu.Lock()
 		defer idp.mu.Unlock()
 		time.Sleep(20 * time.Millisecond) // a window for a second refresh
-		if r.URL.Path != "/idp/token" || r.PostFormValue("client_id") != "qits-cli" ||
+		if r.URL.Path != "/idp/token" || !idp.AnyClient && r.PostFormValue("client_id") != "qits-cli" ||
 			r.PostFormValue("grant_type") != "refresh_token" || r.PostFormValue("refresh_token") != fmt.Sprintf("refresh-%d", idp.good) {
 			idp.Replays++
 			w.WriteHeader(http.StatusBadRequest)
@@ -57,6 +60,48 @@ func (i *Idp) Counts() (refreshes, replays int) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	return i.Refreshes, i.Replays
+}
+
+// SetLives changes Lives while the idp runs.
+func (i *Idp) SetLives(seconds int) {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	i.Lives = seconds
+}
+
+// Reset makes refresh-0 the good token again.
+func (i *Idp) Reset() {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	i.good, i.Refreshes, i.Replays = 0, 0, 0
+}
+
+// Log is the output of a program that still runs.
+type Log struct {
+	mu   sync.Mutex
+	text strings.Builder
+}
+
+func (l *Log) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.text.Write(p)
+}
+
+func (l *Log) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.text.String()
+}
+
+// Wait waits for the text.
+func (l *Log) Wait(t *testing.T, text string) {
+	t.Helper()
+	for deadline := time.Now().Add(20 * time.Second); !strings.Contains(l.String(), text); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("no %q in\n%s", text, l)
+		}
+	}
 }
 
 // SignIn writes a session with access-0 and refresh-0 as the Java CLI does,

@@ -1,0 +1,288 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"strings"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/machine"
+)
+
+// The estate: a wrapper with the submodules parts/svc, which has one of its own
+// (webui), and parts/lib. home/repos/work/wrap is the clone.
+
+const clone = "home/repos/work/wrap"
+
+func bare(m *machine.Machine, name string, files map[string]string) {
+	at := "home/repos/host/" + name + ".git"
+	m.Write(at+"/x", "", 0o600)
+	m.Git(at, "init", "-q", "--bare", "-b", "main", ".")
+	m.Git("home/repos/host", "clone", "-q", name+".git", "../seed/"+name)
+	for file, text := range files {
+		m.Write("home/repos/seed/"+name+"/"+file, text, 0o644)
+	}
+	commitAll(m, name, "one")
+}
+
+// commitAll commits and pushes what the seed clone of the repository holds.
+func commitAll(m *machine.Machine, name, message string) {
+	seed := "home/repos/seed/" + name
+	m.Git(seed, "add", "-A")
+	m.Git(seed, "commit", "-q", "--allow-empty", "-m", message)
+	m.Git(seed, "push", "-q", "origin", "HEAD:refs/heads/main")
+}
+
+func addSubmodule(m *machine.Machine, in, name, path string) {
+	seed := "home/repos/seed/" + in
+	m.Git(seed, "submodule", "--quiet", "add", "--name", name, "../"+name+".git", path)
+	m.Git(seed, "config", "-f", ".gitmodules", "submodule."+name+".ignore", "all")
+	m.Git(seed, "config", "-f", ".gitmodules", "submodule."+name+".update", "merge")
+	commitAll(m, in, "add "+name)
+}
+
+func estate(m *machine.Machine) {
+	m.Env["PATH"] += ":/usr/bin:/bin"
+	m.Env["GIT_AUTHOR_NAME"], m.Env["GIT_AUTHOR_EMAIL"], m.Env["GIT_COMMITTER_NAME"], m.Env["GIT_COMMITTER_EMAIL"] = "a", "a@b", "a", "a@b"
+	m.Write("home/.gitconfig", "[protocol \"file\"]\n\tallow = always\n[advice]\n\tdetachedHead = false\n", 0o644)
+	bare(m, "webui", map[string]string{"index.html": "1"})
+	bare(m, "svc", map[string]string{"main.go": "1"})
+	addSubmodule(m, "svc", "webui", "src/webui")
+	bare(m, "lib", map[string]string{"lib.go": "1"})
+	bare(m, "wrap", map[string]string{"README": "1", ".gitignore": "ignored\n"})
+	addSubmodule(m, "wrap", "svc", "parts/svc")
+	addSubmodule(m, "wrap", "lib", "parts/lib")
+	m.Git("home/repos/host", "clone", "-q", "--recurse-submodules", "wrap.git", "../work/wrap")
+	m.Git(clone, "submodule", "foreach", "-q", "--recursive", "git switch -q main")
+}
+
+// heads says where each repository of the clone is, and what is changed.
+func heads(m *machine.Machine) string {
+	out := ""
+	for _, dir := range []string{"", "/parts/svc", "/parts/svc/src/webui", "/parts/lib", "/parts/new"} {
+		if _, err := os.Stat(m.Path(clone + dir + "/.git")); err != nil || strings.Contains(m.Read(clone+dir+"/.git"), "gone") {
+			out += dir + " none\n"
+			continue
+		}
+		out += fmt.Sprintln(dir, m.Git(clone+dir, "log", "-1", "--format=%s %D"), m.Git(clone+dir, "status", "--porcelain", "--ignore-submodules=all"))
+	}
+	return out + m.Git(clone, "worktree", "list") + "\n" + m.Git(clone, "branch", "-a")
+}
+
+func change(m *machine.Machine, name, file, text string) {
+	m.Write("home/repos/seed/"+name+"/"+file, text, 0o644)
+	commitAll(m, name, "change "+text)
+}
+
+const item = "home/repos/work/worktrees/qits-7"
+
+// platformOf answers for the item qits-7.
+func platformOf(m *machine.Machine, status, deliveries string) {
+	m.Answers["GET /projects/api/work/qits-7"] = `200 {"id":"u-7","qualifiedId":"qits-7","archetype":"TICKET","projectId":"p","repositoryId":"r-svc","status":"` + status + `","assignee":""}`
+	m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"dev"}`
+	m.Answers["GET /workspaces/api/agents/me"] = `200 {"id":"a","name":"dev"}`
+	m.Answers["GET /githost/api/projects/p/repositories"] = `200 {"entries":[{"repository":{"id":"r-svc","name":"svc"}},{"repository":{"id":"r-lib","name":"lib"}},{"repository":{"id":"r-wrap","name":"wrap"}}]}`
+	m.Answers["GET /release/api/branch-deliveries"] = `200 {"deliveries":[` + deliveries + `]}`
+	m.Answers["GET /release/api/repositories/r-svc/release-requests/q-1/commits"] = `200 {"commits":[]}`
+	for _, repository := range []string{"svc", "lib", "wrap"} {
+		m.Answers["GET /githost/api/repositories/r-"+repository+"/branches"] = `200 {"branches":[{"name":"main"}]}`
+	}
+}
+
+func delivery(repository, step, changed string) string {
+	return fmt.Sprintf(`{"repository":%q,"repoId":"r-%[1]s","step":%q,"changedAt":%q,"qualifiedId":"%[1]s-rr-1","requestId":"q-1"}`, repository, step, changed)
+}
+
+func worktrees(m *machine.Machine) {
+	estate(m)
+	signedIn(m)
+	m.Env["QITS_WORKTREE_CHECKOUT"] = "<root>/" + clone
+	m.Env["MAVEN_OPTS"] = "-Xmx1g -Dmaven.repo.local=<root>/home/shared-m2"
+	m.Write("home/shared-m2/x", "", 0o644)
+	platformOf(m, "IMPLEMENTING", "")
+}
+
+// lookAtItem is what is in the item's folder, and the clone's state.
+func lookAtItem(m *machine.Machine) string {
+	out := heads(m)
+	for _, name := range []string{"wrap", "svc", "lib", ".m2/repository"} {
+		if entries, err := os.ReadDir(m.Path(item + "/" + name)); err == nil {
+			out += "\n" + name + ":"
+			for _, entry := range entries {
+				out += " " + entry.Name()
+			}
+		}
+	}
+	return out
+}
+
+func commitIn(m *machine.Machine, dir, file string) string {
+	m.Write(dir+"/"+file, "x", 0o644)
+	m.Git(dir, "add", "-A")
+	m.Git(dir, "commit", "-q", "-m", file)
+	return m.Git(dir, "rev-parse", "HEAD")
+}
+
+var gitScenes = []machineScene{
+	{name: "checkout sync", setup: estate, look: heads, steps: []machineStep{
+		{"", "checkout sync --path repos/work/wrap/parts", 0, "0 moved, 0 new, 0 skipped, 4 up to date"},
+		{"", "checkout sync --path repos/work/wrap", 0, "parts/svc/src/webui  +1 commit"},
+		{"", "checkout sync --path repos/work/wrap", 0, "parts/new  new"},
+		{"", "checkout sync --path repos/work/wrap", 1, "parts/lib  skipped: tracked changes (lib.go)"},
+		{"", "checkout sync --path repos/work/wrap", 1, "1 local commit ahead, 1 behind"},
+		{"", "checkout sync --path repos/work/wrap", 1, "skipped: on other"},
+		{"", "checkout sync --path repos/work/wrap", 1, "skipped: detached"},
+		{"", "checkout sync --path repos/work/wrap", 1, "fast-forward refused"},
+		{"", "checkout sync --path repos/work/wrap", 1, "broken gitdir pointer"},
+		{"", "checkout sync --path repos/work/wrap", 2, "detached at the tag 2026.1.1"},
+		{"", "checkout sync --path .", 2, "is not in a Git repository"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { change(m, "webui", "index.html", "2"); change(m, "wrap", "README", "2") },
+		2: func(m *machine.Machine) {
+			bare(m, "new", map[string]string{"new.go": "1"})
+			addSubmodule(m, "wrap", "new", "parts/new")
+			m.Write(clone+"/untracked", "x", 0o644)
+		},
+		3: func(m *machine.Machine) {
+			change(m, "lib", "lib.go", "2")
+			m.Write(clone+"/parts/lib/lib.go", "mine", 0o644)
+		},
+		4: func(m *machine.Machine) { m.Git(clone+"/parts/lib", "commit", "-qam", "mine") },
+		5: func(m *machine.Machine) { m.Git(clone+"/parts/svc", "switch", "-q", "-c", "other") },
+		6: func(m *machine.Machine) { m.Git(clone+"/parts/new", "checkout", "-q", "--detach") },
+		7: func(m *machine.Machine) { change(m, "wrap", "untracked", "theirs") },
+		8: func(m *machine.Machine) { m.Write(clone+"/parts/new/.git", "gitdir: ../../gone\n", 0o644) },
+		9: func(m *machine.Machine) {
+			m.Write(clone+"/parts/new/.git", "gitdir: ../../.git/modules/new\n", 0o644)
+			m.Git(clone, "checkout", "-q", "--detach")
+			m.Git(clone, "tag", "2026.1.1")
+		},
+	}},
+	{name: "worktree", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree show qits-7", 0, "none for qits-7"},
+		{"", "worktree take qits-7 --repo lib", 0, "qits-7 is now assigned to dev"},
+		{"", "worktree take qits-7", 0, "reused, on ticket/qits-7"},
+		{"", "worktree show qits-7", 0, "-Dmaven.repo.local.tail="},
+		{"", "worktree remove qits-7 --repo svc", 1, "One step failed"},
+		{"", "worktree remove qits-7", 1, "removed"},
+		{"", "worktree remove qits-7 --repo nothing", 0, "not there"},
+		{"", "worktree create qits-7 --repo svc --repo nope", 1, "created on ticket/qits-7 from the existing local branch"},
+		{"", "worktree create qits-7", 0, "reused, on ticket/qits-7"},
+		{"", "worktree drop-artifact qits-7 a.b:c:1", 0, "dropped"},
+		{"", "worktree drop-artifact qits-7 a.b:c", 0, "dropped"},
+		{"", "worktree drop-artifact qits-7 a.b:c", 0, "nothing to drop"},
+		{"", "worktree drop-artifact qits-7 ../x:c", 2, "is not a usable part"},
+		{"", "worktree drop-artifact qits-7 x", 2, "Name the artifact"},
+		{"", "worktree remove ../qits-7", 2, "qualified id"},
+		{"", "worktree remove qits-7 --repo ../x", 2, "is not a repository name"},
+	}, before: map[int]func(*machine.Machine){
+		4: func(m *machine.Machine) { m.Write(item+"/svc/new", "x", 0o644) },
+		9: func(m *machine.Machine) {
+			for _, version := range []string{"1", "2"} {
+				m.Write(item+"/.m2/repository/a/b/c/"+version+"/x.jar", "x", 0o644)
+			}
+		},
+	}},
+	{name: "worktree from a branch on origin", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "from origin/ticket/qits-7"},
+		{"", "worktree create qits-7 --repo svc", 0, "created on ticket/qits-7"},
+		{"", "worktree create qits-7 --repo svc", 1, "is a worktree on other, not ticket/qits-7"},
+		{"", "worktree create qits-7 --repo lib", 1, "is there and is not a worktree"},
+		{"", "worktree remove qits-7", 1, "is not a worktree; nothing was removed"},
+	}, before: map[int]func(*machine.Machine){
+		0: func(m *machine.Machine) {
+			m.Git("home/repos/seed/svc", "push", "-q", "origin", "HEAD:refs/heads/ticket/qits-7")
+		},
+		1: func(m *machine.Machine) { m.Remove(item + "/svc") }, // by hand
+		2: func(m *machine.Machine) { m.Git(item+"/svc", "switch", "-q", "-c", "other") },
+		3: func(m *machine.Machine) { m.Write(item+"/lib/x", "", 0o644) },
+	}},
+	{name: "worktree, origin does not answer", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "the fetch of main failed"},
+	}, before: map[int]func(*machine.Machine){0: func(m *machine.Machine) { os.Rename(m.Path("home/repos/host"), m.Path("home/repos/gone")) }}},
+	{name: "worktree refusals", setup: worktrees, steps: []machineStep{
+		{"", "worktree take qits-7", 1, "is assigned to other, not to dev"},
+		{"", "worktree take qits-7", 1, "went to other first"},
+		{"", "worktree take qits-7", 2, "does not know this caller"},
+		{"", "worktree create qits-7", 2, "only a ticket or an epic"},
+		{"", "worktree create qits-9", 1, "HTTP 404"},
+		{"", "worktree show qits-7", 2, "is turned off here"},
+		{"", "worktree show qits-7", 2, "it has no .git"},
+		{"", "worktree show qits-7", 2, "Name the checkout"},
+	}, before: map[int]func(*machine.Machine){
+		0: func(m *machine.Machine) {
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"assignee":""`, `"assignee":"other"`, 1)
+		},
+		1: func(m *machine.Machine) {
+			platformOf(m, "REFINED", "")
+			m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"other"}`
+		},
+		2: func(m *machine.Machine) { m.Answers["GET /workspaces/api/agents/me"] = `404 {}` },
+		3: func(m *machine.Machine) {
+			m.Answers["GET /projects/api/work/qits-7"] = `200 {"qualifiedId":"qits-7","archetype":"FEATURE"}`
+		},
+		5: func(m *machine.Machine) { m.Env["QITS_WORKTREE_COMMANDS"] = " Off" },
+		6: func(m *machine.Machine) {
+			m.Env["QITS_WORKTREE_COMMANDS"], m.Env["QITS_WORKTREE_CHECKOUT"], m.Env["QITS_WORKTREE_WRAPPER"] = "", "", "no-such-wrapper"
+		},
+		7: func(m *machine.Machine) { m.Env["QITS_WORKTREE_WRAPPER"] = "" },
+	}},
+	{name: "worktree finish", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc --repo lib", 0, "created"},
+		{"", "worktree finish qits-7", 1, "qits-7 is IMPLEMENTING, not VERIFIED, DONE or DROPPED"},
+		{"", "worktree finish qits-7", 1, "svc: uncommitted changes or untracked files: a, b, c and 1 more"},
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s) the platform does not hold on ticket/qits-7"},
+		{"", "worktree finish qits-7", 1, "was never released"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is JOINED in svc (svc-rr-1), not LIVE"},
+		{"", "worktree finish qits-7", 1, "and the worktree has 1 commit(s) main lacks"},
+		{"", "worktree finish qits-7", 1, "uncommitted changes"}, // also when it is live
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s)"},    // and dropped
+		{"", "worktree finish qits-7", 0, "removed"},
+		{"", "worktree finish qits-7", 0, "none for qits-7"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { m.Write(item+"/.m2/repository/x", "", 0o644) },
+		2: func(m *machine.Machine) {
+			platformOf(m, "DONE", "")
+			for _, name := range []string{"a", "b", "c", "d"} {
+				m.Write(item+"/svc/"+name, "x", 0o644)
+			}
+		},
+		3: func(m *machine.Machine) { commitIn(m, item+"/svc", "e") },
+		4: func(m *machine.Machine) { onHost(m, m.Git(item+"/svc", "rev-parse", "HEAD")) },
+		5: func(m *machine.Machine) {
+			platformOf(m, "DONE", delivery("svc", "LIVE", "2026-01-01T00:00:00Z")+","+delivery("svc", "JOINED", "2026-01-02T00:00:00Z"))
+			onHost(m, m.Git(item+"/svc", "rev-parse", "HEAD"))
+		},
+		6: func(m *machine.Machine) { platformOf(m, "DONE", delivery("svc", "WITHDRAWN", "")) },
+		7: func(m *machine.Machine) {
+			platformOf(m, "VERIFIED", delivery("svc", "WITHDRAWN", "2026-01-01T00:00:00Z")+","+delivery("svc", "LIVE", "2026-01-02T00:00:00Z"))
+			m.Answers["GET /release/api/repositories/r-svc/release-requests/q-1/commits"] = `200 {"commits":[{"hash":"` + m.Git(item+"/svc", "rev-parse", "HEAD") + `"}]}`
+			m.Write(item+"/lib/lib.go", "changed", 0o644)
+		},
+		8: func(m *machine.Machine) {
+			m.Git(item+"/lib", "checkout", "-q", "lib.go")
+			platformOf(m, "DROPPED", "")
+		},
+		9: func(m *machine.Machine) { onHost(m, m.Git(item+"/svc", "rev-parse", "HEAD")) },
+	}},
+	{name: "worktree finish, the branch left its request", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo lib", 0, "created"},
+		{"", "worktree finish qits-7", 1, "the branch still holds 1 commit(s) main lacks: 0123abcd"},
+		{"", "worktree finish qits-7", 1, "HTTP 500"},
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) {
+			platformOf(m, "DONE", delivery("svc", "MOVED", "x"))
+			onHost(m, "0123abcdef")
+		},
+		2: func(m *machine.Machine) { m.Answers["GET /githost/api/repositories/r-svc/branches"] = "500 {}" },
+		3: func(m *machine.Machine) {
+			m.Answers["GET /githost/api/repositories/r-svc/branches"] = `200 {"branches":[]}`
+		},
+	}},
+}
+
+// onHost puts the branch with the commit on svc at the git host.
+func onHost(m *machine.Machine, commit string) {
+	m.Answers["GET /githost/api/repositories/r-svc/branches"] = `200 {"branches":[{"name":"main"},{"name":"ticket/qits-7"}]}`
+	m.Answers["GET /githost/api/repositories/r-svc/commits"] = `200 {"commits":[{"hash":"` + commit + `"}]}`
+}

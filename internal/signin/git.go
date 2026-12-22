@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -225,7 +226,13 @@ func gitCredential(ctx context.Context, call *handwritten.Call) error {
 		return nil // no HTTP host
 	}
 	p, action := call.Platform, call.Text("action")
-	hand := func(token string) { call.Printf("username=oauth2\npassword=%s\n\n", token) }
+	hand := func(token string) {
+		if strings.ContainsFunc(token, unicode.IsControl) { // a line break would add fields to the answer
+			call.Warn("The token has characters that no token has; Git gets none.")
+			return
+		}
+		call.Printf("username=oauth2\npassword=%s\n\n", token)
+	}
 	switch p.Env.Mode() {
 	case platform.InPlatform:
 		return nil

@@ -45,7 +45,7 @@ func (e *edited) warn(format string, args ...any) {
 // proxyURL is the companion's address as npm takes it, or "".
 func proxyURL(proxy string) string {
 	proxy = strip(proxy)
-	if host, _ := access.Host(proxy); host == "" {
+	if host, _ := access.Host(proxy); host == "" || !addressText.MatchString(proxy) {
 		return ""
 	}
 	if !strings.Contains(proxy, "://") {

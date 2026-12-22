@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // Margin is how long a token in a file must still be good: npm and Maven read
@@ -39,6 +41,27 @@ type State struct {
 // Go says whether Go is set up.
 func (s State) Go() bool {
 	return s.GoEnv != "" && s.Netrc != "" && s.GoProxy != "" && s.GoNoSumDB != ""
+}
+
+// What goes into the files comes from the platform, from registries.json and
+// from the environment. A line break in it would add settings, so nothing with
+// a blank or another odd character is written.
+var (
+	repositoryName = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
+	addressText    = regexp.MustCompile(`^[A-Za-z0-9._~:/%@,|\[\]+=&?-]*$`)
+	tokenText      = regexp.MustCompile(`^[A-Za-z0-9._~+/=-]+$`)
+)
+
+func (s State) check(token string) error {
+	if !tokenText.MatchString(token) {
+		return errors.New("the token of the session has characters that no token has")
+	}
+	for _, value := range append([]string{s.MavenURL, s.GoProxy, s.GoNoSumDB}, s.NpmRegistries...) {
+		if !addressText.MatchString(value) {
+			return fmt.Errorf("'%s' is not the address of a registry", safetext.Line(value))
+		}
+	}
+	return nil
 }
 
 // goHosts are the hosts of GOPROXY, each once.
@@ -113,6 +136,9 @@ type Change struct {
 // Apply writes the token into the files that the state names. A file that would
 // not change is not written.
 func (l Logins) Apply(s State, token string, removeStale, dryRun bool) ([]Change, error) {
+	if err := s.check(token); err != nil {
+		return nil, err
+	}
 	var changes []Change
 	err := l.locked(func() error {
 		proxy := l.proxy()
