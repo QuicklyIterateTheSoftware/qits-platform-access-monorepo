@@ -594,7 +594,7 @@
  ┌ qits ──────────────────────────────────────────────────────────────────────────────── /service  ┐
  │   service-clients   ▸ The idp's service clients: one per platform service that declares idp:cli │
  │   observe             Print what qits-observability takes in (logs, spans with their events, me │
- │                                                                                                 │
+ │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
@@ -625,7 +625,7 @@
  ┌ qits ──────────────────────────────────────────────────────────────────────────────── /service  ┐
  │   service-clients   ▸ The idp's service clients: one per platform service that declares idp:cli │
  │   observe             Print what qits-observability takes in (logs, spans with their events, me │
- │                                                                                                 │
+ │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
  │                                                                                                 │
  │                                                                                                 │
  │                                                                                                 │
