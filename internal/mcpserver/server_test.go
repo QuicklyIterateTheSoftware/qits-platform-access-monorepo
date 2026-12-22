@@ -107,6 +107,16 @@ func TestSchemasAndDescriptions(t *testing.T) {
 	}
 }
 
+func TestPropertyNames(t *testing.T) {
+	for want, arg := range map[string]index.Arg{
+		"runId": {Name: "body.runId", Position: 1}, "lease-id": {Name: "id", Position: 1, Label: "lease id"}, "x": {Name: "id", Options: []string{"--x"}},
+	} {
+		if got := propertyOf(arg).name; got != want {
+			t.Errorf("%s, not %s", got, want)
+		}
+	}
+}
+
 func TestCalls(t *testing.T) {
 	w := newWorld(t)
 	alice := w.alice()

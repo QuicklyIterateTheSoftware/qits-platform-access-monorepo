@@ -241,7 +241,11 @@ func plain(n float64) string { return strconv.FormatFloat(n, 'f', -1, 64) }
 
 func (p *parser) set(arg *index.Arg, value any) error {
 	if slices.Contains(p.given, arg.Key) {
-		return p.usage("option '%s' (%s) should be specified only once", arg.Shown(), arg.Value())
+		value := ""
+		if !arg.Switch() {
+			value = " (" + arg.Value() + ")"
+		}
+		return p.usage("option '%s'%s should be specified only once", arg.Shown(), value)
 	}
 	p.given = append(p.given, arg.Key)
 	p.line.Values[arg.Key] = value
@@ -289,6 +293,11 @@ func (p *parser) finish() error {
 		list, isList := value.([]any)
 		if given && arg.Required && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
 			return failure.Usagef("%s needs a value.", arg.Shown())
+		}
+		if given && isText && strings.TrimSpace(text) == "" { // as in the Java CLI, a blank option is none
+			delete(p.line.Values, arg.Key)
+			p.given = slices.DeleteFunc(p.given, func(key string) bool { return key == arg.Key })
+			given = false
 		}
 		switch {
 		case arg.Fixed != nil:

@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
@@ -142,25 +141,13 @@ func propertyOf(arg index.Arg) property {
 		p.name = strings.TrimLeft(p.option, "-")
 	case arg.Label != "":
 		p.name = strings.ReplaceAll(arg.Label, " ", "-")
-	default:
-		p.name = hyphens(arg.Name[strings.LastIndex(arg.Name, ".")+1:])
+	default: // the word the help shows
+		p.name = arg.Name[strings.LastIndex(arg.Name, ".")+1:]
 	}
 	if arg.Type == "array" {
 		p.kind = arg.Items
 	}
 	return p
-}
-
-// hyphens writes runId as run-id.
-func hyphens(name string) string {
-	var out strings.Builder
-	for i, r := range name {
-		if unicode.IsUpper(r) && i > 0 {
-			out.WriteByte('-')
-		}
-		out.WriteRune(unicode.ToLower(r))
-	}
-	return strings.ReplaceAll(out.String(), "_", "-")
 }
 
 func schemaOf(arg index.Arg, p property) map[string]any {

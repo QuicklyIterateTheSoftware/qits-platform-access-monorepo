@@ -83,6 +83,7 @@ func TestRequests(t *testing.T) {
 		{"parts rank --part 7 --above 3", "", `PATCH /parts/api/parts/7 {"above":"3","dryRun":true}`},
 		{"parts rank --part 7 --above <3 --no-dry-run --sizes 1,02 --weight 1.50", "", `PATCH /parts/api/parts/7 {"above":"<3","dryRun":false,"sizes":[1,2],"weight":1.50}`},
 		{"parts rank --part 7 --below 3 --dry-run --sizes ,", "", `PATCH /parts/api/parts/7 {"below":"3","dryRun":true,"sizes":[]}`},
+		{"parts rank --part 7 --below 3 --above '' --dry-run", "", `PATCH /parts/api/parts/7 {"below":"3","dryRun":true}`},
 		// Stdin is the body as it was written, or a field.
 		{"parts add --shelf lab", " {\"name\": \"x\", \"weight\": 1.0}\n", `POST /parts/api/shelves/lab/parts {"name": "x", "weight": 1.0}`},
 		{"parts note --part 7", "two\nlines\n\n", `PATCH /parts/api/parts/7 {"note":{"text":"two\nlines\n"}}`},
@@ -141,6 +142,7 @@ func TestWrongLines(t *testing.T) {
 		{"orchestrator runs --kind --limit 3", "", "Expected parameter for option '--kind' but found '--limit'", true},
 		{"orchestrator runs --kind x --limit abc", "", "Invalid value for option '--limit': 'abc' is not an int", true},
 		{"orchestrator runs --kind gc --kind scan", "", "option '--kind' (<kind>) should be specified only once", true},
+		{"orchestrator start --kind gc --dry-run --dry-run", "", "option '--dry-run' should be specified only once", true},
 		{"orchestrator processes -o json --output json", "", "option '--output' (table|json) should be specified only once", true},
 		{"orchestrator processes -o", "", "Missing required parameter for option '-o' (table|json)", true},
 		{"orchestrator start --kind x --dry-run=maybe", "", "Invalid value for option '--dry-run': 'maybe' is not a boolean", true},
