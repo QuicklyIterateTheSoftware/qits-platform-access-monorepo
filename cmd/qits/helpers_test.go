@@ -30,7 +30,7 @@ func newHelperWorld(t *testing.T, left time.Duration, env ...string) *helperWorl
 	w.idp.AnyClient = true
 	config := testkit.SignIn(t, w.idp.URL+"/idp", left, time.Hour)
 	w.env = append([]string{"HOME=" + w.home, "XDG_CONFIG_HOME=" + config, "PATH=" + os.Getenv("PATH"), "TZ=UTC",
-		"QITS_AUTO_UPDATE=off", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0", "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@b", "GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@b"}, env...)
+		"QITS_AUTO_UPDATE=off", "GOCOVERDIR=" + os.Getenv("GOCOVERDIR"), "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0", "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@b", "GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@b"}, env...)
 	return w
 }
 
