@@ -1,0 +1,147 @@
+// Package users has the commands on the idp's users that are not generated:
+// they print a secret.
+package users
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/idp"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/signin"
+)
+
+const secret = "it prints a secret, which would land in a transcript"
+
+// Commands are `users invite` and `users register`.
+var Commands = []handwritten.Command{
+	{NoMCP: secret, Behaves: handwritten.Local, Run: invite, Command: index.Command{
+		Command: "users invite",
+		Summary: "Mints a register token for one new user, and prints it.",
+		Notes: []string{
+			"The token registers one user, once, with the platform's bootstrap roles. It is printed alone on stdout and nowhere else: hand it to the person privately, and they run `qits users register`. Lost, it is simply never spent; mint another. Needs qits:admin.",
+			"-o json prints the idp's answer: the token's id, the token and when it was minted.",
+		},
+		Examples: []string{"qits users invite", "qits users invite -o json"},
+	}},
+	{NoMCP: secret, Behaves: handwritten.Local, Run: register, Command: index.Command{
+		Command: "users register",
+		Summary: "Spends a register token on a new username, and prints the password the idp generated for it.",
+		Notes: []string{
+			"THE PASSWORD IS SHOWN ONLY THIS ONCE: it is printed alone on stdout, never written to a file or a log, and nobody can show it again. Store it before you do anything else.",
+			"Needs no sign-in: the token is the credential. A refused username leaves the token unspent. The platform is the one of the session, else the one `qits login` uses.",
+			"-o json prints {\"username\": ..., \"password\": ...}. Then sign in with `qits login`.",
+		},
+		Examples: []string{"qits users register --token <token> jan", "qits users register --token <token> jan -o json"},
+		ExitCodes: []string{"Done.",
+			"The idp refused the token (unknown or spent) or the username (taken, or not a valid one), or cannot be reached.",
+			"Used wrongly."},
+		Args: []index.Arg{
+			{Key: "username", Type: "string", Position: 1, Required: true, Label: "username", Description: "The new user's name."},
+			{Key: "token", Options: []string{"--token"}, Type: "string", Required: true, Label: "token", Description: "The register token `qits users invite` printed. This call spends it."},
+		},
+	}},
+}
+
+func invite(ctx context.Context, call *handwritten.Call) error {
+	minted, err := answer.Call(ctx, call.Platform, platform.Request{App: "idp", Method: http.MethodPost, Path: "/idp/api/register-tokens"}, nil)
+	if err != nil {
+		return err
+	}
+	if minted.Text("token") == "" {
+		return failure.Failedf("The idp minted a register token, but its answer carries none.")
+	}
+	return call.Print(minted, func() {
+		call.Println(minted.Text("token"))
+		call.Warn("Register token %s: one registration, once. Hand it over privately; it is spent by `qits users register --token <token> <username>`.", safetext.Line(minted.Text("id")))
+	})
+}
+
+func register(ctx context.Context, call *handwritten.Call) error {
+	base, err := idpBase(call.Platform)
+	if err != nil {
+		return err
+	}
+	name := call.Text("username")
+	body, err := json.Marshal(map[string]string{"username": name, "token": call.Text("token")})
+	if err != nil {
+		return failure.Failedf("cannot write the request body")
+	}
+	address := base + "/api/auth/register"
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(string(body)))
+	if err != nil || request.URL.Host == "" {
+		return failure.Usagef("'%s' is not a usable idp address.", base)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json")
+	response, err := call.Platform.HTTP(30 * time.Second).Do(request)
+	if err != nil {
+		return failure.Failedf("Cannot reach %s: %v", address, errors.Unwrap(err))
+	}
+	defer response.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(response.Body, 64<<10))
+	said, _ := answer.Parse(raw)
+	if status := response.StatusCode; status < 200 || status >= 300 {
+		return refused(address, status, said)
+	}
+	password := said.Text("password")
+	if password == "" { // the body is not quoted: the password would be in it
+		return failure.Failedf("The idp registered the user, but its answer carries no password this command can read (POST %s, HTTP %d).", address, response.StatusCode)
+	}
+	if registered := said.Text("username"); registered != "" {
+		name = registered
+	}
+	return call.Print(answer.Of(struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}{name, password}), func() {
+		call.Println(password)
+		call.Warn("Registered %s. The password on stdout is shown only this once: store it now. Then sign in with `qits login`.", safetext.Line(name))
+	})
+}
+
+// idpBase is the idp with /idp. A registration needs no session.
+func idpBase(p *platform.Platform) (string, error) {
+	if p.Env.Mode() != platform.Workstation {
+		base, err := p.Base("idp")
+		return base + "/idp", err
+	}
+	if read, err := p.Store().Read(); err == nil && read != nil {
+		return idp.Base(read.IdpURL), nil
+	}
+	return signin.Idp(p, false)
+}
+
+func refused(address string, status int, said *answer.Value) error {
+	why, more := said.Text("error"), said.Text("error_description")
+	switch {
+	case why == "" && more == "":
+		why = said.Text("message")
+	case why == "":
+		why = more
+	case more != "":
+		why += ", " + more
+	}
+	if why != "" {
+		why = ": " + safetext.Line(why)
+	}
+	text := failure.Failedf("POST %s answered HTTP %d%s", address, status, why)
+	switch status {
+	case 401, 403:
+		text = failure.Failedf("The idp refused the register token (HTTP %d%s). It is unknown or already spent; ask an admin for a new one (`qits users invite`).", status, why)
+	case 400, 409:
+		text = failure.Failedf("The idp refused the registration (HTTP %d%s). The token was not spent; fix the username and run it again.", status, why)
+	}
+	text.Status = status
+	return text
+}

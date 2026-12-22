@@ -3,6 +3,7 @@
 package session
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -77,6 +78,75 @@ func (s Store) write(next Session) error {
 		return err
 	}
 	return private.Write(s.path(), raw)
+}
+
+// Save replaces the session, under the lock: a daemon that refreshes now must
+// not write its answer over it.
+func (s Store) Save(next Session) error { return s.locked(func() error { return s.write(next) }) }
+
+// Delete ends the session on this machine.
+func (s Store) Delete() error { return s.locked(func() error { return remove(s.path()) }) }
+
+func (s Store) locked(do func() error) error {
+	lock, err := s.lock()
+	if err != nil {
+		return err
+	}
+	defer lock.Release()
+	return do()
+}
+
+func remove(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// Path is the session file.
+func (s Store) Path() string { return s.path() }
+
+// DaemonLock is the lock a session daemon holds for its whole life, so that a
+// second one cannot run. nil when a daemon has it.
+func (s Store) DaemonLock() (*private.Lock, error) {
+	if err := private.Folder(s.Dir); err != nil {
+		return nil, err
+	}
+	return private.TryAcquire(s.DaemonLockPath())
+}
+
+func (s Store) DaemonLockPath() string { return filepath.Join(s.Dir, "session-daemon.lock") }
+
+// DaemonRuns says whether a session daemon runs. A daemon that starts in the
+// instant of the look finds the lock taken and ends; systemd starts it again.
+func (s Store) DaemonRuns() bool {
+	if _, err := os.Stat(s.Dir); err != nil {
+		return false
+	}
+	lock, err := private.TryAcquire(s.DaemonLockPath())
+	if err != nil {
+		return false
+	}
+	if lock != nil {
+		lock.Release()
+	}
+	return lock == nil
+}
+
+// Print is what a file looks like, to see that it changed.
+type Print struct {
+	time   time.Time
+	digest [sha256.Size]byte
+}
+
+// Print of the session file; the zero Print is no file.
+func (s Store) Print() Print {
+	raw, err := os.ReadFile(s.path())
+	info, failed := os.Stat(s.path())
+	if err != nil || failed != nil {
+		return Print{}
+	}
+	return Print{info.ModTime(), sha256.Sum256(raw)}
 }
 
 // lock is the write lock, held around every read, refresh and write.

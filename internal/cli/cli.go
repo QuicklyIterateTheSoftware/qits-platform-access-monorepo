@@ -44,6 +44,8 @@ type App struct {
 	Version  string
 	// HandWritten are the commands written in Go.
 	HandWritten []handwritten.Command
+	// Groups are the texts of the words above them. They go before a service's.
+	Groups map[string]index.Group
 	// Java replaces this process by the Java CLI and returns only when it
 	// cannot; nil is a build without it.
 	Java func() error
@@ -165,7 +167,7 @@ func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
 	for _, c := range a.HandWritten {
 		commands = append(commands, c.Command) // the last of a name wins
 	}
-	return command.NewTree(commands, parts), clashes
+	return command.NewTree(commands, append([]index.Part{{Groups: a.Groups}}, parts...)), clashes
 }
 
 func (a *App) runHandWritten(ctx context.Context, c *handwritten.Command, line *command.Line) error {
@@ -320,7 +322,9 @@ func (a *App) outOfStep(ctx context.Context, c *index.Command, err error) error 
 // fail prints the error, with the usage when the line was wrong.
 func (a *App) fail(err error) int {
 	message, exit := Explain(err)
-	fmt.Fprintln(a.Err, message)
+	if message != "" { // else the command has said it
+		fmt.Fprintln(a.Err, message)
+	}
 	var usage *command.UsageError
 	if errors.As(err, &usage) {
 		usage.Node.Help(a.Err)

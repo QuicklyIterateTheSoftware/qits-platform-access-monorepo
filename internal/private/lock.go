@@ -1,6 +1,7 @@
 package private
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -22,14 +23,35 @@ type Lock struct {
 var gates sync.Map // path to chan struct{}
 
 // Acquire waits until the lock is free and takes it. The file is made 0600.
-func Acquire(path string) (*Lock, error) {
+func Acquire(path string) (*Lock, error) { return acquire(path, syscall.F_SETLKW) }
+
+// TryAcquire takes the lock when it is free now; nil when somebody holds it.
+func TryAcquire(path string) (*Lock, error) {
+	lock, err := acquire(path, syscall.F_SETLK)
+	if errors.Is(err, errHeld) || errors.Is(err, syscall.EAGAIN) {
+		return nil, nil
+	}
+	return lock, err
+}
+
+var errHeld = errors.New("this process holds the lock")
+
+func acquire(path string, how int) (*Lock, error) {
 	path, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
 	}
 	held, _ := gates.LoadOrStore(path, make(chan struct{}, 1))
 	gate := held.(chan struct{})
-	gate <- struct{}{}
+	if how == syscall.F_SETLK {
+		select {
+		case gate <- struct{}{}:
+		default:
+			return nil, errHeld
+		}
+	} else {
+		gate <- struct{}{}
+	}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		<-gate
@@ -37,7 +59,7 @@ func Acquire(path string) (*Lock, error) {
 	}
 	whole := syscall.Flock_t{Type: syscall.F_WRLCK}
 	for {
-		err = syscall.FcntlFlock(file.Fd(), syscall.F_SETLKW, &whole)
+		err = syscall.FcntlFlock(file.Fd(), how, &whole)
 		if err != syscall.EINTR {
 			break
 		}

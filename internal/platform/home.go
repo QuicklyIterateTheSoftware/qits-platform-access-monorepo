@@ -67,7 +67,11 @@ func envName(app string) string { return strings.ToUpper(strings.ReplaceAll(app,
 func (e Env) override(app string) string {
 	for _, name := range []string{Variable(app), "QITS_URL_" + envName(app)} {
 		if stated := e.get(name); stated != "" {
-			return strings.TrimRight(stated, "/")
+			stated = strings.TrimRight(stated, "/")
+			if app == "idp" { // `qits login` takes QITS_IDP_URL with its path
+				stated = strings.TrimSuffix(stated, "/idp")
+			}
+			return stated
 		}
 	}
 	return ""

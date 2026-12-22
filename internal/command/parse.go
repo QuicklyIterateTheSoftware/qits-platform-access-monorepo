@@ -227,7 +227,11 @@ func (p *parser) text(arg *index.Arg, where, text string) error {
 	if list == nil {
 		list = []any{}
 	}
-	for _, part := range strings.Split(text, ",") {
+	parts := strings.Split(text, ",")
+	if arg.Whole {
+		list, parts = append(list, text), nil
+	}
+	for _, part := range parts {
 		if part = strings.TrimSpace(part); part == "" {
 			continue
 		}

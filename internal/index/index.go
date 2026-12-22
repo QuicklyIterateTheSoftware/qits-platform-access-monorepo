@@ -108,6 +108,8 @@ type Arg struct {
 	Label       string   `json:"label,omitempty"` // names a position in help and MCP
 	Completes   string   `json:"completes,omitempty"`
 	Hidden      bool     `json:"-"` // left out of help; written in Go only
+	// Whole: a list's value is not split at commas. Written in Go only.
+	Whole bool `json:"-"`
 }
 
 // Switch says whether the option takes no value.
