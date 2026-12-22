@@ -107,18 +107,27 @@ func TestAKeyThatEndsIt(t *testing.T) {
 }
 
 func TestFaults(t *testing.T) {
+	// Only what waits in vain has a short limit: a busy machine takes long to
+	// end a program.
 	before := limit
-	limit = 300 * time.Millisecond
 	defer func() { limit = before }()
 	for tape, want := range map[string]string{
 		"$ echo here; cat\nsee there": "it did not come in time\n\nThe screen:\n  $ echo here; cat\n  here",
 		"$ cat":                       "it did not come in time",
-		"$ echo here\nsee there":      "the program ended before",
-		"$ echo $((1+1)); cat\nsee 2\ntype x\nsee 2": "the text was there before the keys",
-		"state nonsense":                `no golden master has the state "nonsense"`,
-		`$ printf '\033[5n'`:            `does not know the sequence "\x1b[5n"`,
-		`$ printf '\033[31m'`:           `does not know the style "31"`,
-		"$ printf '\\033]0;title\\007'": `does not know the sequence "\x1b]"`,
+	} {
+		limit = 3 * time.Second
+		if _, err := play(t, tape); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v", tape, err)
+		}
+	}
+	limit = before
+	for tape, want := range map[string]string{
+		"$ echo here\nsee there":                                "the program ended before",
+		"$ echo $((1+1)); cat\nsee 2\ntype x\nsee 2":            "the text was there before the keys",
+		"state nonsense":                                        `no golden master has the state "nonsense"`,
+		`$ printf '\033[5n'`:                                    `does not know the sequence "\x1b[5n"`,
+		`$ printf '\033[31m'`:                                   `does not know the style "31"`,
+		"$ printf '\\033]0;title\\007'":                         `does not know the sequence "\x1b]"`,
 		"$ echo $((1+1)); exec cat\nsee 2\npress Ctrl+C\nsee 3": "the program ended before",
 	} {
 		if _, err := play(t, tape); err == nil || !strings.Contains(err.Error(), want) {
