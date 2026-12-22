@@ -1,0 +1,219 @@
+// Package cli runs one command line.
+package cli
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+)
+
+// refreshCommand is the hidden command of the background process. It is no
+// word a service can claim.
+const refreshCommand = "refresh-commands!"
+
+// refreshTimeout is what a person waits for a refresh before an error.
+const refreshTimeout = 4 * time.Second
+
+// App is the program with what it takes from the world.
+type App struct {
+	In       io.Reader
+	Terminal bool // In is one
+	Out, Err io.Writer
+	Platform *platform.Platform
+	Store    *index.Store
+	Version  string
+	// Spawn starts this program in the background; nil starts nothing.
+	Spawn func(args ...string)
+}
+
+// Run is the exit code of the command line.
+func (a *App) Run(ctx context.Context, args []string) int {
+	if len(args) == 2 && args[0] == refreshCommand {
+		if _, _, err := a.Store.Refresh(ctx, args[1]); err != nil {
+			return a.fail(err)
+		}
+		return 0
+	}
+	tree, clashes := a.tree(a.Store.Parts())
+	line, err := tree.Parse(args)
+	// A command the index does not have. The Java CLI's commands must be
+	// handed over here, before the refresh (qits-4482).
+	var usage *command.UsageError
+	if errors.As(err, &usage) && usage.Unknown {
+		limited, cancel := context.WithTimeout(ctx, refreshTimeout)
+		tree, clashes = a.tree(a.Store.RefreshAll(limited))
+		cancel()
+		line, err = tree.Parse(args)
+	}
+	if err != nil {
+		return a.fail(err)
+	}
+	switch {
+	case line.Help:
+		line.Node.Help(a.Out)
+		return 0
+	case line.Version:
+		fmt.Fprintln(a.Out, a.Version)
+		return 0
+	}
+	for _, clash := range clashes {
+		if clash.Command == line.Node.Command.Command {
+			fmt.Fprintln(a.Err, clash)
+		}
+	}
+	if a.Spawn != nil && a.Store.Due(line.Node.Command.Service) {
+		a.Spawn(refreshCommand, line.Node.Command.Service)
+	}
+	if err := a.call(ctx, line); err != nil {
+		return a.fail(a.outOfStep(ctx, line.Node.Command, err))
+	}
+	return 0
+}
+
+func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
+	commands, clashes := index.Commands(parts, a.Store.Shipped)
+	return command.NewTree(commands, parts), clashes
+}
+
+func (a *App) call(ctx context.Context, line *command.Line) error {
+	c := line.Node.Command
+	request, err := line.Request(a.In, a.Terminal)
+	if errors.Is(err, command.ErrNoBody) {
+		return a.schema(line)
+	}
+	if err != nil {
+		return err
+	}
+	if c.Confirm != "" && !line.Yes {
+		if err := a.confirm(c); err != nil {
+			return err
+		}
+	}
+	response, err := a.Platform.Do(ctx, request)
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	return a.print(line, request, response)
+}
+
+// print writes the answer. The table of -o table comes with qits-4472; until
+// then line.JSON changes nothing.
+func (a *App) print(line *command.Line, request platform.Request, response *http.Response) error {
+	declared := line.Node.Command.AnswerType
+	if declared != "" && !strings.HasSuffix(declared, "json") {
+		if _, err := io.Copy(a.Out, response.Body); err != nil {
+			return failure.Failedf("The answer of %s ended early: %v", response.Request.URL, err)
+		}
+		return nil
+	}
+	raw, err := io.ReadAll(response.Body)
+	if err != nil {
+		return failure.Failedf("The answer of %s ended early: %v", response.Request.URL, err)
+	}
+	if len(raw) == 0 { // a 204, or a 202 that only says "queued"
+		return nil
+	}
+	text, err := pretty(raw)
+	if err != nil {
+		return failure.Failedf("%s %s answered with a body that is not JSON.", request.Method, response.Request.URL)
+	}
+	_, err = fmt.Fprintln(a.Out, text)
+	return err
+}
+
+// schema says what the body holds, in place of a call.
+func (a *App) schema(line *command.Line) error {
+	c := line.Node.Command
+	if !line.JSON {
+		var schema struct{ Required []string }
+		_ = json.Unmarshal(c.BodySchema, &schema)
+		required := "nothing"
+		if len(schema.Required) > 0 {
+			required = strings.Join(schema.Required, ", ")
+		}
+		fmt.Fprintf(a.Out, "Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.\n"+
+			"Required: %s.\nFrom the service's OpenAPI document: %s %s, %s.\n\n", required, c.Method, c.Path, c.BodyType)
+	}
+	text, err := pretty(c.BodySchema)
+	if err != nil {
+		return failure.Failedf("cannot print the schema as JSON")
+	}
+	fmt.Fprintln(a.Out, text)
+	return nil
+}
+
+// confirm asks on stderr, so stdout stays the answer's.
+func (a *App) confirm(c *index.Command) error {
+	if c.Stdin != "" || !a.Terminal {
+		return failure.Usagef("%s Pass --yes to confirm. Nothing was sent.", c.Confirm)
+	}
+	fmt.Fprintf(a.Err, "%s Type yes to go on: ", c.Confirm)
+	answer, _ := bufio.NewReader(a.In).ReadString('\n')
+	if !strings.EqualFold(strings.TrimSpace(answer), "yes") {
+		return failure.Failedf("Nothing was sent.")
+	}
+	return nil
+}
+
+// outOfStep tells a missing item from a command the service no longer has:
+// after a 404 or 405 it reads the service's spec again.
+func (a *App) outOfStep(ctx context.Context, c *index.Command, err error) error {
+	var refused *failure.Error
+	if !errors.As(err, &refused) || refused.Status != http.StatusNotFound && refused.Status != http.StatusMethodNotAllowed {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, refreshTimeout)
+	defer cancel()
+	part, _, failed := a.Store.Refresh(ctx, c.Service)
+	if failed != nil {
+		return err
+	}
+	i := slices.IndexFunc(part.Commands, func(now index.Command) bool { return now.Command == c.Command })
+	switch {
+	case i < 0:
+		return failure.Failedf("The service %s does not offer `qits %s`: its API has no %s %s for it.",
+			c.Service, c.Command, c.Method, c.Path)
+	case part.Commands[i].Method != c.Method || part.Commands[i].Path != c.Path:
+		return failure.Failedf("The service %s changed `qits %s`. qits has read the new form: run the command again.",
+			c.Service, c.Command)
+	}
+	return err
+}
+
+// fail prints the error, with the usage when the line was wrong.
+func (a *App) fail(err error) int {
+	fmt.Fprintln(a.Err, harmless(err.Error()))
+	var usage *command.UsageError
+	if errors.As(err, &usage) {
+		usage.Node.Help(a.Err)
+		return failure.Usage
+	}
+	var refused *failure.Error
+	if errors.As(err, &refused) {
+		return refused.Exit
+	}
+	return failure.Failed
+}
+
+// harmless drops control characters: a message can hold a service's words.
+func harmless(text string) string {
+	return strings.Map(func(r rune) rune {
+		if r != '\n' && control(r) {
+			return -1
+		}
+		return r
+	}, text)
+}

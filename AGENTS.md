@@ -106,6 +106,30 @@ the whole reasoning; `.config/qits/ci-event-release.yml`'s last step publishes i
 `SKILL.md` stays at the repository root and did not follow the sources into the module; the test
 that keeps it in step (`SkillDocumentTest`) resolves it one directory up and says why.
 
+## The Go module
+
+The next `qits` is one Go binary (epic qits-4393), built from the module at the repository root. The
+release does not build or test it yet (qits-4482). It has no command of its own: each one comes from
+`x-qits-action` in a service's OpenAPI document, read by `actions.ReadActions` of
+qits-integrations-golib.
+
+    cmd/qits           the program
+    cmd/commandindex   writes internal/index/commands.json from the live specs
+    internal/index     the shipped index, a service's spec as commands, the cache and its refresh
+    internal/command   the command tree, parsing, help, and the request of a command line
+    internal/platform  service addresses, credentials, the companion proxy, calls, refusals
+    internal/session   t.json and its refresh, shared with the Java CLI
+    internal/private   0600 files and the fcntl lock (Java's ExclusiveLock)
+    internal/cli       runs one command line and prints the answer
+
+- **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
+  reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
+- **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
+  commands. Otherwise old caches stay in use.
+- **Tests:** `go vet ./... && GOMAXPROCS=4 go test -p 2 ./...`. The help texts are golden files:
+  `QITS_GOLDEN_UPDATE=true` writes them. After a change to the session, a message or the JSON layout,
+  compare with the Java CLI: `QITS_JAVA_CLI=<its binary> go test -tags javacli ./cmd/qits`.
+
 ## The MCP service
 
 `platform-access-mcp-service/src/main/java/eu/wohlben/qits/cli/mcp/`: three classes.

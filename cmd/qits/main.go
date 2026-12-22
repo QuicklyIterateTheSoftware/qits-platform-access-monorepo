@@ -1,0 +1,59 @@
+// Command qits is the qits CLI in Go. It has the generated commands; the
+// Java CLI still has all others.
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"syscall"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+)
+
+// version is set by the release: -ldflags "-X main.version=...".
+var version = "unknown"
+
+func main() {
+	shipped, err := index.Shipped()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	env := platform.ProcessEnv()
+	services := &platform.Platform{Env: env, Err: os.Stderr}
+	app := &cli.App{
+		In: os.Stdin, Terminal: terminal(os.Stdin), Out: os.Stdout, Err: os.Stderr,
+		Platform: services, Version: version, Spawn: spawn,
+		Store: &index.Store{Platform: services, Shipped: shipped, Dir: index.CacheDir(env)},
+	}
+	os.Exit(app.Run(context.Background(), os.Args[1:]))
+}
+
+// terminal says whether a person would have to type the input.
+func terminal(file *os.File) bool {
+	info, err := file.Stat()
+	if err != nil || info.Mode()&os.ModeCharDevice == 0 {
+		return false
+	}
+	null, err := os.Stat(os.DevNull)
+	return err != nil || !os.SameFile(info, null)
+}
+
+// spawn starts this program without waiting for it. It outlives this one and
+// says nothing.
+func spawn(args ...string) {
+	self, err := os.Executable()
+	if err != nil {
+		return
+	}
+	process := exec.Command(self, args...)
+	process.Dir = "/"
+	process.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	if process.Start() == nil {
+		_ = process.Process.Release()
+	}
+}
