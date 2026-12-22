@@ -152,8 +152,8 @@ func (p *parser) known(text string) bool {
 		p.line.Node.Command != nil && find(p.line.Node.Command, name) != nil
 }
 
-// negative is the option that sends false: --no-..., else the first.
-func negative(arg *index.Arg) string {
+// Negative is the option that sends false: --no-..., else the first.
+func Negative(arg *index.Arg) string {
 	i := slices.IndexFunc(arg.Options, func(option string) bool { return strings.HasPrefix(option, "--no-") })
 	return arg.Options[max(i, 0)]
 }
@@ -167,7 +167,7 @@ func (p *parser) option(arg *index.Arg, name, value string, attached bool, next 
 				return p.usage("Invalid value for option '%s': '%s' is not a boolean", name, value)
 			}
 		}
-		if arg.Negate && name == negative(arg) {
+		if arg.Negate && name == Negative(arg) {
 			on = !on
 		}
 		return p.set(arg, on)

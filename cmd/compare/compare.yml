@@ -247,10 +247,6 @@ allowed:
     why: the golden master writes null for an answer without a body; the service sends none, and then Go prints nothing
     ticket: qits-4393
   - command: targets docker gc
-    is: 'mcp: only (Go has no-dry-run|Java has dry-run): boolean'
-    why: a generated tool names a switch that sends false by its option
-    ticket: qits-4393
-  - command: targets docker gc
     is: "exit: Go .* Java 2 after nothing «--min-age must be an ISO-8601 duration.*"
     why: the service checks it (400, exit 1); a blank one is as if not given
     ticket: qits-4393
