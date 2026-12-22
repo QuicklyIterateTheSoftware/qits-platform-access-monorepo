@@ -1,0 +1,73 @@
+// Package private keeps files only their owner may read: folders 0700, files
+// 0600, each file replaced whole.
+package private
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"syscall"
+)
+
+// Folder makes the folder, and closes an existing one to everybody else.
+func Folder(dir string) error {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	return os.Chmod(dir, 0o700)
+}
+
+// Write replaces the file in one step, so a reader never sees half of it and
+// a crash loses neither the old content nor the new.
+func Write(path string, content []byte) error {
+	dir := filepath.Dir(path)
+	if err := Folder(dir); err != nil {
+		return err
+	}
+	temporary, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp") // 0600
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temporary.Name())
+	_, err = temporary.Write(content)
+	if err == nil {
+		err = temporary.Sync()
+	}
+	if closed := temporary.Close(); err == nil {
+		err = closed
+	}
+	if err == nil {
+		err = os.Rename(temporary.Name(), path)
+	}
+	if err != nil {
+		return err
+	}
+	if folder, err := os.Open(dir); err == nil {
+		folder.Sync() // not every file system can; the rename is done
+		folder.Close()
+	}
+	return nil
+}
+
+// Read reads a file that only this user can have written.
+func Read(path string) ([]byte, os.FileInfo, error) {
+	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return nil, nil, err
+	}
+	owner, ok := info.Sys().(*syscall.Stat_t)
+	if !info.Mode().IsRegular() || info.Mode().Perm()&0o022 != 0 || !ok || int(owner.Uid) != os.Geteuid() {
+		return nil, nil, fmt.Errorf("%s may have been written by somebody else", path)
+	}
+	content := make([]byte, info.Size())
+	n, err := file.ReadAt(content, 0)
+	if n == len(content) {
+		err = nil
+	}
+	return content[:n], info, err
+}
