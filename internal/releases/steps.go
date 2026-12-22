@@ -11,6 +11,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 )
 
 // queue is where a request or a step stands: RUNNING, NEXT #n, WAITING, FINISHED.
@@ -249,7 +250,7 @@ func showStep(call *handwritten.Call, s *answer.Value) {
 	if move := s.Text("generation"); move != "" {
 		worktree += " (move " + move + ")"
 	}
-	call.Fields("queue", strings.TrimPrefix(queue(s.At("queue")), "-"), "waits for", s.Text("queue.reason"), "state", stepState(s), "exit code", s.Text("exitCode"),
+	rest.Given(call, "queue", strings.TrimPrefix(queue(s.At("queue")), "-"), "waits for", s.Text("queue.reason"), "state", stepState(s), "exit code", s.Text("exitCode"),
 		"killed for memory", killed, "failure", s.Text("failure"), "detail", s.Text("detail"),
 		"request", fmt.Sprintf("%s %s (%s)", s.Text("requestQualifiedId"), s.Text("requestState"), s.Text("requestId")),
 		"repository", s.Text("repository"), "worktree", worktree, "job", strings.TrimPrefix(job(s), "-"), "position", s.Text("position"), "owner", s.Text("owner"),

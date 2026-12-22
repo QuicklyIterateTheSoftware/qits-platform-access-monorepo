@@ -12,7 +12,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // What a command does when it does not just print and end.
@@ -46,9 +45,9 @@ type Call struct {
 	In       io.Reader
 	Terminal bool // In is one
 	Out, Err io.Writer
+	Width    int // of the terminal Out is; 0 when Out is none
 	Platform *platform.Platform
 	Version  string // of this program
-	Width    int    // of the terminal Out is; 0 when Out is none
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
 }
@@ -84,19 +83,4 @@ func (c *Call) Table(headings []string, rows [][]string) {
 		return
 	}
 	answer.Table(c.Out, c.Width, headings, rows)
-}
-
-// Fields writes a line for each pair of name and value that has a value.
-func (c *Call) Fields(pairs ...string) {
-	longest := 0
-	for i := 0; i < len(pairs); i += 2 {
-		if pairs[i+1] != "" {
-			longest = max(longest, len(pairs[i]))
-		}
-	}
-	for i := 0; i < len(pairs); i += 2 {
-		if value := safetext.Line(pairs[i+1]); value != "" {
-			fmt.Fprintf(c.Out, "  %-*s  %s\n", longest, pairs[i], value)
-		}
-	}
 }

@@ -37,14 +37,11 @@ func commented(ctx context.Context, call *handwritten.Call) (found, error) {
 
 // payload is the JSON on stdin, or nil after printing its schema.
 func payload(ctx context.Context, call *handwritten.Call, method, path string) (*answer.Value, error) {
-	raw, err := call.Line.Body(call.In, call.Terminal)
-	if err != nil {
-		return nil, err
+	sent, err := rest.Payload(call, false)
+	if sent != nil || err != nil {
+		return sent, err
 	}
-	if raw == nil {
-		return nil, rest.SpecSchema(ctx, call, "release", method, path)
-	}
-	return answer.Parse(raw)
+	return nil, rest.SpecSchema(ctx, call, "release", method, path)
 }
 
 func comments(ctx context.Context, call *handwritten.Call) error {

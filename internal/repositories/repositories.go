@@ -15,6 +15,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -128,7 +129,7 @@ func create(ctx context.Context, call *handwritten.Call) error {
 	}
 	return call.Print(said, func() {
 		fmt.Fprintln(call.Out, "Repository "+clean(said.Text("repository.name")))
-		call.Fields("archetype", said.Text("repository.archetype"), "component", said.Text("repository.component"),
+		rest.Given(call, "archetype", said.Text("repository.archetype"), "component", said.Text("repository.component"),
 			"id", said.Text("repository.id"), "wrapper entry", said.Text("wrapperPath"))
 	})
 }
@@ -151,7 +152,7 @@ func restore(ctx context.Context, call *handwritten.Call) error {
 			r = inner
 		}
 		fmt.Fprintf(call.Out, "Restored repository %s into the archive.\n", clean(r.Text("name")))
-		call.Fields("archived", answer.YesNo(r.True("archived")), "archetype", r.Text("archetype"), "component", r.Text("component"),
+		rest.Given(call, "archived", answer.YesNo(r.True("archived")), "archetype", r.Text("archetype"), "component", r.Text("component"),
 			"backup", r.Text("backupUrl"), "id", r.Text("id"))
 	})
 }
@@ -211,7 +212,7 @@ func change(ctx context.Context, call *handwritten.Call, verb string, body any) 
 		if !said.At("purged").Null() {
 			purged = answer.YesNo(said.True("purged"))
 		}
-		call.Fields("outcome", said.Text("outcome"), "archived", answer.YesNo(said.True("archived")), "previous name", said.Text("previousName"),
+		rest.Given(call, "outcome", said.Text("outcome"), "archived", answer.YesNo(said.True("archived")), "previous name", said.Text("previousName"),
 			"name", said.Text("name"), "purged", purged, "removed packages", said.Text("removedPackages"), "branch", said.Text("branch"),
 			"release request", said.Text("qualifiedId"), "detail", said.Text("detail"))
 	})
@@ -233,7 +234,7 @@ func backupReset(ctx context.Context, call *handwritten.Call) error {
 		if before == "" {
 			before = "(none)"
 		}
-		call.Fields("repository", name, "kind", said.Text("kind"), "twin main", before+" -> "+said.Text("pushedSha"),
+		rest.Given(call, "repository", name, "kind", said.Text("kind"), "twin main", before+" -> "+said.Text("pushedSha"),
 			"decided by", said.Text("decidedBy"), "reason", said.Text("reason"))
 	})
 }

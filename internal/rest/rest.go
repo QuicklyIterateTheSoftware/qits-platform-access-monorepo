@@ -1,101 +1,168 @@
-// Package rest is what the commands written in Go share to call a service and
-// to print its answer.
+// Package rest is what the commands of work items, projects, agents and
+// workspaces share besides the packages answer and resolve.
 package rest
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
-	"net/url"
+	"slices"
 	"strings"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// Answer is a JSON answer: as it came, and read. A 204 is null.
-type Answer struct {
-	Raw   json.RawMessage
-	Value any // numbers are json.Number
-}
-
-// Get reads from an app, such as projects.
-func Get(ctx context.Context, call *handwritten.Call, app, path string) (Answer, error) {
-	return Send(ctx, call, http.MethodGet, app, path, nil)
-}
-
-// Send calls an app. body is anything json.Marshal takes, or nil for none; a
-// PATCH sends it as a merge patch.
-func Send(ctx context.Context, call *handwritten.Call, method, app, path string, body any) (Answer, error) {
-	request := platform.Request{App: app, Method: method, Path: path, Header: http.Header{}}
-	if body != nil {
-		request.Body = JSON(body)
-		request.Header.Set("Content-Type", "application/json")
-		if method == http.MethodPatch {
-			request.Header.Set("Content-Type", "application/merge-patch+json")
-		}
+// Send calls an app; a nil body sends none. A PATCH sends a merge patch. An
+// answer without a body is null, as the Java CLI prints it.
+func Send(ctx context.Context, call *handwritten.Call, method, app, path string, body any) (*answer.Value, error) {
+	request := platform.Request{App: app, Method: method, Path: path}
+	if method == http.MethodPatch {
+		request.Header = http.Header{"Content-Type": {"application/merge-patch+json"}}
 	}
-	response, err := call.Platform.Do(ctx, request)
+	v, err := answer.Call(ctx, call.Platform, request, body)
+	if v == nil && err == nil {
+		v = &answer.Value{}
+	}
+	return v, err
+}
+
+// Payload is the JSON object on stdin, or nil for nothing. Only then may a
+// required argument be missing; always refuses that too.
+func Payload(call *handwritten.Call, always bool) (*answer.Value, error) {
+	raw, err := call.Line.Body(call.In, call.Terminal)
+	switch {
+	case err != nil:
+		return nil, err
+	case raw != nil:
+		return answer.Parse(raw)
+	case always:
+		return nil, call.Line.Missing
+	}
+	return nil, nil
+}
+
+// SpecSchema prints the schema of an operation's body, read from the service's
+// OpenAPI document, in place of a call. path is the spec's: /a/{id}.
+func SpecSchema(ctx context.Context, call *handwritten.Call, app, method, path string) error {
+	at := "/" + platform.Prefix(app) + "/q/openapi"
+	unread := func(err error) error {
+		return Unsent(err, "The payload's schema comes from the service's OpenAPI document ("+at+"), which could not be read")
+	}
+	response, err := call.Platform.Do(ctx, platform.Request{App: app, Method: http.MethodGet, Path: at + "?format=json"})
 	if err != nil {
-		return Answer{}, err
+		return unread(err)
 	}
 	defer response.Body.Close()
 	raw, err := io.ReadAll(response.Body)
 	if err != nil {
-		return Answer{}, failure.Failedf("The answer of %s ended early: %v", response.Request.URL, err)
+		return unread(err)
 	}
-	if len(bytes.TrimSpace(raw)) == 0 {
-		raw = []byte("null")
+	found, kind, err := index.BodySchema(raw, method, path)
+	if err != nil {
+		return unread(err)
 	}
-	answer := Answer{Raw: raw}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if !json.Valid(raw) || decoder.Decode(&answer.Value) != nil {
-		return Answer{}, failure.Failedf("%s %s answered with a body that is not JSON.", method, response.Request.URL)
-	}
-	return answer, nil
+	return Schema(call, answer.Of(found), nil, "From the service's OpenAPI document: "+method+" "+path+", "+kind+".")
 }
 
-// JSON is a value that always can be written: a text's < and & stay as they are.
-func JSON(value any) json.RawMessage {
-	var out bytes.Buffer
-	encoder := json.NewEncoder(&out)
-	encoder.SetEscapeHTML(false)
-	_ = encoder.Encode(value)
-	return bytes.TrimSpace(out.Bytes())
+// Schema prints what a command takes on stdin, after stdin had nothing. What
+// is said about it goes to stderr, and only to a person.
+func Schema(call *handwritten.Call, schema *answer.Value, notes []string, from string) error {
+	if !call.Line.JSON {
+		lines := append([]string{"Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.",
+			"Required: " + Listed(schema.Texts("required")) + "."}, append(notes, from)...)
+		fmt.Fprintln(call.Err, safetext.Text(strings.Join(lines, "\n"))+"\n")
+	}
+	fmt.Fprintln(call.Out, schema.JSON())
+	return nil
 }
 
-// Segment is a text as one segment of a path, or as a value of a query.
-func Segment(text string) string {
-	return strings.ReplaceAll(url.QueryEscape(text), "+", "%20")
+// Listed joins names for a sentence.
+func Listed(names []string) string {
+	if len(names) == 0 {
+		return "nothing"
+	}
+	return strings.Join(names, ", ")
 }
 
-// Query is a query with its ?, or "" without a value. Names and values take
-// turns, and a pair without a value is left out.
-func Query(pairs ...string) string {
-	var parts []string
-	for i := 0; i+1 < len(pairs); i += 2 {
-		if pairs[i+1] != "" {
-			parts = append(parts, pairs[i]+"="+Segment(pairs[i+1]))
+// Unsent is an error of a read before the call that matters. It keeps the exit code.
+func Unsent(err error, what string) error {
+	_, exit := cli.Explain(err)
+	return &failure.Error{Message: "Nothing was sent. " + what + ": " + err.Error(), Exit: exit}
+}
+
+// Say writes a line for a person. The texts are put on one line, with nothing
+// in them that a terminal obeys.
+func Say(call *handwritten.Call, format string, args ...any) {
+	for i, arg := range args {
+		if text, ok := arg.(string); ok {
+			args[i] = safetext.Line(text)
 		}
 	}
-	if len(parts) == 0 {
-		return ""
-	}
-	return "?" + strings.Join(parts, "&")
+	fmt.Fprintf(call.Out, format+"\n", args...)
 }
 
-// Option is an argument of the line as text without blanks around it, "" when
-// it is not given.
-func Option(call *handwritten.Call, key string) string {
-	switch value := call.Line.Values[key].(type) {
-	case string:
-		return strings.TrimSpace(value)
-	case json.Number:
-		return value.String()
+// Lines writes a text a line at a time, with nothing in it that a terminal
+// obeys.
+func Lines(call *handwritten.Call, indent, text string) {
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		fmt.Fprintln(call.Out, strings.TrimRight(indent+safetext.Line(line), " "))
+	}
+}
+
+// Table writes rows below their headings. A column whose heading has a ? in
+// front is left out when no row has it.
+func Table(call *handwritten.Call, headings []string, rows [][]string) {
+	var shown []string
+	kept := make([][]string, len(rows))
+	for column, heading := range headings {
+		name, optional := strings.CutPrefix(heading, "?")
+		if optional && !slices.ContainsFunc(rows, func(row []string) bool { return row[column] != "" }) {
+			continue
+		}
+		shown = append(shown, name)
+		for i, row := range rows {
+			kept[i] = append(kept[i], answer.Dash(answer.Line(row[column])))
+		}
+	}
+	call.Table(shown, kept)
+}
+
+// Fields writes a name and its value a line. The arguments take turns; one
+// whose name has a ? in front is left out when it has no value.
+func Fields(call *handwritten.Call, pairs ...string) {
+	var shown [][2]string
+	longest := 0
+	for i := 0; i+1 < len(pairs); i += 2 {
+		name, optional := strings.CutPrefix(pairs[i], "?")
+		if !optional || pairs[i+1] != "" {
+			shown = append(shown, [2]string{name, answer.Dash(answer.Line(pairs[i+1]))})
+			longest = max(longest, len(name))
+		}
+	}
+	for _, field := range shown {
+		fmt.Fprintf(call.Out, "%-*s  %s\n", longest, field[0], field[1])
+	}
+}
+
+// Given is Fields without the names that have no value. A long value stays whole.
+func Given(call *handwritten.Call, pairs ...string) {
+	for i := 0; i+1 < len(pairs); i += 2 {
+		pairs[i], pairs[i+1] = "?"+pairs[i], safetext.Line(pairs[i+1])
+	}
+	Fields(call, pairs...)
+}
+
+// Yes is a truth in a table.
+func Yes(on bool) string {
+	if on {
+		return "yes"
 	}
 	return ""
 }

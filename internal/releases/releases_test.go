@@ -83,7 +83,7 @@ func TestTheWrites(t *testing.T) {
 		at+"/relocate", `{"from":"a","to":"b","waitsForStep":true,"detail":"soon"}`)
 	sent(t, w.Want("", "release-request create --branch x --priority high"+on, 0, "It went in.", "Release request ci-rr-2", "0011223344",
 		"NEXT #3: a node is busy, ends ~", "3 of 3 counted branches, frozen (platform default)", "next           01020304", "superseded by  ci-rr-9", "ann, bob",
-		"on by ann: later", "  detail         ab\n", "qits-1 Do it", "  plain\n", "  main\n", "BUILD", "  upstream", "counted, explicit join", "implicit", "red"),
+		"on by ann: later", "\ndetail         ab\n", "qits-1 Do it", "  plain\n", "  main\n", "BUILD", "  upstream", "counted, explicit join", "implicit", "red"),
 		post+` {"branch":"x","priority":"HIGH"}`)
 	sent(t, w.Want("", "release-request join --request CI-rr-2 --branch x"+on, 0, "ci-rr-2"), at+`/sources {"branch":"x"}`)
 	sent(t, w.Want("", "release-request withdraw --request 0011"+on, 0, "ci-rr-2"), at+`/withdraw {}`)

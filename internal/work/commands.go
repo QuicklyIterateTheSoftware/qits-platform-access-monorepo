@@ -278,7 +278,7 @@ var Commands = []handwritten.Command{
 			},
 		},
 		Reads: true,
-		Run:   showPrompt,
+		Run:   read("/prompt-draft", showPrompt),
 	},
 	{
 		Command: index.Command{
@@ -337,7 +337,7 @@ var Commands = []handwritten.Command{
 			},
 		},
 		Reads: true,
-		Run:   listImages,
+		Run:   read("/prompt-attachments", showImages),
 	},
 	{
 		Command: index.Command{
@@ -418,7 +418,7 @@ var Commands = []handwritten.Command{
 			},
 		},
 		Reads: true,
-		Run:   listDesigns,
+		Run:   read("/designs", showDesigns),
 	},
 	{
 		Command: index.Command{

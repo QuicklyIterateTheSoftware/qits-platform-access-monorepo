@@ -8,6 +8,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -65,7 +66,7 @@ func card(call *handwritten.Call, r *answer.Value) {
 	if behind != "" {
 		behind, next = "behind "+behind, ""
 	}
-	call.Fields("uuid", uuid, "repository", r.Text("repoName"), "state", r.Text("state"), "queue", waits, "node", nodeNow, "now", nowNow,
+	rest.Given(call, "uuid", uuid, "repository", r.Text("repoName"), "state", r.Text("state"), "queue", waits, "node", nodeNow, "now", nowNow,
 		"freeze", freeze(r.At("featureFreeze")), "queued", behind, "next", next, "superseded by", label(r, "supersededBy"),
 		"priority", r.Text("priority"), "participants", strings.Join(r.Texts("participants"), ", "), "approval", r.Text("approvalState"),
 		"deploy hold", deployHold(r), "merged sha", r.Text("mergedSha"), "version", r.Text("version"), "detail", r.Text("detail"),
