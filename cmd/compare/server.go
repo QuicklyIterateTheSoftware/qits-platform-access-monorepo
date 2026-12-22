@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/golden"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
@@ -134,7 +135,7 @@ func (h *host) describe(r *http.Request) string {
 func fake(s *services, method, template string, own *answer, state string) *host {
 	var h *host
 	h = newHost(s, func(app string, r *http.Request) answer {
-		if own != nil && r.Method == method && fits(template, r.URL.EscapedPath()) {
+		if own != nil && r.Method == method && golden.Fits(template, r.URL.EscapedPath()) {
 			return *own
 		}
 		known, err := s.get(app)
@@ -142,8 +143,8 @@ func fake(s *services, method, template string, own *answer, state string) *host
 			h.fault("no fake of %s: %v", app, err)
 			return answer{status: http.StatusNotImplemented}
 		}
-		if found := known.find(r.Method, r.URL.EscapedPath(), state, r.URL.Query()); found != nil {
-			return found.said()
+		if found := golden.Find(known.recordings, r.Method, r.URL.EscapedPath(), state, r.URL.Query()); found != nil {
+			return replayed(found)
 		}
 		h.fault("no golden master answers %s %s", r.Method, r.URL.EscapedPath())
 		return answer{status: http.StatusNotImplemented}
@@ -151,8 +152,8 @@ func fake(s *services, method, template string, own *answer, state string) *host
 	return h
 }
 
-func (r *recording) said() answer {
-	return answer{status: r.status, body: r.answer, header: map[string]string{"Content-Type": "application/json"}}
+func replayed(r *golden.Recording) answer {
+	return answer{status: r.Status, body: r.Answer, header: map[string]string{"Content-Type": "application/json"}}
 }
 
 // live passes reads on to the platform, with the real session, and nothing

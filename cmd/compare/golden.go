@@ -4,16 +4,13 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
-	"net/url"
 	"os"
-	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -21,29 +18,13 @@ import (
 	"sync"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/golden"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
-// recording is one answer of a golden master, with the values of its state
-// filled in.
-type recording struct {
-	state     string
-	method    string
-	template  string // /a/{id}
-	path      string // escaped
-	query     url.Values
-	body      any
-	headers   map[string]string
-	status    int
-	answer    []byte
-	operation string
-}
-
-func (r *recording) ok() bool { return r.status < 300 }
-
 // service is what the fake knows of one service: its recordings and its spec.
 type service struct {
-	recordings []*recording
+	recordings []*golden.Recording
 	spec       []byte
 }
 
@@ -76,7 +57,7 @@ func (s *services) read(app string) (*service, error) {
 		if out.spec, err = os.ReadFile(filepath.Join(dir, "docs/openapi.yml")); err != nil {
 			return nil, err
 		}
-		if out.recordings, err = readGolden(os.DirFS(filepath.Join(dir, "golden-masters"))); err != nil {
+		if out.recordings, err = golden.Read(os.DirFS(filepath.Join(dir, "golden-masters"))); err != nil {
 			return nil, err
 		}
 	} else {
@@ -102,7 +83,7 @@ func (s *services) read(app string) (*service, error) {
 
 // published are the recordings of the newest package among the names; a
 // service changes its name when it is rewritten.
-func (s *services) published(names ...string) ([]*recording, error) {
+func (s *services) published(names ...string) ([]*golden.Recording, error) {
 	const root = "/artifacts/maven/maven/eu/wohlben/qits/"
 	file, newest := "", ""
 	for _, name := range names {
@@ -136,11 +117,11 @@ func (s *services) published(names ...string) ([]*recording, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
-	golden, err := fs.Sub(packed, "golden-masters")
+	folder, err := fs.Sub(packed, "golden-masters")
 	if err != nil {
 		return nil, err
 	}
-	return readGolden(golden)
+	return golden.Read(folder)
 }
 
 func (s *services) fetch(app, path string) ([]byte, error) {
@@ -163,120 +144,4 @@ func later(a, b string) bool {
 		return out
 	}
 	return slices.Compare(numbers(a), numbers(b)) > 0
-}
-
-func readGolden(dir fs.FS) ([]*recording, error) {
-	raw, err := fs.ReadFile(dir, "index.json")
-	if err != nil {
-		return nil, err
-	}
-	var index struct {
-		States []struct {
-			Name       string
-			Params     map[string]any
-			Operations []struct {
-				OperationID, Method, Path, File string
-				Query                           map[string]any // a text or a list
-				Headers                         map[string]string
-				Body                            any
-				Status                          int
-			}
-		}
-	}
-	if err := json.Unmarshal(raw, &index); err != nil {
-		return nil, err
-	}
-	var out []*recording
-	for _, state := range index.States {
-		fill := func(text string, escape func(string) string) string {
-			for name, value := range state.Params {
-				text = strings.ReplaceAll(text, "{"+name+"}", escape(fmt.Sprint(value)))
-			}
-			return text
-		}
-		same := func(text string) string { return text }
-		for _, op := range state.Operations {
-			r := &recording{state: state.Name, operation: op.OperationID, method: op.Method, status: op.Status,
-				template: op.Path, path: fill(op.Path, url.PathEscape), query: url.Values{}, headers: map[string]string{}}
-			for name, value := range op.Query {
-				list, ok := value.([]any)
-				if !ok {
-					list = []any{value}
-				}
-				for _, one := range list {
-					r.query.Add(name, fill(fmt.Sprint(one), same))
-				}
-			}
-			for name, value := range op.Headers {
-				r.headers[strings.ToLower(name)] = fill(value, same)
-			}
-			r.body = walk(op.Body, func(text string) string { return fill(text, same) })
-			if op.File != "" {
-				if r.answer, err = fs.ReadFile(dir, path.Clean(op.File)); err != nil {
-					return nil, err
-				}
-			}
-			out = append(out, r)
-		}
-	}
-	return out, nil
-}
-
-func walk(value any, change func(string) string) any {
-	switch value := value.(type) {
-	case string:
-		return change(value)
-	case []any:
-		for i := range value {
-			value[i] = walk(value[i], change)
-		}
-	case map[string]any:
-		for name := range value {
-			value[name] = walk(value[name], change)
-		}
-	}
-	return value
-}
-
-// find is the recording that answers the request, or nil. Of several the one
-// with the same path wins, then the same state, then the same query.
-func (s *service) find(method, path, state string, query url.Values) *recording {
-	var best *recording
-	most := -1
-	for _, r := range s.recordings {
-		if r.method != method || !r.ok() {
-			continue
-		}
-		points := 0
-		switch {
-		case r.path == path:
-			points = 4
-		case !fits(r.template, path):
-			continue
-		}
-		if r.state == state {
-			points += 2
-		}
-		if r.query.Encode() == query.Encode() {
-			points++
-		}
-		if points > most {
-			best, most = r, points
-		}
-	}
-	return best
-}
-
-// fits says whether the path is one of the template: /a/{id}/b.
-func fits(template, path string) bool {
-	a, b := strings.Split(template, "/"), strings.Split(path, "/")
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] && !strings.Contains(a[i], "{") {
-			return false
-		}
-	}
-	return true
 }
