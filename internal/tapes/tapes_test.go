@@ -159,9 +159,10 @@ func TestTerminal(t *testing.T) {
 		full + "yz":                     "  " + full + "\n  yz",
 		strings.Repeat("x", 109) + "日本": "  " + strings.Repeat("x", 109) + "\n  日本",
 		"main\x1b[?1049h\x1b[?25l\x1b[2;3Hother\x1b[?1049l": "  main",
-		"abc\x1b[1;2H\x1b[K":                "  a",
-		"abc\x1b[2J":                        "",
-		strings.Repeat("a\r\n", rows) + "b": strings.TrimSuffix(strings.Repeat("  a\n", rows-1), "\n") + "\n  b",
+		"abc\x1b[1;2H\x1b[K":                         "  a",
+		"\x1b]8;;https://a\x1b\\link\x1b]8;;\x1b\\.": "  link.",
+		"abc\x1b[2J":                                 "",
+		strings.Repeat("a\r\n", rows) + "b":          strings.TrimSuffix(strings.Repeat("  a\n", rows-1), "\n") + "\n  b",
 	} {
 		// Byte by byte: a sequence and a character may come in parts.
 		whole, parts := newTerminal(), newTerminal()
@@ -191,7 +192,7 @@ func TestTheHomeInParts(t *testing.T) {
 }
 
 func TestThePlatform(t *testing.T) {
-	f := &fake{state: "no such lease"}
+	f := &fake{states: []string{"no such lease"}}
 	ask := func(method, url, bearer string) int {
 		request, answer := httptest.NewRequest(method, url, nil), httptest.NewRecorder()
 		request.Header.Set("Authorization", "Bearer "+bearer)
@@ -202,7 +203,13 @@ func TestThePlatform(t *testing.T) {
 	if got := ask("GET", lease, token); got != 404 || f.faults() != nil {
 		t.Error("the state's refusal:", got, f.faults())
 	}
-	f.state = "an unused work volume"
+	if err := f.be("an unused work volume + no such lease"); err != nil || ask("GET", lease, token) != 404 {
+		t.Error("the second state:", err)
+	}
+	if err := f.be("an unused work volume + nonsense"); err == nil {
+		t.Error("nonsense is no state")
+	}
+	f.states = []string{"an unused work volume"}
 	if got := ask("GET", lease, token); got != 200 || f.faults() != nil {
 		t.Error("any success:", got, f.faults())
 	}
@@ -214,6 +221,50 @@ func TestThePlatform(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Error(want, "is not in", err)
 		}
+	}
+}
+
+// The more exact address wins, a plain text is no JSON, and an agent's files
+// are those of its daemon.
+func TestWhichRecordingAnswers(t *testing.T) {
+	f := &fake{states: []string{"a reported ticket", "a workspace daemon with an agent whose worktree holds files"}}
+	for path, want := range map[string]string{
+		"projects /projects/api/work/archetypes":                                                      `"archetypes"`,
+		"system /system/api/leases/1/logs":                                                            "starting the workspace\nready on /work\n",
+		"workspaces /workspaces/agent/00000000-0000-4000-8000-0000000000a1/files":                     "Login.java",
+		"registry /artifacts/docs/docs/@contracts/qits-projects/-/2100.1.0/golden-masters/index.json": "states",
+	} {
+		app, path, _ := strings.Cut(path, " ")
+		request, answer := httptest.NewRequest("GET", "https://"+app+".qits.example.test"+path, nil), httptest.NewRecorder()
+		request.Header.Set("Authorization", "Bearer "+token)
+		if f.ServeHTTP(answer, request); answer.Code != 200 || !strings.Contains(answer.Body.String(), want) {
+			t.Error(path, answer.Code, answer.Body, f.faults())
+		}
+	}
+}
+
+func TestAnAnswerOfTheTape(t *testing.T) {
+	folder := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(folder, "answers"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "answers", "a.jar"), []byte("PK"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	f := &fake{own: map[string][]byte{}}
+	for text, want := range map[string]string{
+		`GET /dns/api/records [{"name": "a b"}]`: "",
+		"GET /artifacts/maven/a.jar a.jar":       "",
+		"GET /dns/api/records none.json":         "no such file",
+		"GET /dns/api/records":                   "say the method",
+		"GET /projects/api/projects {}":          "a golden master answers this",
+	} {
+		if err := f.answer(folder, text); (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), want) {
+			t.Error(text, err)
+		}
+	}
+	if len(f.own) != 2 || string(f.own["GET /dns/api/records"]) != `[{"name": "a b"}]` || string(f.own["GET /artifacts/maven/a.jar"]) != "PK" {
+		t.Errorf("%q", f.own)
 	}
 }
 

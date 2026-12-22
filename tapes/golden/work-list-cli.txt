@@ -1,0 +1,87 @@
+==== $ qits work list --project 00000000-0000-4000-8000-00000000000e (exit 0)
+  # an epic in detail
+  $ qits work list --project 00000000-0000-4000-8000-00000000000e
+  ID                    ARCHETYPE  STATUS         BLOCKED  ASSIGNEE    TITLE             UPDATED
+  contract-00000001-1   EPIC       IMPLEMENTING   -        -           Export invoices…  2026-01-01 00:00:00 UTC
+  contract-00000001-2   FEATURE    IMPLEMENTED    -        -           CSV export        2026-01-01 00:00:00 UTC
+  contract-00000001-3   TASK       IMPLEMENTED    -        -           Stream invoices…  2026-01-01 00:00:00 UTC
+  contract-00000001-4   TASK       IMPLEMENTED    -        -           Download button…  2026-01-01 00:00:00 UTC
+  contract-00000001-5   FEATURE    IMPLEMENTING   -        -           PDF export        2026-01-01 00:00:00 UTC
+  contract-00000001-6   TASK       IMPLEMENTING   -        -           Render one invo…  2026-01-01 00:00:00 UTC
+  contract-00000001-7   TASK       READY_FOR_DEV  -        -           Preview the PDF…  2026-01-01 00:00:00 UTC
+  contract-00000001-8   EPIC       VERIFIED       -        -           Tax rates per c…  2026-01-01 00:00:00 UTC
+  contract-00000001-9   TICKET     IMPLEMENTING   yes      dana.weber  Invoice totals…   2026-01-01 00:00:00 UTC
+  contract-00000001-10  TICKET     REFINED        -        -           Remember the la…  2026-01-01 00:00:00 UTC
+  contract-00000001-11  TICKET     REPORTED       -        -           Release request…  2026-01-01 00:00:00 UTC
+  contract-00000001-12  TICKET     DONE           -        -           Credit notes sh…  2026-01-01 00:00:00 UTC
+
+==== $ qits work list --project 00000000-0000-4000-8000-00000000000e --archetype epic -o json | head -n 25 (exit 0)
+  $ qits work list --project 00000000-0000-4000-8000-00000000000e --archetype epic -o json | head -n 25
+  {
+    "entities" : [ {
+      "id" : "00000000-0000-4000-8000-000000000005",
+      "archetype" : "EPIC",
+      "projectId" : "00000000-0000-4000-8000-00000000000e",
+      "number" : 1,
+      "qualifiedId" : "contract-00000001-1",
+      "title" : "Export invoices for the accountants",
+      "excerpt" : "Accounting copies every invoice into their tool by hand, about 400 a quarter.",
+      "slug" : "export-invoices-for-the-accountants",
+      "slugScope" : "00000000-0000-4000-8000-00000000000e",
+      "status" : "IMPLEMENTING",
+      "statusBefore" : null,
+      "ticketType" : null,
+      "impetus" : null,
+      "assignee" : null,
+      "createdBy" : null,
+      "supersededBy" : null,
+      "outcome" : null,
+      "repositoryId" : null,
+      "implementedAt" : null,
+      "implementingAt" : null,
+      "parent" : null,
+      "position" : null,
+      "priority" : 0,
+
+==== $ qits work details --entity contract-00000001-1 (exit 0)
+  created     2026-01-01 00:00:00 UTC
+  updated     2026-01-01 00:00:00 UTC
+  Description:
+    ## Why
+    Accounting copies every invoice into their tool by hand, about 400 a quarter.
+
+    ## What
+    - a **CSV export** of a date range, in the column order the tool imports
+    - a **PDF export** of one invoice, for the audit folder
+
+    ## Example
+    ```
+    GET /billing/api/invoices/export?from=2026-10-01&to=2026-12-31&format=csv
+    ```
+  Acceptance criteria:
+    1. It does what it says.
+  Comments (3):
+    2026-01-01 00:00:00 UTC  dana.weber
+      Accounting needs the export before the Q4 close on 15 December.
+    2026-01-01 00:00:00 UTC  qits-agent
+      Refined into two features. CSV comes first: the accountants' tool imports it today. The PDF export depends
+   on it for the column order.
+    2026-01-01 00:00:00 UTC  dana.weber
+      Agreed. Start with the CSV export.
+  Children (2):
+  ID                   ARCHETYPE  STATUS        TITLE       UPDATED
+  contract-00000001-2  FEATURE    IMPLEMENTED   CSV export  2026-01-01 00:00:00 UTC
+  contract-00000001-5  FEATURE    IMPLEMENTING  PDF export  2026-01-01 00:00:00 UTC
+  Closes: none.
+
+==== $ qits work list --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project with no work
+  $ qits work list --project 00000000-0000-4000-8000-000000000001
+  Nothing to show.
+
+==== $ qits work details --entity 00000000-0000-4000-8000-000000000001 (exit 1)
+  # no entity with the given id
+  $ qits work details --entity 00000000-0000-4000-8000-000000000001
+  GET https://projects.qits.example.test/projects/api/work/00000000-0000-4000-8000-000000000001 answered HTTP 40
+  4: Entity not found: 00000000-0000-4000-8000-000000000001
+

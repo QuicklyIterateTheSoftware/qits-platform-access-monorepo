@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"syscall"
 	"time"
 	"unsafe"
@@ -56,9 +57,13 @@ func main() {
 		services.Now = func() time.Time { return at }
 	}
 	app = &cli.App{
-		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
+		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Person: columns(os.Stderr) > 0, Out: os.Stdout, Err: os.Stderr,
 		Platform: services, Version: version, Spawn: spawn, Program: "/proc/self/exe", HandWritten: allWritten(shipped, commands), Groups: groups,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
+	}
+	// In the TUI a person reads what goes to a pipe.
+	if width, err := strconv.Atoi(env[tui.WidthOf]); err == nil && app.Width == 0 {
+		app.Width, app.Person = width, true
 	}
 	args := os.Args[1:]
 	os.Exit(app.Run(context.Background(), args))

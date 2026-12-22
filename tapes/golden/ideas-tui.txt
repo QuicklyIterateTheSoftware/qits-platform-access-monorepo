@@ -1,16 +1,16 @@
 ==== $ qits tui
    qits tui · qits.example.test · signed in as jordan
    ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
-   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
-   │   deployments         The deployer, qits-deployments.                                                     │
-   │   events              Commands: names, show.                                                              │
-   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
-   │   maintenance         Jobs of qits-maintenance.                                                           │
-   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
-   │   observe             Commands: issues, rules, sources, store.                                            │
-   │   onboarding          Commands: audit, tokens.                                                            │
-   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -22,14 +22,14 @@
 ==== type /ideas, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ────────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   archive           ▸ Archive an idea: hide it from the list, and say why. Ideas are never deleted.       │
-   │   create              Write a new idea of a project.                                                      │
-   │   details             One idea: its title, status, whether it is archived and why, the idea enabling it,  │
-   │   list                A project's ideas in rank order: the highest priority first, the unranked after the │
-   │   rank                Move an idea in its project's rank order: directly above or directly below another. │
-   │   unarchive           Take an idea out of the archive, so the list shows it again.                        │
-   │   update              Edit an idea's title, description, enabledBy or priority.                           │
-   │                                                                                                           │
+>  │   archive             ▸ Archive an idea: hide it from the list, and say why. Ideas are never deleted.     │
+   │   create                Write a new idea of a project.                                                    │
+   │   details               One idea: its title, status, whether it is archived and why, the idea enabling it │
+   │   list                  A project's ideas in rank order: the highest priority first, the unranked after t │
+   │   rank                  Move an idea in its project's rank order: directly above or directly below anothe │
+   │   spawn                 File an epic or a ticket inspired by an idea.                                     │
+   │   unarchive             Take an idea out of the archive, so the list shows it again.                      │
+   │   update                Edit an idea's title, description, enabledBy or priority.                         │
    │                                                                                                           │
    │                                                                                                           │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -43,10 +43,10 @@
 ==== type /list, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project         ▸                                                                                     │
-   │   --archived          (any)                                                                               │
-   │   --status            (any)                PLANNED QUEUED DONE                                            │
-   │   --output            table                table json                                                     │
+>  │ * --project           ▸                                                                                   │
+   │   --archived            (any)                                                                             │
+   │   --status              (any)                PLANNED QUEUED DONE                                          │
+   │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -60,10 +60,10 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project         ▸                                                                                     │
-   │   --archived          (any)                                                                               │
-   │   --status            (any)                PLANNED QUEUED DONE                                            │
-   │   --output            table                table json                                                     │
+>  │ * --project           ▸                                                                                   │
+   │   --archived            (any)                                                                             │
+   │   --status              (any)                PLANNED QUEUED DONE                                          │
+   │   --output              table                table json                                                   │
    │                                                                                                           │
   (4 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -78,10 +78,10 @@
 ==== type /--project
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ───────────────────────────────────────────────────────────────────────────────── /--project ┐
->  │ * --project         ▸                                                                                     │
+>  │ * --project           ▸                                                                                   │
    │                                                                                                           │
   (8 more rows like this)
-.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits ideas list
    ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -121,25 +121,11 @@
 
 ==== press Enter
    qits tui · qits.example.test · signed in as jordan
-   ┌ ideas ▸ list ───────────────────────────────────────────────────────────────────────────────── /--project ┐
->  │ * --project         ▸ telemetry-00000002                                                                  │
-   │                                                                                                           │
-  (8 more rows like this)
-.  │ type to filter · ⏎ choose · ␛ clear                                                                       │
-   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-   $ qits ideas list --project telemetry-00000002
-   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
-   │                                                                                                           │
-  (12 more rows like this)
-   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-
-==== press Escape
-   qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project         ▸ telemetry-00000002                                                                  │
-   │   --archived          (any)                                                                               │
-   │   --status            (any)                PLANNED QUEUED DONE                                            │
-   │   --output            table                table json                                                     │
+>  │ * --project           ▸ telemetry-00000002                                                                │
+   │   --archived            (any)                                                                             │
+   │   --status              (any)                PLANNED QUEUED DONE                                          │
+   │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -153,10 +139,10 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project         ▸ telemetry-00000002                                                                  │
-   │   --archived          (any)                                                                               │
-   │   --status            (any)                PLANNED QUEUED DONE                                            │
-   │   --output            table                table json                                                     │
+>  │ * --project           ▸ telemetry-00000002                                                                │
+   │   --archived            (any)                                                                             │
+   │   --status              (any)                PLANNED QUEUED DONE                                          │
+   │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -190,10 +176,10 @@
 ==== type e
    qits tui · qits.example.test · signed in as jordan
    ┌ ideas ▸ list ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │ * --project         ▸ telemetry-00000002                                                                  │
-   │   --archived          (any)                                                                               │
-   │   --status            (any)                PLANNED QUEUED DONE                                            │
-   │   --output            table                table json                                                     │
+>  │ * --project           ▸ telemetry-00000002                                                                │
+   │   --archived            (any)                                                                             │
+   │   --status              (any)                PLANNED QUEUED DONE                                          │
+   │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │

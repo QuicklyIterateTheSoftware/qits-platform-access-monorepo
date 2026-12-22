@@ -18,6 +18,8 @@ import (
 const (
 	// noScreen tells a command that the TUI runs it: `qits tui` then refuses.
 	noScreen = "QITS_TUI"
+	// WidthOf names how wide the output box is, for a command that a person ran.
+	WidthOf = "QITS_TUI_WIDTH"
 	// kept is how many lines of output stay.
 	kept = 500
 	// longest is where a line without an end is broken.
@@ -62,9 +64,10 @@ func (r *runner) command(args []string, stdin string) *exec.Cmd {
 }
 
 // start stops the command before: there is one output box.
-func (r *runner) start(args []string, streams bool, stdin string) {
+func (r *runner) start(args []string, streams bool, stdin string, width int) {
 	r.stop()
 	next := &run{command: r.command(args, stdin), ended: make(chan struct{}), title: "running", announce: r.changed}
+	next.command.Env = append(next.command.Env, fmt.Sprintf("%s=%d", WidthOf, width))
 	if streams {
 		next.title = "streaming"
 	}

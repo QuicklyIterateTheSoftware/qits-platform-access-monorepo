@@ -1,0 +1,30 @@
+==== $ qits observe --filter service=qits-example
+  $ qits observe --filter service=qits-example
+  2026-01-01T12:00:00+00:00 qits observe: connected to the observability service
+
+==== the platform sends
+  $ qits observe --filter service=qits-example
+  2026-01-01T12:00:00+00:00 qits observe: connected to the observability service
+  12:00:01.000 log    qits-example INFO  The invoice is stored.
+
+==== the platform sends
+  $ qits observe --filter service=qits-example
+  2026-01-01T12:00:00+00:00 qits observe: connected to the observability service
+  12:00:01.000 log    qits-example INFO  The invoice is stored.
+  12:00:02.000 log    qits-example ERROR The invoice store is closed.
+
+==== press Ctrl+C (exit 0)
+  $ qits observe --filter service=qits-example
+  2026-01-01T12:00:00+00:00 qits observe: connected to the observability service
+  12:00:01.000 log    qits-example INFO  The invoice is stored.
+  12:00:02.000 log    qits-example ERROR The invoice store is closed.
+  ^C2026-01-01T12:00:00+00:00 qits observe: stopped
+
+==== $ qits observe (exit 2)
+  $ qits observe
+  Missing required option: '--filter=<conditions>'
+  Usage: qits observe [-hV] --filter=<conditions> [-o=table|json] [COMMAND]
+  Commands: errors, issues, memory, metrics, query, rules, slow-spans, sources,
+    store
+  `qits observe --help` says more.
+

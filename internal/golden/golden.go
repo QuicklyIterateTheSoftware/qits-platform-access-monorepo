@@ -113,7 +113,7 @@ func Find(recordings []*Recording, method, path, state string, query url.Values)
 		}
 		points := 0
 		switch {
-		case r.Path == path:
+		case Same(r.Path, path):
 			points = 4
 		case !Fits(r.Template, path):
 			continue
@@ -129,6 +129,14 @@ func Find(recordings []*Recording, method, path, state string, query url.Values)
 		}
 	}
 	return best
+}
+
+// Same says whether two escaped paths name the same: a client may leave more
+// signs as they are than a golden master does.
+func Same(a, b string) bool {
+	x, wrong := url.PathUnescape(a)
+	y, failed := url.PathUnescape(b)
+	return a == b || wrong == nil && failed == nil && x == y
 }
 
 // Fits says whether the path is one of the template: /a/{id}/b.

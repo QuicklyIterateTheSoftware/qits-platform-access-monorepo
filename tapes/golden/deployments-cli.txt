@@ -1,20 +1,20 @@
 ==== $ qits deployments environments (exit 0)
   # an environment
   $ qits deployments environments
-  ID                                    NAME               NETWORK              DESIGNATED  CREATED AT
-  00000000-0000-4000-8000-000000000001  contract-00000001  qits-env-contract-…  no          2026-01-01 00:00:00…
+  ID                                    NAME              NETWORK            DESIGNATED  CREATED AT
+  00000000-0000-4000-8000-000000000001  contract-000000…  qits-env-contrac…  no          2026-01-01 00:00:00 UTC
 
 ==== $ qits deployments applications (exit 0)
   # an application running in an environment
   $ qits deployments applications
-  NAME                   ENVIRONMENT NAME   ENVIRONMENT ID      REPO ID              BRANCH  CREATED AT
-  contract-app-00000001  contract-00000001  00000000-0000-400…  contract-app-00000…  -       2026-01-01 00:00:0…
+  NAME                   ENVIRONMENT NAME  ENVIRONMENT ID     REPO ID            BRANCH  CREATED AT
+  contract-app-00000001  contract-000000…  00000000-0000-40…  contract-app-000…  -       2026-01-01 00:00:00 UTC
 
 ==== $ qits deployments list --environment 00000000-0000-4000-8000-000000000001 (exit 0)
   # an application deployed in an environment
   $ qits deployments list --environment 00000000-0000-4000-8000-000000000001
-  APPLICATION NAME       VERSION          STATUS  CREATED AT        FINISHED AT        ID                 DETAIL
-  contract-app-00000001  2026.101.120000  ACTIVE  2026-01-01 00:0…  2026-01-01 00:00…  00000000-0000-40…  -
+  APPLICATION NAME       VERSION        STATUS  CREATED AT        FINISHED AT              ID             DETAIL
+  contract-app-00000001  2026.101.120…  ACTIVE  2026-01-01 00:00  2026-01-01 00:00:00 UTC  00000000-000…  -
 
 ==== $ qits deployments resolver-drift (exit 0)
   # a private service whose resolvers drift

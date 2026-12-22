@@ -8,26 +8,28 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
 
 // Tape is one file: what a person does, a step a line.
 type Tape struct {
-	Name  string
-	steps []step
+	Name   string
+	folder string
+	steps  []step
 }
 
 type step struct{ verb, text string }
 
 // starts are the steps before which the command before ends.
-var starts = []string{"$", "open", "state"}
+var starts = []string{"$", "open", "state", "answer"}
 
 // keys are what `press` knows, besides Ctrl+ and a letter.
-var keys = map[string]string{"Enter": "\r", "Escape": "\x1b", "Up": "\x1b[A", "Down": "\x1b[B", "Backspace": "\x7f"}
+var keys = map[string]string{"Enter": "\r", "Escape": "\x1b", "Up": "\x1b[A", "Down": "\x1b[B", "Backspace": "\x7f", "PageUp": "\x1b[5~", "PageDown": "\x1b[6~"}
 
 func keyOf(name string) string {
-	if letter, ok := strings.CutPrefix(name, "Ctrl+"); ok && len(letter) == 1 && letter[0] >= 'A' && letter[0] <= 'Z' {
+	if letter, ok := strings.CutPrefix(name, "Ctrl+"); ok && len(letter) == 1 && letter[0] >= 'A' && letter[0] <= '_' {
 		return string(rune(letter[0] - 'A' + 1))
 	}
 	return keys[name]
@@ -52,6 +54,7 @@ func Read(folder string) ([]*Tape, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+		tape.folder = folder
 		tape.Name = strings.TrimSuffix(filepath.Base(file), ".tape")
 		tapes = append(tapes, tape)
 	}
@@ -70,19 +73,19 @@ func parse(text string) (*Tape, error) {
 		s := step{verb, strings.TrimSpace(rest)}
 		wrong := ""
 		switch s.verb {
-		case "$", "open", "state":
-			running = s.verb != "state"
-		case "see", "type", "press":
+		case "$", "open", "state", "answer":
+			running = s.verb == "$" || s.verb == "open"
+		case "see", "type", "press", "send", "close":
 			if !running {
 				wrong = "comes before a command"
 			}
 		default:
-			wrong = "is no step: a line begins with $, open, state, see, type or press"
+			wrong = "is no step: a line begins with $, open, state, answer, see, type, press, send or close"
 		}
 		if s.verb == "press" && keyOf(s.text) == "" {
 			wrong = "names no key"
 		}
-		if s.text == "" {
+		if s.text == "" && s.verb != "close" {
 			wrong = "says nothing"
 		}
 		if wrong != "" {
@@ -96,6 +99,8 @@ func parse(text string) (*Tape, error) {
 	return tape, nil
 }
 
+var redirection = regexp.MustCompile(`^[0-9]?>`)
+
 // Lines are the arguments of each qits that the tape runs, in the TUI too.
 func (t *Tape) Lines() [][]string {
 	var lines [][]string
@@ -108,7 +113,10 @@ func (t *Tape) Lines() [][]string {
 		}
 		var command []string
 		for _, word := range append(words(s.text), "|") {
-			if !slices.Contains([]string{"|", ";", "&&", "||"}, word) {
+			switch {
+			case redirection.MatchString(word):
+				continue
+			case !slices.Contains([]string{"|", ";", "&&", "||"}, word):
 				command = append(command, word)
 				continue
 			}

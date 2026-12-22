@@ -81,6 +81,11 @@ echo "$*" >> "$0.calls"
 case "$1$2" in
   things--output) printf 'SLUG  NAME\none   The first\ntwo   The second\n\nnot a row\n';;
   parts--thing)  printf 'STATE   THE ID  X\nLIVE    p1      y\nFAILED  p2      y\n';;
+  buildsshow)
+    [ "$3" = many ] || { echo "tui=$QITS_TUI"; echo "to stderr" >&2; exit 3; }
+    echo "the width is $QITS_TUI_WIDTH"
+    printf '%097d\n' 0 | tr 0 x
+    for i in $(seq 40); do echo "line $i"; done;;
   keep)   read value; echo "got ${#value} characters"; echo "argv=$*";;
   tap)    echo tick; sleep 60 & wait;;
   *)      echo "tui=$QITS_TUI"; echo "to stderr" >&2; exit 3;;
@@ -101,13 +106,15 @@ func newWorld(t *testing.T) *world {
 	}
 	r := &runner{program: func() string { return path }, changed: func() {}}
 	t.Cleanup(r.stop)
-	return &world{t, newApp(commands(), "qits tui · here", false, r), path}
+	a := newApp(commands(), "qits tui · here", false, r)
+	a.size = frame{width: 100, height: 30}
+	return &world{t, a, path}
 }
 
 var style = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
 func (w *world) screenText() string {
-	return style.ReplaceAllString(strings.Join(frame{100, 30, false}.render(w.view()), "\n"), "")
+	return style.ReplaceAllString(strings.Join(w.size.render(w.view()), "\n"), "")
 }
 
 // keys presses one key for each word; a word in quotes is typed.
@@ -184,12 +191,12 @@ func (w *world) names() string {
 
 func TestDrillingDownBuildsTheCommandLine(t *testing.T) {
 	w := newWorld(t)
-	w.shows("qits tui · here", "┌ qits ─", "builds            ▸ The builds.", " $ qits\n")
+	w.shows("qits tui · here", "┌ qits ─", "builds              ▸ The builds.", " $ qits\n")
 	if got := w.names(); got != "builds pick things parts tap keep opener loop as bs instep" {
 		t.Error("what is for CI stands last, and the screen itself is not there:", got)
 	}
 	w.on("builds show", "")
-	w.shows("┌ builds ▸ show ─", " $ qits builds show\n", "* <build>", "* --project", "  --limit             20", "RED GREEN", "--status            (any)")
+	w.shows("┌ builds ▸ show ─", " $ qits builds show\n", "* <build>", "* --project", "  --limit               20", "RED GREEN", "--status              (any)")
 	if got := w.names(); got != "<build> --project --status --logs --limit" {
 		t.Error("required ones first:", got)
 	}
@@ -204,11 +211,11 @@ func TestDrillingDownBuildsTheCommandLine(t *testing.T) {
 func TestMovingAndFiltering(t *testing.T) {
 	w := newWorld(t)
 	w.keys(`"j" "j" "k" down up up`)
-	w.shows("builds            ▸ The builds.")
+	w.shows("builds              ▸ The builds.")
 	w.keys("up")
-	w.shows("instep            ▸")
+	w.shows("instep              ▸")
 	w.keys(`"/" "pikc" backspace backspace`)
-	w.shows("/pi ┐", "pick              ▸ The pick.")
+	w.shows("/pi ┐", "pick                ▸ The pick.")
 	w.not("The builds.")
 	w.keys(`"q"`)
 	if w.quit {
@@ -222,6 +229,43 @@ func TestMovingAndFiltering(t *testing.T) {
 	}
 }
 
+// Whoever chose something with a filter is out of it: q quits again.
+func TestAChoiceEndsTheFilter(t *testing.T) {
+	w := newWorld(t)
+	w.keys(`"/" "tap"`)
+	w.shows("/tap ┐", "␛ leave the filter")
+	w.keys("enter")
+	w.shows("q quit")
+	w.keys(`"/" "filt" enter "x" enter`)
+	w.shows(" $ qits tap --filter x\n", "past", "--filter            ▸ x", "q quit")
+	w.on("builds show", "")
+	w.keys(`"/" "logs" enter`)
+	w.shows(" $ qits builds show --logs\n", "--logs              ▸ on", "q quit")
+	w.keys(`"q"`)
+	if !w.quit {
+		t.Error("q is no letter any more")
+	}
+}
+
+func TestScrolling(t *testing.T) {
+	w := newWorld(t)
+	w.on("builds show", "<build>")
+	w.keys(`enter "many" enter down enter "p" enter ctrl-r`)
+	w.until("30 above · PgUp · exit 0 ┐")
+	w.shows("│ line 40 ")
+	w.keys("page-up")
+	w.shows("18 above · PgUp · 12 below · PgDn · exit 0 ┐", "│ line 16 ", "│ line 28 ")
+	w.not("line 29 ")
+	w.keys("page-up page-up page-up")
+	w.shows(" output ", "│ the width is 95 ", "│ xx  ", "│ line 10 ")
+	w.not("above")
+	w.keys("page-down page-down page-down")
+	w.shows("│ line 40 ")
+	w.not("below")
+	w.keys("page-up ctrl-r") // a new run shows its end
+	w.until("30 above · PgUp · exit 0 ┐")
+}
+
 func TestEditing(t *testing.T) {
 	w := newWorld(t)
 	w.on("builds show", "--status")
@@ -231,7 +275,7 @@ func TestEditing(t *testing.T) {
 	w.shows("gre ┐", "▸ GREEN")
 	w.not("RED")
 	w.keys("enter")
-	w.shows(" $ qits builds show --status GREEN\n", "--status          ▸ GREEN")
+	w.shows(" $ qits builds show --status GREEN\n", "--status            ▸ GREEN")
 	w.keys(`enter down escape enter "blue" enter`)
 	w.shows(" $ qits builds show --status GREEN\n") // Esc, and what is no value, change nothing
 
@@ -258,7 +302,7 @@ func TestThePlatformFillsAList(t *testing.T) {
 	}
 	w.on("pick", "--part")
 	w.keys("enter")
-	w.shows("pick --thing first", "--thing           ▸")
+	w.shows("pick --thing first", "--thing             ▸")
 	if got := w.calls(); got[0] != "" {
 		t.Error("nothing was to be asked:", got)
 	}
@@ -365,7 +409,7 @@ func TestRunning(t *testing.T) {
 	w.shows("pick a command first")
 	w.on("builds show", "")
 	w.keys(`"/" "lim" ctrl-r`)
-	w.shows("<build> is required", "<build>           ▸")
+	w.shows("<build> is required", "<build>             ▸")
 	w.keys(`enter "1" enter down enter "p" enter ctrl-r`)
 	w.until(" exit 3 ┐")
 	w.shows("tui=0", "to stderr")

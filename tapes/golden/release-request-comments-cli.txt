@@ -1,0 +1,52 @@
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 comments --request 00000000-0000-4000-8000-000000000011 --include-read (exit 0)
+  # a release request with a review thread
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 comments --request 00000000-0000-4000-8000-000000000011 --include-read
+  Review threads of csa-rr-1 (1):
+
+  Thread 00000000-0000-4000-8000-000000000031  open  src/app.go:3-4
+    a-person  2026-01-01 00:00:00 UTC
+      Why does the handler not check the caller?
+
+==== $ echo '{"body": "Why is the timeout 60s here?"}' | qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 comments create --request 00000000-0000-4000-8000-000000000011 (exit 0)
+  $ echo '{"body": "Why is the timeout 60s here?"}' | qits release-request --project 00000000-0000-4000-8000-000
+  000000001 --repository 00000000-0000-4000-8000-000000000002 comments create --request 00000000-0000-4000-8000-
+  000000000011
+  Started thread 00000000-0000-4000-8000-000000000012 on csa-rr-1.
+  Thread 00000000-0000-4000-8000-000000000012  open  src/app.go:3-4
+    a-person  2026-01-01 00:00:00 UTC
+      Why does the handler not check the caller?
+
+==== $ echo '{"body": "Fixed in the next push."}' | qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 comments create --request 00000000-0000-4000-8000-000000000011 --thread 00000000-0000-4000-8000-000000000031 (exit 0)
+  $ echo '{"body": "Fixed in the next push."}' | qits release-request --project 00000000-0000-4000-8000-00000000
+  0001 --repository 00000000-0000-4000-8000-000000000002 comments create --request 00000000-0000-4000-8000-00000
+  0000011 --thread 00000000-0000-4000-8000-000000000031
+  Replied on thread 00000000-0000-4000-8000-000000000031 of csa-rr-1: comment 00000000-0000-4000-8000-0000000000
+  33.
+
+==== $ echo '{"body": "Fixed."}' | qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 comments update --request 00000000-0000-4000-8000-000000000011 --thread 00000000-0000-4000-8000-000000000031 --comment 00000000-0000-4000-8000-000000000032 (exit 0)
+  $ echo '{"body": "Fixed."}' | qits release-request --project 00000000-0000-4000-8000-000000000001 --repository
+   00000000-0000-4000-8000-000000000002 comments update --request 00000000-0000-4000-8000-000000000011 --thread
+  00000000-0000-4000-8000-000000000031 --comment 00000000-0000-4000-8000-000000000032
+  Edited comment 00000000-0000-4000-8000-000000000032 on thread 00000000-0000-4000-8000-000000000031 of csa-rr-1
+   (revision 2).
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 comments resolve --request 00000000-0000-4000-8000-000000000011 --thread 00000000-0000-4000-8000-000000000031 (exit 0)
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 comments resolve --request 00000000-0000-4000-8000-000000000011 --thread 00000000-0000-4000-8000-000
+  000000031
+  Resolved thread 00000000-0000-4000-8000-000000000031 of csa-rr-1.
+  Thread 00000000-0000-4000-8000-000000000031  resolved by a-person  src/app.go:3-4
+    a-person  2026-01-01 00:00:00 UTC
+      Why does the handler not check the caller?
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 comments unresolve --request 00000000-0000-4000-8000-000000000011 --thread 00000000-0000-4000-8000-000000000031 (exit 0)
+  # a release request with a resolved review thread
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 comments unresolve --request 00000000-0000-4000-8000-000000000011 --thread 00000000-0000-4000-8000-0
+  00000000031
+  Reopened thread 00000000-0000-4000-8000-000000000031 of csa-rr-1.
+  Thread 00000000-0000-4000-8000-000000000031  open  src/app.go:3-4
+    a-person  2026-01-01 00:00:00 UTC
+      Why does the handler not check the caller?
+

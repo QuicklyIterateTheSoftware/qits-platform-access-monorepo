@@ -1,0 +1,36 @@
+==== $ qits artifacts apk list (exit 0)
+  # an apk with two versions
+  $ qits artifacts apk list
+  NAME          LATEST    VERSION CODE  VERSIONS
+  contract-apk  2026.2.0  2             2
+
+==== $ qits artifacts apk list --name contract-apk (exit 0)
+  $ qits artifacts apk list --name contract-apk
+  VERSION   VERSION CODE  SIZE  CERTIFICATE SHA-256                                      PUBLISHED
+  2026.2.0  2             21 B  0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a…  2026-01-01 00:00:00 UTC
+  2026.1.0  1             21 B  0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a…  2026-01-01 00:00:00 UTC
+
+==== $ qits artifacts apk download --name contract-apk --out . (exit 1)
+  $ qits artifacts apk download --name contract-apk --out .
+  The downloaded contract-apk 2026.2.0 is sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b85
+  5, not the sha256:d476d05882193503605be40bd50d5fda9add4046e618f807e6449506180c618f the store lists; nothing wa
+  s written.
+
+==== $ qits artifacts fetch deployed-pacts --provider contract-provider-service --out pacts (exit 0)
+  # a provider whose deployed consumers publish pacts
+  $ qits artifacts fetch deployed-pacts --provider contract-provider-service --out pacts
+  fetched contract-service pact 2026.1028.235307 for deployed 2026.1030.192107, 2026.1029.90000
+  fetched contract-service pact 2026.1030.200000 for deployed 2026.1030.204903
+  fetched 2 pacts for contract-provider-service into pacts
+
+==== $ find pacts -type f | sort (exit 0)
+  $ find pacts -type f | sort
+  pacts/contract-service/2026.1028.235307/contract-service_contract-provider-service.json
+  pacts/contract-service/2026.1030.200000/contract-service_contract-provider-service.json
+
+==== $ mkdir -p .baselines/docs; echo "sha256:dbad7c2701e125722e05e741d19bb137366b03b33a86e531c743c144638eb7ee 18" > .baselines/docs/a.png.ref; qits artifacts baselines pull --verbose (exit 0)
+  $ mkdir -p .baselines/docs; echo "sha256:dbad7c2701e125722e05e741d19bb137366b03b33a86e531c743c144638eb7ee 18"
+  > .baselines/docs/a.png.ref; qits artifacts baselines pull --verbose
+  downloaded docs/a.png
+  1 references, 1 downloaded, 0 already there
+

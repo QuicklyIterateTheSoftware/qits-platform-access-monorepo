@@ -1,0 +1,65 @@
+==== $ qits targets list (exit 0)
+  # a connected target with leases
+  $ qits targets list
+  NAME  CONNECTED  VERSION      SLOTS        RELEASE MEMORY  LOGIN        QUARANTINED  MAINTENANCE  HOST CLEANUP
+  lab   yes        frozen-tok…  ws 1/2, de…  -               claude:PRE…  no           -            OWN
+  Not shown, for the terminal is too narrow: CAPABILITIES.
+
+==== $ qits targets leases (exit 0)
+  $ qits targets leases
+  ID                                    TYPE       OWNER       WORK   STATE    RELEASE MEMORY  DETAIL  RESOLVERS
+  00000000-0000-4000-8000-000000000003  DESK       qits-proj…  -      RUNNING  -               -       default
+  00000000-0000-4000-8000-000000000005  WORKSPACE  qits-work…  ws-17  RUNNING  -               -       default
+  Not shown, for the terminal is too narrow: REQUESTED.
+
+==== $ qits targets show --target lab (exit 0)
+  kimi login command                -
+  quarantined                       no
+  registered                        yes at 2026-01-01 00:00:00 UTC
+  last seen                         2026-01-01 00:00:00 UTC
+  last health check                 never
+  oom kills                         node -, kernel -
+  node memory reserve               2.0 GiB
+  release memory                    none
+  git mirror                        no
+  artifacts mirror                  no
+  image mirror                      no
+  host cleanup                      OWN
+  maintenance                       yes, ad hoc since 2026-01-01 00:00:00 UTC, until ended, leases drain, set by
+   an-operator: kernel upgrade
+  maintenance window                from 2026-01-01 00:00:00 UTC, until ended, leases drain, set by an-operator:
+   kernel upgrade
+  runner image                      - (follows the service pin)
+  runner pin                        frozen-token-1, SERVICE
+  runner pin image                  registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
+  created                           2026-01-01 00:00:00 UTC
+  capability arch                   amd64
+  capability buildkit               yes
+  capability credentialVolume       qits-system-runner-dot-claude-00000000
+  capability docker                 yes
+  capability engineId               ENGINE-1
+  capability hostname               node-1
+  capability os                     linux
+  capability releaseIsolation       yes
+  capability slots                  4
+
+==== $ qits targets work-volumes list (exit 0)
+  $ qits targets work-volumes list
+  OWNER                      WORK KEY  TARGET  VOLUME                                  PURGING SINCE
+  qits-workspaces-goservice  ws-17     lab     qits-system-runner-work-ws-17-00000000  -
+
+==== $ qits targets list (exit 0)
+  # no target
+  $ qits targets list
+  Nothing to show.
+
+==== $ qits targets create --name lab (exit 0)
+  $ qits targets create --name lab
+  curl -fsSL https://public.qits.wohlben.eu/onboarding | sudo env QITS_ONBOARDING_TOKEN='qits_onb_t_suite-000000
+  0000000000000000000000000000001' QITS_SYSTEM_RUNNER_URL='https://system.qits.wohlben.eu' QITS_SYSTEM_RUNNER_ID
+  ='00000000-0000-4000-8000-000000000003' QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_R
+  UNNER_SLOTS='3' sh
+  Install line for target lab (00000000-0000-4000-8000-000000000003): shown only this once. Run it on the target
+  's own machine; it installs the runner, which registers with it once. Lost, `qits targets rotate-token --targe
+  t lab` makes a new one.
+

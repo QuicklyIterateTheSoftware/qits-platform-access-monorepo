@@ -1,16 +1,16 @@
 ==== $ qits tui
    qits tui · qits.example.test · signed in as jordan
    ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
-   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
-   │   deployments         The deployer, qits-deployments.                                                     │
-   │   events              Commands: names, show.                                                              │
-   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
-   │   maintenance         Jobs of qits-maintenance.                                                           │
-   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
-   │   observe             Commands: issues, rules, sources, store.                                            │
-   │   onboarding          Commands: audit, tokens.                                                            │
-   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -22,10 +22,10 @@
 ==== type /orchestrator, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ orchestrator ─────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   processes         ▸ List every technical process the orchestrator knows: its kind, its name, whether it │
-   │   run                 Show one execution: its status, trigger and summary, and each of its steps with its │
-   │   runs                List one kind's executions, newest first: id, status, what started it (a person or  │
-   │   start               Start an execution of one process now, beside its schedule, and print its id.       │
+>  │   processes           ▸ List every technical process the orchestrator knows: its kind, its name, whether  │
+   │   run                   Show one execution: its status, trigger and summary, and each of its steps with i │
+   │   runs                  List one kind's executions, newest first: id, status, what started it (a person o │
+   │   start                 Start an execution of one process now, beside its schedule, and print its id.     │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -39,7 +39,7 @@
 ==== type /processes, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ orchestrator ▸ processes ─────────────────────────────────────────────────────────────────────────────────┐
->  │   --output          ▸ table                table json                                                     │
+>  │   --output            ▸ table                table json                                                   │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -53,7 +53,7 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ orchestrator ▸ processes ─────────────────────────────────────────────────────────────────────────────────┐
->  │   --output          ▸ table                table json                                                     │
+>  │   --output            ▸ table                table json                                                   │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │

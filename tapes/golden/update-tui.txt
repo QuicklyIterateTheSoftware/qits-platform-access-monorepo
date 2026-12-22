@@ -1,16 +1,16 @@
 ==== $ qits tui
    qits tui · qits.example.test · signed in as jordan
    ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
-   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
-   │   deployments         The deployer, qits-deployments.                                                     │
-   │   events              Commands: names, show.                                                              │
-   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
-   │   maintenance         Jobs of qits-maintenance.                                                           │
-   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
-   │   observe             Commands: issues, rules, sources, store.                                            │
-   │   onboarding          Commands: audit, tokens.                                                            │
-   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -22,7 +22,7 @@
 ==== type /update, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ update ───────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   --check           ▸ (any)                                                                               │
+>  │   --check             ▸ (any)                                                                             │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -36,7 +36,7 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ update ───────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   --check           ▸ (any)                                                                               │
+>  │   --check             ▸ (any)                                                                             │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -44,8 +44,9 @@
    $ qits update
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 1 ┐
    │ The store at https://registry.qits.example.test/artifacts/api/repositories/daemons/daemons names no relea │
+   │ sed version of qits-platform-access-cli.                                                                  │
    │                                                                                                           │
-  (11 more rows like this)
+  (10 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)

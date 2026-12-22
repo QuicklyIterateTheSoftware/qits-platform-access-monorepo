@@ -1,16 +1,16 @@
 ==== $ qits tui
    qits tui · qits.example.test · signed in as jordan
    ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
-   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
-   │   deployments         The deployer, qits-deployments.                                                     │
-   │   events              Commands: names, show.                                                              │
-   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
-   │   maintenance         Jobs of qits-maintenance.                                                           │
-   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
-   │   observe             Commands: issues, rules, sources, store.                                            │
-   │   onboarding          Commands: audit, tokens.                                                            │
-   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -22,13 +22,16 @@
 ==== type /targets, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ targets ──────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   docker            ▸ A target's own docker containers and volumes: list and inspect them, read a contain │
-   │   leases              The leases a target or a slot type holds: list them, show one or end one.           │
-   │   swarm-services      List the services of the platform's own swarm: each service's name, mode, running a │
-   │   usage               Every target's live use, one row per node: whether its runner is online, CPU busy,  │
-   │   work-volumes        The volumes that keep a piece of work's state on the target it ran on: read them, b │
-   │                                                                                                           │
-  (4 more rows like this)
+>  │   create              ▸ Declare a target and print the line that installs its runner, with a one-time reg │
+   │   delete                Decommission a target: retire its runner and give its credentials back.           │
+   │   docker                A target's own docker containers and volumes: list and inspect them, read a conta │
+   │   greenlight            Lift a target's quarantine. The service quarantines a target itself, after a fail │
+   │   healthcheck           Ask a connected target for a health check now. The result arrives with a later `q │
+   │   leases                Leases, oldest first: filter by target, slot type (workspace, desk or release) or │
+   │   list                  Every target, by name: connected (yes, no, or upgrading: its runner takes no new  │
+   │   login-check           Ask a connected target to probe its credential volume's sign-in again. The result │
+   │   maintenance           A target's maintenance windows. While a window holds a target, it is granted no n │
+   │   recalculate           Work a target's slots total out again now, from its memory, the operator's slots  │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits targets
@@ -40,7 +43,7 @@
 ==== type /usage, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ targets ▸ usage ──────────────────────────────────────────────────────────────────────────────────────────┐
->  │   --output          ▸ table                table json                                                     │
+>  │   --output            ▸ table                table json                                                   │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -54,17 +57,19 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ targets ▸ usage ──────────────────────────────────────────────────────────────────────────────────────────┐
->  │   --output          ▸ table                table json                                                     │
+>  │   --output            ▸ table                table json                                                   │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits targets usage
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ NAME  ONLINE  CONNECTION STATE  CPU BUSY PERCENT  CPU CORES  MEMORY USED BYTES  MEMORY TOTAL BYTES  RELEA │
-   │ lab   yes     CONNECTED         42.5              16         12884901888        34359738368         4000  │
+   │ NAME  ONLINE  CONNECTION…  CPU BUSY P…  CPU CORES  MEMORY USED…  MEMORY TOTA…  RELEASE MEM…  RELEASE MEM… │
+   │ lab   yes     CONNECTED    42.5         16         12884901888   34359738368   4000          8000         │
+   │ Not shown, for the terminal is too narrow: STORAGE USED BYTES, STORAGE TOTAL BYTES, LEASES RUNNING, LEASE │
+   │ S QUEUED, SAMPLED AT.                                                                                     │
    │                                                                                                           │
-  (10 more rows like this)
+  (8 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)

@@ -1,0 +1,22 @@
+==== $ qits egress grants list (exit 0)
+  # an egress grant table with a project route
+  $ qits egress grants list
+  PRINCIPAL                                     ROUTE    TARGET         SECRET         INJECT      METHODS
+  project:00000000-0000-4000-8000-000000000001  portal   https://port…  PROJECT_CONT…  cookie:sid  GET, HEAD
+  application:qits-edge                         hetzner  https://api.…  HETZNER_DNS    bearer      DELETE, GET,…
+  Not shown, for the terminal is too narrow: VERSION.
+
+==== $ qits egress grants list (exit 0)
+  # an empty egress grant table
+  $ qits egress grants list
+  Nothing to show.
+
+==== $ qits egress forward --listen 127.0.0.1:0 2>&1 | (trap '' INT; sed -u 's/127.0.0.1:[0-9]*/(address)/')
+  $ qits egress forward --listen 127.0.0.1:0 2>&1 | (trap '' INT; sed -u 's/127.0.0.1:[0-9]*/(address)/')
+  2026-01-01T12:00:00+00:00 qits egress forward: listening on (address), forwarding to qits-egress
+
+==== press Ctrl+C (exit 0)
+  $ qits egress forward --listen 127.0.0.1:0 2>&1 | (trap '' INT; sed -u 's/127.0.0.1:[0-9]*/(address)/')
+  2026-01-01T12:00:00+00:00 qits egress forward: listening on (address), forwarding to qits-egress
+  ^C2026-01-01T12:00:00+00:00 qits egress forward: stopped
+

@@ -1,16 +1,16 @@
 ==== $ qits tui
    qits tui · qits.example.test · signed in as jordan
    ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-mcp         ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.         │
-   │   artifacts           The platform's artifacts store, qits-artifacts.                                     │
-   │   deployments         The deployer, qits-deployments.                                                     │
-   │   events              Commands: names, show.                                                              │
-   │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as its inspir │
-   │   maintenance         Jobs of qits-maintenance.                                                           │
-   │   network-access      Reach the platform's private apps from this workstation: `up` runs the network-acce │
-   │   observe             Commands: issues, rules, sources, store.                                            │
-   │   onboarding          Commands: audit, tokens.                                                            │
-   │   orchestrator        The technical processes of qits-orchestrator, such as garbage collection, the manif │
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -22,12 +22,16 @@
 ==== type /observe, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ observe ──────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   issues            ▸ Stored error issues: every ERROR log of a platform service, folded by its fingerpri │
-   │   rules               Metric rules: the thresholds a deployed repository declares over its own metrics, e │
-   │   sources             List the buckets qits-observability holds telemetry in: each one's key, kind (SERVI │
-   │   store               Show the telemetry buffer's own state: since when it runs, its size and limits, how │
-   │                                                                                                           │
-  (5 more rows like this)
+>  │   errors              ▸ Recent errors in one bucket, grouped by trace: spans with an error status, their  │
+   │   issues                Stored error issues: every ERROR log of a platform service, folded by its fingerp │
+   │   memory                Container memory per service, from the daily memory table qits-observability keep │
+   │   metrics               The latest value of every metric series in one bucket: name, type, value, unit, s │
+   │   query                 Print the logs, spans and metrics qits-observability still holds for a window of  │
+   │   rules                 Metric rules: the thresholds a deployed repository declares over its own metrics, │
+   │   slow-spans            Spans in one bucket that took at least --threshold-ms, slowest first: duration, s │
+   │   sources               List the buckets qits-observability holds telemetry in: each one's key, kind (SER │
+   │   store                 Show the telemetry buffer's own state: since when it runs, its size and limits, h │
+   │ * --filter                                                                                                │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits observe
@@ -39,10 +43,11 @@
 ==== type /issues, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ observe ▸ issues ─────────────────────────────────────────────────────────────────────────────────────────┐
->  │   dismiss           ▸ Dismiss an error issue: it is closed until its fingerprint occurs again, when it op │
-   │   list                The stored error issues, the last seen first: fingerprint, state, service, how ofte │
+>  │   dismiss             ▸ Dismiss an error issue: it is closed until its fingerprint occurs again, when it  │
+   │   list                  The stored error issues, the last seen first: fingerprint, state, service, how of │
+   │   show                  One error issue in full: state, service, first and last version, code location, f │
    │                                                                                                           │
-  (7 more rows like this)
+  (6 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits observe issues
@@ -54,10 +59,10 @@
 ==== type /list, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ observe ▸ issues ▸ list ──────────────────────────────────────────────────────────────────────────────────┐
->  │   --limit           ▸ (any)                                                                               │
-   │   --service           (any)                                                                               │
-   │   --state             (any)                OPEN DISMISSED ALL                                             │
-   │   --output            table                table json                                                     │
+>  │   --limit             ▸ (any)                                                                             │
+   │   --service             (any)                                                                             │
+   │   --state               (any)                OPEN DISMISSED ALL                                           │
+   │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -71,19 +76,19 @@
 ==== press Ctrl+R
    qits tui · qits.example.test · signed in as jordan
    ┌ observe ▸ issues ▸ list ──────────────────────────────────────────────────────────────────────────────────┐
->  │   --limit           ▸ (any)                                                                               │
-   │   --service           (any)                                                                               │
-   │   --state             (any)                OPEN DISMISSED ALL                                             │
-   │   --output            table                table json                                                     │
+>  │   --limit             ▸ (any)                                                                             │
+   │   --service             (any)                                                                             │
+   │   --state               (any)                OPEN DISMISSED ALL                                           │
+   │   --output              table                table json                                                   │
    │                                                                                                           │
   (5 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits observe issues list
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ FINGERPRINT                       STATE  SERVICE NAME  OCCURRENCES  LAST SEEN                EXCEPTION TY │
-   │ fedcba9876543210fedcba9876543210  OPEN   qits-example  1            2026-01-01 00:00:00 UTC  -            │
-   │ 0123456789abcdef0123456789abcdef  OPEN   qits-example  3            2026-01-01 00:00:00 UTC  java.lang.Il │
+   │ FINGERPRINT                       STATE  SERVICE NAME  OCCURRENC…  LAST SEEN   EXCEPTION TYPE  MESSAGE    │
+   │ fedcba9876543210fedcba9876543210  OPEN   qits-example  1           2026-01-01  -               nightly e… │
+   │ 0123456789abcdef0123456789abcdef  OPEN   qits-example  3           2026-01-01  java.lang.Ill…  invoice s… │
    │                                                                                                           │
   (9 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

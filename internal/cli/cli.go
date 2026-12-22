@@ -40,6 +40,9 @@ type App struct {
 	Terminal bool // In is one
 	Out, Err io.Writer
 	Width    int // of the terminal Out is; 0 when Out is none
+	// Person: somebody reads Err on a screen, where a long help would push the
+	// error away.
+	Person   bool
 	Platform *platform.Platform
 	Store    *index.Store
 	Version  string
@@ -314,14 +317,25 @@ func (a *App) outOfStep(ctx context.Context, c *index.Command, err error) error 
 	return err
 }
 
-// fail prints the error, with the usage when the line was wrong.
+// fail prints the error, with the help when the line was wrong. A person gets
+// the help only when they named no command.
 func (a *App) fail(err error) int {
 	message, exit := Explain(err)
+	var usage *command.UsageError
+	wrong := errors.As(err, &usage)
+	last := wrong && a.Person && usage.Node.Command == nil && !usage.Unknown
+	if last {
+		usage.Node.Help(a.Err)
+		message = "\n" + message
+	}
 	if message != "" {
 		fmt.Fprintln(a.Err, message)
 	}
-	var usage *command.UsageError
-	if errors.As(err, &usage) {
+	switch {
+	case last || !wrong:
+	case a.Person:
+		usage.Node.Usage(a.Err)
+	default:
 		usage.Node.Help(a.Err)
 	}
 	return exit

@@ -29,7 +29,7 @@ func Command(commands func() (*catalog.Command, error)) handwritten.Command {
 			Summary: "Pick a command instead of remembering it: an interactive screen over every qits command.",
 			Notes: []string{
 				"The upper half is the picker: the commands, then the options of the one chosen, with the values the platform can offer. The command being built is shown between the halves, so the screen also teaches the command line. The lower half is the output of what was run.",
-				"Keys: arrows or k/j move, Enter chooses, Esc goes back, / filters, Ctrl-R runs, Ctrl-C stops a run, Ctrl-P shows this session's history, q quits.",
+				"Keys: arrows or k/j move, Enter chooses, Esc goes back, / filters, Ctrl-R runs, Ctrl-C stops a run, PgUp and PgDn scroll the output, Ctrl-P shows this session's history, q quits. Esc leaves a filter; there q is a letter.",
 				"Needs an interactive terminal of at least 80x24. In a pipe or a CI step it says so and exits 2.",
 				"It runs a command by starting this same program again, so a run behaves exactly as it does when typed.",
 			},
@@ -126,6 +126,7 @@ func show(ctx context.Context, in, out *os.File, a *app, changed <-chan struct{}
 		if err != nil {
 			return nil // the terminal is gone
 		}
+		a.size = frame{width: width, height: height}
 		p.paint(a.view(), width, height)
 		select {
 		case <-ctx.Done():

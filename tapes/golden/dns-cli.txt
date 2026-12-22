@@ -1,0 +1,22 @@
+==== $ qits dns records (exit 0)
+  $ qits dns records
+  NAME                   EXPOSURE  ENV  APPLICATION  TARGET   SOURCE      ZONE         TUNNEL       OVERLAY
+  ci.qits.example.test   private   dev  qits-ci      service  deployment  -            A 10.231.0…  A 10.231.0.9
+  idp.qits.example.test  public    dev  qits-idp     node     platform    A 203.0.11…  A 203.0.11…  A 203.0.113…
+
+==== $ qits dns records --application qits-ci (exit 0)
+  $ qits dns records --application qits-ci
+  NAME                  EXPOSURE  ENV  APPLICATION  TARGET   SOURCE      ZONE  TUNNEL        OVERLAY
+  ci.qits.example.test  private   dev  qits-ci      service  deployment  -     A 10.231.0.9  A 10.231.0.9
+
+==== $ qits dns shadow --check (exit 3)
+  $ qits dns shadow --check
+  zone mode  shadow
+  zone pass  2026-01-01 00:00:00 UTC
+
+  ZONE    NAME                   TYPE  VALUES       EXPOSURE  EXPECTED
+  create  idp.qits.example.test  A     203.0.113.9  public    a new service
+  delete  old.qits.example.test  A     203.0.113.9  public    -
+
+  Changes of the zone: 2. Not expected: 1.
+

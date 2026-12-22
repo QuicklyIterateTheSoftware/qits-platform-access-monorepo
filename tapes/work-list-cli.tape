@@ -1,0 +1,8 @@
+state an epic in detail
+$ qits work list --project 00000000-0000-4000-8000-00000000000e
+$ qits work list --project 00000000-0000-4000-8000-00000000000e --archetype epic -o json | head -n 25
+$ qits work details --entity contract-00000001-1
+state a project with no work
+$ qits work list --project 00000000-0000-4000-8000-000000000001
+state no entity with the given id
+$ qits work details --entity 00000000-0000-4000-8000-000000000001

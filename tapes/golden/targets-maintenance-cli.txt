@@ -1,0 +1,49 @@
+==== $ qits targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until 2h --reason "kernel upgrade" (exit 0)
+  # a connected target
+  $ qits targets maintenance start --target 00000000-0000-4000-8000-000000000001 --until 2h --reason "kernel upg
+  rade"
+  Target 00000000-0000-4000-8000-000000000001 is in maintenance, until 2026-01-01 00:00:00 UTC. It gets no new l
+  ease; its running leases finish.
+
+==== $ qits targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days SAT,SUN --start 22:00 --end 06:00 --zone Europe/Berlin --reason "nightly backups" (exit 0)
+  # a target in maintenance
+  $ qits targets maintenance schedule add --target 00000000-0000-4000-8000-000000000001 --days SAT,SUN --start 2
+  2:00 --end 06:00 --zone Europe/Berlin --reason "nightly backups"
+  Added the maintenance schedule 00000000-0000-4000-8000-000000000003 to target 00000000-0000-4000-8000-00000000
+  0001: Sat,Sun 22:00-06:00 Europe/Berlin, next 2026-01-01 00:00:00 UTC.
+
+==== $ qits targets maintenance end --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits targets maintenance end --target 00000000-0000-4000-8000-000000000001
+  Ended the maintenance window of target 00000000-0000-4000-8000-000000000001. It is out of maintenance.
+
+==== $ qits targets maintenance schedule list --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a target with a maintenance schedule
+  $ qits targets maintenance schedule list --target 00000000-0000-4000-8000-000000000001
+  ID                                    DAYS  START  END    ZONE        NEXT START        REASON      CREATED BY
+  00000000-0000-4000-8000-000000000003  Sat   22:00  06:00  Europe/Be…  2026-01-01 00:00  nightly b…  an-operat…
+
+==== $ qits targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001 --schedule 00000000-0000-4000-8000-000000000003 (exit 0)
+  $ qits targets maintenance schedule remove --target 00000000-0000-4000-8000-000000000001 --schedule 00000000-0
+  000-4000-8000-000000000003
+  Removed the maintenance schedule from target 00000000-0000-4000-8000-000000000001.
+
+==== $ qits targets runner-image set --target 00000000-0000-4000-8000-000000000001 --image registry.qits.example.test/qits/qits-system-runner:2026.1 (exit 0)
+  # a target pinned to its own runner image
+  $ qits targets runner-image set --target 00000000-0000-4000-8000-000000000001 --image registry.qits.example.te
+  st/qits/qits-system-runner:2026.1
+  Target 00000000-0000-4000-8000-000000000001 is pinned to its own runner image.
+  id                00000000-0000-4000-8000-000000000001
+  runner version    2026.1023.1
+  runner image      registry.qits.wohlben.eu/qits/qits-system-runner:2026.1223.7
+  runner pin        2026.1223.7, TARGET
+  runner pin image  registry.qits.wohlben.eu/qits/qits-system-runner:2026.1223.7
+
+==== $ qits targets runner-image clear --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits targets runner-image clear --target 00000000-0000-4000-8000-000000000001
+  Target 00000000-0000-4000-8000-000000000001 follows the service pin.
+  id                00000000-0000-4000-8000-000000000001
+  runner version    2026.1023.1
+  runner image      -
+  runner pin        frozen-token-1, SERVICE
+  runner pin image  registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
+

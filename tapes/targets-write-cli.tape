@@ -1,0 +1,15 @@
+state a registered runner
+$ qits targets rotate-token --target 00000000-0000-4000-8000-000000000001
+state a connected target
+$ qits targets update --target 00000000-0000-4000-8000-000000000001 --reserved-workspace 2 --reserved-desk 1
+$ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001
+$ qits targets login-check --target 00000000-0000-4000-8000-000000000001
+state a target sized by its memory
+$ qits targets recalculate --target 00000000-0000-4000-8000-000000000001
+state a target keeping a node mirror
+$ qits targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git
+state a quarantined target
+$ qits targets greenlight --target 00000000-0000-4000-8000-000000000001
+state a declared target
+$ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001
+$ qits targets delete --target 00000000-0000-4000-8000-000000000001

@@ -26,8 +26,8 @@
 
 ==== $ qits work dossier assets --entity contract-00000001-1 (exit 0)
   $ qits work dossier assets --entity contract-00000001-1
-  ID                                    KIND   LABEL           PAGE IDS         CREATED AT       MARKDOWN
-  00000000-0000-4000-8000-000000000007  IMAGE  Export data f…  00000000-0000-…  2026-01-01 00:…  ![Export data…
+  ID                                    KIND   LABEL         PAGE IDS      CREATED AT               MARKDOWN
+  00000000-0000-4000-8000-000000000007  IMAGE  Export data…  00000000-00…  2026-01-01 00:00:00 UTC  ![Export da…
 
 ==== $ qits work dossier inline --entity contract-00000001-1 --kind IMAGE --source 00000000-0000-4000-8000-000000000003 (exit 0)
   # an epic with a sketch to inline

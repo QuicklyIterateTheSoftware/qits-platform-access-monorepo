@@ -1,0 +1,72 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
+   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
+   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
+   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /dns, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ dns ──────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   records             ▸ List every name qits-dns knows, sorted by name: its exposure, environment and app │
+   │   shadow                Show the shadow report: what the last zone pass wrote (write mode) or would write │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits dns
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /records, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ dns ▸ records ────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --application       ▸ (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits dns records
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ dns ▸ records ────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --application       ▸ (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits dns records
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ NAME                   EXPOSURE  ENV  APPLICATI…  TARGET   SOURCE      ZONE        TUNNEL      OVERLAY    │
+   │ ci.qits.example.test   private   dev  qits-ci     service  deployment  -           A 10.231.…  A 10.231.… │
+   │ idp.qits.example.test  public    dev  qits-idp    node     platform    A 203.0.1…  A 203.0.1…  A 203.0.1… │
+   │                                                                                                           │
+  (9 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  $ qits tui
+

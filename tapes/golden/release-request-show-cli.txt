@@ -1,0 +1,55 @@
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 dependencies --request 00000000-0000-4000-8000-000000000011 (exit 0)
+  # a release request carrying a dependency bump
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 dependencies --request 00000000-0000-4000-8000-000000000011
+  MANIFEST      DEPENDENCY           FROM → TO                           VERSION  RELEASE REQUEST  TICKETS
+  package.json  @qits/ui-components  2026.1201.90000 → 2026.1209.120000  -        -                -
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 builds --request 00000000-0000-4000-8000-000000000011 (exit 0)
+  # a release request folded again after its release failed
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 builds --request 00000000-0000-4000-8000-000000000011
+  FOLD        CURRENT  FOLDED                   BUILD  RELEASE                 PHASES                   ATTEMPTS
+  0000000000  yes      2026-01-01 00:00:00 UTC  GREEN  -                       QA SUCCESS, PUBLISH PE…  1
+  0000000000  no       2026-01-01 00:00:00 UTC  GREEN  2026.1208.164100 FAIL…  QA SUCCESS, PUBLISH FA…  1
+
+  Fold 0000000000 (current)
+  ATTEMPT  WORKTREE           KIND  GEN  SHA         STEPS        CREATED
+  1        rel/csa-rr-1/fold  FOLD  2    0000000000  4 SUCCEEDED  2026-01-01 00:00:00 UTC
+
+  Fold 0000000000: Main moved since the fold: the request folds again.
+  ATTEMPT  WORKTREE           KIND  GEN  SHA         STEPS  CREATED
+  3        rel/csa-rr-1/fold  FOLD  1    0000000000  -      2026-01-01 00:00:00 UTC
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 parity (exit 0)
+  # a project whose mirrored apps released parity reports
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 parity
+  Parity of contract-suite-app (csa-rr-1 at 000000000000) with contract-suite-cli at release 2026.1208.170000: 3
+   unmatched, 2 ignored.
+  Compared with the release 2026.1209.104500 (3 unmatched): 1 added, 1 closed.
+
+  Added by this fold:
+  STATUS     PROVIDER        OPERATION        MADE BY          LACKED BY        INTRODUCED       ACTIONS  REASON
+  unmatched  qits-release-…  getReleaseRequ…  contract-suite…  contract-suite…  a46c2d33e qits…  -        -
+
+  Closed by this fold:
+  NOW      PROVIDER              OPERATION                  MADE BY             INTRODUCED
+  matched  qits-release-service  listReleaseRequestThreads  contract-suite-app  f35b1c22d qits-3639
+
+  Every entry:
+  STATUS     PROVIDER       OPERATION      MADE BY        LACKED BY      INTRODUCED      ACTIONS  REASON
+  ignored    qits-artifac…  getApk         contract-sui…  contract-sui…  d13fe522a qit…  -        the landing o…
+  ignored    qits-artifac…  listDaemonVe…  contract-sui…  contract-sui…  c7310f16d qit…  -        the qits CLI…
+  unmatched  qits-observa…  getMemoryRep…  contract-sui…  contract-sui…  4539b547c qit…  -        -
+  unmatched  qits-project…  getWorkDossi…  contract-sui…  contract-sui…  e24a0b11c qit…  -        -
+  unmatched  qits-release…  getReleaseRe…  contract-sui…  contract-sui…  a46c2d33e qit…  -        -
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 builds --request 00000000-0000-4000-8000-000000000099 (exit 2)
+  # no release request with the given id
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 builds --request 00000000-0000-4000-8000-000000000099
+  Repository contract-frontend has no release request '00000000-0000-4000-8000-000000000099'. Give its id (contr
+  act-frontend-rr-<n>), its uuid or the start of the uuid. `qits release-request --project contract-00000001 --r
+  epository contract-frontend list --state all` shows them.
+

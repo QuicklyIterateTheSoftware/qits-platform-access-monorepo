@@ -1,0 +1,69 @@
+==== $ qits agents list --state ACTIVE (exit 0)
+  # a project with agents needing attention
+  $ qits agents list --state ACTIVE
+  AGENT                                 SLOT  ITEM          STATE   RUN     HARNESS  WAITING ON    TITLE
+  00000000-0000-4000-8000-0000000000a6  1     contract-00…  ACTIVE  QUEUED  CLAUDE   contract-qi…  Invoice tota…
+  00000000-0000-4000-8000-0000000000a7  1     contract-00…  ACTIVE  QUEUED  CLAUDE   -             Export invoi…
+  00000000-0000-4000-8000-0000000000a8  1     contract-00…  ACTIVE  QUEUED  CLAUDE   -             PDF export
+  00000000-0000-4000-8000-0000000000a9  1     contract-00…  ACTIVE  QUEUED  CLAUDE   run 0000000…  Download but…
+  00000000-0000-4000-8000-0000000000aa  1     contract-00…  ACTIVE  QUEUED  CLAUDE   contract-00…  Remember the…
+  Not shown, for the terminal is too narrow: ATTENTION.
+
+==== $ qits agents show 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # an agent working on a ticket
+  $ qits agents show 00000000-0000-4000-8000-0000000000a1
+  agent          00000000-0000-4000-8000-0000000000a1
+  item           contract-00000001-9 (IMPLEMENTING)
+  title          Invoice totals are off by one cent
+  state          ACTIVE
+  run            PROVISIONING
+  phase          PROVISIONING
+  waiting for    -
+  harness        CLAUDE
+  slot           1
+  branch         ticket/contract-00000001-9
+  session        -
+  waiting on     -
+  attention      -
+  last activity  2026-01-01 00:00:00 UTC
+  created        2026-01-01 00:00:00 UTC
+
+==== $ qits agents prompt 00000000-0000-4000-8000-0000000000a1 "Check the rounding first." (exit 0)
+  $ qits agents prompt 00000000-0000-4000-8000-0000000000a1 "Check the rounding first."
+  Agent 00000000-0000-4000-8000-0000000000a1 hears it as its first turn, once it starts.
+  The agent starts with this as its turn once its workspace's daemon answers.
+
+==== $ qits agents stop 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  $ qits agents stop 00000000-0000-4000-8000-0000000000a1
+  Agent 00000000-0000-4000-8000-0000000000a1: STOPPED.
+
+==== $ qits agents interrupt 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # an agent in the middle of a turn
+  $ qits agents interrupt 00000000-0000-4000-8000-0000000000a1
+  Agent 00000000-0000-4000-8000-0000000000a1: interrupted.
+  ESC was sent to the agent's harness.
+
+==== $ qits agents restart 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # a stopped workspace slot
+  $ qits agents restart 00000000-0000-4000-8000-0000000000a1
+  Agent 00000000-0000-4000-8000-0000000000a1: RUNNING.
+
+==== $ qits agents discard 00000000-0000-4000-8000-0000000000a5 (exit 0)
+  # an agent waiting for a workspace slot
+  $ qits agents discard 00000000-0000-4000-8000-0000000000a5
+  Agent 00000000-0000-4000-8000-0000000000a5: REMOVED.
+
+==== $ qits agents discard 00000000-0000-4000-8000-0000000000a1 (exit 1)
+  # an agent with leftover work
+  $ qits agents discard 00000000-0000-4000-8000-0000000000a1
+  POST https://workspaces.qits.example.test/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1/discard a
+  nswered HTTP 409: The agent's worktrees hold work that never reached the git host: uncommitted changes in qits
+  -ci-service; 1 unpushed commit(s) in wrapper on ticket/contract-00000001-9. Discard with force to throw it awa
+  y.
+
+==== $ qits agents show 00000000-0000-4000-8000-0000000000a9 (exit 1)
+  # no agent with that id
+  $ qits agents show 00000000-0000-4000-8000-0000000000a9
+  GET https://workspaces.qits.example.test/workspaces/api/agents/00000000-0000-4000-8000-0000000000a9 answered H
+  TTP 404: Agent not found: 00000000-0000-4000-8000-0000000000a9
+

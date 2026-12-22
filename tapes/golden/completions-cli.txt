@@ -31,35 +31,11 @@
     if [[ $kind == *= ]]; then
 
 ==== $ qits completions fish (exit 2)
+  $ qits completions fish
   Invalid value for positional parameter at index 0 (<shell>): expected one of [bash, zsh] (case-insensitive) bu
   t was 'fish'
   Usage: qits completions [-hV] [<shell>]
-  Print the script that completes qits commands with TAB, for bash or zsh.
-        <shell>    bash or zsh. Default: the shell that runs qits. One of: bash,
-                     zsh.
-    -h, --help     Show this help message and exit.
-    -V, --version  Print version information and exit.
-
-  Notes:
-  - For every new shell, put the line `source <(qits completions)` into ~/.bashrc
-  or ~/.zshrc, behind the line that puts qits on PATH. In zsh it may stand before
-  or after compinit; without compinit it starts it.
-  - TAB completes commands, options and their values. Values such as projects,
-  repositories and work items come from the platform, when you are signed in. A
-  list is kept for 30 seconds, and TAB waits at most 1.5 seconds for one.
-  - The script asks the installed qits on each TAB. So after an update it knows
-  the new commands, and the script stays the same.
-  - Without a shell it takes the one that runs it. Aliases of qits work too; in
-  bash, define them before this line.
-
-  Exit codes:
-    0   Printed.
-    1   The script cannot be written.
-    2   Used wrongly, or it cannot tell which shell runs it: name it.
-
-  Examples:
-    source <(qits completions)
-    qits completions zsh > ~/.qits-completions.zsh
+  `qits completions --help` says more.
 
 ==== $ qits completions --help (exit 0)
   $ qits completions --help

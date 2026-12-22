@@ -10,10 +10,10 @@
 ==== $ qits maintenance adoption release contract-ui-jslib 2026.905.1 (exit 0)
   # a release some consumers adopted
   $ qits maintenance adoption release contract-ui-jslib 2026.905.1
-  REPOSITORY               STATE    DEPTH  ADOPTED VERSION  ADOPTED AT           ARCHETYPE  VIA
-  contract-admin-frontend  PENDING  1      -                -                    FRONTEND   contract-ui-jslib
-  contract-frontend        ADOPTED  1      2026.905.2       2026-01-01 00:00:0…  FRONTEND   contract-ui-jslib
-  contract-service         PENDING  2      -                -                    SERVICE    contract-admin-fron…
+  REPOSITORY               STATE    DEPTH  ADOPTED VERSION  ADOPTED AT               ARCHETYPE  VIA
+  contract-admin-frontend  PENDING  1      -                -                        FRONTEND   contract-ui-jsl…
+  contract-frontend        ADOPTED  1      2026.905.2       2026-01-01 00:00:00 UTC  FRONTEND   contract-ui-jsl…
+  contract-service         PENDING  2      -                -                        SERVICE    contract-admin-…
 
 ==== $ qits maintenance dependencies list --kind EXTERNAL (exit 0)
   # external dependencies of a project, some behind
@@ -26,14 +26,10 @@
 ==== $ qits maintenance dependencies dependents --ecosystem maven --name eu.wohlben.qits:contract-core (exit 0)
   # released artifacts, some behind
   $ qits maintenance dependencies dependents --ecosystem maven --name eu.wohlben.qits:contract-core
-  REPOSITORY        ARTIFACT ECOSYSTEM  ARTIFACT NAME  ARTIFACT VERSION  EMBEDDED VERSION  DIRECT  SBOM STATUS
-  OCCURRED AT
-  contract-daemon   daemon              contract-dae…  2026.1104.1       2026.1101.1       yes     INGESTED
-  2026-01-01…
-  contract-service  docker              qits/contrac…  2026.1102.1       2026.1101.2       yes     INGESTED
-  2026-01-01…
-  contract-service  maven               eu.wohlben.q…  2026.1102.1       2026.1101.2       no      INGESTED
-  2026-01-01…
+  REPOSITORY        ARTIFACT ECO…  ARTIFACT NAME  ARTIFACT VER…  EMBEDDED VER…  DIRECT  SBOM STATUS  OCCURRED AT
+  contract-daemon   daemon         contract-dae…  2026.1104.1    2026.1101.1    yes     INGESTED     2026-01-01
+  contract-service  docker         qits/contrac…  2026.1102.1    2026.1101.2    yes     INGESTED     2026-01-01
+  contract-service  maven          eu.wohlben.q…  2026.1102.1    2026.1101.2    no      INGESTED     2026-01-01
 
 ==== $ qits maintenance sbom versions --ecosystem maven --name eu.wohlben.qits:contract-core (exit 0)
   # an artifact released in several versions

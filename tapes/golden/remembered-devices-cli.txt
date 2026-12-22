@@ -1,8 +1,8 @@
 ==== $ qits remembered-devices list (exit 0)
   # a remembered device
   $ qits remembered-devices list
-  ID                                    LABEL                LAST USED AT          EXPIRES AT            CURRENT
-  00000000-0000-4000-8000-000000000001  contract-browser/1…  2026-01-01 00:00:00…  2026-01-01 00:00:00…  yes
+  ID                                    LABEL          LAST USED AT             EXPIRES AT               CURRENT
+  00000000-0000-4000-8000-000000000001  contract-bro…  2026-01-01 00:00:00 UTC  2026-01-01 00:00:00 UTC  yes
 
 ==== $ qits remembered-devices list -o json (exit 0)
   $ qits remembered-devices list -o json

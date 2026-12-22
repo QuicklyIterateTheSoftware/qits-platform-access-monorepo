@@ -11,8 +11,6 @@ press Down
 see > ▸ telemetry-00000002
 press Enter
 see list --project telemetry-00000002
-press Escape
-see / search
 press Ctrl+R
 see exit 0
 press Ctrl+P

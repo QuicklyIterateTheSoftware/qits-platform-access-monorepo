@@ -59,7 +59,7 @@ func (t *Tape) Play(bin string) (*Recording, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &player{terminal: newTerminal(), platform: platform, home: folder, environment: environment}
+	p := &player{terminal: newTerminal(), platform: platform, home: folder, environment: environment, folder: t.folder}
 	defer p.kill()
 	for i, s := range t.steps {
 		last := i == len(t.steps)-1
@@ -88,6 +88,8 @@ type player struct {
 	done   []string // the steps since the last screen in the text
 	before string   // the screen when these steps began
 	state  string
+	folder string // of the tapes
+	line   *line  // the open stream or socket
 }
 
 func (p *player) step(s step, ends bool) error {
@@ -95,6 +97,8 @@ func (p *player) step(s step, ends bool) error {
 	case "state":
 		p.state = s.text
 		return p.platform.be(s.text)
+	case "answer":
+		return p.platform.answer(p.folder, s.text)
 	case "$":
 		*p.terminal = *newTerminal()
 		p.done = []string{"$ " + s.text}
@@ -109,6 +113,7 @@ func (p *player) step(s step, ends bool) error {
 		}
 		p.show("\r\n")
 		p.before = p.String()
+		p.line = nil
 		if err := p.start(s.text); err != nil {
 			return err
 		}
@@ -127,6 +132,10 @@ func (p *player) step(s step, ends bool) error {
 			if err := p.press(key); err != nil {
 				return err
 			}
+		}
+	case "send", "close":
+		if err := p.remote(s); err != nil {
+			return err
 		}
 	case "see":
 		wanted := plain(s.text)
@@ -150,6 +159,29 @@ func (p *player) step(s step, ends bool) error {
 	}
 	p.section(fmt.Sprintf(" (exit %d)", status))
 	return p.platform.faults()
+}
+
+// remote is what the platform does with the stream or socket that is open: it
+// sends a text, in which \r, \n and \e are signs, or ends it.
+func (p *player) remote(s step) error {
+	if len(p.done) == 0 {
+		p.before = p.String()
+	}
+	p.done = append(p.done, "the platform "+s.verb+"s")
+	if p.line == nil {
+		select {
+		case opened := <-p.platform.lines:
+			p.line = &opened
+		case <-time.After(limit):
+			return errors.New("the program opened no stream and no socket")
+		}
+	}
+	if s.verb == "close" {
+		p.line.end()
+		p.line = nil
+		return nil
+	}
+	return p.line.send(strings.NewReplacer(`\r`, "\r", `\n`, "\n", `\e`, "\x1b").Replace(s.text))
 }
 
 // open starts the TUI and goes to a command as a person does: a filter for each
@@ -245,7 +277,8 @@ func (p *player) start(line string) error {
 		return err
 	}
 	defer program.Close()
-	command := exec.Command("/bin/sh", "-c", line)
+	// Without the trap dash dies of Ctrl+C itself, and hides how the program ended.
+	command := exec.Command("/bin/sh", "-c", "trap : INT\n"+line)
 	command.Dir, command.Env = p.home, p.environment
 	command.Stdin, command.Stdout, command.Stderr = program, program, program
 	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true} // so that Ctrl+C is one

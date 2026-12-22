@@ -7,8 +7,6 @@ press Enter
 see > ▸ contract-app-00000001
 press Enter
 see list --application contract-app-00000001
-press Escape
-see / search
 press Ctrl+R
 see exit 0
 type q

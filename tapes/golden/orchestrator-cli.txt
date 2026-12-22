@@ -9,8 +9,8 @@
 ==== $ qits orchestrator runs --kind scan (exit 0)
   # a finished scan run
   $ qits orchestrator runs --kind scan
-  ID                                    STATUS     TRIGGER    DRY RUN  STARTED AT    FINISHED AT   SUMMARY
-  00000000-0000-4000-8000-000000000001  SUCCEEDED  scheduled  no       2026-01-01…   2026-01-01…   internal.req…
+  ID                                    STATUS     TRIGGER    DRY RUN  STARTED AT  FINISHED AT       SUMMARY
+  00000000-0000-4000-8000-000000000001  SUCCEEDED  scheduled  no       2026-01-01  2026-01-01 00:00  internal.r…
 
 ==== $ qits orchestrator runs --kind scan -o json (exit 0)
   $ qits orchestrator runs --kind scan -o json

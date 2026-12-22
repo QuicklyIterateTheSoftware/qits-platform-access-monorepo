@@ -1,0 +1,63 @@
+==== $ qits ui-builder routes --repository qits-landing-app (exit 0)
+  # a published routes bundle with kinds and viewports
+  $ qits ui-builder routes --repository qits-landing-app
+  SITE     @routes/qits-landing
+  VERSION  2026.1111.50732
+  ROUTES   1 with freezes
+
+  SCREENSHOT
+  src/app/layout/page-layout/page-layout.browser.spec.ts/slots.html
+  src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts/empty-desktop.html
+  src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts/error.html
+  src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts/loaded-phone.html
+  src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts/loaded-tablet.html
+  src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts/loaded-desktop.html
+  Not shown, for the terminal is too narrow: ROUTE, KIND, VIEWPORT, SCHEME, RECORDS.
+
+==== $ qits ui-builder freeze --repository qits-landing-app --screenshot "src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts/empty-desktop.html" (exit 0)
+  $ qits ui-builder freeze --repository qits-landing-app --screenshot "src/app/routes/projects/[slug]/repositori
+  es/project-repositories.page.browser.spec.ts/empty-desktop.html"
+  SITE     @routes/qits-landing
+  VERSION  2026.1111.50732
+
+  file          src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts/empty-desk
+  top.html
+  name          empty
+  route         projects/:slug/repositories
+  kind          NO_DATA
+  viewport      DESKTOP
+  colorScheme   -
+  connectivity  -
+  spec          src/app/routes/projects/[slug]/repositories/project-repositories.page.browser.spec.ts
+  test          ProjectRepositoriesPage (screenshots) > says the project has no repositories
+  triggers      -
+  dataMarks     -
+
+  PROVIDER               STATE                           OPERATION
+  qits-projects-service  a project exists                listProjects
+  qits-projects-service  a project without repositories  listProjectRepositories
+
+==== $ qits ui-builder golden-masters --provider qits-githost (exit 0)
+  # a published contracts bundle with a golden-master index
+  $ qits ui-builder golden-masters --provider qits-githost
+  SITE     @contracts/qits-githost
+  VERSION  2100.1.0
+  PROVIDER qits-githost
+
+  STATE                            OPERATIONS  NAME
+  a-git-project-exists             1           a git project exists
+  a-git-project-with-a-repository  1           a git project with a repository
+
+==== $ qits ui-builder entities --provider qits-projects (exit 0)
+  # a published contracts bundle with an entity map
+  $ qits ui-builder entities --provider qits-projects
+  SITE     @contracts/qits-projects
+  VERSION  2100.1.0
+  APPLICATION qits-projects
+
+  ENTITY                                           TABLE             MARKING    DTOS  OPERATIONS
+  eu.wohlben.qits.entities.domain.Project          project           domain     1     2
+  eu.wohlben.qits.entities.domain.Repository       repository        domain     1     1
+  eu.wohlben.qits.entities.entity.WorkEntity       work_entity       domain     1     2
+  eu.wohlben.qits.entities.domain.LegacyPlacement  legacy_placement  technical  0     0
+

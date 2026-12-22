@@ -11,6 +11,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 )
 
@@ -351,7 +352,7 @@ func preparers(ctx context.Context, call *handwritten.Call) error {
 			}
 			running, waiting := commandsIn(p, "RUNNING"), commandsIn(p, "WAITING")
 			return []string{target, p.Cell("state"), fmt.Sprintf("%d/%d", p.Int("memoryHeldMb"), p.Int("memoryAskedMb")), p.Cell("memoryLimitMb"),
-				fmt.Sprint(len(running)), fmt.Sprint(len(waiting)), answer.Dash(answer.Line(doing(p, running, waiting, time.Now())))}
+				fmt.Sprint(len(running)), fmt.Sprint(len(waiting)), answer.Dash(answer.Line(doing(p, running, waiting, operation.Now(call))))}
 		}))
 	})
 }

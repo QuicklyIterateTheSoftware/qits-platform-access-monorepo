@@ -279,10 +279,6 @@ allowed:
     is: 'table: Go «», Java «No egress grants.*»'
     why: Go says on stderr that a table is empty
     ticket: qits-4393
-  - command: dns shadow
-    is: 'json: \.at'
-    why: the time of the last pass, which goes on between two reads
-    ticket: qits-4393
   - command: observe rules list
     is: 'mcp: only (Go|Java) has state: string.*'
     why: Go's schema names the allowed values

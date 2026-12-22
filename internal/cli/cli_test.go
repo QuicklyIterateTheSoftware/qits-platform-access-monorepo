@@ -31,6 +31,7 @@ type world struct {
 	hand     []handwritten.Command
 	terminal bool
 	width    int
+	person   bool
 	out, err string
 }
 
@@ -66,7 +67,7 @@ func newWorld(t *testing.T) *world {
 func (w *world) run(stdin string, args ...string) int {
 	var out, errs strings.Builder
 	p := &platform.Platform{Env: w.env, Err: &errs}
-	app := &App{In: strings.NewReader(stdin), Terminal: w.terminal, Width: w.width, Out: &out, Err: &errs, Platform: p, Version: "2026.1222.1", HandWritten: w.hand,
+	app := &App{In: strings.NewReader(stdin), Terminal: w.terminal, Width: w.width, Person: w.person, Out: &out, Err: &errs, Platform: p, Version: "2026.1222.1", HandWritten: w.hand,
 		Store: &index.Store{Platform: p, Shipped: w.shipped, Dir: w.cache},
 		Spawn: func(args ...string) { w.spawned = append(w.spawned, args...) }}
 	code := app.Run(context.Background(), args)
@@ -252,5 +253,17 @@ func TestCatalog(t *testing.T) {
 	app := &App{Platform: p, Store: &index.Store{Platform: p, Shipped: w.shipped}}
 	if root, err := app.Catalog(); err != nil || root.Find("parts list") == nil || root.Find("work list") != nil {
 		t.Error(root, err)
+	}
+}
+
+// A long help would push the error off the screen.
+func TestAPersonSeesTheError(t *testing.T) {
+	w := newWorld(t)
+	w.person = true
+	w.want("an option", w.run("", "parts", "log"), 2, "",
+		"Missing required parameter: '<part id>'\nUsage: qits parts log [-hV] [-o=table|json] <part id>\n`qits parts log --help` says more.\n")
+	w.want("a wrong word", w.run("", "parts", "lst"), 2, "", "Unmatched argument at index 1: 'lst'\nUsage: qits parts [-hV] [-o=table|json] [COMMAND]\nCommands: ")
+	if code := w.run("", "parts"); code != 2 || !strings.HasPrefix(w.err, "Usage: qits parts ") || !strings.HasSuffix(w.err, "\n\nName a command.\n") {
+		t.Error("no command:", code, w.err)
 	}
 }
