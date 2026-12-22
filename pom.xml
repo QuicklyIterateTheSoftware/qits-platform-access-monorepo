@@ -132,7 +132,7 @@
              (qits-3548, qits-3639), which replaced the hand-written stand-in (qits-3669). Pinned by
              hand once, as a first adoption gets no maintenance bump; bumped by qits-maintenance like
              the others from here on. -->
-        <qits.release-golden-masters.version>2026.1222.11656</qits.release-golden-masters.version>
+        <qits.release-golden-masters.version>2026.1222.90904</qits.release-golden-masters.version>
         <!-- qits-onboarding's recordings, for `qits onboarding` (qits-4233, epic qits-2749): the
              tokens' mint, list and revoke, the audit, and the public redeem. Pinned by hand once, as
              a first adoption gets no maintenance bump; bumped by qits-maintenance like the others
