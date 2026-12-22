@@ -175,8 +175,8 @@ itself and answers 401 without one. Use your own sign-in, never a machine client
   `http://qits-platform-artifacts:8080/artifacts/daemons/qits-platform-access-cli/<version>`.
 
 - The answer carries `Docker-Content-Digest: sha256:…`, the digest the release log prints.
-- The store keeps the last two versions of every daemon. An older one goes after 90 days in which
-  nobody downloaded it.
+- The store keeps the last two versions of every daemon and what a repository pins on main. Others go
+  within hours.
 
 ## qits update
 
@@ -244,9 +244,10 @@ the newest version again within the hour:
 
 Scripts and services that do not read that file need the variable too: any `qits` started without it
 updates. Open a new shell, and restart what still runs the other version, such as `qits session-daemon`
-(`systemctl --user restart qits-session-daemon`). The store keeps the last two versions, and older
-ones that somebody downloaded in the last 90 days. Your sign-in stays. To go forward again, remove
-the line and run `qits update`.
+(`systemctl --user restart qits-session-daemon`). The store keeps the last two versions and the one
+that qits-workspace-oci pins on main. Others go within hours, also when they are in use, so keep a
+copy of the file you may need: `cp ~/.local/bin/qits ~/qits-old`. Your sign-in stays. To go forward
+again, remove the line and run `qits update`.
 
 **What the file holds.** `qits` is a Go program that carries the Java CLI, which still answers most
 commands. The first command after an update unpacks it to `~/.cache/qits/cli/` (`$XDG_CACHE_HOME`
