@@ -13,9 +13,9 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
-// machine is a home of its own for one program, with both caches fresh, so
+// ownHome is a home of its own for one program, with both caches fresh, so
 // that neither starts a refresh.
-func machine(t *testing.T, binary string, env ...string) (run func(stdin string, args ...string) outcome, home string) {
+func ownHome(t *testing.T, binary string, env ...string) (run func(stdin string, args ...string) outcome, home string) {
 	home = testkit.SignIn(t, "https://idp.qits.example.org/idp", -time.Hour, time.Hour) // expired: nobody refreshes it
 	cache := filepath.Join(home, "cache", "qits")
 	if err := os.MkdirAll(cache, 0o755); err != nil {
@@ -71,8 +71,8 @@ func TestClaudeCommandsAreTheSame(t *testing.T) {
 		"workspace": {env: []string{"QITS_TOKEN=x", "QITS_DOMAIN=example.com"}}, "workspace without a domain": {env: []string{"QITS_TOKEN=x"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			java, javaHome := machine(t, javaCLI, setting.env...)
-			ours, goHome := machine(t, goCLI, setting.env...)
+			java, javaHome := ownHome(t, javaCLI, setting.env...)
+			ours, goHome := ownHome(t, goCLI, setting.env...)
 			for _, stdin := range events {
 				args := append(append([]string{}, hook...), setting.args...)
 				want, got := java(stdin, args...), ours(stdin, args...)
@@ -86,10 +86,10 @@ func TestClaudeCommandsAreTheSame(t *testing.T) {
 		})
 	}
 	t.Run("status line", func(t *testing.T) {
-		java, _ := machine(t, javaCLI)
-		ours, _ := machine(t, goCLI)
-		none, _ := machine(t, goCLI, "QITS_TOKEN=x")
-		noneJava, _ := machine(t, javaCLI, "QITS_TOKEN=x")
+		java, _ := ownHome(t, javaCLI)
+		ours, _ := ownHome(t, goCLI)
+		none, _ := ownHome(t, goCLI, "QITS_TOKEN=x")
+		noneJava, _ := ownHome(t, javaCLI, "QITS_TOKEN=x")
 		transcript := filepath.Join(t.TempDir(), "t.jsonl")
 		lines := []string{
 			`{"type":"assistant","message":{"content":[{"type":"text","text":"qits-9 is too old"}]}}`,

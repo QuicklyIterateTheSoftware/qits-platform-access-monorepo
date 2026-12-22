@@ -2,133 +2,120 @@ package session
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"io"
 	"net/http"
-	"net/url"
-	"strings"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/idp"
 )
 
 const (
-	clientID = "qits-cli"
-	// margin: a token this close to its end may expire on the way.
-	margin      = 30 * time.Second
-	idpTimeout  = 20 * time.Second
+	// Margin: a token this close to its end may expire on the way.
+	Margin      = 30 * time.Second
 	notSignedIn = "Not signed in — run `qits login`."
 	ended       = "Session ended — run `qits login`."
 )
+
+// State is what an attempt to refresh came to.
+type State int
+
+const (
+	// Refreshed: the idp answered and the new pair is written.
+	Refreshed State = iota
+	// NotDue: the access token is good, perhaps because somebody else refreshed.
+	NotDue
+	// None: there is no session file.
+	None
+	// Unreadable: the file or its lock cannot be read.
+	Unreadable
+	// Ended: refused, expired, or the new pair could not be written.
+	Ended
+	// Retry: the network or a 5xx. Worth another try until the session ends.
+	Retry
+)
+
+// Outcome of an attempt. Session is set for Refreshed, NotDue and Retry; Why
+// holds no token.
+type Outcome struct {
+	State   State
+	Session *Session
+	Why     string
+	Seen    Print // of the file, when Ended
+}
 
 // Current is the session with an access token that is still good, refreshed
 // first when it is about to expire. http must not follow redirects: the
 // refresh token is in the request.
 func (s Store) Current(ctx context.Context, http *http.Client, now func() time.Time) (*Session, error) {
-	read, err := s.usable(now())
-	if err != nil || now().Before(read.AccessExpiresAt.Add(-margin)) {
-		return read, err
+	outcome := s.RefreshIfDue(ctx, http, now, Margin)
+	switch outcome.State {
+	case None:
+		return nil, failure.Usagef(notSignedIn)
+	case Unreadable:
+		return nil, failure.Failedf("%s", outcome.Why)
+	case Ended:
+		return nil, failure.Usagef("%s (%s)", ended, outcome.Why)
+	case Retry:
+		return nil, failure.Failedf("Cannot refresh the session: %s", outcome.Why)
 	}
-	lock, err := s.lock()
-	if err != nil {
-		return nil, failure.Failedf("%v", err)
-	}
-	defer lock.Release()
-	// Read again: the daemon or another command may have refreshed meanwhile.
-	// A spent refresh token that is shown again ends the whole session.
-	read, err = s.usable(now())
-	if err != nil || now().Before(read.AccessExpiresAt.Add(-margin)) {
-		return read, err
-	}
-	next, err := refresh(ctx, http, *read, now)
-	if err != nil {
-		return nil, err
-	}
-	// Write first: the idp has spent the old refresh token.
-	if err := s.write(next); err != nil {
-		return nil, failure.Usagef("%s (cannot write the new session: %v)", ended, err)
-	}
-	return &next, nil
+	return outcome.Session, nil
 }
 
-// usable is the session as the file has it, when it has not ended.
-func (s Store) usable(now time.Time) (*Session, error) {
+// look reads the file. Refreshed says that a refresh is due.
+func (s Store) look(now time.Time, margin time.Duration) Outcome {
+	seen := s.Print()
 	read, err := s.Read()
 	switch {
 	case err != nil:
-		return nil, failure.Failedf("%v", err)
+		return Outcome{State: Unreadable, Why: err.Error()}
 	case read == nil:
-		return nil, failure.Usagef(notSignedIn)
+		return Outcome{State: None}
 	case !now.Before(read.RefreshExpiresAt):
-		return nil, failure.Usagef(ended)
+		return Outcome{State: Ended, Why: "the session end " + Local(read.RefreshExpiresAt) + " has passed", Seen: seen}
+	case now.Before(read.AccessExpiresAt.Add(-margin)):
+		return Outcome{State: NotDue, Session: read}
 	}
-	return read, nil
+	return Outcome{State: Refreshed, Session: read, Seen: seen}
 }
 
-// refresh spends the refresh token at the idp. Its messages hold no token.
-func refresh(ctx context.Context, client *http.Client, old Session, now func() time.Time) (Session, error) {
-	// Never cut short: an answer nobody reads holds the only good refresh token.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), idpTimeout)
-	defer cancel()
-	address := strings.TrimRight(strings.TrimSpace(old.IdpURL), "/") + "/token"
-	unreachable := func(why string) error { return failure.Failedf("Cannot refresh the session: %s", why) }
-	over := func(why string) error { return failure.Usagef("%s (%s)", ended, why) }
-
-	form := url.Values{"grant_type": {"refresh_token"}, "client_id": {clientID}, "refresh_token": {old.RefreshToken}}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(form.Encode()))
+// RefreshIfDue refreshes when the access token has less than margin left. It
+// is the only place that spends a refresh token: under the lock, after a second
+// look at the file, for a spent token that is shown again ends the session.
+func (s Store) RefreshIfDue(ctx context.Context, http *http.Client, now func() time.Time, margin time.Duration) Outcome {
+	if found := s.look(now(), margin); found.State != Refreshed {
+		return found
+	}
+	lock, err := s.lock()
 	if err != nil {
-		return old, over("the idp address in the session is not usable")
+		return Outcome{State: Unreadable, Why: err.Error()}
 	}
-	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	request.Header.Set("Accept", "application/json")
-	response, err := client.Do(request)
-	if err != nil {
-		var wrapped *url.Error
-		if errors.As(err, &wrapped) {
-			err = wrapped.Err
-		}
-		return old, unreachable(fmt.Sprintf("cannot reach %s: %v", address, err))
+	defer lock.Release()
+	// Again: the daemon or another command may have refreshed meanwhile.
+	found := s.look(now(), margin)
+	if found.State != Refreshed {
+		return found
 	}
-	defer response.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	if err != nil {
-		return old, unreachable(fmt.Sprintf("cannot read the answer of %s", address))
+	client := idp.Client{URL: found.Session.IdpURL, ID: idp.CLI, HTTP: http, Now: now}
+	token, err := client.Refresh(ctx, found.Session.RefreshToken, "")
+	switch {
+	case idp.Is(err, idp.Unreachable):
+		return Outcome{State: Retry, Session: found.Session, Why: err.Error()}
+	case err != nil:
+		return Outcome{State: Ended, Why: err.Error(), Seen: found.Seen}
 	}
-	if response.StatusCode >= 500 {
-		return old, unreachable(fmt.Sprintf("%s answered HTTP %d", address, response.StatusCode))
+	next := From(found.Session.IdpURL, token)
+	// Write first: the idp has spent the old refresh token.
+	if err := s.write(next); err != nil {
+		return Outcome{State: Ended, Why: "cannot write the new session: " + err.Error(), Seen: found.Seen}
 	}
-	var answer struct {
-		AccessToken      string `json:"access_token"`
-		ExpiresIn        *int64 `json:"expires_in"`
-		RefreshToken     string `json:"refresh_token"`
-		RefreshExpiresIn *int64 `json:"refresh_expires_in"`
-		Error            string `json:"error"`
-		Description      string `json:"error_description"`
-	}
-	valid := json.Unmarshal(body, &answer) == nil
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		why := fmt.Sprintf("the idp refused the request (HTTP %d", response.StatusCode)
-		if answer.Error != "" {
-			why += ", " + answer.Error
-		}
-		if answer.Description != "" {
-			why += ": " + answer.Description
-		}
-		return old, over(why + ")")
-	}
-	if !valid {
-		return old, over("the idp's token answer is not valid JSON")
-	}
-	if answer.AccessToken == "" || answer.RefreshToken == "" || answer.ExpiresIn == nil || answer.RefreshExpiresIn == nil {
-		return old, over("the idp's token answer is missing a field")
-	}
-	// Rounded down, so the file never claims more time than the idp gave.
-	at := now().UTC().Truncate(time.Second)
-	return Session{
-		IdpURL: old.IdpURL, ClientID: clientID,
-		AccessToken: answer.AccessToken, AccessExpiresAt: at.Add(time.Duration(*answer.ExpiresIn) * time.Second),
-		RefreshToken: answer.RefreshToken, RefreshExpiresAt: at.Add(time.Duration(*answer.RefreshExpiresIn) * time.Second),
-	}, nil
+	return Outcome{State: Refreshed, Session: &next}
 }
+
+// From is the session a token of qits-cli makes.
+func From(idpURL string, token idp.Token) Session {
+	return Session{IdpURL: idpURL, ClientID: idp.CLI, AccessToken: token.Access, AccessExpiresAt: token.AccessExpires,
+		RefreshToken: token.Refresh, RefreshExpiresAt: token.RefreshExpires}
+}
+
+// Local is how a time is shown in a sentence.
+func Local(at time.Time) string { return at.Local().Format("2006-01-02 15:04:05 MST") }

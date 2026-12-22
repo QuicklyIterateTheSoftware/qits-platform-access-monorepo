@@ -18,7 +18,32 @@ const tapeFolder = "../../tapes"
 // unrecorded are the commands without a tape, and why.
 var unrecorded = map[string]string{
 	"mcp": "a service: it shows no screen",
+
+	"login":                  onTheMachine,
+	"git-login":              onTheMachine,
+	"git-credential":         onTheMachine,
+	"registry-login":         onTheMachine,
+	"docker-credential":      onTheMachine,
+	"session-daemon":         onTheMachine,
+	"checkout sync":          onTheMachine,
+	"checkout-daemon":        onTheMachine,
+	"worktree take":          onTheMachine,
+	"worktree create":        onTheMachine,
+	"worktree remove":        onTheMachine,
+	"worktree finish":        onTheMachine,
+	"worktree show":          onTheMachine,
+	"worktree drop-artifact": onTheMachine,
+	"certificate issue":      onTheMachine,
+	"certificate keep":       onTheMachine,
+	"network-access up":      onTheMachine,
+	"network-access down":    onTheMachine,
+	"network-access status":  onTheMachine,
+	"onboarding":             onTheMachine,
+	"offboarding":            onTheMachine,
+	"users register":         "it calls without a token, which a tape's platform refuses; internal/users tests it",
 }
+
+const onTheMachine = "it needs a browser, git, Docker or keys of its own: machine_test.go, git_scenes_test.go and internal/certificate test it"
 
 // TestTapes plays every tape and compares its text with tapes/golden. AGENTS.md
 // says how to add one and how to write the texts again.

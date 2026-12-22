@@ -17,6 +17,12 @@
   USERNAME                                       SUBJECT
   contract-00000000-0000-4000-8000-000000000002  00000000-0000-4000-8000-000000000002
 
+==== $ qits users invite (exit 0)
+  $ qits users invite
+  opaque
+  Register token 00000000-0000-4000-8000-000000000003: one registration, once. Hand it over privately; it is spe
+  nt by `qits users register --token <token> <username>`.
+
 ==== $ qits users delete contract-00000000-0000-4000-8000-000000000002 (exit 0)
   $ qits users delete contract-00000000-0000-4000-8000-000000000002
   Done.

@@ -54,6 +54,7 @@ Names, options and JSON must stay (stop rule of the epic). These lines would bre
 | `login` | idp: sign-in flow | `--no-browser` | text (the code) | - | - | no tool | hand-written | browser sign-in with a pasted code; writes the session file |
 | `session-daemon` | idp: token refresh | `--margin` | none | - | - | no tool | hand-written | daemon; refreshes the session file and the registry blocks |
 | `checkout sync` | - | - | none | - | - | no tool | hand-written | git on a local clone |
+| `checkout-daemon` | `GET /events/api/stream`; `GET /events/api/events`: the newest finalized release request | all | none | - | - | no tool | hand-written | daemon: event stream, version comparison and git; the projects daemon starts it in a project agent's container |
 | `git-login` | idp: sign-in flow | all | none | - | - | no tool | hand-written | browser sign-in; writes a file and the git configuration |
 | `git-credential` | idp: token refresh | - | text | - | secret on stdout; explains on stderr and exits 0 | no tool | hand-written | Git helper: git's own format on stdin, a token on stdout |
 | `registry-login` | artifacts, idp: lists the npm registries; token refresh | all | none | - | - | no tool | hand-written | edits npm, Maven, Go, Docker and systemd files |
@@ -344,11 +345,11 @@ The holder chooses one of three routes: `/workspaces/api/agents/{agentId}/waits`
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `wait` | POST ...`/waits` | `--when` has its own grammar; `--after` and `--until` become an ISO timeout, `--until` from the clock | none | no | BROKEN in the answer is exit 1 with the reason; the text depends on the state | write | hand-written | the `--when` grammar, a timer from the clock, the choice of three operations and an exit code from the answer. Moving all of it to the service would be L |
-| `wait branch` | POST ...`/waits` | work comes from `ticket/<id>` or `epic/<id>`; `--timeout` takes 2h; two ignored options | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | change M | one `POST /waits` that works out the holder from agent, desk or the token and from the branch name; timeout accepts 2h; a wait that is broken at once is refused with an error status |
-| `wait release-request` | POST ...`/waits` | `--timeout` takes 2h; a uuid is lower-cased | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | change M | one `POST /waits` that works out the holder from agent, desk or the token; the rest as wait branch |
-| `wait work` | GET projects work item; GET projects archetypes; POST ...`/waits` | `--status` repeats and becomes a selection on the item id; `--timeout` takes 2h | none | no | BROKEN in the answer is exit 1; a status outside the lifecycle is refused (exit 2) | write | change M | the same `POST /waits`, with a preset `{work item, statuses}` that looks the item up and checks its lifecycle; the rest as wait branch |
-| `wait list` | GET ...`/waits` | `--work` only narrows the project agent's list | none | yes for a project agent: filtered by state in the client and rebuilt | - | write (should be read) | change M | one `GET /waits` with agent, desk, work and any single state |
-| `wait cancel` | DELETE ...`/waits/{waitId}` | - | none | no; a project agent's 204 prints nothing | - | write | change M | one `DELETE /waits/{waitId}` that finds the holder and answers the wait |
+| `wait branch` | POST ...`/waits` | work comes from `ticket/<id>` or `epic/<id>`; `--timeout` takes 2h; two ignored options | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | hand-written | until change M: one `POST /waits` that works out the holder from agent, desk or the token and from the branch name; timeout accepts 2h; a wait that is broken at once is refused with an error status |
+| `wait release-request` | POST ...`/waits` | `--timeout` takes 2h; a uuid is lower-cased | none | no | BROKEN in the answer is exit 1; subjectError is a stderr warning | write | hand-written | until change M: one `POST /waits` that works out the holder from agent, desk or the token; the rest as wait branch |
+| `wait work` | GET projects work item; GET projects archetypes; POST ...`/waits` | `--status` repeats and becomes a selection on the item id; `--timeout` takes 2h | none | no | BROKEN in the answer is exit 1; a status outside the lifecycle is refused (exit 2) | write | hand-written | until change M: the same `POST /waits`, with a preset `{work item, statuses}` that looks the item up and checks its lifecycle; the rest as wait branch |
+| `wait list` | GET ...`/waits` | `--work` only narrows the project agent's list | none | yes for a project agent: filtered by state in the client and rebuilt | - | write (should be read) | hand-written | until change M: one `GET /waits` with agent, desk, work and any single state |
+| `wait cancel` | DELETE ...`/waits/{waitId}` | - | none | no; a project agent's 204 prints nothing | - | write | hand-written | until change M: one `DELETE /waits/{waitId}` that finds the holder and answers the wait |
 
 ## workspaces
 
@@ -447,10 +448,10 @@ Each read adds a fixed hint when nothing answers.
 | `network-access up` | `GET /network-access/api/companion`; GET, `POST /network-access/api/peers...`; `GET /network-access/api/peers/{peerId}/tunnel`; POST ...`/claim` | `--name` defaults to the machine name | none | has no json form | makes a key, pulls and starts a container | no tool | hand-written | runs Docker, local files, several calls |
 | `network-access down` | with `--revoke`: `POST /network-access/api/peers/{peerId}/revoke` | - | none | has no json form | - | no tool | hand-written | runs Docker, local files |
 | `network-access status` | `GET /network-access/api/companion`; `GET /network-access/api/peers/{peerId}`; may do all of up | `--no-refresh` | none | has no json form | exit 1 when not set up, unhealthy or stale | no tool | hand-written | runs Docker, local files, may repair the connection |
-| `network-access peers` | `GET /network-access/api/peers` | - | none | yes: the array is grouped into platform, cli and manual | - | read | change S | the service can answer the three lists, with management always filled in |
+| `network-access peers` | `GET /network-access/api/peers` | - | none | yes: the array is grouped into platform, cli and manual | - | read | hand-written | until change S: the service can answer the three lists, with management always filled in |
 | `network-access nodes` | `GET /network-access/api/nodes` | - | none | no | - | read | generated | - |
 | `network-access edge` | `GET /network-access/api/private-edge` | - | none | no | - | read | generated | - |
-| `network-access config` | `GET /network-access/api/peers/{peerId}/config`, or with `--app` `GET /network-access/api/peers/{peerId}/app-config` | `--app` chooses the operation | none | has no json form (text) | no secret: the key is a placeholder | read | change S | `/config` takes app=true |
+| `network-access config` | `GET /network-access/api/peers/{peerId}/config`, or with `--app` `GET /network-access/api/peers/{peerId}/app-config` | `--app` chooses the operation | none | has no json form (text) | no secret: the key is a placeholder | read | hand-written | until change S: `/config` takes app=true |
 | `network-access delete-edge` | `DELETE /network-access/api/private-edges/{application}` | - | none | 204, no json form | - | write | generated | - |
 
 ## onboarding and offboarding
@@ -459,7 +460,7 @@ Each read adds a fixed hint when nothing answers.
 |---|---|---|---|---|---|---|---|---|
 | `onboarding` | `POST /onboarding/redeem`, then the steps of network-access up | the token comes from `--token`, QITS_ONBOARDING_TOKEN or a hidden prompt | text (a hidden prompt) | has no json form | calls without a sign-in; makes a key; writes files | no tool | hand-written | a secret, a prompt, Docker and local files |
 | `onboarding tokens mint` | `POST /onboarding/api/tokens` | `--kind` is upper-cased; `--target-id` exactly with kind target | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `onboarding tokens list` | `GET /onboarding/api/tokens` | the spec lists `--state` and `--kind` in upper case only; the service takes any case, so the generator must not check the enum before sending | none | no | - | read | generated | - |
+| `onboarding tokens list` | `GET /onboarding/api/tokens` | the spec lists `--state` and `--kind` in upper case only; the service takes any case, so the generator must not check the enum before sending | none | no | - | read | hand-written | until its action is in the spec |
 | `onboarding tokens revoke` | `DELETE /onboarding/api/tokens/{id}` | - | none | no | own texts for 404 and 409; the service's message replaces them | write | generated | the service's 404 and 409 messages say the same |
 | `onboarding audit` | `GET /onboarding/api/audit` | - | none | no | - | read | generated | - |
 | `offboarding` | `POST /network-access/api/peers/{peerId}/revoke`, plus Docker and local files | `--force`, `--dry-run` | text (asks for yes) | has no json form | - | no tool | hand-written | Docker, local files, a confirmation that lists a local plan |
@@ -509,11 +510,10 @@ Each read adds a fixed hint when nothing answers.
 
 ## Commands that leave qits
 
-The commands of release builds go to `qits-release-cli` (epic qits-4668), `checkout-daemon` goes to the container. None is an MCP tool. The `artifacts` ones take their credential from `QITS_PUBLISH_TOKEN_COMMAND` or `QITS_PUBLISH_TOKEN` and exit 1 when refused, 2 when they could not ask.
+The commands of release builds go to `qits-release-cli` (epic qits-4668). None is an MCP tool. The `artifacts` ones take their credential from `QITS_PUBLISH_TOKEN_COMMAND` or `QITS_PUBLISH_TOKEN` and exit 1 when refused, 2 when they could not ask.
 
 | Command | Operations | What it does beyond the calls | Goes to |
 |---|---|---|---|
-| `checkout-daemon` | `GET /events/api/stream`; reads the newest release | daemon; event stream, version comparison and git | the container |
 | `database diagram` | - | reads compiled classes, writes files; `--check` sets the exit code | qits-release-cli |
 | `contracts coverage` | - | compares two local files; exit 3 depends on the result | qits-release-cli |
 | `artifacts publish maven` | content hash reads; GET and `PUT /artifacts/maven/...` | builds and hashes local files, compares, uploads | qits-release-cli |

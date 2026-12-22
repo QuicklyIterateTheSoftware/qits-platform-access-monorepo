@@ -1,0 +1,77 @@
+==== $ qits wait --agent 00000000-0000-4000-8000-0000000000a1 --after 2h --label 'sweep cancelled runs' (exit 0)
+  # an agent declaring a timer
+  $ qits wait --agent 00000000-0000-4000-8000-0000000000a1 --after 2h --label 'sweep cancelled runs'
+  Wait 00000000-0000-4000-8000-000000000100: OPEN
+    label    look at the deploy again
+    event    timer
+    created  2026-01-01 00:00:00 UTC
+    expires  2026-01-01 00:00:00 UTC
+
+  Declared. End your turn now: you get a new turn when the time comes. Do not poll.
+
+==== $ qits wait --agent 00000000-0000-4000-8000-0000000000a1 --until 2026-01-03T12:00:00Z (exit 2)
+  $ qits wait --agent 00000000-0000-4000-8000-0000000000a1 --until 2026-01-03T12:00:00Z
+  --until 2026-01-03T12:00:00Z is more than 24h away (it is 2026-01-01T12:00:00Z now): the most any wait may run
+   is 24h.
+
+==== $ qits wait work contract-00000001-9 --status VERIFIED --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # an agent with an open wait
+  $ qits wait work contract-00000001-9 --status VERIFIED --agent 00000000-0000-4000-8000-0000000000a1
+  Wait 00000000-0000-4000-8000-000000000100: OPEN
+    label    work contract-00000001-9 VERIFIED
+    event    EntityTransitioned
+    when     entities[].entityId=00000000-0000-4000-8000-000000000001 entities[].status=VERIFIED
+    created  2026-01-01 00:00:00 UTC
+    expires  2026-01-01 00:00:00 UTC
+
+  Declared. End your turn now: you get a new turn when it fires or times out. Do not poll.
+
+==== $ qits wait list --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  $ qits wait list --agent 00000000-0000-4000-8000-0000000000a1
+  ID                                    STATE  EVENT          LABEL         CREATED     EXPIRES           REASON
+  00000000-0000-4000-8000-0000000000b1  OPEN   ReleaseReque…  release-req…  2026-01-01  2026-01-01 00:00  -
+
+==== $ qits wait cancel 00000000-0000-4000-8000-0000000000b1 --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  $ qits wait cancel 00000000-0000-4000-8000-0000000000b1 --agent 00000000-0000-4000-8000-0000000000a1
+  Wait 00000000-0000-4000-8000-0000000000b1: CANCELLED
+    label    release-request 00000000-0000-4000-8000-0000000000c1
+    event    ReleaseRequestStateChanged
+    when     releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=FINALIZED
+    created  2026-01-01 00:00:00 UTC
+    expires  2026-01-01 00:00:00 UTC
+    closed   2026-01-01 00:00:00 UTC
+
+==== $ qits wait release-request 00000000-0000-4000-8000-0000000000c1 --agent 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # an agent declaring a wait on a release request
+  $ qits wait release-request 00000000-0000-4000-8000-0000000000c1 --agent 00000000-0000-4000-8000-0000000000a1
+  Wait 00000000-0000-4000-8000-000000000100: OPEN
+    label    release request 00000000 to end
+    event    ReleaseRequestStateChanged
+    when     releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=FINALIZED
+    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=REJECTED
+    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=FAILED
+    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=WITHDRAWN
+    or       releaseRequestId=00000000-0000-4000-8000-0000000000c1 state=OBSOLETE
+    created  2026-01-01 00:00:00 UTC
+    expires  2026-01-01 00:00:00 UTC
+
+  Declared. End your turn now: you get a new turn when it fires or times out. Do not poll.
+
+==== $ qits wait branch ticket/contract-00000001-9 --until live (exit 0)
+  # a project agent declaring a wait on a live branch
+  $ qits wait branch ticket/contract-00000001-9 --until live
+  Wait 00000000-0000-4000-8000-000000000100: MATCHED
+    label    branch ticket/qits-123 live everywhere
+    work     qits-123
+    event    BranchDeliveryChanged
+    when     branch=ticket/qits-123 everywhere=LIVE
+    or       branch=ticket/qits-123 step=FAILED
+    or       branch=ticket/qits-123 step=CONFLICTED
+    or       branch=ticket/qits-123 step=WITHDRAWN
+    created  2026-01-01 00:00:00 UTC
+    expires  2026-01-01 00:00:00 UTC
+    closed   2026-01-01 00:00:00 UTC
+
+  branch ticket/contract-00000001-9 is already LIVE.
+  Matched already when declared: carry on, there is nothing to wait for.
+

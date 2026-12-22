@@ -60,16 +60,38 @@ func Ours(info os.FileInfo) bool {
 // Write replaces the file in one step, so a reader never sees half of it and
 // a crash loses neither the old content nor the new.
 func Write(path string, content []byte) error {
-	dir := filepath.Dir(path)
-	if err := Folder(dir); err != nil {
+	if err := Folder(filepath.Dir(path)); err != nil {
 		return err
 	}
+	return Swap(path, content, 0o600)
+}
+
+// Replace is Write for a file in a folder of the person's own: the folder
+// keeps its mode, and a symbolic link stays one and gets the content behind it.
+func Replace(path string, content []byte, mode os.FileMode) error {
+	if info, err := os.Lstat(path); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		if path, err = filepath.EvalSymlinks(path); err != nil {
+			return err
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return Swap(path, content, mode)
+}
+
+// Swap replaces what is at the path, a symbolic link too. The folder is there.
+func Swap(path string, content []byte, mode os.FileMode) error {
+	dir := filepath.Dir(path)
 	temporary, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp") // 0600
 	if err != nil {
 		return err
 	}
 	defer os.Remove(temporary.Name())
 	_, err = temporary.Write(content)
+	if err == nil && mode != 0o600 {
+		err = temporary.Chmod(mode)
+	}
 	if err == nil {
 		err = temporary.Sync()
 	}

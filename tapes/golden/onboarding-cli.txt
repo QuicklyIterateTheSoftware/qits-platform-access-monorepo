@@ -10,9 +10,30 @@
   label  laptop
   state  REVOKED
 
+==== $ qits onboarding tokens list (exit 0)
+  $ qits onboarding tokens list
+  ID                                    LABEL   KIND    STATE   MINTED BY  MINTED      EXPIRES     REDEEMED
+  00000000-0000-4000-8000-000000000001  laptop  DEVICE  ACTIVE  operator   2026-01-01  2026-01-01  -
+  Not shown, for the terminal is too narrow: PEER.
+
 ==== $ qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001 (exit 1)
   # a revoked device token
   $ qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001
   DELETE https://onboarding.qits.example.test/onboarding/api/tokens/00000000-0000-4000-8000-000000000001 answere
   d HTTP 409: not-active: only an ACTIVE token can be revoked; this one is REVOKED
+
+==== $ qits onboarding tokens list (exit 0)
+  # no onboarding tokens
+  $ qits onboarding tokens list
+  No onboarding tokens.
+
+==== $ qits onboarding tokens mint --kind device --label phone (exit 0)
+  $ qits onboarding tokens mint --kind device --label phone
+  token    qits_onb_d_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+  page     https://public.qits.example.test/onboarding/#t=qits_onb_d_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+  line     curl -fsSL https://public.qits.example.test/onboarding | sh
+  expires  2026-01-01 00:00:00 UTC
+  Onboarding token 00000000-0000-4000-8000-000000000001 (DEVICE): shown only this once, single use. Hand it over
+   privately; `qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001` withdraws it while it is unus
+  ed.
 

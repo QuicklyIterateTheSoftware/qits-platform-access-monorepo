@@ -4,13 +4,13 @@
 >  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
    │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
    │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   certificate           This workload's client certificate from qits-certificates (mTLS): issue one into  │
+   │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
+   │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
    │   deployments           The deployer, qits-deployments.                                                   │
    │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
    │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
-   │   events                Print qits-events domain events as they happen, one JSON object per line on stdou │
-   │   ideas                 A project's ideas: short, titled notes that an epic or a ticket names as its insp │
-   │   maintenance           Jobs of qits-maintenance: bumps lists every owed version bump and where it stands │
-   │   network-access        Reach the platform's private apps from this workstation: `up` runs the network-ac │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits
@@ -23,10 +23,12 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ users ────────────────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   delete              ▸ Delete a user: their sign-ins and sessions go with them.                          │
+   │   invite                Mints a register token for one new user, and prints it.                           │
    │   list                  List the users: name, when each registered, and their roles.                      │
+   │   register              Spends a register token on a new username, and prints the password the idp genera │
    │   subjects              List each user's subject id beside their name: the id a toggle's user rule names  │
    │                                                                                                           │
-  (6 more rows like this)
+  (4 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits users

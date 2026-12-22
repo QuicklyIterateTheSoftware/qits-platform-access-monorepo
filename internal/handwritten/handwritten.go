@@ -4,6 +4,7 @@ package handwritten
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
@@ -66,6 +67,34 @@ func (c *Call) Text(key string) string {
 	}
 	return ""
 }
+
+// Texts are the values of a list.
+func (c *Call) Texts(key string) []string {
+	list, _ := c.Line.Values[key].([]any)
+	var out []string
+	for _, one := range list {
+		if text, ok := one.(string); ok {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
+// Int is the whole number of an option, else 0.
+func (c *Call) Int(key string) int64 {
+	number, _ := c.Line.Values[key].(json.Number)
+	n, _ := number.Int64()
+	return n
+}
+
+// Println writes a line to stdout.
+func (c *Call) Println(words ...any) { fmt.Fprintln(c.Out, words...) }
+
+// Printf writes to stdout.
+func (c *Call) Printf(format string, args ...any) { fmt.Fprintf(c.Out, format, args...) }
+
+// Warn writes a line to stderr.
+func (c *Call) Warn(format string, args ...any) { fmt.Fprintf(c.Err, format+"\n", args...) }
 
 // Print writes the answer as JSON with -o json; else table does.
 func (c *Call) Print(v *answer.Value, table func()) error {

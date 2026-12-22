@@ -59,6 +59,14 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/operation a command of one call that needs a lookup or a check; durations, time windows
     internal/stream    a command that prints until Ctrl-C, and connects again
     internal/resolve   a project, repository, release request or target from what the user typed
+    internal/idp       tokens from the idp's /token, and PKCE
+    internal/signin    login, git-login, git-credential
+    internal/registry  registry-login and docker-credential: the files of npm, Maven, Go and Docker
+    internal/daemon    session-daemon
+    internal/network   network-access, onboarding, offboarding; access.json is internal/access
+    internal/checkout  checkout sync and checkout-daemon
+    internal/worktree  worktree
+    internal/program   starts git, docker, systemctl; internal/repo is git in one repository
     internal/update    `qits update` and the automatic update
     internal/cli       runs one command line and prints the answer: JSON, or table.go for people
     internal/mcpserver `qits mcp`: the commands as MCP tools, see "The Go MCP service"
@@ -151,6 +159,10 @@ exit code is not 0 when a command is `DIFFERENT`.
   sum can differ from Go's one answer.
 - **The session, the messages, the JSON layout and the update** have tests of their own:
   `QITS_JAVA_CLI=<file> go test -tags javacli ./cmd/qits`.
+
+- **Commands that change this machine** play scenes on a fake workstation (`internal/testkit/machine`,
+  `cmd/qits/*_scenes_test.go`): a home of its own, fake Docker, systemd and browser. With the tag
+  `javacli` the Java CLI plays the same scenes, and output, requests and files must be equal.
 
 ## The tapes
 
