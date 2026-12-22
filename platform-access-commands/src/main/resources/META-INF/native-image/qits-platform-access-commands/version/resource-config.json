@@ -1,7 +1,0 @@
-{
-  "resources": {
-    "includes": [
-      { "pattern": "\\Qeu/wohlben/qits/cli/access/update/qits-version.properties\\E" }
-    ]
-  }
-}

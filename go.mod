@@ -48,11 +48,3 @@ require (
 	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
-
-// The Maven modules. Test resources there hold Go files.
-ignore (
-	./platform-access-cli
-	./platform-access-cli-binary
-	./platform-access-commands
-	./platform-access-mcp-service
-)
