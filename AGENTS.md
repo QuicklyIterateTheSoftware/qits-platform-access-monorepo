@@ -116,7 +116,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 
 ## Comparing Go with Java
 
-    go run ./cmd/compare                          # every command Go has; about 40 s
+    go run ./cmd/compare                          # every command Go has; about 80 s
     go run ./cmd/compare targets "observe rules"  # groups or commands
     go run ./cmd/compare -checkout <folder of a service> toggles  # its spec before the release
 
