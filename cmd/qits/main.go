@@ -1,5 +1,5 @@
-// Command qits is the qits CLI in Go. It has the generated commands and those
-// written in Go; the Java CLI inside this file has all others.
+// Command qits is the qits CLI: commands generated from the services' specs,
+// and those written in Go.
 package main
 
 import (
@@ -15,7 +15,6 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/java"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/manual"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/mcpserver"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
@@ -32,14 +31,6 @@ var handWritten = []handwritten.Command{
 
 // groups are the texts of groups whose commands are all written in Go.
 var groups = map[string]index.Group{}
-
-// owned are the commands Go answers. All others go to the Java CLI until the
-// task that moves them adds them here. Go also has "tui", "help skill" and
-// "help guide", which wait for the pilot (qits-4498).
-var owned = []string{"update"}
-
-// added are the commands only Go has.
-var added = []string{"mcp"}
 
 // publishAlias is a name for this file that means `qits artifacts publish`.
 const publishAlias = "qits-publish"
@@ -61,21 +52,12 @@ func main() {
 	services := &platform.Platform{Env: env, Err: os.Stderr}
 	app = &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Groups: groups, Owned: owned, Added: added,
+		Platform: services, Version: version, Spawn: spawn, HandWritten: handWritten, Groups: groups,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
-	}
-	if java.Carried() {
-		app.Java = func() error {
-			installed, err := filepath.EvalSymlinks("/proc/self/exe")
-			if err != nil { // replaced since the start
-				installed = ""
-			}
-			return java.Run(env.CacheFolders("cli"), os.Args, os.Environ(), installed)
-		}
 	}
 	args := os.Args[1:]
 	if filepath.Base(os.Args[0]) == publishAlias {
-		args = append([]string{"artifacts", "publish"}, args...) // Java reads the name itself
+		args = append([]string{"artifacts", "publish"}, args...)
 	}
 	os.Exit(app.Run(context.Background(), args))
 }

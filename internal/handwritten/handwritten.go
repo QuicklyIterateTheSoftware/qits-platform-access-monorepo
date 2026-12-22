@@ -49,6 +49,8 @@ type Call struct {
 	Width    int // of the terminal Out is; 0 when Out is none
 	Platform *platform.Platform
 	Version  string // of this program
+	// Spawn starts this program in the background; nil starts nothing.
+	Spawn func(args ...string)
 }
 
 // On says whether a switch is given.

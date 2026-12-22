@@ -165,6 +165,20 @@ func (l *Line) stdin(in io.Reader, terminal bool) ([]byte, error) {
 	return raw, nil
 }
 
+// Body is the JSON object that a command written in Go takes on stdin, as it
+// was written, or nil for nothing. A required argument may be missing only
+// then: l.Missing has the error for a command that needs it even so.
+func (l *Line) Body(in io.Reader, terminal bool) (json.RawMessage, error) {
+	raw, err := l.stdin(in, terminal)
+	switch {
+	case errors.Is(err, ErrNoBody):
+		return nil, nil
+	case err != nil:
+		return nil, err
+	}
+	return raw, l.Missing
+}
+
 func kind(value any) string {
 	switch value.(type) {
 	case nil:

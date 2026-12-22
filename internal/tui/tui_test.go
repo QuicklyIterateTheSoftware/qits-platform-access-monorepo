@@ -17,6 +17,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/catalog"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/command"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -558,7 +559,12 @@ var ordinary = []string{"qits", "tui", "list", "show", "run", "start", "stop", "
 
 // The TUI treats no command in its own way.
 func TestNoCommandIsNamed(t *testing.T) {
-	root, err := catalog.New(&command.Node{}, nil, true, func(string) bool { return false })
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands, _ := index.Commands(shipped.Services, shipped)
+	root, err := catalog.New(command.NewTree(commands, shipped.Services), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

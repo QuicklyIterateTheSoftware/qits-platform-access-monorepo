@@ -139,3 +139,13 @@ func (p *Platform) bearerDomain() string {
 	}
 	return "."
 }
+
+// Landing is the landing app, which a person's browser opens: the platform's
+// bare domain. It uses no network.
+func (p *Platform) Landing() (string, error) {
+	if stated := p.Env.override("landing"); stated != "" {
+		return stated, nil
+	}
+	base, err := p.Base("landing")
+	return strings.Replace(base, "://landing.", "://", 1), err
+}

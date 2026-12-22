@@ -94,16 +94,20 @@ func List(items []*Value) *Value { return &Value{kind: 'a', items: items} }
 // At is the value at the path: owner.name. It is nil when there is none.
 func (v *Value) At(path string) *Value {
 	for _, name := range strings.Split(path, ".") {
-		if v == nil {
-			return nil
-		}
-		i := slices.Index(v.names, name)
-		if i < 0 {
-			return nil
-		}
-		v = v.items[i]
+		v = v.field(name)
 	}
 	return v
+}
+
+// field is the value of a name, which may hold a dot.
+func (v *Value) field(name string) *Value {
+	if v == nil {
+		return nil
+	}
+	if i := slices.Index(v.names, name); i >= 0 {
+		return v.items[i]
+	}
+	return nil
 }
 
 // Text is the text, number or boolean at the path, else "".
@@ -135,8 +139,11 @@ func (v *Value) Int(path string) int64 {
 }
 
 // Items are the values of the array at the path.
-func (v *Value) Items(path string) []*Value {
-	if v = v.At(path); v == nil || v.kind != 'a' {
+func (v *Value) Items(path string) []*Value { return v.At(path).Elements() }
+
+// Elements are the values of the array itself.
+func (v *Value) Elements() []*Value {
+	if v == nil || v.kind != 'a' {
 		return nil
 	}
 	return v.items
@@ -194,6 +201,14 @@ func Dash(text string) string {
 		return "-"
 	}
 	return text
+}
+
+// YesNo is how a table shows true and false.
+func YesNo(on bool) string {
+	if on {
+		return "yes"
+	}
+	return "no"
 }
 
 // MarshalJSON is the value on one line.

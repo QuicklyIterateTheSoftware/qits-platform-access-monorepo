@@ -230,11 +230,8 @@ The automatic run downloads nothing there and only says, once, to run `qits upda
 The store's address is `https://registry.qits.<domain>`, derived from the session's idp address
 like every other service's; `--artifacts-url` or `QITS_ARTIFACTS_URL` sets it.
 
-**Where the version comes from.** The release stamps every pom of the reactor with the version it
-tags and publishes the binary under, and the build filters `${project.version}` into
-`qits-version.properties` in the commands jar (named in that jar's native-image resource config, so
-the binary carries it). A build from a working tree therefore names the release it was branched
-from.
+**Where the version comes from.** The release builds the file with its version inside. A build from a
+working tree says `unknown`, and from the Dockerfile `dev`.
 
 **Going back to an earlier version.** Install it, and turn the automatic update off, or `qits` is on
 the newest version again within the hour:
@@ -249,181 +246,24 @@ that qits-workspace-oci pins on main. Others go within hours, also when they are
 copy of the file you may need: `cp ~/.local/bin/qits ~/qits-old`. Your sign-in stays. To go forward
 again, remove the line and run `qits update`.
 
-**What the file holds.** `qits` is a Go program that carries the Java CLI, which still answers most
-commands. The first command after an update unpacks it to `~/.cache/qits/cli/` (`$XDG_CACHE_HOME`
-when set), about 46 MB, once per version. In a workspace or without a usable home it goes to
-`qits-<uid>` in the temporary folder. Each start checks its content. A copy unused for a day goes with the next
-version, and you can delete the folder at any time.
-
 ## Build
 
-    sdk env && ./mvnw package -Dnative -DskipTests   the binary for this host:
-                                                     platform-access-cli/target/qits
-    ./mvnw clean verify                              the tests; packages the pin jar and the
-                                                     commands jar
-    docker build --target binary --output type=local,dest=out -f docker/Dockerfile .
-                                                     the released form, static: out/qits, the
-                                                     Go program with the Java CLI inside
+    go build -o qits ./cmd/qits        for this machine
+    go test ./...                      needs no Docker and no platform
+    scripts/test-image.sh              builds as a release does, with Docker, and tries the result
 
-Run all three from the repository root: it is a four-module Maven reactor. A root native build
-compiles two programs, the binary and the MCP service; `-pl platform-access-cli -am` (what the
-Dockerfile builds) or `-pl platform-access-mcp-service -am` builds one.
-
-    platform-access-commands    every command but `qits tui`, the session and the screen's model,
-                                as a plain picocli jar: no quarkus-picocli, no JLine. One command
-                                tree that more than one program is built from. It is deployed to
-                                no Maven repository; the program below takes it from the reactor.
-    platform-access-mcp-service the same commands served as MCP tools at /mcp
-                                (`qits-platform-access-mcp-service`): one tool per command, named by
-                                its path joined with `_` (`work_update`), its options as the
-                                schema, each call run in-process as the caller, with the bearer on
-                                the MCP request as its credential. A Quarkus service, native in
-                                `target/qits-platform-access-mcp-service`; deployed to no Maven
-                                repository. See "The MCP service" in AGENTS.md.
-    platform-access-cli         the program — everything described above, and the native binary:
-                                the commands, plus `qits tui`, as a Quarkus command-mode
-                                application. It builds no jar and is deployed to no Maven
-                                repository: what it produces is a file, published to the artifacts
-                                store as bytes.
-    platform-access-cli-binary  one small jar whose own version *is* the version of the binary the
-                                same release published. It carries no bytes of the binary, only its
-                                name, the command name and that version. This is the only artifact
-                                this repository deploys to a Maven repository, and qits-ci is what
-                                depends on it: its release steps run `qits`, and depending on a
-                                coordinate is how its pom decides *which* `qits` instead of taking
-                                whatever the store had latest when a step started. See
-                                `PlatformAccessCliBinary`.
-
-`.sdkmanrc` names the GraalVM (25.0.2-graalce), so `sdk env` sets `JAVA_HOME`. Without sdkman:
-`JAVA_HOME=$HOME/.sdkman/candidates/java/25.0.2-graalce ./mvnw package -Dnative -DskipTests`.
-Run `clean verify` before a native build, not after: `clean` removes the binary.
-
-The tests need no docker and no platform. Copy `platform-access-cli/target/qits` to a directory on
-your `PATH`, for example `~/.local/bin`.
-
-The host build is glibc-linked. The released binary is static (musl), so it also runs on alpine.
-`docker/Dockerfile` builds it on a musl toolchain it builds first, as a stage: a copy of
-qits-ci-daemon's `docker/Dockerfile.musl-builder`. Off the platform, pass the upstream tarballs and
-base image, or `--build-arg BUILDER_IMAGE=` a toolchain image built from that file; the Dockerfile's
-header gives both commands. The build fails unless `ldd` finds the binary static;
-`file out/qits` says `statically linked`. A second target, `--target sbom`, exports the release's
-CycloneDX document from the same build.
+Go gets the platform's modules after `qits registry-login --configure`.
 
 ## Releases
 
-Only through a release request, like every repository here. `.config/qits/` holds the two recipes,
-shaped like the retired qits-artifacts-cli's were:
+Only through a release request. A release builds `docker/Dockerfile` twice:
 
-- `ci-event-release-request.yml` gates a request's fold: `./mvnw verify`, then the static binary on
-  the platform's BuildKit, and a `--help` run of it on an alpine image.
-- `ci-event-release.yml` runs on the release tag: the same build and its SBOM, then a PUT of the
-  binary to `/artifacts/daemons/qits-platform-access-cli/<version>` and of the SBOM to
-  `/artifacts/sboms/daemon/qits-platform-access-cli/-/<version>`. A version that exists already
-  (HTTP 409) fails the release: a version is never published twice. A second step, on a maven image
-  and deliberately after the binary is published, deploys the pin jar
-  `eu.wohlben.qits:qits-platform-access-cli-binary` under the same version — a jar resolvable before
-  the binary it names would be a pin pointing at nothing. It re-runs as a no-op: a deploy of the
-  same bytes is skipped when both the jar's pom and its parent's are already there.
+- the file `qits`, one static Go program for any Linux, stored as the daemon artifact
+  `qits-platform-access-cli`, which `install.sh` and `qits update` download;
+- the MCP service, `qits mcp`, as the image `qits/qits-platform-access-mcp-service`. qits-deployments
+  runs it as `mcp.qits.<domain>`, see `.config/qits/deployments.yml`.
 
-  The file declares both artifacts — `{type: daemon, name: qits-platform-access-cli}` and
-  `{type: maven, name: eu.wohlben.qits:qits-platform-access-cli-binary}` — so qits-ci announces one
-  release for each.
-
-The same release also ships the MCP service as an image, `qits/qits-platform-access-mcp-service`
-(`docker build --target service -f docker/Dockerfile .`; its SBOM is `--target service-sbom`). The
-release's first step builds the binary, then builds and pushes the image to
-`registry.qits.$QITS_DOMAIN/$QITS_IMAGE_REPOSITORY/qits-platform-access-mcp-service:<version>`, then submits
-the binary; the postlude submits both SBOMs from that step. The request's QA step builds the image
-too, without pushing, so a native break in the service fails the request. `.config/qits/release.yml`
-declares it as the third artifact, `{type: docker, name: qits/qits-platform-access-mcp-service}`.
-
-qits-deployments deploys that image because `.config/qits/deployments.yml` exists: application
-`qits-platform-access-mcp-service`, wire alias `<env>-qits-platform-access-mcp-service:8080`, route
-`/mcp`, public host `mcp.<env>.<domain>`, readiness at `/q/health/ready`. Its environment
-(`QUARKUS_OIDC_AUTH_SERVER_URL`, `QITS_ENV`, …) comes from qits-bootstrap-cli's `ComposeTemplate`.
-
-The recipes need no toolchain image in the registry: `docker/Dockerfile` builds the musl toolchain
-as a stage, from two tarballs in the platform's Maven store, which the bootstrap seeds.
-
-## The tapes
-
-`tapes/` holds a [VHS](https://github.com/charmbracelet/vhs) tape for every integration (epic
-qits-881): `tapes/<integration>-cli.tape` types the integration's commands — its main read as a
-table and with `-o json`, and one write the platform refuses, with `echo $?` — and
-`tapes/<integration>-tui.tape` drives `qits tui` down to the same command, picks its values from
-the lists the platform fills in, runs it with Ctrl+R and quits. `login`, `git-login`,
-`registry-login`, `artifacts` and `changelog` have a CLI tape only; each tape's header says what it
-shows, and where a run cannot be shown as it is (a stream's notes carry a wall-clock stamp, a
-checkout needs a repository), what it shows instead and why. They are the one place the built
-binary runs end to end: the static `qits` the release ships, in a real terminal, against a fake
-platform. `TapesCoverageTest` reads the command tree and fails when a top-level command has no
-tapes, or a tape no command.
-
-    tapes/prepare.sh             the hook: builds the binary and the fake platform's class path,
-                                 starts the fake, exports what the tapes read
-    tapes/scenes/<name>.sh       what a tape needs on disk (a repository to hold, a binary to
-                                 replace), sourced while the tape is hidden
-    tapes/<name>.tape            the tapes
-    tapes/golden/<name>.txt      each tape's text: the terminal after every command, written by vhs
-    .baselines/tapes/recordings/<name>.gif.ref
-                                 reference (`sha256:<hex> <bytes>`) to each tape's GIF in
-                                 `qits-artifacts`'s `ci-baselines` store; `tapes/recordings/` is
-                                 gitignored (`qits artifacts baselines pull` downloads them locally)
-
-**The goldens and the GIF references are never written by hand.** QA plays every tape and fails when
-a golden or GIF reference moved (a step in `.config/qits/release.yml` with
-`check-outputs: [cli-tapes]`); new ones come from the platform's `cli-tapes` automation, which
-uploads changed GIFs to `ci-baselines` and commits the goldens and `.ref` pointers to the release
-request:
-
-    qits release-request --project qits --repository qits-platform-access-monorepo regenerate --kind cli-tapes
-
-The generator is `qits-release-service`'s `cli-tapes` automation: it sources `tapes/prepare.sh`,
-plays each tape into its golden, and renders a GIF only for a golden that changed or a `.ref` that
-is missing; its platform publish step uploads the new GIFs to `ci-baselines` before pushing the
-commit.
-
-**The fake platform** is `FakePlatformMain`, in the commands module's test classes: `FakePlatform`
-for every service and `FakeSocketServer` for qits-observability's stream and search, each on a free
-loopback port picked at start, which it writes to a file for `tapes/prepare.sh` (qits-3750: two
-automations of one release request share a network, and the fixed ports collided). The goldens
-still read `127.0.0.1:47080` and `127.0.0.1:47081`: prepare.sh's `vhs` function writes those back
-over the bound ports in every text golden, and both are five digits, so no line moves. Its answers are the providers' golden masters — the jars
-the consumer pacts read — and, where no provider records one, fixtures under
-`platform-access-commands/src/test/resources/tapes/`; a write answers `403`, as the platform answers
-a `qits:agent` token. `tapes/prepare.sh` exports `QITS_URL_<APP>` at it for every service, a
-token home with a token that is no token (`QITS_TOKEN=qits-tapes-not-a-token`,
-`QITS_TOKEN_SUBJECT=tapes`, `QITS_DOMAIN=example.test`), `QITS_AGENT_ID`, `TZ=UTC` and its own
-`XDG_CONFIG_HOME`, after dropping every `QITS_*` variable the shell had. Nothing a golden shows
-depends on the clock, a random port or a temporary path, because a golden must be the same on
-every play: each command is typed while the tape is hidden and shown once its prompt is back.
-A TUI tape reaches a command with the screen's filter, `/<name> ` — a row's text is its name, a
-space and its description, so that matches the name and only a description that says `<name> ` too
-— and steps Down past such rows; it never counts its way down the list, so a new command shifts no
-tape unless its description names another command that way. Each wait checks that the row it lands
-on is the one named, so a shift fails loudly rather than running the wrong command.
-
-**Playing a tape by hand.** `tapes/prepare.sh` builds the Dockerfile's `tapes-kit` target with
-`buildctl`, the way QA does; off the platform, export the kit yourself and name it:
-
-    docker build --target tapes-kit --output type=local,dest=out/tapes-kit -f docker/Dockerfile \
-      --build-arg TOOLCHAIN_BASE=quay.io/quarkus/ubi10-quarkus-graalvmce-builder-image:jdk-25 \
-      --build-arg MUSL_URL=https://more.musl.cc/11.2.1/x86_64-linux-musl/x86_64-linux-musl-native.tgz \
-      --build-arg ZLIB_URL=https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz .
-
-Then play it with `qits/build-images/vhs-base` (vhs, ttyd, ffmpeg, a chromium and a JRE):
-
-    docker run --rm -v "$PWD:/work" -w /work qits/build-images/vhs-base:latest bash -c \
-      'set -eu; QITS_TAPES_KIT=out/tapes-kit . ./tapes/prepare.sh; vhs -o out/projects-cli.txt tapes/projects-cli.tape'
-
-or with a local vhs the same way, in a bash of its own (the hook changes the shell it is sourced
-into). `QITS_TAPES_BINARY=<path>` plays a `qits` of your own instead of the kit's (a host build, say),
-and with `QITS_TAPES_CLASSPATH=<class path>` beside it no kit is needed at all: the class path is
-`platform-access-commands/target/test-classes`, `target/classes` and the module's test-scope jars
-(`./mvnw -pl platform-access-commands dependency:build-classpath -DincludeScope=test`). Write the
-output anywhere but `tapes/golden/`. The tapes are written for the native binary: `qits tui` runs a
-command by starting its own binary again (`/proc/self/exe`), which on a JVM is `java`, and `qits
-update` replaces a binary, never a JVM.
+AGENTS.md says more, under "Releases".
 
 ## Using qits from an agent
 
@@ -432,10 +272,6 @@ rules, and each command with its options, examples and exit codes. It is hidden 
 To give it to Claude Code:
 
     mkdir -p ~/.claude/skills/qits && qits help skill > ~/.claude/skills/qits/SKILL.md
-
-The repository holds the same file as `SKILL.md`. The help texts are its one source: a test fails
-when the file differs from them, and
-`./mvnw test -Dtest=SkillDocumentTest,CommandTreeFileTest -Dqits.skill.update=true` writes it again.
 
 ## qits tui
 
@@ -481,13 +317,7 @@ echoed, never remembered and never put on the child's command line.
 It needs an interactive terminal of at least 80×24; in a pipe or a CI step it says so and exits 2.
 A command is run by starting this same binary again, so a run behaves exactly as it does when typed.
 
-The screen holds no knowledge of any command: it reads picocli's own model, the same one that makes
-`--help` and `SKILL.md`. A command says the little that model cannot with
-`@TuiCommand(interaction, output)` — whether it streams, opens a browser, or only means anything in
-a CI step — and an option says where its values come from with `@Completes(SomeSource.class)`. A
-command that says neither still appears and still runs.
-
-The Go program has this screen too (`internal/tui`), not in use yet. What differs there:
+The screen knows no command by name. It shows what the help shows. Also:
 
 - The values of an option are the rows of a command's table, so you can search every column.
 - `⏎` on a text that no value matches takes that text. Lists of the platform can be shortened.
@@ -541,85 +371,13 @@ container on 2026-09-14, with the very bearer the CLI would not send:
 A workstation is untouched by any of this: without `QITS_TOKEN` or `QITS_PLATFORM=true` the session
 file is the only credential there is.
 
-The container is also quiet. The workspace image sets `QUARKUS_ANALYTICS_DISABLED=true` for the
-Maven builds the agent runs there, and this binary is a Quarkus application as well, so that
-variable used to make it print a configuration warning on stdout ahead of every answer — corrupt
-data for `qits work list --project qits | head` and for anything else that reads the output. The build now
-records the same value, the two agree, and nothing but the command's own answer is printed.
+## The MCP service
 
-### The smoke run
-
-Recorded on dev, 2026-09-13, from the released binary (`2026.913.220350`) inside a workspace
-container that dialled the wire aliases. With `QITS_TOKEN` the addresses are the public vhosts and
-the answers read the same:
-
-    # The recording also read the CI runs (exit 0, no `qits login` and no session file anywhere) and
-    # had a retry refused (403, exit 1: a write door, answered as what it is). Those commands went
-    # with qits-ci (qits-3382); `qits release-request steps --request <id>` reads the release steps
-    # now, and `qits release-request rerun-step <step id>` runs one again.
-
-    $ qits observe --filter=service=qits-ci
-    # the stream opens and prints telemetry until stopped
-    # the run recorded here on 2026-09-13 showed this exiting 2 with "the workspace credential is
-    # not granted dev-qits-observability". That was the CLI's own false negative, not the
-    # platform's answer: the service takes this credential and always did (see above).
-
-    $ qits login
-    no browser in the platform - the workspace credential is already in use
-    # exit 2 — unchanged on a workstation
-
-    $ qits tui < /dev/null
-    qits tui needs an interactive terminal. (Unable to create a terminal)
-    # exit 2 — it says so rather than waiting for a key nobody can press
-
-On a terminal in-platform the same command paints, and its header says which home it is in:
-
-    qits tui · in platform · dev · agent (qits:agent)
-
-with `login` and `git-login` dim and sorted last, the way a CI-only command already is.
-
-## The MCP service: direct ingress (qits-3260)
-
-`mcp.qits.<domain>` is served by the service itself: with `qits-ingress-core` it takes its callers
-directly, with its own TLS.
-
-| `deployments.yml` | What happens |
-| --- | --- |
-| no `tls` key | Plain HTTP on 8080, no gate. |
-| `tls: wildcard` (now) | The deployer hands over the platform certificate. At run time the library turns on TLS on 443 (`certificate_reload: restart`), the gate on 8080 and 443, CORS, 421 for a TLS request to another name, and a 5 s shutdown delay. |
-| `tls: own` (now) | The deployer registers the service's served hosts (the same names as `QITS_SERVED_HOSTS`) with qits-certificates and hands the service a certificate for those names only, instead of the shared wildcard: a temporary platform-CA certificate until Let's Encrypt has issued it. `ingress: direct` and `certificate_reload` work with either value. qits-certificates itself must stay on `tls: wildcard`. Switching back to `wildcard` drops the own certificate. |
-| `tls: wildcard` and `ingress: direct` (now) | qits-dns points the name at the service. Nothing changes inside it. |
-
-**The gate** accepts a `qits-platform` JWT, a `qits_tok_` (as a bearer or a Basic password,
-introspected at idp with this service's own idp client), `Basic oauth2:<JWT>` and a Basic client id
-and secret. The routes always see `Authorization: Bearer <JWT>`, so `@RolesAllowed` judges as
-before. Without a credential only `/q/health/*` answers, and the paths below; anything else is
-401. If idp cannot be reached, the answer is 503. Inbound `X-Qits-*` headers are dropped unless the
-caller holds a `qits:system` JWT.
-
-**This is the MCP service, `platform-access-mcp-service`.** No anonymous path and no session path:
-it is not a page. **It needs its own idp client** (`resources: idp:client` in
-`.config/qits/deployments.yml`, new with this change): every caller sends a `qits_tok_`, and without
-the client the gate refuses each one.
-
-**What the native image resolves.** A native image reads `application.properties` (and
-`META-INF/microprofile-config.properties`) at ordinal 0; the JVM build at 250. A line there for one
-of the library's keys could hold in every test and not ship. `NativeConfigResolutionTest` resolves
-the configuration the way the native image does and fails on such a line.
-
-**Every caller, proven on 8080 and 443** (`ingress/IngressCallersTest`), in the credential form its
-code sends:
-
-| Caller | Credential | What the test does |
-| --- | --- | --- |
-| An agent container's MCP client (`qits-coding-agents`, the projects daemon's agent containers) | `Authorization: Bearer qits_tok_…` | introspected with this service's own idp client; `initialize` answers 200. A deleted token is 401. |
-| The deployer's probe | none | `/q/health/ready`; `/mcp` without a credential is 401 |
-
-The gate's idp calls are in the idp pact, made by the library's own `IdpCalls` in
-`IngressIdpPactTest`.
-
-**Revert:** delete the `tls` key, or set `QITS_INGRESS_TLS_ENABLED=false` with `qits deployments
-settings set` and deploy again.
+`https://mcp.qits.<domain>/mcp` serves the commands as MCP tools (`qits mcp`), in the private network.
+The service has its own address and TLS: 443, and 8080 for the health check. It takes a
+platform token or a `qits_tok_`, and each call runs with the token of its caller. Without one it
+answers 401, and 503 when qits-idp does not answer. To check a `qits_tok_` it needs its own client at
+qits-idp (`resources: idp:client`).
 
 ## qits login
 
@@ -1865,7 +1623,7 @@ whatever the CSR names.
   written to a temporary file and renamed into place, the key first, so a renewal never leaves a
   moment without them.
 - Neither the key nor the CSR is ever printed or logged. Both are `Interaction.LOCAL`, so the MCP
-  service does not serve them, and they have no tapes (the tapes' fake refuses every write).
+  service does not serve them.
 
     qits certificate issue --dir /tmp/workload
     qits certificate keep &

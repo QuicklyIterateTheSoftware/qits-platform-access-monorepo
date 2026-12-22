@@ -110,6 +110,8 @@ type Arg struct {
 	Hidden      bool     `json:"-"` // left out of help; written in Go only
 	// Whole: a list's value is not split at commas. Written in Go only.
 	Whole bool `json:"-"`
+	// Filled: a blank value is refused, not taken as none. Written in Go only.
+	Filled bool `json:"-"`
 }
 
 // Switch says whether the option takes no value.

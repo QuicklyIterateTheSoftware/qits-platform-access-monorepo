@@ -56,19 +56,6 @@ func (p *Platform) GitHost() (string, error) {
 	return p.Base("githost")
 }
 
-// Landing is the address people open in a browser: https://qits.<domain>.
-func (p *Platform) Landing() (string, error) {
-	if stated := p.Env.override("landing"); stated != "" {
-		return stated, nil
-	}
-	if p.Env.Mode() != Workstation {
-		domain, err := p.Env.domain()
-		return "https://qits." + domain, err
-	}
-	base, err := p.Base("landing")
-	return strings.Replace(base, "://landing.", "://", 1), err
-}
-
 // OnWorkstation refuses with the message when this is no workstation.
 func (e Env) OnWorkstation(refusal string) error {
 	if e.Mode() != Workstation {
