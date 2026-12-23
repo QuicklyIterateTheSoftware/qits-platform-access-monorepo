@@ -31,6 +31,9 @@ type placed struct {
 	Problem   string    // why its harness or its workspace did not start
 	Activity  string    // of its harness: IDLE, BUSY, WAITING or ENDED
 	Unheard   bool      // a message for it was not heard yet
+	Daemon    string    // the version of its workspace's daemon, "" when none is connected
+	Image     string    // the version that a new lease of its workspace gets now
+	Outdated  bool      // the daemon is connected, and older than that
 	Waiting   time.Time // since when its harness has nothing to do; zero while it works
 	Created   time.Time
 	Work      []string
@@ -60,12 +63,18 @@ type workspaces interface {
 	// remove deletes the agent and its worktree. last says that the workspace
 	// went with it. Without force it is refused when work would be lost.
 	remove(ctx context.Context, agent string, force bool) (last bool, err error)
+	// replace ends the lease of the agent's workspace and begins one on the
+	// current image. Every agent of it goes on with its session. The answer
+	// has the new lease.
+	replace(ctx context.Context, agent string) (placed, error)
 }
 
 // The refusals that the callers know.
 const (
 	codeStillStopping = "ADHOC_STILL_STOPPING"
 	codeLeftoverWork  = "AGENT_HAS_LEFTOVER_WORK"
+	codeDaemonCurrent = "ADHOC_DAEMON_CURRENT"
+	codeAgentBusy     = "ADHOC_AGENT_BUSY"
 )
 
 type service struct{ p *platform.Platform }
@@ -93,6 +102,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 		}
 	}
 	at.Unheard = v.Text("messageUnheard") == "true"
+	at.Daemon, at.Image, at.Outdated = line("workspace.daemonVersion"), line("workspace.imageVersion"), v.True("workspace.daemonOutdated")
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {
 		at.Work = append(at.Work, safetext.Line(cmp.Or(item.Text("title"), item.Text("qualifiedId"))))
@@ -136,6 +146,10 @@ func (s service) start(ctx context.Context, agent string) (placed, error) {
 func (s service) stop(ctx context.Context, agent string) error {
 	_, err := s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/stop", agent), nil)
 	return err
+}
+
+func (s service) replace(ctx context.Context, agent string) (placed, error) {
+	return placedOf(s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/replace", agent), nil))
 }
 
 func (s service) remove(ctx context.Context, agent string, force bool) (bool, error) {

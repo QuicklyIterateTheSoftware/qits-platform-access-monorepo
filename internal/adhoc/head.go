@@ -29,6 +29,8 @@ type head struct {
 	login   string  // what is wrong with Claude's login
 	waiting int     // notices the harness has not had
 	unheard bool    // a message waits until the person sends their prompt
+	old     string  // that the workspace's daemon is outdated, and what comes of it
+	stuck   bool    // it is not replaced by itself: the person has to do something
 	news    string  // of an agent that is to be shown, until the next key
 	crew    []entry // the agents of the workspace
 	agents  int     // how many there are
@@ -154,6 +156,12 @@ func (h *head) render(width, height int) []string {
 	right, tone := "", faint
 	if h.waiting > 0 {
 		right = fmt.Sprintf("● %d for the agent ", h.waiting)
+	}
+	if h.old != "" {
+		right = "● " + h.old + " "
+		if h.stuck {
+			tone = red
+		}
 	}
 	if h.unheard {
 		right, tone = "● message waits: send a prompt ", red
