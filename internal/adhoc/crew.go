@@ -343,7 +343,9 @@ func (a *agent) gather(all []placed, now bool) {
 			}
 		} else if one.Running && !one.Waiting.IsZero() && !one.Waiting.Equal(since) {
 			a.head.calls = true
-			e.status, e.ended = "finished", true
+			if !e.alarm { // what needs the person stays
+				e.status, e.ended = "new answer", true
+			}
 		}
 		a.head.crew = append(a.head.crew, e)
 	}

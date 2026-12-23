@@ -37,7 +37,7 @@ type head struct {
 	crew       []entry // the agents of the workspace
 	agents     int     // how many there are
 	number     int     // of the one that is shown, 0 when there is no workspace
-	calls      bool    // another one has finished and the person has not looked yet
+	calls      bool    // another one has ended its turn and the person has not looked yet
 	places     []entry // the workspaces
 	branches   []entry // that have no request
 	branchNote string  // in place of them, or about the rest

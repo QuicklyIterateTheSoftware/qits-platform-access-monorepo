@@ -110,13 +110,20 @@ func TestTheListOfAgents(t *testing.T) {
 	if len(a.head.crew) != 11 || a.head.crew[9].id != "0 adhoc-j ◂" || a.head.crew[10].id != "· adhoc-k" || a.head.number != 10 {
 		t.Errorf("%+v", a.head.crew)
 	}
-	// One that finishes out of sight is news, until it is shown.
+	// One that ends its turn out of sight is news, until it is shown.
 	all[1].Activity, all[1].Waiting = "IDLE", time.Now()
 	all[9].Waiting = time.Now() // the person sees that one
 	a.gather(all, true)
-	if !a.head.calls || a.head.crew[1].status != "finished" || a.head.crew[9].status != "waits for you" || a.head.crew[0].status != "waits for you" {
+	if !a.head.calls || a.head.crew[1].status != "new answer" || a.head.crew[9].status != "waits for you" || a.head.crew[0].status != "waits for you" {
 		t.Errorf("%+v", a.head.crew)
 	}
+	// What needs the person is not hidden by it.
+	all[1].Attention = "a question"
+	a.gather(all, true)
+	if one := a.head.crew[1]; one.status != "needs you" || !one.alarm || one.ended || !a.head.calls {
+		t.Errorf("%+v", one)
+	}
+	all[1].Attention = ""
 	delete(a.crew.known, "b")
 	a.gather(all, true)
 	if a.head.calls {
