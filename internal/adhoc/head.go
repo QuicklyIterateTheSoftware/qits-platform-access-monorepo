@@ -14,6 +14,7 @@ const (
 	noTile = iota
 	workTile
 	requestTile
+	waitTile
 	agentTile
 	placeTile
 )
@@ -40,6 +41,8 @@ type head struct {
 	calls      bool    // another one has ended its turn and the person has not looked yet
 	places     []entry // the workspaces
 	branches   []entry // that have no request
+	waits      []entry // what the agent waits for
+	heard      bool    // the platform told them
 	branchNote string  // in place of them, or about the rest
 	pushes     bool    // the platform tells what the agent pushes
 	place      string  // the machine of the one that is shown
@@ -89,6 +92,8 @@ func (h *head) entries() []entry {
 			title.text += ": " + h.branchNote
 		}
 		return append(append(slices.Clone(h.lists.requests), title), h.branches...)
+	case waitTile:
+		return h.waits
 	case agentTile:
 		return h.crew
 	case placeTile:
@@ -110,7 +115,7 @@ func (h *head) toggle(tile int, focus bool) {
 }
 
 // opens says whether the entry has a page to open.
-func (h *head) opens(e entry) bool { return e.named() && under(h.landing, e.page) }
+func (h *head) opens(e entry) bool { return (e.named() || e.wait) && under(h.landing, e.page) }
 
 // named says whether the id has a form that is safe to give to the prompt.
 func (e entry) named() bool {
@@ -149,7 +154,7 @@ func (h *head) render(width, height int) []string {
 		line.put(style, " "+text+" ")
 		h.spots = append(h.spots, spot{row: 1, from: from, to: line.used, tile: which})
 	}
-	tile := func(which int, key, noun string, list []entry) {
+	tile := func(which int, key, noun string, list []entry, loaded bool) {
 		n, alarm := 0, false
 		for _, e := range list {
 			// Work that is closed is off the agent's hands; its requests are
@@ -160,7 +165,7 @@ func (h *head) render(width, height int) []string {
 			alarm = alarm || e.alarm
 		}
 		count := fmt.Sprint(n)
-		if !h.loaded {
+		if !loaded {
 			count = "…"
 		}
 		style := ""
@@ -170,8 +175,8 @@ func (h *head) render(width, height int) []string {
 		put(which, key+" "+count+" "+noun, style)
 	}
 	if h.name != noAgent {
-		tile(workTile, "F1", "work", h.lists.work)
-		tile(requestTile, "F2", "rr", h.lists.requests)
+		tile(workTile, "F1", "work", h.lists.work, h.loaded)
+		tile(requestTile, "F2", "rr", h.lists.requests, h.loaded)
 	}
 	if h.number > 0 {
 		text := fmt.Sprintf("F3 agent %d", h.number)
@@ -194,6 +199,9 @@ func (h *head) render(width, height int) []string {
 			style = "\x1b[48;5;88;38;5;231m"
 		}
 		put(placeTile, text, style)
+	}
+	if h.number > 0 {
+		tile(waitTile, "F5", map[bool]string{true: "wait", false: "waits"}[len(h.waits) == 1], h.waits, h.heard)
 	}
 	right, tone := "", faint
 	if h.waiting > 0 {
@@ -270,7 +278,9 @@ func (h *head) render(width, height int) []string {
 		if h.open == requestTile {
 			text = "No release requests yet. Those with a branch of this agent's items show up here."
 		}
-		if !h.loaded || h.open >= agentTile {
+		if h.open == waitTile && h.heard {
+			text = "It waits for nothing. An agent that expects something, such as a release, tells the platform to wake it."
+		} else if !h.loaded || h.open >= waitTile {
 			text = "Loading …"
 		}
 		line.put(reset+faint, "  "+text)

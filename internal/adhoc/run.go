@@ -690,6 +690,10 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.head.toggle(workTile, true)
 		case t.key == "ctrl-f2":
 			a.head.toggle(requestTile, true)
+		case t.key == "f5" && a.head.number > 0:
+			a.head.toggle(waitTile, false)
+		case t.key == "ctrl-f5" && a.head.number > 0:
+			a.head.toggle(waitTile, true)
 		case t.key == "f3" && a.crew != nil:
 			a.showCrew(ctx)
 		case t.key == "f4" && a.crew != nil:

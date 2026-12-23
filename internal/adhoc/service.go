@@ -39,11 +39,13 @@ type placed struct {
 	Work      []string
 	Used      time.Time
 	Pushes    []push // the newest last
+	Waits     []wait
+	Heard     bool   // the platform told the waits
+	Awaits    string // what it waits for, in one line
 
 	// Only of an agent that the platform placed.
 	Platform  bool
 	Item      string // the work item it is for
-	Awaits    string // the event it waits for
 	Attention string // why it needs a person
 }
 

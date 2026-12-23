@@ -310,6 +310,7 @@ func (a *agent) gather(all []placed, now bool) {
 		}
 	}
 	a.head.crew, a.head.calls, a.head.agents = nil, false, len(all)
+	a.head.waits, a.head.heard = nil, false
 	for i, one := range all {
 		e := entry{id: numbered(i) + " " + one.Name, status: "starting", text: strings.Join(one.Work, " · ")}
 		switch {
@@ -332,6 +333,7 @@ func (a *agent) gather(all []placed, now bool) {
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
 			a.head.old, a.head.stuck = "", false
+			a.layWaits(one)
 			if one.Outdated {
 				a.head.stuck = c.w != nil && c.w.stuck()
 				a.head.old = outdated(one, a.head.stuck)

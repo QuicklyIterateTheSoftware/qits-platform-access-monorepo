@@ -25,6 +25,7 @@ type entry struct {
 	alarm                  bool // it needs somebody
 	title                  bool // it only names those below it
 	branch                 bool // the id is a branch
+	wait                   bool // it is what the agent waits for
 }
 
 // lists are what the heading shows.

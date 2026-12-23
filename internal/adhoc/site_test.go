@@ -34,7 +34,7 @@ func newFleet(b *bench) *fleet {
 	b.cloud.placed = []any{ // the newest first, as the platform does
 		row("far-1", 20, map[string]any{"entityId": "qits-9", "entityTitle": "The ninth"}),
 		row("far-2", 21, map[string]any{"name": "developer", "attention": map[string]any{"code": "OVERDUE", "reason": "waits for too long"}}),
-		row("far-3", 21, map[string]any{"name": "tester", "activity": "IDLE", "waitingOn": "a release"}),
+		row("far-3", 21, map[string]any{"name": "tester", "activity": "IDLE", "waitingOn": "a release", "waits": []any{map[string]any{"subjectKind": "RELEASE_REQUEST", "subjectQualifiedId": "qx-rr-3", "subjectState": "FOLDED", "label": "qx-rr-3 is out"}}}),
 		row("starting", 22, map[string]any{"phase": "QUEUED"}),
 		row("adhoc", 23, map[string]any{"kind": "ADHOC"}),
 		row("gone", 24, map[string]any{"runState": "STOPPED"}),

@@ -100,7 +100,7 @@ func (l *local) unsorted(ctx context.Context, hosts *hosts) ([]placed, error) {
 	for _, one := range said.Items("agents") {
 		// The list of the person's own agents does not have their branches.
 		if i := slices.IndexFunc(all, func(own placed) bool { return own.ID == one.Text("agentId") }); i >= 0 {
-			all[i].Pushes = pushesOf(one)
+			all[i].Pushes, all[i].Waits, all[i].Heard, all[i].Awaits = pushesOf(one), waitsOf(one), true, safetext.Line(one.Text("waitingOn"))
 			continue
 		}
 		if at, ok := platformAgent(one); ok {
@@ -135,7 +135,7 @@ func platformAgent(v *answer.Value) (placed, bool) {
 	}
 	at.Created, _ = time.Parse(time.RFC3339, v.Text("createdAt"))
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
-	at.Pushes = pushesOf(v)
+	at.Pushes, at.Waits, at.Heard = pushesOf(v), waitsOf(v), true
 	return at, true
 }
 
