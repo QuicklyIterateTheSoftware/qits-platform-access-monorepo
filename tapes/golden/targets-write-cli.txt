@@ -83,7 +83,7 @@
   runnerImage                    -
   runnerPin.version              frozen-token-1
   runnerPin.source               SERVICE
-  runnerPin.image                registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
+  runnerPin.image                registry.qits.wohlben.eu/qits/qits-system-runner-go:frozen-token-1
   createdAt                      2026-01-01 00:00:00 UTC
   capabilities                   {"arch":"amd64","buildkit":true,"credentialVolume":"qits-system-runner-dot-clau
   de-00000000","docker":true,"engineId":"ENGINE-LAB","hostname":"lab-host","kvm":true,"os":"linux","runnerVersio

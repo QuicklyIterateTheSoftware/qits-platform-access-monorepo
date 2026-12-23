@@ -50,10 +50,10 @@
   name               lab
   id                 00000000-0000-4000-8000-000000000001
   runnerVersion      2026.1023.1
-  runnerImage        registry.qits.wohlben.eu/qits/qits-system-runner:2026.1223.7
+  runnerImage        registry.qits.wohlben.eu/qits/qits-system-runner-go:2026.1223.7
   runnerPin.version  2026.1223.7
   runnerPin.source   TARGET
-  runnerPin.image    registry.qits.wohlben.eu/qits/qits-system-runner:2026.1223.7
+  runnerPin.image    registry.qits.wohlben.eu/qits/qits-system-runner-go:2026.1223.7
 
 ==== $ qits targets runner-image clear --target 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits targets runner-image clear --target 00000000-0000-4000-8000-000000000001
@@ -63,5 +63,5 @@
   runnerImage        -
   runnerPin.version  frozen-token-1
   runnerPin.source   SERVICE
-  runnerPin.image    registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
+  runnerPin.image    registry.qits.wohlben.eu/qits/qits-system-runner-go:frozen-token-1
 
