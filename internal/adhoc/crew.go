@@ -251,6 +251,7 @@ func (a *agent) turn(next opened) {
 	a.head = head{name: at.Name, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: c.farewell}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
+	a.pasting, a.waited, a.began = false, nil, false
 	c.at, c.opening, c.over = at, false, false
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)

@@ -90,6 +90,10 @@ type agent struct {
 	guard         guard
 	boards        map[string]board // the branches, by repository
 	asking        bool
+	images        chan pasted // see image.go
+	pasting       bool        // an image is on its way
+	waited        [][]byte    // typed since
+	began         bool        // a paste has begun, and nothing of it came yet
 }
 
 // open is a new pseudo terminal: ours, and the harness's end of it.
@@ -456,8 +460,11 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 				begin()
 			}
 			paint()
+		case one := <-a.images:
+			a.pasted(one)
+			paint()
 		case raw := <-typed:
-			if a.crew != nil && !a.crew.opening {
+			if a.crew != nil && !a.crew.opening && !a.pasting {
 				a.head.news = ""
 			}
 			a.press(ctx, a.keys.feed(raw))
@@ -697,8 +704,7 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.choose(ctx, t)
 		case a.guards(t):
 		default:
-			a.draft(t.raw)
-			a.send(t.raw)
+			a.keyed(ctx, t.raw)
 		}
 	}
 }

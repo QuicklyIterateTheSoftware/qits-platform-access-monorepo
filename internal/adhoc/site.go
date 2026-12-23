@@ -25,6 +25,8 @@ type site interface {
 	harness(ctx context.Context, agent string) (command string, running bool, err error)
 	// dial connects to the terminal of the agent's command.
 	dial(ctx context.Context, agent, command string) (*websocket.Conn, error)
+	// image puts an image where the agent can read it, and is its path.
+	image(ctx context.Context, agent string, image []byte) (string, error)
 }
 
 func (w *workspace) dial(ctx context.Context, _, command string) (*websocket.Conn, error) {
