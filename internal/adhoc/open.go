@@ -59,7 +59,7 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 			return failure.Failedf("No agent '%s' runs that you can open. `qits agents open` lists them.", safetext.Line(wanted))
 		}
 		call.Warn("Opening %s …", all[i].Name)
-		next := crew.ready(ctx, all[i], from)
+		next := crew.ready(ctx, nil, all[i], from, nil)
 		if next.err != nil {
 			return next.err
 		}

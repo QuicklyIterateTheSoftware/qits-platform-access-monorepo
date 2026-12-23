@@ -86,7 +86,8 @@ type agent struct {
 	loading       bool
 	again         bool
 	detached      bool
-	crew          *crew // the agents of the workspace, nil without one
+	wait          *pending // instead of the agent that the person has chosen
+	crew          *crew    // the agents of the workspace, nil without one
 	guard         guard
 	boards        map[string]board // the branches, by repository
 	asking        bool
@@ -350,8 +351,25 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 	}
 	begin()
 	defer func() { leave(); close(a.input) }()
+	// settle follows a choice: the agent before is not shown any more.
+	settle := func() {
+		var to terminal = idle{}
+		if a.wait != nil {
+			to = a.wait
+		} else if a.crew == nil || a.crew.at.ID != "" {
+			return
+		}
+		if a.term != to {
+			leave()
+			close(a.input)
+			a.term = to
+			a.renew()
+			begin()
+			a.draw()
+		}
+	}
 	load := func() {
-		if a.loading || a.head.name == noAgent {
+		if a.loading || a.head.name == noAgent || a.head.pending {
 			a.again = a.loading
 			return
 		}
@@ -428,6 +446,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case found := <-a.crew.found():
 			a.crew.looking = false
 			before := a.source.pushes
+			a.draw() // a new agent may have its name by now
 			a.gather(found, true)
 			if !slices.Equal(before, a.source.pushes) {
 				load()
@@ -438,7 +457,8 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 				continue
 			}
 			if next.err != nil {
-				a.head.news = safetext.Line(next.err.Error()) + " "
+				a.refused(next.err)
+				a.draw()
 			} else {
 				leave()
 				close(a.input)
@@ -452,13 +472,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			if a.parted(ctx, next) {
 				return
 			}
-			if _, none := a.term.(idle); a.crew.at.ID == "" && !none { // nobody is shown now
-				leave()
-				close(a.input)
-				a.term = idle{}
-				a.renew()
-				begin()
-			}
+			settle()
 			paint()
 		case one := <-a.images:
 			a.pasted(one)
@@ -471,6 +485,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			if a.detached {
 				return
 			}
+			settle()
 			escape = nil
 			if len(a.keys.held) > 0 {
 				escape = time.After(escapeTime)
@@ -479,6 +494,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case <-escape:
 			escape = nil
 			a.press(ctx, a.keys.flush())
+			settle()
 			paint()
 		case <-resized:
 			paint()
@@ -558,7 +574,12 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case <-reload.C:
 			load()
 		case <-tick.C:
-			a.askBranches(mine, boards)
+			if a.wait != nil {
+				a.draw()
+				paint()
+			} else {
+				a.askBranches(mine, boards)
+			}
 			if a.crew != nil && time.Since(a.crew.looked) > lookEvery {
 				a.crew.look(ctx)
 			}
@@ -682,6 +703,7 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			}
 		case t.mouse != nil:
 			a.mouse(ctx, *t.mouse)
+		case a.head.pending && slices.Contains([]string{"f1", "f2", "f5", "ctrl-f1", "ctrl-f2", "ctrl-f5"}, t.key): // nothing is known yet
 		case t.key == "f1":
 			a.head.toggle(workTile, false)
 		case t.key == "f2":
@@ -706,6 +728,7 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.head.open, a.head.focused = noTile, false
 		case a.head.focused:
 			a.choose(ctx, t)
+		case a.head.pending: // nobody is there to take it
 		case a.guards(t):
 		default:
 			a.keyed(ctx, t.raw)

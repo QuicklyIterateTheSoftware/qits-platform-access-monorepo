@@ -299,7 +299,7 @@ func (l *local) closed(ctx context.Context, a *agent) error {
 	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
 	w := a.crew.w
 	switch {
-	case at.ID == "" || w == nil && (a.detached || ctx.Err() != nil):
+	case at.ID == "" || a.wait != nil || w == nil && (a.detached || ctx.Err() != nil):
 		if len(a.crew.places) == 0 {
 			call.Warn("Closed. No agent runs any more.")
 			return nil

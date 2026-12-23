@@ -198,6 +198,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	shown := c.at.ID == p.of.ID
 	if shown {
 		c.leave()
+		a.wait = nil
 		c.at = placed{Workspace: p.of.Workspace, Host: p.of.Host}
 		if p.last {
 			c.w, c.at = nil, placed{}
