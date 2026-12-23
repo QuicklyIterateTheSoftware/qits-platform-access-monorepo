@@ -286,15 +286,18 @@ type cloud struct {
 	assignee any
 	patched  []string
 	requests []any
-	ended    map[string]any // those that the list leaves out; nil is out of order
-	alone    []string       // the ids that were read one by one
-	events   []any          // the log
-	live     string         // the stream, before it stays quiet
-	daemon   string         // the version of the connected daemon, "" for none
-	image    string         // the version of a new lease
-	refusal  int            // the status that refuses each replacement, 0 for none
-	why      string         // its code
-	replaced int            // how often it was asked to replace
+	ended    map[string]any    // those that the list leaves out; nil is out of order
+	alone    []string          // the ids that were read one by one
+	events   []any             // the log
+	live     string            // the stream, before it stays quiet
+	items    map[string]string // to status, besides qits-1
+	placed   []any             // the agents of the platform; nil is refused
+	proxied  func(agent string, w http.ResponseWriter, r *http.Request)
+	daemon   string // the version of the connected daemon, "" for none
+	image    string // the version of a new lease
+	refusal  int    // the status that refuses each replacement, 0 for none
+	why      string // its code
+	replaced int    // how often it was asked to replace
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -309,7 +312,7 @@ func newCloud(t *testing.T) *cloud {
 
 func (c *cloud) env(home string) platform.Env {
 	env := platform.Env{"QITS_TOKEN": "made-up", "HOME": home, "XDG_STATE_HOME": filepath.Join(home, "state"), "QITS_ARTIFACTS_URL": "https://registry.test", "QITS_LANDING_URL": "https://qits.test"}
-	for _, app := range []string{"PROJECTS", "RELEASE", "SYSTEM", "WORKSPACES", "EVENTS"} {
+	for _, app := range []string{"PROJECTS", "RELEASE", "SYSTEM", "WORKSPACES", "EVENTS", "GITHOST"} {
 		env["QITS_"+app+"_URL"] = c.URL
 	}
 	return env
@@ -354,6 +357,10 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, c.live)
 		w.(http.Flusher).Flush()
 		<-r.Context().Done()
+		return
+	}
+	if agent, ok := strings.CutPrefix(r.URL.Path, "/workspaces/agent/"); ok {
+		c.proxied(strings.TrimSuffix(agent, "/terminal"), w, r)
 		return
 	}
 	c.mu.Lock()
@@ -497,13 +504,50 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			answer(200, map[string]any{"agentId": at.ID, "workspaceId": at.Workspace, "workspaceRemoved": last})
 		}
+	case r.URL.Path == agentsPath:
+		if c.placed == nil {
+			answer(403, map[string]string{"message": "not for you"})
+			return
+		}
+		answer(200, map[string]any{"agents": c.placed})
+	case strings.HasPrefix(r.URL.Path, agentsPath+"/"):
+		state := "STOPPED"
+		if c.commands[parts[3]] != "" {
+			state = "RUNNING"
+		}
+		answer(200, map[string]any{"agentId": parts[3], "runState": state})
+	case strings.HasPrefix(r.URL.Path, "/githost/api/repositories/"):
+		if parts[3] == "broken" {
+			answer(503, map[string]string{"message": "later"})
+			return
+		}
+		one := func(name string, ahead, behind any) map[string]any {
+			return map[string]any{"name": name, "ahead": ahead, "behind": behind}
+		}
+		answer(200, map[string]any{"branches": []any{one("main", nil, nil), one("ticket/loose", 4, 2), one("ticket/asked", 1, 0), one("ticket/done", 0, 9), one("ticket/of-others", 7, 7)}})
+	case r.URL.Path == "/system/api/targets":
+		answer(200, []any{map[string]string{"id": "t1", "name": "ws-proof"}})
+	case strings.HasPrefix(r.URL.Path, "/workspaces/api/workspaces/"):
+		answer(200, map[string]any{"workspace": map[string]string{"targetId": "t1"}})
+	case r.URL.Path == "/projects/api/work/qits-9":
+		answer(200, map[string]any{"qualifiedId": "qits-9", "status": "IMPLEMENTING", "title": "The ninth"})
 	case r.URL.Path == "/projects/api/work/qits-5":
 		if r.Method == http.MethodPatch {
 			c.patched = append(c.patched, r.Header.Get("Content-Type")+" "+string(raw))
 		}
 		answer(200, map[string]any{"qualifiedId": "qits-5", "assignee": c.assignee})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects") && strings.HasSuffix(r.URL.Path, "/work"):
-		answer(200, map[string]any{"entities": []any{map[string]any{"qualifiedId": "qits-1", "status": "IMPLEMENTING", "title": "A title"}}})
+		item := func(id, status string) any {
+			return map[string]any{"qualifiedId": id, "status": status, "title": "A title", "assignee": r.URL.Query().Get("assignee")}
+		}
+		answer(200, map[string]any{"entities": append([]any{item("qits-1", "IMPLEMENTING")}, c.more(item)...)})
+	case r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/projects/api/work/"):
+		if parts[3] == "qits-8" {
+			answer(503, map[string]string{"message": "later"})
+			return
+		}
+		c.patched = append(c.patched, parts[3]+" "+string(raw))
+		answer(200, map[string]any{})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
 		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"id": "11111111-1111-1111-1111-111111111111", "slug": "qits", "name": "qits"}}}})
 	case strings.Contains(r.URL.Path, "/release-requests/"): // one is wrapped, those of a list are not
@@ -523,6 +567,14 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		answer(501, map[string]string{"message": r.URL.Path})
 	}
+}
+
+// more are the items besides qits-1.
+func (c *cloud) more(item func(id, status string) any) (out []any) {
+	for id, status := range c.items {
+		out = append(out, item(id, status))
+	}
+	return out
 }
 
 func (c *cloud) do(f func()) {

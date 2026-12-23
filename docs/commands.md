@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 249 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 86 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 342 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 343 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -507,6 +507,7 @@ An agent is named by its id or by the work item it works on, as the first word o
 | `agents draft discard` | `DELETE /workspaces/api/agents/{id}/prompt-draft` | - | none | 204: json prints nothing | - | write | generated | `{id}` also takes a work item |
 | `agents adhoc new` | `GET` and `POST /workspaces/api/adhoc/agents`, `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/start` and `/stop`, `DELETE …/{id}`; `POST /system/api/leases/{id}/claim` and `/report`; `GET /projects/api/projects`, `GET /projects/api/projects/{projectId}/work`; with `--work` `GET` and `PATCH /projects/api/work/{entity}`; `GET /release/api/projects/{projectId}/release-requests`, `GET /release/api/projects/{projectId}/release-requests/{requestId}`, `GET /events/api/stream`, `GET /events/api/events`; the daemon in the container: `GET agent-worktrees/{agentId}`, WebSocket `terminal/commands/{commandId}` | takes over the terminal | no | none | runs a container with two volumes in the local Docker, and `agents adhoc hold`; may run `claude auth status`; state files. `--no-workspace` starts Claude Code instead | no tool | hand-written | needs a terminal, starts a process, local files |
 | `agents adhoc restore` | as `agents adhoc new` | as `agents adhoc new`; a picker without a name | no | none | as `agents adhoc new` | no tool | hand-written | needs a terminal, starts a process, local files |
+| `agents open` | `GET /workspaces/api/agents`, `GET /workspaces/api/agents/{id}`, `GET /workspaces/api/adhoc/agents`, `GET /workspaces/api/workspaces/{id}`, `GET /system/api/targets`, `GET /githost/api/repositories/{id}/branches`; `WS /workspaces/agent/{id}/terminal`; the reads of the heading as `agents adhoc new` | the agent's terminal below a heading; a list of workspaces without an agent | no | none | 0 closed or ended, 1 failed, 2 used wrongly | no tool | hand-written | needs a terminal, local files |
 | `agents adhoc stop` | `GET /workspaces/api/adhoc/agents/{id}`, `POST …/{id}/stop`, `GET /workspaces/api/adhoc/agents`, `POST /system/api/leases/{id}/report` | - | no | none | stops the container with its last agent | no tool | hand-written | local Docker |
 | `agents adhoc remove` | `GET` and `DELETE /workspaces/api/adhoc/agents/{id}`, `POST /system/api/leases/{id}/report` | - | no | none | removes the container and its volumes with the last agent | no tool | hand-written | local Docker |
 | `agents adhoc hold` | `POST /system/api/leases/{id}/report`, `POST /system/api/leases/{id}/claim` | hidden; qits starts it | no | none | runs as long as the container | no tool | hand-written | local Docker |

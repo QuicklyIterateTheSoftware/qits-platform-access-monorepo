@@ -183,7 +183,7 @@ func (a *attachment) attached(ctx context.Context, socket *websocket.Conn) error
 			return nil
 		}
 		width, height = w, h
-		return send(map[string]any{"type": "resize", "cols": w, "rows": h})
+		return send(map[string]any{"type": "resize", "cols": w, "rows": h, "viewer": "terminal"})
 	}
 	var poll <-chan time.Time
 	if a.in != nil {

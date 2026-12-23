@@ -87,6 +87,9 @@ type agent struct {
 	again         bool
 	detached      bool
 	crew          *crew // the agents of the workspace, nil without one
+	guard         guard
+	boards        map[string]board // the branches, by repository
+	asking        bool
 }
 
 // open is a new pseudo terminal: ours, and the harness's end of it.
@@ -326,13 +329,15 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		events    chan event
 		connected chan error
 		following bool
-		moves     = make(chan moved, 1)
+		moves     = make(chan moved, mostAgents)
+		boards    chan told
 	)
 	begin := func() {
 		mine, leave = context.WithCancel(ctx)
 		output, a.input = a.term.pieces(), make(chan []byte, 1024)
 		loaded, events, connected = make(chan lists, 1), make(chan event, 64), make(chan error, 8)
 		following, a.loading, a.again = false, false, false
+		boards, a.asking = make(chan told, 1), false
 		go func(to terminal, input <-chan []byte) {
 			for raw := range input {
 				to.write(raw)
@@ -342,8 +347,8 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 	begin()
 	defer func() { leave(); close(a.input) }()
 	load := func() {
-		if a.loading {
-			a.again = true
+		if a.loading || a.head.name == noAgent {
+			a.again = a.loading
 			return
 		}
 		a.loading, a.again = true, false
@@ -369,15 +374,25 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case piece, ok := <-output:
 			if !ok {
 				c := a.crew
-				if c == nil || !errors.Is(c.term.failure, errGone) {
+				if ctx.Err() != nil || c == nil {
 					return
 				}
-				// The container may have given way to one with a new daemon.
-				output, a.head.note = nil, "the workspace starts anew … "
-				go func(w *workspace, at placed) {
-					at, next, ok := c.moved(ctx, w, at)
-					moves <- moved{at, next, ok}
-				}(c.w, c.at)
+				output = nil
+				if c.w != nil && c.parting != c.at.ID && errors.Is(c.term.failure, errGone) {
+					// The container may have given way to one with a new daemon.
+					a.head.note = "the workspace starts anew … "
+					go func(w *workspace, at placed) {
+						at, next, ok := c.moved(ctx, w, at)
+						moves <- moved{at, w, next, ok}
+					}(c.w, c.at)
+					paint()
+					continue
+				}
+				if !c.outlives() {
+					return
+				}
+				a.ended(ctx) // the person can go to another one
+				c.look(ctx)
 				paint()
 				continue
 			}
@@ -393,20 +408,26 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			a.screen.flush(a.out)
 			paint()
 		case next := <-moves:
+			if next.from != a.crew.w || next.at.ID != a.crew.at.ID {
+				continue // the person has gone to another one since
+			}
 			if !next.ok {
 				return // it ended
 			}
 			leave()
 			close(a.input)
-			a.crew.w = next.w
-			a.turn(next.at)
+			a.turn(opened{at: next.at, site: next.w, source: a.source})
 			begin()
 			load()
 			a.crew.look(ctx)
 			paint()
 		case found := <-a.crew.found():
 			a.crew.looking = false
+			before := a.source.pushes
 			a.gather(found, true)
+			if !slices.Equal(before, a.source.pushes) {
+				load()
+			}
 			paint()
 		case next := <-a.crew.opened():
 			if next.try != a.crew.try { // the person has chosen another one since
@@ -417,11 +438,23 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			} else {
 				leave()
 				close(a.input)
-				a.turn(next.at)
+				a.turn(next)
 				begin()
 				load()
 			}
 			a.crew.look(ctx)
+			paint()
+		case next := <-a.crew.parted():
+			if a.parted(ctx, next) {
+				return
+			}
+			if _, none := a.term.(idle); a.crew.at.ID == "" && !none { // nobody is shown now
+				leave()
+				close(a.input)
+				a.term = idle{}
+				a.renew()
+				begin()
+			}
 			paint()
 		case raw := <-typed:
 			if a.crew != nil && !a.crew.opening {
@@ -459,6 +492,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			a.head.offline = next.err != nil
 			if next.err == nil {
 				a.head.lists, a.head.loaded = next, true
+				a.layBranches()
 				for _, id := range next.joined {
 					a.joined(id)
 				}
@@ -477,6 +511,20 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			if a.again {
 				load()
 			}
+			paint()
+		case next := <-boards:
+			if next.repo == "" {
+				a.asking = false
+				continue
+			}
+			if a.boards == nil {
+				a.boards = map[string]board{}
+			}
+			if next.board.err != nil { // the numbers before are better than none
+				next.board.at = a.boards[next.repo].at
+			}
+			a.boards[next.repo] = next.board
+			a.layBranches()
 			paint()
 		case err := <-connected:
 			a.head.offline = err != nil
@@ -503,6 +551,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case <-reload.C:
 			load()
 		case <-tick.C:
+			a.askBranches(mine, boards)
 			if a.crew != nil && time.Since(a.crew.looked) > lookEvery {
 				a.crew.look(ctx)
 			}
@@ -522,9 +571,9 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 
 // moved is the agent in the next lease of its workspace.
 type moved struct {
-	at placed
-	w  *workspace
-	ok bool
+	at      placed
+	from, w *workspace
+	ok      bool
 }
 
 // joined keeps a request that the agent takes part in.
@@ -620,6 +669,10 @@ func (a *agent) paint() {
 func (a *agent) press(ctx context.Context, tokens []token) {
 	for _, t := range tokens {
 		switch {
+		case a.crew != nil && a.crew.asks != nil:
+			if t.mouse == nil {
+				a.reply(ctx, t)
+			}
 		case t.mouse != nil:
 			a.mouse(ctx, *t.mouse)
 		case t.key == "f1":
@@ -632,12 +685,15 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.head.toggle(requestTile, true)
 		case t.key == "f3" && a.crew != nil:
 			a.showCrew(ctx)
-		case (t.key == "f4" || t.key == "ctrl-]") && a.placed: // many keyboards have no key for ]
+		case t.key == "f4" && a.crew != nil:
+			a.showPlaces(ctx)
+		case t.key == "ctrl-]" && a.placed, a.head.open >= agentTile && a.head.focused && isKey(t.raw, 'q'): // many keyboards have no key for ]
 			a.detached = true
 			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
 		case a.head.focused:
 			a.choose(ctx, t)
+		case a.guards(t):
 		default:
 			a.draft(t.raw)
 			a.send(t.raw)
@@ -652,27 +708,26 @@ func (a *agent) send(raw []byte) { a.input <- raw }
 // tells the workspace's holder at once, Enter too: a prompt recalled with ↑
 // and sent begins a turn that qits-workspaces may not know of yet.
 func (a *agent) draft(raw []byte) {
-	if a.crew == nil || len(raw) == 0 {
+	if a.crew == nil || a.crew.w == nil || len(raw) == 0 {
 		return
 	}
-	if c := a.crew; c.w != nil {
-		c.touched = time.Now()
-		c.w.typed()
-	}
+	a.crew.w.typed()
 	switch text := string(raw); {
 	case text == "\r" || text == "\x03":
 		delete(a.crew.drafts, a.crew.at.ID)
 	case raw[0] >= ' ' && raw[0] != 0x7f, strings.HasPrefix(text, "\x1b[200~"): // a text, or one pasted
-		a.crew.drafts[a.crew.at.ID] = true
+		a.crew.drafts[a.crew.at.ID] = a.crew.w
 	}
 }
 
-// tellDrafts says to the workspace's holder, again and again, that a prompt has
-// the person's text.
+// tellDrafts says to the holder of each workspace, again and again, that a
+// prompt in it has the person's text: also when another agent is shown.
 func (a *agent) tellDrafts() {
-	if c := a.crew; c != nil && c.w != nil && len(c.drafts) > 0 && time.Since(c.touched) >= touchEvery {
+	if c := a.crew; c != nil && len(c.drafts) > 0 && time.Since(c.touched) >= touchEvery {
 		c.touched = time.Now()
-		c.w.typed()
+		for _, w := range c.drafts {
+			w.typed()
+		}
 	}
 }
 
@@ -681,6 +736,16 @@ func (a *agent) choose(ctx context.Context, t token) {
 	if a.head.open == agentTile {
 		if n := digit(t.raw); n > 0 {
 			a.pick(ctx, n-1)
+			return
+		}
+		if t.key == "delete" {
+			a.part(ctx, a.head.selected)
+			return
+		}
+	}
+	if a.head.open == placeTile {
+		if n := digit(t.raw); n > 0 {
+			a.enter(ctx, n-1)
 			return
 		}
 	}
@@ -699,7 +764,7 @@ func (a *agent) choose(ctx context.Context, t token) {
 		a.head.move(1 << 20)
 	case "escape":
 		a.head.focused = false
-		if a.head.open == agentTile {
+		if a.head.open >= agentTile {
 			a.head.open = noTile
 		}
 	case "enter":
@@ -707,9 +772,13 @@ func (a *agent) choose(ctx context.Context, t token) {
 			a.pick(ctx, a.head.selected)
 			return
 		}
+		if a.head.open == placeTile {
+			a.enter(ctx, a.head.selected)
+			return
+		}
 		a.browse(a.head.selected)
 	case "":
-		if list := a.head.entries(); string(t.raw) == " " && a.head.selected < len(list) && qualified.MatchString(list[a.head.selected].id) {
+		if list := a.head.entries(); string(t.raw) == " " && a.head.selected < len(list) && list[a.head.selected].named() {
 			a.send([]byte(list[a.head.selected].id + " "))
 			a.head.focused = false
 		}
@@ -737,8 +806,10 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 	switch {
 	case m.press() && above:
 		if spot, ok := a.head.at(m); ok && m.button&3 == 0 {
-			if spot.tile == detachTile {
-				a.detached = true
+			if spot.row == 1 && spot.tile == placeTile {
+				a.showPlaces(ctx)
+			} else if spot.tile == placeTile {
+				a.enter(ctx, spot.entry)
 			} else if spot.row == 1 && spot.tile == agentTile {
 				a.showCrew(ctx)
 			} else if spot.tile == agentTile {

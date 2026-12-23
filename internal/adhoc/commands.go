@@ -28,12 +28,12 @@ import (
 )
 
 var (
-	keysNote  = "F1 shows the work items assigned to the agent, F2 its release requests; the same key hides them. A click on an id opens it in the browser. Ctrl-F1 and Ctrl-F2 also move the keys into the list: arrows choose, Enter opens, Space puts the id into the prompt, Esc goes back. F3 shows the agents of the workspace: 1 to 9 and 0 show an agent, start a stopped one, or start a new one at the next free number. The others go on working. Every other key goes to Claude."
-	leaveNote = "F4 or Ctrl-] detaches, and so does closing the terminal: the agent keeps running. Quitting Claude (/exit, or Ctrl-C twice) stops the agent that is shown. The container stops with its last agent. Its files and Claude's sessions stay on this machine."
+	keysNote  = "F1 shows the work items assigned to the agent, F2 its release requests, and below them the branches it pushed that are in no open one, as -behind +ahead of main; the same key hides them. A click on an id opens it in the browser. Ctrl-F1 and Ctrl-F2 also move the keys into the list: arrows choose, Enter opens, Space puts the id into the prompt, Esc goes back. F3 shows the agents of the workspace: 1 to 9 and 0 show an agent, start a stopped one, or start a new one at the next free number. Delete ends the one that is marked: qits asks first whether to delete it or only stop it. The others go on working. F4 shows the workspaces, on this machine and on others: the same keys go to one. Every other key goes to Claude."
+	leaveNote = "F4 and then q closes qits, and so does closing the terminal: every agent keeps running. Quitting Claude (/exit, or Ctrl-C twice) stops the agent that is shown; qits closes when no other one runs in the workspace. The container stops with its last agent. Its files and Claude's sessions stay on this machine."
 	placeNote = "The agent runs in an ad-hoc workspace: a container of this machine's Docker with a checkout of the project. Several agents can share one, each with its own worktree. It uses the Claude login of this machine and cannot renew it: Claude here does that, or qits lets it do so."
 	newsNote  = "The platform tells the agent of failed builds, conflicts and releases of its branches, and of comments on its items. With --no-workspace this program does, while it runs; news of the last 24 hours that came while it was closed waits for it."
 	hereNote  = "--no-workspace needs no Docker: Claude Code then runs in the current folder, with your rights and your sign-in, and ends when the terminal closes."
-	endsCodes = []string{"The agent ended, or you detached.", "The platform, Docker or Claude Code failed, or the agent runs in another terminal.", "Used wrongly, not signed in, or there is no interactive terminal."}
+	endsCodes = []string{"The agent ended, or you closed qits.", "The platform, Docker or Claude Code failed, or the agent runs in another terminal.", "Used wrongly, not signed in, or there is no interactive terminal."}
 
 	memoryArg = index.Arg{Key: "memory", Options: []string{"--memory"}, Type: "string", Label: "size", Offers: []string{"4g", "8g", "12g"}, Description: "The memory limit of the workspace's container, such as 8g. Default: the platform's. The workspace keeps it."}
 	dockerArg = index.Arg{Key: "docker", Options: []string{"--docker"}, Type: "boolean", Description: "Let the agents of the workspace use this machine's Docker, to run containers. That is as good as root on this machine. The workspace keeps it."}
@@ -44,6 +44,25 @@ var (
 
 // Commands are all of this package.
 var Commands = []handwritten.Command{
+	{
+		Command: index.Command{
+			Command: "agents open",
+			Summary: "Open any agent that runs, on this machine or another one, below a heading with its work items and release requests, and switch between them.",
+			Notes: []string{keysNote, leaveNote,
+				"Without an agent it lists the workspaces with their machines. The list has the platform's agents and your own ad-hoc agents.",
+				"The scheduler starts the platform's agents, so here you only go to them. Keys that would end one of them ask first. What you type there counts as that agent's draft: its messages wait until you send or delete it.",
+				"A terminal of qits decides the size of an agent's screen, before a browser. An agent whose workspace is older than that takes the size of the one used last."},
+			Examples:  []string{"qits agents open", "qits agents open qits-123", "qits agents open adhoc-amber-fox"},
+			ExitCodes: []string{"You closed it, or the agent ended.", "No such agent runs, or the platform refused or cannot be reached.", "Used wrongly, not signed in, or no interactive terminal."},
+			Args: []index.Arg{
+				{Key: "agent", Position: 1, Type: "string", Label: "agent", Description: "The agent's name or id, or the work item it is for (qits-123)."},
+				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Default: "qits", Description: "The project of agents that name none.", Completes: "projects list"},
+			},
+			NoOutput: true,
+		},
+		Behaves: handwritten.Terminal, NoMCP: "needs a terminal", NoTUI: "needs the whole terminal",
+		Run: openAgents,
+	},
 	{
 		Command: index.Command{
 			Command: "agents adhoc new",

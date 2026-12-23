@@ -58,6 +58,8 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 
 	// The one that is shown ends; the other one goes on.
 	p.types("Q")
+	eventually(t, "that it has ended", func() bool { return p.sees("made-up has ended") })
+	p.types("q")
 	if err := <-done; err != nil {
 		t.Error(err)
 	}
@@ -86,13 +88,15 @@ func TestAnAgentThatCannotBeShown(t *testing.T) {
 	p.types("still-one")
 	eventually(t, "the keys of the first", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "still-one") })
 	p.types("\x1bOS")
+	eventually(t, "the workspaces", func() bool { return p.sees("q closes qits") })
+	p.types("q")
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
 		t.Error(err, b.errs)
 	}
 }
 
 func TestTheListOfAgents(t *testing.T) {
-	a := &agent{crew: &crew{known: map[string]time.Time{}, at: placed{ID: "j"}}}
+	a := &agent{crew: &crew{w: &workspace{}, known: map[string]time.Time{}, at: placed{ID: "j"}}}
 	var all []placed
 	for _, id := range strings.Split("abcdefghijk", "") {
 		all = append(all, placed{ID: id, Name: "adhoc-" + id, Running: true, Command: "c", Activity: "IDLE"})

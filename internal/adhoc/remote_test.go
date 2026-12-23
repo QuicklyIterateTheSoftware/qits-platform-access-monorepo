@@ -233,6 +233,8 @@ func TestARunInAWorkspace(t *testing.T) {
 		t.Error("another container")
 	}
 	p.types("Q")
+	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") })
+	p.types("q")
 	if err := <-two; err != nil {
 		t.Error(err)
 	}

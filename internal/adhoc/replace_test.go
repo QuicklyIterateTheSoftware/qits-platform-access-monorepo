@@ -29,7 +29,7 @@ func TestTheHeadingSaysThatTheDaemonIsOutdated(t *testing.T) {
 		a.gather([]placed{one}, true)
 		return safetext.Line(styles.ReplaceAllString(strings.Join(a.head.render(width, 30), ""), ""))
 	}
-	if got := shown(200); !strings.Contains(got, "● daemon 2026.1222.95213 is outdated (current 2026.1223.10000): it is replaced when every agent here is idle") {
+	if got := shown(230); !strings.Contains(got, "● daemon 2026.1222.95213 is outdated (current 2026.1223.10000): it is replaced when every agent here is idle") {
 		t.Error(got)
 	}
 	if got := shown(100); !strings.Contains(got, "● daemon outdated: replaced when all are idle") {
@@ -39,11 +39,11 @@ func TestTheHeadingSaysThatTheDaemonIsOutdated(t *testing.T) {
 	b := newBench(t, nobody)
 	a.crew.w = b.workspace(t, "ws-7", "l1")
 	a.crew.w.setStuck(true)
-	if got := shown(200); !strings.Contains(got, "(current 2026.1223.10000): stop every agent here (qits agents adhoc stop), then restore it; its session stays") {
+	if got := shown(230); !strings.Contains(got, "(current 2026.1223.10000): stop every agent here (qits agents adhoc stop), then restore it; its session stays") {
 		t.Error(got)
 	}
 	one.Outdated = false
-	if got := shown(200); strings.Contains(got, "outdated") {
+	if got := shown(230); strings.Contains(got, "outdated") {
 		t.Error(got)
 	}
 }

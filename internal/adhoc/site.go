@@ -1,0 +1,180 @@
+package adhoc
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
+)
+
+// site is where the harnesses of a workspace are reached.
+type site interface {
+	// harness is the command that the agent runs in.
+	harness(ctx context.Context, agent string) (command string, running bool, err error)
+	// dial connects to the terminal of the agent's command.
+	dial(ctx context.Context, agent, command string) (*websocket.Conn, error)
+}
+
+func (w *workspace) dial(ctx context.Context, _, command string) (*websocket.Conn, error) {
+	address, err := w.address(ctx)
+	if err != nil {
+		return nil, err
+	}
+	socket, _, err := websocket.Dial(ctx, "ws://"+address+w.daemon.base+"terminal/commands/"+url.PathEscape(command),
+		&websocket.DialOptions{HTTPClient: loopback, HTTPHeader: http.Header{"Authorization": {"Bearer " + w.daemon.token}}})
+	if err != nil {
+		return nil, errors.New("the daemon does not answer")
+	}
+	return socket, nil
+}
+
+// away is a workspace on any machine, by way of the platform.
+type away struct{ p *platform.Platform }
+
+const agentsPath = "/workspaces/api/agents"
+
+// harness has no name for the command: the platform finds the one that runs.
+// So each start of it counts as another one.
+func (a away) harness(ctx context.Context, agent string) (string, bool, error) {
+	said, err := answer.Get(ctx, a.p, "workspaces", answer.Path(agentsPath+"/{}", agent))
+	if err != nil {
+		return "", false, err
+	}
+	if one := said.At("agent"); one.Object() {
+		said = one
+	}
+	return "since " + time.Now().Format(time.RFC3339Nano), said.Text("runState") == "RUNNING" && said.Text("activity") != "ENDED", nil
+}
+
+func (a away) dial(ctx context.Context, agent, _ string) (*websocket.Conn, error) {
+	socket, err := a.p.Socket(ctx, platform.Request{App: "workspaces", Path: answer.Path("/workspaces/agent/{}/terminal", agent)})
+	if err != nil && !platform.Transient(err) {
+		return nil, final{err}
+	}
+	return socket, err
+}
+
+// final is a refusal that another try does not change.
+type final struct{ error }
+
+// everyone has the agents that the person can open: their own, which run
+// anywhere, and those of the platform that run. Of agents only the platform
+// tells the machine, one workspace at a time.
+func (l *local) everyone(ctx context.Context, hosts *hosts) ([]placed, error) {
+	all, err := l.unsorted(ctx, hosts)
+	slices.SortStableFunc(all, func(a, b placed) int { // the oldest first
+		if n := a.Created.Compare(b.Created); n != 0 {
+			return n
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	return all, err
+}
+
+func (l *local) unsorted(ctx context.Context, hosts *hosts) ([]placed, error) {
+	all, err := l.all.list(ctx)
+	if err != nil && !l.wide {
+		return nil, err
+	}
+	if !l.wide {
+		return all, nil
+	}
+	said, failed := answer.Get(ctx, l.call.Platform, "workspaces", agentsPath+"?state=ACTIVE")
+	if failed != nil {
+		return all, cmp.Or(err, refusedOnly(failed))
+	}
+	for _, one := range said.Items("agents") {
+		// The list of the person's own agents does not have their branches.
+		if i := slices.IndexFunc(all, func(own placed) bool { return own.ID == one.Text("agentId") }); i >= 0 {
+			all[i].Pushes = pushesOf(one)
+			continue
+		}
+		if at, ok := platformAgent(one); ok {
+			at.Host = hosts.of(ctx, l.call.Platform, at.Workspace)
+			all = append(all, at)
+		}
+	}
+	return all, nil
+}
+
+// refusedOnly forgets a refusal: the person has their own agents then.
+func refusedOnly(err error) error {
+	var refused *failure.Error
+	if errors.As(err, &refused) && refused.Status == http.StatusForbidden {
+		return nil
+	}
+	return err
+}
+
+// platformAgent is an agent that the platform placed and that has a terminal.
+func platformAgent(v *answer.Value) (placed, bool) {
+	line := func(name string) string { return safetext.Line(v.Text(name)) }
+	row := v.Int("workspaceRowId")
+	at := placed{ID: line("agentId"), Name: cmp.Or(line("entityId"), line("name"), "agent"), Item: line("entityId"), Platform: true, Session: line("sessionId"),
+		Workspace: "ws-" + strconv.FormatInt(row, 10), Running: true, Command: "runs", Activity: line("activity"), Attention: attention(v.At("attention")),
+		Awaits: line("waitingOn"), Unheard: v.True("messageUnheard")}
+	if v.Text("kind") == "ADHOC" || v.Text("runState") != "RUNNING" || v.Text("phase") != "READY" || row <= 0 || at.ID == "" {
+		return at, false
+	}
+	if title := line("entityTitle"); title != "" {
+		at.Work = []string{title}
+	}
+	at.Created, _ = time.Parse(time.RFC3339, v.Text("createdAt"))
+	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
+	at.Pushes = pushesOf(v)
+	return at, true
+}
+
+// attention is why the agent needs a person, or "".
+func attention(v *answer.Value) string {
+	if v.Null() {
+		return ""
+	}
+	if !v.Object() {
+		return safetext.Line(v.String())
+	}
+	return safetext.Line(cmp.Or(v.Text("detail"), v.Text("message"), v.Text("reason"), v.Text("code"), "needs a person"))
+}
+
+// hosts remembers which machine has a workspace. Only one look at a time uses
+// it.
+type hosts struct {
+	names map[string]string // target to name
+	at    map[string]string // workspace to name
+	since time.Time
+}
+
+const hostsLast = 2 * time.Minute // a workspace seldom moves
+
+func (h *hosts) of(ctx context.Context, p *platform.Platform, workspace string) string {
+	if h.at == nil || time.Since(h.since) > hostsLast {
+		h.at, h.since = map[string]string{}, time.Now()
+		if targets, err := answer.Get(ctx, p, "system", "/system/api/targets"); err == nil {
+			h.names = map[string]string{}
+			for _, one := range append(targets.Items("targets"), targets.Elements()...) {
+				h.names[one.Text("id")] = safetext.Line(one.Text("name"))
+			}
+		}
+	}
+	if name, known := h.at[workspace]; known {
+		return name
+	}
+	said, err := answer.Get(ctx, p, "workspaces", answer.Path("/workspaces/api/workspaces/{}", strings.TrimPrefix(workspace, "ws-")))
+	if err != nil {
+		return ""
+	}
+	h.at[workspace] = h.names[said.Text("workspace.targetId")]
+	return h.at[workspace]
+}

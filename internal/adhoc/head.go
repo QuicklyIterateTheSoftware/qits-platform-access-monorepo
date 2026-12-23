@@ -3,6 +3,7 @@ package adhoc
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
@@ -14,28 +15,35 @@ const (
 	workTile
 	requestTile
 	agentTile
-	detachTile
+	placeTile
 )
 
 // head is the heading over the harness: one line, and below it the list of
 // the tile that is on.
 type head struct {
-	name    string
-	landing string // the address of the landing app
-	lists   lists
-	loaded  bool
-	offline bool
-	note    string  // in place of all other news
-	login   string  // what is wrong with Claude's login
-	waiting int     // notices the harness has not had
-	unheard bool    // a message waits until the person sends their prompt
-	old     string  // that the workspace's daemon is outdated, and what comes of it
-	stuck   bool    // it is not replaced by itself: the person has to do something
-	news    string  // of an agent that is to be shown, until the next key
-	crew    []entry // the agents of the workspace
-	agents  int     // how many there are
-	number  int     // of the one that is shown, 0 when there is no workspace
-	calls   bool    // another one has finished and the person has not looked yet
+	name       string
+	landing    string // the address of the landing app
+	lists      lists
+	loaded     bool
+	offline    bool
+	note       string  // in place of all other news
+	login      string  // what is wrong with Claude's login
+	waiting    int     // notices the harness has not had
+	unheard    bool    // a message waits until the person sends their prompt
+	old        string  // that the workspace's daemon is outdated, and what comes of it
+	stuck      bool    // it is not replaced by itself: the person has to do something
+	question   string  // that the next key answers
+	news       string  // of an agent that is to be shown, until the next key
+	crew       []entry // the agents of the workspace
+	agents     int     // how many there are
+	number     int     // of the one that is shown, 0 when there is no workspace
+	calls      bool    // another one has finished and the person has not looked yet
+	places     []entry // the workspaces
+	branches   []entry // that have no request
+	branchNote string  // in place of them, or about the rest
+	pushes     bool    // the platform tells what the agent pushes
+	place      string  // the machine of the one that is shown
+	alarm      bool    // an agent in another workspace needs somebody
 
 	open     int  // the tile
 	focused  bool // the keys go to the list
@@ -52,6 +60,9 @@ type spot struct {
 	row, from, to int
 	tile, entry   int
 }
+
+// noAgent is the name while no agent is shown.
+const noAgent = "qits"
 
 const (
 	reset  = "\x1b[m"
@@ -70,9 +81,18 @@ func (h *head) entries() []entry {
 	case workTile:
 		return h.lists.work
 	case requestTile:
-		return h.lists.requests
+		if !h.pushes || !h.loaded {
+			return h.lists.requests
+		}
+		title := entry{title: true, text: "Branches without a release request"}
+		if h.branchNote != "" {
+			title.text += ": " + h.branchNote
+		}
+		return append(append(slices.Clone(h.lists.requests), title), h.branches...)
 	case agentTile:
 		return h.crew
+	case placeTile:
+		return h.places
 	}
 	return nil
 }
@@ -90,11 +110,21 @@ func (h *head) toggle(tile int, focus bool) {
 }
 
 // opens says whether the entry has a page to open.
-func (h *head) opens(e entry) bool { return qualified.MatchString(e.id) && under(h.landing, e.page) }
+func (h *head) opens(e entry) bool { return e.named() && under(h.landing, e.page) }
+
+// named says whether the id has a form that is safe to give to the prompt.
+func (e entry) named() bool {
+	return qualified.MatchString(e.id) || e.branch && branchForm.MatchString(e.id)
+}
 
 func (h *head) move(by int) {
-	n := len(h.entries())
-	h.selected = max(0, min(n-1, h.selected+by))
+	list := h.entries()
+	h.selected = max(0, min(len(list)-1, h.selected+by))
+	for _, step := range []int{by, -by} { // a title is no choice
+		for h.selected < len(list) && list[h.selected].title && h.selected+sign(step) >= 0 && h.selected+sign(step) < len(list) {
+			h.selected += sign(step)
+		}
+	}
 }
 
 func (h *head) scroll(by int) { h.top += by } // render bounds it
@@ -139,8 +169,10 @@ func (h *head) render(width, height int) []string {
 		}
 		put(which, key+" "+count+" "+noun, style)
 	}
-	tile(workTile, "F1", "work", h.lists.work)
-	tile(requestTile, "F2", "rr", h.lists.requests)
+	if h.name != noAgent {
+		tile(workTile, "F1", "work", h.lists.work)
+		tile(requestTile, "F2", "rr", h.lists.requests)
+	}
 	if h.number > 0 {
 		text := fmt.Sprintf("F3 agent %d", h.number)
 		if h.agents > 1 {
@@ -151,7 +183,17 @@ func (h *head) render(width, height int) []string {
 			style = "\x1b[48;5;28;38;5;231m"
 		}
 		put(agentTile, text, style)
-		put(detachTile, "F4 detach", "")
+	}
+	if h.number > 0 || h.name == noAgent {
+		text := "F4 workspaces"
+		if h.place != "" {
+			text = "F4 " + h.place
+		}
+		style := ""
+		if h.alarm {
+			style = "\x1b[48;5;88;38;5;231m"
+		}
+		put(placeTile, text, style)
 	}
 	right, tone := "", faint
 	if h.waiting > 0 {
@@ -178,9 +220,27 @@ func (h *head) render(width, height int) []string {
 	if note := cmp.Or(h.news, h.note, h.login); note != "" {
 		right, tone = note, faint
 	}
+	below := "" // what does not fit beside the tiles gets a line of its own
+	if need := safetext.Cells(right); need > width-line.used {
+		right, below = "", right
+	}
 	line.fill(bar, safetext.Cells(right))
 	line.put(bar+tone, right)
 	out := []string{line.end()}
+	if below != "" {
+		line := &strip{width: width}
+		line.put(bar+tone, " "+below)
+		line.fill(bar, 0)
+		out = append(out, line.end())
+	}
+	if h.question != "" {
+		for _, text := range wrapped(h.question, width-2) {
+			line := &strip{width: width}
+			line.put("\x1b[48;5;88;38;5;231m", " "+text)
+			line.fill("", 0)
+			out = append(out, line.end())
+		}
+	}
 	if h.open == noTile {
 		h.height = len(out)
 		return out
@@ -193,17 +253,24 @@ func (h *head) render(width, height int) []string {
 	}
 	h.top = max(0, min(h.top, len(list)-room))
 	last := min(len(list), h.top+room)
-	ids, states := 0, 0
-	for _, e := range list {
-		ids, states = max(ids, cells(e.id)), max(states, cells(e.status))
+	// The branches have columns of their own.
+	var ids, states [2]int
+	of := func(e entry) int {
+		if e.branch {
+			return 1
+		}
+		return 0
 	}
-	if len(list) == 0 {
+	for _, e := range list {
+		ids[of(e)], states[of(e)] = max(ids[of(e)], cells(e.id)), max(states[of(e)], cells(e.status))
+	}
+	if len(list) == 0 || list[0].title {
 		line := &strip{width: width}
 		text := "No work items yet. Tell the agent to take one: “take qits-123”."
 		if h.open == requestTile {
 			text = "No release requests yet. Those with a branch of this agent's items show up here."
 		}
-		if !h.loaded || h.open == agentTile {
+		if !h.loaded || h.open >= agentTile {
 			text = "Loading …"
 		}
 		line.put(reset+faint, "  "+text)
@@ -211,6 +278,12 @@ func (h *head) render(width, height int) []string {
 	}
 	for i := h.top; i < last; i++ {
 		e, line := list[i], &strip{width: width}
+		if e.title {
+			line.put(reset+faint, "── "+e.text+" ")
+			line.put(reset+faint, strings.Repeat("─", max(0, width-line.used)))
+			out = append(out, line.end())
+			continue
+		}
 		base, mark := reset, "  "
 		if h.focused && i == h.selected {
 			base, mark = reset+"\x1b[48;5;238m", "▸ "
@@ -230,8 +303,8 @@ func (h *head) render(width, height int) []string {
 		case e.ended:
 			colour = green
 		}
-		line.put(base, strings.Repeat(" ", ids-cells(e.id)+2))
-		line.put(base+colour, e.status+strings.Repeat(" ", states-cells(e.status)+2))
+		line.put(base, strings.Repeat(" ", ids[of(e)]-cells(e.id)+2))
+		line.put(base+colour, e.status+strings.Repeat(" ", states[of(e)]-cells(e.status)+2))
 		text := base
 		if e.ended {
 			text += faint
@@ -242,17 +315,19 @@ func (h *head) render(width, height int) []string {
 	}
 	hint := " click an id to open it "
 	if h.open == agentTile {
-		hint = " 1–9, 0 or Enter shows the agent · the others go on working · Esc back "
+		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete ends it · q closes qits · Esc back "
+	} else if h.open == placeTile {
+		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
 	} else if h.focused {
 		hint = " ↑↓ choose · Enter opens it · Space puts the id into the prompt · Esc back to the agent "
 	}
 	if hidden := len(list) - (last - h.top); hidden > 0 {
 		hint = fmt.Sprintf(" %d–%d of %d ·%s", h.top+1, last, len(list), hint)
 	}
-	below := &strip{width: width}
-	below.put(reset+faint, "──"+hint)
-	below.put(reset+faint, strings.Repeat("─", max(0, width-below.used)))
-	out = append(out, below.end())
+	rule := &strip{width: width}
+	rule.put(reset+faint, "──"+hint)
+	rule.put(reset+faint, strings.Repeat("─", max(0, width-rule.used)))
+	out = append(out, rule.end())
 	h.height = len(out)
 	return out
 }
@@ -266,6 +341,20 @@ func (h *head) at(m mouse) (spot, bool) {
 	}
 	return spot{}, false
 }
+
+// wrapped breaks a text between its words.
+func wrapped(text string, width int) (out []string) {
+	line := ""
+	for _, word := range strings.Fields(text) {
+		if line != "" && cells(line)+1+cells(word) > width {
+			out, line = append(out, line), ""
+		}
+		line = strings.TrimSpace(line + " " + word)
+	}
+	return append(out, line)
+}
+
+func sign(n int) int { return cmp.Compare(n, 0) }
 
 func cells(text string) int { return safetext.Cells(safetext.Line(text)) }
 
