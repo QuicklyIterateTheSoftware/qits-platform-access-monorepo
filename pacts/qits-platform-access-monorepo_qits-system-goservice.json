@@ -4360,6 +4360,93 @@
         "status": 200
       },
       "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "purgeWorkVolumeAsOperator"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits targets work-volumes purge",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits targets work-volumes purge: purgeWorkVolumeAsOperator",
+      "key": "b75dd9cb",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unused work volume",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-workspaces",
+            "workKey": "ws-17"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/work-volumes/qits-workspaces-goservice/${workKey}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/work-volumes/qits-workspaces-goservice/ws-17"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-ws-17-00000000"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.volumeName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 202
+      },
+      "type": "Synchronous/HTTP"
     }
   ],
   "metadata": {

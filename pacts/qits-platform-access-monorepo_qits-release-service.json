@@ -1509,6 +1509,7 @@
                 "qualifiedId": "csa-rr-1",
                 "repoId": "00000000-0000-4000-8000-000000000002",
                 "repository": "contract-suite-app",
+                "requestId": "00000000-0000-4000-8000-000000000011",
                 "step": "JOINED"
               }
             ],
@@ -1555,6 +1556,15 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.deliveries[*].requestId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
