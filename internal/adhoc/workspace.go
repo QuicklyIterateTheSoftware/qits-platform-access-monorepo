@@ -61,6 +61,7 @@ type workspace struct {
 
 	uid, gid int
 	daemon   daemon
+	has      extras
 }
 
 // kept is what this machine keeps of a workspace. There is no secret in it.
@@ -70,7 +71,9 @@ type kept struct {
 	Companion string `json:"companion,omitempty"` // its address, when the container needs it
 	Uid       int    `json:"uid"`
 	Gid       int    `json:"gid"`
-	Ended     string `json:"ended,omitempty"` // why there is no container
+	extras
+	Memory int64  `json:"memory,omitempty"` // the limit the person asked for; 0 is the platform's
+	Ended  string `json:"ended,omitempty"`  // why there is no container
 }
 
 var workspaceForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
@@ -136,6 +139,7 @@ func (w *workspace) body(s *spec, companion string) map[string]any {
 	} else {
 		delete(env, "QITS_NETWORK_ACCESS_PROXY")
 	}
+	w.addExtras(host)
 	list := make([]string, 0, len(env))
 	for _, name := range slices.Sorted(maps.Keys(env)) {
 		list = append(list, name+"="+env[name])
@@ -201,6 +205,9 @@ func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64
 			name, value, _ := strings.Cut(one, "=")
 			env[name] = value
 		}
+		if !a.covers(w.has) {
+			return w.lacks(w.has)
+		}
 		w.uid, w.gid, w.daemon = a.Uid, a.Gid, daemonOf(env)
 		return w.resize(ctx, call, memory, &spec{memory: found.HostConfig.Memory, swap: found.HostConfig.MemorySwap})
 	}
@@ -228,8 +235,13 @@ func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64
 		return w.failed(ctx, err)
 	}
 	w.away(ctx) // one of an older lease
+	before := w.about()
+	if memory == 0 {
+		memory = before.Memory
+	}
 	s.limit(memory)
-	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid}); err != nil {
+	w.has = w.has.and(before.extras)
+	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: memory}); err != nil {
 		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
 	}
 	if err := w.launch(ctx, call, s); err != nil {
@@ -283,13 +295,16 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if err := w.engine.create(ctx, w.name, w.body(s, companion)); err != nil {
 		return refused(err)
 	}
-	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid}
+	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: w.about().Memory}
 	if known, err := w.engine.exists(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
 		return refused(err)
 	} else if !known {
 		if err := w.engine.put(ctx, w.name, claudeFolder, s.uid, s.gid, firstRun()...); err != nil {
 			return refused(err)
 		}
+	}
+	if err := w.tellOfExtras(ctx); err != nil {
+		return refused(err)
 	}
 	w.renewLogin(ctx)
 	if err := w.giveLogin(ctx, &a.Login, false); err != nil {
@@ -304,6 +319,7 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if err := w.engine.start(ctx, w.name); err != nil {
 		return refused(err)
 	}
+	w.checkExtras(ctx, call)
 	return nil
 }
 
@@ -337,6 +353,11 @@ func (w *workspace) resize(ctx context.Context, call *handwritten.Call, memory i
 		return failure.Failedf("Cannot change the memory limit of workspace %s: %v", w.id, err)
 	}
 	call.Warn("Workspace %s now has %d MB of memory.", w.id, memory>>20)
+	a := w.about()
+	a.Memory = memory
+	if err := w.keep(a); err != nil {
+		return failure.Failedf("Cannot keep the memory limit of workspace %s: %v", w.id, err)
+	}
 	return nil
 }
 

@@ -35,7 +35,11 @@ var (
 	hereNote  = "--no-workspace needs no Docker: Claude Code then runs in the current folder, with your rights and your sign-in, and ends when the terminal closes."
 	endsCodes = []string{"The agent ended, or you detached.", "The platform, Docker or Claude Code failed, or the agent runs in another terminal.", "Used wrongly, not signed in, or there is no interactive terminal."}
 
-	memoryArg = index.Arg{Key: "memory", Options: []string{"--memory"}, Type: "string", Label: "size", Offers: []string{"4g", "8g", "12g"}, Description: "The memory limit of the workspace's container, such as 8g. Default: the platform's."}
+	memoryArg = index.Arg{Key: "memory", Options: []string{"--memory"}, Type: "string", Label: "size", Offers: []string{"4g", "8g", "12g"}, Description: "The memory limit of the workspace's container, such as 8g. Default: the platform's. The workspace keeps it."}
+	dockerArg = index.Arg{Key: "docker", Options: []string{"--docker"}, Type: "boolean", Description: "Let the agents of the workspace use this machine's Docker, to run containers. That is as good as root on this machine. The workspace keeps it."}
+	kvmArg    = index.Arg{Key: "kvm", Options: []string{"--kvm"}, Type: "boolean", Description: "Give the workspace /dev/kvm, for example for an Android emulator. The workspace keeps it."}
+
+	extrasHelp = "Most work needs neither --docker nor --kvm. An agent joins only a workspace that has what you ask for, and one with Docker only if you ask for Docker or name the workspace; else it gets a new one. A workspace that runs without them needs a stop first. An Android emulator takes about 6 GB of memory: add --memory 14g."
 )
 
 // Commands are all of this package.
@@ -44,9 +48,9 @@ var Commands = []handwritten.Command{
 		Command: index.Command{
 			Command: "agents adhoc new",
 			Summary: "Start an ad-hoc agent in this terminal: Claude Code in a workspace on this machine, led by you, with its work items and release requests in a heading above it.",
-			Notes: []string{keysNote, leaveNote, placeNote, newsNote, hereNote,
+			Notes: []string{keysNote, leaveNote, placeNote, extrasHelp, newsNote, hereNote,
 				"The agent's name is the assignee of its items. A release request is the agent's when it has a branch named for one of its items (external/qits-123-...) or for the agent (external/<name>-...)."},
-			Examples:  []string{"qits agents adhoc new", "qits agents adhoc new --name adhoc-login --memory 8g", "qits agents adhoc new --no-workspace -- --model opus"},
+			Examples:  []string{"qits agents adhoc new", "qits agents adhoc new --name adhoc-login --memory 8g", "qits agents adhoc new --kvm --memory 14g", "qits agents adhoc new --no-workspace -- --model opus"},
 			ExitCodes: endsCodes,
 			Args: []index.Arg{
 				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Description: "The agent's name: small letters, digits and dashes. Default: a made-up one, such as adhoc-amber-fox."},
@@ -54,6 +58,8 @@ var Commands = []handwritten.Command{
 				{Key: "workspace", Options: []string{"--workspace"}, Type: "string", Label: "workspace", Offers: []string{"new"}, Description: "The ad-hoc workspace the agent joins, such as ws-18, or new for another one. Default: one of the project that runs on this machine, else a new one."},
 				{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work item", Description: "The work item the agent starts on. It is assigned to the agent, unless it has another assignee."},
 				memoryArg,
+				dockerArg,
+				kvmArg,
 				{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Run Claude Code directly on this machine, in the current folder."},
 				{Key: "claude", Position: 1, Type: "array", Items: "string", Raw: true, Label: "claude options", Description: "With --no-workspace, after --: options for claude, as they are."},
 			},
@@ -74,6 +80,8 @@ var Commands = []handwritten.Command{
 				{Key: "agent", Position: 1, Type: "string", Label: "agent", Description: "The agent's name, or the id of a Claude Code session."},
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Default: "qits", Description: "The project of a session that was no ad-hoc agent yet.", Completes: "projects list"},
 				memoryArg,
+				dockerArg,
+				kvmArg,
 				{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Only the agents that ran directly on this machine."},
 			},
 			NoOutput: true,
@@ -192,8 +200,8 @@ func start(ctx context.Context, call *handwritten.Call) error {
 		}
 		return l.new(ctx, name)
 	}
-	if call.Text("workspace") != "" || call.Text("memory") != "" || call.Text("work") != "" {
-		return failure.Usagef("--workspace, --work and --memory do not go with --no-workspace.")
+	if call.Text("workspace") != "" || call.Text("memory") != "" || call.Text("work") != "" || call.On("docker") || call.On("kvm") {
+		return failure.Usagef("--workspace, --work, --memory, --docker and --kvm do not go with --no-workspace.")
 	}
 	folder, err := os.Getwd()
 	if err != nil {

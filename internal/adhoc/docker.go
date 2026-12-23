@@ -27,6 +27,7 @@ import (
 // what is written down here.
 type engine struct {
 	client  *http.Client
+	socket  string
 	secrets []string // never in an error
 }
 
@@ -71,7 +72,7 @@ func engineOf(ctx context.Context, env platform.Env) (*engine, error) {
 	if !ok {
 		return nil, failure.Failedf("Docker is at %s, not on this machine. An ad-hoc agent needs the Docker of this machine. %s", safetext.Line(address), withoutDocker)
 	}
-	e := &engine{client: &http.Client{Transport: &http.Transport{DisableKeepAlives: true,
+	e := &engine{socket: socket, client: &http.Client{Transport: &http.Transport{DisableKeepAlives: true,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "unix", socket)
 		}}}}

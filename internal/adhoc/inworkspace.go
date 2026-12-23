@@ -27,10 +27,11 @@ type local struct {
 	engine *engine
 	all    workspaces
 	memory int64
+	asked  extras
 }
 
 func localOf(ctx context.Context, call *handwritten.Call, s store) (*local, error) {
-	l := &local{call: call, store: s, all: service{call.Platform}}
+	l := &local{call: call, store: s, all: service{call.Platform}, asked: extras{Docker: call.On("docker"), Kvm: call.On("kvm")}}
 	if text := call.Text("memory"); text != "" {
 		var err error
 		if l.memory, err = size(text); err != nil {
@@ -39,6 +40,9 @@ func localOf(ctx context.Context, call *handwritten.Call, s store) (*local, erro
 		if l.memory < leastMemory {
 			return nil, failure.Usagef("--memory: an agent needs at least %d MB.", leastMemory>>20)
 		}
+	}
+	if err := l.asked.possible(); err != nil {
+		return nil, err
 	}
 	if _, _, _, _, err := screenOf(call); err != nil {
 		return nil, err
@@ -114,7 +118,11 @@ func (l *local) patient(ctx context.Context, ask func() (placed, error)) (at pla
 }
 
 func (l *local) workspace(at placed) (*workspace, error) {
-	return workspaceOf(l.call.Platform, l.engine, l.store, at.Workspace, at.Lease)
+	w, err := workspaceOf(l.call.Platform, l.engine, l.store, at.Workspace, at.Lease)
+	if err == nil {
+		w.has = l.asked
+	}
+	return w, err
 }
 
 // known is the label of a workspace that this machine has.
@@ -128,10 +136,19 @@ func (l *local) known(ctx context.Context, id string) (string, error) {
 	} else if !here {
 		return "", failure.Failedf("This machine does not have the files of workspace %s.", id)
 	}
+	if has := w.about().extras; !has.covers(l.asked) {
+		found, err := l.engine.inspect(ctx, w.name)
+		if err == nil && found != nil && found.State.Running {
+			return "", w.lacks(l.asked)
+		}
+	} else if has.Docker && !l.asked.Docker {
+		l.call.Warn("Workspace %s was made with --docker: the agent can use this machine's Docker too.", id)
+	}
 	return id, nil
 }
 
-// running is a workspace of the project that runs here, or "".
+// running is a workspace of the project that runs here, with what is asked
+// for, or "".
 func (l *local) running(ctx context.Context, project string) (string, error) {
 	agents, err := l.all.list(ctx)
 	if err != nil {
@@ -146,7 +163,7 @@ func (l *local) running(ctx context.Context, project string) (string, error) {
 			continue
 		}
 		found, err := l.engine.inspect(ctx, w.name)
-		if err == nil && found != nil && found.State.Running && found.Config.Labels[labelLease] == one.Lease {
+		if err == nil && found != nil && found.State.Running && found.Config.Labels[labelLease] == one.Lease && w.about().fits(l.asked) {
 			return one.Workspace, nil
 		}
 	}

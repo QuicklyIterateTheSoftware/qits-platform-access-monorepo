@@ -71,6 +71,14 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 	if host["Memory"] != float64(6<<30) || host["MemorySwap"] != float64(7<<30) {
 		t.Error(host["Memory"], host["MemorySwap"])
 	}
+	// The next start keeps that limit.
+	w.away(t.Context())
+	if err := b.workspace(t, "ws-7", "l2").up(t.Context(), b.call, 0); err != nil {
+		t.Fatal(err)
+	}
+	if limits := b.docker.box(w.name).body["HostConfig"].(map[string]any); limits["Memory"] != float64(6<<30) || limits["MemorySwap"] != float64(7<<30) {
+		t.Error(limits["Memory"], limits["MemorySwap"])
+	}
 }
 
 func TestNoSecretInAnError(t *testing.T) {
