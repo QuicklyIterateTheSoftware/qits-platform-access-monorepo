@@ -466,13 +466,21 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		switch verb := parts[len(parts)-1]; {
 		case verb == "replace":
-			c.replaced++
 			if c.refusal != 0 {
+				c.replaced++
+				if c.why == codeStillStopping && c.leases[at.Lease] != stateEnded {
+					c.leases[at.Lease] = stateEnding
+				}
 				answer(c.refusal, map[string]string{"code": c.why, "message": "no"})
 				return
 			}
 			old := at.Lease
-			c.leases[old] = stateEnded
+			if c.leases[old] != stateEnded { // until the machine says that the container is gone
+				c.leases[old] = stateEnding
+				answer(409, map[string]string{"code": codeStillStopping, "message": "still stopping"})
+				return
+			}
+			c.replaced++
 			c.daemon = c.image
 			next := fmt.Sprintf("lease-%d", len(c.leases)+1)
 			c.leases[next] = "QUEUED"

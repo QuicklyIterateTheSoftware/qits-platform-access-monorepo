@@ -146,7 +146,6 @@ func TestARefusedReplacement(t *testing.T) {
 		"no such method":   {http.StatusMethodNotAllowed, "", false, true},
 		"current":          {http.StatusConflict, codeDaemonCurrent, false, false},
 		"busy":             {http.StatusConflict, codeAgentBusy, true, false}, // a long turn: waiting mends it
-		"still stopping":   {http.StatusConflict, codeStillStopping, true, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b, w, stop := replacingBench(t)
@@ -168,6 +167,26 @@ func TestARefusedReplacement(t *testing.T) {
 				t.Errorf("%+v", a)
 			}
 		})
+	}
+}
+
+// The platform has ended the lease and gives no new one: the person is told why
+// the agent is gone.
+func TestAReplacementThatGetsNoNewLease(t *testing.T) {
+	b, w, stop := replacingBench(t)
+	defer stop()
+	b.cloud.do(func() {
+		b.cloud.refusal, b.cloud.why, b.cloud.agents["a"].Activity = http.StatusConflict, codeStillStopping, "IDLE"
+	})
+	eventually(t, "the end", func() bool { return w.about().Ended != "" })
+	if a := w.about(); a.Lease != "l1" || !strings.Contains(a.Ended, "its daemon was to be replaced, but the new container did not start: ") {
+		t.Errorf("%+v", a)
+	}
+	if n := b.replaced(); n != mostRefused+1 {
+		t.Error(n, "tries")
+	}
+	if b.docker.box(w.name) != nil || b.cloud.state("l1") != stateEnded {
+		t.Error("the old container stays", b.cloud.state("l1"))
 	}
 }
 

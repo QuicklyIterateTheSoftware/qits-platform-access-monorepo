@@ -27,7 +27,7 @@ var (
 	waitReplace = time.Minute      // between two looks, and so between two tries
 	typingFor   = 15 * time.Second // a draft that was touched so long ago is not one any more
 	touchEvery  = 2 * time.Second  // the terminal says that a draft is there
-	mostRefused = 5                // refusals or failed pulls in a row, after which the person is told what to do
+	mostRefused = 5                // refusals or failed pulls in a row, after which it gives up or tells the person what to do
 )
 
 // obtain brings the image of the next container onto this machine.
@@ -35,9 +35,8 @@ var obtain = network.Obtain
 
 // replacing is what the holder knows of the replacement.
 type replacing struct {
-	next    time.Time
-	over    bool // it happened, it is not needed, or the service cannot
-	refused int  // the service said in a row that the last container still stops
+	next time.Time
+	over bool // it happened, it is not needed, or the service cannot
 
 	mu      sync.Mutex
 	pulling bool // one pull at a time, beside the reports of the lease
@@ -111,11 +110,8 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing, running string
 		return false
 	case code == codeAgentBusy: // a turn began since the list; waiting is all it takes
 		return false
-	case code == codeStillStopping:
-		if r.refused++; r.refused >= mostRefused {
-			w.setStuck(true)
-		}
-		return false
+	case code == codeStillStopping: // the lease has ended: there is no way back
+		at.Lease = ""
 	case errors.As(err, &refused) && (refused.Status == http.StatusNotFound || refused.Status == http.StatusMethodNotAllowed):
 		r.over = true // a service of before qits-4990
 		w.setStuck(true)
@@ -125,10 +121,10 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing, running string
 	}
 	r.over = true
 	w.setStuck(false)
-	if at.Lease == "" || at.Lease == w.lease.id {
+	if err == nil && at.Lease == w.lease.id {
 		return false
 	}
-	w.moveTo(ctx, at.Lease)
+	w.moveTo(ctx, agents[0].ID, at.Lease)
 	return true
 }
 
@@ -194,20 +190,50 @@ func replaceable(agents []placed, lease string) bool {
 }
 
 // moveTo ends this container and starts that of the next lease, on the same
-// volumes. A terminal of the old one finds the new one by what is kept.
-func (w *workspace) moveTo(ctx context.Context, lease string) {
-	next := *w
+// volumes. next is that lease, "" when the platform still waits for this
+// machine to say that the old container is gone (qits-5072). A terminal of the
+// old one waits for the lock, and finds the new one by what is kept.
+func (w *workspace) moveTo(ctx context.Context, agent, next string) {
+	err := w.moveLocked(ctx, agent, next)
+	if err != nil && ctx.Err() == nil {
+		_ = w.finish(ctx, stateExited, "its daemon was to be replaced, but the new container did not start: "+err.Error(), nil, false)
+	}
+}
+
+func (w *workspace) moveLocked(ctx context.Context, agent, lease string) error {
+	lock, err := private.Acquire(w.file(".start.lock"))
+	if err != nil {
+		return err
+	}
+	defer lock.Release()
+	w.away(ctx)
+	for try := 1; ; try++ {
+		_, _ = w.lease.report(ctx, stateExited, "its daemon was replaced", nil) // again, for it may not have arrived
+		if lease != "" {
+			break
+		}
+		at, err := w.all.replace(ctx, agent)
+		if err == nil && at.Lease != w.lease.id {
+			lease = at.Lease
+		}
+		if lease != "" {
+			break
+		}
+		if try == mostRefused {
+			if err == nil {
+				err = failure.Failedf("The platform gave no new lease.")
+			}
+			return err
+		}
+		if pause(ctx, waitRetry); ctx.Err() != nil {
+			return ctx.Err()
+		}
+	}
+	to := *w
 	e := *w.engine
 	e.secrets = slices.Clone(e.secrets)
-	next.engine, next.lease.id = &e, lease
-	err := next.up(ctx, w.call, 0)
-	if err == nil {
-		_, _ = w.lease.report(ctx, stateExited, "its daemon was replaced", nil)
-		return
-	}
-	why := "its daemon was to be replaced, but the new container did not start: " + err.Error()
-	_ = w.finish(ctx, stateExited, why, nil, false)
-	_ = next.finish(ctx, "", why, nil, false)
+	to.engine, to.lease.id = &e, lease
+	return to.upLocked(ctx, w.call, 0)
 }
 
 // holdOn holds the workspace, and each lease that follows it on this machine.

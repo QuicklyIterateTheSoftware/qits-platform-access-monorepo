@@ -215,6 +215,10 @@ func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64
 		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
 	}
 	defer lock.Release()
+	return w.upLocked(ctx, call, memory)
+}
+
+func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory int64) error {
 	found, err := w.engine.inspect(ctx, w.name)
 	if err != nil {
 		return failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
