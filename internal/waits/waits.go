@@ -53,8 +53,10 @@ func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
 // its harness, or on the MCP server from its token.
 func caller(p *platform.Platform) (agent, desk string) {
 	if p.Handed == "" {
-		if agent = strings.TrimSpace(p.Env["QITS_AGENT_ID"]); agent == "" {
-			desk = strings.TrimSpace(p.Env["QITS_DESK_PROJECT"])
+		// A desk is an agent of qits-workspaces too (qits-4851). Its waits are the
+		// desk's, as its token says on the MCP server.
+		if desk = strings.TrimSpace(p.Env["QITS_DESK_PROJECT"]); desk == "" {
+			agent = strings.TrimSpace(p.Env["QITS_AGENT_ID"])
 		}
 		return agent, desk
 	}

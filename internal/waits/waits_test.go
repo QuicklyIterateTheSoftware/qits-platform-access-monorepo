@@ -84,6 +84,29 @@ func TestTheHolderOfAToken(t *testing.T) {
 	}
 }
 
+// In a harness it comes from the environment, where a desk is an agent too: its waits are the
+// desk's, so that all of them are in one list (qits-4851).
+func TestTheHolderInAHarness(t *testing.T) {
+	const agent, desk = "7c1e2d3f-0000-4000-8000-000000000001", "7c1e2d3f-0000-4000-8000-000000000002"
+	for name, c := range map[string]struct {
+		env  map[string]string
+		want string
+	}{
+		"an agent":            {map[string]string{"QITS_AGENT_ID": agent}, "/workspaces/api/agents/" + agent + "/waits"},
+		"a desk":              {map[string]string{"QITS_DESK_PROJECT": desk}, "/workspaces/api/desks/" + desk + "/waits"},
+		"a desk and an agent": {map[string]string{"QITS_DESK_PROJECT": desk, "QITS_AGENT_ID": agent}, "/workspaces/api/desks/" + desk + "/waits"},
+	} {
+		gotAgent, gotDesk := caller(&platform.Platform{Env: c.env})
+		got := "/workspaces/api/desks/" + gotDesk + "/waits"
+		if gotAgent != "" {
+			got = "/workspaces/api/agents/" + gotAgent + "/waits"
+		}
+		if got != c.want {
+			t.Errorf("%s: %s, want %s", name, got, c.want)
+		}
+	}
+}
+
 func TestDurations(t *testing.T) {
 	for given, want := range map[string]string{"30m": "PT30M", "1H30m": "PT1H30M", "1d": "PT24H", "PT2H": "PT2H", "p1dt1.5s": "PT24H1.5S", "PT-1H2H": "", "PT1H-30M": "PT30M",
 		"0s": "", "-5m": "", "PT": "", "P1DT": "", "1h ": "", "99999999999999999999h": "", "999999999d": "", "PT0.25S": "PT0.25S"} {

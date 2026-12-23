@@ -10,7 +10,7 @@ import (
 
 // holder are the options for whose wait it is.
 var holder = []index.Arg{
-	{Key: "agent", Options: []string{"--agent"}, Type: "string", Label: "id", Description: "The agent whose wait it is. Not with --desk. Default: QITS_AGENT_ID (on the MCP server, from the caller's token's agent claim)."},
+	{Key: "agent", Options: []string{"--agent"}, Type: "string", Label: "id", Description: "The agent whose wait it is. Not with --desk. Default: QITS_AGENT_ID, unless QITS_DESK_PROJECT is set (on the MCP server, from the caller's token's agent claim)."},
 	{Key: "desk", Options: []string{"--desk"}, Type: "string", Label: "project", Completes: "projects list", Description: "The project whose desk's wait it is: its id, slug or name. Not with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's)."},
 	{Key: "work", Options: []string{"--work"}, Type: "string", Label: "item", Description: "The work item this wait is for: a project's long-running agent names one on every wait. Its qualified id (qits-123) or its id."},
 }
@@ -40,7 +40,7 @@ var Commands = []handwritten.Command{
 			"Prefer `wait branch` for your own work: a request id goes stale when it refolds or is superseded.",
 			"Each --when is one group of conditions, separated by spaces, that must all hold. An event that fits any group matches; with no --when, every event of the name does. Conditions: path=value equal, path^=value starts with, path? present, !path absent. A path is the payload's fields joined by dots; [] after a field means some element of that array, and the conditions of one group that go through the same name[] must hold on the same element (entities[].entityId=<id> entities[].status=VERIFIED). Quote a value that holds spaces or is empty: label=\"two words\", note=\"\". At most 16 groups of 8 conditions.",
 			"Two --when are OR, not AND: --when 'repoName=a' --when 'status=b' fires on either; --when 'repoName=a status=b' needs both.",
-			"The holder is --agent or --desk, else QITS_AGENT_ID, else QITS_DESK_PROJECT, which the harness sets. The MCP server sets them from the caller's token, and the commands below this one always ask that token. An agent may declare and cancel waits for itself only; a project's desk, for its own project's only.",
+			"The holder is --agent or --desk, else QITS_DESK_PROJECT, else QITS_AGENT_ID, which the harness sets. The MCP server sets them from the caller's token, and the commands below this one always ask that token. An agent may declare and cancel waits for itself only; a project's desk, for its own project's only.",
 			"With none of those, the holder is the project's long-running agent the caller's token belongs to, and every wait it declares is held for one work item: --work, else the item `wait work` names, else the <id> of a `wait branch` on ticket/<id> or epic/<id>.",
 			"While a wait is open, the platform shows the holder as waiting on its label, not as blocked. A wait closes when it fires, times out, is cancelled, or breaks: the platform decided it can never fire (BROKEN, with a reason). Declare a new one to wait again.",
 			"Waits take qits:admin, qits:admin-agent, qits:desk-admin, qits:system or qits:agent. Every agent declares, lists and cancels its own waits only; qits:desk-admin acts on the agents of its own project; qits:admin and qits:system act on any agent.",
