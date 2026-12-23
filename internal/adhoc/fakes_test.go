@@ -44,7 +44,9 @@ type docker struct {
 	boxes   map[string]*box
 	volumes map[string]map[string][]byte
 	images  map[string]bool
-	port    string // of the daemon in each container
+	pulls   []string // the images that were obtained for a replacement
+	pull    error    // refuses each of them
+	port    string   // of the daemon in each container
 	probe   func(command []string) int
 	refuse  map[string]string // the start of "METHOD path" to a message
 	asked   []string
@@ -158,7 +160,7 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		labels, _ := b.body["Labels"].(map[string]any)
 		host, _ := b.body["HostConfig"].(map[string]any)
 		size := func(name string) int64 { n, _ := host[name].(float64); return int64(n) }
-		answer(map[string]any{"Id": parts[1], "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Labels": labels, "Env": b.body["Env"]}, "HostConfig": map[string]any{"Memory": size("Memory"), "MemorySwap": size("MemorySwap")},
+		answer(map[string]any{"Id": parts[1], "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Image": b.body["Image"], "Labels": labels, "Env": b.body["Env"]}, "HostConfig": map[string]any{"Memory": size("Memory"), "MemorySwap": size("MemorySwap")},
 			"NetworkSettings": map[string]any{"Networks": map[string]any{"bridge": map[string]string{"IPAddress": b.ip}},
 				"Ports": map[string]any{daemonPort: []any{map[string]string{"HostIp": "127.0.0.1", "HostPort": d.port}}}}})
 	case verb == "start":
@@ -660,6 +662,17 @@ func newBench(t *testing.T, serve func(b *bench, command string, s *websocket.Co
 	env := b.cloud.env(b.home)
 	env["DOCKER_HOST"], env["PATH"] = address, bin
 	b.call = &handwritten.Call{Out: io.Discard, Err: b.errs, Platform: &platform.Platform{Env: env, Err: io.Discard}}
+	before := obtain
+	obtain = func(_ context.Context, _ *platform.Platform, _ io.Writer, image string) (err error) {
+		b.docker.do(func() {
+			b.docker.pulls, err = append(b.docker.pulls, image), b.docker.pull
+			if err == nil {
+				b.docker.images[image] = true
+			}
+		})
+		return err
+	}
+	t.Cleanup(func() { obtain = before })
 	b.signIn(t, "one", time.Hour)
 	return b
 }

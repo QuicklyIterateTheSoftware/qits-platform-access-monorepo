@@ -648,10 +648,16 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 func (a *agent) send(raw []byte) { a.input <- raw }
 
 // draft keeps whether the prompt holds text that the person has not sent: the
-// daemon is not replaced under it. Enter sends it, Ctrl-C clears it.
+// daemon is not replaced under it. Enter sends it, Ctrl-C clears it. Any key
+// tells the workspace's holder at once, Enter too: a prompt recalled with ↑
+// and sent begins a turn that qits-workspaces may not know of yet.
 func (a *agent) draft(raw []byte) {
 	if a.crew == nil || len(raw) == 0 {
 		return
+	}
+	if c := a.crew; c.w != nil {
+		c.touched = time.Now()
+		c.w.typed()
 	}
 	switch text := string(raw); {
 	case text == "\r" || text == "\x03":
@@ -664,7 +670,7 @@ func (a *agent) draft(raw []byte) {
 // tellDrafts says to the workspace's holder, again and again, that a prompt has
 // the person's text.
 func (a *agent) tellDrafts() {
-	if c := a.crew; c != nil && len(c.drafts) > 0 && time.Since(c.touched) >= touchEvery {
+	if c := a.crew; c != nil && c.w != nil && len(c.drafts) > 0 && time.Since(c.touched) >= touchEvery {
 		c.touched = time.Now()
 		c.w.typed()
 	}
