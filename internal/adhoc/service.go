@@ -30,6 +30,7 @@ type placed struct {
 	Phase     string    // on the way there
 	Problem   string    // why its harness or its workspace did not start
 	Activity  string    // of its harness: IDLE, BUSY, WAITING or ENDED
+	Unheard   bool      // a message for it was not heard yet
 	Waiting   time.Time // since when its harness has nothing to do; zero while it works
 	Created   time.Time
 	Work      []string
@@ -91,6 +92,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 			}
 		}
 	}
+	at.Unheard = v.Text("messageUnheard") == "true"
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {
 		at.Work = append(at.Work, safetext.Line(cmp.Or(item.Text("title"), item.Text("qualifiedId"))))

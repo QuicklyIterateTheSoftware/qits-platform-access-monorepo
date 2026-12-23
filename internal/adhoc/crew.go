@@ -125,6 +125,13 @@ func (a *agent) turn(at placed) {
 	a.term = c.term
 }
 
+// unheard says that a message cannot reach the agent, although it has nothing
+// to do: the workspace never types into a prompt that may hold the person's own
+// text, or into a menu.
+func (one placed) unheard() bool {
+	return one.Unheard && one.Running && !one.Waiting.IsZero() && time.Since(one.Waiting) > 15*time.Second
+}
+
 // gather puts the agents into the heading. now says that it is their state now.
 func (a *agent) gather(all []placed, now bool) {
 	c := a.crew
@@ -142,8 +149,11 @@ func (a *agent) gather(all []placed, now bool) {
 		case one.Command != "":
 			e.status = "waits for you"
 		}
+		if one.unheard() && one.Problem == "" {
+			e.status, e.alarm = "a message waits", true
+		}
 		if one.ID == c.at.ID {
-			a.head.number = i + 1
+			a.head.number, a.head.unheard = i+1, one.unheard()
 			e.id += " ◂"
 		} else if since, known := c.known[one.ID]; !known {
 			if now {

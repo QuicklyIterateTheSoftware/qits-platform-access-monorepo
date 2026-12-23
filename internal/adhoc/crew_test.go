@@ -129,3 +129,27 @@ func TestTheListOfAgents(t *testing.T) {
 		}
 	}
 }
+
+// A message that cannot reach an agent with nothing to do is said in the
+// heading and in the list (qits-4979).
+func TestAMessageThatWaitsIsSaid(t *testing.T) {
+	long := time.Now().Add(-time.Minute)
+	for name, c := range map[string]struct {
+		one  placed
+		want bool
+	}{
+		"idle for long":  {placed{Unheard: true, Running: true, Waiting: long}, true},
+		"works":          {placed{Unheard: true, Running: true}, false},
+		"just finished":  {placed{Unheard: true, Running: true, Waiting: time.Now()}, false},
+		"stopped":        {placed{Unheard: true, Waiting: long}, false},
+		"nothing for it": {placed{Running: true, Waiting: long}, false},
+	} {
+		c.one.ID, c.one.Name, c.one.Command = "a", "adhoc-a", "c"
+		a := &agent{crew: &crew{known: map[string]time.Time{}, at: c.one}}
+		a.gather([]placed{c.one}, true)
+		shown := strings.Contains(strings.Join(a.head.render(120, 30), ""), "a message waits until you send a prompt")
+		if shown != c.want || a.head.crew[0].alarm != c.want {
+			t.Errorf("%s: shown %v, %+v", name, shown, a.head.crew[0])
+		}
+	}
+}

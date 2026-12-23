@@ -28,6 +28,7 @@ type head struct {
 	note    string  // in place of all other news
 	login   string  // what is wrong with Claude's login
 	waiting int     // notices the harness has not had
+	unheard bool    // a message waits until the person sends their prompt
 	news    string  // of an agent that is to be shown, until the next key
 	crew    []entry // the agents of the workspace
 	agents  int     // how many there are
@@ -150,18 +151,21 @@ func (h *head) render(width, height int) []string {
 		put(agentTile, text, style)
 		put(detachTile, "F4 detach", "")
 	}
-	right := ""
+	right, tone := "", faint
 	if h.waiting > 0 {
 		right = fmt.Sprintf("● %d for the agent ", h.waiting)
+	}
+	if h.unheard {
+		right, tone = "● a message waits until you send a prompt ", red
 	}
 	if h.offline {
 		right = "platform not reachable "
 	}
 	if note := cmp.Or(h.news, h.note, h.login); note != "" {
-		right = note
+		right, tone = note, faint
 	}
 	line.fill(bar, safetext.Cells(right))
-	line.put(bar+faint, right)
+	line.put(bar+tone, right)
 	out := []string{line.end()}
 	if h.open == noTile {
 		h.height = len(out)
