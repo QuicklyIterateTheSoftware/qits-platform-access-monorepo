@@ -202,6 +202,13 @@ func (a *attachment) attached(ctx context.Context, socket *websocket.Conn) error
 		case err = <-over:
 			return err
 		case <-ctx.Done():
+			if errors.Is(context.Cause(ctx), errDetached) {
+				for len(a.keys) > 0 { // typed before the key that detaches
+					if send(map[string]any{"type": "data", "data": <-a.keys}) != nil {
+						break
+					}
+				}
+			}
 			_ = socket.Close(websocket.StatusNormalClosure, "detached")
 			return ctx.Err()
 		case text := <-a.keys:

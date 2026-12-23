@@ -202,6 +202,62 @@ func TestInATerminal(t *testing.T) {
 	}
 }
 
+// printed tells when something is printed.
+type printed chan bool
+
+func (p printed) Write(text []byte) (int, error) { p <- true; return len(text), nil }
+
+// The keys and the detach key come while an earlier message is still on its
+// way. Many times, because the loop then takes either one first.
+func TestKeysBeforeTheDetachKeyArrive(t *testing.T) {
+	s := testkit.NewServices(t)
+	read := make(chan bool)
+	got := make(chan string, 3)
+	s.Handle(target.Path, func(c *websocket.Conn) {
+		c.SetReadLimit(-1)
+		say(c, "hello")
+		<-read
+		for {
+			_, message, err := c.Read(ctx)
+			if err != nil {
+				got <- fmt.Sprint(websocket.CloseStatus(err))
+				return
+			}
+			got <- string(message)
+		}
+	})
+	for range 10 {
+		pf := &platform.Platform{Env: s.Env()}
+		socket, err := pf.Socket(ctx, platform.Request{App: target.App, Path: target.Path})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := make(printed, 1)
+		a := &attachment{Target: target, call: &handwritten.Call{Out: out}, keys: make(chan string, 2)}
+		person, leave := context.WithCancelCause(ctx)
+		over := make(chan error, 1)
+		go func() { over <- a.attached(person, socket) }()
+		<-out
+		a.keys <- strings.Repeat("a", 16<<20) // more than the socket holds
+		for len(a.keys) > 0 {
+			time.Sleep(time.Millisecond)
+		}
+		a.keys <- "x"
+		leave(errDetached)
+		read <- true
+		<-got
+		if message := <-got; message != `{"data":"x","type":"data"}` {
+			t.Fatalf("got %s, want the x", message)
+		}
+		if message := <-got; message != "StatusNormalClosure" {
+			t.Errorf("got %s", message)
+		}
+		if err := <-over; !errors.Is(err, context.Canceled) {
+			t.Error(err)
+		}
+	}
+}
+
 func TestASignalStopsIt(t *testing.T) {
 	s := testkit.NewServices(t)
 	s.Handle(target.Path, func(c *websocket.Conn) {
