@@ -59,6 +59,7 @@
   google   maven-proxy  https://maven.google.com        P90D             2026-01-01 00:00:00 UTC
   hub      oci-mirror   docker.io                       P30D             2026-01-01 00:00:00 UTC
   npmjs    npm-proxy    https://registry.npmjs.org      P30D             2026-01-01 00:00:00 UTC
+  pypi     pypi-proxy   https://pypi.org/simple         P90D             2026-01-01 00:00:00 UTC
   quay     oci-mirror   quay.io                         P30D             2026-01-01 00:00:00 UTC
   redhat   oci-mirror   registry.access.redhat.com      P30D             2026-01-01 00:00:00 UTC
 
