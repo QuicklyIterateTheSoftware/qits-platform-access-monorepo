@@ -159,6 +159,9 @@ var (
 	begins  = regexp.MustCompile(`\x1b(\[[0-9]{0,9})?$`)
 )
 
+// longestRepeated is in bytes: enough for an emoji of several parts.
+const longestRepeated = 32
+
 // Write takes what the harness writes. The emulator repeats only characters of
 // one byte, else the last one of these: a line of ─ becomes one of n. So the
 // others are written out here.
@@ -176,7 +179,11 @@ func (s *screen) Write(raw []byte) (int, error) {
 		_, _ = s.Emulator.Write(text[:at[0]])
 		if last := s.last(); len(last) > 1 {
 			n, _ := strconv.Atoi(string(text[at[2]:at[3]]))
-			_, _ = s.Emulator.WriteString(strings.Repeat(last, min(max(n, 1), s.Width()*s.Height())))
+			for range min(max(n, 1), s.Width()*s.Height()) { // one by one, so that they never join into one that grows
+				if len(last) <= longestRepeated {
+					_, _ = s.Emulator.WriteString(last)
+				}
+			}
 		} else {
 			_, _ = s.Emulator.Write(text[at[0]:at[1]])
 		}

@@ -30,3 +30,21 @@ func TestRepeatsTheLastCharacter(t *testing.T) {
 		t.Error(at)
 	}
 }
+
+// Characters that join must not make a cell that grows with each repeat.
+func TestRepeatsStaySmall(t *testing.T) {
+	for _, in := range []string{"\u1100", "👩\u200d", "e\u0301", "🇩", "\u200d", "a\u0300\u0301\u0302\u0303\u0304\u0305\u0306\u0307\u0308\u0309\u030a\u030b\u030c\u030d\u030e\u030f\u0310"} {
+		s := newScreen(20, 3)
+		_, _ = s.WriteString(in)
+		for range 20 {
+			_, _ = s.WriteString("\x1b[999999999b")
+		}
+		for y := range s.Height() {
+			for x := range s.Width() {
+				if cell := s.CellAt(x, y); cell != nil && len(cell.Content) > 2*longestRepeated {
+					t.Fatalf("%q makes a cell of %d bytes", in, len(cell.Content))
+				}
+			}
+		}
+	}
+}
