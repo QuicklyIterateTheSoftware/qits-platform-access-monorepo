@@ -48,12 +48,13 @@ var rotateTokenText = index.Command{
 
 var updateText = index.Command{
 	Command: "targets update",
-	Summary: "Change a target's description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror, release memory or host cleanup. Only what is given is sent and changes.",
+	Summary: "Change a target's name, description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror, release memory or host cleanup. Only what is given is sent and changes.",
 	Notes: []string{
 		"A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than that there. The slots setting is your ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds.",
 		"--release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller.",
 		"`none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory.",
 		"The node mirror only serves reads: publishing goes straight to qits-artifacts, and a built image straight to the registry.",
+		"--name renames the target. Its id stays, and with it its runner, leases, sign-ins and settings, and nothing on its machine changes. The old name is unknown from then on: a script that uses it fails. HTTP 400: the name is malformed or reserved. HTTP 409 TARGET_NAME_TAKEN: another target has it.",
 		"A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size. HTTP 400 RELEASE_MEMORY_EXCEEDS_MEMORY: the release memory is above the target's memory less its node memory reserve; the message names the most it can offer.",
 		"--release-memory none sends an explicit null; 0 is sent as 0. The service reads both as \"offers none\".",
 		"`qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.",
@@ -64,6 +65,7 @@ var updateText = index.Command{
 	Examples: []string{
 		"qits targets update --target localhost --reserved-workspace 2 --reserved-desk 1",
 		"qits targets update --target localhost --description 'The build machine under the desk'",
+		"qits targets update --target localhost --name build-box",
 		"qits targets update --target ws-proof --max-workspace 2",
 		"qits targets update --target localhost --node-memory-reserve 10g",
 		"qits targets update --target localhost --slots 4",
@@ -80,6 +82,7 @@ var updateText = index.Command{
 	BodyType: "application/json",
 	Args: []index.Arg{
 		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
+		{Key: "name", In: "body", Name: "name", Options: []string{"--name"}, Type: "string", Description: "The target's new name: a lower-case letter, then up to 63 lower-case letters, digits and hyphens. Left out, it is unchanged."},
 		{Key: "reserved-workspace", In: "body", Name: "reservations.workspace", Options: []string{"--reserved-workspace"}, Type: "integer", Description: "Slots reserved for workspaces."},
 		{Key: "reserved-desk", In: "body", Name: "reservations.desk", Options: []string{"--reserved-desk"}, Type: "integer", Description: "Slots reserved for the desk."},
 		{Key: "max-workspace", In: "body", Name: "maximums.workspace", Options: []string{"--max-workspace"}, Type: "string", Label: "n|none", Description: "Maximum slots this target ever runs for workspace leases; `none` clears it, leaving no ceiling."},

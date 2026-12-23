@@ -32,6 +32,7 @@ func TestRequests(t *testing.T) {
 		"docker volumes --target box":             `GET ` + path + `/docker/volumes`,
 		"update --target box --max-desk none --max-workspace 3 --slots 0 --git-mirror ON --image-mirror off --release-memory none --node-memory-reserve NONE --host-cleanup own": `PATCH ` + path +
 			` {"gitMirror":true,"hostCleanup":"OWN","imageMirror":false,"maximums":{"desk":null,"workspace":3},"nodeMemoryReserve":null,"releaseMemory":null,"slots":0}`,
+		"update --target box --name build-box":      `PATCH ` + path + ` {"name":"build-box"}`,
 		"update --target " + id + " --description=": `PATCH /system/api/targets/` + id + ` {"description":""}`,
 	} {
 		s := testkit.NewServices(t)
@@ -46,7 +47,7 @@ func TestRequests(t *testing.T) {
 func TestRefusals(t *testing.T) {
 	on := " --target " + id
 	for line, want := range map[string]string{
-		"update" + on:                          "Nothing to change: give --reserved-workspace, ",
+		"update" + on:                          "Nothing to change: give --name, --reserved-workspace, ",
 		"update" + on + " --slots 1025":        "--slots must be a whole number from 0 to 1024, or `none`, not '1025'.",
 		"update" + on + " --max-workspace x":   "--max-workspace must be",
 		"update" + on + " --release-memory=-1": "--release-memory must be",
