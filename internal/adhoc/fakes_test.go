@@ -50,7 +50,9 @@ type docker struct {
 	asked   []string
 	execs   [][]string
 	started int
-	ended   func() // a container stopped
+	ended   func()   // a container stopped
+	runs    []string // the command lines in each container
+	came    int64    // the bytes each container received
 }
 
 func newDocker(t *testing.T) (*docker, string) {
@@ -172,6 +174,14 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				b.exit = d.probe(command)
 			}
 		}
+	case verb == "top":
+		var all [][]string
+		for i, command := range d.runs {
+			all = append(all, []string{fmt.Sprint(i + 1), command})
+		}
+		answer(map[string]any{"Titles": []string{"PID", "COMMAND"}, "Processes": all})
+	case verb == "stats":
+		answer(map[string]any{"networks": map[string]any{"eth0": map[string]int64{"rx_bytes": d.came}}})
 	case verb == "wait":
 		answer(map[string]int{"StatusCode": b.exit})
 	case verb == "stop":
@@ -583,10 +593,10 @@ type bench struct {
 }
 
 func fast(t *testing.T) {
-	before := []time.Duration{waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart}
-	waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart = 40*time.Millisecond, 20*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 100*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond
+	before := []time.Duration{waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart, waitProgress}
+	waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart, waitProgress = 40*time.Millisecond, 20*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 100*time.Millisecond, 10*time.Millisecond, 10*time.Millisecond, 5*time.Millisecond
 	t.Cleanup(func() {
-		waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart = before[0], before[1], before[2], before[3], before[4], before[5], before[6]
+		waitReport, waitRetry, waitLook, waitRenew, relaunch, waitHarness, waitStart, waitProgress = before[0], before[1], before[2], before[3], before[4], before[5], before[6], before[7]
 	})
 }
 

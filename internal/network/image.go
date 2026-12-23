@@ -601,12 +601,16 @@ type tenths struct {
 	say        io.Writer
 	size, done int64
 	next       int64
+	since      time.Time
 }
 
 func (t *tenths) Write(p []byte) (int, error) {
+	if t.since.IsZero() {
+		t.since = time.Now()
+	}
 	t.done += int64(len(p))
 	for t.next = max(t.next, 1); t.next <= 9 && t.done*10 >= t.size*t.next; t.next++ {
-		fmt.Fprintf(t.say, "  %d%% (%s of %s)\n", t.next*10, mib(t.done), mib(t.size))
+		fmt.Fprintf(t.say, "  %d%% (%s of %s, %s/s)\n", t.next*10, mib(t.done), mib(t.size), mib(int64(float64(t.done)/max(time.Since(t.since).Seconds(), 0.001))))
 	}
 	return len(p), nil
 }
