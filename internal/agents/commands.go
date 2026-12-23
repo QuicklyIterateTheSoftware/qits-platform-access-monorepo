@@ -19,12 +19,12 @@ var Commands = []handwritten.Command{
 			Command: "agents transcript",
 			Summary: "One of the agent's sessions, turn by turn: who said what, the tools it used named. A removed agent's sessions answer too.",
 			Notes: []string{
-				"GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript; {id} is the agent or the work item. With -o json, the session's raw JSON lines as the service answers them. Any credential may read it, qits:agent included.",
+				"GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript; {id} is the agent or the work item. With -o json, the session's raw JSON lines as the service answers them. qits:admin, qits:admin-agent and qits:system read any agent's; qits:agent, qits:desk and qits:desk-admin only those of their own project (else HTTP 403).",
 			},
 			Examples: []string{"qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1", "qits agents transcript --work qits-123 00000000-0000-4000-8000-0000000000d1 -o json"},
 			ExitCodes: []string{
 				"Done.",
-				"The platform refused (HTTP 404: no such agent, or a session that is not its), cannot be reached, or --work names an item with no active agent.",
+				"The platform refused (HTTP 404: no such agent, or a session that is not its; HTTP 403: an agent of another project), cannot be reached, or --work names an item with no active agent.",
 				"Used wrongly, not signed in, or the session ended (run `qits login`).",
 			},
 			Args: []index.Arg{
