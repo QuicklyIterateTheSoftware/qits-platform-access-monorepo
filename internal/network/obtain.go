@@ -3,6 +3,7 @@ package network
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"io"
 	"net/url"
 	"os"
@@ -85,6 +86,7 @@ func (d docker) fetchBig(ctx context.Context, say io.Writer, r *source) error {
 	if err != nil {
 		return err
 	}
+	fmt.Fprintln(say, "loading the image into Docker")
 	loaded, err := d.try(ctx, bigLimit, "", "load", "-i", archive)
 	if err == nil && !loaded.OK() {
 		err = failed([]string{"load", "-i", archive}, loaded)

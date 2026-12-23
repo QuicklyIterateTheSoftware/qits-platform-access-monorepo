@@ -269,6 +269,7 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 			return err
 		}
 	}
+	call.Warn("Starting the container.")
 	companion, err := w.way(ctx, s)
 	if err != nil {
 		return err

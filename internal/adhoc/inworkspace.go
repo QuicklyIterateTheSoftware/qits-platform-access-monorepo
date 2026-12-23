@@ -235,11 +235,21 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	defer func() { release(); <-gone }()
 
 	call.Warn("Waiting for %s in workspace %s …", at.Name, w.id)
+	shows := progressOn(call.Err)
+	watched, seen := context.WithCancel(ctx)
+	still := make(chan struct{})
+	go func() { w.showStart(watched, shows, at.ID); close(still) }()
 	command, err := w.waitFor(ctx, l.all, at.ID, func(phase string) {
-		if text := phases[phase]; text != "" {
-			call.Warn("%s", text)
+		if phase == "STARTING" { // it begins with the agent's checkout
+			shows.reach(stageCheckout)
 		}
 	})
+	if err == nil {
+		shows.reach(stageOpen)
+	}
+	shows.close()
+	seen()
+	<-still
 	if err != nil {
 		later()
 		if ctx.Err() != nil {
@@ -273,12 +283,6 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 		return failure.Failedf("Workspace %s ended: %s.", w.id, w.ending())
 	}
 	return l.stopped(context.WithoutCancel(ctx), w, at)
-}
-
-// phases are the steps on the way to a terminal that take some time.
-var phases = map[string]string{
-	"PROVISIONING": "The workspace starts. The first time it gets the project's repositories, which takes some minutes.",
-	"STARTING":     "Claude Code starts.",
 }
 
 // forget deletes a new agent that never ran.
