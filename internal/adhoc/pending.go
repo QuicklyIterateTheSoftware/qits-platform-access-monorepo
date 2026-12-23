@@ -169,7 +169,7 @@ func (a *agent) open(ctx context.Context, want placed, news string, list bool) {
 	}
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
-	a.head = head{name: cmp.Or(want.Name, "new agent"), landing: a.head.landing, login: a.head.login, news: news, pending: true}
+	a.head = head{name: cmp.Or(want.Name, "new agent"), admin: want.Admin, landing: a.head.landing, login: a.head.login, news: news, pending: true}
 	a.gather(c.all, false)
 	if want.ID == "" {
 		a.head.number = len(c.agents) + 1

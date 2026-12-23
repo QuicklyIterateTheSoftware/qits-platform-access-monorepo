@@ -73,7 +73,167 @@
               "leaseId": "00000000-0000-4000-8000-000000000101",
               "host": null,
               "runtimeError": null
+            },
+            "admin": false
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.agentId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.projectSlug": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.workspace.workspaceId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.workspace.leaseId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
             }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "createAdhocAgent"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: createAdhocAgent (an admin agent)",
+      "key": "5065ad01",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project to run an adhoc agent in",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-00000000000e"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/agents",
+        "body": {
+          "content": {
+            "projectId": "00000000-0000-4000-8000-00000000000e",
+            "name": "fox",
+            "admin": true
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "body": {
+            "$.projectId": {
+              "dataType": "STRING",
+              "expression": "${projectId}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "agentId": "00000000-0000-4000-8000-000000000100",
+            "name": "fox",
+            "projectSlug": "contract-qits",
+            "sessionId": null,
+            "runState": "RUNNING",
+            "commandId": null,
+            "phase": "QUEUED",
+            "startRefusal": null,
+            "createdAt": "2026-01-01T00:00:00Z",
+            "lastActivityAt": null,
+            "workspace": {
+              "workspaceId": "ws-1",
+              "leaseId": "00000000-0000-4000-8000-000000000101",
+              "host": null,
+              "runtimeError": null
+            },
+            "admin": true
           },
           "contentType": "application/json",
           "encoded": false
@@ -215,7 +375,8 @@
               "leaseId": "00000000-0000-4000-8000-000000000023",
               "host": "contract-laptop",
               "runtimeError": null
-            }
+            },
+            "admin": false
           },
           "contentType": "application/json",
           "encoded": false
@@ -383,7 +544,8 @@
               "leaseId": null,
               "host": null,
               "runtimeError": null
-            }
+            },
+            "admin": false
           },
           "contentType": "application/json",
           "encoded": false
@@ -517,7 +679,8 @@
               "leaseId": "00000000-0000-4000-8000-000000000023",
               "host": null,
               "runtimeError": null
-            }
+            },
+            "admin": false
           },
           "contentType": "application/json",
           "encoded": false
@@ -821,7 +984,8 @@
                   "leaseId": "00000000-0000-4000-8000-000000000023",
                   "host": null,
                   "runtimeError": null
-                }
+                },
+                "admin": false
               }
             ]
           },
@@ -974,7 +1138,8 @@
               "leaseId": "00000000-0000-4000-8000-000000000100",
               "host": null,
               "runtimeError": null
-            }
+            },
+            "admin": false
           },
           "contentType": "application/json",
           "encoded": false
@@ -1125,7 +1290,8 @@
               "leaseId": "00000000-0000-4000-8000-000000000023",
               "host": null,
               "runtimeError": null
-            }
+            },
+            "admin": false
           },
           "contentType": "application/json",
           "encoded": false
@@ -1267,7 +1433,8 @@
               "leaseId": null,
               "host": null,
               "runtimeError": null
-            }
+            },
+            "admin": false
           },
           "contentType": "application/json",
           "encoded": false

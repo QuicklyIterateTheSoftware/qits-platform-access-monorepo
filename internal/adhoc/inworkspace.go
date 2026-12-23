@@ -89,10 +89,14 @@ func (l *local) new(ctx context.Context, name string) error {
 		}
 	}
 	at, err := l.patient(ctx, func() (placed, error) {
-		return l.all.create(ctx, wanted{Project: from.project, Name: name, Workspace: where, Work: item})
+		return l.all.create(ctx, wanted{Project: from.project, Name: name, Workspace: where, Work: item, Admin: l.call.On("admin")})
 	})
 	if err != nil {
 		return err
+	}
+	if l.call.On("admin") && !at.Admin { // a service of before qits-5065 ignores the wish
+		l.forget(context.WithoutCancel(ctx), at, true)
+		return failure.Failedf("This platform cannot start admin agents yet: it made a normal one, which qits does not open. Try again when qits-workspaces is updated.")
 	}
 	from.name = at.Name
 	if mine { // the tile and the notices follow the assignee
@@ -149,14 +153,14 @@ func (l *local) known(ctx context.Context, id string) (string, error) {
 }
 
 // running is a workspace of the project that runs here, with what is asked
-// for, or "".
+// for and for the same kind of agents, or "".
 func (l *local) running(ctx context.Context, project string) (string, error) {
 	agents, err := l.all.list(ctx)
 	if err != nil {
 		return "", err
 	}
 	for _, one := range agents {
-		if !one.Running || one.Project != project || one.Lease == "" {
+		if !one.Running || one.Project != project || one.Lease == "" || one.Admin != l.call.On("admin") {
 			continue
 		}
 		w, err := l.workspace(one)
@@ -234,7 +238,7 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	w, at, err := l.place(ctx, at)
 	if err != nil {
 		if made { // it never ran
-			l.forget(context.WithoutCancel(ctx), at)
+			l.forget(context.WithoutCancel(ctx), at, false)
 		} else {
 			later()
 		}
@@ -321,9 +325,10 @@ func (l *local) closed(ctx context.Context, a *agent) error {
 	return l.stopped(context.WithoutCancel(ctx), w, at)
 }
 
-// forget deletes a new agent that never ran.
-func (l *local) forget(ctx context.Context, at placed) {
-	last, err := l.all.remove(ctx, at.ID, false)
+// forget deletes a new agent that never ran. One that may have begun by itself,
+// in a workspace that runs, takes force.
+func (l *local) forget(ctx context.Context, at placed, force bool) {
+	last, err := l.all.remove(ctx, at.ID, force)
 	if err != nil {
 		l.call.Warn("%s never ran and is still there: %v", at.Name, err)
 		return
@@ -479,6 +484,9 @@ func titled(at placed) session {
 	title := "stopped"
 	if at.Running {
 		title = "runs"
+	}
+	if at.Admin {
+		title = "admin agent · " + title
 	}
 	if len(at.Work) > 0 {
 		title += " · " + strings.Join(at.Work, " · ")

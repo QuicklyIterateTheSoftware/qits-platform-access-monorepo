@@ -158,7 +158,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 	var err error
 	if want.ID == "" {
 		show.says("The platform registers it")
-		if at, err = c.l.all.create(ctx, wanted{Project: from.project, Workspace: want.Workspace}); err == nil {
+		if at, err = c.l.all.create(ctx, wanted{Project: from.project, Workspace: want.Workspace, Admin: want.Admin}); err == nil {
 			show.made(at)
 		}
 	} else if !want.Running || want.Command == "" {
@@ -263,7 +263,7 @@ func (a *agent) turn(next opened) {
 		c.l.call.Spawn("agents", "adhoc", "hold", c.w.id, c.w.lease.id)
 	}
 	before := a.head
-	a.head = head{name: at.Name, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: c.farewell}
+	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: c.farewell}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
@@ -329,7 +329,7 @@ func (a *agent) gather(all []placed, now bool) {
 	a.head.crew, a.head.calls, a.head.agents = nil, false, len(all)
 	a.head.waits, a.head.heard = nil, false
 	for i, one := range all {
-		e := entry{id: numbered(i) + " " + one.Name, status: "starting", text: strings.Join(one.Work, " · ")}
+		e := entry{id: numbered(i) + " " + one.label(), status: "starting", text: strings.Join(one.Work, " · ")}
 		switch {
 		case one.Problem != "":
 			e.status, e.text, e.alarm = "does not start", one.Problem, true
@@ -484,7 +484,7 @@ func (a *agent) arrange() {
 			case one.Activity == "BUSY" && !e.alarm:
 				e.status = "working"
 			}
-			text := one.Name
+			text := one.label()
 			if one.Platform && len(one.Work) > 0 {
 				text += " " + one.Work[0]
 			}
@@ -530,7 +530,7 @@ func (a *agent) pick(ctx context.Context, line int) {
 	if line >= len(a.head.crew) {
 		return
 	}
-	want := placed{Workspace: c.at.Workspace}
+	want := placed{Workspace: c.at.Workspace, Admin: c.at.Admin} // the agents of a workspace are of one kind
 	if line < len(c.agents) {
 		want = c.agents[line]
 	}
