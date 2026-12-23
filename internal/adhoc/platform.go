@@ -68,8 +68,9 @@ func ids(entries []entry) (out []string) {
 	return out
 }
 
-// read reads both lists. known are the requests it took part in before.
-func (s source) read(ctx context.Context, known []string) (out lists) {
+// read reads both lists. known are the requests it took part in before, and
+// shown is what the last read made of them.
+func (s source) read(ctx context.Context, known []string, shown []entry) (out lists) {
 	assigned, err := answer.Get(ctx, s.p, "projects", answer.Path("/projects/api/projects/{}/work", s.slug)+answer.Query("assignee", s.name))
 	if err != nil {
 		return lists{err: err}
@@ -100,8 +101,20 @@ func (s source) read(ctx context.Context, known []string) (out lists) {
 		}
 	}
 	for _, id := range left { // ended a while ago
-		if request, err := answer.Get(ctx, s.p, "release", answer.Path("/release/api/projects/{}/release-requests/{}", s.project, id)); err == nil {
-			out.requests = append(out.requests, s.request(request))
+		if !qualified.MatchString(id) {
+			continue
+		}
+		if i := slices.IndexFunc(shown, func(e entry) bool { return e.id == id && e.ended }); i >= 0 {
+			out.requests = append(out.requests, shown[i]) // it does not change any more
+			continue
+		}
+		said, err := answer.Get(ctx, s.p, "release", answer.Path("/release/api/projects/{}/release-requests/{}", s.project, id))
+		var refused *failure.Error
+		switch {
+		case err == nil:
+			out.requests = append(out.requests, s.request(said.At("request")))
+		case !errors.As(err, &refused) || refused.Status != http.StatusNotFound:
+			return lists{err: err} // the list before stays
 		}
 	}
 	for _, list := range [][]entry{out.work, out.requests} {
@@ -159,7 +172,8 @@ const (
 	silence   = time.Minute
 )
 
-// missed reads the events after since from the log, the oldest first.
+// missed reads the events after since from the log, the oldest first. Of too
+// many it has the newest.
 func (s source) missed(ctx context.Context, since time.Time) ([]event, error) {
 	if limit := time.Now().Add(-oldest); since.Before(limit) {
 		since = limit
@@ -168,7 +182,7 @@ func (s source) missed(ctx context.Context, since time.Time) ([]event, error) {
 	cursor := ""
 	for range mostPages {
 		page, err := answer.Get(ctx, s.p, "events", "/events/api/events"+answer.Query("name", strings.Join(followed, ","),
-			"since", operation.Instant(since.Add(time.Microsecond)), "order", "asc", "limit", answer.Of(pageSize).String(), "cursor", cursor))
+			"since", operation.Instant(since.Add(time.Microsecond)), "order", "desc", "limit", answer.Of(pageSize).String(), "cursor", cursor))
 		if err != nil {
 			return nil, err
 		}
@@ -181,6 +195,7 @@ func (s source) missed(ctx context.Context, since time.Time) ([]event, error) {
 		}
 		cursor = next
 	}
+	slices.Reverse(out)
 	return out, nil
 }
 
@@ -249,6 +264,22 @@ func (s source) connect(ctx context.Context, since *time.Time, out chan<- event,
 			data = nil
 		}
 	}
+}
+
+// takesPart is the request that the event shows the agent to take part in, or
+// "". So one that came and went while no terminal was open is known too.
+func (s source) takesPart(e event, items []string) string {
+	id, branches := "", []string(nil)
+	switch e.name {
+	case "BranchDeliveryChanged":
+		id, branches = e.payload.Text("qualifiedId"), []string{e.payload.Text("branch")}
+	case "ReleaseRequestStateChanged":
+		id, branches = e.payload.Text("releaseRequestQualifiedId"), e.payload.Texts("branches")
+	}
+	if qualified.MatchString(id) && slices.ContainsFunc(branches, func(branch string) bool { return s.mine(branch, items) }) {
+		return id
+	}
+	return ""
 }
 
 // notice is something the agent is told. about is the id that it need not

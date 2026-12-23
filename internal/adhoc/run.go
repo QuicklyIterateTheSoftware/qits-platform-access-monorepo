@@ -331,8 +331,8 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			return
 		}
 		a.loading, a.again = true, false
-		known := slices.Clone(a.record.Requests)
-		go func() { loaded <- a.source.read(ctx, known) }()
+		known, shown := slices.Clone(a.record.Requests), a.head.lists.requests
+		go func() { loaded <- a.source.read(ctx, known, shown) }()
 	}
 	load()
 	reload := time.NewTimer(reloadEvery)
@@ -423,6 +423,9 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case e := <-events:
 			a.record.Seen = e.at
 			changed, told := a.source.notices(e, ids(a.head.lists.work), a.record.Requests)
+			if id := a.source.takesPart(e, ids(a.head.lists.work)); id != "" && a.joined(id) {
+				changed = true
+			}
 			if changed {
 				reload.Reset(reloadSoon)
 			}

@@ -96,14 +96,16 @@ func (h *head) render(width, height int) []string {
 	line := &strip{width: width}
 	line.put(bar+strong, " "+h.name+" ")
 	tile := func(which int, key, noun string, list []entry) {
-		open, alarm := 0, false
+		n, alarm := 0, false
 		for _, e := range list {
-			if !e.ended {
-				open++
+			// Work that is closed is off the agent's hands; its requests are
+			// what it has done so far.
+			if !e.ended || which == requestTile {
+				n++
 			}
 			alarm = alarm || e.alarm
 		}
-		count := fmt.Sprint(open)
+		count := fmt.Sprint(n)
 		if !h.loaded {
 			count = "…"
 		}

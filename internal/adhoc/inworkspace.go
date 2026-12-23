@@ -391,7 +391,10 @@ func (l *local) record(at placed, from source) (save func(), r *record) {
 	if raw, _, err := private.Read(folder.file(at.Name, ".json")); err == nil {
 		var before record
 		if json.Unmarshal(raw, &before) == nil {
-			r.Requests = before.Requests
+			r.Requests = slices.DeleteFunc(before.Requests, func(id string) bool { return !qualified.MatchString(id) })
+			if !before.Seen.IsZero() {
+				r.Seen = before.Seen
+			}
 		}
 	}
 	return func() { _ = folder.write(r) }, r

@@ -284,8 +284,10 @@ type cloud struct {
 	assignee any
 	patched  []string
 	requests []any
-	events   []any  // the log
-	live     string // the stream, before it stays quiet
+	ended    map[string]any // those that the list leaves out; nil is out of order
+	alone    []string       // the ids that were read one by one
+	events   []any          // the log
+	live     string         // the stream, before it stays quiet
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -476,6 +478,16 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(200, map[string]any{"entities": []any{map[string]any{"qualifiedId": "qits-1", "status": "IMPLEMENTING", "title": "A title"}}})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
 		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"id": "11111111-1111-1111-1111-111111111111", "slug": "qits", "name": "qits"}}}})
+	case strings.Contains(r.URL.Path, "/release-requests/"): // one is wrapped, those of a list are not
+		c.alone = append(c.alone, path.Base(r.URL.Path))
+		switch found, there := c.ended[path.Base(r.URL.Path)]; {
+		case there && found == nil:
+			answer(503, map[string]string{"message": "later"})
+		case there:
+			answer(200, map[string]any{"request": found})
+		default:
+			answer(404, map[string]string{"message": "no such request"})
+		}
 	case strings.HasPrefix(r.URL.Path, "/release/"):
 		answer(200, map[string]any{"requests": append([]any{}, c.requests...)})
 	case strings.HasPrefix(r.URL.Path, "/events/"):

@@ -132,6 +132,9 @@ func TestTheScreen(t *testing.T) {
 	}
 }
 
+// styles are what the heading puts around its words.
+var styles = regexp.MustCompile("\x1b\\[[0-9;]*m|\x1b\\]8;;[^\x1b]*\x1b\\\\")
+
 func item(id, status string, ended, alarm bool) entry {
 	return entry{id: id, status: status, text: "a title that is much longer than the room there is for it", page: "https://x/" + id, ended: ended, alarm: alarm}
 }
@@ -327,7 +330,6 @@ func TestTheHeadDrawsNoControls(t *testing.T) {
 	bad := plain
 	bad.lists.work = []entry{{id: "qits-1" + nasty, status: "DONE" + nasty, text: "title" + nasty, page: "https://qits.x.eu/1" + nasty}}
 	bad.name += nasty
-	styles := regexp.MustCompile("\x1b\\[[0-9;]*m|\x1b\\]8;;[^\x1b]*\x1b\\\\")
 	for _, h := range []head{plain, bad} {
 		for _, line := range h.render(200, 30) {
 			if left := styles.ReplaceAllString(line, ""); strings.ContainsFunc(left, safetext.Control) || safetext.Cells(left) != 200 {
