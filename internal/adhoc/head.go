@@ -14,6 +14,7 @@ const (
 	workTile
 	requestTile
 	agentTile
+	detachTile
 )
 
 // head is the heading over the harness: one line, and below it the list of
@@ -147,6 +148,7 @@ func (h *head) render(width, height int) []string {
 			style = "\x1b[48;5;28;38;5;231m"
 		}
 		put(agentTile, text, style)
+		put(detachTile, "F4 detach", "")
 	}
 	right := ""
 	if h.waiting > 0 {

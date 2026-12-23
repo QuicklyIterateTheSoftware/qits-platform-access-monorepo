@@ -600,7 +600,7 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.head.toggle(requestTile, true)
 		case t.key == "f3" && a.crew != nil:
 			a.showCrew(ctx)
-		case t.key == "ctrl-]" && a.placed:
+		case (t.key == "f4" || t.key == "ctrl-]") && a.placed: // many keyboards have no key for ]
 			a.detached = true
 			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
@@ -675,7 +675,9 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 	switch {
 	case m.press() && above:
 		if spot, ok := a.head.at(m); ok && m.button&3 == 0 {
-			if spot.row == 1 && spot.tile == agentTile {
+			if spot.tile == detachTile {
+				a.detached = true
+			} else if spot.row == 1 && spot.tile == agentTile {
 				a.showCrew(ctx)
 			} else if spot.tile == agentTile {
 				a.pick(ctx, spot.entry)

@@ -85,7 +85,7 @@ func TestAnAgentThatCannotBeShown(t *testing.T) {
 	eventually(t, "the reason", func() bool { return p.sees("The agent does not start: no room") })
 	p.types("still-one")
 	eventually(t, "the keys of the first", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "still-one") })
-	p.types("\x1d")
+	p.types("\x1bOS")
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
 		t.Error(err, b.errs)
 	}
@@ -123,7 +123,7 @@ func TestTheListOfAgents(t *testing.T) {
 			t.Errorf("%q is %d, not %d", key, got, want)
 		}
 	}
-	for raw, want := range map[string]string{"\x1bOR": "f3", "\x1b[13~": "f3", "\x1b[[C": "f3", "\x1b[1;1R": "", "\x1b[3;7R": "", "\x1b[13;2u": ""} {
+	for raw, want := range map[string]string{"\x1bOR": "f3", "\x1b[13~": "f3", "\x1b[[C": "f3", "\x1bOS": "f4", "\x1b[14~": "f4", "\x1b[[D": "f4", "\x1b[S": "f4", "\x1b[1;1R": "", "\x1b[3;7R": "", "\x1b[13;2u": ""} {
 		if got := keyOf([]byte(raw)); got != want {
 			t.Errorf("%q is %q, not %q", raw, got, want)
 		}

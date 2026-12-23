@@ -99,7 +99,7 @@ func (c *crew) ready(ctx context.Context, want placed, project string) (placed, 
 		return at, err
 	}
 	if at.Lease != c.w.lease.id {
-		return at, failure.Failedf("Workspace %s starts anew. Detach with Ctrl-] and restore the agent.", c.w.id)
+		return at, failure.Failedf("Workspace %s starts anew. Detach with F4 and restore the agent.", c.w.id)
 	}
 	at.Command, err = c.w.waitFor(ctx, c.l.all, at.ID, func(string) {})
 	return at, err
