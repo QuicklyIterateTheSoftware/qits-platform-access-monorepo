@@ -615,8 +615,18 @@ public class TargetsCommand implements Runnable {
         rows.add(List.of("credential volume", cell(target, "credentialVolume", 120)));
         rows.add(List.of("login claude", loginValue(target, "claude")));
         rows.add(List.of("login kimi", loginValue(target, "kimi")));
-        if (!text(target, "loginCheckedAt").isEmpty()) {
-            rows.add(List.of("login checked", Table.time(text(target.path("login"), "checkedAt"))));
+        JsonNode login = target.path("login");
+        if (!text(login, "checkedAt").isEmpty()) {
+            rows.add(List.of("login checked", Table.time(text(login, "checkedAt"))));
+        }
+        // qits-4834: a probe with no answer leaves the last answer standing for a while, so when the
+        // login was last read and since when nothing answered are what tell "not known" apart.
+        if (login.has("readAt")) {
+            rows.add(List.of("login last read", text(login, "readAt").isEmpty() ? "never"
+                    : Table.time(text(login, "readAt"))));
+        }
+        if (!text(login, "unansweredSince").isEmpty()) {
+            rows.add(List.of("login unanswered since", Table.time(text(login, "unansweredSince"))));
         }
         rows.add(List.of("login command", cell(target, "loginCommand", 200)));
         rows.add(List.of("kimi login command", cell(target, "kimiLoginCommand", 200)));

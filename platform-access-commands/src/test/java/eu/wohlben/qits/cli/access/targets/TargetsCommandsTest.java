@@ -193,6 +193,29 @@ class TargetsCommandsTest {
     }
 
     @Test
+    void showSaysWhenTheLoginWasLastReadAndSinceWhenNothingAnswered() {
+        String held = target("PRESENT", null).replace("\"checkedAt\":\"2026-10-23T09:00:00Z\"}",
+                "\"checkedAt\":\"2026-10-23T09:00:00Z\",\"readAt\":\"2026-10-23T08:55:00Z\","
+                        + "\"unansweredSince\":\"2026-10-23T09:00:00Z\"}");
+        platform.answer("GET", "/system/api/targets/" + TARGET, held);
+
+        Result show = run("targets", "show", "--target", TARGET);
+
+        assertThat(show.exit()).as(show.err()).isZero();
+        assertThat(show.out()).contains("login checked").contains("login last read")
+                .contains("login unanswered since");
+
+        String never = target("UNKNOWN", null).replace("\"checkedAt\":\"2026-10-23T09:00:00Z\"}",
+                "\"checkedAt\":\"2026-10-23T09:00:00Z\",\"readAt\":null,\"unansweredSince\":null}");
+        platform.answer("GET", "/system/api/targets/" + TARGET, never);
+
+        Result unread = run("targets", "show", "--target", TARGET);
+
+        assertThat(unread.out()).containsPattern("login last read\\s+never")
+                .doesNotContain("login unanswered since");
+    }
+
+    @Test
     void showByIdSkipsTheListLookup() throws Exception {
         platform.answer("GET", "/system/api/targets/" + TARGET, target("ABSENT", null));
 
