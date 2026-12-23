@@ -1,23 +1,23 @@
 {
  "format": 3,
- "madeAt": "2026-12-22T21:44:44Z",
+ "madeAt": "2026-12-23T07:31:25Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
-   "etag": "\"c4dbf522d25f616422b797c5d64b13c8f24748aba2e4efc04e68d7c5ae4d44ac\"",
+   "etag": "\"c92aa66b64ef7e99cd541103c6e98d5f24ddb2fced98cea723f909ffe4fdeb95\"",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
-   "etag": "\"4c6554614c5a8212edd943993b7b5f60e673fea91c729aeec1a1640ed8e13077\"",
+   "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"303ce913b4f567ee071cd5acfc07b069f562f6a38b18ed137e4f4ab0d8d06562\"",
+   "etag": "\"aa365da4107b4b4171233e5fbd07b21d189664b9033b55ab0c6fa9b6b7eb3b9d\"",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -576,6 +576,7 @@
      "summary": "Remove one application in one environment that nothing replaces. The deployer removes its swarm service, its catalogue row, its settings and its idp client (unless a setting still names that client), and marks its deployments DECOMMISSIONED. It keeps its databases and volumes. A rollback does not undo it: only a new release of its repository deploys the application again, and its settings are gone. It prints the service it removes.",
      "notes": [
       "The deployer does the work after it answers; `qits deployments` listings show the result.",
+      "When its service cannot be removed, nothing else is removed either and its deployment stays as it is: call it again.",
       "Calling it again on a retired application finishes what was left.",
       "HTTP 400: not an application id, or a name without --environment. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: a deployment of it is still in flight, or it is the deployer itself. Each is exit 1, and nothing was queued."
      ],
@@ -1005,7 +1006,7 @@
   {
    "service": "egress",
    "specVersion": "0",
-   "etag": "\"97e90ea07a8f05b6533b5f2cc71d0f5fe481bb190ec18e3569467ce0247418ac\"",
+   "etag": "\"9e8eead27e5bd19cdc0eb20acbbb31ffe16662419abe8b4bdb6297655a7efdd4\"",
    "commands": []
   },
   {
@@ -2219,7 +2220,7 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"ffe9265bb19443abd9441f6350266848b0d5e258b440601a13d92820f04deb56\"",
+   "etag": "\"b16aa387487ac9753348001b7e55dd6aa04f2ede85e2c2c2ea5232bd76ac889e\"",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -7456,7 +7457,7 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"424b0afbd1073fb1dd19ef190384f05b03e98239b0ff1df14a138a733fea0113\"",
+   "etag": "\"7bc9a26c37d2f610e5581ddadb53efb698c1dc0127aecab31facc1b36547cbad\"",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -11010,7 +11011,7 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"bbef87e28331ac1b5a8ce194149c84955aa350a2978c153766ce669fe8e9b3b5\"",
+   "etag": "\"977ed067eae04200995c0c1b01a314d3e639c7963ff8196e4bd476f5f1771abf\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -12301,7 +12302,8 @@
      "roles": [
       "qits:admin",
       "qits:admin-agent",
-      "qits:desk-admin"
+      "qits:desk-admin",
+      "qits:system"
      ],
      "args": [
       {
@@ -13072,6 +13074,8 @@
        "login.claude",
        "login.kimi",
        "login.checkedAt",
+       "login.readAt",
+       "login.unansweredSince",
        "loginCommand",
        "kimiLoginCommand",
        "quarantined",
@@ -13342,6 +13346,8 @@
        "login.claude",
        "login.kimi",
        "login.checkedAt",
+       "login.readAt",
+       "login.unansweredSince",
        "loginCommand",
        "kimiLoginCommand",
        "quarantined",
@@ -13751,7 +13757,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"108c32b288766c37cd6280e008406a9b296ad5c105bce2940579820c6c349b05\"",
+   "etag": "\"5f27fb2a3984b3264d139662b8c3faaceae8389a2ddd30a79ebf6c591c570838\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
