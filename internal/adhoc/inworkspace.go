@@ -66,7 +66,7 @@ func (l *local) new(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		if other := found.Text("assignee"); other != "" && other != name {
+		if other := found.Text("assignee"); other != "" { // also one of this name: the agent is new, so it is another
 			l.call.Warn("%s stays assigned to %s.", item, safetext.Line(other))
 		} else {
 			mine = true
@@ -97,7 +97,7 @@ func (l *local) new(ctx context.Context, name string) error {
 	from.name = at.Name
 	if mine { // the tile and the notices follow the assignee
 		if _, err := answer.Call(ctx, l.call.Platform, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", item),
-			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assignee": at.Name}); err != nil {
+			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assigneeType": "AGENT", "assigneeId": at.ID}); err != nil {
 			l.call.Warn("%s is not assigned to %s: %v", item, at.Name, err)
 		}
 	}

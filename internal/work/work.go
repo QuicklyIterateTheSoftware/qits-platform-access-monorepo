@@ -44,7 +44,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	mine, unassigned := call.On("assigned-to-me"), call.On("unassigned")
 	switch {
 	case mine && assignee != "":
-		return failure.Usagef("--assigned-to-me and --assignee exclude each other: --assigned-to-me is --assignee <your name>.")
+		return failure.Usagef("--assigned-to-me and --assignee exclude each other.")
 	case mine && unassigned:
 		return failure.Usagef("--assigned-to-me and --unassigned exclude each other.")
 	case assignee != "" && unassigned:
@@ -52,7 +52,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	case project == "" && !mine && !unassigned:
 		return failure.Usagef(nameTheProject)
 	}
-	active := ""
+	active, holder := "", ""
 	if mine || project == "" {
 		me, err := resolve.Me(ctx, call.Platform)
 		var refused *failure.Error
@@ -64,11 +64,11 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		}
 		project = cmp.Or(project, strings.TrimSpace(me.Text("projectId")), strings.TrimSpace(me.Text("project")))
 		if mine {
-			active, assignee = "true", strings.TrimSpace(me.Text("name"))
+			active, holder = "true", strings.TrimSpace(me.Text("id"))
 		}
 		switch {
-		case mine && assignee == "":
-			return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's name.")
+		case mine && holder == "":
+			return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's id.")
 		case mine && project == "":
 			return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's project.")
 		case project == "":
@@ -84,7 +84,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	}
 	found, err := get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+answer.Query(
 		"archetype", upper(call, "archetype"), "status", upper(call, "status"), "parent", call.Text("parent"),
-		"outcome", call.Text("outcome"), "tag", call.Text("tag"), "assignee", assignee,
+		"outcome", call.Text("outcome"), "tag", call.Text("tag"), "assignee", assignee, "assigneeId", holder,
 		"unassigned", free, "active", active, "order", order, "limit", call.Text("limit")))
 	if err != nil {
 		return err

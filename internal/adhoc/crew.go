@@ -235,6 +235,7 @@ func (a *agent) turn(next opened) {
 	}
 	c.w, _ = next.site.(*workspace)
 	a.source = next.source
+	a.source.id = at.ID
 	if at.Platform {
 		if c.records[at.ID] == nil { // for as long as qits is open
 			c.records[at.ID] = &record{Name: at.Name, Project: a.source.slug, Seen: time.Now()}
