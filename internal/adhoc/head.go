@@ -156,7 +156,7 @@ func (h *head) render(width, height int) []string {
 		right = fmt.Sprintf("● %d for the agent ", h.waiting)
 	}
 	if h.unheard {
-		right, tone = "● a message waits until you send a prompt ", red
+		right, tone = "● message waits: send a prompt ", red
 	}
 	if h.offline {
 		right = "platform not reachable "

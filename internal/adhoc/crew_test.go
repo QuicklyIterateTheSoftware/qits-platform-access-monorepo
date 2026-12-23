@@ -147,7 +147,7 @@ func TestAMessageThatWaitsIsSaid(t *testing.T) {
 		c.one.ID, c.one.Name, c.one.Command = "a", "adhoc-a", "c"
 		a := &agent{crew: &crew{known: map[string]time.Time{}, at: c.one}}
 		a.gather([]placed{c.one}, true)
-		shown := strings.Contains(strings.Join(a.head.render(120, 30), ""), "a message waits until you send a prompt")
+		shown := strings.Contains(strings.Join(a.head.render(120, 30), ""), "message waits: send a prompt")
 		if shown != c.want || a.head.crew[0].alarm != c.want {
 			t.Errorf("%s: shown %v, %+v", name, shown, a.head.crew[0])
 		}
