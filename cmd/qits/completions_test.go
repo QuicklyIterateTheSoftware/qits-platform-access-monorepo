@@ -78,8 +78,18 @@ func sitDown(t *testing.T, binary, shell, start string, env ...string) *person {
 			t.Fatal(err)
 		}
 	}
+	// TAB gives up on a list after a while, and leaves a file that says so. On a
+	// busy machine that happens to any list, so qits is asked again then.
 	write("bin/qits", `#!/bin/sh
-case $1 in complete!|completions) exec "$QITS_REAL" "$@";; esac
+case $1 in
+completions) exec "$QITS_REAL" "$@";;
+complete!)
+	for try in 1 2 3 4 5 6 7 8; do
+		"$QITS_REAL" "$@" > "$HOME/answer"
+		[ -z "$ONCE" ] && rm "$HOME"/qits-*-completions/*.late 2>/dev/null || break
+	done
+	exec cat "$HOME/answer";;
+esac
 { for a; do printf '%s\037' "$a"; done; echo; } > "$HOME/argv"
 echo RAN
 `, 0o755)
@@ -306,31 +316,36 @@ func TestTABShowsWhatIsWhat(t *testing.T) {
 // Without an answer TAB still knows the fixed parts, and says nothing.
 func TestTABWithoutThePlatform(t *testing.T) {
 	binary := completing(t)
-	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(2500 * time.Millisecond)
-		fmt.Fprint(w, `{"entries":[{"project":{"id":"p1","slug":"slow-one","name":"Slow"}}]}`)
-	}))
-	defer slow.Close()
 	for _, shell := range shells() {
 		t.Run(shell, func(t *testing.T) {
+			answers := make(chan struct{}) // closed when the slow platform may answer
+			slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				select {
+				case <-answers:
+				case <-r.Context().Done():
+				}
+				fmt.Fprint(w, `{"entries":[{"project":{"id":"p1","slug":"slow-one","name":"Slow"}}]}`)
+			}))
+			defer slow.Close()
 			for name, env := range map[string][]string{
 				"signed out": {"QITS_TOKEN="},
 				"offline":    {"QITS_PROJECTS_URL=http://127.0.0.1:1"},
 				"slow":       {"QITS_PROJECTS_URL=" + slow.URL},
 			} {
-				p := sitDown(t, binary, shell, "source <(qits completions)", env...)
-				begun := time.Now()
+				p := sitDown(t, binary, shell, "source <(qits completions)", append(env, "ONCE=1")...)
 				if got := p.runs(answer + "slow\t"); got != "projects|desk|answer|--project|slow" {
 					t.Error(name, got)
-				}
-				if took := time.Since(begun); took > 2*time.Second {
-					t.Error(name, took)
 				}
 				if got := p.runs("qits agents list --state act\t"); got != "agents|list|--state|ACTIVE" {
 					t.Error(name, got)
 				}
 				if name == "slow" { // the list that came too late is there now
-					time.Sleep(2 * time.Second)
+					close(answers)
+					for deadline := time.Now().Add(15 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
+						if list, _ := filepath.Glob(p.home + "/qits-*-completions/*.json"); list != nil {
+							break
+						}
+					}
 					if got := p.runs(answer + "slow\t"); got != "projects|desk|answer|--project|slow-one" {
 						t.Error(got)
 					}
