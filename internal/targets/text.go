@@ -17,7 +17,7 @@ var createText = index.Command{
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
 	Args: []index.Arg{
-		{Key: "name", In: "body", Name: "name", Options: []string{"--name"}, Type: "string", Required: true, Description: "The new target's name."},
+		{Key: "name", In: "body", Name: "name", Options: []string{"--name"}, Type: "string", Required: true, Description: "The new target's name, a DNS label: a lower-case letter, then lower-case letters, digits and hyphens, at most 63 in all and no hyphen at the end."},
 		{Key: "description", In: "body", Name: "description", Options: []string{"--description"}, Type: "string", Label: "text", Raw: true, Description: "Free text."},
 		{Key: "reserved-workspace", In: "body", Name: "reservations.workspace", Options: []string{"--reserved-workspace"}, Type: "integer", Description: "Slots reserved for workspaces."},
 		{Key: "reserved-desk", In: "body", Name: "reservations.desk", Options: []string{"--reserved-desk"}, Type: "integer", Description: "Slots reserved for the desk."},
@@ -82,7 +82,7 @@ var updateText = index.Command{
 	BodyType: "application/json",
 	Args: []index.Arg{
 		{Key: "target", In: "path", Name: "id", Options: []string{"--target"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target's name or id."},
-		{Key: "name", In: "body", Name: "name", Options: []string{"--name"}, Type: "string", Description: "The target's new name: a lower-case letter, then up to 63 lower-case letters, digits and hyphens. Left out, it is unchanged."},
+		{Key: "name", In: "body", Name: "name", Options: []string{"--name"}, Type: "string", Description: "The target's new name, a DNS label: a lower-case letter, then lower-case letters, digits and hyphens, at most 63 in all and no hyphen at the end. Left out, it is unchanged."},
 		{Key: "reserved-workspace", In: "body", Name: "reservations.workspace", Options: []string{"--reserved-workspace"}, Type: "integer", Description: "Slots reserved for workspaces."},
 		{Key: "reserved-desk", In: "body", Name: "reservations.desk", Options: []string{"--reserved-desk"}, Type: "integer", Description: "Slots reserved for the desk."},
 		{Key: "max-workspace", In: "body", Name: "maximums.workspace", Options: []string{"--max-workspace"}, Type: "string", Label: "n|none", Description: "Maximum slots this target ever runs for workspace leases; `none` clears it, leaving no ceiling."},
