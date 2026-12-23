@@ -680,6 +680,99 @@
         "references": {
           "qits-call": {
             "app": "qits-deployments-goservice",
+            "operationId": "listEnvironments"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits deployments environments",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits deployments environments: listEnvironments",
+      "key": "5ff40257",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the platform environment exists",
+          "params": {
+            "environmentId": "00000000-0000-4000-8000-000000000001",
+            "environmentName": "contract-00000001"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/deployments/api/environments"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "environments": [
+              {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "name": "contract-00000001"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.environments": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.environments[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.environments[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-deployments-goservice",
             "operationId": "listDeployments"
           },
           "qits-trigger": {
