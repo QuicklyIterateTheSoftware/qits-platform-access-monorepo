@@ -121,7 +121,7 @@ var Commands = []handwritten.Command{
 			Command: "agents adhoc hold",
 			Summary: "Keep an ad-hoc workspace alive while no terminal is open. `qits agents adhoc` starts it by itself; a person does not.",
 			Notes: []string{
-				"It tells the platform every minute that the container runs, stops the container when the platform wants that, and copies a renewed Claude login into it. It ends with the container."},
+				"It tells the platform every minute that the container runs, stops the container when the platform wants that, copies a renewed Claude login into it, and replaces it with a container of the current image when its daemon is outdated and every agent is idle: the agents go on with their sessions. It ends with the container, or follows it to the next one."},
 			ExitCodes: []string{"The container ended, or another process does this already.", "Docker or this machine's files failed.", "Used wrongly."},
 			Args: []index.Arg{
 				{Key: "workspace", Position: 1, Type: "string", Label: "workspace", Required: true, Description: "The workspace's id."},

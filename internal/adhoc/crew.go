@@ -128,7 +128,9 @@ func (c *crew) moved(ctx context.Context, w *workspace, at placed) (placed, *wor
 	if err != nil {
 		return at, nil, false
 	}
-	next.has = w.has
+	e := *next.engine // its secrets grow while the loop may read them
+	e.secrets = slices.Clone(e.secrets)
+	next.engine, next.has = &e, w.has
 	quiet := *c.l.call
 	quiet.Err = io.Discard // the screen is the harness's
 	if err := next.up(ctx, &quiet, 0); err != nil {

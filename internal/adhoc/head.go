@@ -159,6 +159,12 @@ func (h *head) render(width, height int) []string {
 	}
 	if h.old != "" {
 		right = "● " + h.old + " "
+		if safetext.Cells(right) > width-line.used-1 { // the versions give way
+			right = "● daemon outdated: replaced when all are idle "
+			if h.stuck {
+				right = "● daemon outdated: stop the agents, then restore "
+			}
+		}
 		if h.stuck {
 			tone = red
 		}
