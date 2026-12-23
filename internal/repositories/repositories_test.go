@@ -37,6 +37,23 @@ func TestList(t *testing.T) {
 	clitest.New(t, Commands).Want("", "repositories list --all", 1, "HTTP 501")
 }
 
+func TestStored(t *testing.T) {
+	const path, two = "GET /githost/api/repositories", `{"repositories":[{"id":"r1","protectDefaultBranch":true},{"id":"r2","protectDefaultBranch":false%s}]}`
+	for mark, want := range map[string]string{
+		"":                   "ID  PROTECT DEFAULT BRANCH\nr1  yes\nr2  no\n",
+		`,"unreadable":true`: "ID  PROTECT DEFAULT BRANCH  UNREADABLE\nr1  yes                     -\nr2  no                      yes\n",
+	} {
+		w := clitest.New(t, Commands, path, strings.Replace(two, "%s", mark, 1))
+		if out, errs, exit := w.Run("", "repositories stored"); out != want || errs != "" || exit != 0 {
+			t.Errorf("%s: %d %s\n%s", mark, exit, errs, out)
+		}
+	}
+	w := clitest.New(t, Commands, path, strings.Replace(two, "%s", `,"unreadable":true`, 1))
+	w.Want("", "repositories stored -o json", 0, `"unreadable" : true`)
+	clitest.New(t, Commands, path, `{"repositories":[]}`).Want("", "repositories stored", 0, "Nothing to show.")
+	clitest.New(t, Commands, path, `500 {}`).Want("", "repositories stored", 1, "HTTP 500")
+}
+
 func TestTokenHint(t *testing.T) {
 	repository := func(url, outcome, detail string) string {
 		return `{"repository":{"id":"` + url + `","backupUrl":"` + url + `","lastBackup":{"outcome":"` + outcome + `","detail":"` + detail + `"}}}`
