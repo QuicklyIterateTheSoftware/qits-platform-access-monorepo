@@ -90,7 +90,11 @@ func (s source) unassign(ctx context.Context, of placed) error {
 	for _, one := range open {
 		id, _, _ := strings.Cut(one, " ")
 		if _, failed := answer.Call(ctx, s.p, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", id),
-			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]any{"assignee": nil}); failed != nil {
+			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]any{"assignee": nil, "expectedAssigneeId": of.ID}); failed != nil {
+			var refused *failure.Error
+			if errors.As(failed, &refused) && refused.Status == http.StatusConflict {
+				continue // somebody else has it by now
+			}
 			kept, err = append(kept, id), failed
 		}
 	}

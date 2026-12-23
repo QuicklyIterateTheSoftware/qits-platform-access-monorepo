@@ -63,6 +63,7 @@ func (t *tree) assign(ctx context.Context, item workItem) error {
 	if err != nil {
 		return err
 	}
+	from := strings.TrimSpace(t.Text("from"))
 	me, id := caller.Text("name"), strings.TrimSpace(caller.Text("id"))
 	switch {
 	case strings.TrimSpace(me) == "" || id == "":
@@ -70,16 +71,28 @@ func (t *tree) assign(ctx context.Context, item workItem) error {
 	case strings.EqualFold(item.holder, id):
 		t.step("assignee", "%s is already assigned to %s", item.id, safetext.Line(me))
 		return nil
-	case strings.TrimSpace(item.assignee) != "" || item.holder != "":
+	case (strings.TrimSpace(item.assignee) != "" || item.holder != "") && (from == "" || from != strings.TrimSpace(item.assignee)):
 		other := safetext.Line(item.assignee)
 		if item.assignee == me {
 			other += " (somebody else of that name)"
 		}
-		return failure.Failedf("%s is assigned to %s, not to %s: leave it to them; nothing was changed.", item.id, other, safetext.Line(me))
+		if from != "" {
+			return failure.Failedf("%s is assigned to %s now, not to %s; nothing was changed.", item.id, other, safetext.Line(from))
+		}
+		return failure.Failedf("%s is assigned to %s, not to %s; nothing was changed. Leave it to them, or ask them and then take it over with --from.", item.id, other, safetext.Line(me))
+	}
+	// The platform refuses it when somebody else has it by now.
+	body := map[string]any{"assigneeType": "AGENT", "assigneeId": id, "expectedAssigneeId": nil}
+	switch {
+	case item.holder != "":
+		body["expectedAssigneeId"] = item.holder
+	case strings.TrimSpace(item.assignee) != "": // a name from before the ids
+		delete(body, "expectedAssigneeId")
+		body["expectedAssignee"] = item.assignee
 	}
 	after, err := answer.Call(ctx, t.Platform, platform.Request{App: "projects", Method: http.MethodPatch,
 		Path:   answer.Path("/projects/api/work/{}", cmp.Or(item.uuid, item.id)),
-		Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assigneeType": "AGENT", "assigneeId": id})
+		Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, body)
 	if err != nil {
 		return err
 	}

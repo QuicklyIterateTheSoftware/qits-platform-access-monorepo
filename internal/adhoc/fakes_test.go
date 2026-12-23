@@ -543,6 +543,10 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(200, map[string]any{"entities": append([]any{item("qits-1", "IMPLEMENTING")}, c.more(item)...)})
 	case r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/projects/api/work/"):
+		if parts[3] == "qits-6" { // somebody took it a moment ago
+			answer(409, map[string]string{"message": "is assigned to other now"})
+			return
+		}
 		if parts[3] == "qits-8" {
 			answer(503, map[string]string{"message": "later"})
 			return

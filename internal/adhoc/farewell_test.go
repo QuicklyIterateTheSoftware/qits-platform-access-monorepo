@@ -89,7 +89,7 @@ func TestDeleteInTheList(t *testing.T) {
 	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("adhoc-one is deleted") })
 	b.cloud.do(func() {
 		slices.Sort(b.cloud.patched)
-		if !slices.Equal(b.cloud.patched, []string{`qits-1 {"assignee":null}`, `qits-4 {"assignee":null}`}) {
+		if !slices.Equal(b.cloud.patched, []string{`qits-1 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`, `qits-4 {"assignee":null,"expectedAssigneeId":"agent-adhoc-one"}`}) {
 			t.Error(b.cloud.patched)
 		}
 		b.cloud.items["qits-8"] = "REFINED" // cannot be unassigned
@@ -114,7 +114,7 @@ func TestDeleteInTheList(t *testing.T) {
 
 func TestDeleteTheOneThatIsShown(t *testing.T) {
 	b, p, done := parting(t)
-	b.cloud.do(func() { b.cloud.items = map[string]string{"qits-8": "REFINED"} }) // cannot be unassigned
+	b.cloud.do(func() { b.cloud.items = map[string]string{"qits-6": "REFINED", "qits-8": "REFINED"} }) // cannot be unassigned
 	before := b.dials()
 	p.types("\x1bOR")
 	time.Sleep(50 * time.Millisecond)
@@ -130,7 +130,7 @@ func TestDeleteTheOneThatIsShown(t *testing.T) {
 	p.forget()
 	_ = resizePty(p.ours, 130, 30) // draws all of it again
 	_ = syscall.Kill(os.Getpid(), syscall.SIGWINCH)
-	eventually(t, "what happened", func() bool { return p.sees("adhoc-one") && p.sees("still the assignee of qits-8") })
+	eventually(t, "what happened", func() bool { return p.sees("adhoc-one") && p.sees("still the assignee of qits-8:") })
 	time.Sleep(50 * time.Millisecond)
 	p.types("\x1d")
 	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {

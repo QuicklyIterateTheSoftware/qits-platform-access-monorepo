@@ -239,6 +239,9 @@ var gitScenes = []machineScene{
 		{"", "worktree take qits-7", 1, "is assigned to other, not to dev"},
 		{"", "worktree take qits-7", 1, "is assigned to dev (somebody else of that name), not to dev"},
 		{"", "worktree take qits-7", 1, "went to other first"},
+		{"", "worktree take qits-7 --from other", 0, "qits-7 is now assigned to dev"},
+		{"", "worktree take qits-7 --from old", 0, "qits-7 is now assigned to dev"}, // a name without an id
+		{"", "worktree take qits-7 --from old", 1, "is assigned to third now, not to old"},
 		{"", "worktree take qits-7", 2, "does not know this caller"},
 		{"", "worktree create qits-7", 2, "only a ticket or an epic"},
 		{"", "worktree create qits-9", 1, "HTTP 404"},
@@ -257,15 +260,25 @@ var gitScenes = []machineScene{
 			platformOf(m, "REFINED", "")
 			m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"other","assigneeType":"AGENT","assigneeId":"b"}`
 		},
-		3: func(m *machine.Machine) { m.Answers["GET /workspaces/api/agents/me"] = `404 {}` },
+		3: func(m *machine.Machine) {
+			platformOf(m, "REFINED", "")
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"assignee":""`, `"assignee":"other","assigneeType":"USER","assigneeId":"u"`, 1)
+		},
 		4: func(m *machine.Machine) {
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"assignee":"other","assigneeType":"USER","assigneeId":"u"`, `"assignee":"old"`, 1)
+		},
+		5: func(m *machine.Machine) {
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"assignee":"old"`, `"assignee":"third"`, 1)
+		},
+		6: func(m *machine.Machine) { m.Answers["GET /workspaces/api/agents/me"] = `404 {}` },
+		7: func(m *machine.Machine) {
 			m.Answers["GET /projects/api/work/qits-7"] = `200 {"qualifiedId":"qits-7","archetype":"FEATURE"}`
 		},
-		6: func(m *machine.Machine) { m.Env["QITS_WORKTREE_COMMANDS"] = " Off" },
-		7: func(m *machine.Machine) {
+		9: func(m *machine.Machine) { m.Env["QITS_WORKTREE_COMMANDS"] = " Off" },
+		10: func(m *machine.Machine) {
 			m.Env["QITS_WORKTREE_COMMANDS"], m.Env["QITS_WORKTREE_CHECKOUT"], m.Env["QITS_WORKTREE_WRAPPER"] = "", "", "no-such-wrapper"
 		},
-		8: func(m *machine.Machine) { m.Env["QITS_WORKTREE_WRAPPER"] = "" },
+		11: func(m *machine.Machine) { m.Env["QITS_WORKTREE_WRAPPER"] = "" },
 	}},
 	{name: "worktree finish", setup: worktrees, look: lookAtItem, steps: []machineStep{
 		{"", "worktree create qits-7 --repo svc --repo lib", 0, "created"},
