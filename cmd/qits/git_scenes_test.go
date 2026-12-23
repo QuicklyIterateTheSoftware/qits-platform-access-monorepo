@@ -91,7 +91,7 @@ const item = "home/repos/work/worktrees/qits-7"
 // platformOf answers for the item qits-7.
 func platformOf(m *machine.Machine, status, deliveries string) {
 	m.Answers["GET /projects/api/work/qits-7"] = `200 {"id":"u-7","qualifiedId":"qits-7","archetype":"TICKET","projectId":"p","repositoryId":"r-svc","status":"` + status + `","assignee":""}`
-	m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"dev"}`
+	m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"dev","assigneeType":"AGENT","assigneeId":"a"}`
 	m.Answers["GET /workspaces/api/agents/me"] = `200 {"id":"a","name":"dev"}`
 	m.Answers["GET /githost/api/projects/p/repositories"] = `200 {"entries":[{"repository":{"id":"r-svc","name":"svc"}},{"repository":{"id":"r-lib","name":"lib"}},{"repository":{"id":"r-wrap","name":"wrap"}}]}`
 	m.Answers["GET /release/api/branch-deliveries"] = `200 {"deliveries":[` + deliveries + `]}`
@@ -237,6 +237,7 @@ var gitScenes = []machineScene{
 	}, before: map[int]func(*machine.Machine){0: func(m *machine.Machine) { os.Rename(m.Path("home/repos/host"), m.Path("home/repos/gone")) }}},
 	{name: "worktree refusals", setup: worktrees, steps: []machineStep{
 		{"", "worktree take qits-7", 1, "is assigned to other, not to dev"},
+		{"", "worktree take qits-7", 1, "is assigned to dev (somebody else of that name), not to dev"},
 		{"", "worktree take qits-7", 1, "went to other first"},
 		{"", "worktree take qits-7", 2, "does not know this caller"},
 		{"", "worktree create qits-7", 2, "only a ticket or an epic"},
@@ -246,21 +247,25 @@ var gitScenes = []machineScene{
 		{"", "worktree show qits-7", 2, "Name the checkout"},
 	}, before: map[int]func(*machine.Machine){
 		0: func(m *machine.Machine) {
-			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"assignee":""`, `"assignee":"other"`, 1)
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"assignee":""`, `"assignee":"other","assigneeType":"USER","assigneeId":"u"`, 1)
 		},
-		1: func(m *machine.Machine) {
+		1: func(m *machine.Machine) { // a user has the agent's name
 			platformOf(m, "REFINED", "")
-			m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"other"}`
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"assignee":""`, `"assignee":"dev","assigneeType":"USER","assigneeId":"u"`, 1)
 		},
-		2: func(m *machine.Machine) { m.Answers["GET /workspaces/api/agents/me"] = `404 {}` },
-		3: func(m *machine.Machine) {
+		2: func(m *machine.Machine) {
+			platformOf(m, "REFINED", "")
+			m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"other","assigneeType":"AGENT","assigneeId":"b"}`
+		},
+		3: func(m *machine.Machine) { m.Answers["GET /workspaces/api/agents/me"] = `404 {}` },
+		4: func(m *machine.Machine) {
 			m.Answers["GET /projects/api/work/qits-7"] = `200 {"qualifiedId":"qits-7","archetype":"FEATURE"}`
 		},
-		5: func(m *machine.Machine) { m.Env["QITS_WORKTREE_COMMANDS"] = " Off" },
-		6: func(m *machine.Machine) {
+		6: func(m *machine.Machine) { m.Env["QITS_WORKTREE_COMMANDS"] = " Off" },
+		7: func(m *machine.Machine) {
 			m.Env["QITS_WORKTREE_COMMANDS"], m.Env["QITS_WORKTREE_CHECKOUT"], m.Env["QITS_WORKTREE_WRAPPER"] = "", "", "no-such-wrapper"
 		},
-		7: func(m *machine.Machine) { m.Env["QITS_WORKTREE_WRAPPER"] = "" },
+		8: func(m *machine.Machine) { m.Env["QITS_WORKTREE_WRAPPER"] = "" },
 	}},
 	{name: "worktree finish", setup: worktrees, look: lookAtItem, steps: []machineStep{
 		{"", "worktree create qits-7 --repo svc --repo lib", 0, "created"},

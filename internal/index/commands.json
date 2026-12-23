@@ -1,6 +1,6 @@
 {
- "format": 3,
- "madeAt": "2026-12-23T07:31:25Z",
+ "format": 4,
+ "madeAt": "2026-12-23T16:37:39Z",
  "services": [
   {
    "service": "certificates",
@@ -17,7 +17,7 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"aa365da4107b4b4171233e5fbd07b21d189664b9033b55ab0c6fa9b6b7eb3b9d\"",
+   "etag": "\"54fd5b180a65e754a33f8e37b49f724a58bc5a6cfb2eeb2d65bf5c5a491ff150\"",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -942,12 +942,12 @@
   {
    "service": "dns",
    "specVersion": "1",
-   "etag": "\"5c4c247b0db2d9d38d718e4b3af93e9dea4a762bc427bd4527c60bd5801f2577\"",
+   "etag": "\"14ca8ae6a5dba27a2ff46d6bb03a2adf9a0806dbcc8af5271007feac1300fe39\"",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
      "notes": [
-      "The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. A private name answers the service's own address (target service); a public name answers the node (target node).",
+      "The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. The name sources that a project's wrapper lists give its names, and each says what its name answers: a service's own address, the node, stated addresses or another name.",
       "qits-dns is a private app: on a workstation it answers through `qits network-access up`."
      ]
     }
@@ -955,7 +955,7 @@
    "commands": [
     {
      "command": "dns records",
-     "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node or service) and where that came from (platform or deployment), and what it answers in the public zone, the tunnel view and the overlay view.",
+     "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node, service, addresses or cname) and where that came from (platform or source), and what it answers in the public zone, the tunnel view and the overlay view.",
      "notes": [
       "An answer is \"A <address>[,...]\", \"CNAME <name>\", or an rcode (SERVFAIL until the service has read its events once). An empty zone answer means nothing is written for the name.",
       "HTTP 503: the service has not read its projection yet; try again shortly."
@@ -2220,7 +2220,7 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"b16aa387487ac9753348001b7e55dd6aa04f2ede85e2c2c2ea5232bd76ac889e\"",
+   "etag": "\"3330570d975a46961e1e473fcc77ea231e1457c8587d9d938145d39846f9f4d9\"",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3121,7 +3121,7 @@
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
-   "etag": "\"0049916bb3947456085ca47cfb105a7de63b07643e29457bebc9ea45c045c345\"",
+   "etag": "\"f89fbdddb6fd85fc84b039422e0b1216ba10987a1f37b70a36d8a9ddf03dc7b8\"",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -4152,7 +4152,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"12387202e62578f4b7a83824a69a99d0ad9e3be48e8b1ab9e01f47cbe3de1595\"",
+   "etag": "\"81ed040151c7af61fbef244fdaa3a8cc067350e4b68506b008fe0b2398cf9aae\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -4216,7 +4216,7 @@
       "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. `status` names the moves open from where an item stands.",
       "--entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
       "Reading takes qits:admin or qits:agent; so does writing. An agent writes only in its own project.",
-      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser; an agent credential is refused (HTTP 409).",
+      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. While the project sets front_desk.delivery.start_refined, its delivery desk may do it too, and a project agent on an item assigned to it. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. Any other agent credential is refused (HTTP 409).",
       "An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: `qits work list --project <project> --archetype ISSUE --status OPEN`. Comment with `qits work comment create`."
      ]
     },
@@ -7457,7 +7457,7 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"7bc9a26c37d2f610e5581ddadb53efb698c1dc0127aecab31facc1b36547cbad\"",
+   "etag": "\"a4247daaeed49e51d71cee3931422318bae54a990c4bf0bd2fcf195025ca1372\"",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -7984,7 +7984,7 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"08d07851a01f345badcf857587cf32f922b6009b7cba534676d7e01b92b31bf2\"",
+   "etag": "\"c079d5f4b144c7ce673bf7733926ea823bc6c660b8890e9a5e85bacbcd003ef4\"",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -11011,7 +11011,7 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"977ed067eae04200995c0c1b01a314d3e639c7963ff8196e4bd476f5f1771abf\"",
+   "etag": "\"afa513053750ef303e7f77da72eeea24d0df5cd796cacec93d5c2646bdbefbf2\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -13427,6 +13427,260 @@
      }
     },
     {
+     "command": "targets update",
+     "summary": "Change a target's name, description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror, release memory or host cleanup. Only what is given is sent and changes.",
+     "notes": [
+      "A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than that there. The slots setting is your ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds.",
+      "--release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller.",
+      "`none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory.",
+      "The node mirror only serves reads: publishing goes straight to qits-artifacts, and a built image straight to the registry.",
+      "--name renames the target. Its id stays, and with it its runner, leases, sign-ins and settings, and nothing on its machine changes. The old name is unknown from then on: a script that uses it fails. HTTP 400: the name is malformed or reserved. HTTP 409 TARGET_NAME_TAKEN: another target has it.",
+      "A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size. HTTP 400 RELEASE_MEMORY_EXCEEDS_MEMORY: the release memory is above the target's memory less its node memory reserve; the message names the most it can offer.",
+      "--release-memory none sends an explicit null; 0 is sent as 0. The service reads both as \"offers none\".",
+      "`qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.",
+      "Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service commissions nothing. Turning it off gives the client back.",
+      "Turning --artifacts-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror artifacts` deletes it.",
+      "Turning --image-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror images` deletes it."
+     ],
+     "examples": [
+      "qits targets update --target localhost --reserved-workspace 2 --reserved-desk 1",
+      "qits targets update --target localhost --description 'The build machine under the desk'",
+      "qits targets update --target localhost --name build-box",
+      "qits targets update --target ws-proof --max-workspace 2",
+      "qits targets update --target localhost --node-memory-reserve 10g",
+      "qits targets update --target localhost --slots 4",
+      "qits targets update --target localhost --slots none",
+      "qits targets update --target localhost --git-mirror on",
+      "qits targets update --target localhost --artifacts-mirror on",
+      "qits targets update --target localhost --image-mirror on",
+      "qits targets update --target localhost --host-cleanup NODE",
+      "qits targets update --target localhost --release-memory 8000",
+      "qits targets update --target localhost --release-memory none"
+     ],
+     "operationId": "patchTarget",
+     "method": "PATCH",
+     "path": "/system/api/targets/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.artifactsMirror",
+       "in": "body",
+       "name": "artifactsMirror",
+       "options": [
+        "--artifacts-mirror"
+       ],
+       "type": "boolean",
+       "description": "Whether the node mirror also caches the maven, npm and go reads of builds, workspaces and CI steps on that node. `off` keeps what is cached already. One client serves every mirror option: the first one on commissions it, the last one off gives it back. Left out, it is unchanged.",
+       "values": {
+        "off": false,
+        "on": true
+       }
+      },
+      {
+       "key": "body.description",
+       "in": "body",
+       "name": "description",
+       "options": [
+        "--description"
+       ],
+       "type": "string",
+       "description": "Free text. Blank or null clears it; left out, it is unchanged.",
+       "blank": true
+      },
+      {
+       "key": "body.gitMirror",
+       "in": "body",
+       "name": "gitMirror",
+       "options": [
+        "--git-mirror"
+       ],
+       "type": "boolean",
+       "description": "Whether this target keeps a node mirror: a read-only git mirror its runner runs beside the leases, which workspaces there clone and fetch from instead of qits-githost. `on` commissions the mirror's client at qits-idp; `off` gives it back. The runner starts or stops the mirror without a reinstall. Left out, it is unchanged.",
+       "values": {
+        "off": false,
+        "on": true
+       }
+      },
+      {
+       "key": "body.hostCleanup",
+       "in": "body",
+       "name": "hostCleanup",
+       "options": [
+        "--host-cleanup"
+       ],
+       "type": "string",
+       "description": "What this target's runner may clean on its node, in any case: OWN, the default, only dangling images and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, for a node the platform has to itself. Left out, it is unchanged.",
+       "enum": [
+        "OWN",
+        "NODE"
+       ]
+      },
+      {
+       "key": "body.imageMirror",
+       "in": "body",
+       "name": "imageMirror",
+       "options": [
+        "--image-mirror"
+       ],
+       "type": "boolean",
+       "description": "Whether the node mirror also caches image reads for builds on that node; pushes still go to the registry. `off` keeps what is cached already. Left out, it is unchanged.",
+       "values": {
+        "off": false,
+        "on": true
+       }
+      },
+      {
+       "key": "body.maximums.desk",
+       "in": "body",
+       "name": "maximums.desk",
+       "options": [
+        "--max-desk"
+       ],
+       "type": "integer",
+       "description": "Maximum slots this target ever runs for desk leases; `none` (null) clears it, leaving no ceiling.",
+       "minimum": 0,
+       "maximum": 1024,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.maximums.workspace",
+       "in": "body",
+       "name": "maximums.workspace",
+       "options": [
+        "--max-workspace"
+       ],
+       "type": "integer",
+       "description": "Maximum slots this target ever runs for workspace leases; `none` (null) clears it, leaving no ceiling.",
+       "minimum": 0,
+       "maximum": 1024,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.name",
+       "in": "body",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The target's new name, a DNS label: a lower-case letter, then lower-case letters, digits and hyphens, at most 63 in all and no hyphen at the end; not `capacity`, `usage`, `warm-images` or in the form of an id. Its present name is no change. Left out or null, it is unchanged."
+      },
+      {
+       "key": "body.nodeMemoryReserve",
+       "in": "body",
+       "name": "nodeMemoryReserve",
+       "options": [
+        "--node-memory-reserve"
+       ],
+       "type": "string",
+       "description": "Memory the placement holds back on this target for the node's own processes, instead of the global reserve (qits.system.targets.node-memory-reserve, 2g): for a node that also runs the platform's own services, such as the platform host. A docker size (10g, 512m; b, k, m or g, binary multiples) or a number of bytes; `none` (null) puts it back on the global reserve. Left out, it is unchanged.",
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.releaseMemory",
+       "in": "body",
+       "name": "releaseMemory",
+       "options": [
+        "--release-memory"
+       ],
+       "type": "integer",
+       "description": "The memory this target offers to release work, in MB: 8000 is about 8 GB. At most the target's memory less its node memory reserve; the memory of every other lease is that much smaller. `none` (null) or 0 offers none. A target that starts offering it turns its git and artifacts node mirrors on too, unless the same call turns one off, which is refused. Left out, it is unchanged.",
+       "minimum": 0,
+       "maximum": 2147483647,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.reservations.desk",
+       "in": "body",
+       "name": "reservations.desk",
+       "options": [
+        "--reserved-desk"
+       ],
+       "type": "integer",
+       "description": "Slots reserved for the desk.",
+       "minimum": 0,
+       "maximum": 1024
+      },
+      {
+       "key": "body.reservations.workspace",
+       "in": "body",
+       "name": "reservations.workspace",
+       "options": [
+        "--reserved-workspace"
+       ],
+       "type": "integer",
+       "description": "Slots reserved for workspaces.",
+       "minimum": 0,
+       "maximum": 1024
+      },
+      {
+       "key": "body.slots",
+       "in": "body",
+       "name": "slots",
+       "options": [
+        "--slots"
+       ],
+       "type": "integer",
+       "description": "The operator's ceiling on this target's slots total: the total is the smaller of it and what the target's memory holds. `none` (null) clears it, so the memory's figure (or, with no memory reported, the runner's own) is the total again. Left out, it is unchanged.",
+       "minimum": 0,
+       "maximum": 1024,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "minFields": 1,
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "description",
+       "used.workspace",
+       "used.desk",
+       "reservations.workspace",
+       "reservations.desk",
+       "maximums.workspace",
+       "maximums.desk",
+       "slotsTotal",
+       "slots.setting",
+       "memory.nodeMemoryReserveBytes",
+       "releaseMemory.total",
+       "releaseMemory.used",
+       "gitMirror",
+       "artifactsMirror",
+       "imageMirror",
+       "hostCleanup"
+      ]
+     }
+    },
+    {
      "command": "targets usage",
      "summary": "Every target's live use, one row per node: whether its runner is online, CPU busy, memory, release memory (MB) and storage used of total (the disk docker keeps its data on), its running and queued leases, and when its runner sent the figures.",
      "notes": [
@@ -13757,7 +14011,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"5f27fb2a3984b3264d139662b8c3faaceae8389a2ddd30a79ebf6c591c570838\"",
+   "etag": "\"669aec419ed4491eac362c0d2dd9485dbb4434473c405534cd928aa6ddd331db\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

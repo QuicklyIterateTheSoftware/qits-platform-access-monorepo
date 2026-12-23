@@ -178,6 +178,9 @@ func argOf(c *index.Command, from index.Arg) Arg {
 	if from.Type == "array" {
 		arg.Type, arg.Repeats = from.Items, true
 	}
+	if len(from.Values) > 0 { // a word may stand for the value
+		arg.Type, arg.Offers = "string", append(from.ValueWords(), from.Offers...)
+	}
 	if len(from.Options) > 0 {
 		arg.Name = from.Options[0]
 		for _, option := range from.Options {

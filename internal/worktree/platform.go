@@ -23,6 +23,7 @@ type workItem struct {
 	branch              string // ticket/<id> or epic/<id>
 	project, repository string // ids
 	status, assignee    string
+	holder              string // the assignee's id; "" for nobody and for an old name
 }
 
 func (t *tree) get(ctx context.Context, app, template string, values ...string) (*answer.Value, error) {
@@ -37,7 +38,7 @@ func (t *tree) workItem(ctx context.Context) (workItem, error) {
 		return workItem{}, err
 	}
 	item := workItem{id: work.Text("qualifiedId"), uuid: work.Text("id"), project: work.Text("projectId"),
-		repository: work.Text("repositoryId"), status: work.Text("status"), assignee: work.Text("assignee")}
+		repository: work.Text("repositoryId"), status: work.Text("status"), assignee: work.Text("assignee"), holder: work.Text("assigneeId")}
 	if !qualifiedID.MatchString(item.id) {
 		return item, failure.Failedf("The platform answered %s without a usable qualified id.", safetext.Line(wanted))
 	}
@@ -62,24 +63,28 @@ func (t *tree) assign(ctx context.Context, item workItem) error {
 	if err != nil {
 		return err
 	}
-	me := caller.Text("name")
+	me, id := caller.Text("name"), strings.TrimSpace(caller.Text("id"))
 	switch {
-	case strings.TrimSpace(me) == "":
-		return failure.Failedf("GET /workspaces/api/agents/me answered without the agent's name.")
-	case item.assignee == me:
+	case strings.TrimSpace(me) == "" || id == "":
+		return failure.Failedf("GET /workspaces/api/agents/me answered without the agent's name or id.")
+	case strings.EqualFold(item.holder, id):
 		t.step("assignee", "%s is already assigned to %s", item.id, safetext.Line(me))
 		return nil
-	case strings.TrimSpace(item.assignee) != "":
-		return failure.Failedf("%s is assigned to %s, not to %s: leave it to them; nothing was changed.", item.id, safetext.Line(item.assignee), safetext.Line(me))
+	case strings.TrimSpace(item.assignee) != "" || item.holder != "":
+		other := safetext.Line(item.assignee)
+		if item.assignee == me {
+			other += " (somebody else of that name)"
+		}
+		return failure.Failedf("%s is assigned to %s, not to %s: leave it to them; nothing was changed.", item.id, other, safetext.Line(me))
 	}
 	after, err := answer.Call(ctx, t.Platform, platform.Request{App: "projects", Method: http.MethodPatch,
 		Path:   answer.Path("/projects/api/work/{}", cmp.Or(item.uuid, item.id)),
-		Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assignee": me})
+		Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assigneeType": "AGENT", "assigneeId": id})
 	if err != nil {
 		return err
 	}
-	if now := after.Text("assignee"); now != "" && now != me {
-		return failure.Failedf("%s went to %s first; nothing was made.", item.id, safetext.Line(now))
+	if now := after.Text("assigneeId"); now != "" && !strings.EqualFold(now, id) {
+		return failure.Failedf("%s went to %s first; nothing was made.", item.id, safetext.Line(after.Text("assignee")))
 	}
 	t.step("assignee", "%s is now assigned to %s", item.id, safetext.Line(me))
 	return nil

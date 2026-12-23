@@ -235,6 +235,7 @@ func (a *agent) turn(next opened) {
 	}
 	c.w, _ = next.site.(*workspace)
 	a.source = next.source
+	a.source.id = at.ID
 	if at.Platform {
 		if c.records[at.ID] == nil { // for as long as qits is open
 			c.records[at.ID] = &record{Name: at.Name, Project: a.source.slug, Seen: time.Now()}
@@ -250,6 +251,7 @@ func (a *agent) turn(next opened) {
 	a.head = head{name: at.Name, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: c.farewell}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
+	a.pasting, a.waited, a.began = false, nil, false
 	c.at, c.opening, c.over = at, false, false
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)

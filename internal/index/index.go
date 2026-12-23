@@ -5,9 +5,11 @@
 package index
 
 import (
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -15,7 +17,7 @@ import (
 
 // Format is raised when an older cache can no longer be read, or when a spec
 // that did not change now makes other commands.
-const Format = 3
+const Format = 4
 
 //go:embed commands.json
 var shipped []byte
@@ -57,9 +59,11 @@ type Command struct {
 
 	Args       []Arg    `json:"args,omitempty"` // positions first
 	ExactlyOne []string `json:"exactlyOne,omitempty"`
-	Stdin      string   `json:"stdin,omitempty"`
-	Confirm    string   `json:"confirm,omitempty"`
-	Seconds    float64  `json:"seconds,omitempty"` // to wait for the answer
+	// MinFields: a body with fewer fields is refused; with 1, a call that changes nothing.
+	MinFields int     `json:"minFields,omitempty"`
+	Stdin     string  `json:"stdin,omitempty"`
+	Confirm   string  `json:"confirm,omitempty"`
+	Seconds   float64 `json:"seconds,omitempty"` // to wait for the answer
 
 	BodyType     string `json:"bodyType,omitempty"`
 	BodyRequired bool   `json:"bodyRequired,omitempty"`
@@ -107,7 +111,10 @@ type Arg struct {
 	Words       bool     `json:"words,omitempty"`
 	Label       string   `json:"label,omitempty"` // names a position in help and MCP
 	Completes   string   `json:"completes,omitempty"`
-	Hidden      bool     `json:"-"` // left out of help; written in Go only
+	// Words the caller may give in place of a value, and what each sends.
+	Values map[string]any `json:"values,omitempty"`
+	Blank  bool           `json:"blank,omitempty"` // a blank text is sent, else it is none
+	Hidden bool           `json:"-"`               // left out of help; written in Go only
 	// Raw takes the value as it is: a comma ends no item of a list, a blank text
 	// is a text, and a list that is a position takes all words. Written in Go only.
 	Raw bool `json:"-"`
@@ -129,7 +136,24 @@ type Arg struct {
 }
 
 // Switch says whether the option takes no value.
-func (a Arg) Switch() bool { return a.Type == "boolean" }
+func (a Arg) Switch() bool { return a.Type == "boolean" && len(a.Values) == 0 }
+
+// ValueWords are those of Values: what sends true first, then false, then null.
+func (a Arg) ValueWords() []string {
+	return slices.SortedFunc(maps.Keys(a.Values), func(x, y string) int {
+		return cmp.Or(strings.Compare(fmt.Sprint(a.Values[y]), fmt.Sprint(a.Values[x])), strings.Compare(x, y))
+	})
+}
+
+// Word is what a text of Values sends, whatever its case.
+func (a Arg) Word(text string) (sends any, ok bool) {
+	for word, sends := range a.Values {
+		if strings.EqualFold(word, strings.TrimSpace(text)) {
+			return sends, true
+		}
+	}
+	return nil, false
+}
 
 // Shipped is the index of this release.
 func Shipped() (Index, error) { return Parse(shipped) }
@@ -303,6 +327,14 @@ func (a Arg) Value() string {
 	switch {
 	case a.Label != "":
 		name = a.Label
+	case len(a.Values) > 0:
+		words := strings.Join(a.ValueWords(), "|")
+		if a.Type != "boolean" {
+			one := a
+			one.Values = nil
+			words = strings.Trim(one.Value(), "<>") + "|" + words
+		}
+		name = words
 	case a.Type == "integer" || a.Type == "number":
 		return "<n>"
 	case len(a.Options) > 0:

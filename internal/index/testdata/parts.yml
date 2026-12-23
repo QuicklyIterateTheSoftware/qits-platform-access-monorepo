@@ -90,6 +90,35 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses: { "200": { content: { text/plain: { schema: { type: string } } } } }
       x-qits-action: { command: parts log, summary: Print a part's log, timeout: 90s, args: { id: { position: 1, label: part id } } }
+  /parts/api/parts/{id}/change:
+    patch:
+      parameters:
+        - { name: id, in: path, required: true, description: The part's id., schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                shelf: { type: [string, "null"], description: "Where it lies; `none` for nowhere." }
+                most: { type: object, properties: { hall: { type: [integer, "null"], minimum: 0, maximum: 9, description: "At most this many in the hall; `none` for no limit." } } }
+                lent: { type: boolean, description: "Whether it is lent." }
+                kind: { type: string, enum: [OWN, NODE], description: Its kind. }
+                about: { type: string, description: "A text; blank clears it." }
+      responses: { "200": { content: { application/json: { schema: { type: object } } } } }
+      x-qits-action:
+        version: 2
+        command: parts change
+        summary: Change a part
+        args:
+          id: { option: --part }
+          body.shelf: { values: { none: null } }
+          body.most.hall: { option: --most, values: { none: null } }
+          body.lent: { values: { "on": true, "off": false } }
+          body.kind: {}
+          body.about: { blank: true }
   /parts/api/broken:
     get:
       responses: { "200": { description: ok } }

@@ -10,8 +10,8 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 249 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 250 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 86 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
@@ -49,6 +49,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 - a comma list: `targets maintenance schedule add --days`
 - exactly one of several options: `ideas rank`
 - positional words joined into one field: `projects desk prompt`, `projects agents prompt`
+- a word that stands for null or a boolean, a text that a blank clears, and at least one change: `targets update`
 - a time limit per command: `targets docker df`, `targets docker gc ...`
 - a stderr note when the answer says `truncated`: `repositories commits`, `commit-changes`, `commit-diff`
 - enum values in any case, when the service takes them: `onboarding tokens list`
@@ -390,7 +391,7 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets show` | `GET /system/api/targets/{id}` | - | none | no | - | write (should be read) | generated | the answer has the release queue |
 | `targets create` | `POST /system/api/targets` | `--reserved-workspace` and `--reserved-desk` are nested body paths (fine) | none | no, but it holds the token | prints the install line with a one-time token on stdout, a note on stderr; exit 1 when the answer has no line | no tool | hand-written | a secret on stdout |
 | `targets rotate-token` | `POST /system/api/targets/{id}/registration-token` | no body at all without `--slots` | none | no, but it holds the token | prints the install line with a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `targets update` | `PATCH /system/api/targets/{id}` | `none` becomes null in `--max-workspace`, `--max-desk`, `--node-memory-reserve`, `--slots`, `--release-memory`; on/off becomes a boolean in the three --*-mirror options; `--host-cleanup` is upper-cased | none | no | refuses an empty change before sending; `--name` renames the target, whose id stays | write | hand-written | a blank `--description` clears it, and a generated command drops a blank option; `none` and on/off are words of this command, not of the body |
+| `targets update` | `PATCH /system/api/targets/{id}` | - | none | no | the spec has the words: `none` sends null, on and off a boolean, a blank `--description` clears it; a call that changes nothing is refused before sending; `--name` renames the target, whose id stays | write | generated | written in Go until qits-5029 |
 | `targets recalculate` | `POST /system/api/targets/{id}/slots/recalculate` | - | none | no | - | write | generated | the service takes the name |
 | `targets reset-mirror` | `POST /system/api/targets/{id}/node-mirror/reset` | - | none | no | - | write | generated | the mirror is an enum, in any case |
 | `targets greenlight` | `POST /system/api/targets/{id}/greenlight` | - | none | no | - | write | generated | the service takes the name |
@@ -400,7 +401,7 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets leases` | `GET /system/api/leases` | `--type` is slotType | none | no | - | write (should be read) | generated | each row has the target's name |
 | `targets leases show` | `GET /system/api/leases/{id}` | - | none | no | a non-uuid is refused before sending (the service answers 404) | write (should be read) | generated | - |
 | `targets leases end` | `DELETE /system/api/leases/{id}` | - | none | no | - | write | generated | reason is a query parameter |
-| `targets sign-in` | `GET /system/api/targets` (without `--target`); `GET /system/api/targets/{id}`; `POST /system/api/targets/{id}/sign-ins`; `GET /system/api/targets/{id}/sign-ins/{signInId}` (polled); POST ...`/code`; DELETE ...`/sign-ins/{signInId}` | mode depends on `--target`, `--sign-in` and `--code`; `--timeout` is a client-side limit | text (asks for the browser code, one line) | has no json form | exit 1 on FAILED, EXPIRED, CANCELLED or timeout; the code is typed in | write | hand-written | interactive: polls, asks for a code, cancels on timeout |
+| `targets sign-in` | `GET /system/api/targets` (without `--target`); `GET /system/api/targets/{id}`; `POST /system/api/targets/{id}/sign-ins`; `GET /system/api/targets/{id}/sign-ins/{signInId}` (polled); POST ...`/code`; DELETE ...`/sign-ins/{signInId}` | mode depends on `--target`, `--renew`, `--sign-in` and `--code`; `--timeout` is a client-side limit | text (asks for the browser code, one line) | has no json form | exit 1 on FAILED, EXPIRED, CANCELLED or timeout; the code is typed in | write | hand-written | interactive: polls, asks for a code, cancels on timeout |
 | `targets docker ps` | `GET /system/api/targets/{id}/docker/containers` | - | none | no | - | write (should be read) | generated | the service takes the name |
 | `targets docker inspect` | `GET /system/api/targets/{id}/docker/containers/{name}` | - | none | no (always json) | the service masks secrets | write (should be read) | generated | - |
 | `targets docker logs` | `GET /system/api/targets/{id}/docker/containers/{name}/logs`; `GET /system/api/leases/{id}/logs` | `--target` with `<name>`, or `--lease` without it: the options choose the operation | none | has no json form (text) | the X-Qits-Truncated header becomes a stderr note | write (should be read) | hand-written | the options choose between two operations, and a header says that the log was cut off |

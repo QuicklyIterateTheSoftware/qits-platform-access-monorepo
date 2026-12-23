@@ -84,7 +84,7 @@ func update(ctx context.Context, call *handwritten.Call) error {
 
 // carried are the properties of an item that a transition takes along. The
 // target's schema decides which stay.
-var carried = []string{"title", "description", "status", "outcome", "ticketType", "impetus", "assignee", "supersededBy",
+var carried = []string{"title", "description", "status", "outcome", "ticketType", "impetus", "assignee", "assigneeType", "assigneeId", "supersededBy",
 	"repositoryId", "implementingAt", "implementedAt", "acceptanceCriteria"}
 
 func empty() *answer.Value { return answer.Of(map[string]any{}) }

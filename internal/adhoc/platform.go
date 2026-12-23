@@ -39,9 +39,9 @@ type lists struct {
 type source struct {
 	p                   *platform.Platform
 	name, project, slug string
+	id                  string // of the agent at the platform; "" with --no-workspace
 	landing             string
-	// Of an agent that the platform placed: its items have a token's name as
-	// their assignee.
+	// Of an agent that the platform placed: the item it was made for.
 	item   string
 	pushes []push // the branches that the platform saw it push
 }
@@ -84,7 +84,10 @@ func ids(entries []entry) (out []string) {
 // read reads both lists. known are the requests it took part in before, and
 // shown is what the last read made of them.
 func (s source) read(ctx context.Context, known []string, shown []entry) (out lists) {
-	path := answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assignee", s.name)
+	path := answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assigneeId", s.id)
+	if s.id == "" { // the platform does not know it, so nothing is assigned to it
+		path = answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assignee", s.name)
+	}
 	if s.item != "" {
 		path = answer.Path("/projects/api/work/{}", s.item)
 	}

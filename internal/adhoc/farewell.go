@@ -56,7 +56,7 @@ func (a *agent) part(ctx context.Context, line int) {
 			q.text += ", and workspace " + one.Workspace + " with it"
 		}
 		q.text += "?"
-		if open, err := from.unverified(ctx, one.Name); err != nil {
+		if open, err := from.unverified(ctx, one.ID); err != nil {
 			q.text += " Its work items cannot be read now; those that are not verified get unassigned."
 		} else if len(open) > 0 {
 			q.text += " Not verified yet, and unassigned with it: " + strings.Join(open, ", ") + "."
@@ -67,11 +67,11 @@ func (a *agent) part(ctx context.Context, line int) {
 
 // unverified are the items of the agent that somebody still has to finish,
 // each with its status.
-func (s source) unverified(ctx context.Context, name string) (out []string, err error) {
-	said, err := answer.Get(ctx, s.p, "projects", answer.Path("/projects/api/projects/{}/work", s.slug)+answer.Query("assignee", name))
+func (s source) unverified(ctx context.Context, agent string) (out []string, err error) {
+	said, err := answer.Get(ctx, s.p, "projects", answer.Path("/projects/api/projects/{}/work", s.slug)+answer.Query("assigneeId", agent))
 	for _, item := range said.Items("entities") {
 		id, status := item.Text("qualifiedId"), item.Text("status")
-		if status != "VERIFIED" && !slices.Contains(endedWork, status) && item.Text("assignee") == name && qualified.MatchString(id) {
+		if status != "VERIFIED" && !slices.Contains(endedWork, status) && strings.EqualFold(item.Text("assigneeId"), agent) && qualified.MatchString(id) {
 			out = append(out, id+" ("+status+")")
 		}
 	}
@@ -80,8 +80,9 @@ func (s source) unverified(ctx context.Context, name string) (out []string, err 
 
 // unassign frees the items of an agent that is gone, so that another one can
 // take them.
-func (s source) unassign(ctx context.Context, name string) error {
-	open, err := s.unverified(ctx, name)
+func (s source) unassign(ctx context.Context, of placed) error {
+	name := of.Name
+	open, err := s.unverified(ctx, of.ID)
 	if err != nil {
 		return failure.Failedf("%s is deleted, but its work items are still assigned to it: %v", name, err)
 	}
@@ -131,7 +132,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 			out.err = q.w.clear(context.WithoutCancel(ctx))
 		}
 		if !stop && out.err == nil {
-			out.items = q.from.unassign(context.WithoutCancel(ctx), q.of.Name)
+			out.items = q.from.unassign(context.WithoutCancel(ctx), q.of)
 		}
 		var refused *failure.Error
 		if errors.As(out.err, &refused) && refused.Status == http.StatusConflict && !stop && !q.lost {

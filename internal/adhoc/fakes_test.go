@@ -52,14 +52,15 @@ type docker struct {
 	asked   []string
 	execs   [][]string
 	started int
-	ended   func()   // a container stopped
-	runs    []string // the command lines in each container
-	came    int64    // the bytes each container received
+	ended   func()            // a container stopped
+	runs    []string          // the command lines in each container
+	came    int64             // the bytes each container received
+	loose   map[string][]byte // files in no volume
 }
 
 func newDocker(t *testing.T) (*docker, string) {
 	t.Helper()
-	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1"}
+	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}}
 	folder, err := os.MkdirTemp("", "adhoc") // a socket's path is short
 	if err != nil {
 		t.Fatal(err)
@@ -89,7 +90,7 @@ func (d *docker) at(b *box, file string) map[string][]byte {
 			return d.volumes[name]
 		}
 	}
-	return map[string][]byte{}
+	return d.loose
 }
 
 func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -538,7 +539,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(200, map[string]any{"qualifiedId": "qits-5", "assignee": c.assignee})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects") && strings.HasSuffix(r.URL.Path, "/work"):
 		item := func(id, status string) any {
-			return map[string]any{"qualifiedId": id, "status": status, "title": "A title", "assignee": r.URL.Query().Get("assignee")}
+			return map[string]any{"qualifiedId": id, "status": status, "title": "A title", "assigneeType": "AGENT", "assigneeId": r.URL.Query().Get("assigneeId")}
 		}
 		answer(200, map[string]any{"entities": append([]any{item("qits-1", "IMPLEMENTING")}, c.more(item)...)})
 	case r.Method == http.MethodPatch && strings.HasPrefix(r.URL.Path, "/projects/api/work/"):
@@ -598,6 +599,7 @@ type inside struct {
 	frames []map[string]any
 	dials  []string
 	open   []*websocket.Conn
+	image  func(agent, kind string, image []byte) (status int, body string) // nil is a daemon from before
 }
 
 func newInside(t *testing.T, c *cloud, serve func(command string, s *websocket.Conn)) *inside {
@@ -616,6 +618,13 @@ func (i *inside) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rest, ok := strings.CutPrefix(r.URL.Path, "/workspaces/container/7/")
 	if !ok || r.Header.Get("Authorization") != "Bearer local-token" {
 		w.WriteHeader(401)
+		return
+	}
+	if agent, ok := strings.CutSuffix(strings.TrimPrefix(rest, "agent-worktrees/"), "/images"); ok && i.image != nil && r.Method == http.MethodPost {
+		raw, _ := io.ReadAll(r.Body)
+		status, body := i.image(agent, r.Header.Get("Content-Type"), raw)
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, body)
 		return
 	}
 	if agent, ok := strings.CutPrefix(rest, "agent-worktrees/"); ok {
