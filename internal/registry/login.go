@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -23,6 +24,13 @@ import (
 
 const idpAnswer = 20 * time.Second
 
+// goPrefix names what the platform's own Go modules start with, where their
+// sources carry another domain than the platform's. The rule is that of the
+// services (qits-4823).
+const goPrefix = "QITS_GO_MODULE_PREFIX"
+
+var goPrefixRule = regexp.MustCompile(`^qits(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?){2,}$`)
+
 func fileOption(name, description string) index.Arg {
 	return index.Arg{Key: name, Options: []string{"--" + name}, Type: "string", Label: "file", Description: description}
 }
@@ -36,6 +44,7 @@ var Login = handwritten.Command{
 			"--configure sets it up: it asks the platform which npm registries there are, writes the blocks, and records the setup in $XDG_CONFIG_HOME/qits/registries.json. From then on `qits session-daemon` writes each new token into the blocks, and refreshes at least 5 minutes before expiry. Without --configure it writes the current token once into the recorded files.",
 			"A one-off login: --npmrc, --maven-settings, --go-env, --netrc and --docker-config without --configure write the current token once into the files they name, and only those, and record nothing. Use this form for scratch files. --configure refuses a path inside a temporary directory, because the daemon would renew the scratch files instead of the real ones.",
 			"The files: a block of ~/.npmrc, blocks of ~/.m2/settings.xml (the mirror `qits-maven-host` for the repository `qits-maven`, and servers for both ids), a block of the go env file (GOPROXY, GONOSUMDB, GOAUTH=netrc) and one of ~/.netrc. Only the blocks change. Each file is replaced in one step, with mode 0600; a symbolic link stays one.",
+			"The platform's own Go modules start with qits.<domain>. On a platform whose sources carry another domain, run --configure with QITS_GO_MODULE_PREFIX set to the prefix in their go.mod files, such as qits.example.org: GONOSUMDB then names both.",
 			"While $XDG_CONFIG_HOME/qits/access.json names the network-access companion's proxy, the blocks also send npm and Maven through it. A proxy setting of your own stays, with a warning that says which one wins. Go reads its proxy only from HTTPS_PROXY, so the command prints that setting.",
 			"For Docker, --configure sets credHelpers[\"registry.qits.<domain>\"] to \"qits\" in ~/.docker/config.json and writes docker-credential-qits beside the qits binary. Docker runs it for each pull and push, so no token is stored for Docker. Docker's daemon never goes through the companion: --configure prints the setting for that and writes none of it.",
 			"--dry-run prints a unified diff per file, or \"No changes\". Every secret shows as <token>, and lines outside the blocks show only when they change.",
@@ -309,16 +318,26 @@ func (s *setup) discover(ctx context.Context) (state *State, artifacts string, e
 		s.Warn("Warning: GOENV=off, so go reads no env file and Go was not set up. Pass --go-env to name one.")
 		return state, artifacts, nil
 	}
+	prefix := strip(s.env[goPrefix])
+	if prefix != "" && !goPrefixRule.MatchString(prefix) {
+		return nil, "", failure.Usagef("%s '%s' is not a module prefix such as qits.example.org.", goPrefix, safetext.Line(prefix))
+	}
 	landing, _ := p.Landing()
 	module, err := url.Parse(landing)
-	if err != nil || module.Hostname() == "" {
+	own := ""
+	if err == nil {
+		own = module.Hostname()
+	}
+	if own == "" && prefix == "" {
 		s.Warn("Warning: the platform's Go module prefix (qits.<domain>) cannot be told from the idp address %s, so Go was not set up. Set QITS_URL_LANDING to https://qits.<domain>.", s.signedIn.IdpURL)
 		return state, artifacts, nil
 	}
 	state.GoEnv = path("go-env", or(stated("GOENV"), filepath.Join(configHome(s.env), "go", "env")))
 	state.Netrc = path("netrc", or(stated("NETRC"), filepath.Join(at, ".netrc")))
 	state.GoProxy = artifacts + "/artifacts/go/go," + mirror + "/artifacts/go/golang,off"
-	state.GoNoSumDB = module.Hostname()
+	// The platform's own domain stays beside another prefix, so no private
+	// name leaves the platform.
+	state.GoNoSumDB = strings.Join(slices.Compact(slices.DeleteFunc([]string{prefix, own}, isBlank)), ",")
 	return state, artifacts, nil
 }
 
