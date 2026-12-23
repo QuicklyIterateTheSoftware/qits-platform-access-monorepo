@@ -56,7 +56,7 @@ func (p Part) command(t *testing.T, name string) Command {
 func TestFromSpec(t *testing.T) {
 	raw, _ := os.ReadFile("testdata/parts.yml")
 	part, problems, err := FromSpec("parts", raw)
-	if err != nil || part.SpecVersion != "7" || len(part.Commands) != 8 {
+	if err != nil || part.SpecVersion != "7" || len(part.Commands) != 9 {
 		t.Fatal(err, part.SpecVersion, len(part.Commands))
 	}
 	if len(problems) != 2 || !strings.Contains(problems[0], "`parts broken` is left out") ||
@@ -83,6 +83,16 @@ func TestFromSpec(t *testing.T) {
 	}
 	if got := part.command(t, "parts log"); got.Seconds != 90 || got.AnswerType != "text/plain" {
 		t.Errorf("%+v", got)
+	}
+	change := part.command(t, "parts change")
+	if about, hall := change.Args[0], change.Args[3]; change.MinFields != 1 || !about.Blank || len(hall.Values) != 1 || hall.Switch() || hall.Value() != "<n|none>" {
+		t.Errorf("%+v", change)
+	}
+	if lent := change.Args[2]; lent.Switch() || lent.Value() != "<on|off>" {
+		t.Errorf("%+v", lent)
+	}
+	if shelf := change.Args[4]; shelf.Value() != "<shelf|none>" {
+		t.Errorf("%+v", shelf)
 	}
 	// The schema stands alone, and one made of itself ends.
 	schema := string(part.command(t, "parts add").BodySchema)

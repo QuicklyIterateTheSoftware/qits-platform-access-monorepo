@@ -1,0 +1,19 @@
+Usage: qits parts change [-hV] [--about=<about>] [--kind=<kind>]
+       [--lent=<on|off>] [--most=<n|none>] [--shelf=<shelf|none>] --part=<part>
+       [-o=table|json]
+Change a part
+      --about=<about>       A text; blank clears it.
+  -h, --help                Show this help message and exit.
+      --kind=<kind>         Its kind. One of: OWN, NODE.
+      --lent=<on|off>       Whether it is lent.
+      --most=<n|none>       At most this many in the hall; `none` for no limit.
+  -o, --output=table|json   table (the default) is for people. json: the
+                              service's answer, pretty-printed.
+      --part=<part>         The part's id.
+      --shelf=<shelf|none>  Where it lies; `none` for nowhere.
+  -V, --version             Print version information and exit.
+
+Exit codes:
+  0   Done.
+  1   The platform refused (the message names the status), or cannot be reached.
+  2   Used wrongly, not signed in, or the session ended (run `qits login`).

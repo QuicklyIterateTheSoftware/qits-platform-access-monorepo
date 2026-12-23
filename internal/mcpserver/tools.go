@@ -151,6 +151,9 @@ func propertyOf(arg index.Arg) property {
 	if arg.Type == "array" {
 		p.kind = arg.Items
 	}
+	if len(arg.Values) > 0 { // a word may stand for the value
+		p.kind = "string"
+	}
 	return p
 }
 

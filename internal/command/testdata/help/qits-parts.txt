@@ -7,6 +7,7 @@ The parts on the shelves.
 Commands:
   add     Add a part
   block   Block a part
+  change  Change a part
   delete  Delete a part
   list    List the parts of a shelf
   log     Print a part's log

@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
 
@@ -61,6 +62,9 @@ func (l *Line) Request(stdin io.Reader, terminal bool) (platform.Request, error)
 			put(fields, arg.Name, value)
 		}
 	}
+	if body == nil && len(fields) < c.MinFields {
+		return r, tooLittle(c, len(fields))
+	}
 	r.Path = path
 	if len(query) > 0 {
 		r.Path += "?" + strings.ReplaceAll(query.Encode(), "+", "%20")
@@ -82,6 +86,24 @@ func (l *Line) Request(stdin io.Reader, terminal bool) (platform.Request, error)
 		r.Header.Set("Content-Type", c.BodyType)
 	}
 	return r, nil
+}
+
+// tooLittle refuses a body with fewer fields than its schema wants.
+func tooLittle(c *index.Command, given int) error {
+	var options []string
+	for _, arg := range c.Args {
+		if arg.In == "body" && arg.Fixed == nil {
+			options = append(options, arg.Shown())
+		}
+	}
+	if given > 0 {
+		return failure.Usagef("Give at least %d of %s. Nothing was sent.", c.MinFields, strings.Join(options, ", "))
+	}
+	list := strings.Join(options, ", ")
+	if last := len(options) - 1; last > 0 {
+		list = strings.Join(options[:last], ", ") + " or " + options[last]
+	}
+	return failure.Usagef("Nothing to change: give %s.", list)
 }
 
 // escape is one path segment, or a query value.

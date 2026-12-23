@@ -12,11 +12,43 @@
 ==== $ qits targets update --target 00000000-0000-4000-8000-000000000001 --reserved-workspace 2 --reserved-desk 1 (exit 0)
   # a connected target
   $ qits targets update --target 00000000-0000-4000-8000-000000000001 --reserved-workspace 2 --reserved-desk 1
-  Target lab: ws 0/0, desk 0/0, total 0/4, -.
+  name                           lab
+  description                    -
+  used.workspace                 0
+  used.desk                      0
+  reservations.workspace         0
+  reservations.desk              0
+  maximums.workspace             -
+  maximums.desk                  -
+  slotsTotal                     4
+  slots.setting                  -
+  memory.nodeMemoryReserveBytes  9663676416
+  releaseMemory.total            -
+  releaseMemory.used             -
+  gitMirror                      no
+  artifactsMirror                no
+  imageMirror                    no
+  hostCleanup                    OWN
 
 ==== $ qits targets update --target 00000000-0000-4000-8000-000000000001 --name lab (exit 0)
   $ qits targets update --target 00000000-0000-4000-8000-000000000001 --name lab
-  Target lab: ws 0/0, desk 0/0, total 0/4, -.
+  name                           lab
+  description                    -
+  used.workspace                 0
+  used.desk                      0
+  reservations.workspace         0
+  reservations.desk              0
+  maximums.workspace             -
+  maximums.desk                  -
+  slotsTotal                     4
+  slots.setting                  -
+  memory.nodeMemoryReserveBytes  9663676416
+  releaseMemory.total            -
+  releaseMemory.used             -
+  gitMirror                      no
+  artifactsMirror                no
+  imageMirror                    no
+  hostCleanup                    OWN
 
 ==== $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001

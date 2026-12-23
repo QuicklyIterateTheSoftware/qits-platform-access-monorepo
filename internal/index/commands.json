@@ -1,6 +1,6 @@
 {
- "format": 3,
- "madeAt": "2026-12-23T07:31:25Z",
+ "format": 4,
+ "madeAt": "2026-12-23T15:45:37Z",
  "services": [
   {
    "service": "certificates",
@@ -11011,7 +11011,6 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"977ed067eae04200995c0c1b01a314d3e639c7963ff8196e4bd476f5f1771abf\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -13423,6 +13422,260 @@
        "ports",
        "updatedAt",
        "id"
+      ]
+     }
+    },
+    {
+     "command": "targets update",
+     "summary": "Change a target's name, description, slot reservations, slot maximums, node memory reserve, slots setting, node mirror, release memory or host cleanup. Only what is given is sent and changes.",
+     "notes": [
+      "A reservation is a floor, not a limit: a type may use more while shared slots are free. A maximum is the limit: a type never runs more leases than that there. The slots setting is your ceiling on the target's slots total: the total is the smaller of it and what the target's memory holds.",
+      "--release-memory is the memory, in MB, the target offers to release work; the memory of every other lease there is that much smaller.",
+      "`none` clears a maximum or the slots setting, puts the node memory reserve back on the global one, and stops offering release memory.",
+      "The node mirror only serves reads: publishing goes straight to qits-artifacts, and a built image straight to the registry.",
+      "--name renames the target. Its id stays, and with it its runner, leases, sign-ins and settings, and nothing on its machine changes. The old name is unknown from then on: a script that uses it fails. HTTP 400: the name is malformed or reserved. HTTP 409 TARGET_NAME_TAKEN: another target has it.",
+      "A blank --description clears it. HTTP 409 RESERVATIONS_EXCEED_TOTAL: their sum is above the target's slots total as the update leaves it. HTTP 409 MAXIMUM_BELOW_RESERVATION: a maximum would be below that type's reservation. HTTP 400 SLOTS_EXCEED_MEMORY: the target's reported memory can never hold the maximum or the reservations; the message names the limit. HTTP 400 on --node-memory-reserve: the service could not read the size. HTTP 400 RELEASE_MEMORY_EXCEEDS_MEMORY: the release memory is above the target's memory less its node memory reserve; the message names the most it can offer.",
+      "--release-memory none sends an explicit null; 0 is sent as 0. The service reads both as \"offers none\".",
+      "`qits targets show` prints the slots total with where it comes from; `qits targets recalculate` works it out again at once.",
+      "Turning --git-mirror on commissions the mirror's client at qits-idp first: HTTP 502 IDP_REFUSED when qits-idp refuses it, HTTP 503 COMMISSIONING_OFF when this service commissions nothing. Turning it off gives the client back.",
+      "Turning --artifacts-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror artifacts` deletes it.",
+      "Turning --image-mirror off keeps what it has already cached: `qits targets reset-mirror --mirror images` deletes it."
+     ],
+     "examples": [
+      "qits targets update --target localhost --reserved-workspace 2 --reserved-desk 1",
+      "qits targets update --target localhost --description 'The build machine under the desk'",
+      "qits targets update --target localhost --name build-box",
+      "qits targets update --target ws-proof --max-workspace 2",
+      "qits targets update --target localhost --node-memory-reserve 10g",
+      "qits targets update --target localhost --slots 4",
+      "qits targets update --target localhost --slots none",
+      "qits targets update --target localhost --git-mirror on",
+      "qits targets update --target localhost --artifacts-mirror on",
+      "qits targets update --target localhost --image-mirror on",
+      "qits targets update --target localhost --host-cleanup NODE",
+      "qits targets update --target localhost --release-memory 8000",
+      "qits targets update --target localhost --release-memory none"
+     ],
+     "operationId": "patchTarget",
+     "method": "PATCH",
+     "path": "/system/api/targets/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.artifactsMirror",
+       "in": "body",
+       "name": "artifactsMirror",
+       "options": [
+        "--artifacts-mirror"
+       ],
+       "type": "boolean",
+       "description": "Whether the node mirror also caches the maven, npm and go reads of builds, workspaces and CI steps on that node. `off` keeps what is cached already. One client serves every mirror option: the first one on commissions it, the last one off gives it back. Left out, it is unchanged.",
+       "values": {
+        "off": false,
+        "on": true
+       }
+      },
+      {
+       "key": "body.description",
+       "in": "body",
+       "name": "description",
+       "options": [
+        "--description"
+       ],
+       "type": "string",
+       "description": "Free text. Blank or null clears it; left out, it is unchanged.",
+       "blank": true
+      },
+      {
+       "key": "body.gitMirror",
+       "in": "body",
+       "name": "gitMirror",
+       "options": [
+        "--git-mirror"
+       ],
+       "type": "boolean",
+       "description": "Whether this target keeps a node mirror: a read-only git mirror its runner runs beside the leases, which workspaces there clone and fetch from instead of qits-githost. `on` commissions the mirror's client at qits-idp; `off` gives it back. The runner starts or stops the mirror without a reinstall. Left out, it is unchanged.",
+       "values": {
+        "off": false,
+        "on": true
+       }
+      },
+      {
+       "key": "body.hostCleanup",
+       "in": "body",
+       "name": "hostCleanup",
+       "options": [
+        "--host-cleanup"
+       ],
+       "type": "string",
+       "description": "What this target's runner may clean on its node, in any case: OWN, the default, only dangling images and build cache; NODE also unused, unpinned tagged images and anonymous unused volumes, for a node the platform has to itself. Left out, it is unchanged.",
+       "enum": [
+        "OWN",
+        "NODE"
+       ]
+      },
+      {
+       "key": "body.imageMirror",
+       "in": "body",
+       "name": "imageMirror",
+       "options": [
+        "--image-mirror"
+       ],
+       "type": "boolean",
+       "description": "Whether the node mirror also caches image reads for builds on that node; pushes still go to the registry. `off` keeps what is cached already. Left out, it is unchanged.",
+       "values": {
+        "off": false,
+        "on": true
+       }
+      },
+      {
+       "key": "body.maximums.desk",
+       "in": "body",
+       "name": "maximums.desk",
+       "options": [
+        "--max-desk"
+       ],
+       "type": "integer",
+       "description": "Maximum slots this target ever runs for desk leases; `none` (null) clears it, leaving no ceiling.",
+       "minimum": 0,
+       "maximum": 1024,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.maximums.workspace",
+       "in": "body",
+       "name": "maximums.workspace",
+       "options": [
+        "--max-workspace"
+       ],
+       "type": "integer",
+       "description": "Maximum slots this target ever runs for workspace leases; `none` (null) clears it, leaving no ceiling.",
+       "minimum": 0,
+       "maximum": 1024,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.name",
+       "in": "body",
+       "name": "name",
+       "options": [
+        "--name"
+       ],
+       "type": "string",
+       "description": "The target's new name, a DNS label: a lower-case letter, then lower-case letters, digits and hyphens, at most 63 in all and no hyphen at the end; not `capacity`, `usage`, `warm-images` or in the form of an id. Its present name is no change. Left out or null, it is unchanged."
+      },
+      {
+       "key": "body.nodeMemoryReserve",
+       "in": "body",
+       "name": "nodeMemoryReserve",
+       "options": [
+        "--node-memory-reserve"
+       ],
+       "type": "string",
+       "description": "Memory the placement holds back on this target for the node's own processes, instead of the global reserve (qits.system.targets.node-memory-reserve, 2g): for a node that also runs the platform's own services, such as the platform host. A docker size (10g, 512m; b, k, m or g, binary multiples) or a number of bytes; `none` (null) puts it back on the global reserve. Left out, it is unchanged.",
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.releaseMemory",
+       "in": "body",
+       "name": "releaseMemory",
+       "options": [
+        "--release-memory"
+       ],
+       "type": "integer",
+       "description": "The memory this target offers to release work, in MB: 8000 is about 8 GB. At most the target's memory less its node memory reserve; the memory of every other lease is that much smaller. `none` (null) or 0 offers none. A target that starts offering it turns its git and artifacts node mirrors on too, unless the same call turns one off, which is refused. Left out, it is unchanged.",
+       "minimum": 0,
+       "maximum": 2147483647,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "body.reservations.desk",
+       "in": "body",
+       "name": "reservations.desk",
+       "options": [
+        "--reserved-desk"
+       ],
+       "type": "integer",
+       "description": "Slots reserved for the desk.",
+       "minimum": 0,
+       "maximum": 1024
+      },
+      {
+       "key": "body.reservations.workspace",
+       "in": "body",
+       "name": "reservations.workspace",
+       "options": [
+        "--reserved-workspace"
+       ],
+       "type": "integer",
+       "description": "Slots reserved for workspaces.",
+       "minimum": 0,
+       "maximum": 1024
+      },
+      {
+       "key": "body.slots",
+       "in": "body",
+       "name": "slots",
+       "options": [
+        "--slots"
+       ],
+       "type": "integer",
+       "description": "The operator's ceiling on this target's slots total: the total is the smaller of it and what the target's memory holds. `none` (null) clears it, so the memory's figure (or, with no memory reported, the runner's own) is the total again. Left out, it is unchanged.",
+       "minimum": 0,
+       "maximum": 1024,
+       "values": {
+        "none": null
+       }
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name or id.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "minFields": 1,
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "description",
+       "used.workspace",
+       "used.desk",
+       "reservations.workspace",
+       "reservations.desk",
+       "maximums.workspace",
+       "maximums.desk",
+       "slotsTotal",
+       "slots.setting",
+       "memory.nodeMemoryReserveBytes",
+       "releaseMemory.total",
+       "releaseMemory.used",
+       "gitMirror",
+       "artifactsMirror",
+       "imageMirror",
+       "hostCleanup"
       ]
      }
     },

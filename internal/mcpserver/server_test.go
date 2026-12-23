@@ -186,6 +186,50 @@ func TestACleanUpIsADryRun(t *testing.T) {
 	}
 }
 
+// A word for null or a boolean, and a blank text, go through a tool as they do
+// on the command line. A property that takes a word is a string.
+func TestWordsForValues(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	system := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "system" })]
+	w := newWorldOf(t, []index.Part{system})
+	alice := w.alice()
+	list, err := alice.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == "targets_update" })
+	if i < 0 {
+		t.Fatal("no tool targets_update")
+	}
+	raw, _ := json.Marshal(list.Tools[i].InputSchema)
+	var schema struct{ Properties map[string]map[string]any }
+	_ = json.Unmarshal(raw, &schema)
+	for name, want := range map[string]string{"slots": "string", "git-mirror": "string", "max-desk": "string", "release-memory": "string", "name": "string", "reserved-desk": "integer"} {
+		if got := schema.Properties[name]["type"]; got != want {
+			t.Errorf("%s is %v, want %s", name, got, want)
+		}
+	}
+	for arguments, want := range map[string]string{
+		`"slots":"none","max-desk":3,"max-workspace":"NONE"`: `{"maximums":{"desk":3,"workspace":null},"slots":null}`,
+		`"git-mirror":"on","image-mirror":false`:             `{"gitMirror":true,"imageMirror":false}`,
+		`"description":"","name":null,"slots":""`:            `{"description":""}`,
+		`"host-cleanup":"node","reserved-desk":1`:            `{"hostCleanup":"NODE","reservations":{"desk":1}}`,
+		`"slots":null`:         "",
+		`"git-mirror":"maybe"`: "",
+	} {
+		if want != "" {
+			want = "alice PATCH /system/api/targets/lab " + want
+		}
+		said, failed := call(t, alice, "targets_update", `{"target":"lab",`+arguments+`}`)
+		if got := w.seen(); got != want || failed != (want == "") {
+			t.Errorf("%s: sent %q, said %q", arguments, got, said)
+		}
+	}
+}
+
 func TestCalls(t *testing.T) {
 	w := newWorld(t)
 	alice := w.alice()
@@ -264,7 +308,7 @@ func TestReadOnly(t *testing.T) {
 	}
 	w := newWorld(t, hand("hand read", true), hand("hand write", false))
 	token := w.token("alice", "qits-platform")
-	if got := names(t, w.connect("/mcp?agentReadOnly=false", token, "")); got != "hand_read hand_write parts_add parts_block parts_list parts_log parts_note parts_rank shelves_list" {
+	if got := names(t, w.connect("/mcp?agentReadOnly=false", token, "")); got != "hand_read hand_write parts_add parts_block parts_change parts_list parts_log parts_note parts_rank shelves_list" {
 		t.Error(got)
 	}
 	for _, query := range []string{"agentReadOnly=true", "agentReadOnly=TRUE", "agentReadOnly", "agentReadOnly=false&agentReadOnly=yes", "x;agentReadOnly=true"} {
