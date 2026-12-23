@@ -10,8 +10,8 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 250 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 85 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 249 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 86 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
@@ -572,7 +572,7 @@ The landing app calls these operations, and no command offers them (`contracts.m
 | qits-githost-goservice | `getRepository` | none | - | - | - | `repositories branches` lists the branches; add the default branch there |
 | qits-githost-goservice | `getRepositoryFile` | `repositories file` | `--project`, `--repository`, `--path`, `--rev` | read | change S | declare the answer in the spec |
 | qits-githost-goservice | `getRepositoryTree` | `repositories tree` | `--project`, `--repository`, `--rev` | read | change S | declare the answer in the spec |
-| qits-githost-goservice | `listRepositories` | `repositories stored` | - | read | generated | what the git host stores; `repositories list --all` shows the records |
+| qits-githost-goservice | `listRepositories` | `repositories stored` | - | read | hand-written | the table has the column UNREADABLE only when the git host cannot read a repository; a column of the spec is always there |
 | qits-githost-goservice | `listTags` | `repositories tags` | `--project`, `--repository`, `--limit` | read | change S | declare the answer in the spec |
 | qits-maintenance-goservice | `getRepository` | `maintenance repositories show` | `<repository>` | read | generated | - |
 | qits-maintenance-goservice | `getRepositoryDownstream` | `maintenance repositories downstream` | `<repository>` | read | generated | - |

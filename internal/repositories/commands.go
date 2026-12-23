@@ -3,6 +3,7 @@ package repositories
 import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 )
 
@@ -67,6 +68,19 @@ var Commands = []handwritten.Command{
 		Behaves: handwritten.Terminal,
 		Run:     remoteLogin,
 	},
+	operation.Command("githost", index.Command{
+		Command: "repositories stored",
+		Summary: "List what the git host stores: every repository's id, and whether its default branch is protected.",
+		Notes: []string{
+			"`qits repositories list --all` shows the records of the repositories: name, project and archetype.",
+			"A repository the git host cannot read is listed too: it is there, but damaged. The table then has a column UNREADABLE, with yes for each of them; -o json marks it with unreadable.",
+		},
+		Examples: []string{
+			"qits repositories stored",
+			"qits repositories stored -o json",
+		},
+		Method: "GET", Path: "/githost/api/repositories",
+	}, nil, stored),
 }
 
 // needed: a list of repositories, such as TAB's, is of one project.

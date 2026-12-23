@@ -4,6 +4,7 @@ package repositories
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
@@ -64,6 +65,21 @@ func list(ctx context.Context, call *handwritten.Call) error {
 			fmt.Fprintln(call.Out, line)
 		}
 	})
+}
+
+// stored has the column UNREADABLE only when a repository has the mark, so that
+// it stands out.
+func stored(call *handwritten.Call, all *answer.Value) {
+	headings, columns := []string{"ID", "PROTECT DEFAULT BRANCH"}, []string{"id", "protectDefaultBranch"}
+	repositories := all.Items("repositories")
+	if len(repositories) == 0 {
+		fmt.Fprintln(call.Err, "Nothing to show.")
+		return
+	}
+	if slices.ContainsFunc(repositories, func(r *answer.Value) bool { return r.True("unreadable") }) {
+		headings, columns = append(headings, "UNREADABLE"), append(columns, "unreadable")
+	}
+	table(call, headings, repositories, columns...)
 }
 
 // table shows a field of each value in each column; true and false are yes and no.

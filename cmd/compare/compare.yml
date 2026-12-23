@@ -1475,6 +1475,8 @@ written:
     - { line: "repositories --project contract-00000001 list" }
     - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 403" }
     - { line: "repositories list --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[{\"repository\":{\"id\":\"a\",\"name\":\"n\",\"archived\":true,\"backupUrl\":\"https://github.com/some-org/n\",\"lastBackup\":{\"outcome\":\"AUTH_REQUIRED\"}}},{\"repository\":{\"id\":\"b\",\"name\":\"m\"}}]}" }
+  repositories stored:
+    - { line: "repositories stored" }
   repositories remote-login:
     - { line: "repositories remote-login" }
     - { line: "repositories remote-login --project contract-00000001", says: "GET /githost/api/projects/{p}/repositories 200", body: "{\"entries\":[]}" }

@@ -67,7 +67,6 @@ contracts:
         getRepository: "landing show-repository-branches (ui); the qits CLI has no command for it yet"
         getRepositoryFile: "landing show-repository-file (ui); the qits CLI has no command for it yet"
         getRepositoryTree: "landing show-repository-tree (ui); the qits CLI has no command for it yet"
-        listRepositories: "landing show-stored-repositories (ui); the qits CLI has no command for it yet"
         listTags: "landing show-repository-tags (ui); the qits CLI has no command for it yet"
       qits-maintenance-service:
         getRepository: "landing show-maintenance-repository (ui); the qits CLI has no command for it yet"
