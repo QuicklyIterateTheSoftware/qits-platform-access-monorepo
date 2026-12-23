@@ -54,10 +54,6 @@
   $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001
   requestId  00000000-0000-4000-8000-000000000003
 
-==== $ qits targets login-check --target 00000000-0000-4000-8000-000000000001 (exit 0)
-  $ qits targets login-check --target 00000000-0000-4000-8000-000000000001
-  Accepted.
-
 ==== $ qits targets recalculate --target 00000000-0000-4000-8000-000000000001 (exit 0)
   releaseMemory.total            -
   releaseMemory.used             -

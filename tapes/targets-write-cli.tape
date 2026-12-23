@@ -4,7 +4,6 @@ state a connected target
 $ qits targets update --target 00000000-0000-4000-8000-000000000001 --reserved-workspace 2 --reserved-desk 1
 $ qits targets update --target 00000000-0000-4000-8000-000000000001 --name lab
 $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001
-$ qits targets login-check --target 00000000-0000-4000-8000-000000000001
 state a target sized by its memory
 $ qits targets recalculate --target 00000000-0000-4000-8000-000000000001
 state a target keeping a node mirror

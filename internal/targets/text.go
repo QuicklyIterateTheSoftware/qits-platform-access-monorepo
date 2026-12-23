@@ -83,6 +83,33 @@ var signInText = index.Command{
 	},
 }
 
+var loginCheckText = index.Command{
+	Command: "targets login-check",
+	Summary: "Check the logins of the targets now: each target's runner reads its claude and kimi login again. Without --target it asks every target that is connected and can run a workspace or a desk. It waits for the new results and prints one line per target.",
+	Notes: []string{
+		"RESULT says what came of it. CHECKED: the target reported a new login state. NO ANSWER: none came within --timeout, or the runner could not read the login; the other targets are printed all the same. SKIPPED: the target was not asked, and DETAIL says why: disconnected, not registered, or release-only.",
+		"Release-only: a target without a slot for a workspace or a desk needs no login. With --target it is checked too.",
+		"For each login that is ABSENT the command that signs it in stands below the table.",
+		"With --target, a disconnected target is refused: HTTP 409 TARGET_UNAVAILABLE.",
+		"-o json is a list in both forms, one object per target: id, name, result (CHECKED, NO_ANSWER or SKIPPED), detail, and login as in `qits targets list`, which is null unless the result is CHECKED.",
+	},
+	Examples: []string{
+		"qits targets login-check",
+		"qits targets login-check --target localhost",
+		"qits targets login-check --timeout 3m -o json",
+	},
+	ExitCodes: []string{
+		"Every target that was asked reported a new login state, also when a login is ABSENT; or there was none to ask.",
+		"The platform refused or cannot be reached, or a target that was asked has the result NO ANSWER.",
+		"Used wrongly, not signed in, or the session ended (run `qits login`).",
+	},
+	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:system"},
+	Args: []index.Arg{
+		{Key: "target", Name: "target", Options: []string{"--target"}, Type: "string", Label: "name|id", Completes: "targets list", Description: "The target's name or id. Left out: every target that is connected and can run a workspace or a desk."},
+		{Key: "timeout", Name: "timeout", Options: []string{"--timeout"}, Type: "string", Label: "duration", Default: "1m", Description: "How long to wait for the results: 90s, 3m or ISO-8601 (PT2M)."},
+	},
+}
+
 var dockerLogsText = index.Command{
 	Command: "targets docker logs",
 	Summary: "A container's log: either --target and its name, or --lease and the lease ends up on its own container.",

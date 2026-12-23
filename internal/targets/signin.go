@@ -17,7 +17,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// poll is the wait between two looks at a sign-in.
+// poll is the wait between two looks at a sign-in or a login check.
 var poll = 2 * time.Second
 
 var signIn = handwritten.Command{Command: signInText, Behaves: handwritten.Browser, Run: runSignIn}
@@ -40,14 +40,23 @@ func runSignIn(ctx context.Context, call *handwritten.Call) error {
 	case given == "":
 		return needed(ctx, call, harness)
 	}
-	limit, ok := operation.Duration(call.Text("timeout"))
-	if !ok {
-		return failure.Usagef("--timeout '%s' is not a duration. Write 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H).", call.Text("timeout"))
-	}
-	if limit <= 0 {
-		return failure.Usagef("--timeout must be longer than nothing, not '%s'.", call.Text("timeout"))
+	limit, err := timeout(call)
+	if err != nil {
+		return err
 	}
 	return (&attempt{call: call, target: given, harness: harness, renew: renew}).run(ctx, running, code, limit)
+}
+
+// timeout is --timeout.
+func timeout(call *handwritten.Call) (time.Duration, error) {
+	limit, ok := operation.Duration(call.Text("timeout"))
+	if !ok {
+		return 0, failure.Usagef("--timeout '%s' is not a duration. Write 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H).", call.Text("timeout"))
+	}
+	if limit <= 0 {
+		return 0, failure.Usagef("--timeout must be longer than nothing, not '%s'.", call.Text("timeout"))
+	}
+	return limit, nil
 }
 
 // attempt is one sign-in on one target.

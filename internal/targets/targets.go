@@ -22,6 +22,7 @@ func Commands() []handwritten.Command {
 		secret(createText, "declared"),
 		secret(rotateTokenText, "rotated the registration token of"),
 		signIn,
+		{Command: loginCheckText, Run: runLoginCheck},
 	}, docker()...)
 }
 

@@ -29,7 +29,7 @@
    │   healthcheck           Ask a connected target for a health check now. The result arrives with a later `q │
    │   leases                Leases, oldest first: filter by target, slot type (workspace, desk or release) or │
    │   list                  Every target, by name: its connection, version, slots, release memory, login, qua │
-   │   login-check           Ask a connected target to probe its credential volume's sign-in again. The result │
+   │   login-check           Check the logins of the targets now: each target's runner reads its claude and ki │
    │   maintenance           A target's maintenance windows. While a window holds a target, it is granted no n │
    │   recalculate           Work a target's slots total out again now, from its memory, the operator's slots  │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │

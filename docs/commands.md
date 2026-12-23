@@ -10,8 +10,8 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 250 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 86 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 249 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
@@ -396,7 +396,7 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets reset-mirror` | `POST /system/api/targets/{id}/node-mirror/reset` | - | none | no | - | write | generated | the mirror is an enum, in any case |
 | `targets greenlight` | `POST /system/api/targets/{id}/greenlight` | - | none | no | - | write | generated | the service takes the name |
 | `targets healthcheck` | `POST /system/api/targets/{id}/healthcheck` | - | none | no | - | write | generated | the service takes the name |
-| `targets login-check` | `POST /system/api/targets/{id}/login-check` | - | none | no | 202 without a body: json prints nothing | write | generated | the service takes the name |
+| `targets login-check` | `GET /system/api/targets`, or `GET /system/api/targets/{id}` with `--target` (polled); `POST /system/api/targets/{id}/login-check` per target | without `--target` each connected target that can run a workspace or a desk; `--timeout` is a client-side limit | none | yes: a list with id, name, result, detail and login per target | exit 1 when a target gave no new login state | write | hand-written | asks several targets and waits for their results; generated until qits-4998 |
 | `targets delete` | `DELETE /system/api/targets/{id}` | - | none | 204: json prints nothing | - | write | generated | the service takes the name |
 | `targets leases` | `GET /system/api/leases` | `--type` is slotType | none | no | - | write (should be read) | generated | each row has the target's name |
 | `targets leases show` | `GET /system/api/leases/{id}` | - | none | no | a non-uuid is refused before sending (the service answers 404) | write (should be read) | generated | - |
