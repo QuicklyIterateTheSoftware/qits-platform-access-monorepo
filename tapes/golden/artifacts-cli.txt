@@ -53,14 +53,16 @@
 ==== $ qits artifacts mirror repositories (exit 0)
   # the default caches
   $ qits artifacts mirror repositories
-  NAME     TYPE         UPSTREAM                        EVICTION WINDOW  CREATED AT
-  central  maven-proxy  https://repo1.maven.org/maven2  P90D             2026-01-01 00:00:00 UTC
-  golang   go-proxy     https://proxy.golang.org        P90D             2026-01-01 00:00:00 UTC
-  google   maven-proxy  https://maven.google.com        P90D             2026-01-01 00:00:00 UTC
-  hub      oci-mirror   docker.io                       P30D             2026-01-01 00:00:00 UTC
-  npmjs    npm-proxy    https://registry.npmjs.org      P30D             2026-01-01 00:00:00 UTC
-  quay     oci-mirror   quay.io                         P30D             2026-01-01 00:00:00 UTC
-  redhat   oci-mirror   registry.access.redhat.com      P30D             2026-01-01 00:00:00 UTC
+  NAME     TYPE               UPSTREAM                        EVICTION WINDOW  CREATED AT
+  central  maven-proxy        https://repo1.maven.org/maven2  P90D             2026-01-01 00:00:00 UTC
+  golang   go-proxy           https://proxy.golang.org        P90D             2026-01-01 00:00:00 UTC
+  google   maven-proxy        https://maven.google.com        P90D             2026-01-01 00:00:00 UTC
+  hf       huggingface-proxy  https://huggingface.co          P90D             2026-01-01 00:00:00 UTC
+  hub      oci-mirror         docker.io                       P30D             2026-01-01 00:00:00 UTC
+  npmjs    npm-proxy          https://registry.npmjs.org      P30D             2026-01-01 00:00:00 UTC
+  pypi     pypi-proxy         https://pypi.org/simple         P90D             2026-01-01 00:00:00 UTC
+  quay     oci-mirror         quay.io                         P30D             2026-01-01 00:00:00 UTC
+  redhat   oci-mirror         registry.access.redhat.com      P30D             2026-01-01 00:00:00 UTC
 
 ==== $ qits artifacts mirror upstreams (exit 0)
   $ qits artifacts mirror upstreams

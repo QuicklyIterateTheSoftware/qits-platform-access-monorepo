@@ -1,0 +1,249 @@
+package adhoc
+
+import (
+	"os"
+	"slices"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+)
+
+// parting starts two agents in one workspace and shows the second one.
+func parting(t *testing.T) (*bench, *person, chan error) {
+	b := newBench(t, echo)
+	p := newPerson(t, b)
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
+	p.types("\x1bOR")
+	eventually(t, "the list", func() bool { return p.sees("2 new agent") })
+	p.types("2")
+	eventually(t, "the second agent", func() bool { return p.sees("ready-command-agent-made-up") && p.sees("F3 agent 2 of 2") })
+	return b, p, done
+}
+
+func (p *person) forget() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.seen.Reset()
+}
+
+func (b *bench) there(agent string) (there, runs bool) {
+	b.cloud.do(func() {
+		if at := b.cloud.agents[agent]; at != nil {
+			there, runs = true, at.Running
+		}
+	})
+	return there, runs
+}
+
+func TestDeleteInTheList(t *testing.T) {
+	b, p, done := parting(t)
+	b.cloud.do(func() {
+		b.cloud.leftover = true
+		b.cloud.items = map[string]string{"qits-2": "VERIFIED", "qits-3": "DONE", "qits-4": "IMPLEMENTED"}
+	})
+	ask := func(up int) {
+		p.forget()
+		p.types("\x1bOR")
+		time.Sleep(50 * time.Millisecond)
+		p.types(strings.Repeat("\x1b[A", up) + "\x1b[3~")
+	}
+	// Another one than that which is shown. Esc keeps it, and no key gets
+	// past the question.
+	ask(1)
+	eventually(t, "the question", func() bool {
+		return p.sees("Delete adhoc-one with its checkout") && p.sees("qits-1 (IMPLEMENTING)") && p.sees("qits-4 (IMPLEMENTED)")
+	})
+	if p.sees("qits-2 (") || p.sees("qits-3 (") {
+		t.Error("finished work is named")
+	}
+	p.types("zz")
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x1b")
+	time.Sleep(100 * time.Millisecond)
+	if there, runs := b.there("agent-adhoc-one"); !there || !runs || strings.Contains(strings.Join(b.inside.data(), ""), "zz") {
+		t.Error(there, runs, b.inside.data())
+	}
+	p.types("\x1b") // the list
+	time.Sleep(100 * time.Millisecond)
+
+	// Work that would be lost needs another answer than Enter.
+	ask(1)
+	eventually(t, "the question again", func() bool { return p.sees("Delete adhoc-one with its checkout") })
+	p.types("\r")
+	eventually(t, "the refusal", func() bool { return p.sees("has work that is not pushed") && p.sees("f delete anyway") })
+	p.types("\r")
+	time.Sleep(50 * time.Millisecond)
+	if there, _ := b.there("agent-adhoc-one"); !there {
+		t.Error("Enter lost the work")
+	}
+	b.cloud.do(func() {
+		if len(b.cloud.patched) > 0 {
+			t.Error("unassigned, but the agent is still there:", b.cloud.patched)
+		}
+	})
+	p.types("f")
+	eventually(t, "that it is gone", func() bool { there, _ := b.there("agent-adhoc-one"); return !there && p.sees("adhoc-one is deleted") })
+	b.cloud.do(func() {
+		slices.Sort(b.cloud.patched)
+		if !slices.Equal(b.cloud.patched, []string{`qits-1 {"assignee":null}`, `qits-4 {"assignee":null}`}) {
+			t.Error(b.cloud.patched)
+		}
+		b.cloud.items["qits-8"] = "REFINED" // cannot be unassigned
+	})
+	p.types("\x1b")
+	time.Sleep(100 * time.Millisecond)
+	p.types("still here")
+	eventually(t, "the keys of the other", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "still here") })
+
+	// The last one takes the workspace along, and qits closes.
+	b.cloud.do(func() { b.cloud.leftover = false })
+	ask(0)
+	eventually(t, "the last question", func() bool { return p.sees("and workspace ws-7") })
+	p.types("\r")
+	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "No agent runs any more") || !strings.Contains(b.errs.String(), "still the assignee of qits-8") {
+		t.Error(err, b.errs)
+	}
+	if b.docker.box("qits-adhoc-ws-7") != nil {
+		t.Error("the container stays")
+	}
+}
+
+func TestDeleteTheOneThatIsShown(t *testing.T) {
+	b, p, done := parting(t)
+	b.cloud.do(func() { b.cloud.items = map[string]string{"qits-8": "REFINED"} }) // cannot be unassigned
+	before := b.dials()
+	p.types("\x1bOR")
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x1b[3~")
+	eventually(t, "the question", func() bool { return p.sees("Delete made-up with its checkout") })
+	p.types("y")
+	eventually(t, "the other agent", func() bool {
+		b.inside.mu.Lock()
+		defer b.inside.mu.Unlock()
+		return len(b.inside.dials) > before && slices.Contains(b.inside.dials[before:], "command-agent-adhoc-one")
+	})
+	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 ") })
+	p.forget()
+	_ = resizePty(p.ours, 130, 30) // draws all of it again
+	_ = syscall.Kill(os.Getpid(), syscall.SIGWINCH)
+	eventually(t, "what happened", func() bool { return p.sees("adhoc-one") && p.sees("still the assignee of qits-8") })
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x1d")
+	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
+		t.Error(err, b.errs)
+	}
+}
+
+// Quitting Claude shows the others, as stopping in the list does. After the
+// last one qits closes.
+func TestQuittingOneOfSeveral(t *testing.T) {
+	b, p, done := parting(t)
+	p.forget()
+	p.types("Q")
+	eventually(t, "the list", func() bool { return p.sees("made-up has ended") && p.sees("Delete ends it") })
+	eventually(t, "that it is stopped", func() bool { there, runs := b.there("agent-made-up"); return there && !runs })
+	before := b.dials()
+	p.types("1")
+	eventually(t, "the other agent", func() bool { return b.dials() > before })
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x1bOR")
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x1b[3~")
+	eventually(t, "the question", func() bool { return p.sees("s only stop it") })
+	b.cloud.do(func() { delete(b.cloud.commands, "agent-adhoc-one") })
+	p.types("s")
+	eventually(t, "that it is stopped too", func() bool { there, runs := b.there("agent-adhoc-one"); return there && !runs })
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Error(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("qits stays open with nobody left")
+	}
+}
+
+func TestOnlyTheOwnAgentsHereCanBeDeleted(t *testing.T) {
+	a := &agent{crew: newCrew(t.Context(), nil)}
+	a.crew.at = placed{ID: "x", Workspace: "ws-1"}
+	a.gather([]placed{{ID: "x", Name: "qits-9", Workspace: "ws-1", Platform: true, Running: true}}, true)
+	if a.part(t.Context(), 0); a.crew.parting != "" || !strings.Contains(a.head.news, "ends its own agents") {
+		t.Error(a.head.news)
+	}
+	a.gather([]placed{{ID: "x", Name: "adhoc-x", Workspace: "ws-1", Host: "laptop", Running: true}}, true)
+	if a.part(t.Context(), 0); a.crew.parting != "" || !strings.Contains(a.head.news, "only be deleted on laptop") {
+		t.Error(a.head.news)
+	}
+}
+
+// A draft keeps its workspace from being replaced, also while an agent of
+// another workspace is shown. It counts until it is sent or its agent goes.
+func TestADraftCountsBehindAnotherAgent(t *testing.T) {
+	quick(t)
+	b := newBench(t, nobody)
+	w := b.workspace(t, "ws-7", "l1")
+	a := &agent{crew: newCrew(t.Context(), nil), input: make(chan []byte, 8)}
+	a.crew.w, a.crew.at = w, placed{ID: "x", Workspace: "ws-7"}
+	a.draft([]byte("half"))
+	a.crew.w, a.crew.at = nil, placed{ID: "far", Workspace: "ws-9", Platform: true}
+	a.draft([]byte("text")) // the platform's own
+	if err := os.Remove(w.file(".typing")); err != nil {
+		t.Fatal(err)
+	}
+	a.crew.touched = time.Time{}
+	if a.tellDrafts(); !w.typing() || len(a.crew.drafts) != 1 {
+		t.Error("the draft is forgotten", a.crew.drafts)
+	}
+	a.crew.parting = "x"
+	a.crew.agents = []placed{{ID: "x"}, {ID: "y", Running: true}}
+	a.crew.looking = true
+	a.parted(t.Context(), parted{of: placed{ID: "x", Workspace: "ws-7"}, stopped: true})
+	_ = os.Remove(w.file(".typing"))
+	a.crew.touched = time.Time{}
+	if a.tellDrafts(); w.typing() {
+		t.Error("the agent is stopped, its draft still counts")
+	}
+}
+
+// The question is about the workspace where Delete was pressed. When the
+// terminal shows another one by the time of the answer, that one stays.
+func TestDeleteHitsItsOwnWorkspace(t *testing.T) {
+	b := newBench(t, nobody)
+	b.cloud.do(func() {
+		b.cloud.agents["x"] = &placed{ID: "x", Name: "adhoc-x", Project: "qits", Workspace: "ws-7", Lease: "l1", Running: true, Created: time.Now()}
+	})
+	own, other := b.workspace(t, "ws-7", "l1"), b.workspace(t, "ws-8", "l2")
+	for _, w := range []*workspace{own, other} {
+		if err := w.up(t.Context(), b.call, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l := &local{call: b.call, engine: own.engine, all: service{b.call.Platform}}
+	a := &agent{call: b.call, crew: newCrew(t.Context(), l), source: source{p: b.call.Platform, slug: "qits"}}
+	c := a.crew
+	c.looking = true
+	c.w, c.at = own, placed{ID: "x", Workspace: "ws-7"}
+	c.agents = []placed{{ID: "x", Name: "adhoc-x", Workspace: "ws-7", Running: true}}
+	c.opening = true
+	if a.part(t.Context(), 0); c.parting != "" {
+		t.Fatal("asks while the terminal is about to show another one")
+	}
+	c.opening = false
+	a.part(t.Context(), 0)
+	c.w, c.at, a.source = other, placed{ID: "z", Workspace: "ws-8"}, source{}
+	a.parted(t.Context(), <-c.partings)
+	a.reply(t.Context(), token{raw: []byte("\r"), key: "enter"})
+	if out := <-c.partings; out.err != nil || out.items != nil || !out.last {
+		t.Fatalf("%+v", out)
+	}
+	if b.docker.box(own.name) != nil {
+		t.Error("the container of the deleted agent stays")
+	}
+	if box := b.docker.box(other.name); box == nil || !box.running {
+		t.Error("the other workspace is cleared")
+	}
+}

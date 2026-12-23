@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-23T15:45:37Z",
+ "madeAt": "2026-12-23T16:37:39Z",
  "services": [
   {
    "service": "certificates",
@@ -17,7 +17,7 @@
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"aa365da4107b4b4171233e5fbd07b21d189664b9033b55ab0c6fa9b6b7eb3b9d\"",
+   "etag": "\"54fd5b180a65e754a33f8e37b49f724a58bc5a6cfb2eeb2d65bf5c5a491ff150\"",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -942,12 +942,12 @@
   {
    "service": "dns",
    "specVersion": "1",
-   "etag": "\"5c4c247b0db2d9d38d718e4b3af93e9dea4a762bc427bd4527c60bd5801f2577\"",
+   "etag": "\"14ca8ae6a5dba27a2ff46d6bb03a2adf9a0806dbcc8af5271007feac1300fe39\"",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
      "notes": [
-      "The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. A private name answers the service's own address (target service); a public name answers the node (target node).",
+      "The views: overlay (port 53) answers containers on qits-private; tunnel (port 5300) answers WireGuard peers through 100.96.0.1. The name sources that a project's wrapper lists give its names, and each says what its name answers: a service's own address, the node, stated addresses or another name.",
       "qits-dns is a private app: on a workstation it answers through `qits network-access up`."
      ]
     }
@@ -955,7 +955,7 @@
    "commands": [
     {
      "command": "dns records",
-     "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node or service) and where that came from (platform or deployment), and what it answers in the public zone, the tunnel view and the overlay view.",
+     "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node, service, addresses or cname) and where that came from (platform or source), and what it answers in the public zone, the tunnel view and the overlay view.",
      "notes": [
       "An answer is \"A <address>[,...]\", \"CNAME <name>\", or an rcode (SERVFAIL until the service has read its events once). An empty zone answer means nothing is written for the name.",
       "HTTP 503: the service has not read its projection yet; try again shortly."
@@ -2220,7 +2220,7 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"b16aa387487ac9753348001b7e55dd6aa04f2ede85e2c2c2ea5232bd76ac889e\"",
+   "etag": "\"3330570d975a46961e1e473fcc77ea231e1457c8587d9d938145d39846f9f4d9\"",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3121,7 +3121,7 @@
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
-   "etag": "\"0049916bb3947456085ca47cfb105a7de63b07643e29457bebc9ea45c045c345\"",
+   "etag": "\"f89fbdddb6fd85fc84b039422e0b1216ba10987a1f37b70a36d8a9ddf03dc7b8\"",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -4152,7 +4152,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"12387202e62578f4b7a83824a69a99d0ad9e3be48e8b1ab9e01f47cbe3de1595\"",
+   "etag": "\"81ed040151c7af61fbef244fdaa3a8cc067350e4b68506b008fe0b2398cf9aae\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -4216,7 +4216,7 @@
       "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. `status` names the moves open from where an item stands.",
       "--entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
       "Reading takes qits:admin or qits:agent; so does writing. An agent writes only in its own project.",
-      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser; an agent credential is refused (HTTP 409).",
+      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. While the project sets front_desk.delivery.start_refined, its delivery desk may do it too, and a project agent on an item assigned to it. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. Any other agent credential is refused (HTTP 409).",
       "An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: `qits work list --project <project> --archetype ISSUE --status OPEN`. Comment with `qits work comment create`."
      ]
     },
@@ -7457,7 +7457,7 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"7bc9a26c37d2f610e5581ddadb53efb698c1dc0127aecab31facc1b36547cbad\"",
+   "etag": "\"a4247daaeed49e51d71cee3931422318bae54a990c4bf0bd2fcf195025ca1372\"",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -7984,7 +7984,7 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"08d07851a01f345badcf857587cf32f922b6009b7cba534676d7e01b92b31bf2\"",
+   "etag": "\"c079d5f4b144c7ce673bf7733926ea823bc6c660b8890e9a5e85bacbcd003ef4\"",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -11011,6 +11011,7 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
+   "etag": "\"afa513053750ef303e7f77da72eeea24d0df5cd796cacec93d5c2646bdbefbf2\"",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -14010,7 +14011,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"5f27fb2a3984b3264d139662b8c3faaceae8389a2ddd30a79ebf6c591c570838\"",
+   "etag": "\"669aec419ed4491eac362c0d2dd9485dbb4434473c405534cd928aa6ddd331db\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

@@ -158,7 +158,7 @@ func TestTheHead(t *testing.T) {
 	want := " adhoc-a   F1 1 work   F2 0 rr\n" +
 		"  qits-1   IMPLEMENTING  a title that is much lon…\n" +
 		"  qits-20  DONE          a title that is much lon…\n" +
-		"── click an id to open it ────────────────────────"
+		"── click an id to open it · Esc back ─────────────"
 	if got := plain(h.render(50, 30)); got != want || h.height != 4 {
 		t.Errorf("%s", got)
 	}
@@ -370,5 +370,24 @@ func TestWhichWorkHasEnded(t *testing.T) {
 		if slices.Contains(endedWork, status) != ended {
 			t.Errorf("%s: want ended %v", status, ended)
 		}
+	}
+}
+
+// Esc closes an open list. Only without one does it reach the harness, which
+// it interrupts.
+func TestEscapeClosesTheList(t *testing.T) {
+	a := &agent{input: make(chan []byte, 8)}
+	escape := []token{{raw: []byte("\x1b"), key: "escape"}}
+	for _, open := range []string{"f1", "f2", "ctrl-f1", "ctrl-f2"} {
+		a.press(t.Context(), []token{{key: open}})
+		if a.head.open == noTile {
+			t.Fatal(open, "opens nothing")
+		}
+		if a.press(t.Context(), escape); a.head.open != noTile || a.head.focused || len(a.input) != 0 {
+			t.Error(open, a.head.open, a.head.focused, len(a.input))
+		}
+	}
+	if a.press(t.Context(), escape); len(a.input) != 1 {
+		t.Error("Esc does not reach the harness")
 	}
 }

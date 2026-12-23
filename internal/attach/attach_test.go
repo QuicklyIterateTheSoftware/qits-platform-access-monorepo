@@ -172,7 +172,7 @@ func TestInATerminal(t *testing.T) {
 		ended, err := Run(ctx, &handwritten.Call{In: program, Terminal: true, Out: &out, Err: &errs, Platform: &platform.Platform{Env: s.Env()}}, target)
 		over <- outcome{ended, err}
 	}()
-	next(`{"cols":90,"rows":24,"type":"resize"}`)
+	next(`{"cols":90,"rows":24,"type":"resize","viewer":"terminal"}`)
 	fmt.Fprint(person, "ls\r\x03") // Ctrl-C is the other side's
 	next(`{"data":"ls\r\u0003","type":"data"}`)
 	person.WriteString("a\xc3") // a character may come in two reads
@@ -181,10 +181,10 @@ func TestInATerminal(t *testing.T) {
 	next(`{"data":"é","type":"data"}`)
 	size(t, person, 100, 30)
 	_ = syscall.Kill(os.Getpid(), syscall.SIGWINCH)
-	next(`{"cols":100,"rows":30,"type":"resize"}`)
+	next(`{"cols":100,"rows":30,"type":"resize","viewer":"terminal"}`)
 	drop <- true
 	next("StatusCode(-1)")
-	next(`{"cols":100,"rows":30,"type":"resize"}`)
+	next(`{"cols":100,"rows":30,"type":"resize","viewer":"terminal"}`)
 	fmt.Fprint(person, "x\x1dnever sent")
 	next(`{"data":"x","type":"data"}`)
 	next("StatusNormalClosure")
