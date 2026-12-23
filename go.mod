@@ -15,7 +15,7 @@ require (
 	golang.org/x/term v0.46.0
 	golang.org/x/text v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
-	qits.wohlben.eu/qits-artifacts-goservice-golden-masters v0.20261222.231753
+	qits.wohlben.eu/qits-artifacts-goservice-golden-masters v0.20261223.153326
 	qits.wohlben.eu/qits-deployments-goservice-golden-masters v0.20261223.144251
 	qits.wohlben.eu/qits-egress-golden-masters v0.20261223.61834
 	qits.wohlben.eu/qits-events-golden-masters v0.20261223.61331
