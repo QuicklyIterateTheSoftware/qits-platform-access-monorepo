@@ -199,7 +199,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	if shown {
 		c.leave()
 		a.wait = nil
-		c.at = placed{Workspace: p.of.Workspace, Host: p.of.Host}
+		c.at = placed{Workspace: p.of.Workspace, Host: p.of.Host, Admin: p.of.Admin}
 		if p.last {
 			c.w, c.at = nil, placed{}
 		}

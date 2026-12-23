@@ -36,6 +36,7 @@ type placed struct {
 	Outdated  bool      // the daemon is connected, and older than that
 	Waiting   time.Time // since when its harness has nothing to do; zero while it works
 	Created   time.Time
+	Admin     bool // its token also holds qits:admin-agent; it never changes
 	Work      []string
 	Used      time.Time
 	Pushes    []push // the newest last
@@ -55,6 +56,15 @@ type wanted struct {
 	Name      string `json:"name,omitempty"`        // "" is a made-up one
 	Workspace string `json:"workspaceId,omitempty"` // "" is a new one
 	Work      string `json:"workId,omitempty"`
+	Admin     bool   `json:"admin,omitempty"`
+}
+
+// label is the name in a list.
+func (one placed) label() string {
+	if one.Admin {
+		return one.Name + " (admin)"
+	}
+	return one.Name
 }
 
 // workspaces are the calls. An agent is its id or its name.
@@ -111,7 +121,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 			}
 		}
 	}
-	at.Unheard = v.Text("messageUnheard") == "true"
+	at.Unheard, at.Admin = v.Text("messageUnheard") == "true", v.True("admin")
 	at.Daemon, at.Image, at.Outdated = line("workspace.daemonVersion"), line("workspace.imageVersion"), v.True("workspace.daemonOutdated")
 	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {

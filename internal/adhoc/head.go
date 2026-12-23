@@ -23,6 +23,7 @@ const (
 // the tile that is on.
 type head struct {
 	name       string
+	admin      bool   // it is an admin agent
 	landing    string // the address of the landing app
 	lists      lists
 	loaded     bool
@@ -143,6 +144,9 @@ func (h *head) render(width, height int) []string {
 	h.spots, h.links = nil, nil
 	line := &strip{width: width}
 	line.put(bar+strong, " "+h.name+" ")
+	if h.admin {
+		line.put("\x1b[48;5;94;38;5;231m", " admin ")
+	}
 	put := func(which int, text, alarm string) {
 		line.put(bar, " ")
 		style := "\x1b[48;5;239;38;5;252m"

@@ -299,6 +299,7 @@ type cloud struct {
 	refusal  int    // the status that refuses each replacement, 0 for none
 	why      string // its code
 	replaced int    // how often it was asked to replace
+	before   bool   // qits-workspaces is that of before qits-5065
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -330,7 +331,7 @@ func (c *cloud) view(at *placed) map[string]any {
 	if at.Running {
 		state, status = "RUNNING", "QUEUED"
 	}
-	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "sessionId": text(at.Session), "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
+	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
 		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": c.daemon != "",
 			"daemonVersion": text(c.daemon), "imageVersion": c.image, "daemonOutdated": c.daemon != "" && c.daemon != c.image}}
@@ -425,7 +426,10 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(200, map[string]string{"id": id, "state": c.leases[id]})
 	case r.URL.Path == adhocPath && r.Method == http.MethodPost:
-		var body struct{ ProjectID, Name, WorkspaceID, WorkID string }
+		var body struct {
+			ProjectID, Name, WorkspaceID, WorkID string
+			Admin                                bool
+		}
 		_ = json.Unmarshal(raw, &body)
 		if c.stopping > 0 {
 			c.stopping--
@@ -435,12 +439,16 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if body.Name == "" {
 			body.Name = "made-up"
 		}
-		at := &placed{Created: time.Now(), ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Workspace: body.WorkspaceID}
+		at := &placed{Created: time.Now(), ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Workspace: body.WorkspaceID, Admin: body.Admin && !c.before}
 		if at.Workspace == "" {
 			at.Workspace = fmt.Sprintf("ws-%d", 7+len(c.agents))
 		}
 		for _, other := range c.agents {
 			if other.Workspace == at.Workspace {
+				if other.Admin != at.Admin {
+					answer(409, map[string]string{"code": "ADHOC_ADMIN_APART", "message": "Workspace " + at.Workspace + " is of the other kind."})
+					return
+				}
 				at.Lease = other.Lease
 			}
 		}
