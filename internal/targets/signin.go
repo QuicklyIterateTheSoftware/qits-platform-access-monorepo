@@ -25,6 +25,7 @@ var signIn = handwritten.Command{Command: signInText, Behaves: handwritten.Brows
 func runSignIn(ctx context.Context, call *handwritten.Call) error {
 	given, harness := call.Text("target"), strings.ToLower(call.Text("harness"))
 	running, code := call.Text("sign-in"), call.Text("code")
+	renew := call.On("renew")
 	switch {
 	case code != "" && running == "":
 		return failure.Usagef("--code needs --sign-in: it posts the code to a sign-in already running.")
@@ -32,6 +33,10 @@ func runSignIn(ctx context.Context, call *handwritten.Call) error {
 		return failure.Usagef("--harness must be claude or kimi, not '%s'.", call.Text("harness"))
 	case given == "" && running != "":
 		return failure.Usagef("--sign-in needs --target: it resumes a sign-in on one target.")
+	case renew && running != "":
+		return failure.Usagef("--renew goes without --sign-in: it starts a sign-in, and --sign-in resumes one.")
+	case renew && given == "":
+		return failure.Usagef("--renew needs --target: it renews the login on one target.")
 	case given == "":
 		return needed(ctx, call, harness)
 	}
@@ -42,13 +47,14 @@ func runSignIn(ctx context.Context, call *handwritten.Call) error {
 	if limit <= 0 {
 		return failure.Usagef("--timeout must be longer than nothing, not '%s'.", call.Text("timeout"))
 	}
-	return (&attempt{call: call, target: given, harness: harness}).run(ctx, running, code, limit)
+	return (&attempt{call: call, target: given, harness: harness, renew: renew}).run(ctx, running, code, limit)
 }
 
 // attempt is one sign-in on one target.
 type attempt struct {
 	call                  *handwritten.Call
 	target, name, harness string
+	renew                 bool     // sign in again although the login is there
 	seen                  []string // what was printed already
 }
 
@@ -62,31 +68,42 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 	if err != nil {
 		return err
 	}
-	if l.name = t.Cell("name"); t.Text("login."+l.harness) == "PRESENT" {
+	// A sign-in to resume may renew a login that is there, so it is looked at first.
+	if l.name = t.Cell("name"); running == "" && !l.renew && t.Text("login."+l.harness) == "PRESENT" {
 		fmt.Fprintf(l.call.Out, "%s is already signed in.\n", l.name)
 		return nil
+	}
+	if l.renew && l.harness == "claude" {
+		fmt.Fprintln(l.call.Out, "The claude login is shared: this one sign-in renews it for every target.")
 	}
 	deadline := time.Now().Add(limit)
 	at := func(id string) string { return answer.Path("/sign-ins/{}", id) }
 	var now *answer.Value
-	switch {
-	case running == "":
-		now, err = l.ask(ctx, http.MethodPost, "/sign-ins", map[string]any{"harness": l.harness})
-	case code == "":
+	if running == "" {
+		body := map[string]any{"harness": l.harness}
+		if l.renew {
+			body["renew"] = true
+		}
+		now, err = l.ask(ctx, http.MethodPost, "/sign-ins", body)
+	} else {
 		now, err = l.ask(ctx, http.MethodGet, at(running), nil)
-	default:
-		now, err = l.ask(ctx, http.MethodPost, at(running)+"/code", map[string]any{"code": code})
+		// A sign-in that has ended takes no code: its state is the answer.
+		if err == nil && code != "" && !ended(now.Text("state")) {
+			now, err = l.ask(ctx, http.MethodPost, at(running)+"/code", map[string]any{"code": code})
+		}
 	}
 	in := bufio.NewReader(l.call.In)
 	for err == nil {
 		running = now.Text("signInId")
 		state := now.Text("state")
-		l.say("url", now, "Open this URL in a browser and sign in:\n  %s\n")
-		l.say("userCode", now, "Enter the code %s there.\n")
+		if !ended(state) {
+			l.say("url", now, "Open this URL in a browser and sign in:\n  %s\n")
+			l.say("userCode", now, "Enter the code %s there.\n")
+		}
 		switch {
 		case state == "SUCCEEDED":
 			return l.wait(ctx, deadline)
-		case slices.Contains([]string{"FAILED", "EXPIRED", "CANCELLED"}, state):
+		case ended(state):
 			return failure.Failedf("Sign-in for %s %s%s.", l.name, state, after(": ", now, "detail"))
 		case state == "AWAITING_CODE" && l.harness == "claude" && code == "":
 			// It stays in this state until the runner has the code, so the code is asked for once.
@@ -111,6 +128,11 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 	return err
 }
 
+// ended says whether a sign-in in this state changes no more.
+func ended(state string) bool {
+	return slices.Contains([]string{"SUCCEEDED", "FAILED", "EXPIRED", "CANCELLED"}, state)
+}
+
 // say prints a field of the sign-in the first time it is there.
 func (l *attempt) say(field string, now *answer.Value, sentence string) {
 	if now.Text(field) != "" && !slices.Contains(l.seen, field) {
@@ -127,7 +149,11 @@ func (l *attempt) wait(ctx context.Context, deadline time.Time) error {
 		case err != nil:
 			return err
 		case state == "PRESENT":
-			fmt.Fprintf(l.call.Out, "%s is signed in.\n", l.name)
+			if l.renew && l.harness == "claude" {
+				fmt.Fprintf(l.call.Out, "The shared claude login is renewed (signed in on %s).\n", l.name)
+			} else {
+				fmt.Fprintf(l.call.Out, "%s is signed in.\n", l.name)
+			}
 			return nil
 		case !time.Now().Before(deadline):
 			return failure.Failedf("Target %s is still %s after %s.", l.name, state, l.call.Text("timeout"))

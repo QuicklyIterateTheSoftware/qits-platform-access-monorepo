@@ -384,6 +384,10 @@ allowed:
     why: what follows -- is the command in the container; Go keeps the bytes of its output in a pipe
     ticket: qits-4393
   - command: targets sign-in
+    is: '(help: only Go has (--renew|example qits targets sign-in .*--renew)|mcp: only Go has renew: boolean.*)'
+    why: --renew renews a login that is present; only Go has it
+    ticket: qits-4997
+  - command: targets sign-in
     is: 'json: Go prints text, Java (text|JSON)'
     why: it prints sentences with -o json too, and Go has shorter ones
     ticket: qits-4393
