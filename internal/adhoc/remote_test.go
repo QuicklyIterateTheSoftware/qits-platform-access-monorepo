@@ -167,7 +167,7 @@ func (p *person) types(text string) { _, _ = p.ours.WriteString(text) }
 func echo(b *bench, command string, s *websocket.Conn) {
 	tell(s, "\x1b[?2004h\x1b[c\x07ready-"+command)
 	if b.inside.read(s, "Q") {
-		b.cloud.do(func() { delete(b.cloud.commands, strings.TrimPrefix(command, "command-")) })
+		b.cloud.do(func() { delete(b.cloud.commands, strings.TrimPrefix(strings.TrimPrefix(command, "command-"), "resumed-")) })
 		_ = s.Close(websocket.StatusNormalClosure, "")
 	}
 }

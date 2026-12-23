@@ -288,6 +288,11 @@ type cloud struct {
 	alone    []string       // the ids that were read one by one
 	events   []any          // the log
 	live     string         // the stream, before it stays quiet
+	daemon   string         // the version of the connected daemon, "" for none
+	image    string         // the version of a new lease
+	refusal  int            // the status that refuses each replacement, 0 for none
+	why      string         // its code
+	replaced int            // how often it was asked to replace
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -321,7 +326,8 @@ func (c *cloud) view(at *placed) map[string]any {
 	}
 	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "sessionId": text(at.Session), "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
-		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": false}}
+		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": c.daemon != "",
+			"daemonVersion": text(c.daemon), "imageVersion": c.image, "daemonOutdated": c.daemon != "" && c.daemon != c.image}}
 }
 
 // ready gives the agent a lease that can be claimed.
@@ -449,6 +455,26 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch verb := parts[len(parts)-1]; {
+		case verb == "replace":
+			c.replaced++
+			if c.refusal != 0 {
+				answer(c.refusal, map[string]string{"code": c.why, "message": "no"})
+				return
+			}
+			old := at.Lease
+			c.leases[old] = stateEnded
+			c.daemon = c.image
+			next := fmt.Sprintf("lease-%d", len(c.leases)+1)
+			c.leases[next] = "QUEUED"
+			for _, other := range c.agents {
+				if other.Workspace == at.Workspace && other.Lease == old {
+					other.Lease = next
+					if c.commands[other.ID] != "" { // the new daemon resumes its session
+						c.commands[other.ID] = "resumed-" + other.ID
+					}
+				}
+			}
+			answer(200, c.view(at))
 		case verb == "start":
 			c.ready(at)
 			at.Session = "a session"
