@@ -86,6 +86,7 @@ type agent struct {
 	loading       bool
 	again         bool
 	detached      bool
+	crew          *crew // the agents of the workspace, nil without one
 }
 
 // open is a new pseudo terminal: ours, and the harness's end of it.
@@ -194,7 +195,7 @@ func run(ctx context.Context, call *handwritten.Call, s store, r *record, source
 		args = append(args, "--session-id", r.Session)
 	}
 	a := &agent{call: call, in: in, out: out, save: func() { _ = s.write(r) }, record: r, source: source, width: width, height: height,
-		input: make(chan []byte, 1024), own: map[string]time.Time{}, head: head{name: r.Name, landing: source.landing}}
+		own: map[string]time.Time{}, head: head{name: r.Name, landing: source.landing}}
 	for _, text := range r.Pending {
 		a.pending = append(a.pending, notice{text: text})
 	}
@@ -275,7 +276,7 @@ func (a *agent) show(ctx context.Context, hooks <-chan hooked) error {
 
 // renew begins an empty screen for the harness.
 func (a *agent) renew() {
-	next := newScreen(a.width, a.height-a.head.height)
+	next, to := newScreen(a.width, a.height-a.head.height), a.term
 	if a.screen != nil {
 		a.screen.quiet(a.out)
 		a.screen.Close()
@@ -287,7 +288,7 @@ func (a *agent) renew() {
 		for {
 			n, err := next.Read(buffer)
 			if n > 0 {
-				a.term.write(append([]byte(nil), buffer[:n]...))
+				to.write(append([]byte(nil), buffer[:n]...))
 			}
 			if err != nil {
 				return
@@ -298,13 +299,6 @@ func (a *agent) renew() {
 
 // loop is the only one that touches the agent.
 func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
-	output := a.term.pieces()
-	go func() {
-		for raw := range a.input {
-			a.term.write(raw)
-		}
-	}()
-	defer close(a.input)
 	typed := make(chan []byte, 64)
 	go func() {
 		for {
@@ -323,8 +317,29 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 	resized := make(chan os.Signal, 1)
 	signal.Notify(resized, syscall.SIGWINCH)
 	defer signal.Stop(resized)
-	loaded, events, connected := make(chan lists, 1), make(chan event, 64), make(chan error, 8)
-	following := false
+	// All of this is for the agent that is shown.
+	var (
+		mine      context.Context
+		leave     context.CancelFunc
+		output    <-chan piece
+		loaded    chan lists
+		events    chan event
+		connected chan error
+		following bool
+	)
+	begin := func() {
+		mine, leave = context.WithCancel(ctx)
+		output, a.input = a.term.pieces(), make(chan []byte, 1024)
+		loaded, events, connected = make(chan lists, 1), make(chan event, 64), make(chan error, 8)
+		following, a.loading, a.again = false, false, false
+		go func(to terminal, input <-chan []byte) {
+			for raw := range input {
+				to.write(raw)
+			}
+		}(a.term, a.input)
+	}
+	begin()
+	defer func() { leave(); close(a.input) }()
 	load := func() {
 		if a.loading {
 			a.again = true
@@ -332,9 +347,10 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		}
 		a.loading, a.again = true, false
 		known, shown := slices.Clone(a.record.Requests), a.head.lists.requests
-		go func() { loaded <- a.source.read(ctx, known, shown) }()
+		go func(from source, ctx context.Context, to chan<- lists) { to <- from.read(ctx, known, shown) }(a.source, mine, loaded)
 	}
 	load()
+	a.crew.look(ctx)
 	reload := time.NewTimer(reloadEvery)
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
@@ -364,8 +380,30 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			_, _ = a.screen.Write(piece.raw)
 			a.screen.flush(a.out)
 			paint()
+		case found := <-a.crew.found():
+			a.crew.looking = false
+			a.gather(found, true)
+			paint()
+		case next := <-a.crew.opened():
+			if next.try != a.crew.try { // the person has chosen another one since
+				continue
+			}
+			if next.err != nil {
+				a.head.news = safetext.Line(next.err.Error()) + " "
+			} else {
+				leave()
+				close(a.input)
+				a.turn(next.at)
+				begin()
+				load()
+			}
+			a.crew.look(ctx)
+			paint()
 		case raw := <-typed:
-			a.press(a.keys.feed(raw))
+			if a.crew != nil && !a.crew.opening {
+				a.head.news = ""
+			}
+			a.press(ctx, a.keys.feed(raw))
 			if a.detached {
 				return
 			}
@@ -376,7 +414,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			paint()
 		case <-escape:
 			escape = nil
-			a.press(a.keys.flush())
+			a.press(ctx, a.keys.flush())
 			paint()
 		case <-resized:
 			paint()
@@ -402,12 +440,14 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 				}
 				if !following {
 					following = true
-					go a.source.follow(ctx, cmp.Or(a.record.Seen, time.Now()), events, func(err error) {
-						select {
-						case connected <- err:
-						case <-ctx.Done():
-						}
-					})
+					go func(from source, ctx context.Context, since time.Time, events chan<- event, connected chan<- error) {
+						from.follow(ctx, since, events, func(err error) {
+							select {
+							case connected <- err:
+							case <-ctx.Done():
+							}
+						})
+					}(a.source, mine, cmp.Or(a.record.Seen, time.Now()), events, connected)
 				}
 			}
 			if a.again {
@@ -439,6 +479,9 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		case <-reload.C:
 			load()
 		case <-tick.C:
+			if a.crew != nil && time.Since(a.crew.looked) > lookEvery {
+				a.crew.look(ctx)
+			}
 			if a.placed {
 				if note := loginNote(a.call.Platform.Env); note != a.head.login {
 					a.head.login = note
@@ -542,11 +585,11 @@ func (a *agent) paint() {
 }
 
 // press takes the tokens of the person: a few are for the heading.
-func (a *agent) press(tokens []token) {
+func (a *agent) press(ctx context.Context, tokens []token) {
 	for _, t := range tokens {
 		switch {
 		case t.mouse != nil:
-			a.mouse(*t.mouse)
+			a.mouse(ctx, *t.mouse)
 		case t.key == "f1":
 			a.head.toggle(workTile, false)
 		case t.key == "f2":
@@ -555,12 +598,14 @@ func (a *agent) press(tokens []token) {
 			a.head.toggle(workTile, true)
 		case t.key == "ctrl-f2":
 			a.head.toggle(requestTile, true)
+		case t.key == "f3" && a.crew != nil:
+			a.showCrew(ctx)
 		case t.key == "ctrl-]" && a.placed:
 			a.detached = true
 			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
 		case a.head.focused:
-			a.choose(t)
+			a.choose(ctx, t)
 		default:
 			a.send(t.raw)
 		}
@@ -570,7 +615,13 @@ func (a *agent) press(tokens []token) {
 func (a *agent) send(raw []byte) { a.input <- raw }
 
 // choose takes a key for the list.
-func (a *agent) choose(t token) {
+func (a *agent) choose(ctx context.Context, t token) {
+	if a.head.open == agentTile {
+		if n := digit(t.raw); n > 0 {
+			a.pick(ctx, n-1)
+			return
+		}
+	}
 	switch t.key {
 	case "up":
 		a.head.move(-1)
@@ -586,7 +637,14 @@ func (a *agent) choose(t token) {
 		a.head.move(1 << 20)
 	case "escape":
 		a.head.focused = false
+		if a.head.open == agentTile {
+			a.head.open = noTile
+		}
 	case "enter":
+		if a.head.open == agentTile {
+			a.pick(ctx, a.head.selected)
+			return
+		}
 		a.browse(a.head.selected)
 	case "":
 		if list := a.head.entries(); string(t.raw) == " " && a.head.selected < len(list) && qualified.MatchString(list[a.head.selected].id) {
@@ -602,7 +660,7 @@ func (a *agent) browse(entry int) {
 	}
 }
 
-func (a *agent) mouse(m mouse) {
+func (a *agent) mouse(ctx context.Context, m mouse) {
 	above := m.row <= a.head.height
 	switch {
 	case m.press():
@@ -617,7 +675,11 @@ func (a *agent) mouse(m mouse) {
 	switch {
 	case m.press() && above:
 		if spot, ok := a.head.at(m); ok && m.button&3 == 0 {
-			if spot.row == 1 {
+			if spot.row == 1 && spot.tile == agentTile {
+				a.showCrew(ctx)
+			} else if spot.tile == agentTile {
+				a.pick(ctx, spot.entry)
+			} else if spot.row == 1 {
 				a.head.toggle(spot.tile, a.head.focused && a.head.open == spot.tile)
 			} else {
 				a.browse(spot.entry)

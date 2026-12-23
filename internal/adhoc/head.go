@@ -8,11 +8,12 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// The two tiles.
+// The tiles.
 const (
 	noTile = iota
 	workTile
 	requestTile
+	agentTile
 )
 
 // head is the heading over the harness: one line, and below it the list of
@@ -23,9 +24,14 @@ type head struct {
 	lists   lists
 	loaded  bool
 	offline bool
-	note    string // in place of all other news
-	login   string // what is wrong with Claude's login
-	waiting int    // notices the harness has not had
+	note    string  // in place of all other news
+	login   string  // what is wrong with Claude's login
+	waiting int     // notices the harness has not had
+	news    string  // of an agent that is to be shown, until the next key
+	crew    []entry // the agents of the workspace
+	agents  int     // how many there are
+	number  int     // of the one that is shown, 0 when there is no workspace
+	calls   bool    // another one has finished and the person has not looked yet
 
 	open     int  // the tile
 	focused  bool // the keys go to the list
@@ -61,6 +67,8 @@ func (h *head) entries() []entry {
 		return h.lists.work
 	case requestTile:
 		return h.lists.requests
+	case agentTile:
+		return h.crew
 	}
 	return nil
 }
@@ -95,6 +103,18 @@ func (h *head) render(width, height int) []string {
 	h.spots, h.links = nil, nil
 	line := &strip{width: width}
 	line.put(bar+strong, " "+h.name+" ")
+	put := func(which int, text, alarm string) {
+		line.put(bar, " ")
+		style := "\x1b[48;5;239;38;5;252m"
+		if h.open == which {
+			style = "\x1b[48;5;111;38;5;234m"
+		} else if alarm != "" {
+			style = alarm
+		}
+		from := line.used + 1
+		line.put(style, " "+text+" ")
+		h.spots = append(h.spots, spot{row: 1, from: from, to: line.used, tile: which})
+	}
 	tile := func(which int, key, noun string, list []entry) {
 		n, alarm := 0, false
 		for _, e := range list {
@@ -109,19 +129,25 @@ func (h *head) render(width, height int) []string {
 		if !h.loaded {
 			count = "…"
 		}
-		line.put(bar, " ")
-		style := "\x1b[48;5;239;38;5;252m"
-		if h.open == which {
-			style = "\x1b[48;5;111;38;5;234m"
-		} else if alarm {
+		style := ""
+		if alarm {
 			style = "\x1b[48;5;88;38;5;231m"
 		}
-		from := line.used + 1
-		line.put(style, " "+key+" "+count+" "+noun+" ")
-		h.spots = append(h.spots, spot{row: 1, from: from, to: line.used, tile: which})
+		put(which, key+" "+count+" "+noun, style)
 	}
 	tile(workTile, "F1", "work", h.lists.work)
 	tile(requestTile, "F2", "rr", h.lists.requests)
+	if h.number > 0 {
+		text := fmt.Sprintf("F3 agent %d", h.number)
+		if h.agents > 1 {
+			text += fmt.Sprintf(" of %d", h.agents)
+		}
+		style := ""
+		if h.calls {
+			style = "\x1b[48;5;28;38;5;231m"
+		}
+		put(agentTile, text, style)
+	}
 	right := ""
 	if h.waiting > 0 {
 		right = fmt.Sprintf("● %d for the agent ", h.waiting)
@@ -129,7 +155,7 @@ func (h *head) render(width, height int) []string {
 	if h.offline {
 		right = "platform not reachable "
 	}
-	if note := cmp.Or(h.note, h.login); note != "" {
+	if note := cmp.Or(h.news, h.note, h.login); note != "" {
 		right = note
 	}
 	line.fill(bar, safetext.Cells(right))
@@ -157,7 +183,7 @@ func (h *head) render(width, height int) []string {
 		if h.open == requestTile {
 			text = "No release requests yet. Those with a branch of this agent's items show up here."
 		}
-		if !h.loaded {
+		if !h.loaded || h.open == agentTile {
 			text = "Loading …"
 		}
 		line.put(reset+faint, "  "+text)
@@ -195,7 +221,9 @@ func (h *head) render(width, height int) []string {
 		out = append(out, line.end())
 	}
 	hint := " click an id to open it "
-	if h.focused {
+	if h.open == agentTile {
+		hint = " 1–9, 0 or Enter shows the agent · the others go on working · Esc back "
+	} else if h.focused {
 		hint = " ↑↓ choose · Enter opens it · Space puts the id into the prompt · Esc back to the agent "
 	}
 	if hidden := len(list) - (last - h.top); hidden > 0 {

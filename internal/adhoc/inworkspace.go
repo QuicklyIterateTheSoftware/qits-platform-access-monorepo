@@ -278,18 +278,17 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	if err != nil {
 		return err
 	}
-	kept, r := l.record(at, from)
-	a := &agent{call: call, in: in, out: out, save: kept, record: r, source: from, placed: true, width: width, height: height,
-		input: make(chan []byte, 1024), head: head{name: at.Name, landing: from.landing}}
-	a.head.render(width, height)
+	at.Command = command
 	shown, leave := context.WithCancel(ctx)
 	defer leave()
-	there := attachTo(shown, w, at.ID, command, width, height-a.head.height)
-	a.term = there
+	a := &agent{call: call, in: in, out: out, source: from, placed: true, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: newCrew(shown, l, w)}
+	a.turn(at)
 	if err := a.show(shown, nil); err != nil {
 		return err
 	}
 	leave()
+	there := a.crew.term
+	at = a.crew.at // the one that was shown last
 	switch {
 	case a.detached || ctx.Err() != nil:
 		call.Warn("Detached: %s keeps running in workspace %s.", at.Name, w.id)

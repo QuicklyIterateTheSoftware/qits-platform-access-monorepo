@@ -19,16 +19,19 @@ import (
 // placed is an ad-hoc agent and where it is.
 type placed struct {
 	ID        string
-	Name      string // also the assignee of its work items
-	Project   string // slug
-	Session   string // of its harness, "" before the first one
-	Workspace string // its label, such as ws-18
-	Lease     string // to claim; "" for a stopped workspace
-	Host      string // the machine that runs the workspace
-	Running   bool   // from its start until its stop
-	Command   string // of its harness in the daemon, once it runs
-	Phase     string // on the way there
-	Problem   string // why its harness or its workspace did not start
+	Name      string    // also the assignee of its work items
+	Project   string    // slug
+	Session   string    // of its harness, "" before the first one
+	Workspace string    // its label, such as ws-18
+	Lease     string    // to claim; "" for a stopped workspace
+	Host      string    // the machine that runs the workspace
+	Running   bool      // from its start until its stop
+	Command   string    // of its harness in the daemon, once it runs
+	Phase     string    // on the way there
+	Problem   string    // why its harness or its workspace did not start
+	Activity  string    // of its harness: IDLE, BUSY, WAITING or ENDED
+	Waiting   time.Time // since when its harness has nothing to do; zero while it works
+	Created   time.Time
 	Work      []string
 	Used      time.Time
 }
@@ -78,13 +81,17 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 	}
 	line := func(name string) string { return safetext.Line(v.Text(name)) }
 	at := placed{ID: line("agentId"), Name: line("name"), Project: line("projectSlug"), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
-		Lease: line("workspace.leaseId"), Host: line("workspace.host"), Running: v.Text("runState") == "RUNNING", Command: line("commandId"), Phase: line("phase"),
+		Lease: line("workspace.leaseId"), Host: line("workspace.host"), Running: v.Text("runState") == "RUNNING", Command: line("commandId"), Phase: line("phase"), Activity: line("activity"),
 		Problem: cmp.Or(line("startRefusal"), line("workspace.runtimeError"))}
 	for _, name := range []string{"createdAt", "lastActivityAt"} {
 		if when, err := time.Parse(time.RFC3339, v.Text(name)); err == nil {
 			at.Used = when
+			if name == "createdAt" {
+				at.Created = when
+			}
 		}
 	}
+	at.Waiting, _ = time.Parse(time.RFC3339, v.Text("waitingSince"))
 	for _, item := range v.Items("workItems") {
 		at.Work = append(at.Work, safetext.Line(cmp.Or(item.Text("title"), item.Text("qualifiedId"))))
 	}

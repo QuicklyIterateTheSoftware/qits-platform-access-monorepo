@@ -347,7 +347,7 @@ func TestTheHeadDrawsNoControls(t *testing.T) {
 	}
 	for i, h := range []head{plain, bad} { // Space types an id, and nothing else
 		a := &agent{head: h, input: make(chan []byte, 2)}
-		a.choose(token{raw: []byte(" ")})
+		a.choose(t.Context(), token{raw: []byte(" ")})
 		if len(a.input) != 1-i {
 			t.Error(i, len(a.input))
 		}

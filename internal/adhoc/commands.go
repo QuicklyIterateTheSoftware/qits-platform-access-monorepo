@@ -28,8 +28,8 @@ import (
 )
 
 var (
-	keysNote  = "F1 shows the work items assigned to the agent, F2 its release requests; the same key hides them. A click on an id opens it in the browser. Ctrl-F1 and Ctrl-F2 also move the keys into the list: arrows choose, Enter opens, Space puts the id into the prompt, Esc goes back. Every other key goes to Claude."
-	leaveNote = "Ctrl-] detaches, and so does closing the terminal: the agent keeps running. Quitting Claude (/exit, or Ctrl-C twice) stops the agent. The container stops with its last agent. Its files and Claude's sessions stay on this machine."
+	keysNote  = "F1 shows the work items assigned to the agent, F2 its release requests; the same key hides them. A click on an id opens it in the browser. Ctrl-F1 and Ctrl-F2 also move the keys into the list: arrows choose, Enter opens, Space puts the id into the prompt, Esc goes back. F3 shows the agents of the workspace: 1 to 9 and 0 show an agent, start a stopped one, or start a new one at the next free number. The others go on working. Every other key goes to Claude."
+	leaveNote = "Ctrl-] detaches, and so does closing the terminal: the agent keeps running. Quitting Claude (/exit, or Ctrl-C twice) stops the agent that is shown. The container stops with its last agent. Its files and Claude's sessions stay on this machine."
 	placeNote = "The agent runs in an ad-hoc workspace: a container of this machine's Docker with a checkout of the project. Several agents can share one, each with its own worktree. It uses the Claude login of this machine and cannot renew it: Claude here does that, or qits lets it do so."
 	newsNote  = "The platform tells the agent of failed builds, conflicts and releases of its branches, and of comments on its items. With --no-workspace this program does, while it runs; news of the last 24 hours that came while it was closed waits for it."
 	hereNote  = "--no-workspace needs no Docker: Claude Code then runs in the current folder, with your rights and your sign-in, and ends when the terminal closes."

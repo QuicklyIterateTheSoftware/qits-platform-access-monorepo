@@ -1,0 +1,131 @@
+package adhoc
+
+import (
+	"strings"
+	"testing"
+	"time"
+)
+
+func (b *bench) dials() int {
+	b.inside.mu.Lock()
+	defer b.inside.mu.Unlock()
+	return len(b.inside.dials)
+}
+
+func TestOneTerminalForSeveralAgents(t *testing.T) {
+	b := newBench(t, echo)
+	p := newPerson(t, b)
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") && p.sees("F3 agent 1 ") })
+
+	// The next free number starts one.
+	p.types("\x1bOR")
+	eventually(t, "the list", func() bool { return p.sees("1 adhoc-one ◂") && p.sees("2 new agent") })
+	p.types("7")                      // nobody
+	time.Sleep(50 * time.Millisecond) // else both numbers are one text
+	p.types("2")
+	eventually(t, "the second agent", func() bool { return p.sees("ready-command-agent-made-up") && p.sees("F3 agent 2 of 2") })
+	p.types("to-two")
+	eventually(t, "its keys", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "to-two") })
+	b.cloud.do(func() {
+		if one := b.cloud.agents["agent-adhoc-one"]; !one.Running || b.cloud.commands["agent-adhoc-one"] == "" {
+			t.Error("the first agent does not run any more")
+		}
+		b.cloud.agents["agent-adhoc-one"].Activity = "WAITING"
+	})
+
+	// Back to the first one, which waits.
+	p.types("\x1b[13~")
+	eventually(t, "its state", func() bool { return p.sees("waits for you") })
+	before := b.dials()
+	p.types("1")
+	eventually(t, "the first agent again", func() bool { return b.dials() > before })
+	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 of 2") })
+
+	// One that is stopped starts again.
+	b.cloud.do(func() {
+		b.cloud.agents["agent-made-up"].Running = false
+		delete(b.cloud.commands, "agent-made-up")
+	})
+	p.types("\x1bOR")
+	eventually(t, "the stopped one", func() bool { return p.sees("stopped") })
+	before = b.dials()
+	p.types("\x1b[50u") // 2, as the kitty protocol has it
+	eventually(t, "the second agent again", func() bool { return b.dials() > before })
+	time.Sleep(50 * time.Millisecond)
+
+	// The one that is shown ends; the other one goes on.
+	p.types("Q")
+	if err := <-done; err != nil {
+		t.Error(err)
+	}
+	b.cloud.do(func() {
+		if b.cloud.agents["agent-made-up"].Running || !b.cloud.agents["agent-adhoc-one"].Running {
+			t.Error("the wrong agent is stopped")
+		}
+	})
+	if box := b.docker.box("qits-adhoc-ws-7"); box == nil || !box.running {
+		t.Error("the container is gone")
+	}
+}
+
+func TestAnAgentThatCannotBeShown(t *testing.T) {
+	b := newBench(t, echo)
+	p := newPerson(t, b)
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
+	b.cloud.do(func() { b.cloud.silent, b.cloud.problem = true, "no room" })
+	p.types("\x1bOR")
+	eventually(t, "the list", func() bool { return p.sees("2 new agent") })
+	p.types("2")
+	eventually(t, "the reason", func() bool { return p.sees("The agent does not start: no room") })
+	p.types("still-one")
+	eventually(t, "the keys of the first", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "still-one") })
+	p.types("\x1d")
+	if err := <-done; err != nil || !strings.Contains(b.errs.String(), "adhoc-one keeps running") {
+		t.Error(err, b.errs)
+	}
+}
+
+func TestTheListOfAgents(t *testing.T) {
+	a := &agent{crew: &crew{known: map[string]time.Time{}, at: placed{ID: "j"}}}
+	var all []placed
+	for _, id := range strings.Split("abcdefghijk", "") {
+		all = append(all, placed{ID: id, Name: "adhoc-" + id, Running: true, Command: "c", Activity: "IDLE"})
+	}
+	all[1].Activity = "BUSY"
+	a.gather(all[:9], true)
+	if a.head.crew[9].id != "0 new agent" || a.head.crew[1].status != "working" || a.head.crew[0].status != "waits for you" || a.head.calls {
+		t.Errorf("%+v", a.head.crew)
+	}
+	a.gather(all, true)
+	if len(a.head.crew) != 11 || a.head.crew[9].id != "0 adhoc-j ◂" || a.head.crew[10].id != "· adhoc-k" || a.head.number != 10 {
+		t.Errorf("%+v", a.head.crew)
+	}
+	// One that finishes out of sight is news, until it is shown.
+	all[1].Activity, all[1].Waiting = "IDLE", time.Now()
+	all[9].Waiting = time.Now() // the person sees that one
+	a.gather(all, true)
+	if !a.head.calls || a.head.crew[1].status != "finished" || a.head.crew[9].status != "waits for you" || a.head.crew[0].status != "waits for you" {
+		t.Errorf("%+v", a.head.crew)
+	}
+	delete(a.crew.known, "b")
+	a.gather(all, true)
+	if a.head.calls {
+		t.Error("the person has seen it")
+	}
+	for key, want := range map[string]int{"1": 1, "9": 9, "0": 10, "\x1b[49u": 1, "\x1b[48u": 10, "a": 0, "12": 0, "\x1b[A": 0, "\r": 0, "": 0} {
+		if got := digit([]byte(key)); got != want {
+			t.Errorf("%q is %d, not %d", key, got, want)
+		}
+	}
+	for raw, want := range map[string]string{"\x1bOR": "f3", "\x1b[13~": "f3", "\x1b[[C": "f3", "\x1b[1;1R": "", "\x1b[3;7R": "", "\x1b[13;2u": ""} {
+		if got := keyOf([]byte(raw)); got != want {
+			t.Errorf("%q is %q, not %q", raw, got, want)
+		}
+	}
+}

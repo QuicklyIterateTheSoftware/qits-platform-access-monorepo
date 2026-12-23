@@ -319,8 +319,8 @@ func (c *cloud) view(at *placed) map[string]any {
 	if at.Running {
 		state, status = "RUNNING", "QUEUED"
 	}
-	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "sessionId": text(at.Session), "runState": state, "createdAt": "2026-01-01T00:00:00Z", "lastActivityAt": nil,
-		"commandId": text(c.commands[at.ID]), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
+	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "sessionId": text(at.Session), "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
+		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
 		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": false}}
 }
 
@@ -419,7 +419,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if body.Name == "" {
 			body.Name = "made-up"
 		}
-		at := &placed{ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Workspace: body.WorkspaceID}
+		at := &placed{Created: time.Now(), ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Workspace: body.WorkspaceID}
 		if at.Workspace == "" {
 			at.Workspace = fmt.Sprintf("ws-%d", 7+len(c.agents))
 		}

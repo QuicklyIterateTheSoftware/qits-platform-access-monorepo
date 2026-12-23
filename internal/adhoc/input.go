@@ -248,7 +248,7 @@ func length(in []byte) int {
 
 var controlKeys = map[byte]string{'\r': "enter", '\n': "enter", 0x1b: "escape", 0x1a: "ctrl-z", 0x7f: "backspace", 0x08: "backspace", 0x03: "ctrl-c", 0x1d: "ctrl-]"}
 var letterKeys = map[byte]string{'A': "up", 'B': "down", 'H': "home", 'F': "end", 'P': "f1", 'Q': "f2"}
-var numberKeys = map[int]string{5: "page-up", 6: "page-down", 11: "f1", 12: "f2"}
+var numberKeys = map[int]string{5: "page-up", 6: "page-down", 11: "f1", 12: "f2", 13: "f3"}
 var codeKeys = map[int]string{13: "enter", 27: "escape", 122: "z", 99: "c", 93: "]"}
 
 // keyOf names a key, in the old form or in that of the kitty protocol. A
@@ -262,6 +262,9 @@ func keyOf(raw []byte) string {
 	}
 	last := raw[len(raw)-1]
 	if raw[1] == 'O' {
+		if last == 'R' { // after a [ it is the place of the cursor
+			return "f3"
+		}
 		return letterKeys[last]
 	}
 	if raw[1] != '[' {
@@ -272,6 +275,9 @@ func keyOf(raw []byte) string {
 	}
 	if string(raw) == "\x1b[[B" {
 		return "f2"
+	}
+	if string(raw) == "\x1b[[C" {
+		return "f3"
 	}
 	parts := strings.Split(string(raw[2:len(raw)-1]), ";")
 	code, err := strconv.Atoi(strings.Split(parts[0], ":")[0])
