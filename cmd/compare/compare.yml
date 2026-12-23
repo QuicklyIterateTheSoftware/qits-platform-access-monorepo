@@ -290,6 +290,10 @@ allowed:
     is: "stderr: used wrongly, Go «(Missing required parameter for )?option '--(keep|keep-prefix|days|type|mirror)' .*"
     why: Java's text describes the option's value in another way
     ticket: qits-4393
+  - command: targets update
+    is: "(help: only Go has --name=|mcp: only Go has name: string|stderr: used wrongly, Go «Nothing to change: give --name, .*)"
+    why: renaming a target is newer than the Java CLI
+    ticket: qits-4999
   - command: targets delete
     is: 'table: Go «», Java «Deleted target \S+\.»'
     why: Go says on stderr that it is done
