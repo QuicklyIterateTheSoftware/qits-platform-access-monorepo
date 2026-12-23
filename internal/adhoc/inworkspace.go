@@ -97,7 +97,7 @@ func (l *local) new(ctx context.Context, name string) error {
 	from.name = at.Name
 	if mine { // the tile and the notices follow the assignee
 		if _, err := answer.Call(ctx, l.call.Platform, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", item),
-			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assigneeType": "AGENT", "assigneeId": at.ID}); err != nil {
+			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]any{"assigneeType": "AGENT", "assigneeId": at.ID, "expectedAssigneeId": nil}); err != nil {
 			l.call.Warn("%s is not assigned to %s: %v", item, at.Name, err)
 		}
 	}
@@ -299,7 +299,7 @@ func (l *local) closed(ctx context.Context, a *agent) error {
 	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
 	w := a.crew.w
 	switch {
-	case at.ID == "" || w == nil && (a.detached || ctx.Err() != nil):
+	case at.ID == "" || a.wait != nil || w == nil && (a.detached || ctx.Err() != nil):
 		if len(a.crew.places) == 0 {
 			call.Warn("Closed. No agent runs any more.")
 			return nil

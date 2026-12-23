@@ -63,8 +63,9 @@ type progress struct {
 	name     string   // the repository in work
 	done     int      // how many came before it
 	received []sample
-	from     int64 // received before this stage
-	others   int   // Claude Codes that ran before; -1 is not known yet
+	from     int64    // received before this stage
+	others   int      // Claude Codes that ran before; -1 is not known yet
+	overs    []string // the stages that are over, as they were printed
 	drawn    bool
 	closed   bool
 }
@@ -109,7 +110,8 @@ func (p *progress) to(next stage) {
 		if p.at == stageRepositories && len(p.paths) > 0 {
 			facts = append([]string{fmt.Sprint(len(p.paths))}, facts...)
 		}
-		fmt.Fprintf(p.out, "  %s: %s\n", over, strings.Join(facts, ", "))
+		p.overs = append(p.overs, over+": "+strings.Join(facts, ", "))
+		fmt.Fprintf(p.out, "  %s\n", p.overs[len(p.overs)-1])
 	}
 	p.at, p.since, p.name, p.done = next, p.now(), "", 0
 	if len(p.received) > 0 {

@@ -34,6 +34,7 @@ type head struct {
 	old        string  // that the workspace's daemon is outdated, and what comes of it
 	stuck      bool    // it is not replaced by itself: the person has to do something
 	question   string  // that the next key answers
+	pending    bool    // the agent is not there yet: nothing is known of its work
 	news       string  // of an agent that is to be shown, until the next key
 	crew       []entry // the agents of the workspace
 	agents     int     // how many there are
@@ -174,14 +175,14 @@ func (h *head) render(width, height int) []string {
 		}
 		put(which, key+" "+count+" "+noun, style)
 	}
-	if h.name != noAgent {
+	if h.name != noAgent && !h.pending {
 		tile(workTile, "F1", "work", h.lists.work, h.loaded)
 		tile(requestTile, "F2", "rr", h.lists.requests, h.loaded)
 	}
 	if h.number > 0 {
 		text := fmt.Sprintf("F3 agent %d", h.number)
-		if h.agents > 1 {
-			text += fmt.Sprintf(" of %d", h.agents)
+		if n := max(h.agents, h.number); n > 1 {
+			text += fmt.Sprintf(" of %d", n)
 		}
 		style := ""
 		if h.calls {
@@ -200,7 +201,7 @@ func (h *head) render(width, height int) []string {
 		}
 		put(placeTile, text, style)
 	}
-	if h.number > 0 {
+	if h.number > 0 && !h.pending {
 		tile(waitTile, "F5", map[bool]string{true: "wait", false: "waits"}[len(h.waits) == 1], h.waits, h.heard)
 	}
 	right, tone := "", faint

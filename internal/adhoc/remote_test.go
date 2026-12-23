@@ -331,7 +331,7 @@ func TestAnAgentForAnItem(t *testing.T) {
 	if err := open(map[string]any{"project": "qits", "work": "qits-5"}); err != nil {
 		t.Error(err)
 	}
-	if !slices.Equal(b.cloud.patched, []string{`application/merge-patch+json {"assigneeId":"agent-made-up","assigneeType":"AGENT"}`}) {
+	if !slices.Equal(b.cloud.patched, []string{`application/merge-patch+json {"assigneeId":"agent-made-up","assigneeType":"AGENT","expectedAssigneeId":null}`}) {
 		t.Error(b.cloud.patched)
 	}
 	b.cloud.do(func() { b.cloud.assignee = "two" }) // a user, or an earlier agent, of the new one's name

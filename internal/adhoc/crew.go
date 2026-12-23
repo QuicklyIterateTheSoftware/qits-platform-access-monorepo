@@ -3,7 +3,6 @@ package adhoc
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"io"
 	"slices"
 	"strconv"
@@ -34,6 +33,7 @@ type crew struct {
 	all     []placed             // of every workspace, the oldest first
 	agents  []placed             // of the workspace that is shown
 	places  []place              // the workspaces, those of this machine first
+	entered string               // the workspace whose agent was shown last
 	last    map[string]string    // the agent that was shown last, by workspace
 	known   map[string]time.Time // since when a hidden one waits, as of when it was hidden
 	hosts   *hosts               // for the look
@@ -129,10 +129,10 @@ func (c *crew) look(ctx context.Context) {
 }
 
 // siteOf finds the agent's workspace: on this machine, or anywhere else by way
-// of the platform.
-func (c *crew) siteOf(ctx context.Context, at placed) site {
-	if c.w != nil && at.Workspace == c.w.id && at.Lease == c.w.lease.id {
-		return c.w
+// of the platform. now is the workspace that was shown.
+func (c *crew) siteOf(ctx context.Context, now *workspace, at placed) site {
+	if now != nil && at.Workspace == now.id && at.Lease == now.lease.id {
+		return now
 	}
 	if !at.Platform && c.l.engine != nil && at.Lease != "" {
 		if w, err := c.l.workspace(at); err == nil {
@@ -144,30 +144,44 @@ func (c *crew) siteOf(ctx context.Context, at placed) site {
 	return away{c.l.call.Platform}
 }
 
-// ready makes sure that the agent runs. One without an id is new.
-func (c *crew) ready(ctx context.Context, want placed, from source) opened {
+// ready makes sure that the agent runs, and tells show how far it is. One
+// without an id is new. now is the workspace that was shown: the loop has gone
+// on by now.
+func (c *crew) ready(ctx context.Context, now *workspace, want placed, from source, show *pending) opened {
 	fail := func(err error) opened { return opened{err: err} }
 	at := want
 	if want.Platform {
+		show.says("Asking the platform for its work")
 		from, err := c.l.sourceOf(ctx, want, from)
 		return opened{at: want, site: away{c.l.call.Platform}, source: from, err: err}
 	}
 	var err error
 	if want.ID == "" {
-		at, err = c.l.all.create(ctx, wanted{Project: from.project, Workspace: want.Workspace})
+		show.says("The platform registers it")
+		if at, err = c.l.all.create(ctx, wanted{Project: from.project, Workspace: want.Workspace}); err == nil {
+			show.made(at)
+		}
 	} else if !want.Running || want.Command == "" {
+		show.says("The platform starts it")
 		at, err = c.l.all.start(ctx, want.ID)
 	}
 	if err != nil {
 		return fail(err)
 	}
-	where := c.siteOf(ctx, at)
+	where := c.siteOf(ctx, now, at)
 	w, here := where.(*workspace)
-	if !here && c.w != nil && at.Workspace == c.w.id {
-		return fail(failure.Failedf("Workspace %s starts anew. Try again in a moment, or close qits with F4 and q, and restore the agent.", c.w.id))
+	if !here && now != nil && at.Workspace == now.id {
+		return fail(failure.Failedf("Workspace %s starts anew. Try again in a moment, or close qits with F4 and q, and restore the agent.", now.id))
 	}
 	if here && at.Command == "" {
-		if at.Command, err = w.waitFor(ctx, c.l.all, at.ID, func(string) {}); err != nil {
+		show.says("The workspace prepares it")
+		shows, end := show.watch(ctx, w, at.ID)
+		at.Command, err = w.waitFor(ctx, c.l.all, at.ID, func(phase string) {
+			if phase == "STARTING" { // it begins with the agent's checkout
+				shows.reach(stageCheckout)
+			}
+		})
+		if end(); err != nil {
 			return fail(err)
 		}
 	}
@@ -244,19 +258,22 @@ func (a *agent) turn(next opened) {
 	} else {
 		a.save, a.record = c.l.record(at, a.source)
 	}
-	if c.w != nil && c.l.call.Spawn != nil && c.at.ID != "" && c.at.Workspace != at.Workspace {
+	if c.w != nil && c.l.call.Spawn != nil && c.entered != "" && c.entered != at.Workspace {
 		// Its lease lasts longer than the terminal that opened it.
 		c.l.call.Spawn("agents", "adhoc", "hold", c.w.id, c.w.lease.id)
 	}
+	before := a.head
 	a.head = head{name: at.Name, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: c.farewell}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
-	c.at, c.opening, c.over = at, false, false
+	c.at, c.opening, c.over, c.entered, a.wait = at, false, false, at.Workspace, nil
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)
 	a.gather(c.all, false)
-	if next.list && len(c.agents) > 1 {
+	if before.pending && before.focused { // the person is about to choose another one
+		a.head.open, a.head.focused, a.head.selected = before.open, true, before.selected
+	} else if next.list && len(c.agents) > 1 {
 		a.head.toggle(agentTile, true)
 		a.head.selected = max(0, a.head.number-1)
 	}
@@ -504,7 +521,7 @@ func (a *agent) enter(ctx context.Context, line int) {
 	if i < 0 {
 		i = slices.IndexFunc(p.agents, func(one placed) bool { return one.Attention != "" })
 	}
-	a.open(ctx, p.agents[max(0, i)], "opening "+p.id+" … ", p.id != c.at.Workspace)
+	a.open(ctx, p.agents[max(0, i)], "", p.id != c.at.Workspace)
 }
 
 // pick shows the agent of a line in the list, and starts it if it does not run.
@@ -517,25 +534,5 @@ func (a *agent) pick(ctx context.Context, line int) {
 	if line < len(c.agents) {
 		want = c.agents[line]
 	}
-	a.open(ctx, want, fmt.Sprintf("opening agent %d … ", line+1), false)
-}
-
-func (a *agent) open(ctx context.Context, want placed, news string, list bool) {
-	c := a.crew
-	a.head.open, a.head.focused = noTile, false
-	c.try++
-	c.opening, a.head.news = false, ""
-	if want.ID == c.at.ID && want.ID != "" && !c.over {
-		return
-	}
-	try, from := c.try, a.source
-	c.opening, a.head.news = true, news
-	go func() {
-		next := c.ready(ctx, want, from)
-		next.try, next.list = try, list
-		select {
-		case c.opens <- next:
-		case <-ctx.Done():
-		}
-	}()
+	a.open(ctx, want, "", false)
 }
