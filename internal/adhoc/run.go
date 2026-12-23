@@ -691,6 +691,8 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.detached = true
 			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
+		case t.key == "escape" && a.head.open != noTile: // it closes the list, and does not interrupt the harness
+			a.head.open, a.head.focused = noTile, false
 		case a.head.focused:
 			a.choose(ctx, t)
 		case a.guards(t):
@@ -762,11 +764,6 @@ func (a *agent) choose(ctx context.Context, t token) {
 		a.head.move(-1 << 20)
 	case "end":
 		a.head.move(1 << 20)
-	case "escape":
-		a.head.focused = false
-		if a.head.open >= agentTile {
-			a.head.open = noTile
-		}
 	case "enter":
 		if a.head.open == agentTile {
 			a.pick(ctx, a.head.selected)

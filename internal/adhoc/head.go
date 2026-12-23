@@ -313,13 +313,13 @@ func (h *head) render(width, height int) []string {
 		line.fill(base, 0)
 		out = append(out, line.end())
 	}
-	hint := " click an id to open it "
+	hint := " click an id to open it · Esc back "
 	if h.open == agentTile {
 		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete ends it · q closes qits · Esc back "
 	} else if h.open == placeTile {
 		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
 	} else if h.focused {
-		hint = " ↑↓ choose · Enter opens it · Space puts the id into the prompt · Esc back to the agent "
+		hint = " ↑↓ choose · Enter opens it · Space puts the id into the prompt · Esc back "
 	}
 	if hidden := len(list) - (last - h.top); hidden > 0 {
 		hint = fmt.Sprintf(" %d–%d of %d ·%s", h.top+1, last, len(list), hint)
