@@ -49,6 +49,11 @@ func (w *world) read(name string) string {
 	return string(raw)
 }
 
+func (w *world) goEnv() string {
+	raw, _ := os.ReadFile(filepath.Join(w.env["XDG_CONFIG_HOME"], "go", "env"))
+	return string(raw)
+}
+
 // The platform names the registries. A name must not add lines to a file.
 func TestAnOddNameIsSkipped(t *testing.T) {
 	w := newWorld(t, "GET /artifacts/api/repositories", `{"repositories":[{"type":"npm-packages","name":"npm"},`+
@@ -122,6 +127,33 @@ func TestADiffShowsNoSecret(t *testing.T) {
 	}
 	if got := redact("x Bearer abc machine a password b _auth = c"); got != "x Bearer <token> machine a password <token> _auth = <token>" {
 		t.Error(got)
+	}
+}
+
+// The platform's own Go modules may carry another domain than its hosts
+// (qits-4830). Unset, everything is as before.
+func TestTheGoModulePrefix(t *testing.T) {
+	const own = "qits.example.test"
+	for _, c := range []struct{ prefix, landing, want string }{
+		{"", "https://" + own, own},
+		{" ", "https://" + own, own},
+		{own, "https://" + own, own},
+		{"qits.example.org", "https://" + own, "qits.example.org," + own},
+		{"qits.example.org", "", "qits.example.org"}, // no domain can be told from the test's idp
+	} {
+		w := newWorld(t)
+		w.env[goPrefix], w.env["QITS_URL_LANDING"] = c.prefix, c.landing
+		said, exit := w.run("registry-login --configure")
+		if got := w.goEnv(); exit != 0 || !strings.Contains(got, "\nGONOSUMDB="+c.want+"\n") || !strings.Contains(got, "GOPROXY="+w.URL+"/artifacts/go/go,") {
+			t.Errorf("%+v: %d %s\n%s", c, exit, said, got)
+		}
+	}
+	for _, bad := range []string{"github.com", "qits.org", "qits.example.org/", "qits.Example.org", "qits.example.org,github.com", "qits.*.org"} {
+		w := newWorld(t)
+		w.env[goPrefix] = bad
+		if said, exit := w.run("registry-login --configure"); exit != 2 || !strings.Contains(said, goPrefix) || w.read(".npmrc") != "" {
+			t.Errorf("%s: %d %s", bad, exit, said)
+		}
 	}
 }
 
