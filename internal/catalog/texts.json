@@ -82,7 +82,7 @@
    "- --entity, --output and --projects-url may come before or after the command.",
    "- --entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
    "- Reading takes qits:admin or qits:agent; so does writing, except an epic's status move, which takes qits:admin. An agent writes only in its own project.",
-   "- REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser; an agent credential is refused (HTTP 409, or HTTP 403 for an epic).",
+   "- REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. While the project sets front_desk.delivery.start_refined, its delivery desk may do it too, and a project agent on an item assigned to it. Any other agent credential is refused (HTTP 409).",
    "- An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: qits work list --project <project> --archetype ISSUE --status OPEN. Comment with qits work comment create."
   ]
  },
