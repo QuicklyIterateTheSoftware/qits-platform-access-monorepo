@@ -34,14 +34,14 @@
       "ticketType" : null,
       "impetus" : null,
       "assignee" : null,
+      "assigneeType" : null,
+      "assigneeId" : null,
       "createdBy" : null,
       "supersededBy" : null,
       "supersededByQualifiedId" : null,
       "parentQualifiedId" : null,
       "outcome" : null,
       "repositoryId" : null,
-      "implementedAt" : null,
-      "implementingAt" : null,
 
 ==== $ qits work details --entity contract-00000001-1 (exit 0)
   created     2026-01-01 00:00:00 UTC
