@@ -66,13 +66,13 @@ func TestList(t *testing.T) {
 }
 
 func TestDetails(t *testing.T) {
-	answers := []string{"GET " + one, full, "GET " + one + "/comments", `{"entries":[{"comment":{"id":"c1","author":"a","authorAgentOf":"qits-5","body":"x\ny"}},{"comment":{"author":"b"}},{}]}`,
+	answers := []string{"GET " + one, full, "GET " + one + "/comments", `{"entries":[{"comment":{"id":"c1","author":"a","authorAgentOf":"qits-5","body":"x\ny"}},{"comment":{"author":"b","authorName":"Bea"}},{}]}`,
 		"GET " + one + "/children", `{"children":[` + plain + `]}`, "GET /projects/api/projects/p1/work", `{"entities":[{"id":"u5","supersededBy":"u1"},{"id":"u6","supersededBy":"other"},{"id":"u7"}]}`}
 	w := clitest.New(t, Commands, answers...)
 	reads := []string{"GET " + one, "GET " + one + "/comments", "GET " + one + "/children", "GET /projects/api/projects/p1/work?supersededBy=qits-1"}
 	asked(t, w, "", "work --entity qits-1 details", reads, "TICKET qits-1  (u1)\n", "status        DROPPED (DUPLICATE)\n",
 		"blocked       yes: no disk (by qits-8), agent waiting\n", "needs         qits-3 at DONE (now REFINED)\n              qits-4 at DONE\nneeds met     qits-2 at VERIFIED (now DONE)\n",
-		"duplicate of  qits-9\n", "Description:\n  One\n  two\n", "Acceptance criteria:\n  1. it works\n", "Comments (2):\n  -  qits-5's agent\n    x\n    y\n  -  b\n",
+		"duplicate of  qits-9\n", "Description:\n  One\n  two\n", "Acceptance criteria:\n  1. it works\n", "Comments (2):\n  -  qits-5's agent\n    x\n    y\n  -  Bea\n",
 		"Children (1):\nID  ARCHETYPE", "Closes (1):\n", "!u6")
 	out, _, _ := w.Run("", "work details --entity qits-1 -o json")
 	for _, part := range []string{"{\n  \"entity\" : {", `"comments" : [ {`, `"children" : [ {`, `"supersedes" : [ {`} {

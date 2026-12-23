@@ -18,7 +18,7 @@ type origin struct {
 	url     string
 	name    string // of the repository
 	project string // "" when the origin does not name it
-	parent  string // the origin without its last part: where the siblings are
+	parent  string // the origin without its last part, "https://host/git/project/": where the siblings are
 }
 
 // originOf reads the origin. /git/<project>/<repository> names the repository;
@@ -31,7 +31,7 @@ func originOf(ctx context.Context, in repo.Repo, stated string) (origin, error) 
 	if at == "" {
 		return origin{}, failure.Usagef("The checkout at %s has no origin to follow.", in.Dir)
 	}
-	o := origin{url: at, name: stated, parent: strings.TrimRight(at, "/")}
+	o := origin{url: at, name: stated, parent: parentOf(at)}
 	path := at
 	if _, rest, ok := strings.Cut(path, "://"); ok {
 		_, path, _ = strings.Cut(rest, "/")
@@ -47,10 +47,36 @@ func originOf(ctx context.Context, in repo.Repo, stated string) (origin, error) 
 	if o.name == "" {
 		return o, failure.Usagef("Cannot tell which repository the checkout at %s is from its origin %s. An origin of the form /git/<project id>/<repository> names it; /git/<repository id> is the git host's internal storage scheme and names nothing. Pass --repository <name>.", in.Dir, safetext.Line(at))
 	}
-	if cut := strings.LastIndex(o.parent, "/"); cut > 0 {
-		o.parent = o.parent[:cut]
-	}
 	return o, nil
+}
+
+// parentOf is the URL up to its last part. It never ends inside the host, so
+// what is put behind it cannot name another one.
+func parentOf(url string) string {
+	url = strings.TrimRight(url, "/")
+	path := 0
+	if at := strings.Index(url, "://"); at >= 0 {
+		path = at + len("://")
+	}
+	cut := strings.LastIndex(url[path:], "/")
+	if cut < 0 && path == 0 {
+		cut = strings.LastIndex(url, ":") // git@host:repository
+	}
+	if cut < 0 {
+		return url + "/"
+	}
+	return url[:path+cut+1]
+}
+
+// sibling is where the submodule is on the origin's own host: beside the
+// origin, by the last part of its URL. The rest of the URL is not followed: a
+// relative one with enough "../" names any host. Without a URL it is the name.
+func (o origin) sibling(url, name string) string {
+	url = strings.TrimRight(strings.TrimSpace(url), "/")
+	if url == "" {
+		url = name
+	}
+	return o.parent + url[strings.LastIndexAny(url, "/:")+1:]
 }
 
 // requireHelper refuses at the start when Git has no login for the origin's
@@ -85,7 +111,7 @@ func (h *held) hold(ctx context.Context, version string) (bool, error) {
 	}
 	// The tag alone: a branch moves on.
 	tag := "refs/tags/" + version
-	if _, err := h.Run(ctx, "fetch", h.origin.url, tag+":"+tag); err != nil {
+	if _, err := h.Run(ctx, remote("fetch", "--no-recurse-submodules", h.origin.url, tag+":"+tag)...); err != nil {
 		return false, err
 	}
 	target, _, err := h.Ask(ctx, "rev-parse", "--verify", tag+"^{commit}")
@@ -250,7 +276,7 @@ func (h *held) inTheWay(ctx context.Context, dir, prefix, target string, depth i
 			continue
 		}
 		inside := h.in(filepath.Join(dir, sub.Path))
-		if err := bring(ctx, inside, parts[2]); err != nil {
+		if err := h.bring(ctx, dir, sub, parts[2]); err != nil {
 			return nil, err
 		}
 		if found, err = h.inTheWay(ctx, inside.Dir, prefix+sub.Path+"/", parts[2], depth+1, found); err != nil {
@@ -280,13 +306,17 @@ func untrackedAt(ctx context.Context, in repo.Repo, path string) (string, error)
 	return "", nil
 }
 
-// bring fetches the commit when it is not there, as `git submodule update`
-// would do later.
-func bring(ctx context.Context, in repo.Repo, commit string) error {
+// bring fetches the submodule's commit when it is not there, as `git submodule
+// update` would do later.
+func (h *held) bring(ctx context.Context, dir string, sub repo.Submodule, commit string) error {
+	in := h.in(filepath.Join(dir, sub.Path))
 	if there, err := in.Has(ctx, commit); there || err != nil {
 		return err
 	}
-	fetched, err := in.Try(ctx, "fetch", "--quiet", "--no-recurse-submodules", "origin")
+	if err := h.lead(ctx, dir, sub); err != nil {
+		return err
+	}
+	fetched, err := in.Try(ctx, remote("fetch", "--quiet", "--no-recurse-submodules", "origin")...)
 	if err != nil {
 		return err
 	}
@@ -296,7 +326,64 @@ func bring(ctx context.Context, in repo.Repo, commit string) error {
 	if !fetched.OK() {
 		return in.Failed(fetched, "fetch", "origin")
 	}
-	_, err = in.Run(ctx, "fetch", "--quiet", "--no-recurse-submodules", "origin", commit)
+	_, err = in.Run(ctx, remote("fetch", "--quiet", "--no-recurse-submodules", "origin", commit)...)
+	return err
+}
+
+// remote are the arguments of a git that may talk to a host: only to the one it
+// is told, so no redirect, and no fetch in a submodule whose URL nobody checked.
+func remote(args ...string) []string {
+	return append([]string{"-c", "http.followRedirects=false", "-c", "submodule.recurse=false", "-c", "fetch.recurseSubmodules=false"}, args...)
+}
+
+// lead makes the submodule's URLs name its sibling (qits-5078): the one that git
+// clones from, and the origin of the clone, which a later fetch asks. Only
+// .git/config changes, which is nobody's work, and only when it names another
+// repository.
+func (h *held) lead(ctx context.Context, dir string, sub repo.Submodule) error {
+	if slices.Contains(strings.Split(sub.Name, "/"), "..") {
+		return nil // git ignores such an entry
+	}
+	in, key := h.in(dir), "submodule."+sub.Name+".url"
+	declared, _, err := in.Ask(ctx, "config", "-f", ".gitmodules", "--get", key)
+	if err != nil {
+		return err
+	}
+	url := h.origin.sibling(declared, sub.Name)
+	if err := set(ctx, in, "--local", key, url); err != nil {
+		return err
+	}
+	store, err := in.Run(ctx, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return err
+	}
+	// The clone may be there without a checkout.
+	if file := filepath.Join(store, "modules", sub.Name, "config"); repo.Exists(file) {
+		if err := set(ctx, in, "--file="+file, "remote.origin.url", url); err != nil {
+			return err
+		}
+	}
+	// A path such as "." or "a/.." is not the submodule but this repository.
+	recorded, err := gitlink(ctx, in, sub.Path)
+	if err != nil || recorded == "" || filepath.Clean(sub.Path) == "." {
+		return err
+	}
+	at := filepath.Join(dir, sub.Path)
+	if _, own, err := in.Ask(ctx, "rev-parse", "--resolve-git-dir", filepath.Join(at, ".git")); err != nil || !own {
+		return err
+	}
+	return set(ctx, h.in(at), "--local", "remote.origin.url", url)
+}
+
+// set makes the URL the only value of the key in the file, unless the file
+// names that repository already.
+func set(ctx context.Context, in repo.Repo, file, key, url string) error {
+	plain := func(url string) string { return strings.TrimSuffix(strings.TrimRight(url, "/"), ".git") }
+	now, _, err := in.Ask(ctx, "config", file, "--get-all", key)
+	if err != nil || plain(now) == plain(url) {
+		return err
+	}
+	_, err = in.Run(ctx, "config", file, "--replace-all", key, url)
 	return err
 }
 
@@ -344,7 +431,7 @@ func (h *held) atGitlinks(ctx context.Context, dir string, depth int) (bool, err
 // what makes them follow the release: the entries say `update = merge`, which
 // would merge the commit into whatever branch is there.
 func (h *held) moveSubmodules(ctx context.Context) error {
-	declared, err := h.Submodules(ctx)
+	declared, err := h.leadAll(ctx, h.Dir)
 	if err != nil {
 		return err
 	}
@@ -357,12 +444,50 @@ func (h *held) moveSubmodules(ctx context.Context) error {
 			h.note("the release has no %s, although .gitmodules declares it; skipped", safetext.Line(sub.Path))
 			continue
 		}
-		if _, err := h.Run(ctx, "-c", "submodule."+sub.Name+".url="+h.origin.parent+"/"+sub.Name,
-			"submodule", "update", "--init", "--checkout", "--recursive", "--", sub.Path); err != nil {
+		if _, err := h.Run(ctx, remote("submodule", "update", "--init", "--checkout", "--", sub.Path)...); err != nil {
+			return err
+		}
+		if err := h.moveBelow(ctx, filepath.Join(h.Dir, sub.Path), 2); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// moveBelow is git's own --recursive, which would not wait for the URLs of the
+// next level to be set.
+func (h *held) moveBelow(ctx context.Context, dir string, depth int) error {
+	if depth > deepest || !repo.Exists(dir, ".git") {
+		return nil
+	}
+	declared, err := h.leadAll(ctx, dir)
+	if err != nil || len(declared) == 0 {
+		return err
+	}
+	if _, err := h.in(dir).Run(ctx, remote("submodule", "update", "--init", "--checkout")...); err != nil {
+		return err
+	}
+	for _, sub := range declared {
+		if filepath.Clean(sub.Path) == "." {
+			continue
+		}
+		if err := h.moveBelow(ctx, filepath.Join(dir, sub.Path), depth+1); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// leadAll leads every submodule that the repository declares, before git
+// updates the first: git finds the entry of a path by its own rules.
+func (h *held) leadAll(ctx context.Context, dir string) ([]repo.Submodule, error) {
+	declared, err := h.in(dir).Submodules(ctx)
+	for _, sub := range declared {
+		if err := h.lead(ctx, dir, sub); err != nil {
+			return nil, err
+		}
+	}
+	return declared, err
 }
 
 // gitlink is the commit that the repository records for the submodule, or "".
