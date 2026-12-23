@@ -5,6 +5,7 @@ import (
 	"io"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -26,6 +27,7 @@ type screen struct {
 	replay   bool            // what comes was shown before: no question of it counts
 	holding  time.Time       // since when it holds back an unfinished picture
 	lines    []string        // on the person's terminal now
+	begun    []byte          // the start of a sequence that may ask for a repeat
 }
 
 // passed are the modes of the person's terminal that the harness decides.
@@ -148,6 +150,53 @@ func newScreen(width, height int) *screen {
 		return true
 	})
 	return s
+}
+
+// repeats is the wish to repeat the last character (REP), begins the start of
+// one at the end of a piece.
+var (
+	repeats = regexp.MustCompile(`\x1b\[([0-9]*)b`)
+	begins  = regexp.MustCompile(`\x1b(\[[0-9]{0,9})?$`)
+)
+
+// Write takes what the harness writes. The emulator repeats only characters of
+// one byte, else the last one of these: a line of ─ becomes one of n. So the
+// others are written out here.
+func (s *screen) Write(raw []byte) (int, error) {
+	text := append(s.begun, raw...)
+	s.begun = nil
+	if at := begins.FindIndex(text); at != nil {
+		text, s.begun = text[:at[0]], slices.Clone(text[at[0]:])
+	}
+	for {
+		at := repeats.FindSubmatchIndex(text)
+		if at == nil {
+			break
+		}
+		_, _ = s.Emulator.Write(text[:at[0]])
+		if last := s.last(); len(last) > 1 {
+			n, _ := strconv.Atoi(string(text[at[2]:at[3]]))
+			_, _ = s.Emulator.WriteString(strings.Repeat(last, min(max(n, 1), s.Width()*s.Height())))
+		} else {
+			_, _ = s.Emulator.Write(text[at[0]:at[1]])
+		}
+		text = text[at[1]:]
+	}
+	_, err := s.Emulator.Write(text)
+	return len(raw), err
+}
+
+func (s *screen) WriteString(text string) (int, error) { return s.Write([]byte(text)) }
+
+// last is the character before the cursor.
+func (s *screen) last() string {
+	at := s.CursorPosition()
+	for x := at.X - 1; x >= 0; x-- { // a wide one has cells without a width after it
+		if cell := s.CellAt(x, at.Y); cell != nil && cell.Width > 0 {
+			return cell.Content
+		}
+	}
+	return ""
 }
 
 func (s *screen) mode(n int, on bool) {
