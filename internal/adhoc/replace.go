@@ -7,10 +7,13 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/network"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
@@ -24,14 +27,21 @@ var (
 	waitReplace = time.Minute      // between two looks, and so between two tries
 	typingFor   = 15 * time.Second // a draft that was touched so long ago is not one any more
 	touchEvery  = 2 * time.Second  // the terminal says that a draft is there
-	mostRefused = 5                // refusals in a row, after which the person is told what to do
+	mostRefused = 5                // refusals or failed pulls in a row, after which the person is told what to do
 )
+
+// obtain brings the image of the next container onto this machine.
+var obtain = network.Obtain
 
 // replacing is what the holder knows of the replacement.
 type replacing struct {
 	next    time.Time
 	over    bool // it happened, it is not needed, or the service cannot
-	refused int
+	refused int  // the service said in a row that the last container still stops
+
+	mu      sync.Mutex
+	pulling bool // one pull at a time, beside the reports of the lease
+	failed  int  // pulls in a row that did not bring the image
 }
 
 // replaces lets the workspace's holder replace an outdated daemon. Without it,
@@ -67,8 +77,9 @@ func (w *workspace) typing() bool {
 func (w *workspace) typed() { _ = private.Write(w.file(".typing"), nil) }
 
 // mayReplace replaces the daemon when it is outdated and nobody is in the
-// middle of something. It says whether the lease is another one now.
-func (w *workspace) mayReplace(ctx context.Context, r *replacing) bool {
+// middle of something. running is the image of the container now. It says
+// whether the lease is another one now.
+func (w *workspace) mayReplace(ctx context.Context, r *replacing, running string) bool {
 	if w.all == nil || r.over || wall().Before(r.next) {
 		return false
 	}
@@ -78,7 +89,13 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing) bool {
 		return false
 	}
 	agents = slices.DeleteFunc(agents, func(one placed) bool { return one.Workspace != w.id || !one.Running })
-	if len(agents) == 0 || !slices.ContainsFunc(agents, func(one placed) bool { return one.Outdated }) {
+	outdated := slices.IndexFunc(agents, func(one placed) bool { return one.Outdated })
+	if outdated < 0 {
+		return false
+	}
+	// The old container goes before the new one starts: without the new
+	// image here, nothing would run.
+	if !w.obtained(ctx, r, running, agents[outdated].Image) {
 		return false
 	}
 	if !replaceable(agents, w.lease.id) || w.typing() {
@@ -92,7 +109,9 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing) bool {
 		r.over = true
 		w.setStuck(false)
 		return false
-	case code == codeAgentBusy || code == codeStillStopping:
+	case code == codeAgentBusy: // a turn began since the list; waiting is all it takes
+		return false
+	case code == codeStillStopping:
 		if r.refused++; r.refused >= mostRefused {
 			w.setStuck(true)
 		}
@@ -111,6 +130,57 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing) bool {
 	}
 	w.moveTo(ctx, at.Lease)
 	return true
+}
+
+// obtained says that the image of the current version is on this machine. When
+// it is not, it is pulled meanwhile, and a later look finds it.
+func (w *workspace) obtained(ctx context.Context, r *replacing, running, version string) bool {
+	image, ok := imageAt(running, version)
+	if !ok || w.allowed(&spec{image: image}) != nil {
+		w.setStuck(true) // waiting does not mend it
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.pulling {
+		return false
+	}
+	if r.failed >= mostRefused {
+		w.setStuck(true)
+	}
+	there, err := w.engine.hasImage(ctx, image)
+	if err != nil {
+		return false
+	}
+	if there {
+		if r.failed >= mostRefused {
+			w.setStuck(false)
+		}
+		r.failed = 0
+		return true
+	}
+	r.pulling = true
+	call := w.call
+	go func() {
+		err := obtain(ctx, call.Platform, call.Err, image)
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.pulling = false
+		if err != nil && ctx.Err() == nil {
+			r.failed++
+		}
+	}()
+	return false
+}
+
+// imageAt is the image of the container now, at that version.
+func imageAt(running, version string) (string, bool) {
+	name, _, _ := strings.Cut(running, "@")
+	if colon := strings.LastIndex(name, ":"); colon > strings.LastIndex(name, "/") {
+		name = name[:colon]
+	}
+	image := name + ":" + version
+	return image, version != "" && imageForm.MatchString(running) && imageForm.MatchString(image)
 }
 
 // replaceable says that every agent is between two turns, in this lease.

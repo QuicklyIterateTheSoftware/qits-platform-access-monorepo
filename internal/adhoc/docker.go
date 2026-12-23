@@ -158,6 +158,7 @@ type inspected struct {
 		OOMKilled bool
 	}
 	Config struct {
+		Image  string
 		Labels map[string]string
 		Env    []string
 	}

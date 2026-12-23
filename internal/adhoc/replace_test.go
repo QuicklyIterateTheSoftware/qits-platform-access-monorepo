@@ -2,8 +2,10 @@ package adhoc
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -70,6 +72,11 @@ func replacingBench(t *testing.T) (*bench, *workspace, func()) {
 	return b, w, func() { stop(); <-gone }
 }
 
+func (b *bench) pulls() (got []string) {
+	b.docker.do(func() { got = slices.Clone(b.docker.pulls) })
+	return got
+}
+
 func (b *bench) replaced() (n int) {
 	b.cloud.do(func() { n = b.cloud.replaced })
 	return n
@@ -86,10 +93,15 @@ func (b *bench) some(t *testing.T, n int) {
 func TestAnOutdatedDaemonIsReplacedBetweenTurns(t *testing.T) {
 	b, w, stop := replacingBench(t)
 	defer stop()
+	// The new image comes first, while the agent works.
+	eventually(t, "the new image", func() bool { return len(b.pulls()) > 0 })
 	// Not in the middle of a turn.
 	b.some(t, 5)
 	if n := b.replaced(); n != 0 {
 		t.Fatal("replaced while an agent works:", n)
+	}
+	if got := b.pulls(); len(got) != 1 || got[0] != "registry.test/qits/workspace:2" {
+		t.Fatal("pulled:", got)
 	}
 	// Nor under the person's draft.
 	w.typed()
@@ -133,7 +145,7 @@ func TestARefusedReplacement(t *testing.T) {
 		"an older service": {http.StatusNotFound, "", false, true},
 		"no such method":   {http.StatusMethodNotAllowed, "", false, true},
 		"current":          {http.StatusConflict, codeDaemonCurrent, false, false},
-		"busy":             {http.StatusConflict, codeAgentBusy, true, true},
+		"busy":             {http.StatusConflict, codeAgentBusy, true, false}, // a long turn: waiting mends it
 		"still stopping":   {http.StatusConflict, codeStillStopping, true, true},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -156,6 +168,82 @@ func TestARefusedReplacement(t *testing.T) {
 				t.Errorf("%+v", a)
 			}
 		})
+	}
+}
+
+func TestNoReplacementWithoutTheNewImage(t *testing.T) {
+	quick(t)
+	b := newBench(t, nobody)
+	b.docker.do(func() { b.docker.pull = errors.New("offline") })
+	b.cloud.do(func() { b.cloud.daemon, b.cloud.image = "1", "2" })
+	b.cloud.do(func() {
+		one := placed{ID: "a", Name: "adhoc-a", Project: "qits", Workspace: "ws-7", Lease: "l1", Activity: "IDLE", Running: true, Created: time.Now()}
+		b.cloud.agents[one.ID] = &one
+	})
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
+		t.Fatal(err)
+	}
+	w.replaces(b.call, service{b.call.Platform})
+	ctx, stop := context.WithCancel(t.Context())
+	gone := make(chan struct{})
+	go func() { w.holdOn(ctx); close(gone) }()
+	defer func() { stop(); <-gone }()
+	eventually(t, "the tries", func() bool { return len(b.pulls()) > mostRefused })
+	eventually(t, "the person is told", w.stuck)
+	if n := b.replaced(); n != 0 {
+		t.Fatal("replaced without the image:", n)
+	}
+	if box := b.docker.box(w.name); box == nil || !box.running || b.cloud.state("l1") != stateRunning {
+		t.Fatalf("the old container: %+v %s", box, b.cloud.state("l1"))
+	}
+	// Once the image comes, it is replaced.
+	b.docker.do(func() { b.docker.pull = nil })
+	eventually(t, "the replacement", func() bool { return b.replaced() == 1 })
+	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })
+	if w.stuck() {
+		t.Error("still stuck")
+	}
+}
+
+func TestAnyKeyHoldsTheReplacementBack(t *testing.T) {
+	quick(t)
+	b := newBench(t, echo)
+	b.cloud.do(func() { b.cloud.daemon, b.cloud.image = "1", "2" })
+	p := newPerson(t, b)
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
+	eventually(t, "the notice", func() bool { return p.sees("daemon outdated") })
+	typing := b.workspace(t, "ws-7", "lease-1").file(".typing")
+
+	// ↑ recalls a prompt, Enter sends it: neither is a text, both are told.
+	var told time.Time
+	for _, key := range []string{"\x1b[A", "\r"} {
+		time.Sleep(20 * time.Millisecond)
+		p.types(key)
+		eventually(t, "the key is told", func() bool {
+			info, err := os.Stat(typing)
+			if err != nil || !info.ModTime().After(told) {
+				return false
+			}
+			told = info.ModTime()
+			return true
+		})
+	}
+	b.cloud.do(func() { b.cloud.agents["agent-adhoc-one"].Activity = "IDLE" })
+	b.some(t, 5)
+	if n := b.replaced(); n != 0 {
+		t.Fatal("replaced right after a key:", n)
+	}
+	// Some time after the last key, it is.
+	eventually(t, "the replacement", func() bool { return b.replaced() == 1 })
+	eventually(t, "the resumed session", func() bool { return p.sees("ready-resumed-agent-adhoc-one") })
+	time.Sleep(50 * time.Millisecond)
+	p.types("Q")
+	if err := <-done; err != nil {
+		t.Error(err)
 	}
 }
 

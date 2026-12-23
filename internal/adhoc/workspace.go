@@ -592,7 +592,7 @@ func (w *workspace) watch(ctx context.Context) {
 			continue
 		}
 		told, next = now, now.Add(waitReport)
-		if w.mayReplace(ctx, &replaced) {
+		if w.mayReplace(ctx, &replaced, found.Config.Image) {
 			return // the next lease is held as this one was
 		}
 	}
