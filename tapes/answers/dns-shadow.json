@@ -1,0 +1,4 @@
+{ "zoneMode": "shadow", "at": "2026-01-01T00:00:00Z",
+  "zone": {
+    "create": [ { "name": "idp.qits.example.test", "type": "A", "values": [ "203.0.113.9" ], "exposure": "public", "expected": "a new service" } ],
+    "set": [], "delete": [ { "name": "old.qits.example.test", "type": "A", "values": [ "203.0.113.9" ], "exposure": "public", "expected": null } ] } }

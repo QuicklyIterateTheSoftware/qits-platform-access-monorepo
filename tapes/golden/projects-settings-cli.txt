@@ -1,0 +1,18 @@
+==== $ qits projects delivery --project contract-00000001 (exit 0)
+  # a project named by its slug
+  $ qits projects delivery --project contract-00000001
+  enabled       no
+  startRefined  no
+  approves      -
+
+==== $ qits projects reconcile --project contract-00000001 (exit 0)
+  $ qits projects reconcile --project contract-00000001
+  domain        REGISTERED
+  domainDetail  -
+
+==== $ qits projects refinements --project contract-00000001 (exit 0)
+  # a refinement room named by its work item
+  $ qits projects refinements --project contract-00000001
+  QUALIFIED ID         LABEL                            RUNTIME STATUS  DESK STATUS  RUNTIME ERROR
+  contract-00000001-1  refining-export-invoices-as-csv  STARTING        QUEUED       -
+

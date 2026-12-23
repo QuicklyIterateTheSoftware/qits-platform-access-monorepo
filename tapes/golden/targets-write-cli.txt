@@ -1,0 +1,82 @@
+==== $ qits targets rotate-token --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a registered runner
+  $ qits targets rotate-token --target 00000000-0000-4000-8000-000000000001
+  curl -fsSL https://public.qits.wohlben.eu/onboarding | sudo env QITS_ONBOARDING_TOKEN='qits_onb_t_suite-000000
+  0000000000000000000000000000001' QITS_SYSTEM_RUNNER_URL='https://system.qits.wohlben.eu' QITS_SYSTEM_RUNNER_ID
+  ='00000000-0000-4000-8000-000000000001' QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_R
+  UNNER_SLOTS='2' sh
+  Install line for target lab (00000000-0000-4000-8000-000000000001): shown only this once. Run it on the target
+  's own machine; it installs the runner, which registers with it once. Lost, `qits targets rotate-token --targe
+  t lab` makes a new one.
+
+==== $ qits targets update --target 00000000-0000-4000-8000-000000000001 --reserved-workspace 2 --reserved-desk 1 (exit 0)
+  # a connected target
+  $ qits targets update --target 00000000-0000-4000-8000-000000000001 --reserved-workspace 2 --reserved-desk 1
+  Target lab: ws 0/0, desk 0/0, total 0/4, -.
+
+==== $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001
+  requestId  00000000-0000-4000-8000-000000000003
+
+==== $ qits targets login-check --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits targets login-check --target 00000000-0000-4000-8000-000000000001
+  Accepted.
+
+==== $ qits targets recalculate --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  releaseMemory.total            -
+  releaseMemory.used             -
+  releaseMemory.free             -
+  releaseMemory.queued           -
+  gitMirror                      no
+  artifactsMirror                no
+  imageMirror                    no
+  hostCleanup                    OWN
+  maintenance.active             no
+  maintenance.kind               -
+  maintenance.startedAt          -
+  maintenance.until              -
+  maintenance.startedBy          -
+  maintenance.leases             -
+  maintenance.reason             -
+  maintenanceWindow.startsAt     -
+  maintenanceWindow.until        -
+  maintenanceWindow.leases       -
+  maintenanceWindow.setBy        -
+  maintenanceWindow.reason       -
+  maintenanceSchedules           -
+  runnerImage                    -
+  runnerPin.version              frozen-token-1
+  runnerPin.source               SERVICE
+  runnerPin.image                registry.qits.wohlben.eu/qits/qits-system-runner:frozen-token-1
+  createdAt                      2026-01-01 00:00:00 UTC
+  capabilities                   {"arch":"amd64","buildkit":true,"credentialVolume":"qits-system-runner-dot-clau
+  de-00000000","docker":true,"engineId":"ENGINE-LAB","hostname":"lab-host","kvm":true,"os":"linux","runnerVersio
+  n":"2026.1023.1","slots":6}
+
+==== $ qits targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git (exit 0)
+  # a target keeping a node mirror
+  $ qits targets reset-mirror --target 00000000-0000-4000-8000-000000000001 --mirror git
+  name             lab
+  mirrorResets     {"artifacts":{"generation":0,"requestedAt":null},"git":{"generation":1,"requestedAt":"2026-01
+  -01T00:00:00Z"},"images":{"generation":0,"requestedAt":null}}
+  gitMirror        yes
+  artifactsMirror  no
+  imageMirror      no
+
+==== $ qits targets greenlight --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a quarantined target
+  $ qits targets greenlight --target 00000000-0000-4000-8000-000000000001
+  name              lab
+  quarantined       no
+  quarantineReason  -
+
+==== $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001 (exit 1)
+  # a declared target
+  $ qits targets healthcheck --target 00000000-0000-4000-8000-000000000001
+  POST https://system.qits.example.test/system/api/targets/00000000-0000-4000-8000-000000000001/healthcheck answ
+  ered HTTP 409: Target lab is not connected, so it cannot run a health check now
+
+==== $ qits targets delete --target 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits targets delete --target 00000000-0000-4000-8000-000000000001
+  Done.
+

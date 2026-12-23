@@ -1,0 +1,569 @@
+package adhoc
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/network"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
+)
+
+// An ad-hoc workspace is one container on this machine. Its mounts, port and
+// network are written down here and nowhere else.
+
+const (
+	daemonPort      = "13338/tcp"
+	workspaceFolder = "/workspace"
+	labelWorkspace  = "eu.wohlben.qits.adhoc.workspace"
+	labelLease      = "eu.wohlben.qits.adhoc.lease"
+	// companionHost is the companion's name in the container.
+	companionHost = "qits-companion"
+	companionPort = "47813"
+	leastMemory   = 512 << 20
+)
+
+// prefix begins the names of the containers and volumes. A test build has its own.
+var prefix = "qits-adhoc-"
+
+var (
+	waitReport    = time.Minute
+	waitRetry     = 15 * time.Second
+	waitLook      = 5 * time.Second
+	waitRenew     = time.Minute     // between two tries
+	graceOfLeases = 5 * time.Minute // a longer silence is a reason for the end
+)
+
+// workspace is an ad-hoc workspace of this machine.
+type workspace struct {
+	engine *engine
+	lease  lease
+	env    platform.Env
+	folder string // of the files about all workspaces
+	id     string
+	name   string // of the container
+
+	uid, gid int
+	daemon   daemon
+}
+
+// kept is what this machine keeps of a workspace. There is no secret in it.
+type kept struct {
+	Lease     string `json:"lease"`
+	Login     string `json:"login,omitempty"`     // the mark of the login that the container has
+	Companion string `json:"companion,omitempty"` // its address, when the container needs it
+	Uid       int    `json:"uid"`
+	Gid       int    `json:"gid"`
+	Ended     string `json:"ended,omitempty"` // why there is no container
+}
+
+var workspaceForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
+
+func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (*workspace, error) {
+	if !workspaceForm.MatchString(id) {
+		return nil, failure.Failedf("qits-workspaces gave an unusable workspace id.")
+	}
+	folder := filepath.Join(string(s), "workspaces")
+	if err := private.Folder(folder); err != nil {
+		return nil, failure.Failedf("Cannot use %s: %v", folder, err)
+	}
+	claimant, err := claimantOf(string(s))
+	if err != nil {
+		return nil, err
+	}
+	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname()}, env: p.Env, folder: folder, id: id, name: prefix + id}, nil
+}
+
+func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.id+kind) }
+
+func (w *workspace) about() (a kept) {
+	raw, _ := os.ReadFile(w.file(".json"))
+	_ = json.Unmarshal(raw, &a)
+	return a
+}
+
+func (w *workspace) keep(a kept) error {
+	raw, err := json.Marshal(a)
+	if err == nil {
+		err = private.Write(w.file(".json"), raw)
+	}
+	return err
+}
+
+func (w *workspace) filesVolume() string { return w.name + "-files" }
+func (w *workspace) homeVolume() string  { return w.name + "-home" }
+
+// body is the container. All of the spec that gets into it is the image, the
+// environment, the user and the limits.
+func (w *workspace) body(s *spec, companion string) map[string]any {
+	env := maps.Clone(s.env)
+	env["CLAUDE_CONFIG_DIR"] = claudeFolder
+	delete(env, "HOME") // the image's
+	host := map[string]any{
+		"Mounts": []any{
+			map[string]any{"Type": "volume", "Source": w.filesVolume(), "Target": workspaceFolder},
+			map[string]any{"Type": "volume", "Source": w.homeVolume(), "Target": claudeHome},
+		},
+		"PortBindings":  map[string]any{daemonPort: []any{map[string]string{"HostIp": "127.0.0.1", "HostPort": ""}}},
+		"NetworkMode":   "bridge",
+		"RestartPolicy": map[string]string{"Name": "no"},
+		"Init":          true,
+		"Privileged":    false,
+		"Memory":        s.memory, "MemorySwap": s.swap, "NanoCpus": s.cpus, "OomScoreAdj": s.oomScore,
+	}
+	if s.pids > 0 {
+		host["PidsLimit"] = s.pids
+	}
+	if companion != "" {
+		env["QITS_NETWORK_ACCESS_PROXY"] = companionHost + ":" + companionPort
+		host["ExtraHosts"] = []string{companionHost + ":" + companion}
+	} else {
+		delete(env, "QITS_NETWORK_ACCESS_PROXY")
+	}
+	list := make([]string, 0, len(env))
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		list = append(list, name+"="+env[name])
+	}
+	return map[string]any{
+		"Image": s.image, "User": fmt.Sprintf("%d:%d", s.uid, s.gid), "Env": list,
+		"Labels":       map[string]string{labelWorkspace: w.id, labelLease: w.lease.id},
+		"ExposedPorts": map[string]any{daemonPort: map[string]any{}},
+		"HostConfig":   host,
+	}
+}
+
+// here says whether this machine has the workspace's files, or tried to start
+// it.
+func (w *workspace) here(ctx context.Context) (bool, error) {
+	if w.about().Lease != "" {
+		return true, nil
+	}
+	there, err := w.engine.hasVolume(ctx, w.filesVolume())
+	if err != nil {
+		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	return there, nil
+}
+
+// clear removes all that this machine has of a workspace that is gone.
+func (w *workspace) clear(ctx context.Context) error {
+	lock, err := private.Acquire(w.file(".start.lock"))
+	if err != nil {
+		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	defer lock.Release()
+	w.away(ctx)
+	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
+		if err := w.engine.call(ctx, http.MethodDelete, "/volumes/"+volume, nil, nil); err != nil && !missing(err) {
+			return failure.Failedf("Cannot remove the volume %s: %v", volume, err)
+		}
+	}
+	if err := os.Remove(w.file(".json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return failure.Failedf("Cannot remove what is kept of workspace %s: %v", w.id, err)
+	}
+	return nil
+}
+
+// errAgain: the lease is over or ends. qits-workspaces gives a new one.
+var errAgain = errors.New("the lease is over")
+
+// up makes sure that the workspace's container runs for the lease. One that
+// runs already is not claimed again: what qits needs of it is in Docker.
+func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64) error {
+	lock, err := private.Acquire(w.file(".start.lock"))
+	if err != nil {
+		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	defer lock.Release()
+	found, err := w.engine.inspect(ctx, w.name)
+	if err != nil {
+		return failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
+	}
+	if a := w.about(); found != nil && found.State.Running && found.Config.Labels[labelLease] == w.lease.id && a.Lease == w.lease.id && a.Ended == "" {
+		env := map[string]string{}
+		for _, one := range found.Config.Env {
+			name, value, _ := strings.Cut(one, "=")
+			env[name] = value
+		}
+		w.uid, w.gid, w.daemon = a.Uid, a.Gid, daemonOf(env)
+		return w.resize(ctx, call, memory, &spec{memory: found.HostConfig.Memory, swap: found.HostConfig.MemorySwap})
+	}
+	s, err := w.lease.claim(ctx)
+	switch codeOf(err) {
+	case codeEnding:
+		w.away(ctx)
+		_, _ = w.lease.report(ctx, stateExited, "", nil)
+		return errAgain
+	case codeEnded, codeNotRunning, codeNoLease:
+		w.away(ctx)
+		return errAgain
+	case codeClaimed:
+		return failure.Failedf("Workspace %s runs on another machine. Close it there first.\n%v", w.id, err)
+	}
+	if err != nil {
+		return err
+	}
+	w.uid, w.gid = s.uid, s.gid
+	for _, value := range s.env {
+		w.engine.secrets = append(w.engine.secrets, value)
+	}
+	w.daemon = daemonOf(s.env)
+	if err := w.allowed(s); err != nil {
+		return w.failed(ctx, err)
+	}
+	w.away(ctx) // one of an older lease
+	s.limit(memory)
+	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid}); err != nil {
+		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
+	}
+	if err := w.launch(ctx, call, s); err != nil {
+		w.away(context.WithoutCancel(ctx))
+		return w.failed(context.WithoutCancel(ctx), err)
+	}
+	return nil
+}
+
+// failed tells qits-system that the container did not start.
+func (w *workspace) failed(ctx context.Context, why error) error {
+	_, _ = w.lease.report(ctx, stateFailed, "its machine could not start it", nil)
+	return why
+}
+
+// allowed refuses an image of another registry than the platform's.
+func (w *workspace) allowed(s *spec) error {
+	registry, err := w.lease.p.Base("registry")
+	if err != nil {
+		return err
+	}
+	at, err := url.Parse(registry)
+	if host, _, _ := strings.Cut(s.image, "/"); err != nil || host != at.Host {
+		return failure.Failedf("The image %s is not from this platform's registry, so qits does not start it.", s.image)
+	}
+	return nil
+}
+
+func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec) error {
+	there, err := w.engine.hasImage(ctx, s.image)
+	if err != nil {
+		return failure.Failedf("Cannot look for the image: %v", err)
+	}
+	if !there {
+		call.Warn("Getting the workspace image %s. The first time this is about 2.6 GB.", s.image)
+		if err := w.alive(ctx, func() error { return network.Obtain(ctx, call.Platform, call.Err, s.image) }); err != nil {
+			return err
+		}
+	}
+	companion, err := w.way(ctx, s)
+	if err != nil {
+		return err
+	}
+	if companion != "" {
+		call.Warn("The container reaches the platform through the network-access companion.")
+	}
+	refused := func(err error) error {
+		return failure.Failedf("Cannot start the container of workspace %s: %v", w.id, err)
+	}
+	if err := w.engine.create(ctx, w.name, w.body(s, companion)); err != nil {
+		return refused(err)
+	}
+	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid}
+	if known, err := w.engine.exists(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
+		return refused(err)
+	} else if !known {
+		if err := w.engine.put(ctx, w.name, claudeFolder, s.uid, s.gid, firstRun()...); err != nil {
+			return refused(err)
+		}
+	}
+	w.renewLogin(ctx)
+	if err := w.giveLogin(ctx, &a.Login, false); err != nil {
+		return refused(err)
+	}
+	if machineLogin(w.env) == nil {
+		call.Warn("There is no Claude login on this machine (%s). Run `claude` here and sign in with /login, then restore the agent.", loginFile(w.env))
+	}
+	if err := w.keep(a); err != nil {
+		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
+	}
+	if err := w.engine.start(ctx, w.name); err != nil {
+		return refused(err)
+	}
+	return nil
+}
+
+// alive claims again while the work runs, for a lease ends without a sign of
+// life. It does not say RUNNING: the daemon is not up.
+func (w *workspace) alive(ctx context.Context, work func() error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	ended := make(chan struct{})
+	defer func() { cancel(); <-ended }()
+	go func() {
+		defer close(ended)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(waitReport):
+				_, _ = w.lease.claim(ctx)
+			}
+		}
+	}()
+	return work()
+}
+
+// resize gives a running container another memory limit.
+func (w *workspace) resize(ctx context.Context, call *handwritten.Call, memory int64, s *spec) error {
+	if memory == 0 {
+		return nil
+	}
+	s.limit(memory)
+	if err := w.engine.call(ctx, "POST", "/containers/"+w.name+"/update", map[string]any{"Memory": s.memory, "MemorySwap": s.swap}, nil); err != nil {
+		return failure.Failedf("Cannot change the memory limit of workspace %s: %v", w.id, err)
+	}
+	call.Warn("Workspace %s now has %d MB of memory.", w.id, memory>>20)
+	return nil
+}
+
+// away stops and removes the container. The volumes stay.
+func (w *workspace) away(ctx context.Context) {
+	found, err := w.engine.inspect(ctx, w.name)
+	if err != nil || found == nil {
+		return
+	}
+	if found.State.Running {
+		_ = w.engine.stop(ctx, w.name)
+	}
+	_ = w.engine.remove(ctx, w.name)
+}
+
+// finish ends the workspace's run and tells qits-system. It does nothing when
+// another run has taken its place. With gone, the container was seen ended or
+// removed: one that runs by now is another one.
+func (w *workspace) finish(ctx context.Context, state, why string, exit *int, gone bool) error {
+	lock, err := private.Acquire(w.file(".start.lock"))
+	if err != nil {
+		return failure.Failedf("Cannot lock workspace %s: %v", w.id, err)
+	}
+	defer lock.Release()
+	a := w.about()
+	if a.Lease != w.lease.id || a.Ended != "" {
+		return nil
+	}
+	if gone {
+		if found, err := w.engine.inspect(ctx, w.name); err != nil || found != nil && found.State.Running {
+			return nil
+		}
+	}
+	w.away(ctx)
+	a = w.about()
+	a.Ended = why
+	if err := w.keep(a); err != nil {
+		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
+	}
+	if state != "" {
+		_, _ = w.lease.report(ctx, state, why, exit) // else the lease ends by itself
+	}
+	return nil
+}
+
+// --- the way to the platform
+
+// way finds out how a container reaches the platform: "" is by itself, else
+// it is the companion's address.
+func (w *workspace) way(ctx context.Context, s *spec) (string, error) {
+	at, err := url.Parse(s.env["QITS_WORKSPACE_DAEMON_URL"])
+	scheme := ""
+	if err == nil {
+		scheme = map[string]string{"wss": "https", "ws": "http"}[at.Scheme]
+	}
+	if scheme == "" || at.Host == "" {
+		return "", failure.Failedf("qits-system gave a container spec without the platform's address.")
+	}
+	page := scheme + "://" + at.Host + "/"
+	if reached, err := w.reaches(ctx, s, page, ""); err != nil || reached {
+		return "", err
+	}
+	companion := w.companion(ctx)
+	if companion != "" {
+		if reached, err := w.reaches(ctx, s, page, companion); err != nil || reached {
+			return companion, err
+		}
+	}
+	return "", failure.Failedf("A container on this machine does not reach the platform (%s), neither by itself nor through the network-access companion. Run `qits network-access up`. %s", at.Host, withoutDocker)
+}
+
+// companion is its address on Docker's own network, or "". The port that it
+// has on 127.0.0.1 is no way for a container.
+func (w *workspace) companion(ctx context.Context) string {
+	found, err := w.engine.inspect(ctx, network.Companion)
+	if err != nil || found == nil || !found.State.Running {
+		return ""
+	}
+	if ip := net.ParseIP(found.NetworkSettings.Networks["bridge"].IPAddress); ip != nil {
+		return ip.String()
+	}
+	return ""
+}
+
+// reaches tries the page in a container, for the machine itself may have
+// another way. Any answer will do.
+func (w *workspace) reaches(ctx context.Context, s *spec, page, companion string) (bool, error) {
+	name := w.name + "-probe"
+	host := map[string]any{"NetworkMode": "bridge", "Memory": 256 << 20}
+	command := []string{"-ksS", "-o", "/dev/null", "--connect-timeout", "8", "-m", "15"}
+	if companion != "" {
+		command = append(command, "-x", "http://"+companion+":"+companionPort)
+	}
+	failed := func(err error) (bool, error) {
+		return false, failure.Failedf("Cannot try the way to the platform from a container: %v", err)
+	}
+	_ = w.engine.remove(ctx, name)
+	defer w.engine.remove(context.WithoutCancel(ctx), name)
+	if err := w.engine.create(ctx, name, map[string]any{"Image": s.image, "User": fmt.Sprintf("%d:%d", s.uid, s.gid),
+		"Entrypoint": []string{"curl"}, "Cmd": append(command, page), "HostConfig": host}); err != nil {
+		return failed(err)
+	}
+	if err := w.engine.start(ctx, name); err != nil {
+		return failed(err)
+	}
+	exit, err := w.engine.ended(ctx, name)
+	if err != nil {
+		return failed(err)
+	}
+	return exit == 0, nil
+}
+
+// follow gives the container the companion's new address after a restart. All
+// programs look it up in /etc/hosts at each connection.
+func (w *workspace) follow(ctx context.Context, a *kept) error {
+	if a.Companion == "" {
+		return nil
+	}
+	now := w.companion(ctx)
+	if now == "" || now == a.Companion {
+		return nil
+	}
+	// The file is a mount: it can be written, not replaced.
+	const script = `kept=$(grep -v "[[:space:]]$2\$" /etc/hosts); printf '%s\n%s\t%s\n' "$kept" "$1" "$2" > /etc/hosts`
+	if err := w.engine.exec(ctx, w.name, "0", "sh", "-c", script, "sh", now, companionHost); err != nil {
+		return err
+	}
+	a.Companion = now
+	return w.keep(*a)
+}
+
+// --- keeping it
+
+// hold keeps the lease as long as the container runs. Of all processes that
+// hold a workspace, one does the work: it has the lock. It returns when the
+// container of this lease is gone, or the context ends.
+func (w *workspace) hold(ctx context.Context) {
+	for ctx.Err() == nil {
+		lock, err := private.TryAcquire(w.file(".hold.lock"))
+		if err == nil && lock != nil {
+			w.watch(ctx)
+			lock.Release()
+			return
+		}
+		if a := w.about(); a.Lease != w.lease.id || a.Ended != "" {
+			return
+		}
+		pause(ctx, waitLook)
+	}
+}
+
+func pause(ctx context.Context, d time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(d):
+	}
+}
+
+// wall is the time of the day: unlike Go's own clock it goes on while the
+// machine sleeps.
+func wall() time.Time { return time.Now().Round(0) }
+
+func (w *workspace) watch(ctx context.Context) {
+	var next, renewed time.Time
+	told := wall()
+	for ; ctx.Err() == nil; pause(ctx, waitLook) {
+		a := w.about()
+		if a.Lease != w.lease.id || a.Ended != "" {
+			return
+		}
+		w.uid, w.gid = a.Uid, a.Gid
+		found, err := w.engine.inspect(ctx, w.name)
+		if err != nil {
+			continue // Docker restarts, or the machine shuts down
+		}
+		if found == nil {
+			_ = w.finish(ctx, stateExited, "its container was removed", nil, true)
+			continue
+		}
+		if !found.State.Running {
+			why := fmt.Sprintf("its container ended with exit code %d", found.State.ExitCode)
+			if found.State.OOMKilled {
+				why = "its container used more memory than its limit; --memory sets another"
+			}
+			_ = w.finish(ctx, stateExited, why, &found.State.ExitCode, true)
+			continue
+		}
+		_ = w.follow(ctx, &a)
+		if now := wall(); !now.Before(renewed.Add(waitRenew)) || now.Before(renewed) {
+			renewed = now
+			w.renewLogin(ctx)
+		}
+		if before := a.Login; w.giveLogin(ctx, &a.Login, true) == nil && a.Login != before {
+			_ = w.keep(a)
+		}
+		now := wall()
+		if now.Before(next) && next.Sub(now) <= waitReport {
+			continue
+		}
+		state, err := w.lease.report(ctx, stateRunning, "", nil)
+		if codeOf(err) == codeNotClaimed {
+			_, err = w.lease.claim(ctx)
+			state = stateRunning
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		switch code := codeOf(err); {
+		case code == codeEnded || code == codeNoLease:
+			why := "the platform ended its lease"
+			if silent := now.Sub(told); silent > graceOfLeases {
+				why = fmt.Sprintf("the platform ended its lease, for this machine was asleep or offline for %d minutes", int(silent.Minutes()))
+			}
+			_ = w.finish(ctx, "", why, nil, false)
+			continue
+		case code == codeClaimed:
+			_ = w.finish(ctx, "", "another machine has its lease now", nil, false)
+			continue
+		case err != nil: // no network, or qits-system is down
+			next = now.Add(waitRetry)
+			continue
+		case state == stateEnding:
+			_ = w.finish(ctx, stateExited, "the platform stopped it", nil, false)
+			continue
+		case state != stateRunning && state != "":
+			_ = w.finish(ctx, "", "its lease is "+safetext.Line(state), nil, false)
+			continue
+		}
+		told, next = now, now.Add(waitReport)
+	}
+}

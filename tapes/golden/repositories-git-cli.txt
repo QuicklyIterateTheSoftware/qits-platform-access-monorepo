@@ -1,0 +1,50 @@
+==== $ qits repositories branches --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 (exit 0)
+  # a repository with a branch off main
+  $ qits repositories branches --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-80
+  00-000000000002
+  NAME              PARENT  AHEAD  BEHIND  CAN CLEANUP
+  feature/contract  main    2      1       no
+  main              -       -      -       no
+
+==== $ qits repositories commits --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 --branch feature/contract (exit 0)
+  $ qits repositories commits --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-800
+  0-000000000002 --branch feature/contract
+  SHORT HASH  DATE                     AUTHOR         FILES                      MESSAGE
+  5b3c14f     2026-01-01 00:00:00 UTC  qits contract  docs/notes.md              tidy up the notes
+  5f24aa7     2026-01-01 00:00:00 UTC  qits contract  pom.xml, src/Feature.java  feat(contract-1): branch
+
+==== $ qits repositories commit-subjects --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 --branch feature/contract (exit 0)
+  $ qits repositories commit-subjects --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-
+  4000-8000-000000000002 --branch feature/contract
+  SHORT HASH  AUTHOR NAME    SUBJECT
+  5b3c14f     qits contract  tidy up the notes
+
+==== $ qits repositories commit-changes --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 --commit 0000000000000000000000000000000000000001 (exit 0)
+  $ qits repositories commit-changes --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4
+  000-8000-000000000002 --commit 0000000000000000000000000000000000000001
+  CHANGE TYPE  PATH              OLD PATH
+  MODIFIED     pom.xml           -
+  ADDED        src/Feature.java  -
+
+==== $ qits repositories commit-diff --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 --commit 0000000000000000000000000000000000000001 --path pom.xml (exit 0)
+  $ qits repositories commit-diff --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000
+  -8000-000000000002 --commit 0000000000000000000000000000000000000001 --path pom.xml
+  changeType  MODIFIED
+  path        pom.xml
+
+  diff --git a/pom.xml b/pom.xml
+  index aeb97f3..dc905ba 100644
+  --- a/pom.xml
+  +++ b/pom.xml
+  @@ -1,3 +1,3 @@
+   <project>
+  -  <version>1.0.0</version>
+  +  <version>1.1.0</version>
+   </project>
+
+==== $ qits repositories branches --project contract --repository contract-service (exit 0)
+  # a repository asked for by its name
+  $ qits repositories branches --project contract --repository contract-service
+  NAME  PARENT  AHEAD  BEHIND  CAN CLEANUP
+  main  -       -      -       no
+

@@ -1,0 +1,70 @@
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 approve --request 00000000-0000-4000-8000-000000000011 --note "Read the diff." (exit 0)
+  # a release request waiting for approval by a person
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 approve --request 00000000-0000-4000-8000-000000000011 --note "Read the diff."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          READY
+  request.approvalState  APPROVED
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         -
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 decline --request 00000000-0000-4000-8000-000000000011 --note "The README promises too much." (exit 0)
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 decline --request 00000000-0000-4000-8000-000000000011 --note "The README promises too much."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          REJECTED
+  request.approvalState  DECLINED
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         Declined by a-person: The migration drops a column still read.
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 override --request 00000000-0000-4000-8000-000000000011 --upstream csl-rr-1 --note "A change of the documentation only." (exit 0)
+  # a release request held by an upstream request
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 override --request 00000000-0000-4000-8000-000000000011 --upstream csl-rr-1 --note "A change of the
+  documentation only."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  NOT_REQUIRED
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         Waiting for the build of fdc11df77b to start.
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 relocate --request 00000000-0000-4000-8000-000000000011 (exit 0)
+  # a mirrored release request waiting for release memory
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 relocate --request 00000000-0000-4000-8000-000000000011
+  qualifiedId   csa-rr-1
+  from          workstation
+  to            laptop
+  waitsForStep  no
+  detail        It moves from workstation to laptop now; its steps run there from the first one whose output its
+   volume held.
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 rerun --request 00000000-0000-4000-8000-000000000011 --phase QA (exit 0)
+  # a mirrored release request whose build failed
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 rerun --request 00000000-0000-4000-8000-000000000011 --phase QA
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          REJECTED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         The build of a1b2c3d4e5 failed (MEMORY): build/npm test failed: The kernel stopped the
+  step: it used more than 2048 MB.
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 regenerate --request 00000000-0000-4000-8000-000000000011 --kind cli-tapes (exit 0)
+  # a release request carrying a dependency bump
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 regenerate --request 00000000-0000-4000-8000-000000000011 --kind cli-tapes
+  id  00000000-0000-4000-8000-000000000012
+

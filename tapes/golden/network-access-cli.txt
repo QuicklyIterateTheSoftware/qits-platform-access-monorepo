@@ -1,0 +1,62 @@
+==== $ qits network-access edge (exit 0)
+  # an announced private edge
+  $ qits network-access edge
+  application    qits-edge-private
+  publicAddress  46.224.171.33
+  listenPort     47812
+  publicKey      AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
+  tunnelAddress  100.96.0.1
+  tunnelCidr     100.96.0.0/24
+  dnsAddress     100.96.0.1
+  mtu            1380
+  domain         wohlben.eu
+  announcedAt    2026-01-01 00:00:00 UTC
+
+==== $ qits network-access nodes (exit 0)
+  # a joined node
+  $ qits network-access nodes
+  NAME    PEER TUNNEL IP  LAST JOINED AT           TARGET ID
+  node-a  100.96.0.11     2026-01-01 00:00:00 UTC  00000000-0000-4000-8000-000000000002
+
+==== $ qits network-access delete-edge qits-gateway (exit 0)
+  # a device peer behind a gateway that routes the overlay
+  $ qits network-access delete-edge qits-gateway
+  Done.
+
+==== $ qits network-access peers (exit 0)
+  # a device peer behind an announced private edge
+  $ qits network-access peers
+  ID                                    NAME    MANAGEMENT  TUNNEL IP    OWNER USER ID  STATUS  CONFIG
+  00000000-0000-4000-8000-000000000001  laptop  MANUAL      100.96.0.10  operator       ACTIVE  current
+
+==== $ qits network-access config --peer 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits network-access config --peer 00000000-0000-4000-8000-000000000001
+  # qits network access: laptop (00000000-0000-4000-8000-000000000001), DEVICE
+  # Linux: save as /etc/wireguard/qits.conf, then `wg-quick up qits`. Needs systemd-resolved for split DNS.
+  [Interface]
+  PrivateKey = <PRIVATE_KEY>
+  Address = 100.96.0.10/32
+  MTU = 1380
+  PostUp = resolvectl dns %i 100.96.0.1; resolvectl domain %i ~wohlben.eu
+  PreDown = resolvectl revert %i
+
+  [Peer]
+  PublicKey = AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
+  Endpoint = 46.224.171.33:47812
+  AllowedIPs = 100.96.0.1/32
+
+==== $ qits network-access config --peer 00000000-0000-4000-8000-000000000001 --app (exit 0)
+  # a device with a WireGuard app behind an announced private edge
+  $ qits network-access config --peer 00000000-0000-4000-8000-000000000001 --app
+  # qits network access: phone (00000000-0000-4000-8000-000000000001), DEVICE
+  [Interface]
+  PrivateKey = <PRIVATE_KEY>
+  Address = 100.96.0.10/32
+  DNS = 100.96.0.1
+  MTU = 1380
+
+  [Peer]
+  PublicKey = AAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc=
+  Endpoint = 46.224.171.33:47812
+  AllowedIPs = 100.96.0.1/32
+

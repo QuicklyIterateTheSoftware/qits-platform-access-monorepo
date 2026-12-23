@@ -1,0 +1,70 @@
+==== $ qits swarm nodes list (exit 0)
+  # a single-node swarm
+  $ qits swarm nodes list
+  HOSTNAME   ROLE     STATUS  AVAILABILITY  MANAGER STATUS  ENGINE VERSION  SELF  ID
+  fake-host  manager  Ready   Active        Leader          29.7.2          yes   iwbwrdui2z0n62kqcjfo1erwh
+
+==== $ qits swarm nodes show --node iwbwrdui2z0n62kqcjfo1erwh (exit 0)
+  $ qits swarm nodes show --node iwbwrdui2z0n62kqcjfo1erwh
+  id             iwbwrdui2z0n62kqcjfo1erwh
+  hostname       fake-host
+  role           manager
+  status         Ready
+  availability   Active
+  managerStatus  Leader
+  engineVersion  29.7.2
+  address        192.168.152.4
+  os             linux
+  architecture   x86_64
+  cpus           24.0
+  memoryBytes    33529409536
+  self           yes
+  createdAt      2026-08-08 07:04:02 UTC
+  updatedAt      2026-08-23 12:27:33 UTC
+
+==== $ qits swarm nodes tasks --node iwbwrdui2z0n62kqcjfo1erwh (exit 0)
+  $ qits swarm nodes tasks --node iwbwrdui2z0n62kqcjfo1erwh
+  NAME                  STATE             DESIRED STATE  IMAGE              ERROR              ID
+  dev-qits-artifacts.1  Running 4 hours…  Running        registry.dev.loc…  -                  abx4yo2tk0ls7z5z…
+  dev-qits-artifacts.1  Failed 5 hours…   Shutdown       registry.dev.loc…  task: non-zero e…  q8m3c1xv7d2kz0pn…
+
+==== $ qits swarm services show --service dev-qits-artifacts (exit 0)
+  $ qits swarm services show --service dev-qits-artifacts
+  name                 dev-qits-artifacts
+  image                registry.dev.localhost:8080/qits/qits-artifacts:09920e6
+  mode                 replicated
+  replicas             1/1
+  ports                -
+  updateOrder          stop-first
+  updateParallelism    1
+  updateFailureAction  rollback
+  restartCondition     any
+  healthcheck          CMD-SHELL, curl -fsS localhost:8080/artifacts/q/health/ready
+  networks             1
+  mounts               2
+  tasks                2
+  createdAt            2026-08-18 02:32:15 UTC
+  updatedAt            2026-08-23 12:27:33 UTC
+  id                   l2izhr0o4tjq34f7arurhgmm8
+
+==== $ qits swarm configs list (exit 0)
+  $ qits swarm configs list
+  NAME              CREATED AT               UPDATED AT               ID
+  qits-edge-vhosts  2026-08-18 04:31:02 UTC  2026-08-18 04:31:02 UTC  ktnbjxoalbkvbvedmg1urrz8h
+
+==== $ qits swarm configs show --config qits-edge-vhosts (exit 0)
+  $ qits swarm configs show --config qits-edge-vhosts
+  name       qits-edge-vhosts
+  createdAt  2026-08-18 04:31:02 UTC
+  updatedAt  2026-08-18 04:31:02 UTC
+  binary     no
+  id         ktnbjxoalbkvbvedmg1urrz8h
+
+  registry.dev.localhost -> qits-artifacts
+
+==== $ qits swarm secrets list (exit 0)
+  $ qits swarm secrets list
+  NAME                                 USED BY     CREATED AT               UPDATED AT               ID
+  qits-dns-hetzner-token-2d945672e91b  -           2026-09-21 10:12:44 UTC  2026-09-21 10:12:44 UTC  x4kq7v2m9p…
+  qits-platform-idp-signing-key        dev-qits-…  2026-08-18 04:31:09 UTC  2026-08-18 04:31:09 UTC  jvbcnrfhrb…
+

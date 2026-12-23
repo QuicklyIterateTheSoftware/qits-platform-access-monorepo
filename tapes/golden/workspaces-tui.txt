@@ -1,1460 +1,169 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   certificate           This workload's client certificate from qits-certificates (mTLS): issue one into  │
+   │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
+   │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /workspaces, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ───────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   active-process      ▸ The technical process starting a slot's container, if one is live.                │
+   │   agents                The workspace slots' container: a harness's sign-in and the plugins on its shared │
+   │   attach                Attach this terminal to a command's terminal on a slot's daemon: what you type go │
+   │   history               One work item's workspaces in every state, newest first: state, branch, opened an │
+   │   items                 The work items that have an ACTIVE workspace: the Workspace links on the work pag │
+   │   list                  The ACTIVE workspace slots of one repository, named by --repository: each with it │
+   │   log                   Follow a technical process's log, such as a container's start, until the process  │
+   │   recreate              Replace a slot's container with a new one.                                        │
+   │   show                  One workspace slot: its container (and its error), placement and daemon. The stat │
+   │   start                 Bring a slot's container up, or join the start already running.                   │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /list, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --project           ▸ (any)                                                                             │
+   │ * --repository                                                                                            │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--project
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────── /--project ┐
+>  │   --project           ▸ (any)                                                                             │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --project ────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ contract-00000001  Contract project  00000000-0000-4000-8000-000000000001                             │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   --project           ▸ contract-00000001                                                                 │
+   │ * --repository                                                                                            │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list --project contract-00000001
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--repository
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ───────────────────────────────────────────────────────────────────────── /--repository ┐
+>  │ * --repository        ▸                                                                                   │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list --project contract-00000001
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --repository ─────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ contract-frontend  FRONTEND   contract   00000000-0000-4000-8000-000000000002                         │
+   │     contract-qits      PROJECT    -          00000000-0000-4000-8000-000000000003                         │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                                        │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list --project contract-00000001
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
+   │   --project             contract-00000001                                                                 │
+>  │ * --repository        ▸ contract-frontend                                                                 │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list --project contract-00000001 --repository contract-frontend
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
+   │   --project             contract-00000001                                                                 │
+>  │ * --repository        ▸ contract-frontend                                                                 │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits workspaces list --project contract-00000001 --repository contract-frontend
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ WORKSPACE ID  WORKSPACE WORKSPACE ID  WORKSPACE RUNTIME STATUS  WORKSPACE PLACEMENT  WORKSPACE QUEUED AT  │
+   │ 1             ws-contract             RUNNING                   TARGET               -                    │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a project with workspace slots hosting agents
+  $ qits tui
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   login             ▸ Sign in through the browser and store the session. Run it first, and agai │
- │   session-daemon      Keep the session from `qits login` fresh for as long as this runs. Start  │
- │   checkout-daemon     Hold a local checkout at what a repository released, and keep it there. I │
- │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` │
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   projects            The platform's projects: list shows them, delivery shows one's delivery d │
- │   repositories        The repositories of one project: list shows them, create stands a new one │
- │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   pitches             A project's pitches: mock HTML snapshots a named agent (such as ui-builde │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   login             ▸ Sign in through the browser and store the session. Run it first, and agai │
- │   session-daemon      Keep the session from `qits login` fresh for as long as this runs. Start  │
- │   checkout-daemon     Hold a local checkout at what a repository released, and keep it there. I │
- │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` │
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   projects            The platform's projects: list shows them, delivery shows one's delivery d │
- │   repositories        The repositories of one project: list shows them, create stands a new one │
- │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   pitches             A project's pitches: mock HTML snapshots a named agent (such as ui-builde │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────── /workspaces  ┐
- │   workspaces        ▸ The workspaces of qits-workspaces, with every action the landing app's wo │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────── /workspaces  ┐
- │   workspaces        ▸ The workspaces of qits-workspaces, with every action the landing app's wo │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ─────────────────────────────────────────────────────────────────────────────────────┐
- │   list              ▸ The ACTIVE workspace slots of one repository, named by --repository: each │
- │   show                One workspace slot: its container (and its error), placement and daemon,  │
- │   active-process      The technical process starting a slot's container, if one is live. Its lo │
- │   start               Bring a slot's container up, or join the start already running. Start on  │
- │   stop                Stop a slot's container. Stop on a slot's page.                           │
- │   recreate            Replace a slot's container with a new one. Recreate on a slot's page.     │
- │   log                 Follow a technical process's log, such as a container's start, until the  │
- │   attach              Attach this terminal to a command's terminal on a slot's daemon: what you │
- │   items               The work items that have an ACTIVE workspace: the Workspace links on the  │
- │   history             One work item's workspaces in every state, newest first: state, branch, o │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ─────────────────────────────────────────────────────────────────────────────────────┐
- │   list              ▸ The ACTIVE workspace slots of one repository, named by --repository: each │
- │   show                One workspace slot: its container (and its error), placement and daemon,  │
- │   active-process      The technical process starting a slot's container, if one is live. Its lo │
- │   start               Bring a slot's container up, or join the start already running. Start on  │
- │   stop                Stop a slot's container. Stop on a slot's page.                           │
- │   recreate            Replace a slot's container with a new one. Recreate on a slot's page.     │
- │   log                 Follow a technical process's log, such as a container's start, until the  │
- │   attach              Attach this terminal to a command's terminal on a slot's daemon: what you │
- │   items               The work items that have an ACTIVE workspace: the Workspace links on the  │
- │   history             One work item's workspaces in every state, newest first: state, branch, o │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ───────────────────────────────────────────────────────────────────────────── /list  ┐
- │   list              ▸ The ACTIVE workspace slots of one repository, named by --repository: each │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ───────────────────────────────────────────────────────────────────────────── /list  ┐
- │   list              ▸ The ACTIVE workspace slots of one repository, named by --repository: each │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ (any)                                                                     │
- │ * --repository                                                                                  │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ (any)                                                                     │
- │ * --repository                                                                                  │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ───────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ───────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --project ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001 Contract project                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --project ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001 Contract project                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ───────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ contract-00000001                                                         │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ───────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ contract-00000001                                                         │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │ * --repository                                                                                  │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │ * --repository                                                                                  │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ────────────────────────────────────────────────────────────── /--repository  ┐
- │ * --repository      ▸                                                                           │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ────────────────────────────────────────────────────────────── /--repository  ┐
- │ * --repository      ▸                                                                           │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --repository ───────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001-contract-00000001 PROJECT                                                 │
- │     contract-daemon DAEMON                                                                      │
- │     contract-frontend FRONTEND                                                                  │
- │     contract-service SERVICE                                                                    │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --repository ───────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001-contract-00000001 PROJECT                                                 │
- │     contract-daemon DAEMON                                                                      │
- │     contract-frontend FRONTEND                                                                  │
- │     contract-service SERVICE                                                                    │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ────────────────────────────────────────────────────────────── /--repository  ┐
- │ * --repository      ▸ contract-service                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ────────────────────────────────────────────────────────────── /--repository  ┐
- │ * --repository      ▸ contract-service                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │ * --repository        contract-service                                                          │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │ * --repository        contract-service                                                          │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001 --repository contract-service
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │ * --repository        contract-service                                                          │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001 --repository contract-service
- ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ SLOT  WORKSPACE    CONTAINER  PLACEMENT  ADMIN  QUEUED                                          │
- │ 1     ws-contract  RUNNING    TARGET     false  -                                               │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ workspaces ▸ list ──────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │ * --repository        contract-service                                                          │
- │   --workspaces-url    (any)                                                                     │
- │   --projects-url      (any)                                                                     │
- │   --githost-url       (any)                                                                     │
- │   --output            (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits workspaces list --project contract-00000001 --repository contract-service
- ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ SLOT  WORKSPACE    CONTAINER  PLACEMENT  ADMIN  QUEUED                                          │
- │ 1     ws-contract  RUNNING    TARGET     false  -                                               │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
-$ qits tui
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits tui
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────

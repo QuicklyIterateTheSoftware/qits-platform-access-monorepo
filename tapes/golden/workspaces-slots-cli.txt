@@ -1,0 +1,29 @@
+==== $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013 (exit 0)
+  # a project with workspace slots hosting agents
+  $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013
+  WORKSPACE ID  WORKSPACE WORKSPACE ID  WORKSPACE RUNTIME STATUS  WORKSPACE PLACEMENT  WORKSPACE QUEUED AT
+  1             ws-contract             RUNNING                   TARGET               -
+
+==== $ qits workspaces show 1 (exit 0)
+  # a workspace slot hosting agents
+  $ qits workspaces show 1
+  workspace.id                 1
+  workspace.workspaceId        ws-contract
+  workspace.runtimeStatus      RUNNING
+  workspace.runtimeError       -
+  workspace.placement          TARGET
+  workspace.queuedAt           -
+  workspace.agentActivity      -
+  workspace.daemonConnectedAt  -
+  workspace.daemonVersion      -
+  workspace.daemonOutdated     -
+  workspace.createdAt          2026-01-01 00:00:00 UTC
+
+==== $ qits workspaces log 00000000-0000-4000-8000-000000000101, the platform sends, the platform sends, the platform sends, the platform sends (exit 0)
+  # a stopped workspace slot
+  $ qits workspaces log 00000000-0000-4000-8000-000000000101
+  == container
+  container  Creating the container.
+  == container: SUCCEEDED
+  == done: SUCCEEDED
+

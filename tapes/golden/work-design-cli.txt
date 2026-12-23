@@ -1,0 +1,57 @@
+==== $ qits work refinement images list --entity contract-00000001-1 (exit 0)
+  # a refinement room named by its work item
+  $ qits work refinement images list --entity contract-00000001-1
+  ID                                    LABEL             SOURCE  MIME TYPE  IN USE  CREATED AT
+  00000000-0000-4000-8000-000000000003  Export data flow  SKETCH  image/png  no      2026-01-01 00:00:00 UTC
+
+==== $ echo '{"label": "Data flow", "source": "SKETCH", "dataBase64": "iVBORw0KGgo="}' | qits work refinement images replace --entity contract-00000001-1 --image 00000000-0000-4000-8000-000000000003 (exit 0)
+  $ echo '{"label": "Data flow", "source": "SKETCH", "dataBase64": "iVBORw0KGgo="}' | qits work refinement image
+  s replace --entity contract-00000001-1 --image 00000000-0000-4000-8000-000000000003
+  id         00000000-0000-4000-8000-000000000003
+  label      Export data flow, revised
+  source     SKETCH
+  mimeType   image/png
+  inUse      no
+  createdAt  2026-01-01 00:00:00 UTC
+
+==== $ qits work refinement images delete --entity contract-00000001-1 --image 00000000-0000-4000-8000-000000000003 (exit 0)
+  $ qits work refinement images delete --entity contract-00000001-1 --image 00000000-0000-4000-8000-000000000003
+  Done.
+
+==== $ echo '{"label": "Data flow", "source": "SKETCH", "dataBase64": "iVBORw0KGgo="}' | qits work refinement images add --entity contract-00000001-1 (exit 0)
+  $ echo '{"label": "Data flow", "source": "SKETCH", "dataBase64": "iVBORw0KGgo="}' | qits work refinement image
+  s add --entity contract-00000001-1
+  id         00000000-0000-4000-8000-000000000005
+  label      Pasted screenshot
+  source     PASTE
+  mimeType   image/png
+  inUse      no
+  createdAt  2026-01-01 00:00:00 UTC
+
+==== $ qits work design list --entity contract-00000001-1 (exit 0)
+  $ qits work design list --entity contract-00000001-1
+  ID                                    TITLE          VERSION  HTML BYTES  IN USE  UPDATED AT
+  00000000-0000-4000-8000-000000000001  Export button  0        88          no      2026-01-01 00:00:00 UTC
+
+==== $ qits work design get --entity contract-00000001-1 --design 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits work design get --entity contract-00000001-1 --design 00000000-0000-4000-8000-000000000001
+  id         00000000-0000-4000-8000-000000000001
+  title      Export button
+  version    0
+  htmlBytes  88
+  updatedAt  2026-01-01 00:00:00 UTC
+
+  <!doctype html><html><body><button style="padding:8px">Export CSV</button></body></html>
+
+==== $ echo '{"title": "Board", "html": "<h1>Board</h1>"}' | qits work design put --entity contract-00000001-1 (exit 0)
+  $ echo '{"title": "Board", "html": "<h1>Board</h1>"}' | qits work design put --entity contract-00000001-1
+  id       00000000-0000-4000-8000-000000000005
+  title    Export dialog
+  version  0
+  bytes    58
+  updated  2026-01-01 00:00:00 UTC
+
+==== $ qits work design delete --entity contract-00000001-1 --design 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits work design delete --entity contract-00000001-1 --design 00000000-0000-4000-8000-000000000001
+  Done.
+

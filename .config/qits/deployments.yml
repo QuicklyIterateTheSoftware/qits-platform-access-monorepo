@@ -1,58 +1,25 @@
-# How qits-deployments deploys this repository's one image, the MCP service. It reads this file from
-# the git host at the release tag, and carrying it at all is what makes the release deploy: without
-# it the docker package is refused (`DeployService.refuseUndeclaredSpec`). The binary and the pin jar
-# are not deployments; the image `qits/qits-platform-access-mcp-service` the release pushes is.
+# How qits-deployments deploys the MCP service (`qits mcp`), this repository's one image. It reads
+# this file at the release tag. The CLI is no deployment.
 #
-# THE APPLICATION IS SPELLED, NOT DERIVED. Derived from the repository it would be
-# qits-platform-access-cli, which is the CLI, not this service. The name is the image's, so the swarm
-# service, its wire alias `<env>-qits-platform-access-mcp-service:8080` and the extras family
-# `qits.deployments.extras.qits-platform-access-mcp-service.*` all read the same. Changing it later
-# is a decommission plus a new application, so it does not change.
+# Spelled, or it would be the repository's name. It is also the image's name, so do not change it.
 application: qits-platform-access-mcp-service
 
-# The service serves MCP at /mcp (quarkus.mcp.server.qits.http.root-path), at the root of its own
-# HTTP space: no quarkus.http.root-path.
 routes: /mcp
-
-# THE PUBLIC NAME, mcp.<env>.<domain> (mcp.qits.<QITS_DOMAIN> on the flat `qits` project). Spelled,
-# because the derived label would be the application name minus `qits-`, and no navigation entry:
-# this is not a page.
+# mcp.qits.<QITS_DOMAIN>
 host: mcp
-
-# THE READINESS PATH IS STATED because the default is `/<application minus qits->/q/health/ready`
-# (`/platform-access-mcp-service/q/health/ready`), and this service has no root path: Quarkus answers
-# readiness at /q/health/ready. Readiness waits on nothing: the idp's keys are fetched on the first
-# token, never at boot.
+# The default has the application's name in front. This service has no root path.
 health_path: /q/health/ready
-
-# THE MEMORY CEILING (qits-2986). The swarm service's --limit-memory; the native image sizes
-# its maximum heap at 80% of it, so it bounds heap and RSS together. Sized from the old
-# generation the service held on 2026-12-02; raise it if the service restarts on OOM.
 memory: 256m
 
-# PRIVATE (qits-1980): the service joins the qits-private network only. It is load-bearing with
-# `ingress: direct` below: the deployer makes the direct host claim, by which qits-dns answers mcp
-# with the service's own address, only for a private service. Its callers are agents; nothing on
-# the platform calls it server-side, and it holds no database.
+# In the qits-private network only. `ingress: direct` needs it: qits-dns answers `mcp` with the
+# service's own address. Its callers are agents.
 exposure: private
-
-# Direct ingress (qits-3260): the deployer hands the service the platform certificate
-# (QITS_TLS_CERT_FILE, QITS_TLS_KEY_FILE, QITS_SERVED_HOSTS), and qits-ingress-core serves TLS on
-# 443 with the gate on 8080 and 443. `ingress: direct` needs it. A swarm secret never changes in a
-# running task, so a renewed certificate takes a restart.
+# The deployer hands over the platform's certificate, and the service serves TLS on 443 itself.
 tls: wildcard
-# DIRECT (qits-3289): callers reach this service directly, at its own address on the private
-# network (qits-private), or through the WireGuard gateway from outside it. The edges that once
-# served the name are retired (qits-3261), so there is no edge to go back to.
 ingress: direct
-# certificate_reload: restart (qits-3258): the deployer redeploys the service for each new
-# certificate. Not `memory`: qits-certificates-client fetches with the service's own qits:system
-# bearer through quarkus-oidc-client, and this service must never carry that client (see
-# platform-access-mcp-service/pom.xml: it answers for its caller and must not call as itself).
+# A new certificate redeploys the service.
 certificate_reload: restart
 
-# idp:client (qits-3260): this application's own qits-idp service client, `<env>-qits-platform-access-
-# mcp-service`, which qits-idp gives qits:system. The deployer injects QITS_RESOURCE_IDP_CLIENT_ID and
-# _SECRET, and the gate introspects a caller's qits_tok_ with them. Every caller of this service is an
-# agent with a qits_tok_: without the client the gate refuses each one with 401.
+# The service's own client: it checks qits_tok_ tokens, exports telemetry, and reads the services'
+# specs for the tools. A tool call never uses it: that carries the caller's bearer.
 resources: idp:client

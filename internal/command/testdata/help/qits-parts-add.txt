@@ -1,0 +1,16 @@
+Usage: qits parts add [-hV] --shelf=<shelf> [-o=table|json]
+Add a part
+  -h, --help               Show this help message and exit.
+  -o, --output=table|json  table (the default) is for people. json: the
+                             service's answer, pretty-printed.
+      --shelf=<shelf>      The shelf's id.
+  -V, --version            Print version information and exit.
+
+Notes:
+- Reads the body on stdin, as JSON. With nothing on stdin it sends nothing,
+prints the body's JSON schema and exits with 0.
+
+Exit codes:
+  0   Done.
+  1   The platform refused (the message names the status), or cannot be reached.
+  2   Used wrongly, not signed in, or the session ended (run `qits login`).

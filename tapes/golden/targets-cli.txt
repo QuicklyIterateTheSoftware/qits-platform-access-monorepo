@@ -1,778 +1,108 @@
+==== $ qits targets usage (exit 0)
+  # a target reporting its usage
+  $ qits targets usage
+  NAME  ONLINE  CONNECTIO…  CPU BUSY…   CPU CORES  MEMORY USE…  MEMORY TOT…  RELEASE M…  RELEASE M…  STORAGE US…
+  lab   yes     CONNECTED   42.5        16         12884901888  34359738368  4000        8000        2147483648…
+  Not shown, for the terminal is too narrow: STORAGE TOTAL BYTES, LEASES RUNNING, LEASES QUEUED, SAMPLED AT.
+
+==== $ qits targets usage -o json | head -n 25 (exit 0)
+  $ qits targets usage -o json | head -n 25
+  {
+    "targets" : [ {
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "name" : "lab",
+      "online" : true,
+      "connectionState" : "CONNECTED",
+      "quarantined" : false,
+      "cpu" : {
+        "busyPercent" : 42.5,
+        "cores" : 16
+      },
+      "memory" : {
+        "usedBytes" : 12884901888,
+        "totalBytes" : 34359738368
+      },
+      "storage" : {
+        "usedBytes" : 214748364800,
+        "totalBytes" : 549755813888
+      },
+      "releaseMemory" : {
+        "total" : 8000,
+        "used" : 4000,
+        "free" : 4000,
+        "requestsAtOnce" : 2,
+        "provisioned" : 1,
+
+==== $ qits targets swarm-services (exit 0)
+  # a single-node swarm
+  $ qits targets swarm-services
+  NAME                MODE        REPLICAS  IMAGE                                PORTS  UPDATED AT  ID
+  dev-qits-artifacts  replicated  1/1       registry.dev.localhost:8080/qits/q…  -      -           l2izhr0o4tjq
+  dev-qits-ci         replicated  1/1       registry.dev.localhost:8080/qits/q…  -      -           qz3slj0owlxd
+
+==== $ qits targets leases show 00000000-0000-4000-8000-000000000002 (exit 0)
+  # a running release lease
+  $ qits targets leases show 00000000-0000-4000-8000-000000000002
+  id               00000000-0000-4000-8000-000000000002
+  slotType         RELEASE
+  ownerApp         qits-release
+  ownerRef         rr-1-build
+  state            RUNNING
+  detail           -
+  resolvers        -
+  resolversStale   no
+  targetId         00000000-0000-4000-8000-000000000001
+  projectId        -
+  workKey          rel-rr-1
+  releaseMemory    4000
+  priority         0
+  exitCode         -
+  oomKills         -
+  oomScope         -
+  oomKilled        -
+  memoryPeakBytes  -
+  requestedAt      2026-01-01 00:00:00 UTC
+  grantedAt        2026-01-01 00:00:00 UTC
+  startedAt        2026-01-01 00:00:00 UTC
+  endedAt          -
+
+==== $ qits targets leases end 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ qits targets leases end 00000000-0000-4000-8000-000000000002
+  id               00000000-0000-4000-8000-000000000002
+  slotType         RELEASE
+  ownerApp         qits-release
+  ownerRef         rr-1-build
+  state            ENDING
+  detail           -
+  resolvers        -
+  resolversStale   no
+  targetId         00000000-0000-4000-8000-000000000001
+  projectId        -
+  workKey          rel-rr-1
+  releaseMemory    4000
+  priority         0
+  exitCode         -
+  oomKills         -
+  oomScope         -
+  oomKilled        -
+  memoryPeakBytes  -
+  requestedAt      2026-01-01 00:00:00 UTC
+  grantedAt        2026-01-01 00:00:00 UTC
+  startedAt        2026-01-01 00:00:00 UTC
+  endedAt          -
+
+==== $ qits targets leases show 00000000-0000-4000-8000-000000000002 (exit 1)
+  # no such lease
+  $ qits targets leases show 00000000-0000-4000-8000-000000000002
+  GET https://system.qits.example.test/system/api/leases/00000000-0000-4000-8000-000000000002 answered HTTP 404:
+   No lease 00000000-0000-4000-8000-000000000002
+
+==== $ qits targets work-volumes purge qits-workspaces-goservice ws-17 (exit 0)
+  # an unused work volume
+  $ qits targets work-volumes purge qits-workspaces-goservice ws-17
+  volumeName        qits-system-runner-work-ws-17-00000000
+  ownerApp          qits-workspaces-goservice
+  workKey           ws-17
+  targetId          00000000-0000-4000-8000-000000000001
+  purgeRequestedAt  2026-01-01 00:00:00 UTC
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets list
-NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
-ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  HOST CLEANUP  CAPABILITIES
-lab   yes        frozen-token-1  ws 1/2, desk 1/1, total 2/6                    -
-             claude:PRESENT kimi:ABSENT  no           -            OWN           buildkit, docker, r
-eleaseIsolation
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets list
-NAME  CONNECTED  VERSION         SLOTS (used/reserved[≤max], total used/total)  RELEASE MEMORY (leas
-ed/offered)  LOGIN                       QUARANTINED  MAINTENANCE  HOST CLEANUP  CAPABILITIES
-lab   yes        frozen-token-1  ws 1/2, desk 1/1, total 2/6                    -
-             claude:PRESENT kimi:ABSENT  no           -            OWN           buildkit, docker, r
-eleaseIsolation
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets list -o json
-[ {
-  "id" : "00000000-0000-4000-8000-000000000001",
-  "name" : "lab",
-  "description" : "the lab box",
-  "slotsTotal" : 6,
-  "slots" : {
-    "setting" : null,
-    "byMemory" : null,
-    "reported" : 6,
-    "source" : "REPORTED"
-  },
-  "reservations" : {
-    "workspace" : 2,
-    "desk" : 1
-  },
-  "maximums" : {
-    "workspace" : null,
-    "desk" : null
-  },
-  "used" : {
-    "workspace" : 1,
-    "desk" : 1
-  },
-  "login" : {
-    "claude" : "PRESENT",
-    "kimi" : "ABSENT",
-    "checkedAt" : "2026-01-01T00:00:00Z"
-  },
-  "credentialVolume" : "qits-system-runner-dot-claude-00000000",
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets list -o json
-[ {
-  "id" : "00000000-0000-4000-8000-000000000001",
-  "name" : "lab",
-  "description" : "the lab box",
-  "slotsTotal" : 6,
-  "slots" : {
-    "setting" : null,
-    "byMemory" : null,
-    "reported" : 6,
-    "source" : "REPORTED"
-  },
-  "reservations" : {
-    "workspace" : 2,
-    "desk" : 1
-  },
-  "maximums" : {
-    "workspace" : null,
-    "desk" : null
-  },
-  "used" : {
-    "workspace" : 1,
-    "desk" : 1
-  },
-  "login" : {
-    "claude" : "PRESENT",
-    "kimi" : "ABSENT",
-    "checkedAt" : "2026-01-01T00:00:00Z"
-  },
-  "credentialVolume" : "qits-system-runner-dot-claude-00000000",
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets sign-in
-Every target is signed in for claude.
-$ qits targets sign-in --harness kimi
-1 target is not signed in for kimi:
-
-  lab  login ABSENT, slots ws 1/2, desk 1/1, total 2/6
-    qits targets sign-in --target lab --harness kimi
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets sign-in
-Every target is signed in for claude.
-$ qits targets sign-in --harness kimi
-1 target is not signed in for kimi:
-
-  lab  login ABSENT, slots ws 1/2, desk 1/1, total 2/6
-    qits targets sign-in --target lab --harness kimi
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets greenlight --target lab
-403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/system/api/targets/00000000-000
-0-4000-8000-000000000001/greenlight
-$ echo $?
-1
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits targets greenlight --target lab
-403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/system/api/targets/00000000-000
-0-4000-8000-000000000001/greenlight
-$ echo $?
-1
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────

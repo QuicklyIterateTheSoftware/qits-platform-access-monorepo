@@ -1,0 +1,137 @@
+// Package resolve finds what a command line names: a project or a
+// repository. An unknown name is a usage error, as in the Java CLI.
+//
+// Two things need no lookup. A service takes a work item's qualified id as it
+// is. And no command reads a name from the current checkout.
+package resolve
+
+import (
+	"context"
+	"regexp"
+	"slices"
+	"strings"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+)
+
+// The options that name a project and a repository, for commands that need them.
+var (
+	ProjectArg = index.Arg{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Required: true,
+		Completes: "projects list", Description: "The project: its id, slug or name."}
+	RepositoryArg = index.Arg{Key: "repository", Options: []string{"--repository"}, Type: "string", Label: "repository", Required: true,
+		Completes: "repositories list", Description: "The repository: its id or name."}
+)
+
+// Optional is the argument for a command that also works without it.
+func Optional(arg index.Arg) index.Arg {
+	arg.Required = false
+	return arg
+}
+
+// Project is the project with this id, slug or name.
+func Project(ctx context.Context, p *platform.Platform, wanted string) (*answer.Value, error) {
+	if wanted = strings.TrimSpace(wanted); wanted == "" {
+		return nil, failure.Usagef("Name the project: --project <id, slug or name>.")
+	}
+	all, err := answer.Get(ctx, p, "projects", "/projects/api/projects")
+	if err != nil {
+		return nil, err
+	}
+	var found []*answer.Value
+	var known []string
+	for _, entry := range all.Items("entries") {
+		project := entry.At("project")
+		if !project.Object() {
+			continue
+		}
+		known = append(known, Label(project))
+		if names(project, wanted, "id", "slug", "name") {
+			found = append(found, project)
+		}
+	}
+	switch {
+	case len(found) == 1:
+		return found[0], nil
+	case len(found) > 1:
+		return nil, failure.Usagef("'%s' names more than one project: %s. Name it by id.", wanted, withIDs(found, Label))
+	case len(known) == 0:
+		return nil, failure.Usagef("No project has the id, slug or name '%s'. There are no projects.", wanted)
+	}
+	return nil, failure.Usagef("No project has the id, slug or name '%s'. Projects: %s.", wanted, strings.Join(known, ", "))
+}
+
+// Label is the project's slug, else its name.
+func Label(project *answer.Value) string {
+	if slug := project.Text("slug"); slug != "" {
+		return slug
+	}
+	return project.Text("name")
+}
+
+// Repository is the project's repository with this id or name.
+func Repository(ctx context.Context, p *platform.Platform, project *answer.Value, wanted string) (*answer.Value, error) {
+	if wanted = strings.TrimSpace(wanted); wanted == "" {
+		return nil, noRepository
+	}
+	all, err := answer.Get(ctx, p, "githost", answer.Path("/githost/api/projects/{}/repositories", project.Text("id")))
+	if err != nil {
+		return nil, err
+	}
+	var found []*answer.Value
+	for _, entry := range all.Items("entries") {
+		if repository := entry.At("repository"); repository.Object() && names(repository, wanted, "id", "name") {
+			found = append(found, repository)
+		}
+	}
+	label := Label(project)
+	switch len(found) {
+	case 1:
+		return found[0], nil
+	case 0:
+		return nil, failure.Usagef("Project %s has no repository with the id or name '%s'. `qits repositories --project %s list`"+
+			" shows them. The githost lists a repository up to a minute after it is made.", label, wanted, label)
+	}
+	return nil, failure.Usagef("'%s' names more than one repository of project %s: %s. Name it by id.", wanted, label,
+		withIDs(found, func(r *answer.Value) string { return r.Text("name") }))
+}
+
+var noRepository = failure.Usagef("Name the repository: --repository <id or name>.")
+
+// Both are the project and its repository. It asks nothing when one is not named.
+func Both(ctx context.Context, p *platform.Platform, project, repository string) (*answer.Value, *answer.Value, error) {
+	if strings.TrimSpace(project) != "" && strings.TrimSpace(repository) == "" {
+		return nil, nil, noRepository
+	}
+	in, err := Project(ctx, p, project)
+	if err != nil {
+		return nil, nil, err
+	}
+	found, err := Repository(ctx, p, in, repository)
+	return in, found, err
+}
+
+func names(v *answer.Value, wanted string, fields ...string) bool {
+	return slices.ContainsFunc(fields, func(field string) bool { return v.Text(field) == wanted })
+}
+
+func withIDs(found []*answer.Value, label func(*answer.Value) string) string {
+	var out []string
+	for _, v := range found {
+		out = append(out, label(v)+" (id "+v.Text("id")+")")
+	}
+	return strings.Join(out, ", ")
+}
+
+// Me is the calling agent: {id, kind, project, projectId, name, workId}. Any
+// other caller gets the service's 404.
+func Me(ctx context.Context, p *platform.Platform) (*answer.Value, error) {
+	return answer.Get(ctx, p, "workspaces", "/workspaces/api/agents/me")
+}
+
+var uuid = regexp.MustCompile(`^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$`)
+
+// IsUUID says whether the text has the form of a uuid.
+func IsUUID(text string) bool { return uuid.MatchString(strings.TrimSpace(text)) }

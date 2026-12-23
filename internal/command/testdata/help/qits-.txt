@@ -1,0 +1,9 @@
+Usage: qits [-hV] [-o=table|json] [COMMAND]
+  -h, --help               Show this help message and exit.
+  -o, --output=table|json  table (the default) is for people. json: the
+                             service's answer, pretty-printed.
+  -V, --version            Print version information and exit.
+Commands:
+  orchestrator  Commands: processes, runs, start.
+  parts         The parts on the shelves.
+  shelves       Commands: list.

@@ -1,0 +1,11 @@
+==== $ qits targets sign-in (exit 0)
+  # a connected target with leases
+  $ qits targets sign-in
+  Every target is signed in for claude.
+
+==== $ qits targets sign-in --target 00000000-0000-4000-8000-000000000001 --sign-in 00000000-0000-4000-8000-000000000004 --code made-up --timeout 1s (exit 0)
+  # a connected target with a claude sign-in awaiting its code
+  $ qits targets sign-in --target 00000000-0000-4000-8000-000000000001 --sign-in 00000000-0000-4000-8000-0000000
+  00004 --code made-up --timeout 1s
+  lab is already signed in.
+

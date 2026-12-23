@@ -1,0 +1,54 @@
+==== $ qits work refinement open --entity contract-00000001-1 (exit 0)
+  # a refinement room named by its work item
+  $ qits work refinement open --entity contract-00000001-1
+  refinement.qualifiedId    contract-00000001-1
+  refinement.label          refining-export-invoices-as-csv
+  refinement.runtimeStatus  STARTING
+  refinement.deskStatus     QUEUED
+  refinement.runtimeError   -
+
+==== $ qits work refinement start --entity contract-00000001-1 (exit 0)
+  $ qits work refinement start --entity contract-00000001-1
+  refinement.qualifiedId    contract-00000001-1
+  refinement.label          refining-export-invoices-as-csv
+  refinement.runtimeStatus  STARTING
+  refinement.deskStatus     QUEUED
+  refinement.runtimeError   -
+
+==== $ qits work refinement stop --entity contract-00000001-1 (exit 0)
+  $ qits work refinement stop --entity contract-00000001-1
+  refinement.qualifiedId    contract-00000001-1
+  refinement.label          refining-export-invoices-as-csv
+  refinement.runtimeStatus  STOPPED
+  refinement.deskStatus     STOPPED
+  refinement.runtimeError   -
+
+==== $ qits work refinement discard --entity contract-00000001-1 (exit 0)
+  $ qits work refinement discard --entity contract-00000001-1
+  success  yes
+
+==== $ echo '{"content": "Check the rounding."}' | qits work refinement prompt save --entity contract-00000001-1 (exit 0)
+  $ echo '{"content": "Check the rounding."}' | qits work refinement prompt save --entity contract-00000001-1
+  draft.promptVersion  2
+  draft.updatedAt      2026-01-01 00:00:00 UTC
+
+  {"type":"doc","content":[]}
+
+==== $ qits work refinement prompt show --entity contract-00000001-1 (exit 0)
+  $ qits work refinement prompt show --entity contract-00000001-1
+  draft.promptVersion  1
+  draft.updatedAt      2026-01-01 00:00:00 UTC
+
+  {"type":"doc","content":[{"type":"paragraph","text":"Add the CSV export."}]}
+
+==== $ qits work refinement prompt discard --entity contract-00000001-1 (exit 0)
+  $ qits work refinement prompt discard --entity contract-00000001-1
+  Done.
+
+==== $ qits work refinement open --entity contract-00000001-1 (exit 1)
+  # a refined ticket
+  $ qits work refinement open --entity contract-00000001-1
+  POST https://projects.qits.example.test/projects/api/work/contract-00000001-1/refinement?ensureSession=true an
+  swered HTTP 409: Ticket 00000000-0000-4000-8000-000000000002 is REFINED — only a REPORTED ticket can be refine
+  d. Move it back to REPORTED to reopen its scope.
+

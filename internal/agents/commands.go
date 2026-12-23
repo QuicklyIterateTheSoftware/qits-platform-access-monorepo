@@ -1,0 +1,129 @@
+package agents
+
+import (
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+)
+
+var (
+	agent = index.Arg{Key: "agent", Position: 1, Type: "string", Label: "agent", Completes: "agents list",
+		Description: "The agent's id, as `qits agents list` shows it. Leave it out with --work."}
+	work = index.Arg{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work", Completes: "agents list", Column: "ENTITY ID",
+		Description: "Instead of <agent>: the work item whose one active agent is meant, by its qualified id (qits-123) or its id. An item with no active agent is refused (exit 1)."}
+)
+
+// Commands are those of this package.
+var Commands = []handwritten.Command{
+	{
+		Command: index.Command{
+			Command: "agents transcript",
+			Summary: "One of the agent's sessions, turn by turn: who said what, the tools it used named. A removed agent's sessions answer too.",
+			Notes: []string{
+				"GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript; {id} is the agent or the work item. With -o json, the session's raw JSON lines as the service answers them. Any credential may read it, qits:agent included.",
+			},
+			Examples: []string{"qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1", "qits agents transcript --work qits-123 00000000-0000-4000-8000-0000000000d1 -o json"},
+			ExitCodes: []string{
+				"Done.",
+				"The platform refused (HTTP 404: no such agent, or a session that is not its), cannot be reached, or --work names an item with no active agent.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				agent,
+				{Key: "session", Position: 2, Type: "string", Label: "session", Completes: "agents sessions", Description: "The session's id, as `qits agents sessions` shows it."},
+				work,
+			},
+		},
+		Reads: true,
+		Run:   transcript,
+	},
+	{
+		Command: index.Command{
+			Command: "agents chat",
+			Summary: "Read the agent's conversation: its harness command's transcript, in order. The agent's Chat tab, without the live socket.",
+			Notes: []string{
+				"GET /workspaces/agent/{id}/log?channel=TRANSCRIPT: the agent's last command, found by the service. With -o json, the transcript as the daemon answers it. It goes through qits-workspaces' agent proxy to the daemon of the slot the agent is placed in now. qits:system, qits:admin and qits:admin-agent reach every agent; qits:agent only its own; qits:desk and qits:desk-admin read every agent's and open no terminal.",
+				"An agent waiting for a slot is HTTP 409: it has no daemon to ask.",
+			},
+			Examples: []string{"qits agents chat 00000000-0000-4000-8000-0000000000a1", "qits agents chat --work qits-123 -o json"},
+			ExitCodes: []string{
+				"Done.",
+				"The platform refused (the message names the status), cannot be reached, or --work names an item with no active agent.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				agent,
+				work,
+			},
+		},
+		Reads: true,
+		Run:   proxied("/log?channel=TRANSCRIPT", showChat),
+	},
+	{
+		Command: index.Command{
+			Command: "agents attach",
+			Summary: "Attach this terminal to the agent's harness terminal: what you type goes to the harness, what it prints comes here. The agent's Terminal tab in the landing app.",
+			Notes: []string{
+				"Ctrl-] detaches and leaves the harness running; Ctrl-C and every other key go to it. The window's size goes along. A dropped connection attaches again after 0.5, 1, 2, 4 and 4 s. With stdin not a terminal it only streams what the harness prints.",
+				"WS /workspaces/agent/{id}/terminal: the agent's running command on the daemon of the slot it is placed in now. It goes through qits-workspaces' agent proxy to the daemon of the slot the agent is placed in now. qits:system, qits:admin and qits:admin-agent reach every agent; qits:agent only its own; qits:desk and qits:desk-admin read every agent's and open no terminal.",
+				"An agent that is not RUNNING is refused (HTTP 409): it has no terminal.",
+				"Not an MCP tool: it needs a terminal and runs until the harness ends.",
+			},
+			Examples: []string{"qits agents attach 00000000-0000-4000-8000-0000000000a1", "qits agents attach --work qits-123"},
+			ExitCodes: []string{
+				"The harness ended, you detached (Ctrl-]), or it was stopped (SIGINT, SIGTERM); only the first ends the harness.",
+				"The platform refused the socket, the connection dropped and five attempts to attach again failed, or --work names an item with no active agent.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				agent,
+				work,
+			},
+		},
+		Behaves: "terminal",
+		NoMCP:   "needs a terminal",
+		Run:     attachAgent,
+	},
+	{
+		Command: index.Command{
+			Command: "agents files list",
+			Summary: "The agent's worktree: without --path the whole tree, every gitignored directory a stub with its entry count; with --path that directory, one level deep.",
+			Notes: []string{
+				"GET /workspaces/agent/{id}/files[?path=]. It goes through qits-workspaces' agent proxy to the daemon of the slot the agent is placed in now. qits:system, qits:admin and qits:admin-agent reach every agent; qits:agent only its own; qits:desk and qits:desk-admin read every agent's and open no terminal.",
+			},
+			Examples: []string{"qits agents files list 00000000-0000-4000-8000-0000000000a1", "qits agents files list --work qits-123 --path node_modules"},
+			ExitCodes: []string{
+				"Done.",
+				"The platform refused (the message names the status), cannot be reached, or --work names an item with no active agent.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				agent,
+				work,
+				{Key: "path", Options: []string{"--path"}, Type: "string", Label: "dir", Description: "A directory of the worktree, relative to its root. Default: the whole tree."},
+			},
+		},
+		Reads: true,
+		Run:   listFiles,
+	},
+	{
+		Command: index.Command{
+			Command: "agents draft show",
+			Summary: "The agent's saved prompt draft: its text and when it was written. An agent with none says so.",
+			Notes: []string{
+				"GET /workspaces/api/agents/{id}/prompt-draft (HTTP 404: nothing was composed). Any credential may read it, qits:agent included.",
+			},
+			Examples: []string{"qits agents draft show 00000000-0000-4000-8000-0000000000a1"},
+			ExitCodes: []string{
+				"Done.",
+				"The platform refused (the message names the status), or cannot be reached.",
+				"Used wrongly, not signed in, or the session ended (run `qits login`).",
+			},
+			Args: []index.Arg{
+				agent,
+				work,
+			},
+		},
+		Reads: true,
+		Run:   showDraft,
+	},
+}

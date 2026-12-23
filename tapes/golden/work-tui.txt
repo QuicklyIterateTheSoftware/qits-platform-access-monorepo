@@ -1,1212 +1,199 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   certificate           This workload's client certificate from qits-certificates (mTLS): issue one into  │
+   │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
+   │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /work, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   block               ▸ Block a ticket or an epic: say that the phase its status started cannot go on, an │
+   │   comment               The comment thread of a work entity: create adds a comment, update edits one, del │
+   │   create                File a new work item of an archetype.                                             │
+   │   delete                Delete a work item, its children and their comment threads. The audit log keeps t │
+   │   design                The HTML designs of an epic's or a ticket's refinement: the documents a person se │
+   │   details               One work item: its fields, its description, its comment thread, its children, and │
+   │   dispatch              Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons  │
+   │   dossier               The dossier of an epic or a ticket: Markdown pages in reading order, for what the │
+   │   list                  A project's work items, every archetype, in the service's order: id (qualified),  │
+   │   rank                  Move a work item in the order of its siblings: directly above or directly below o │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /unblock, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --entity            ▸                                                                                   │
+   │   --reason              (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--entity
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ──────────────────────────────────────────────────────────────────────────────── /--entity ┐
+>  │ * --entity            ▸                                                                                   │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --entity ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ _                                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type contract-00000001-9
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --entity ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ contract-00000001-9_                                                                                  │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+>  │ * --entity            ▸ contract-00000001-9                                                               │
+   │   --reason              (any)                                                                             │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--reason
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ──────────────────────────────────────────────────────────────────────────────── /--reason ┐
+>  │   --reason            ▸ (any)                                                                             │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --reason ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ _                                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type The database team confirmed the new limit.
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --reason ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ The database team confirmed the new limit._                                                           │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+   │ * --entity              contract-00000001-9                                                               │
+>  │   --reason            ▸ The database team confirmed the new limit.                                        │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9 --reason 'The database team confirmed the new limit.'
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ work ▸ unblock ───────────────────────────────────────────────────────────────────────────────────────────┐
+   │ * --entity              contract-00000001-9                                                               │
+>  │   --reason            ▸ The database team confirmed the new limit.                                        │
+   │   --output              table                table json                                                   │
+   │                                                                                                           │
+  (6 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits work unblock --entity contract-00000001-9 --reason 'The database team confirmed the new limit.'
+   ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
+   │ block.archetype    TICKET                                                                                 │
+   │ block.status       IMPLEMENTING                                                                           │
+   │ block.blocked      no                                                                                     │
+   │ block.blockSource  -                                                                                      │
+   │ block.blockReason  -                                                                                      │
+   │                                                                                                           │
+  (7 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  # a bug ticket in detail
+  $ qits tui
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   login             ▸ Sign in through the browser and store the session. Run it first, and agai │
- │   session-daemon      Keep the session from `qits login` fresh for as long as this runs. Start  │
- │   checkout-daemon     Hold a local checkout at what a repository released, and keep it there. I │
- │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` │
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   projects            The platform's projects: list shows them, delivery shows one's delivery d │
- │   repositories        The repositories of one project: list shows them, create stands a new one │
- │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   pitches             A project's pitches: mock HTML snapshots a named agent (such as ui-builde │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   login             ▸ Sign in through the browser and store the session. Run it first, and agai │
- │   session-daemon      Keep the session from `qits login` fresh for as long as this runs. Start  │
- │   checkout-daemon     Hold a local checkout at what a repository released, and keep it there. I │
- │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` │
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   projects            The platform's projects: list shows them, delivery shows one's delivery d │
- │   repositories        The repositories of one project: list shows them, create stands a new one │
- │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   pitches             A project's pitches: mock HTML snapshots a named agent (such as ui-builde │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ─────────────────────────────────────────────────────────────────────────────────── /work  ┐
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   work              ▸ Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
- │   onboarding          Join this workstation to the platform's private network with a one-time o │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ─────────────────────────────────────────────────────────────────────────────────── /work  ┐
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   work              ▸ Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   targets             The execution targets qits-system-runner runs on, and their leases: list  │
- │   onboarding          Join this workstation to the platform's private network with a one-time o │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   list              ▸ A project's work items, every archetype, in the service's order: id (qual │
- │   details             One work item: its fields, its description, its comment thread, its child │
- │   create              File a new work item of an archetype.                                     │
- │   update              Edit a work item's fields.                                                │
- │   replace             Write a work item's whole state, as the work item page's Reshape does.    │
- │   transition          Reshape a work item into another archetype (a ticket into an epic, a feat │
- │   status              Move a work item along its lifecycle: REPORTED, REFINED, READY_FOR_DEV, I │
- │   block               Block a ticket or an epic: say that the phase its status started cannot g │
- │   unblock             Unblock a ticket or an epic: say that what was in the way is gone and its │
- │   delete              Delete a work item, its children and their comment threads. The audit log │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   list              ▸ A project's work items, every archetype, in the service's order: id (qual │
- │   details             One work item: its fields, its description, its comment thread, its child │
- │   create              File a new work item of an archetype.                                     │
- │   update              Edit a work item's fields.                                                │
- │   replace             Write a work item's whole state, as the work item page's Reshape does.    │
- │   transition          Reshape a work item into another archetype (a ticket into an epic, a feat │
- │   status              Move a work item along its lifecycle: REPORTED, REFINED, READY_FOR_DEV, I │
- │   block               Block a ticket or an epic: say that the phase its status started cannot g │
- │   unblock             Unblock a ticket or an epic: say that what was in the way is gone and its │
- │   delete              Delete a work item, its children and their comment threads. The audit log │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ─────────────────────────────────────────────────────────────────────────────────── /list  ┐
- │   list              ▸ A project's work items, every archetype, in the service's order: id (qual │
- │   dossier             The dossier of an epic or a ticket: Markdown pages in reading order, for  │
- │   design              The HTML designs of an epic's or a ticket's refinement: the documents a p │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ─────────────────────────────────────────────────────────────────────────────────── /list  ┐
- │   list              ▸ A project's work items, every archetype, in the service's order: id (qual │
- │   dossier             The dossier of an epic or a ticket: Markdown pages in reading order, for  │
- │   design              The HTML designs of an epic's or a ticket's refinement: the documents a p │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ────────────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ (any)                                                                     │
- │   --archetype         (any)                                                                     │
- │   --status            (any)                                                                     │
- │   --parent            (any)                                                                     │
- │   --outcome           (any)                                                                     │
- │   --tag               (any)                                                                     │
- │   --assignee          (any)                                                                     │
- │   --unassigned        (any)                                                                     │
- │   --by-priority       (any)                                                                     │
- │   --limit             (any)                                                                     │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ────────────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ (any)                                                                     │
- │   --archetype         (any)                                                                     │
- │   --status            (any)                                                                     │
- │   --parent            (any)                                                                     │
- │   --outcome           (any)                                                                     │
- │   --tag               (any)                                                                     │
- │   --assignee          (any)                                                                     │
- │   --unassigned        (any)                                                                     │
- │   --by-priority       (any)                                                                     │
- │   --limit             (any)                                                                     │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ─────────────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ─────────────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --project ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001 Contract project                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ --project ──────────────────────────────────────────────────────────────────────────────────────┐
- │   ▸ contract-00000001 Contract project                                                          │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to search · ↑↓ move · ⏎ take · ⌃L refetch · ␛ leave unchanged                              │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ─────────────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ contract-00000001                                                         │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ─────────────────────────────────────────────────────────────────────── /--project  ┐
- │   --project         ▸ contract-00000001                                                         │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ────────────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │   --archetype         (any)                                                                     │
- │   --status            (any)                                                                     │
- │   --parent            (any)                                                                     │
- │   --outcome           (any)                                                                     │
- │   --tag               (any)                                                                     │
- │   --assignee          (any)                                                                     │
- │   --unassigned        (any)                                                                     │
- │   --by-priority       (any)                                                                     │
- │   --limit             (any)                                                                     │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ────────────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │   --archetype         (any)                                                                     │
- │   --status            (any)                                                                     │
- │   --parent            (any)                                                                     │
- │   --outcome           (any)                                                                     │
- │   --tag               (any)                                                                     │
- │   --assignee          (any)                                                                     │
- │   --unassigned        (any)                                                                     │
- │   --by-priority       (any)                                                                     │
- │   --limit             (any)                                                                     │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list --project contract-00000001
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ────────────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │   --archetype         (any)                                                                     │
- │   --status            (any)                                                                     │
- │   --parent            (any)                                                                     │
- │   --outcome           (any)                                                                     │
- │   --tag               (any)                                                                     │
- │   --assignee          (any)                                                                     │
- │   --unassigned        (any)                                                                     │
- │   --by-priority       (any)                                                                     │
- │   --limit             (any)                                                                     │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list --project contract-00000001
- ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ contract-00000001-9   EPIC       IMPLEMENTED         Implemented epic      2026-01-01 00:00:00  │
- │ contract-00000001-10  TICKET     IMPLEMENTED         Implemented ticket    2026-01-01 00:00:00  │
- │ contract-00000001-11  EPIC       VERIFYING           Verifying epic        2026-01-01 00:00:00  │
- │ contract-00000001-12  TICKET     VERIFYING           Verifying ticket      2026-01-01 00:00:00  │
- │ contract-00000001-13  EPIC       VERIFIED            Verified epic         2026-01-01 00:00:00  │
- │ contract-00000001-14  TICKET     VERIFIED            Verified ticket       2026-01-01 00:00:00  │
- │ contract-00000001-15  EPIC       DONE                Done epic             2026-01-01 00:00:00  │
- │ contract-00000001-16  TICKET     DONE                Done ticket           2026-01-01 00:00:00  │
- │ contract-00000001-17  EPIC       DROPPED (OBSOLETE)  Dropped epic          2026-01-01 00:00:00  │
- │ contract-00000001-18  TICKET     DROPPED (OBSOLETE)  Dropped ticket        2026-01-01 00:00:00  │
- │ contract-00000001-19  EPIC       IMPLEMENTING        Started epic          2026-01-01 00:00:00  │
- │ contract-00000001-20  FEATURE    IMPLEMENTING        Started feature       2026-01-01 00:00:00  │
- │ contract-00000001-21  TASK       IMPLEMENTING        Started task          2026-01-01 00:00:00  │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ work ▸ list ────────────────────────────────────────────────────────────────────────────────────┐
- │   --project         ▸ contract-00000001                                                         │
- │   --archetype         (any)                                                                     │
- │   --status            (any)                                                                     │
- │   --parent            (any)                                                                     │
- │   --outcome           (any)                                                                     │
- │   --tag               (any)                                                                     │
- │   --assignee          (any)                                                                     │
- │   --unassigned        (any)                                                                     │
- │   --by-priority       (any)                                                                     │
- │   --limit             (any)                                                                     │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits work list --project contract-00000001
- ┌ output ───────────────────────────────────────────────────────────────────────────────── exit 0 ┐
- │ contract-00000001-9   EPIC       IMPLEMENTED         Implemented epic      2026-01-01 00:00:00  │
- │ contract-00000001-10  TICKET     IMPLEMENTED         Implemented ticket    2026-01-01 00:00:00  │
- │ contract-00000001-11  EPIC       VERIFYING           Verifying epic        2026-01-01 00:00:00  │
- │ contract-00000001-12  TICKET     VERIFYING           Verifying ticket      2026-01-01 00:00:00  │
- │ contract-00000001-13  EPIC       VERIFIED            Verified epic         2026-01-01 00:00:00  │
- │ contract-00000001-14  TICKET     VERIFIED            Verified ticket       2026-01-01 00:00:00  │
- │ contract-00000001-15  EPIC       DONE                Done epic             2026-01-01 00:00:00  │
- │ contract-00000001-16  TICKET     DONE                Done ticket           2026-01-01 00:00:00  │
- │ contract-00000001-17  EPIC       DROPPED (OBSOLETE)  Dropped epic          2026-01-01 00:00:00  │
- │ contract-00000001-18  TICKET     DROPPED (OBSOLETE)  Dropped ticket        2026-01-01 00:00:00  │
- │ contract-00000001-19  EPIC       IMPLEMENTING        Started epic          2026-01-01 00:00:00  │
- │ contract-00000001-20  FEATURE    IMPLEMENTING        Started feature       2026-01-01 00:00:00  │
- │ contract-00000001-21  TASK       IMPLEMENTING        Started task          2026-01-01 00:00:00  │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
-$ qits tui
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits tui
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────

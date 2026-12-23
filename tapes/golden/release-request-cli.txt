@@ -1,716 +1,88 @@
+==== $ qits release-request list --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project with steps running, next and waiting
+  $ qits release-request list --project 00000000-0000-4000-8000-000000000001
+  QUALIFIED ID  REPO NAME    STATE      NOW          PLACEMENT…   QUEUE POSI…  QUEUE PRED  APPROVAL S…  PRIORITY
+  csa-rr-2      contract-s…  FOLDED     build/npm…   workstation  -            -           -            MEDIUM
+  csa-rr-3      contract-s…  FOLDED     MEMORY on…   workstation  1            2026-01-01  -            MEDIUM
+  csa-rr-4      contract-s…  QUEUED     REQUEST: Q…  -            -            -           -            MEDIUM
+  csa-rr-1      contract-s…  FINALIZED  -            -            -            -           -            MEDIUM
+  Not shown, for the terminal is too narrow: VERSION.
+
+==== $ qits release-request list --project 00000000-0000-4000-8000-000000000001 --state all (exit 0)
+  # a project with a finalized release request
+  $ qits release-request list --project 00000000-0000-4000-8000-000000000001 --state all
+  QUALIFIED ID  REPO NAME   STATE      NOW         PLACEMENT…   QUEUE POSI…  QUEUE PRED…  APPROVAL ST…  PRIORITY
+  csa-rr-2      contract-…  PENDING    FOLD: Wai…  -            -            -            -             MEDIUM
+  csa-rr-1      contract-…  FINALIZED  -           -            -            -            APPROVED      MEDIUM
+  Not shown, for the terminal is too narrow: VERSION.
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 create --branch ticket/qits-12 (exit 0)
+  # a repository with a branch to release
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 create --branch ticket/qits-12
+  placement.outcome      CREATED
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  placement.detail       ticket/qits-12 opened csa-rr-1, the repository's active release request
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 join --request csa-rr-1 --branch ticket/qits-13 (exit 0)
+  # a folded release request with two branches
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 join --request csa-rr-1 --branch ticket/qits-13
+  placement.outcome      JOINED
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  placement.detail       ticket/qits-14 joined csa-rr-1
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 move --request csa-rr-1 --branch ticket/qits-12 --reason "It conflicts with ticket/qits-13." (exit 0)
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 move --request csa-rr-1 --branch ticket/qits-12 --reason "It conflicts with ticket/qits-13."
+  from.qualifiedId  csa-rr-1
+  from.state        FOLDED
+  to.qualifiedId    csa-rr-2
+  to.state          QUEUED
+  to.items          -
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 hold-deploy --request csa-rr-1 --reason "The owner tries the new login first." (exit 0)
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 hold-deploy --request csa-rr-1 --reason "The owner tries the new login first."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          FOLDED
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         -
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 withdraw --request csa-rr-1 --reason "The log view moves." (exit 0)
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 withdraw --request csa-rr-1 --reason "The log view moves."
+  request.qualifiedId    csa-rr-1
+  request.repoName       contract-suite-app
+  request.state          WITHDRAWN
+  request.approvalState  -
+  request.priority       MEDIUM
+  request.items          -
+  request.version        -
+  request.detail         Superseded by a smaller change.
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 withdraw --request 00000000-0000-4000-8000-000000000099 (exit 1)
+  # no release request with the given id
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 withdraw --request 00000000-0000-4000-8000-000000000099
+  POST https://release.qits.example.test/release/api/repositories/00000000-0000-4000-8000-000000000002/release-r
+  equests/00000000-0000-4000-8000-000000000099/withdraw?project=00000000-0000-4000-8000-000000000001 answered HT
+  TP 404: No release request 00000000-0000-4000-8000-000000000099 in repository 00000000-0000-4000-8000-00000000
+  0002.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits release-request --project contract-00000001 list
-ID                       REPOSITORY          QUEUE  NODE  NOW  ENDS  STATE       FREEZE  APPROVAL
-   PRIORITY  ITEMS                  VERSION          UPDATED
-contract-suite-app-rr-1  contract-suite-app  -      -     -    -     PENDING     0/3     WAITING
-   BLOCKING  bump/contract-service  -                2026-01-01 00:00:00 UTC
-contract-service-rr-3    contract-service    -      -     -    -     READY       0/3     NOT_REQUIRE
-D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
-contract-service-rr-2    contract-service    -      -     -    -     REJECTED    0/3     NOT_REQUIRE
-D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-3   contract-frontend   -      -     -    -     CONFLICTED  0/3     NOT_REQUIRE
-D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-2   contract-frontend   -      -     -    -     FAILED      0/3     NOT_REQUIRE
-D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-1   contract-frontend   -      -     -    -     RELEASED    0/3     NOT_REQUIRE
-D  MEDIUM    2026.101.100200        2026.101.100200  2026-01-01 00:00:00 UTC
-contract-service-rr-1    contract-service    -      -     -    -     FINALIZED   0/3     NOT_REQUIRE
-D  MEDIUM    -                      2026.101.100100  2026-01-01 00:00:00 UTC
-$
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits release-request --project contract-00000001 list
-ID                       REPOSITORY          QUEUE  NODE  NOW  ENDS  STATE       FREEZE  APPROVAL
-   PRIORITY  ITEMS                  VERSION          UPDATED
-contract-suite-app-rr-1  contract-suite-app  -      -     -    -     PENDING     0/3     WAITING
-   BLOCKING  bump/contract-service  -                2026-01-01 00:00:00 UTC
-contract-service-rr-3    contract-service    -      -     -    -     READY       0/3     NOT_REQUIRE
-D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
-contract-service-rr-2    contract-service    -      -     -    -     REJECTED    0/3     NOT_REQUIRE
-D  MEDIUM    -                      -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-3   contract-frontend   -      -     -    -     CONFLICTED  0/3     NOT_REQUIRE
-D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-2   contract-frontend   -      -     -    -     FAILED      0/3     NOT_REQUIRE
-D  MEDIUM    2026.101.100200        -                2026-01-01 00:00:00 UTC
-contract-frontend-rr-1   contract-frontend   -      -     -    -     RELEASED    0/3     NOT_REQUIRE
-D  MEDIUM    2026.101.100200        2026.101.100200  2026-01-01 00:00:00 UTC
-contract-service-rr-1    contract-service    -      -     -    -     FINALIZED   0/3     NOT_REQUIRE
-D  MEDIUM    -                      2026.101.100100  2026-01-01 00:00:00 UTC
-$
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits release-request --project contract-00000001 list -o json
-{
-  "requests" : [ {
-    "id" : "00000000-0000-4000-8000-000000000003",
-    "qualifiedId" : "contract-suite-app-rr-1",
-    "repoId" : "00000000-0000-4000-8000-000000000002",
-    "repoName" : "contract-suite-app",
-    "backingBranch" : "release/contract-suite-app-rr-1",
-    "sources" : [ {
-      "kind" : "BRANCH",
-      "name" : "main",
-      "ref" : "refs/heads/main",
-      "implicit" : false,
-      "priority" : "MEDIUM",
-      "addedBy" : "contract-seeder",
-      "feature" : false,
-      "explicitJoin" : false
-    }, {
-      "kind" : "BRANCH",
-      "name" : "bump/contract-service",
-      "ref" : "refs/heads/bump/contract-service",
-      "implicit" : false,
-      "priority" : "BLOCKING",
-      "addedBy" : "contract-seeder",
-      "feature" : false,
-      "explicitJoin" : false
-    } ],
-    "priority" : "BLOCKING",
-    "mergedSha" : "0000000000000000000000000000000000000007",
-    "state" : "PENDING",
-────────────────────────────────────────────────────────────────────────────────
-$ qits release-request --project contract-00000001 list -o json
-{
-  "requests" : [ {
-    "id" : "00000000-0000-4000-8000-000000000003",
-    "qualifiedId" : "contract-suite-app-rr-1",
-    "repoId" : "00000000-0000-4000-8000-000000000002",
-    "repoName" : "contract-suite-app",
-    "backingBranch" : "release/contract-suite-app-rr-1",
-    "sources" : [ {
-      "kind" : "BRANCH",
-      "name" : "main",
-      "ref" : "refs/heads/main",
-      "implicit" : false,
-      "priority" : "MEDIUM",
-      "addedBy" : "contract-seeder",
-      "feature" : false,
-      "explicitJoin" : false
-    }, {
-      "kind" : "BRANCH",
-      "name" : "bump/contract-service",
-      "ref" : "refs/heads/bump/contract-service",
-      "implicit" : false,
-      "priority" : "BLOCKING",
-      "addedBy" : "contract-seeder",
-      "feature" : false,
-      "explicitJoin" : false
-    } ],
-    "priority" : "BLOCKING",
-    "mergedSha" : "0000000000000000000000000000000000000007",
-    "state" : "PENDING",
-────────────────────────────────────────────────────────────────────────────────
-$ qits release-request --project contract-00000001 --repository contract-00000001-contract-00000001
-create --branch feature/export
-403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/release/api/repositories/000000
-00-0000-4000-8000-000000000002/release-requests
-$ echo $?
-1
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits release-request --project contract-00000001 --repository contract-00000001-contract-00000001
-create --branch feature/export
-403 - this credential is qits:agent, which reads but does not write
-Your roles do not allow this (HTTP 403): POST http://127.0.0.1:47080/release/api/repositories/000000
-00-0000-4000-8000-000000000002/release-requests
-$ echo $?
-1
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────

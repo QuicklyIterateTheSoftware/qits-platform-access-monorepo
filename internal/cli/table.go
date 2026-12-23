@@ -1,0 +1,172 @@
+package cli
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+	"unicode"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+)
+
+// show writes the answer for people: its rows as a table or its fields one
+// per line, then its text.
+func (a *App) show(o index.Output, value any) {
+	empty := true
+	if len(o.Columns) > 0 {
+		data := at(value, o.Rows)
+		if rows, isList := data.([]any); isList && len(rows) > 0 {
+			a.table(o.Columns, rows)
+			empty = false
+		} else if !isList && data != nil {
+			a.fields(o.Columns, data)
+			empty = false
+		}
+	}
+	if text, _ := at(value, o.Text).(string); o.Text != "" && text != "" {
+		if !empty {
+			fmt.Fprintln(a.Out)
+		}
+		_ = a.copyText(strings.NewReader(text)) // a string does not fail
+		empty = false
+	}
+	if empty {
+		fmt.Fprintln(a.Err, "Nothing to show.")
+	}
+}
+
+func (a *App) table(columns []string, rows []any) {
+	var headings []string
+	var lines [][]string
+	for _, column := range columns {
+		headings = append(headings, heading(column))
+	}
+	for _, row := range rows {
+		var line []string
+		for _, column := range columns {
+			line = append(line, cell(at(row, column)))
+		}
+		lines = append(lines, line)
+	}
+	answer.Hidden(a.Err, answer.Table(a.Out, a.Width, headings, lines))
+}
+
+// fields are never cut: a long line wraps and stays readable.
+func (a *App) fields(columns []string, object any) {
+	longest := 0
+	for _, column := range columns {
+		longest = max(longest, len(column))
+	}
+	for _, column := range columns {
+		fmt.Fprintf(a.Out, "%-*s  %s\n", longest, column, cell(at(object, column)))
+	}
+}
+
+// at is the value at the path: owner.name. "" is v itself.
+func at(v any, path string) any {
+	if path == "" {
+		return v
+	}
+	for _, name := range strings.Split(path, ".") {
+		of, _ := v.(map[string]any)
+		v = of[name]
+	}
+	return v
+}
+
+// heading: owner.startedAt is OWNER STARTED AT.
+func heading(path string) string {
+	var out strings.Builder
+	before := ' '
+	for _, r := range path {
+		if r == '.' {
+			r = ' '
+		} else if unicode.IsUpper(r) && !unicode.IsUpper(before) && before != ' ' {
+			out.WriteByte(' ')
+		}
+		out.WriteRune(unicode.ToUpper(r))
+		before = r
+	}
+	return out.String()
+}
+
+// cell is a value on one line, "-" for nothing.
+func cell(v any) string {
+	text := ""
+	switch v := v.(type) {
+	case nil:
+	case bool:
+		text = "no"
+		if v {
+			text = "yes"
+		}
+	case string:
+		text = answer.Line(v)
+	case []any:
+		text = list(v)
+	case map[string]any:
+		raw, _ := json.Marshal(v)
+		text = answer.Line(string(raw))
+	default:
+		text = fmt.Sprint(v)
+	}
+	if text == "" {
+		return "-"
+	}
+	return text
+}
+
+// list joins plain values; of objects or lists it is the length.
+func list(values []any) string {
+	var texts []string
+	for _, v := range values {
+		switch v.(type) {
+		case map[string]any, []any:
+			return fmt.Sprint(len(values))
+		}
+		texts = append(texts, cell(v))
+	}
+	return strings.Join(texts, ", ")
+}
+
+// copyText writes a text as it is to a pipe. To a terminal it escapes the
+// control characters, and ends the last line. What has arrived is written at
+// once: a text may be a stream.
+func (a *App) copyText(from io.Reader) error {
+	if a.Width == 0 {
+		_, err := io.Copy(a.Out, from)
+		return err
+	}
+	in, out := bufio.NewReader(from), bufio.NewWriter(a.Out)
+	defer out.Flush()
+	last := '\n'
+	for {
+		r, _, err := in.ReadRune()
+		if err != nil {
+			if last != '\n' {
+				out.WriteByte('\n')
+			}
+			if err == io.EOF {
+				return nil
+			}
+			return err
+		}
+		if r == '\n' || r == '\t' {
+			out.WriteRune(r)
+		} else if r != '\r' || !nextIs(in, '\n') {
+			out.WriteString(answer.Escaped(r))
+		}
+		last = r
+		if in.Buffered() == 0 {
+			out.Flush()
+		}
+	}
+}
+
+func nextIs(in *bufio.Reader, b byte) bool {
+	next, _ := in.Peek(1)
+	return len(next) == 1 && next[0] == b
+}

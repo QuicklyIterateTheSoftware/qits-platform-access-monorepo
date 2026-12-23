@@ -1,0 +1,179 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   certificate           This workload's client certificate from qits-certificates (mTLS): issue one into  │
+   │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
+   │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /observe, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ observe ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   errors              ▸ Recent errors in one bucket, grouped by trace: spans with an error status, their  │
+   │   issues                Stored error issues: every ERROR log of a platform service, folded by its fingerp │
+   │   memory                Container memory per service, from the daily memory table qits-observability keep │
+   │   metrics               The latest value of every metric series in one bucket: name, type, value, unit, s │
+   │   query                 Print the logs, spans and metrics qits-observability still holds for a window of  │
+   │   rules                 Metric rules: the thresholds a deployed repository declares over its own metrics, │
+   │   slow-spans            Spans in one bucket that took at least --threshold-ms, slowest first: duration, s │
+   │   sources               List the buckets qits-observability holds telemetry in: each one's key, kind (SER │
+   │   store                 Show the telemetry buffer's own state: since when it runs, its size and limits, h │
+   │ * --filter                                                                                                │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /--filter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ observe ─────────────────────────────────────────────────────────────────────────────────────── /--filter ┐
+>  │   errors              ▸ Recent errors in one bucket, grouped by trace: spans with an error status, their  │
+   │ * --filter                                                                                                │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Down
+   qits tui · qits.example.test · signed in as jordan
+   ┌ observe ─────────────────────────────────────────────────────────────────────────────────────── /--filter ┐
+   │   errors                Recent errors in one bucket, grouped by trace: spans with an error status, their  │
+>  │ * --filter            ▸                                                                                   │
+   │                                                                                                           │
+  (7 more rows like this)
+.  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ --filter ─────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   ▸ _                                                                                                     │
+   │                                                                                                           │
+  (8 more rows like this)
+.  │ type the value · ⏎ accept · ␛ leave unchanged                                                             │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type service=qits-example, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ observe ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │   issues                Stored error issues: every ERROR log of a platform service, folded by its fingerp │
+   │   memory                Container memory per service, from the daily memory table qits-observability keep │
+   │   metrics               The latest value of every metric series in one bucket: name, type, value, unit, s │
+   │   query                 Print the logs, spans and metrics qits-observability still holds for a window of  │
+   │   rules                 Metric rules: the thresholds a deployed repository declares over its own metrics, │
+   │   slow-spans            Spans in one bucket that took at least --threshold-ms, slowest first: duration, s │
+   │   sources               List the buckets qits-observability holds telemetry in: each one's key, kind (SER │
+   │   store                 Show the telemetry buffer's own state: since when it runs, its size and limits, h │
+>  │ * --filter            ▸ service=qits-example                                                              │
+   │   --output              table                table json                                                   │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe --filter service=qits-example
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ observe ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │   issues                Stored error issues: every ERROR log of a platform service, folded by its fingerp │
+   │   memory                Container memory per service, from the daily memory table qits-observability keep │
+   │   metrics               The latest value of every metric series in one bucket: name, type, value, unit, s │
+   │   query                 Print the logs, spans and metrics qits-observability still holds for a window of  │
+   │   rules                 Metric rules: the thresholds a deployed repository declares over its own metrics, │
+   │   slow-spans            Spans in one bucket that took at least --threshold-ms, slowest first: duration, s │
+   │   sources               List the buckets qits-observability holds telemetry in: each one's key, kind (SER │
+   │   store                 Show the telemetry buffer's own state: since when it runs, its size and limits, h │
+>  │ * --filter            ▸ service=qits-example                                                              │
+   │   --output              table                table json                                                   │
+.  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe --filter service=qits-example
+   ┌ output ──────────────────────────────────────────────────────────────────────────────────────── streaming ┐
+   │ 2026-01-01T12:00:00+00:00 qits observe: connected to the observability service                            │
+   │                                                                                                           │
+  (11 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== the platform sends
+   qits tui · qits.example.test · signed in as jordan
+   ┌ observe ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │   issues                Stored error issues: every ERROR log of a platform service, folded by its fingerp │
+   │   memory                Container memory per service, from the daily memory table qits-observability keep │
+   │   metrics               The latest value of every metric series in one bucket: name, type, value, unit, s │
+   │   query                 Print the logs, spans and metrics qits-observability still holds for a window of  │
+   │   rules                 Metric rules: the thresholds a deployed repository declares over its own metrics, │
+   │   slow-spans            Spans in one bucket that took at least --threshold-ms, slowest first: duration, s │
+   │   sources               List the buckets qits-observability holds telemetry in: each one's key, kind (SER │
+   │   store                 Show the telemetry buffer's own state: since when it runs, its size and limits, h │
+>  │ * --filter            ▸ service=qits-example                                                              │
+   │   --output              table                table json                                                   │
+.  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe --filter service=qits-example
+   ┌ output ──────────────────────────────────────────────────────────────────────────────────────── streaming ┐
+   │ 2026-01-01T12:00:00+00:00 qits observe: connected to the observability service                            │
+   │ 12:00:01.000 log    qits-example INFO  The invoice is stored.                                             │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+C
+   qits tui · qits.example.test · signed in as jordan
+   ┌ observe ──────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │   issues                Stored error issues: every ERROR log of a platform service, folded by its fingerp │
+   │   memory                Container memory per service, from the daily memory table qits-observability keep │
+   │   metrics               The latest value of every metric series in one bucket: name, type, value, unit, s │
+   │   query                 Print the logs, spans and metrics qits-observability still holds for a window of  │
+   │   rules                 Metric rules: the thresholds a deployed repository declares over its own metrics, │
+   │   slow-spans            Spans in one bucket that took at least --threshold-ms, slowest first: duration, s │
+   │   sources               List the buckets qits-observability holds telemetry in: each one's key, kind (SER │
+   │   store                 Show the telemetry buffer's own state: since when it runs, its size and limits, h │
+>  │ * --filter            ▸ service=qits-example                                                              │
+   │   --output              table                table json                                                   │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits observe --filter service=qits-example
+   ┌ output ────────────────────────────────────────────────────────────────────────────────────────── stopped ┐
+   │ 2026-01-01T12:00:00+00:00 qits observe: connected to the observability service                            │
+   │ 12:00:01.000 log    qits-example INFO  The invoice is stored.                                             │
+   │ 2026-01-01T12:00:00+00:00 qits observe: stopped                                                           │
+   │                                                                                                           │
+  (9 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  $ qits tui
+

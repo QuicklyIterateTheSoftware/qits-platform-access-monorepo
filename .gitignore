@@ -1,27 +1,18 @@
-# Build outputs
-target/
+# Build output: the binary, and what the release writes
+/out/
+/version
+/.sbom/
+/.qits-reports/
+/.qits-tapes-kit/
+# The pictures of the tapes; git has .baselines/ instead
+/tapes/recordings/
 
 # IDE
 .vscode/
 .idea/
-.project
-.classpath
-.factorypath
-.settings/
-*.iml
 
 # OS
 .DS_Store
 
-# Home-relative caches a tool leaks into the repo root when run with the repo as its cwd
+# Caches a tool leaves here when this folder is its home
 .cache/
-.m2/
-.local/
-
-# Where docker/Dockerfile's `--output type=local,dest=out` writes the binary and its SBOM
-out/
-
-# CLI tape GIF recordings: working-tree files only. Git holds one small reference per GIF under
-# .baselines/tapes/recordings/<name>.gif.ref (see .baselines/README.md); `qits artifacts baselines
-# pull` downloads the files. Anchored at root so .baselines/tapes/recordings/ is not ignored.
-/tapes/recordings/

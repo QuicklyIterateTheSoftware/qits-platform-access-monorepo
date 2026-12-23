@@ -8,6 +8,1048 @@
         "references": {
           "qits-call": {
             "app": "qits-system-goservice",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportLease",
+      "key": "4ba2b774",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a claimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportLease",
+      "key": "9880e35d",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc lease of the caller claimed elsewhere",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_CLAIMED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportLease",
+      "key": "6e7d0ea5",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ended adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "content": {
+            "code": "LEASE_ENDED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportLease",
+      "key": "b4809963",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ending adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "state": "ENDING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportLease",
+      "key": "2d469c32",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unclaimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_NOT_CLAIMED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimLease",
+      "key": "0fa40c1a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a claimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "lease": {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "state": "GRANTED"
+            },
+            "spec": {
+              "image": "registry.qits.wohlben.eu/qits/workspace:2026.1",
+              "env": {
+                "QITS_TOKEN": "qits_tok_lease"
+              },
+              "user": "1000",
+              "limits": {
+                "memory": "4g"
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.lease.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.spec.image": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.env.QITS_TOKEN": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.user": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memory": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimLease",
+      "key": "0c597918",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc lease of the caller claimed elsewhere",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_CLAIMED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimLease",
+      "key": "006b10e6",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ended adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "content": {
+            "code": "LEASE_ENDED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimLease",
+      "key": "0badb98a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ending adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_ENDING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimLease",
+      "key": "b460906f",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unclaimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          },
+          "header": {
+            "Authorization": {
+              "dataType": "RAW",
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "lease": {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "state": "GRANTED"
+            },
+            "spec": {
+              "image": "registry.qits.wohlben.eu/qits/workspace:2026.1",
+              "env": {
+                "QITS_TOKEN": "qits_tok_lease"
+              },
+              "user": "1000",
+              "limits": {
+                "memory": "4g"
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.lease.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.spec.image": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.env.QITS_TOKEN": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.user": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memory": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-goservice",
             "operationId": "createTarget"
           },
           "qits-trigger": {
@@ -107,47 +1149,6 @@
           }
         },
         "status": 201
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "deleteTarget"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets delete",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets delete: deleteTarget",
-      "key": "5280f25d",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a declared target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "DELETE",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
-      },
-      "response": {
-        "status": 204
       },
       "type": "Synchronous/HTTP"
     },
@@ -494,415 +1495,6 @@
               ]
             },
             "$.truncated": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "gcTargetBuildCache"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets docker gc build-cache",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets docker gc build-cache: gcTargetBuildCache",
-      "key": "31a41231",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a connected target with a lease container",
-          "params": {
-            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "volumeName": "qits-system-runner-work-ws-17-00000000"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "dryRun": true
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/docker/gc/build-cache",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/gc/build-cache"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "dryRun": true,
-            "host": {
-              "detail": "dry run: would prune down to 10737418240 bytes",
-              "reclaimedBytes": 0
-            },
-            "scope": "OWN"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.dryRun": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.host.detail": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.host.reclaimedBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.scope": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "gcTargetImages"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets docker gc images",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets docker gc images: gcTargetImages",
-      "key": "92c9bf56",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a connected target with a lease container",
-          "params": {
-            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "volumeName": "qits-system-runner-work-ws-17-00000000"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "dryRun": true,
-            "keep": [],
-            "keepPrefixes": [
-              "registry.qits.wohlben.eu/qits/workspace:2026"
-            ],
-            "minAge": "PT2H"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/docker/gc/images",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/gc/images"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "dryRun": true,
-            "examined": 3,
-            "kept": [
-              {
-                "reason": "IN_USE"
-              }
-            ],
-            "removed": [
-              {
-                "reason": "DANGLING",
-                "sizeBytes": 187000000
-              }
-            ],
-            "scope": "OWN"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.dryRun": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.examined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.kept": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$.kept[*].reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.removed": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$.removed[*].reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.removed[*].sizeBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.scope": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "gcTargetVolumes"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets docker gc volumes",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets docker gc volumes: gcTargetVolumes",
-      "key": "34e8f4a4",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a connected target with a lease container",
-          "params": {
-            "containerName": "qits-system-runner-lease-00000000-0000-4000-8000-000000000002-00000000",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "volumeName": "qits-system-runner-work-ws-17-00000000"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "dryRun": true,
-            "minAge": "PT1H"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/docker/gc/volumes",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/docker/gc/volumes"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "dryRun": true,
-            "examined": 1,
-            "keptByReason": {
-              "OUT_OF_SCOPE": 1
-            },
-            "removedByReason": {},
-            "scope": "OWN"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.dryRun": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.examined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.keptByReason.OUT_OF_SCOPE": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.scope": {
               "combine": "AND",
               "matchers": [
                 {
@@ -1531,199 +2123,6 @@
         "references": {
           "qits-call": {
             "app": "qits-system-goservice",
-            "operationId": "greenlightTarget"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets greenlight",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets greenlight: greenlightTarget",
-      "key": "53a8d1ab",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a quarantined target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/greenlight",
-            "type": "ProviderState"
-          }
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/greenlight"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "quarantined": false
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "requestTargetHealthCheck"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets healthcheck",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets healthcheck: requestTargetHealthCheck",
-      "key": "2890170f",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a connected target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/healthcheck",
-            "type": "ProviderState"
-          }
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/healthcheck"
-      },
-      "response": {
-        "status": 202
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "requestTargetHealthCheck"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets healthcheck",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets healthcheck: requestTargetHealthCheck",
-      "key": "c57beb1e",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a declared target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/healthcheck",
-            "type": "ProviderState"
-          }
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/healthcheck"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "message": "Target lab is not connected, so it cannot run a health check now"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.message": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 409
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
             "operationId": "endLease"
           },
           "qits-trigger": {
@@ -2344,2831 +2743,6 @@
         "references": {
           "qits-call": {
             "app": "qits-system-goservice",
-            "operationId": "listLeases"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets leases",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets leases: listLeases",
-      "key": "5ee3061e",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a connected target with leases",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "query": {
-            "targetId": {
-              "dataType": "RAW",
-              "expression": "${targetId}",
-              "type": "ProviderState"
-            }
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/leases",
-        "query": {
-          "targetId": [
-            "00000000-0000-4000-8000-000000000001"
-          ]
-        }
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "detail": null,
-              "id": "00000000-0000-4000-8000-000000000003",
-              "ownerApp": "qits-projects",
-              "ownerRef": "00000000-0000-4000-8000-000000000004",
-              "releaseMemory": null,
-              "requestedAt": "2026-01-01T00:00:00Z",
-              "resolvers": [],
-              "resolversStale": false,
-              "slotType": "DESK",
-              "state": "RUNNING",
-              "workKey": "ws-17"
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$[*].ownerApp": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].ownerRef": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].requestedAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$[*].resolversStale": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].slotType": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].state": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].workKey": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listLeases"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets leases",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets leases: listLeases",
-      "key": "d01d6c77",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a queued release lease",
-          "params": {
-            "authorization": "Bearer qits_tok_contract-qits-release",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "ownerRef": "rr-1-build",
-            "workKey": "rel-rr-1"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "header": {
-            "Authorization": {
-              "dataType": "RAW",
-              "expression": "${authorization}",
-              "type": "ProviderState"
-            }
-          }
-        },
-        "headers": {
-          "Authorization": [
-            "Bearer qits_tok_contract-qits-release"
-          ]
-        },
-        "method": "GET",
-        "path": "/system/api/leases"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "detail": "target lab is not signed in: qits targets sign-in --target lab",
-              "id": "00000000-0000-4000-8000-000000000002",
-              "ownerApp": "qits-release",
-              "ownerRef": "rr-1-build",
-              "releaseMemory": 4000,
-              "requestedAt": "2026-01-01T00:00:00Z",
-              "resolvers": [],
-              "resolversStale": false,
-              "slotType": "RELEASE",
-              "state": "QUEUED",
-              "workKey": "rel-rr-1"
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].detail": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$[*].ownerApp": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].ownerRef": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].releaseMemory": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].requestedAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$[*].resolversStale": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].slotType": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].state": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].workKey": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listLeases"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets leases",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets leases: listLeases",
-      "key": "f9f91412",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a running release lease",
-          "params": {
-            "authorization": "Bearer qits_tok_contract-qits-release",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "ownerRef": "rr-1-build",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "workKey": "rel-rr-1"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "header": {
-            "Authorization": {
-              "dataType": "RAW",
-              "expression": "${authorization}",
-              "type": "ProviderState"
-            }
-          }
-        },
-        "headers": {
-          "Authorization": [
-            "Bearer qits_tok_contract-qits-release"
-          ]
-        },
-        "method": "GET",
-        "path": "/system/api/leases"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "detail": null,
-              "id": "00000000-0000-4000-8000-000000000002",
-              "ownerApp": "qits-release",
-              "ownerRef": "rr-1-build",
-              "releaseMemory": 4000,
-              "requestedAt": "2026-01-01T00:00:00Z",
-              "resolvers": [],
-              "resolversStale": false,
-              "slotType": "RELEASE",
-              "state": "RUNNING",
-              "workKey": "rel-rr-1"
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$[*].ownerApp": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].ownerRef": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].releaseMemory": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].requestedAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$[*].resolversStale": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].slotType": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].state": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].workKey": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listLeases"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets leases",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets leases: listLeases",
-      "key": "781c0f43",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a running workspace lease",
-          "params": {
-            "authorization": "Bearer qits_tok_contract-qits-workspaces",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "ownerRef": "17",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "workKey": "ws-17"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "header": {
-            "Authorization": {
-              "dataType": "RAW",
-              "expression": "${authorization}",
-              "type": "ProviderState"
-            }
-          }
-        },
-        "headers": {
-          "Authorization": [
-            "Bearer qits_tok_contract-qits-workspaces"
-          ]
-        },
-        "method": "GET",
-        "path": "/system/api/leases"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "detail": null,
-              "id": "00000000-0000-4000-8000-000000000002",
-              "ownerApp": "qits-workspaces-goservice",
-              "ownerRef": "17",
-              "releaseMemory": null,
-              "requestedAt": "2026-01-01T00:00:00Z",
-              "resolvers": [],
-              "resolversStale": false,
-              "slotType": "WORKSPACE",
-              "state": "RUNNING",
-              "workKey": "ws-17"
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$[*].ownerApp": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].ownerRef": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].requestedAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$[*].resolversStale": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].slotType": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].state": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].workKey": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "getTargetCapacity"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets list",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets list: getTargetCapacity",
-      "key": "24e3b865",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a running release lease",
-          "params": {
-            "authorization": "Bearer qits_tok_contract-qits-release",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "ownerRef": "rr-1-build",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "workKey": "rel-rr-1"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "header": {
-            "Authorization": {
-              "dataType": "RAW",
-              "expression": "${authorization}",
-              "type": "ProviderState"
-            }
-          }
-        },
-        "headers": {
-          "Authorization": [
-            "Bearer qits_tok_contract-qits-release"
-          ]
-        },
-        "method": "GET",
-        "path": "/system/api/targets/capacity",
-        "query": {
-          "slotType": [
-            "RELEASE"
-          ]
-        }
-      },
-      "response": {
-        "body": {
-          "content": {
-            "queued": 0
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.queued": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listTargets"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets list",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets list: listTargets",
-      "key": "93bd8e34",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a declared target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/system/api/targets"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "connected": false,
-              "connectionState": "DISCONNECTED",
-              "hostCleanup": "OWN",
-              "login": {
-                "claude": "PRESENT",
-                "kimi": "ABSENT"
-              },
-              "maintenance": {
-                "active": false,
-                "kind": null,
-                "reason": null,
-                "until": null
-              },
-              "maximums": {
-                "desk": null,
-                "workspace": null
-              },
-              "name": "lab",
-              "quarantined": false,
-              "releaseMemory": null,
-              "reservations": {
-                "desk": 1,
-                "workspace": 2
-              },
-              "runnerVersion": "2026.1023.1",
-              "slotsTotal": 6,
-              "used": {
-                "desk": 0,
-                "workspace": 0
-              }
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listTargets"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets list",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets list: listTargets",
-      "key": "9421ae14",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target with a maintenance schedule",
-          "params": {
-            "scheduleId": "00000000-0000-4000-8000-000000000003",
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/system/api/targets"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "connected": true,
-              "connectionState": "CONNECTED",
-              "hostCleanup": "OWN",
-              "login": {
-                "claude": "UNKNOWN",
-                "kimi": "UNKNOWN"
-              },
-              "maintenance": {
-                "active": true,
-                "kind": "AD_HOC",
-                "reason": "kernel upgrade",
-                "until": null
-              },
-              "maintenanceSchedules": [
-                {
-                  "nextStartsAt": "2026-01-01T00:00:00Z"
-                }
-              ],
-              "maintenanceWindow": {
-                "startsAt": "2026-01-01T00:00:00Z"
-              },
-              "maximums": {
-                "desk": null,
-                "workspace": null
-              },
-              "name": "lab",
-              "quarantined": false,
-              "releaseMemory": null,
-              "reservations": {
-                "desk": 0,
-                "workspace": 0
-              },
-              "runnerVersion": "frozen-token-1",
-              "slotsTotal": 4,
-              "used": {
-                "desk": 0,
-                "workspace": 0
-              }
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].maintenance.kind": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].maintenance.reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].maintenanceSchedules": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 1,
-                  "min": 1
-                }
-              ]
-            },
-            "$[*].maintenanceSchedules[*].nextStartsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$[*].maintenanceWindow.startsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$[*].name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$[*].used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "requestTargetLoginCheck"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets login-check",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets login-check: requestTargetLoginCheck",
-      "key": "4d6ccd26",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a connected target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/login-check",
-            "type": "ProviderState"
-          }
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/login-check"
-      },
-      "response": {
-        "status": 202
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "requestTargetLoginCheck"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets login-check",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets login-check: requestTargetLoginCheck",
-      "key": "ea58a135",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a declared target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/login-check",
-            "type": "ProviderState"
-          }
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/login-check"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "message": "Target lab is not connected, so it cannot check its sign-in now"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.message": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 409
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "clearTargetMaintenance"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets maintenance end",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets maintenance end: clearTargetMaintenance",
-      "key": "d9943aa7",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target in maintenance",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/maintenance",
-            "type": "ProviderState"
-          }
-        },
-        "method": "DELETE",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "maintenance": {
-              "active": false,
-              "until": null
-            },
-            "name": "lab"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "addTargetMaintenanceSchedule"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets maintenance schedule add",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets maintenance schedule add: addTargetMaintenanceSchedule",
-      "key": "ae0370ff",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target in maintenance",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "days": [
-              "SATURDAY",
-              "SUNDAY"
-            ],
-            "end": "06:00",
-            "reason": "nightly backups",
-            "start": "22:00",
-            "zone": "Europe/Berlin"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/maintenance/schedules",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "days": [
-              "SATURDAY",
-              "SATURDAY"
-            ],
-            "end": "06:00",
-            "id": "00000000-0000-4000-8000-000000000003",
-            "nextStartsAt": "2026-01-01T00:00:00Z",
-            "start": "22:00",
-            "zone": "Europe/Berlin"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.days": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 2,
-                  "min": 2
-                }
-              ]
-            },
-            "$.days[*]": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.end": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.nextStartsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.start": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.zone": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 201
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listTargetMaintenanceSchedules"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets maintenance schedule list",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets maintenance schedule list: listTargetMaintenanceSchedules",
-      "key": "c33cd84c",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target in maintenance",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/maintenance/schedules",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules"
-      },
-      "response": {
-        "body": {
-          "content": [],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listTargetMaintenanceSchedules"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets maintenance schedule list",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets maintenance schedule list: listTargetMaintenanceSchedules",
-      "key": "4db7a43c",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target with a maintenance schedule",
-          "params": {
-            "scheduleId": "00000000-0000-4000-8000-000000000003",
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/maintenance/schedules",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "createdBy": "an-operator",
-              "days": [
-                "SATURDAY"
-              ],
-              "end": "06:00",
-              "id": "00000000-0000-4000-8000-000000000003",
-              "nextStartsAt": "2026-01-01T00:00:00Z",
-              "reason": "nightly backups",
-              "start": "22:00",
-              "zone": "Europe/Berlin"
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].createdBy": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].days": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 1,
-                  "min": 1
-                }
-              ]
-            },
-            "$[*].days[*]": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].end": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$[*].nextStartsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$[*].reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].start": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$[*].zone": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "removeTargetMaintenanceSchedule"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets maintenance schedule remove",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets maintenance schedule remove: removeTargetMaintenanceSchedule",
-      "key": "584b7e33",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target with a maintenance schedule",
-          "params": {
-            "scheduleId": "00000000-0000-4000-8000-000000000003",
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/maintenance/schedules/${scheduleId}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "DELETE",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance/schedules/00000000-0000-4000-8000-000000000003"
-      },
-      "response": {
-        "status": 204
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "setTargetMaintenance"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets maintenance start",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets maintenance start: setTargetMaintenance",
-      "key": "5429486e",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a connected target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "reason": "kernel upgrade",
-            "until": "2099-01-01T00:00:00Z"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/maintenance",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/maintenance"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "maintenance": {
-              "active": true
-            },
-            "maintenanceWindow": {
-              "leases": "DRAIN",
-              "startsAt": "2026-01-01T00:00:00Z",
-              "until": "2026-01-01T00:00:00Z"
-            },
-            "name": "lab"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.leases": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.startsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.maintenanceWindow.until": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "recalculateTargetSlots"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets recalculate",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets recalculate: recalculateTargetSlots",
-      "key": "fe1dae5",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target sized by its memory",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/slots/recalculate",
-            "type": "ProviderState"
-          }
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/slots/recalculate"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "connected": false,
-            "connectedSince": null,
-            "connectionState": "DISCONNECTED",
-            "createdAt": "2026-01-01T00:00:00Z",
-            "credentialVolume": "qits-system-runner-dot-claude-00000000",
-            "description": "the lab box",
-            "hostCleanup": "OWN",
-            "id": "00000000-0000-4000-8000-000000000001",
-            "kimiLoginCommand": null,
-            "lastHealthCheckAt": "2026-01-01T00:00:00Z",
-            "lastHealthCheckOk": true,
-            "lastSeenAt": "2026-01-01T00:00:00Z",
-            "login": {
-              "claude": "PRESENT",
-              "kimi": "ABSENT"
-            },
-            "loginCommand": null,
-            "maintenance": {
-              "active": false,
-              "kind": null,
-              "leases": null,
-              "reason": null,
-              "scheduleId": null,
-              "startedAt": null,
-              "startedBy": null,
-              "until": null
-            },
-            "maximums": {
-              "desk": null,
-              "workspace": null
-            },
-            "memory": {
-              "kernelOomKills": null,
-              "nodeMemoryReserveBytes": 2147483648,
-              "nodeOomKills": null,
-              "reportedAt": null
-            },
-            "name": "lab",
-            "quarantineReason": null,
-            "quarantined": false,
-            "registered": true,
-            "registeredAt": "2026-01-01T00:00:00Z",
-            "releaseMemory": null,
-            "reservations": {
-              "desk": 0,
-              "workspace": 1
-            },
-            "runnerVersion": "2026.1023.1",
-            "slots": {
-              "byMemory": 5,
-              "reported": 6,
-              "setting": null,
-              "source": "MEMORY"
-            },
-            "slotsTotal": 5,
-            "upgradingFrom": null,
-            "upgradingSince": null,
-            "upgradingTo": null,
-            "used": {
-              "desk": 0,
-              "workspace": 0
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.createdAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.credentialVolume": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.description": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.lastHealthCheckAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.lastHealthCheckOk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.lastSeenAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.memory.nodeMemoryReserveBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registered": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registeredAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slots.byMemory": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.reported": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.source": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "resetTargetNodeMirror"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets reset-mirror",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets reset-mirror: resetTargetNodeMirror",
-      "key": "28c4b2de",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a declared target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "mirror": "image"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/node-mirror/reset",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/node-mirror/reset"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "message": "There is no node mirror 'image' to reset; the ones there are: git, artifacts, images"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.message": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 400
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "resetTargetNodeMirror"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets reset-mirror",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets reset-mirror: resetTargetNodeMirror",
-      "key": "70b7feb",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target keeping a node mirror",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "mirror": "git"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/node-mirror/reset",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/node-mirror/reset"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "mirrorResets": {
-              "git": {
-                "generation": 1
-              }
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.mirrorResets.git.generation": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 202
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "resetTargetNodeMirror"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets reset-mirror",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets reset-mirror: resetTargetNodeMirror",
-      "key": "1f084ef8",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target keeping an artifacts mirror",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "mirror": "artifacts"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/node-mirror/reset",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/node-mirror/reset"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "mirrorResets": {
-              "artifacts": {
-                "generation": 1
-              }
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.mirrorResets.artifacts.generation": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 202
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "resetTargetNodeMirror"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets reset-mirror",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets reset-mirror: resetTargetNodeMirror",
-      "key": "f1553a00",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target without a node mirror",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "mirror": "git"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/node-mirror/reset",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/node-mirror/reset"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "mirrorResets": {
-              "git": {
-                "generation": 1
-              }
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.mirrorResets.git.generation": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 202
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "resetTargetNodeMirror"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets reset-mirror",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets reset-mirror: resetTargetNodeMirror",
-      "key": "c81654d",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target without an artifacts mirror",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "body": {
-          "content": {
-            "mirror": "artifacts"
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}/node-mirror/reset",
-            "type": "ProviderState"
-          }
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "method": "POST",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001/node-mirror/reset"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "mirrorResets": {
-              "artifacts": {
-                "generation": 1
-              }
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.mirrorResets.artifacts.generation": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 202
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
             "operationId": "rotateTargetRegistrationToken"
           },
           "qits-trigger": {
@@ -5348,2166 +2922,6 @@
               ]
             },
             "$.target.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "getTarget"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets show: getTarget",
-      "key": "e2fc08e0",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a declared target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "connected": false,
-            "connectedSince": null,
-            "connectionState": "DISCONNECTED",
-            "createdAt": "2026-01-01T00:00:00Z",
-            "credentialVolume": "qits-system-runner-dot-claude-00000000",
-            "description": "the lab box",
-            "hostCleanup": "OWN",
-            "id": "00000000-0000-4000-8000-000000000001",
-            "kimiLoginCommand": null,
-            "lastHealthCheckAt": "2026-01-01T00:00:00Z",
-            "lastHealthCheckOk": true,
-            "lastSeenAt": "2026-01-01T00:00:00Z",
-            "login": {
-              "claude": "PRESENT",
-              "kimi": "ABSENT"
-            },
-            "loginCommand": null,
-            "maintenance": {
-              "active": false,
-              "kind": null,
-              "leases": null,
-              "reason": null,
-              "scheduleId": null,
-              "startedAt": null,
-              "startedBy": null,
-              "until": null
-            },
-            "maximums": {
-              "desk": null,
-              "workspace": null
-            },
-            "memory": {
-              "kernelOomKills": null,
-              "nodeMemoryReserveBytes": 2147483648,
-              "nodeOomKills": null,
-              "reportedAt": null
-            },
-            "name": "lab",
-            "quarantineReason": null,
-            "quarantined": false,
-            "registered": true,
-            "registeredAt": "2026-01-01T00:00:00Z",
-            "releaseMemory": null,
-            "reservations": {
-              "desk": 1,
-              "workspace": 2
-            },
-            "runnerVersion": "2026.1023.1",
-            "slots": {
-              "byMemory": null,
-              "reported": 6,
-              "setting": null,
-              "source": "REPORTED"
-            },
-            "slotsTotal": 6,
-            "upgradingFrom": null,
-            "upgradingSince": null,
-            "upgradingTo": null,
-            "used": {
-              "desk": 0,
-              "workspace": 0
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.createdAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.credentialVolume": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.description": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.lastHealthCheckAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.lastHealthCheckOk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.lastSeenAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.memory.nodeMemoryReserveBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registered": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registeredAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slots.reported": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.source": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "getTarget"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets show: getTarget",
-      "key": "ed6a723e",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target cleaning its whole node",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "connected": false,
-            "connectedSince": null,
-            "connectionState": "DISCONNECTED",
-            "createdAt": "2026-01-01T00:00:00Z",
-            "credentialVolume": "qits-system-runner-dot-claude-00000000",
-            "description": "the lab box",
-            "hostCleanup": "NODE",
-            "id": "00000000-0000-4000-8000-000000000001",
-            "kimiLoginCommand": null,
-            "lastHealthCheckAt": "2026-01-01T00:00:00Z",
-            "lastHealthCheckOk": true,
-            "lastSeenAt": "2026-01-01T00:00:00Z",
-            "login": {
-              "claude": "PRESENT",
-              "kimi": "ABSENT"
-            },
-            "loginCommand": null,
-            "maintenance": {
-              "active": false,
-              "kind": null,
-              "leases": null,
-              "reason": null,
-              "scheduleId": null,
-              "startedAt": null,
-              "startedBy": null,
-              "until": null
-            },
-            "maximums": {
-              "desk": null,
-              "workspace": null
-            },
-            "memory": {
-              "kernelOomKills": null,
-              "nodeMemoryReserveBytes": 2147483648,
-              "nodeOomKills": null,
-              "reportedAt": null
-            },
-            "name": "lab",
-            "quarantineReason": null,
-            "quarantined": false,
-            "registered": true,
-            "registeredAt": "2026-01-01T00:00:00Z",
-            "releaseMemory": null,
-            "reservations": {
-              "desk": 1,
-              "workspace": 2
-            },
-            "runnerVersion": "2026.1023.1",
-            "slots": {
-              "byMemory": null,
-              "reported": 6,
-              "setting": null,
-              "source": "REPORTED"
-            },
-            "slotsTotal": 6,
-            "upgradingFrom": null,
-            "upgradingSince": null,
-            "upgradingTo": null,
-            "used": {
-              "desk": 0,
-              "workspace": 0
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.createdAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.credentialVolume": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.description": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.lastHealthCheckAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.lastHealthCheckOk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.lastSeenAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.memory.nodeMemoryReserveBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registered": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registeredAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slots.reported": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.source": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "getTarget"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets show: getTarget",
-      "key": "58e55cd0",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target in maintenance",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "connected": true,
-            "connectedSince": "2026-01-01T00:00:00Z",
-            "connectionState": "CONNECTED",
-            "createdAt": "2026-01-01T00:00:00Z",
-            "credentialVolume": "qits-system-runner-dot-claude-00000000",
-            "description": null,
-            "hostCleanup": "OWN",
-            "id": "00000000-0000-4000-8000-000000000001",
-            "kimiLoginCommand": null,
-            "lastHealthCheckAt": null,
-            "lastHealthCheckOk": null,
-            "lastSeenAt": "2026-01-01T00:00:00Z",
-            "login": {
-              "claude": "UNKNOWN",
-              "kimi": "UNKNOWN"
-            },
-            "loginCommand": null,
-            "maintenance": {
-              "active": true,
-              "kind": "AD_HOC",
-              "leases": "DRAIN",
-              "reason": "kernel upgrade",
-              "scheduleId": null,
-              "startedAt": "2026-01-01T00:00:00Z",
-              "startedBy": "an-operator",
-              "until": null
-            },
-            "maintenanceWindow": {
-              "active": true,
-              "leases": "DRAIN",
-              "reason": "kernel upgrade",
-              "setAt": "2026-01-01T00:00:00Z",
-              "setBy": "an-operator",
-              "startsAt": "2026-01-01T00:00:00Z",
-              "until": null
-            },
-            "maximums": {
-              "desk": null,
-              "workspace": null
-            },
-            "memory": {
-              "kernelOomKills": null,
-              "nodeMemoryReserveBytes": 2147483648,
-              "nodeOomKills": null,
-              "reportedAt": null
-            },
-            "name": "lab",
-            "quarantineReason": null,
-            "quarantined": false,
-            "registered": true,
-            "registeredAt": "2026-01-01T00:00:00Z",
-            "releaseMemory": null,
-            "reservations": {
-              "desk": 0,
-              "workspace": 0
-            },
-            "runnerVersion": "frozen-token-1",
-            "slots": {
-              "byMemory": null,
-              "reported": 4,
-              "setting": null,
-              "source": "REPORTED"
-            },
-            "slotsTotal": 4,
-            "upgradingFrom": null,
-            "upgradingSince": null,
-            "upgradingTo": null,
-            "used": {
-              "desk": 0,
-              "workspace": 0
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.connectedSince": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.createdAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.credentialVolume": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.lastSeenAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.kind": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.leases": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.startedAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.maintenance.startedBy": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.leases": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.setAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.maintenanceWindow.setBy": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.startsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.memory.nodeMemoryReserveBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registered": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registeredAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slots.reported": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.source": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "getTarget"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets show: getTarget",
-      "key": "1f9552e3",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target sized by its memory",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "connected": false,
-            "connectedSince": null,
-            "connectionState": "DISCONNECTED",
-            "createdAt": "2026-01-01T00:00:00Z",
-            "credentialVolume": "qits-system-runner-dot-claude-00000000",
-            "description": "the lab box",
-            "hostCleanup": "OWN",
-            "id": "00000000-0000-4000-8000-000000000001",
-            "kimiLoginCommand": null,
-            "lastHealthCheckAt": "2026-01-01T00:00:00Z",
-            "lastHealthCheckOk": true,
-            "lastSeenAt": "2026-01-01T00:00:00Z",
-            "login": {
-              "claude": "PRESENT",
-              "kimi": "ABSENT"
-            },
-            "loginCommand": null,
-            "maintenance": {
-              "active": false,
-              "kind": null,
-              "leases": null,
-              "reason": null,
-              "scheduleId": null,
-              "startedAt": null,
-              "startedBy": null,
-              "until": null
-            },
-            "maximums": {
-              "desk": null,
-              "workspace": null
-            },
-            "memory": {
-              "kernelOomKills": null,
-              "nodeMemoryReserveBytes": 2147483648,
-              "nodeOomKills": null,
-              "reportedAt": null
-            },
-            "name": "lab",
-            "quarantineReason": null,
-            "quarantined": false,
-            "registered": true,
-            "registeredAt": "2026-01-01T00:00:00Z",
-            "releaseMemory": null,
-            "reservations": {
-              "desk": 0,
-              "workspace": 1
-            },
-            "runnerVersion": "2026.1023.1",
-            "slots": {
-              "byMemory": 5,
-              "reported": 6,
-              "setting": null,
-              "source": "MEMORY"
-            },
-            "slotsTotal": 5,
-            "upgradingFrom": null,
-            "upgradingSince": null,
-            "upgradingTo": null,
-            "used": {
-              "desk": 0,
-              "workspace": 0
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.createdAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.credentialVolume": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.description": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.lastHealthCheckAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.lastHealthCheckOk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.lastSeenAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.memory.nodeMemoryReserveBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registered": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registeredAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slots.byMemory": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.reported": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.source": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "getTarget"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets show: getTarget",
-      "key": "e36028c0",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a target with a maintenance schedule",
-          "params": {
-            "scheduleId": "00000000-0000-4000-8000-000000000003",
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/system/api/targets/${targetId}",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/system/api/targets/00000000-0000-4000-8000-000000000001"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "connected": true,
-            "connectedSince": "2026-01-01T00:00:00Z",
-            "connectionState": "CONNECTED",
-            "createdAt": "2026-01-01T00:00:00Z",
-            "credentialVolume": "qits-system-runner-dot-claude-00000000",
-            "description": null,
-            "hostCleanup": "OWN",
-            "id": "00000000-0000-4000-8000-000000000001",
-            "kimiLoginCommand": null,
-            "lastHealthCheckAt": null,
-            "lastHealthCheckOk": null,
-            "lastSeenAt": "2026-01-01T00:00:00Z",
-            "login": {
-              "claude": "UNKNOWN",
-              "kimi": "UNKNOWN"
-            },
-            "loginCommand": null,
-            "maintenance": {
-              "active": true,
-              "kind": "AD_HOC",
-              "leases": "DRAIN",
-              "reason": "kernel upgrade",
-              "scheduleId": null,
-              "startedAt": "2026-01-01T00:00:00Z",
-              "startedBy": "an-operator",
-              "until": null
-            },
-            "maintenanceSchedules": [
-              {
-                "days": [
-                  "SATURDAY"
-                ],
-                "end": "06:00",
-                "id": "00000000-0000-4000-8000-000000000003",
-                "nextStartsAt": "2026-01-01T00:00:00Z",
-                "reason": "nightly backups",
-                "start": "22:00",
-                "zone": "Europe/Berlin"
-              }
-            ],
-            "maintenanceWindow": {
-              "active": true,
-              "leases": "DRAIN",
-              "reason": "kernel upgrade",
-              "setAt": "2026-01-01T00:00:00Z",
-              "setBy": "an-operator",
-              "startsAt": "2026-01-01T00:00:00Z",
-              "until": null
-            },
-            "maximums": {
-              "desk": null,
-              "workspace": null
-            },
-            "memory": {
-              "kernelOomKills": null,
-              "nodeMemoryReserveBytes": 2147483648,
-              "nodeOomKills": null,
-              "reportedAt": null
-            },
-            "name": "lab",
-            "quarantineReason": null,
-            "quarantined": false,
-            "registered": true,
-            "registeredAt": "2026-01-01T00:00:00Z",
-            "releaseMemory": null,
-            "reservations": {
-              "desk": 0,
-              "workspace": 0
-            },
-            "runnerVersion": "frozen-token-1",
-            "slots": {
-              "byMemory": null,
-              "reported": 4,
-              "setting": null,
-              "source": "REPORTED"
-            },
-            "slotsTotal": 4,
-            "upgradingFrom": null,
-            "upgradingSince": null,
-            "upgradingTo": null,
-            "used": {
-              "desk": 0,
-              "workspace": 0
-            }
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.connected": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.connectedSince": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.connectionState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.createdAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.credentialVolume": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.hostCleanup": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.lastSeenAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.login.claude": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.login.kimi": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.kind": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.leases": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenance.startedAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.maintenance.startedBy": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceSchedules": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 1,
-                  "min": 1
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].days": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 1,
-                  "min": 1
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].days[*]": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].end": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].nextStartsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].start": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceSchedules[*].zone": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.active": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.leases": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.reason": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.setAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.maintenanceWindow.setBy": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.maintenanceWindow.startsAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.memory.nodeMemoryReserveBytes": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.quarantined": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registered": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.registeredAt": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
-                }
-              ]
-            },
-            "$.reservations.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.reservations.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.runnerVersion": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slots.reported": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.slots.source": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.slotsTotal": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.desk": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            },
-            "$.used.workspace": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "getTargetCapacity"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets show: getTargetCapacity",
-      "key": "5fa23c30",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a running release lease",
-          "params": {
-            "authorization": "Bearer qits_tok_contract-qits-release",
-            "leaseId": "00000000-0000-4000-8000-000000000002",
-            "ownerRef": "rr-1-build",
-            "targetId": "00000000-0000-4000-8000-000000000001",
-            "workKey": "rel-rr-1"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "header": {
-            "Authorization": {
-              "dataType": "RAW",
-              "expression": "${authorization}",
-              "type": "ProviderState"
-            }
-          }
-        },
-        "headers": {
-          "Authorization": [
-            "Bearer qits_tok_contract-qits-release"
-          ]
-        },
-        "method": "GET",
-        "path": "/system/api/targets/capacity",
-        "query": {
-          "slotType": [
-            "RELEASE"
-          ]
-        }
-      },
-      "response": {
-        "body": {
-          "content": {
-            "queued": 0
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.queued": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-system-goservice",
-            "operationId": "listTargets"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits targets show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits targets show: listTargets",
-      "key": "d171863f",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a declared target",
-          "params": {
-            "targetId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/system/api/targets"
-      },
-      "response": {
-        "body": {
-          "content": [
-            {
-              "id": "00000000-0000-4000-8000-000000000001",
-              "name": "lab"
-            }
-          ],
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 0
-                }
-              ]
-            },
-            "$[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$[*].name": {
               "combine": "AND",
               "matchers": [
                 {

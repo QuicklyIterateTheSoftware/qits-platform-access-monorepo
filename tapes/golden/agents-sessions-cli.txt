@@ -1,0 +1,39 @@
+==== $ qits agents sessions 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # a resolved workspace slot with an archived agent session
+  $ qits agents sessions 00000000-0000-4000-8000-0000000000a1
+  SESSION ID                            STARTED AT        ENDED AT                 MESSAGE COUNT  SUBAGENTS
+  00000000-0000-4000-8000-0000000000d1  2026-01-01 00:00  2026-01-01 00:00:00 UTC  2              -
+
+==== $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1 (exit 0)
+  $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1
+  user: Fix the rounding in the invoice totals.
+  assistant: Rounded each line before summing; the totals match now.
+
+==== $ qits agents chat 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # a workspace daemon with an agent that has taken turns
+  $ qits agents chat 00000000-0000-4000-8000-0000000000a1
+  user: Fix the login
+  assistant: Reading the login service first. [tool Read]
+  user: [tool result]
+  assistant: Fixed: the user name is trimmed before the lookup.
+
+==== $ qits agents draft show 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # an agent with a saved prompt draft
+  $ qits agents draft show 00000000-0000-4000-8000-0000000000a1
+  Draft of agent 00000000-0000-4000-8000-0000000000a1, written 2026-01-01 00:00:00 UTC:
+    Check the rounding in the invoice totals.
+
+==== $ qits agents draft save 00000000-0000-4000-8000-0000000000a1 "Check the rounding." (exit 0)
+  $ qits agents draft save 00000000-0000-4000-8000-0000000000a1 "Check the rounding."
+  draft.updatedAt         2026-01-01 00:00:00 UTC
+  draft.serializedPrompt  Check the rounding, then the totals.
+
+==== $ qits agents draft discard 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  $ qits agents draft discard 00000000-0000-4000-8000-0000000000a1
+  Done.
+
+==== $ qits agents draft show 00000000-0000-4000-8000-0000000000a1 (exit 0)
+  # an agent with no prompt draft
+  $ qits agents draft show 00000000-0000-4000-8000-0000000000a1
+  Agent 00000000-0000-4000-8000-0000000000a1 has no saved draft.
+

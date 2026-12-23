@@ -4,7 +4,9 @@
 # What it does:
 #   0. Signs you in through the idp, the same way `qits login` does, and holds
 #      the access token in memory only.
-#   1. Finds the latest released version in qits-artifacts and downloads it.
+#   1. Finds the latest released version in qits-artifacts, or takes
+#      QITS_CLI_VERSION, downloads it, and checks its size and sha256 against
+#      what qits-artifacts says.
 #   2. Installs it as `qits` in the install directory.
 #   3. Checks whether the install directory is on PATH.
 #   4. Points Git's credential helper at the installed binary, the way
@@ -17,7 +19,7 @@
 # shows a code on its own page after you sign in, and you paste it back. It
 # never hands out a separate device code to poll for, so this script does not
 # poll a token endpoint. It asks for the pasted code instead, exactly as
-# `qits login` does (see LoginFlow.java in this repository).
+# `qits login` does.
 #
 # Environment overrides:
 #   QITS_DOMAIN          your platform's public domain, used to derive the idp URL when
@@ -30,8 +32,11 @@
 #   QITS_GIT_HOST_URL    the git host's base URL (default: derived from the idp
 #                        URL, swapping the idp host label for `githost`)
 #   QITS_INSTALL_DIR     where to install (default ~/.local/bin)
+#   QITS_CLI_VERSION     the version to install (default: the latest). To stay on
+#                        it, also set QITS_AUTO_UPDATE=false in your shell.
 #
-# This script never prints or stores the access token. It needs bash, curl,
+# This script never prints or stores the access token. No secret is an argument
+# of a program: every user of the machine can read those. It needs bash, curl,
 # and one of jq or python3 to read JSON answers.
 set -euo pipefail
 set +x
@@ -49,6 +54,11 @@ else
     exit 2
 fi
 INSTALL_DIR="${QITS_INSTALL_DIR:-$HOME/.local/bin}"
+VERSION="${QITS_CLI_VERSION:-}"
+if [[ -n "$VERSION" && ! "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+    echo "QITS_CLI_VERSION is no released version: 2026.1222.95213 is one." >&2
+    exit 2
+fi
 
 # ---- helpers ------------------------------------------------------------
 
@@ -186,7 +196,17 @@ urlencode() {
     if [[ "$JSON_TOOL" == "jq" ]]; then
         printf '%s' "$value" | jq -sRr @uri
     else
-        python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$value"
+        printf '%s' "$value" | python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.buffer.read(), safe=""))'
+    fi
+}
+
+sha256_of() {
+    if need_cmd sha256sum; then
+        sha256sum <"$1" | cut -d ' ' -f 1
+    elif [[ "$CRYPTO_TOOL" == "openssl" ]]; then
+        openssl dgst -sha256 -r <"$1" | cut -d ' ' -f 1
+    else
+        python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())' <"$1"
     fi
 }
 
@@ -203,11 +223,11 @@ challenge_of() {
     if [[ "$CRYPTO_TOOL" == "openssl" ]]; then
         printf '%s' "$verifier" | openssl dgst -sha256 -binary | base64 | tr '+/' '-_' | tr -d '=\n'
     else
-        python3 -c '
+        printf '%s' "$verifier" | python3 -c '
 import sys, hashlib, base64
-digest = hashlib.sha256(sys.argv[1].encode("ascii")).digest()
+digest = hashlib.sha256(sys.stdin.buffer.read()).digest()
 print(base64.urlsafe_b64encode(digest).decode().rstrip("="))
-' "$verifier"
+'
     fi
 }
 
@@ -250,15 +270,14 @@ while true; do
         DEADLINE=$(($(date +%s) + CODE_TTL_SECONDS))
     fi
 
+    # The code and the verifier are the sign-in, so curl reads them from stdin.
+    FORM="grant_type=authorization_code&client_id=${CLIENT_ID}&code=$(urlencode "$CODE")"
+    FORM="${FORM}&redirect_uri=$(urlencode "$REDIRECT_URI")&code_verifier=$(urlencode "$VERIFIER")"
     set +e
-    RESPONSE="$(curl -sS -X POST "${IDP_URL}/token" \
+    RESPONSE="$(printf '%s' "$FORM" | curl -sS -X POST "${IDP_URL}/token" \
         -H "Content-Type: application/x-www-form-urlencoded" \
         -H "Accept: application/json" \
-        --data-urlencode "grant_type=authorization_code" \
-        --data-urlencode "client_id=${CLIENT_ID}" \
-        --data-urlencode "code=${CODE}" \
-        --data-urlencode "redirect_uri=${REDIRECT_URI}" \
-        --data-urlencode "code_verifier=${VERIFIER}" \
+        --data-binary @- \
         -w $'\n%{http_code}')"
     CURL_STATUS=$?
     set -e
@@ -303,20 +322,22 @@ done
 
 echo "Signed in."
 
-# ---- 1. find and download the latest version -----------------------------
+# ---- 1. find and download the version ------------------------------------
 
-echo "Finding the latest published version of $DAEMON_NAME..."
-LIST_URL="${ARTIFACTS_URL}/artifacts/api/repositories/daemons/daemons"
-LIST_BODY="$(printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- "$LIST_URL")" || {
-    echo "Cannot read the daemon list from $LIST_URL." >&2
-    exit 1
-}
-VERSION="$(latest_version_of "$DAEMON_NAME" <<<"$LIST_BODY")"
 if [[ -z "$VERSION" ]]; then
-    echo "No published version of $DAEMON_NAME was found at $LIST_URL." >&2
-    exit 1
+    echo "Finding the latest published version of $DAEMON_NAME..."
+    LIST_URL="${ARTIFACTS_URL}/artifacts/api/repositories/daemons/daemons"
+    LIST_BODY="$(printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- "$LIST_URL")" || {
+        echo "Cannot read the daemon list from $LIST_URL." >&2
+        exit 1
+    }
+    VERSION="$(latest_version_of "$DAEMON_NAME" <<<"$LIST_BODY")"
+    if [[ -z "$VERSION" ]]; then
+        echo "No published version of $DAEMON_NAME was found at $LIST_URL." >&2
+        exit 1
+    fi
+    echo "Latest version: $VERSION"
 fi
-echo "Latest version: $VERSION"
 
 mkdir -p "$INSTALL_DIR"
 TMP_TARGET="$(mktemp "${INSTALL_DIR}/.qits.XXXXXX")"
@@ -326,11 +347,31 @@ cleanup() {
 trap cleanup EXIT
 
 DOWNLOAD_URL="${ARTIFACTS_URL}/artifacts/daemons/${DAEMON_NAME}/${VERSION}"
+HEADERS="$(printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS --head -H @- "$DOWNLOAD_URL")" || {
+    echo "Cannot find qits $VERSION at $DOWNLOAD_URL. Nothing was installed." >&2
+    exit 1
+}
+SIZE=""
+DIGEST=""
+while IFS=: read -r NAME VALUE; do
+    VALUE="$(printf '%s' "$VALUE" | tr -d ' \t\r' | tr 'A-Z' 'a-z')"
+    case "$(printf '%s' "$NAME" | tr 'A-Z' 'a-z')" in
+        content-length) SIZE="$VALUE" ;;
+        docker-content-digest) DIGEST="$VALUE" ;;
+    esac
+done <<<"$HEADERS"
+if [[ ! "$SIZE" =~ ^[1-9][0-9]*$ || ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "The store does not say the size and the sha256 of qits $VERSION, so it cannot be checked. Nothing was installed." >&2
+    exit 1
+fi
 echo "Downloading $DOWNLOAD_URL..."
-printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- -o "$TMP_TARGET" "$DOWNLOAD_URL"
+printf 'Authorization: Bearer %s\n' "$ACCESS_TOKEN" | curl -fsS -H @- -o "$TMP_TARGET" "$DOWNLOAD_URL" || {
+    echo "Cannot download qits $VERSION. Nothing was installed." >&2
+    exit 1
+}
 
-if [[ ! -s "$TMP_TARGET" ]]; then
-    echo "The download is empty. Nothing was installed." >&2
+if [[ "$(wc -c <"$TMP_TARGET" | tr -d ' ')" != "$SIZE" || "sha256:$(sha256_of "$TMP_TARGET")" != "$DIGEST" ]]; then
+    echo "The download is not the file that the store announced: its size or sha256 differs. Nothing was installed." >&2
     exit 1
 fi
 chmod +x "$TMP_TARGET"
@@ -357,6 +398,9 @@ TARGET="${INSTALL_DIR}/qits"
 mv -f "$TMP_TARGET" "$TARGET"
 trap - EXIT
 echo "Installed qits $VERSION to $TARGET."
+if [[ -n "${QITS_CLI_VERSION:-}" ]]; then
+    echo "It updates itself to the latest version unless QITS_AUTO_UPDATE=false is set in your shell."
+fi
 
 # ---- 3. PATH check ----------------------------------------------------------
 
@@ -401,7 +445,7 @@ fi
 
 # Docker runs docker-credential-<name> from PATH for a credHelpers entry, so the
 # script sits beside qits. The same content `qits registry-login --configure`
-# writes (DockerShim.java): it only runs `qits docker-credential`.
+# writes: it only runs `qits docker-credential`.
 SHIM="${INSTALL_DIR}/docker-credential-qits"
 ABSOLUTE_TARGET="$(cd "$INSTALL_DIR" && pwd -P)/qits"
 QUOTED_TARGET="'$(printf '%s' "$ABSOLUTE_TARGET" | sed "s/'/'\\\\''/g")'"
@@ -423,3 +467,4 @@ echo "Next steps:"
 echo "  qits login                        sign in for a platform session"
 echo "  qits git-login                    sign in for Git pushes (Git already points at $TARGET)"
 echo "  qits registry-login --configure   npm, Maven and Docker logins for the platform's registries"
+echo "  source <(qits completions)        TAB completes qits: add this line to ~/.bashrc or ~/.zshrc"

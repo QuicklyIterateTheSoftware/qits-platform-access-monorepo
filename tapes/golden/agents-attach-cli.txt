@@ -1,0 +1,22 @@
+==== $ qits agents attach 00000000-0000-4000-8000-0000000000a1
+  # a workspace daemon with an agent running
+  $ qits agents attach 00000000-0000-4000-8000-0000000000a1
+  qits: attached to agent 00000000-0000-4000-8000-0000000000a1; Ctrl-] detaches
+
+==== the platform sends
+>  Claude Code
+
+  > Check the rounding first.
+
+==== type now, the platform sends
+>  Claude Code
+
+  > Check the rounding first.
+  now
+
+==== press Ctrl+] (exit 0)
+>  Claude Code
+
+  > Check the rounding first.
+  nowqits: detached; the harness keeps running
+

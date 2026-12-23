@@ -1,0 +1,14 @@
+Usage: qits orchestrator [-hV] [-o=table|json] [COMMAND]
+  -h, --help               Show this help message and exit.
+  -o, --output=table|json  table (the default) is for people. json: the
+                             service's answer, pretty-printed.
+  -V, --version            Print version information and exit.
+Commands:
+  processes  List every technical process the orchestrator knows: its kind, its
+               name, whether it offers a dry rehearsal, and how many steps it
+               has.
+  runs       List one kind's executions, newest first: id, status, what started
+               it (a person or the schedule), whether it was a dry rehearsal,
+               when it started and ended, and its summary.
+  start      Start an execution of one process now, beside its schedule, and
+               print its id.

@@ -1,0 +1,54 @@
+==== $ qits pitches list --project 00000000-0000-4000-8000-000000000003 (exit 0)
+  # a project with a pitch
+  $ qits pitches list --project 00000000-0000-4000-8000-000000000003
+  ID                                    AGENT       REPOSITORY N…  ROUTE  SCREENSHOT  LATEST VERSI…  ARCHIVED AT
+  00000000-0000-4000-8000-000000000002  ui-builder  contract-app   /work  work/boar…  2              -
+  Not shown, for the terminal is too narrow: TITLE, UPDATED AT.
+
+==== $ echo '{"project": "00000000-0000-4000-8000-000000000003", "title": "Board", "html": "<h1>Board</h1>"}' | qits pitches create (exit 0)
+  $ echo '{"project": "00000000-0000-4000-8000-000000000003", "title": "Board", "html": "<h1>Board</h1>"}' | qit
+  s pitches create
+  id               00000000-0000-4000-8000-000000000005
+  title            A darker board header
+  agent            ui-builder
+  repositoryName   contract-app
+  repositoryId     00000000-0000-4000-8000-000000000004
+  route            /work
+  screenshot       work/board-desktop-dark.html
+  kind             DATA
+  viewport         DESKTOP
+  colorScheme      DARK
+  manifestVersion  2026.1113.1
+  latestVersion    1
+  archivedAt       -
+  createdAt        2026-01-01 00:00:00 UTC
+  updatedAt        2026-01-01 00:00:00 UTC
+  note             The dark scheme's twin.
+
+==== $ echo '{"html": "<h1>Board</h1>", "note": "Saved filters"}' | qits pitches add-version --pitch 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ echo '{"html": "<h1>Board</h1>", "note": "Saved filters"}' | qits pitches add-version --pitch 00000000-0000-
+  4000-8000-000000000002
+  number     3
+  htmlBytes  57
+  note       Saved views under the filters
+  createdAt  2026-01-01 00:00:00 UTC
+
+==== $ qits pitches archive --pitch 00000000-0000-4000-8000-000000000002 (exit 0)
+  $ qits pitches archive --pitch 00000000-0000-4000-8000-000000000002
+  id               00000000-0000-4000-8000-000000000002
+  title            A calmer board header
+  agent            ui-builder
+  repositoryName   contract-app
+  repositoryId     00000000-0000-4000-8000-000000000004
+  route            /work
+  screenshot       work/board-desktop-light.html
+  kind             DATA
+  viewport         DESKTOP
+  colorScheme      LIGHT
+  manifestVersion  2026.1113.1
+  latestVersion    2
+  archivedAt       2026-01-01 00:00:00 UTC
+  createdAt        2026-01-01 00:00:00 UTC
+  updatedAt        2026-01-01 00:00:00 UTC
+  note             The banner folds into the toolbar.
+

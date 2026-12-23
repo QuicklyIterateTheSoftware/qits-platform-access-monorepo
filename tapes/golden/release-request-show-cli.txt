@@ -1,0 +1,34 @@
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 dependencies --request 00000000-0000-4000-8000-000000000011 (exit 0)
+  # a release request carrying a dependency bump
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 dependencies --request 00000000-0000-4000-8000-000000000011
+  MANIFEST PATH  NAME                 FROM             TO                UPSTREAM REPOSITORY  VERSIONS
+  package.json   @qits/ui-components  2026.1201.90000  2026.1209.120000  -                    -
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 builds --request 00000000-0000-4000-8000-000000000011 (exit 0)
+  # a release request folded again after its release failed
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 builds --request 00000000-0000-4000-8000-000000000011
+  FOLD SHA                                  CURRENT  FOLDED AT   BUILD VERD…  RELEASE VERSION  PHASES  PIPELINES
+  0000000000000000000000000000000000000001  yes      2026-01-01  GREEN        -                2       1
+  0000000000000000000000000000000000000002  no       2026-01-01  GREEN        2026.1208.1641…  2       1
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 parity (exit 0)
+  # a project whose mirrored apps released parity reports
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 parity
+  STATUS     PROVIDER       OPERATION ID   MADE BY        LACKED BY       INTRODUCTION SHORT SHA  REASON
+  ignored    qits-artifac…  getApk         contract-sui…  contract-suit…  d13fe522a               the landing o…
+  ignored    qits-artifac…  listDaemonVe…  contract-sui…  contract-suit…  c7310f16d               the qits CLI…
+  unmatched  qits-observa…  getMemoryRep…  contract-sui…  contract-suit…  4539b547c               -
+  unmatched  qits-project…  getWorkDossi…  contract-sui…  contract-suit…  e24a0b11c               -
+  unmatched  qits-release…  getReleaseRe…  contract-sui…  contract-suit…  a46c2d33e               -
+
+==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 builds --request 00000000-0000-4000-8000-000000000099 (exit 0)
+  # no release request with the given id
+  $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
+  000000002 builds --request 00000000-0000-4000-8000-000000000099
+  FOLD SHA                                  CURRENT  FOLDED AT   BUILD VERD…  RELEASE VERSION  PHASES  PIPELINES
+  0000000000000000000000000000000000000001  yes      2026-01-01  GREEN        -                2       1
+  0000000000000000000000000000000000000002  no       2026-01-01  GREEN        2026.1208.1641…  2       1
+

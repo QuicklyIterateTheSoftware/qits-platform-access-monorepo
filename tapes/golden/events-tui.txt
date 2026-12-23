@@ -1,840 +1,103 @@
+==== $ qits tui
+   qits tui · qits.example.test · signed in as jordan
+   ┌ qits ─────────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   agent-mcp           ▸ The catalog of MCP servers the platform gives its agents, in qits-projects.       │
+   │   agents                The platform's agents: list them, show one, prompt, interrupt, stop or restart it │
+   │   artifacts             The platform's artifacts store, qits-artifacts.                                   │
+   │   certificate           This workload's client certificate from qits-certificates (mTLS): issue one into  │
+   │   checkout              A workstation clone of a wrapper, every submodule on its own main: `sync` fast-fo │
+   │   checkout-daemon       Holds a local checkout at what a repository released, and keeps it there: the roo │
+   │   deployments           The deployer, qits-deployments.                                                   │
+   │   dns                   The platform's DNS records in qits-dns: every name with what it answers in the pu │
+   │   docker-credential     Docker's credential helper for the platform's registry. Docker runs it, through t │
+   │   egress                Outbound access through qits-egress. grants reads the routes a repository has dec │
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type /events, press Enter
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+   │                                                                                                           │
+  (12 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+R
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ──────────────────────────────────────────────────────────────────────────────────────── streaming ┐
+   │ 2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?na │
+   │ mes=*                                                                                                     │
+   │                                                                                                           │
+  (10 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== the platform sends
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                            │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ──────────────────────────────────────────────────────────────────────────────────────── streaming ┐
+   │ 2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?na │
+   │ mes=*                                                                                                     │
+   │ {"id":"00000000-0000-4000-8000-000000000011","name":"SCMRelease","occurredAt":"2026-01-01T12:00:00Z","pub │
+   │ lisher":"qits-release","payload":{"repoName":"contract-service"}}                                         │
+   │                                                                                                           │
+  (8 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== press Ctrl+C
+   qits tui · qits.example.test · signed in as jordan
+   ┌ events ───────────────────────────────────────────────────────────────────────────────────────────────────┐
+>  │   names               ▸ List the names of all events in the events log.                                   │
+   │   query                 Print the qits-events domain events that already happened in a window of time, ol │
+   │   show                  Show one event of the events log: its name, when it happened, who published it, w │
+   │   --filter              *                                                                                 │
+   │                                                                                                           │
+  (5 more rows like this)
+.  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   $ qits events
+   ┌ output ────────────────────────────────────────────────────────────────────────────────────────── stopped ┐
+   │ 2026-01-01T12:00:00+00:00 qits events: connected to https://events.qits.example.test/events/api/stream?na │
+   │ mes=*                                                                                                     │
+   │ {"id":"00000000-0000-4000-8000-000000000011","name":"SCMRelease","occurredAt":"2026-01-01T12:00:00Z","pub │
+   │ lisher":"qits-release","payload":{"repoName":"contract-service"}}                                         │
+   │ 2026-01-01T12:00:00+00:00 qits events: stopped                                                            │
+   │                                                                                                           │
+  (7 more rows like this)
+   └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+==== type q (exit 0)
+  $ qits tui
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   login             ▸ Sign in through the browser and store the session. Run it first, and agai │
- │   session-daemon      Keep the session from `qits login` fresh for as long as this runs. Start  │
- │   checkout-daemon     Hold a local checkout at what a repository released, and keep it there. I │
- │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` │
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   projects            The platform's projects: list shows them, delivery shows one's delivery d │
- │   repositories        The repositories of one project: list shows them, create stands a new one │
- │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   pitches             A project's pitches: mock HTML snapshots a named agent (such as ui-builde │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────────────────┐
- │   login             ▸ Sign in through the browser and store the session. Run it first, and agai │
- │   session-daemon      Keep the session from `qits login` fresh for as long as this runs. Start  │
- │   checkout-daemon     Hold a local checkout at what a repository released, and keep it there. I │
- │   checkout            A workstation clone of a wrapper, every submodule on its own main: `sync` │
- │   worktree            An item's worktrees, for a project's long-running agent: take assigns the │
- │   projects            The platform's projects: list shows them, delivery shows one's delivery d │
- │   repositories        The repositories of one project: list shows them, create stands a new one │
- │   work                Work items of every archetype - epics, tickets, features, tasks and issue │
- │   ideas               A project's ideas: short, titled notes that an epic or a ticket names as  │
- │   pitches             A project's pitches: mock HTML snapshots a named agent (such as ui-builde │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────── /events  ┐
- │   events            ▸ Print qits-events domain events as they happen, one JSON object per line  │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ qits ───────────────────────────────────────────────────────────────────────────────── /events  ┐
- │   events            ▸ Print qits-events domain events as they happen, one JSON object per line  │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ type to filter · ⏎ choose · ␛ clear                                                             │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ events ─────────────────────────────────────────────────────────────────────────────────────────┐
- │   query             ▸ Print the qits-events domain events that already happened in a window of  │
- │   --filter            *                                                                         │
- │   --events-url        (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits events
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ events ─────────────────────────────────────────────────────────────────────────────────────────┐
- │   query             ▸ Print the qits-events domain events that already happened in a window of  │
- │   --filter            *                                                                         │
- │   --events-url        (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                        │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits events
- ┌ output ─────────────────────────────────────────────────────────────────────────────────────────┐
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ events ─────────────────────────────────────────────────────────────────────────────────────────┐
- │   query             ▸ Print the qits-events domain events that already happened in a window of  │
- │   --filter            *                                                                         │
- │   --events-url        (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                  │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits events
- ┌ output ────────────────────────────────────────────────────────────────────────────── streaming ┐
- │ {"id":"00000000-0000-4000-8000-000000000104","name":"ReleaseRequestChanged","occurredAt":"2026- │
- │ {"id":"00000000-0000-4000-8000-000000000105","name":"DeploymentActive","occurredAt":"2026-01-01 │
- │ {"id":"00000000-0000-4000-8000-000000000106","name":"TicketReported","occurredAt":"2026-01-01T1 │
- │ {"id":"00000000-0000-4000-8000-000000000107","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000108","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000109","name":"ReleaseRequestChanged","occurredAt":"2026- │
- │ {"id":"00000000-0000-4000-8000-000000000110","name":"TicketReported","occurredAt":"2026-01-01T1 │
- │ {"id":"00000000-0000-4000-8000-000000000111","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000112","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000113","name":"DeploymentActive","occurredAt":"2026-01-01 │
- │ {"id":"00000000-0000-4000-8000-000000000114","name":"ReleaseRequestStateChanged","occurredAt":" │
- │ {"id":"00000000-0000-4000-8000-000000000115","name":"TicketReported","occurredAt":"2026-01-01T1 │
- │ {"id":"00000000-0000-4000-8000-000000000116","name":"BuildStatusChanged","occurredAt":"2026-01- │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
- qits tui · qits.example.test · agent (qits:agent) via token tapes
- ┌ events ─────────────────────────────────────────────────────────────────────────────────────────┐
- │   query             ▸ Print the qits-events domain events that already happened in a window of  │
- │   --filter            *                                                                         │
- │   --events-url        (any)                                                                     │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │                                                                                                 │
- │ ⌃C stop · ↑↓ move · ⏎ choose · ␛ back · q quit                                                  │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
- $ qits events
- ┌ output ────────────────────────────────────────────────────────────────────────────── streaming ┐
- │ {"id":"00000000-0000-4000-8000-000000000104","name":"ReleaseRequestChanged","occurredAt":"2026- │
- │ {"id":"00000000-0000-4000-8000-000000000105","name":"DeploymentActive","occurredAt":"2026-01-01 │
- │ {"id":"00000000-0000-4000-8000-000000000106","name":"TicketReported","occurredAt":"2026-01-01T1 │
- │ {"id":"00000000-0000-4000-8000-000000000107","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000108","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000109","name":"ReleaseRequestChanged","occurredAt":"2026- │
- │ {"id":"00000000-0000-4000-8000-000000000110","name":"TicketReported","occurredAt":"2026-01-01T1 │
- │ {"id":"00000000-0000-4000-8000-000000000111","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000112","name":"BuildStatusChanged","occurredAt":"2026-01- │
- │ {"id":"00000000-0000-4000-8000-000000000113","name":"DeploymentActive","occurredAt":"2026-01-01 │
- │ {"id":"00000000-0000-4000-8000-000000000114","name":"ReleaseRequestStateChanged","occurredAt":" │
- │ {"id":"00000000-0000-4000-8000-000000000115","name":"TicketReported","occurredAt":"2026-01-01T1 │
- │ {"id":"00000000-0000-4000-8000-000000000116","name":"BuildStatusChanged","occurredAt":"2026-01- │
- └─────────────────────────────────────────────────────────────────────────────────────────────────┘
-────────────────────────────────────────────────────────────────────────────────
-$ qits tui
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────
-$ qits tui
-$
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────

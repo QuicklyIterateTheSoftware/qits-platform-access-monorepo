@@ -1,0 +1,39 @@
+==== $ qits repositories backup reset --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 --reason "The forge seeded the twin with a commit." (exit 0)
+  # a repository whose backup twin has other history
+  $ qits repositories backup reset --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-400
+  0-8000-000000000002 --reason "The forge seeded the twin with a commit."
+  repository     contract-service
+  kind           UNRELATED_RESET
+  twinShaBefore  0000000000000000000000000000000000000001
+  pushedSha      0000000000000000000000000000000000000002
+  decidedBy      test-subject
+  reason         the twin was created by hand with its own history
+
+==== $ qits repositories remote-login --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003
+  # a project whose components back up to twins
+  $ qits repositories remote-login --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003
+  qits: attached to the backup-remote sign-in of qits-ci-service; Ctrl-] detaches
+
+==== the platform sends
+  # a project whose components back up to twins
+  $ qits repositories remote-login --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003
+  qits: attached to the backup-remote sign-in of qits-ci-service; Ctrl-] detaches
+  ! First copy your one-time code: AB12-CD34
+  Open https://github.com/login/device
+
+==== the platform closes (exit 0)
+  # a project whose components back up to twins
+  $ qits repositories remote-login --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003
+  qits: attached to the backup-remote sign-in of qits-ci-service; Ctrl-] detaches
+  ! First copy your one-time code: AB12-CD34
+  Open https://github.com/login/device
+  qits: the sign-in's terminal closed: the sign-in ended
+  Asked for the backups of project contract-00000001 to run again (repositories: 1). A close says the sign-in en
+  ded, not that it worked: the backups say that.
+  REPOSITORY            LAST BACKUP  AT                       DETAIL
+  qits-ci-service       SUCCEEDED    2026-01-01 00:00:00 UTC  -
+  qits-release-service  UNREACHABLE  2026-01-01 00:00:00 UTC  git push failed: Could not resolve host: forge.ex…
+  The pushes run in the background, and the githost follows each backup up to a minute late, so a backup may sti
+  ll read as before. Ask again with `qits repositories --project contract-00000001 list -o json` (each repositor
+  y's lastBackup).
+

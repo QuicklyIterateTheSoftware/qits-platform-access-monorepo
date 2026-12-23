@@ -1,0 +1,139 @@
+package adhoc
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"net/http"
+	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
+)
+
+// This file is all that knows the API of qits-workspaces for ad-hoc agents
+// (qits-4755).
+
+// placed is an ad-hoc agent and where it is.
+type placed struct {
+	ID        string
+	Name      string // also the assignee of its work items
+	Project   string // slug
+	Session   string // of its harness, "" before the first one
+	Workspace string // its label, such as ws-18
+	Lease     string // to claim; "" for a stopped workspace
+	Host      string // the machine that runs the workspace
+	Running   bool   // from its start until its stop
+	Command   string // of its harness in the daemon, once it runs
+	Phase     string // on the way there
+	Problem   string // why its harness or its workspace did not start
+	Work      []string
+	Used      time.Time
+}
+
+// wanted is a new agent.
+type wanted struct {
+	Project   string `json:"projectId"`
+	Name      string `json:"name,omitempty"`        // "" is a made-up one
+	Workspace string `json:"workspaceId,omitempty"` // "" is a new one
+	Work      string `json:"workId,omitempty"`
+}
+
+// workspaces are the calls. An agent is its id or its name.
+type workspaces interface {
+	// create makes an agent and starts it.
+	create(ctx context.Context, new wanted) (placed, error)
+	// list has the caller's own agents, the stopped ones too.
+	list(ctx context.Context) ([]placed, error)
+	get(ctx context.Context, agent string) (placed, error)
+	// start makes sure that the agent is to run and that its workspace has a
+	// lease to claim. It may be called again at any time.
+	start(ctx context.Context, agent string) (placed, error)
+	// stop ends the agent's harness. Its worktree and its session stay.
+	stop(ctx context.Context, agent string) error
+	// remove deletes the agent and its worktree. last says that the workspace
+	// went with it. Without force it is refused when work would be lost.
+	remove(ctx context.Context, agent string, force bool) (last bool, err error)
+}
+
+// The refusals that the callers know.
+const (
+	codeStillStopping = "ADHOC_STILL_STOPPING"
+	codeLeftoverWork  = "AGENT_HAS_LEFTOVER_WORK"
+)
+
+type service struct{ p *platform.Platform }
+
+const adhocPath = "/workspaces/api/adhoc/agents"
+
+func (s service) call(ctx context.Context, method, path string, body any) (*answer.Value, error) {
+	return answer.Call(ctx, s.p, platform.Request{App: "workspaces", Method: method, Path: path}, body)
+}
+
+func placedOf(v *answer.Value, err error) (placed, error) {
+	if err != nil {
+		return placed{}, err
+	}
+	line := func(name string) string { return safetext.Line(v.Text(name)) }
+	at := placed{ID: line("agentId"), Name: line("name"), Project: line("projectSlug"), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
+		Lease: line("workspace.leaseId"), Host: line("workspace.host"), Running: v.Text("runState") == "RUNNING", Command: line("commandId"), Phase: line("phase"),
+		Problem: cmp.Or(line("startRefusal"), line("workspace.runtimeError"))}
+	for _, name := range []string{"createdAt", "lastActivityAt"} {
+		if when, err := time.Parse(time.RFC3339, v.Text(name)); err == nil {
+			at.Used = when
+		}
+	}
+	for _, item := range v.Items("workItems") {
+		at.Work = append(at.Work, safetext.Line(cmp.Or(item.Text("title"), item.Text("qualifiedId"))))
+	}
+	if at.ID == "" || !workspaceForm.MatchString(at.Workspace) || !goodName.MatchString(at.Name) {
+		return placed{}, failure.Failedf("qits-workspaces answered an ad-hoc agent that this qits cannot use.")
+	}
+	return at, nil
+}
+
+func (s service) create(ctx context.Context, new wanted) (placed, error) {
+	return placedOf(s.call(ctx, http.MethodPost, adhocPath, new))
+}
+
+func (s service) list(ctx context.Context) ([]placed, error) {
+	said, err := s.call(ctx, http.MethodGet, adhocPath, nil)
+	var refused *failure.Error
+	if errors.As(err, &refused) && (refused.Status == http.StatusNotFound || refused.Status == http.StatusMethodNotAllowed) {
+		return nil, failure.Failedf("This platform has no ad-hoc workspaces yet (%s). %s", refused.Message, withoutDocker)
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []placed
+	for _, one := range said.Items("agents") {
+		if at, err := placedOf(one, nil); err == nil {
+			out = append(out, at)
+		}
+	}
+	return out, nil
+}
+
+func (s service) get(ctx context.Context, agent string) (placed, error) {
+	return placedOf(s.call(ctx, http.MethodGet, answer.Path(adhocPath+"/{}", agent), nil))
+}
+
+func (s service) start(ctx context.Context, agent string) (placed, error) {
+	return placedOf(s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/start", agent), nil))
+}
+
+func (s service) stop(ctx context.Context, agent string) error {
+	_, err := s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/stop", agent), nil)
+	return err
+}
+
+func (s service) remove(ctx context.Context, agent string, force bool) (bool, error) {
+	path := answer.Path(adhocPath+"/{}", agent)
+	if force {
+		path += "?force=true"
+	}
+	said, err := s.call(ctx, http.MethodDelete, path, nil)
+	return err == nil && said.True("workspaceRemoved"), err
+}

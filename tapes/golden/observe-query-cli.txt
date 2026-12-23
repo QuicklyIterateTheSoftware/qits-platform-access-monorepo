@@ -1,0 +1,136 @@
+==== $ qits observe query --filter service=qits-example --since 2026-01-01T00:00:00Z --until 2026-01-01T01:00:00Z (exit 0)
+  # telemetry records of every kind
+  $ qits observe query --filter service=qits-example --since 2026-01-01T00:00:00Z --until 2026-01-01T01:00:00Z
+  window: 2026-01-01T00:00:00Z .. 2026-01-01T01:00:00Z
+  00:00:00.000 span   qits-example ERROR GET /invoices  [6a1f0c2b]
+  00:00:00.010 log    qits-example INFO  listing invoices  [6a1f0c2b]
+  00:00:00.050 span   qits-example UNSET SELECT invoices  [6a1f0c2b]
+  00:00:00.700 log    qits-example ERROR invoice store unreachable  [6a1f0c2b]
+  00:00:01.000 span   qits-example UNSET GET /health  [6a1f0c2b]
+  00:00:01.000 metric qits-example 150000000 By jvm.memory.used
+  00:00:01.000 metric qits-example 3     http.server.requests
+
+==== $ qits observe errors --source _service/qits-example (exit 0)
+  # telemetry from one platform service
+  $ qits observe errors --source _service/qits-example
+  TRACE ID                          SERVICE NAME  MESSAGE                                ERROR SPANS  ERROR LOGS
+  6a1f0c2b9d8e47f3a5b4c3d2e1f00a01  qits-example  GET /invoices: invoice store unreach…  1            1
+
+==== $ qits observe slow-spans --source _service/qits-example (exit 0)
+  $ qits observe slow-spans --source _service/qits-example
+  DURATION MS  SERVICE NAME  NAME             STATUS  TRACE ID
+  750          qits-example  GET /invoices    ERROR   6a1f0c2b9d8e47f3a5b4c3d2e1f00a01
+  600          qits-example  SELECT invoices  UNSET   6a1f0c2b9d8e47f3a5b4c3d2e1f00a01
+
+==== $ qits observe metrics --source _service/qits-example (exit 0)
+  $ qits observe metrics --source _service/qits-example
+  NAME                  TYPE     VALUE        UNIT  SERVICE       ATTRIBUTES
+  http.server.requests  COUNTER  3.0          -     qits-example  -
+  jvm.memory.used       GAUGE    150000000.0  By    qits-example  pool=heap
+
+==== $ qits observe metrics --source _service/qits-example --history --name http.server.request.duration (exit 0)
+  # metric history from one platform service
+  $ qits observe metrics --source _service/qits-example --history --name http.server.request.duration
+  SERIES http.server.request.duration  HISTOGRAM/CUMULATIVE  unit s  qits-example  http.route=/health
+  TIME                     VALUE  COUNT  SUM   MIN   MAX
+  2026-01-01 00:00:10 UTC  0.25   3      0.75  0.02  1.5
+  SERIES http.server.request.duration  HISTOGRAM/CUMULATIVE  unit s  qits-example  http.route=/invoices
+  TIME                     VALUE  COUNT  SUM   MIN   MAX
+  2026-01-01 00:00:10 UTC  0.25   6      1.5   0.02  1.5
+  2026-01-01 00:00:20 UTC  0.25   13     3.25  0.02  1.5
+  2026-01-01 00:00:30 UTC  0.25   21     5.25  0.02  1.5
+
+==== $ qits observe memory --days 3 (exit 0)
+  # daily memory of two platform services
+  $ qits observe memory --days 3
+  Container memory 2025-12-23 to 2026-01-01 (UTC):
+  SERVICE       LIMIT      PEAK ANON  OF LIMIT  CGROUP PEAK  OOM KILLS  LIMIT HITS
+  qits-example  512.0 MiB  238.4 MiB  47%       248.0 MiB    1          7
+  qits-other    none       unknown    -         47.7 MiB     0          0
+
+  PEAK ANON is the process's own memory; OF LIMIT is judged on it. The cgroup peak and the limit hits include th
+  e page cache.
+
+==== $ qits observe issues show 0123456789abcdef0123456789abcdef (exit 0)
+  # stored error issues
+  $ qits observe issues show 0123456789abcdef0123456789abcdef
+  ERROR ISSUE 0123456789abcdef0123456789abcdef
+    state          OPEN
+    service        qits-example
+    first version  2026.1230.090000
+    last version   2026.1231.120000
+    location       eu.example.InvoiceResource.list
+    exception      java.lang.IllegalStateException
+    message        invoice store unreachable
+    first seen     2026-01-01 00:00:00 UTC
+    last seen      2026-01-01 00:00:00 UTC
+    occurrences    3
+    regressions    0
+    last trace     6a1f0c2b9d8e47f3a5b4c3d2e1f00a01
+
+  HOUR                     COUNT
+  2026-01-01 00:00:00 UTC  2
+  2026-01-01 00:00:00 UTC  1
+
+  stack trace:
+  java.lang.IllegalStateException: invoice store unreachable
+          at eu.example.InvoiceResource.list(InvoiceResource.java:42)
+
+  TICKET               STATUS    TITLE
+  contract-00000001-1  REPORTED  Export answers 500 for an empty quarter
+  logs: qits observe query --filter 'kind=log attr.qits.error.fingerprint=0123456789abcdef0123456789abcdef' --si
+  nce 1d
+
+==== $ qits observe rules list (exit 0)
+  # metric rules of a deployed repository
+  $ qits observe rules list
+  STATE    SINCE       REPO NAME    RULE ID     VALUE       WARN  CRIT       DESCRIPTION  WARMING UP  ERROR
+  CRIT     2026-01-01  qits-examp…  latency-p…  1.2749999…  0.5   1          invoices p…  yes         -
+  NO_DATA  2026-01-01  qits-examp…  heap        -           -     500000000  heap in use  no          -
+  INVALID  2026-01-01  qits-examp…  broken      -           -     1          a typo       no          unknown a…
+  OK       2026-01-01  qits-examp…  requests    18          1000  -          invoices r…  yes         -
+  Not shown, for the terminal is too narrow: NOTE.
+
+==== $ qits observe rules list --project contract --repository-id qits-example-service (exit 0)
+  # metric rules asked for by the names of project and repository
+  $ qits observe rules list --project contract --repository-id qits-example-service
+  STATE    SINCE             REPO NAME   RULE ID     VALUE       WARN  CRIT  DESCRIPTION  WARMING UP  ERROR
+  CRIT     2026-01-01 00:00  qits-exam…  latency-p…  1.2749999…  0.5   1     invoices p…  yes         -
+  INVALID  2026-01-01 00:00  qits-exam…  broken      -           -     1     a typo       no          unknown a…
+  OK       2026-01-01 00:00  qits-exam…  requests    18          1000  -     invoices r…  yes         -
+  Not shown, for the terminal is too narrow: NOTE.
+
+==== $ qits observe rules show qits-example-service latency-p95 --project contract (exit 0)
+  $ qits observe rules show qits-example-service latency-p95 --project contract
+  rule.repoName      qits-example-service
+  rule.ruleId        latency-p95
+  rule.description   invoices p95 latency
+  rule.state         CRIT
+  rule.since         2026-01-01 00:00:00 UTC
+  rule.value         1.2749999999999995
+  rule.repositoryId  00000000-0000-4000-8000-000000000001
+  rule.projectSlug   contract
+  rule.application   qits-example
+  rule.metric        http.server.request.duration
+  rule.where         {"http.route":"/invoices"}
+  rule.aggregation   p95
+  rule.window        5m
+  rule.direction     above
+  rule.warn          0.5
+  rule.crit          1
+  rule.warmingUp     yes
+  rule.coveredFrom   2026-01-01 00:00:00 UTC
+  rule.error         -
+  rule.note          -
+  rule.version       2026.1231.120000
+  rule.commitSha     sha-2026.1231.120000
+  rule.openIssue     -
+  transitions        2
+  points             60
+
+==== $ qits observe query --filter nonsense=1 (exit 2)
+  # an empty telemetry buffer
+  $ qits observe query --filter nonsense=1
+  --filter: 'nonsense=1' names the field 'nonsense', which qits does not know. Fields: kind, service, trace, spa
+  n, level, body, name, status, event, attr.<key>, resource.<key>.
+
