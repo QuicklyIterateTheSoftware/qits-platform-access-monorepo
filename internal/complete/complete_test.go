@@ -311,10 +311,12 @@ func TestAListStartsOneProcess(t *testing.T) {
 	if err := os.WriteFile(program, []byte("#!/bin/sh\necho \"$QITS_COMPLETE_LIST $*\" >> "+dir+"/starts\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	get := func(env platform.Env) {
+	line := []string{"projects", "list"}
+	of := func(env platform.Env) *Lists {
 		env["QITS_TOKEN"], env["QITS_DOMAIN"] = "a", "example.org"
-		(&Lists{Dir: dir + "/lists", Program: program, Platform: &platform.Platform{Env: env}}).Get([]string{"projects", "list"}, "ID")
+		return &Lists{Dir: dir + "/lists", Program: program, Platform: &platform.Platform{Env: env}}
 	}
+	get := func(env platform.Env) { of(env).Get(line, "ID") }
 	get(platform.Env{inner: "1"})
 	if _, err := os.Stat(dir + "/starts"); err == nil {
 		t.Fatal("the inner process started another")
@@ -323,6 +325,15 @@ func TestAListStartsOneProcess(t *testing.T) {
 	get(platform.Env{}) // no answer is remembered too
 	if starts, _ := os.ReadFile(dir + "/starts"); string(starts) != "1 complete! list ID projects list\n" {
 		t.Errorf("%q", starts)
+	}
+	// TAB writes nothing where the list goes: it may have come just now.
+	l := of(platform.Env{})
+	if _, err := os.Stat(l.file(l.Platform.Caller(), line, "ID")); err == nil {
+		t.Error("TAB wrote the file of the list")
+	}
+	l.Fill(context.Background(), line, "ID", func(_ context.Context, out *bytes.Buffer) error { out.WriteString("ID\nx\n"); return nil })
+	if got := l.Get(line, "ID"); len(got) != 1 {
+		t.Error("a late list is not used", got)
 	}
 }
 

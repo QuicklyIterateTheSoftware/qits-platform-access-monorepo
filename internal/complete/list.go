@@ -83,7 +83,9 @@ func (l *Lists) Get(args []string, column string) []choices.Choice {
 	if found, usable := read(file); usable {
 		return found.Choices
 	}
-	if l.Program == "" || l.Platform.Env[inner] != "" {
+	// A file of its own: the list may come at this very moment, and must stay.
+	late := file + ".late"
+	if _, usable := read(late); usable || l.Program == "" || l.Platform.Env[inner] != "" {
 		return nil
 	}
 	if l.until.IsZero() {
@@ -107,7 +109,7 @@ func (l *Lists) Get(args []string, column string) []choices.Choice {
 	}
 	found, usable := read(file)
 	if !usable {
-		_ = keep(file, stored{Failed: true})
+		_ = keep(late, stored{Failed: true})
 	}
 	return found.Choices
 }
