@@ -38,6 +38,13 @@ type placed struct {
 	Created   time.Time
 	Work      []string
 	Used      time.Time
+	Pushes    []push // the newest last
+
+	// Only of an agent that the platform placed.
+	Platform  bool
+	Item      string // the work item it is for
+	Awaits    string // the event it waits for
+	Attention string // why it needs a person
 }
 
 // wanted is a new agent.
@@ -75,6 +82,7 @@ const (
 	codeLeftoverWork  = "AGENT_HAS_LEFTOVER_WORK"
 	codeDaemonCurrent = "ADHOC_DAEMON_CURRENT"
 	codeAgentBusy     = "ADHOC_AGENT_BUSY"
+	codeBusy          = "AGENT_BUSY"
 )
 
 type service struct{ p *platform.Platform }

@@ -83,7 +83,7 @@ func (w *workspace) harness(ctx context.Context, agent string) (command string, 
 
 // remote is the agent's terminal in the workspace.
 type remote struct {
-	w       *workspace
+	at      site
 	agent   string
 	command string
 
@@ -99,6 +99,7 @@ const (
 	mostFrame   = 32 << 20
 	sendLimit   = 10 * time.Second
 	redrawAfter = 150 * time.Millisecond
+	mostShort   = 5
 )
 
 var (
@@ -108,8 +109,8 @@ var (
 	relaunch = 5 * time.Second
 )
 
-func attachTo(ctx context.Context, w *workspace, agent, command string, width, height int) *remote {
-	r := &remote{w: w, agent: agent, command: command, width: width, height: height, out: make(chan piece, 64)}
+func attachTo(ctx context.Context, at site, agent, command string, width, height int) *remote {
+	r := &remote{at: at, agent: agent, command: command, width: width, height: height, out: make(chan piece, 64)}
 	go r.run(ctx)
 	return r
 }
@@ -120,19 +121,28 @@ func (r *remote) pieces() <-chan piece { return r.out }
 // relaunch. It ends with the agent, or with the workspace.
 func (r *remote) run(ctx context.Context) {
 	defer close(r.out)
+	short := 0 // terminals in a row that ended at once
 	for try := 0; ctx.Err() == nil; {
+		began := time.Now()
 		ended, connected, err := r.connect(ctx)
 		if ctx.Err() != nil {
 			return
 		}
-		if errors.Is(err, errGone) {
-			r.failure = errGone
+		var refused final
+		if errors.Is(err, errGone) || errors.As(err, &refused) {
+			r.failure = err
 			return
 		}
 		if connected {
 			try = 0
 		}
 		if ended {
+			if short++; time.Since(began) > relaunch {
+				short = 0
+			}
+			if short > mostShort {
+				return
+			}
 			next, err := r.next(ctx)
 			if err != nil {
 				r.failure = err
@@ -148,7 +158,7 @@ func (r *remote) run(ctx context.Context) {
 		pause(ctx, reconnects[min(try, len(reconnects)-1)])
 		try++
 		// The daemon may have started again, and the harness with it.
-		if command, running, err := r.w.harness(ctx, r.agent); err == nil && running && command != "" {
+		if command, running, err := r.at.harness(ctx, r.agent); err == nil && running && command != "" {
 			r.command = command
 		}
 	}
@@ -166,7 +176,7 @@ func (r *remote) pass(ctx context.Context, p piece) {
 // next is the command after the one that ended, or "" when the agent ended.
 func (r *remote) next(ctx context.Context) (string, error) {
 	for until := time.Now().Add(relaunch); ; pause(ctx, relaunch/10) {
-		command, running, err := r.w.harness(ctx, r.agent)
+		command, running, err := r.at.harness(ctx, r.agent)
 		switch {
 		case ctx.Err() != nil:
 			return "", nil
@@ -182,16 +192,11 @@ func (r *remote) next(ctx context.Context) (string, error) {
 
 // connect shows the terminal until the connection ends.
 func (r *remote) connect(ctx context.Context) (ended, connected bool, err error) {
-	address, err := r.w.address(ctx)
-	if err != nil {
-		return false, false, err
-	}
 	dial, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	socket, _, err := websocket.Dial(dial, "ws://"+address+r.w.daemon.base+"terminal/commands/"+url.PathEscape(r.command),
-		&websocket.DialOptions{HTTPClient: loopback, HTTPHeader: http.Header{"Authorization": {"Bearer " + r.w.daemon.token}}})
+	socket, err := r.at.dial(dial, r.agent, r.command)
 	if err != nil {
-		return false, false, errors.New("the daemon does not answer")
+		return false, false, err
 	}
 	defer socket.CloseNow()
 	socket.SetReadLimit(mostFrame)
@@ -238,8 +243,9 @@ func (r *remote) frame(socket *websocket.Conn, message map[string]any) {
 	_ = socket.Write(ctx, websocket.MessageText, raw) // a failure ends the reading too
 }
 
+// size says too that this is a terminal: its size goes before a browser's.
 func (r *remote) size(socket *websocket.Conn, width, height int) {
-	r.frame(socket, map[string]any{"type": "resize", "cols": width, "rows": max(1, height)})
+	r.frame(socket, map[string]any{"type": "resize", "cols": width, "rows": max(1, height), "viewer": "terminal"})
 }
 
 func (r *remote) resize(width, height int) {

@@ -233,6 +233,8 @@ func TestARunInAWorkspace(t *testing.T) {
 		t.Error("another container")
 	}
 	p.types("Q")
+	eventually(t, "that it has ended", func() bool { return p.sees("adhoc-two has ended") })
+	p.types("q")
 	if err := <-two; err != nil {
 		t.Error(err)
 	}
@@ -329,14 +331,14 @@ func TestAnAgentForAnItem(t *testing.T) {
 	if err := open(map[string]any{"project": "qits", "work": "qits-5"}); err != nil {
 		t.Error(err)
 	}
-	if !slices.Equal(b.cloud.patched, []string{`application/merge-patch+json {"assignee":"made-up"}`}) {
+	if !slices.Equal(b.cloud.patched, []string{`application/merge-patch+json {"assigneeId":"agent-made-up","assigneeType":"AGENT"}`}) {
 		t.Error(b.cloud.patched)
 	}
-	b.cloud.do(func() { b.cloud.assignee = "somebody" })
+	b.cloud.do(func() { b.cloud.assignee = "two" }) // a user, or an earlier agent, of the new one's name
 	if err := open(map[string]any{"project": "qits", "work": "qits-5", "name": "two", "workspace": "ws-7"}); err != nil {
 		t.Error(err)
 	}
-	if len(b.cloud.patched) != 1 || !strings.Contains(b.errs.String(), "qits-5 stays assigned to somebody") {
+	if len(b.cloud.patched) != 1 || !strings.Contains(b.errs.String(), "qits-5 stays assigned to two") {
 		t.Error("an item is taken from another", b.errs)
 	}
 	if err := open(map[string]any{"project": "qits", "workspace": "ws-99"}); err == nil || !strings.Contains(err.Error(), "does not have the files") {

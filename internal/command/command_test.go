@@ -84,6 +84,10 @@ func TestRequests(t *testing.T) {
 		{"parts rank --part 7 --above <3 --no-dry-run --sizes 1,02 --weight 1.50", "", `PATCH /parts/api/parts/7 {"above":"<3","dryRun":false,"sizes":[1,2],"weight":1.50}`},
 		{"parts rank --part 7 --below 3 --dry-run --sizes ,", "", `PATCH /parts/api/parts/7 {"below":"3","dryRun":true,"sizes":[]}`},
 		{"parts rank --part 7 --below 3 --above '' --dry-run", "", `PATCH /parts/api/parts/7 {"below":"3","dryRun":true}`},
+		// Words that stand for a value, a blank text, and a blank option that is none.
+		{"parts change --part 7 --most NONE --lent On --shelf none --kind own", "", `PATCH /parts/api/parts/7/change {"kind":"OWN","lent":true,"most":{"hall":null},"shelf":null}`},
+		{"parts change --part 7 --most 09 --lent=FALSE --shelf Nones", "", `PATCH /parts/api/parts/7/change {"lent":false,"most":{"hall":9},"shelf":"Nones"}`},
+		{"parts change --part 7 --about '' --lent '' --most= --shelf=", "", `PATCH /parts/api/parts/7/change {"about":""}`},
 		// Stdin is the body as it was written, or a field.
 		{"parts add --shelf lab", " {\"name\": \"x\", \"weight\": 1.0}\n", `POST /parts/api/shelves/lab/parts {"name": "x", "weight": 1.0}`},
 		{"parts note --part 7", "two\nlines\n\n", `PATCH /parts/api/parts/7 {"note":{"text":"two\nlines\n"}}`},
@@ -164,6 +168,12 @@ func TestWrongLines(t *testing.T) {
 		{"orchestrator runs --kind ..", "", "--kind cannot be '..'.", false},
 		{"parts rank --part 7", "", "Give exactly one of --above and --below. Nothing was sent.", false},
 		{"parts rank --part 7 --above 1 --below 2", "", "Give exactly one of --above and --below. Nothing was sent.", false},
+		{"parts change --part 7", "", "Nothing to change: give --about, --kind, --lent, --most or --shelf.", false},
+		{"parts change --part 7 --most=", "", "Nothing to change: give --about, ", false},
+		{"parts change --part 7 --most 10", "", "--most must be a whole number from 0 to 9, or `none`, not '10'.", false},
+		{"parts change --part 7 --most x", "", "--most must be a whole number from 0 to 9, or `none`, not 'x'.", false},
+		{"parts change --part 7 --lent 1", "", "--lent must be on, off, true or false, not '1'.", false},
+		{"parts change --part 7 --lent", "", "Missing required parameter for option '--lent' (<on|off>)", true},
 		{"parts add --shelf x", "{\n\"a\" 1}", "The payload on stdin is not JSON (invalid character '1' after object key, line 2). Nothing was sent.", false},
 		{"parts add --shelf x", "[1]", "The payload on stdin must be a JSON object, not an array. Nothing was sent.", false},
 		{"parts note --part 7", "\n", "Nothing on stdin: pipe the note.text in, as in `printf %s ... | qits parts note`. Nothing was sent.", false},
@@ -247,7 +257,7 @@ func TestAnOptionOfTwoKinds(t *testing.T) {
 }
 
 func TestHelp(t *testing.T) {
-	for _, words := range []string{"", "parts", "orchestrator", "orchestrator runs", "parts list", "parts add", "parts block", "parts delete", "parts note", "parts rank"} {
+	for _, words := range []string{"", "parts", "orchestrator", "orchestrator runs", "parts list", "parts add", "parts block", "parts change", "parts delete", "parts note", "parts rank"} {
 		var out strings.Builder
 		tree(t).Find(strings.Fields(words)).Help(&out)
 		file := "testdata/help/" + strings.ReplaceAll("qits "+words, " ", "-") + ".txt"

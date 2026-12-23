@@ -191,6 +191,22 @@ func (w *workspace) clear(ctx context.Context) error {
 // errAgain: the lease is over or ends. qits-workspaces gives a new one.
 var errAgain = errors.New("the lease is over")
 
+// runs says whether this is the container of the lease and still in use, and
+// takes what qits needs of it.
+func (w *workspace) runs(found *inspected) bool {
+	a := w.about()
+	if found == nil || !found.State.Running || found.Config.Labels[labelLease] != w.lease.id || a.Lease != w.lease.id || a.Ended != "" {
+		return false
+	}
+	env := map[string]string{}
+	for _, one := range found.Config.Env {
+		name, value, _ := strings.Cut(one, "=")
+		env[name] = value
+	}
+	w.uid, w.gid, w.daemon = a.Uid, a.Gid, daemonOf(env)
+	return true
+}
+
 // up makes sure that the workspace's container runs for the lease. One that
 // runs already is not claimed again: what qits needs of it is in Docker.
 func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64) error {
@@ -203,16 +219,10 @@ func (w *workspace) up(ctx context.Context, call *handwritten.Call, memory int64
 	if err != nil {
 		return failure.Failedf("Cannot look for the container of workspace %s: %v", w.id, err)
 	}
-	if a := w.about(); found != nil && found.State.Running && found.Config.Labels[labelLease] == w.lease.id && a.Lease == w.lease.id && a.Ended == "" {
-		env := map[string]string{}
-		for _, one := range found.Config.Env {
-			name, value, _ := strings.Cut(one, "=")
-			env[name] = value
-		}
-		if !a.covers(w.has) {
+	if w.runs(found) {
+		if !w.about().covers(w.has) {
 			return w.lacks(w.has)
 		}
-		w.uid, w.gid, w.daemon = a.Uid, a.Gid, daemonOf(env)
 		return w.resize(ctx, call, memory, &spec{memory: found.HostConfig.Memory, swap: found.HostConfig.MemorySwap})
 	}
 	s, err := w.lease.claim(ctx)

@@ -23,12 +23,15 @@ type entry struct {
 	id, status, text, page string
 	ended                  bool // it needs nobody any more
 	alarm                  bool // it needs somebody
+	title                  bool // it only names those below it
+	branch                 bool // the id is a branch
 }
 
 // lists are what the heading shows.
 type lists struct {
 	work, requests []entry
 	joined         []string // the ids of requests
+	taken          []string // the branches of all open requests, each after its repository
 	err            error
 }
 
@@ -36,7 +39,11 @@ type lists struct {
 type source struct {
 	p                   *platform.Platform
 	name, project, slug string
+	id                  string // of the agent at the platform; "" with --no-workspace
 	landing             string
+	// Of an agent that the platform placed: the item it was made for.
+	item   string
+	pushes []push // the branches that the platform saw it push
 }
 
 var (
@@ -61,6 +68,12 @@ func (s source) mine(branch string, items []string) bool {
 	return m != nil && slices.Contains(items, m[1])
 }
 
+// pushed says whether the agent pushed this branch. Others may have one of the
+// same name in another repository.
+func (s source) pushed(repo, branch string) bool {
+	return slices.ContainsFunc(s.pushes, func(p push) bool { return p.branch == branch && (repo == "" || p.name == repo) })
+}
+
 func ids(entries []entry) (out []string) {
 	for _, e := range entries {
 		out = append(out, e.id)
@@ -71,11 +84,22 @@ func ids(entries []entry) (out []string) {
 // read reads both lists. known are the requests it took part in before, and
 // shown is what the last read made of them.
 func (s source) read(ctx context.Context, known []string, shown []entry) (out lists) {
-	assigned, err := answer.Get(ctx, s.p, "projects", answer.Path("/projects/api/projects/{}/work", s.slug)+answer.Query("assignee", s.name))
+	path := answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assigneeId", s.id)
+	if s.id == "" { // the platform does not know it, so nothing is assigned to it
+		path = answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assignee", s.name)
+	}
+	if s.item != "" {
+		path = answer.Path("/projects/api/work/{}", s.item)
+	}
+	assigned, err := answer.Get(ctx, s.p, "projects", path)
 	if err != nil {
 		return lists{err: err}
 	}
-	for _, item := range assigned.Items("entities") {
+	found := assigned.Items("entities")
+	if s.item != "" {
+		found = []*answer.Value{assigned}
+	}
+	for _, item := range found {
 		status, id := item.Text("status"), item.Text("qualifiedId")
 		one := entry{id: id, status: status, text: item.Text("title"), ended: slices.Contains(endedWork, status),
 			page: s.landing + "/projects/" + url.PathEscape(s.slug) + "/work/detail/" + url.PathEscape(id)}
@@ -91,10 +115,15 @@ func (s source) read(ctx context.Context, known []string, shown []entry) (out li
 	}
 	left := slices.Clone(known)
 	for _, request := range open.Items("requests") {
-		id := request.Text("qualifiedId")
-		takesPart := slices.Contains(known, id) || slices.ContainsFunc(request.Items("sources"), func(source *answer.Value) bool {
-			return s.mine(source.Text("name"), items)
-		})
+		id, repo, over := request.Text("qualifiedId"), request.Text("repoName"), slices.Contains(endedRequests, request.Text("state"))
+		takesPart := slices.Contains(known, id)
+		for _, source := range request.Items("sources") {
+			branch := source.Text("name")
+			takesPart = takesPart || s.mine(branch, items) || s.pushed(repo, branch)
+			if !over {
+				out.taken = append(out.taken, repo+" "+branch)
+			}
+		}
 		if takesPart {
 			out.requests = append(out.requests, s.request(request))
 			left = slices.DeleteFunc(left, func(one string) bool { return one == id })
@@ -342,7 +371,7 @@ func (s source) notices(e event, items, requests []string) (changed bool, told [
 	case "BranchDeliveryChanged":
 		branch, request := p.Text("branch"), p.Text("qualifiedId")
 		if !s.mine(branch, items) {
-			return slices.Contains(requests, request), nil
+			return slices.Contains(requests, request) || s.pushed(p.Text("repoName"), branch), nil
 		}
 		your, in := "your "+formed(branchForm, branch, "branch"), release(request)
 		switch attempt := p.Text("foldAttempt"); p.Text("step") {

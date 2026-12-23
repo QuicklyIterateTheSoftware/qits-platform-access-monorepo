@@ -129,6 +129,10 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
   `update.json`.
 - **An option that sends false** (`negate`, such as `--no-dry-run`) is a property with the positive name in
   the MCP server (`dry-run`), because the description is that of the field.
+- **To move a command from Go into a service's spec**, release the service first. Until then a refresh would
+  take the command away again. An older CLI keeps its own, which wins, and leaves out a command whose
+  `version` it does not know. Then remove the Go code, its calls in `pacts/`, and write the index again.
+  Keep the tests: they run the shipped index (`internal/targets/targets_test.go`).
 - **Raise `index.Format`** when the index's form changes, or when an unchanged spec now makes other
   commands. Otherwise old caches stay in use.
 - **Claude Code's hook and status line** run inside people's sessions: no network, no error, exit 0.

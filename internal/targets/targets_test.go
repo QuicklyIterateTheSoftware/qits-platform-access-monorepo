@@ -1,10 +1,15 @@
 package targets
 
 import (
+	"context"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/cli"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/commandtest"
 )
@@ -17,7 +22,24 @@ const (
 )
 
 func run(s *testkit.Services, args string) commandtest.Outcome {
+	if strings.HasPrefix(args, "update") {
+		return generated(s, args)
+	}
 	return commandtest.Run(Commands(), s.Env(), "", strings.Fields("targets "+args)...)
+}
+
+// generated runs a command of the shipped index: `targets update` was written
+// in Go until qits-5029, and its calls stay what they were.
+func generated(s *testkit.Services, args string) commandtest.Outcome {
+	shipped, err := index.Shipped()
+	if err != nil {
+		return commandtest.Outcome{Exit: -1, Err: err.Error()}
+	}
+	var out, errs strings.Builder
+	p := &platform.Platform{Env: s.Env(), Err: &errs}
+	app := &cli.App{In: strings.NewReader(""), Out: &out, Err: &errs, Platform: p, HandWritten: Commands(), Store: &index.Store{Platform: p, Shipped: shipped}}
+	exit := app.Run(context.Background(), strings.Fields("targets "+args))
+	return commandtest.Outcome{Out: out.String(), Err: errs.String(), Exit: exit}
 }
 
 // Each line sends exactly these requests. The service finds a target by its name.
@@ -32,7 +54,10 @@ func TestRequests(t *testing.T) {
 		"docker volumes --target box":             `GET ` + path + `/docker/volumes`,
 		"update --target box --max-desk none --max-workspace 3 --slots 0 --git-mirror ON --image-mirror off --release-memory none --node-memory-reserve NONE --host-cleanup own": `PATCH ` + path +
 			` {"gitMirror":true,"hostCleanup":"OWN","imageMirror":false,"maximums":{"desk":null,"workspace":3},"nodeMemoryReserve":null,"releaseMemory":null,"slots":0}`,
-		"update --target box --name build-box":      `PATCH ` + path + ` {"name":"build-box"}`,
+		"update --target box --name build-box":                                      `PATCH ` + path + ` {"name":"build-box"}`,
+		"update --target box --max-desk= --slots 007 --host-cleanup= --git-mirror=": `PATCH ` + path + ` {"slots":7}`, // a blank one is not given
+		"update --target box --artifacts-mirror TRUE --image-mirror=False --node-memory-reserve 10g --release-memory 0 --reserved-workspace 2 --reserved-desk 0": `PATCH ` + path +
+			` {"artifactsMirror":true,"imageMirror":false,"nodeMemoryReserve":"10g","releaseMemory":0,"reservations":{"desk":0,"workspace":2}}`,
 		"update --target " + id + " --description=": `PATCH /system/api/targets/` + id + ` {"description":""}`,
 	} {
 		s := testkit.NewServices(t)
@@ -47,12 +72,12 @@ func TestRequests(t *testing.T) {
 func TestRefusals(t *testing.T) {
 	on := " --target " + id
 	for line, want := range map[string]string{
-		"update" + on:                          "Nothing to change: give --name, --reserved-workspace, ",
+		"update" + on:                          "Nothing to change: give --artifacts-mirror, --description, ",
 		"update" + on + " --slots 1025":        "--slots must be a whole number from 0 to 1024, or `none`, not '1025'.",
 		"update" + on + " --max-workspace x":   "--max-workspace must be",
 		"update" + on + " --release-memory=-1": "--release-memory must be",
 		"update" + on + " --git-mirror x":      "--git-mirror must be on, off, true or false, not 'x'.",
-		"update" + on + " --host-cleanup x":    "--host-cleanup must be OWN or NODE, not 'x'.",
+		"update" + on + " --host-cleanup x":    "Invalid value for option '--host-cleanup': expected one of [OWN, NODE] (case-insensitive) but was 'x'",
 		"docker logs" + on:                     "Name the container",
 		"docker logs x":                        "Give --target",
 		"docker logs --lease x":                "Name the lease by its id",
@@ -100,14 +125,20 @@ func TestTheTokenIsPrintedOnce(t *testing.T) {
 func TestUpdateSaysWhatIsSet(t *testing.T) {
 	set := `{"name":"box","description":"d","used":{"workspace":1,"release":2},"reservations":{"workspace":2},"maximums":{"workspace":4,"desk":null},` +
 		`"slotsTotal":8,"releaseMemory":{"total":8000,"used":4000}}`
+	const names = "name description used.workspace used.desk reservations.workspace reservations.desk maximums.workspace maximums.desk slotsTotal slots.setting" +
+		" memory.nodeMemoryReserveBytes releaseMemory.total releaseMemory.used gitMirror artifactsMirror imageMirror hostCleanup"
 	s := testkit.NewServices(t, "PATCH "+path, set, "PATCH "+path, set, "PATCH "+path, `{"name":"box"}`)
 	for _, c := range [][2]string{
-		{"--slots 8", "Target box: ws 1/2≤4, desk 0/0, total 3/8, d.\n"},
-		{"--release-memory 5", "Target box: ws 1/2≤4, desk 0/0, total 3/8, d.\nRelease memory: 4000/8000 MB.\n"},
-		{"--release-memory none", "Target box: ws 0/0, desk 0/0, total 0/0, -.\nRelease memory: -.\n"},
+		{"--slots 8", "box d 1 - 2 - 4 - 8 - - 8000 4000 - - - -"},
+		{"--release-memory 5", "box d 1 - 2 - 4 - 8 - - 8000 4000 - - - -"},
+		{"--release-memory none", "box - - - - - - - - - - - - - - - -"},
 	} {
-		if got := run(s, "update --target box "+c[0]); got.Exit != 0 || got.Out != c[1] {
-			t.Errorf("%s: %+v", c[0], got)
+		got, want := run(s, "update --target box "+c[0]), ""
+		for i, name := range strings.Fields(names) {
+			want += name + " " + strings.Fields(c[1])[i] + "\n"
+		}
+		if lines := regexp.MustCompile(" +").ReplaceAllString(got.Out, " "); got.Exit != 0 || lines != want {
+			t.Errorf("%s: %+v\nwant %s", c[0], got, want)
 		}
 	}
 }

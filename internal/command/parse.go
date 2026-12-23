@@ -185,7 +185,7 @@ func (p *parser) listed(arg *index.Arg, where, text string) (any, error) {
 	var names []string
 	for _, value := range arg.Enum {
 		if name, ok := value.(string); ok {
-			if strings.EqualFold(name, text) {
+			if strings.EqualFold(name, strings.TrimSpace(text)) {
 				return name, nil
 			}
 			names = append(names, name)
@@ -224,6 +224,9 @@ func (p *parser) text(arg *index.Arg, where, text string) error {
 	}
 	if arg.Type != "array" {
 		value, err := one(arg.Type, text)
+		if len(arg.Values) > 0 {
+			value, err = word(arg, text, one)
+		}
 		if err != nil {
 			return err
 		}
@@ -254,6 +257,42 @@ func (p *parser) text(arg *index.Arg, where, text string) error {
 		p.given = append(p.given, arg.Key)
 	}
 	return nil
+}
+
+// word is the value of an argument that has Values. A blank text is as if it
+// was not given. plainly reads one that is none of the words.
+func word(arg *index.Arg, text string, plainly func(kind, text string) (any, error)) (any, error) {
+	if sends, ok := arg.Word(text); ok {
+		return stated(sends), nil
+	}
+	trimmed, others := strings.TrimSpace(text), arg.ValueWords()
+	if trimmed == "" {
+		return text, nil
+	}
+	is := ""
+	switch arg.Type {
+	case "boolean":
+		if strings.EqualFold(trimmed, "true") || strings.EqualFold(trimmed, "false") {
+			return strings.EqualFold(trimmed, "true"), nil
+		}
+		is = strings.Join(append(others, "true"), ", ") + " or false"
+	case "integer", "number":
+		value, err := plainly(arg.Type, trimmed)
+		if err == nil {
+			return value, nil
+		}
+		is = map[string]string{"integer": "a whole number", "number": "a number"}[arg.Type]
+		if arg.Minimum != nil {
+			is += " from " + plain(*arg.Minimum)
+		}
+		if arg.Maximum != nil {
+			is += " to " + plain(*arg.Maximum)
+		}
+		is += ", or `" + strings.Join(others, "`, `") + "`"
+	default:
+		return plainly(arg.Type, text)
+	}
+	return nil, failure.Usagef("%s must be %s, not '%s'.", arg.Shown(), is, text)
 }
 
 func (p *parser) inRange(arg *index.Arg, text string) (any, error) {
@@ -333,7 +372,7 @@ func (p *parser) finish() error {
 		if given && (arg.Required || arg.Filled || standsIn) && (isText && strings.TrimSpace(text) == "" || isList && len(list) == 0) {
 			return failure.Usagef("%s needs a value.", arg.Shown())
 		}
-		if given && isText && !arg.Raw && strings.TrimSpace(text) == "" { // as in the Java CLI, a blank option is none
+		if given && isText && !arg.Raw && !arg.Blank && strings.TrimSpace(text) == "" { // as in the Java CLI, a blank option is none
 			delete(p.line.Values, arg.Key)
 			p.given = slices.DeleteFunc(p.given, func(key string) bool { return key == arg.Key })
 			given = false

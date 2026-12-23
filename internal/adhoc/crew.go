@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 const (
@@ -18,19 +20,24 @@ const (
 	lookEvery  = 10 * time.Second
 )
 
-// crew is the agents of the workspace, one of which the terminal shows. The
-// others run on: their harnesses are in the container, and qits-workspaces
-// tells them the news. Only the loop of the agent touches it.
+// crew is all agents that the person can open, one of which the terminal
+// shows. The others run on: their harnesses are in their containers, and
+// qits-workspaces tells them the news. Only the loop of the agent touches it.
 type crew struct {
 	ctx   context.Context // of the terminals
 	l     *local
-	w     *workspace
-	at    placed // the one that is shown
+	w     *workspace // the one that is shown, nil when it is not on this machine
+	at    placed     // the one that is shown
 	term  *remote
 	leave context.CancelFunc // ends term
 
-	agents  []placed             // the oldest first
+	all     []placed             // of every workspace, the oldest first
+	agents  []placed             // of the workspace that is shown
+	places  []place              // the workspaces, those of this machine first
+	last    map[string]string    // the agent that was shown last, by workspace
 	known   map[string]time.Time // since when a hidden one waits, as of when it was hidden
+	hosts   *hosts               // for the look
+	records map[string]*record   // of the platform's agents
 	looks   chan []placed
 	looking bool
 	looked  time.Time
@@ -38,20 +45,36 @@ type crew struct {
 	opens   chan opened
 	try     int // the newest choice
 	opening bool
+	over    bool // the harness that was shown has ended
 
-	drafts  map[string]bool // the agents whose prompt has the person's unsent text
-	touched time.Time       // when the workspace was last told of them
+	drafts   map[string]*workspace // of the agents whose prompt has the person's unsent text
+	touched  time.Time             // when the workspaces were last told of them
+	parting  string                // the agent that is to go
+	deletes  bool                  // and not only stops
+	asks     *question             // before it does
+	partings chan parted
+	farewell string          // is said over the next agent
+	gone     map[string]bool // deleted here: a look that is under way still has them
+}
+
+// place is a workspace with agents that run.
+type place struct {
+	id, host string
+	agents   []placed
 }
 
 // opened is the answer to a choice.
 type opened struct {
-	try int
-	at  placed
-	err error
+	try    int
+	at     placed
+	site   site
+	source source
+	list   bool // the person sees the agents of the workspace too
+	err    error
 }
 
-func newCrew(ctx context.Context, l *local, w *workspace) *crew {
-	return &crew{known: map[string]time.Time{}, drafts: map[string]bool{}, ctx: ctx, l: l, w: w, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents)}
+func newCrew(ctx context.Context, l *local) *crew {
+	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents)}
 }
 
 func (c *crew) found() <-chan []placed {
@@ -68,46 +91,108 @@ func (c *crew) opened() <-chan opened {
 	return c.opens
 }
 
+func (c *crew) parted() <-chan parted {
+	if c == nil {
+		return nil
+	}
+	return c.partings
+}
+
+// outlives says that qits stays open when the agent that is shown ends: it is
+// not on this machine, or the workspace goes on with others.
+func (c *crew) outlives() bool {
+	if c == nil {
+		return false
+	}
+	return c.w == nil || c.parting == c.at.ID && c.deletes || c.term.failure == nil && c.others()
+}
+
+// others says whether another agent of the workspace runs.
+func (c *crew) others() bool {
+	return slices.ContainsFunc(c.agents, func(one placed) bool { return one.ID != c.at.ID && one.Running })
+}
+
 // look asks who is there and what they do.
 func (c *crew) look(ctx context.Context) {
 	if c == nil || c.looking {
 		return
 	}
 	c.looking, c.looked = true, time.Now()
-	go func(before []placed, id string) {
-		all, err := c.l.all.list(ctx)
+	go func(before []placed) {
+		all, err := c.l.everyone(ctx, c.hosts)
 		if err != nil {
 			c.looks <- before
 			return
 		}
-		all = slices.DeleteFunc(all, func(one placed) bool { return one.Workspace != id })
-		slices.SortStableFunc(all, func(a, b placed) int {
-			if n := a.Created.Compare(b.Created); n != 0 {
-				return n
-			}
-			return strings.Compare(a.ID, b.ID)
-		})
 		c.looks <- all
-	}(c.agents, c.w.id)
+	}(c.all)
+}
+
+// siteOf finds the agent's workspace: on this machine, or anywhere else by way
+// of the platform.
+func (c *crew) siteOf(ctx context.Context, at placed) site {
+	if c.w != nil && at.Workspace == c.w.id && at.Lease == c.w.lease.id {
+		return c.w
+	}
+	if !at.Platform && c.l.engine != nil && at.Lease != "" {
+		if w, err := c.l.workspace(at); err == nil {
+			if found, err := w.engine.inspect(ctx, w.name); err == nil && w.runs(found) {
+				return w
+			}
+		}
+	}
+	return away{c.l.call.Platform}
 }
 
 // ready makes sure that the agent runs. One without an id is new.
-func (c *crew) ready(ctx context.Context, w *workspace, want placed, project string) (placed, error) {
-	var at placed
+func (c *crew) ready(ctx context.Context, want placed, from source) opened {
+	fail := func(err error) opened { return opened{err: err} }
+	at := want
+	if want.Platform {
+		from, err := c.l.sourceOf(ctx, want, from)
+		return opened{at: want, site: away{c.l.call.Platform}, source: from, err: err}
+	}
 	var err error
 	if want.ID == "" {
-		at, err = c.l.all.create(ctx, wanted{Project: project, Workspace: c.w.id})
-	} else {
+		at, err = c.l.all.create(ctx, wanted{Project: from.project, Workspace: want.Workspace})
+	} else if !want.Running || want.Command == "" {
 		at, err = c.l.all.start(ctx, want.ID)
 	}
 	if err != nil {
-		return at, err
+		return fail(err)
 	}
-	if at.Lease != w.lease.id {
-		return at, failure.Failedf("Workspace %s starts anew. Detach with F4 and restore the agent.", w.id)
+	where := c.siteOf(ctx, at)
+	w, here := where.(*workspace)
+	if !here && c.w != nil && at.Workspace == c.w.id {
+		return fail(failure.Failedf("Workspace %s starts anew. Try again in a moment, or close qits with F4 and q, and restore the agent.", c.w.id))
 	}
-	at.Command, err = w.waitFor(ctx, c.l.all, at.ID, func(string) {})
-	return at, err
+	if here && at.Command == "" {
+		if at.Command, err = w.waitFor(ctx, c.l.all, at.ID, func(string) {}); err != nil {
+			return fail(err)
+		}
+	}
+	from, err = c.l.sourceOf(ctx, at, from)
+	return opened{at: at, site: where, source: from, err: err}
+}
+
+// sourceOf is what the heading reads for the agent. before is that of another.
+func (l *local) sourceOf(ctx context.Context, at placed, before source) (source, error) {
+	project := at.Project
+	if item := qualified.FindString(at.Item); item != "" {
+		project = item[:strings.LastIndex(item, "-")]
+	}
+	if project == "" {
+		project = cmp.Or(before.slug, "qits")
+	}
+	from := before
+	if project != before.slug || before.project == "" {
+		var err error
+		if from, err = prepare(ctx, l.call, at.Name, project); err != nil {
+			return from, err
+		}
+	}
+	from.name, from.item, from.pushes = at.Name, at.Item, at.Pushes
+	return from, nil
 }
 
 // moved is the agent in the workspace's next lease, when its container gave
@@ -143,23 +228,63 @@ func (c *crew) moved(ctx context.Context, w *workspace, at placed) (placed, *wor
 }
 
 // turn shows this agent, which runs. The loop begins anew after it.
-func (a *agent) turn(at placed) {
-	c := a.crew
+func (a *agent) turn(next opened) {
+	c, at := a.crew, next.at
 	if c.leave != nil {
 		c.leave()
 	}
-	a.source.name = at.Name
-	a.save, a.record = c.l.record(at, a.source)
-	a.head = head{name: at.Name, landing: a.head.landing, login: a.head.login, number: a.head.number}
-	a.owner = false
-	c.at, c.opening = at, false
+	c.w, _ = next.site.(*workspace)
+	a.source = next.source
+	a.source.id = at.ID
+	if at.Platform {
+		if c.records[at.ID] == nil { // for as long as qits is open
+			c.records[at.ID] = &record{Name: at.Name, Project: a.source.slug, Seen: time.Now()}
+		}
+		a.save, a.record = func() {}, c.records[at.ID]
+	} else {
+		a.save, a.record = c.l.record(at, a.source)
+	}
+	if c.w != nil && c.l.call.Spawn != nil && c.at.ID != "" && c.at.Workspace != at.Workspace {
+		// Its lease lasts longer than the terminal that opened it.
+		c.l.call.Spawn("agents", "adhoc", "hold", c.w.id, c.w.lease.id)
+	}
+	a.head = head{name: at.Name, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: c.farewell}
+	c.farewell = ""
+	a.owner, a.guard = false, guard{}
+	c.at, c.opening, c.over = at, false, false
+	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)
-	a.gather(c.agents, false)
+	a.gather(c.all, false)
+	if next.list && len(c.agents) > 1 {
+		a.head.toggle(agentTile, true)
+		a.head.selected = max(0, a.head.number-1)
+	}
 	a.head.render(a.width, a.height)
 	var ctx context.Context
 	ctx, c.leave = context.WithCancel(c.ctx)
-	c.term = attachTo(ctx, c.w, at.ID, at.Command, a.width, a.height-a.head.height)
+	c.term = attachTo(ctx, next.site, at.ID, at.Command, a.width, a.height-a.head.height)
 	a.term = c.term
+}
+
+// ended says so, and shows where else to go.
+func (a *agent) ended(ctx context.Context) {
+	c := a.crew
+	c.over = true
+	delete(c.drafts, c.at.ID)
+	if c.parting == c.at.ID { // the person has ended it in the list
+		return
+	}
+	if c.w != nil { // so that the platform does not start it again
+		go func(id string) { _ = c.l.all.stop(ctx, id) }(c.at.ID)
+	}
+	a.head.news = c.at.Name + " has ended "
+	if c.term.failure != nil {
+		a.head.news = safetext.Line(c.term.failure.Error()) + " "
+	}
+	a.head.open, a.head.focused = placeTile, true
+	if c.w != nil {
+		a.head.open = agentTile
+	}
 }
 
 // unheard says that a message cannot reach the agent, although it has nothing
@@ -172,7 +297,17 @@ func (one placed) unheard() bool {
 // gather puts the agents into the heading. now says that it is their state now.
 func (a *agent) gather(all []placed, now bool) {
 	c := a.crew
+	all = slices.DeleteFunc(slices.Clone(all), func(one placed) bool { return c.gone[one.ID] })
+	c.all = all
+	a.arrange()
+	all = slices.DeleteFunc(slices.Clone(all), func(one placed) bool { return one.Workspace != c.at.Workspace })
 	c.agents = all
+	for _, one := range all {
+		if one.ID == c.at.ID && now {
+			a.source.pushes = one.Pushes
+			a.layBranches()
+		}
+	}
 	a.head.crew, a.head.calls, a.head.agents = nil, false, len(all)
 	for i, one := range all {
 		e := entry{id: numbered(i) + " " + one.Name, status: "starting", text: strings.Join(one.Work, " · ")}
@@ -181,8 +316,12 @@ func (a *agent) gather(all []placed, now bool) {
 			e.status, e.text, e.alarm = "does not start", one.Problem, true
 		case !one.Running:
 			e.status = "stopped"
+		case one.Attention != "":
+			e.status, e.text, e.alarm = "needs you", one.Attention, true
 		case one.Activity == "BUSY":
 			e.status = "working"
+		case one.Awaits != "":
+			e.status, e.text = "waits", one.Awaits
 		case one.Command != "":
 			e.status = "waits for you"
 		}
@@ -207,7 +346,7 @@ func (a *agent) gather(all []placed, now bool) {
 		}
 		a.head.crew = append(a.head.crew, e)
 	}
-	if n := len(all); n > 0 && n < mostAgents {
+	if n := len(all); n > 0 && n < mostAgents && c.w != nil {
 		a.head.crew = append(a.head.crew, entry{id: numbered(n) + " new agent", text: "starts one with a checkout of its own"})
 	}
 }
@@ -261,32 +400,136 @@ func (a *agent) showCrew(ctx context.Context) {
 	}
 }
 
+// machine is how a person calls it.
+func machine(host string) string {
+	if host != "" && host == hostname() {
+		return "this machine"
+	}
+	return host
+}
+
+// arrange puts the workspaces into the heading.
+func (a *agent) arrange() {
+	c, before := a.crew, a.crew.places
+	c.places, a.head.places, a.head.alarm, a.head.place = nil, nil, false, machine(c.at.Host)
+	for _, one := range c.all {
+		if !one.Running {
+			continue
+		}
+		i := slices.IndexFunc(c.places, func(p place) bool { return p.id == one.Workspace })
+		if i < 0 {
+			i = len(c.places)
+			c.places = append(c.places, place{id: one.Workspace, host: one.Host})
+		}
+		c.places[i].agents = append(c.places[i].agents, one)
+		if one.ID == c.at.ID {
+			a.head.place = machine(one.Host)
+		}
+	}
+	slices.SortStableFunc(c.places, func(a, b place) int { // the person's own come first
+		if a.agents[0].Platform != b.agents[0].Platform {
+			if b.agents[0].Platform {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.host, b.host)
+	})
+	if a.head.open == placeTile { // no number may move under the person's finger
+		var kept []place
+		for _, p := range before {
+			i := slices.IndexFunc(c.places, func(now place) bool { return now.id == p.id })
+			if i < 0 {
+				p.agents = nil
+			} else {
+				p = c.places[i]
+				c.places = slices.Delete(c.places, i, i+1)
+			}
+			kept = append(kept, p)
+		}
+		c.places = append(kept, c.places...)
+	}
+	for i, p := range c.places {
+		e := entry{id: numbered(i) + " " + cmp.Or(machine(p.host), "?") + " " + p.id, status: "waits"}
+		if len(p.agents) == 0 {
+			e.status, e.ended = "ended", true
+		}
+		var who []string
+		for _, one := range p.agents {
+			switch {
+			case one.Attention != "" || one.unheard():
+				e.status, e.alarm = "needs you", true
+			case one.Activity == "BUSY" && !e.alarm:
+				e.status = "working"
+			}
+			text := one.Name
+			if one.Platform && len(one.Work) > 0 {
+				text += " " + one.Work[0]
+			}
+			who = append(who, text)
+		}
+		e.text = strings.Join(who, " · ")
+		if p.id == c.at.Workspace {
+			e.id += " ◂"
+		} else if e.alarm {
+			a.head.alarm = true
+		}
+		a.head.places = append(a.head.places, e)
+	}
+}
+
+// showPlaces opens the list of the workspaces, or closes it.
+func (a *agent) showPlaces(ctx context.Context) {
+	a.head.toggle(placeTile, true)
+	if a.head.open == placeTile {
+		a.head.selected = max(0, slices.IndexFunc(a.crew.places, func(p place) bool { return p.id == a.crew.at.Workspace }))
+		a.crew.look(ctx)
+	}
+}
+
+// enter goes to a workspace: to the agent that was shown there last, or to one
+// that needs the person, or to the first.
+func (a *agent) enter(ctx context.Context, line int) {
+	c := a.crew
+	if line >= len(c.places) || len(c.places[line].agents) == 0 {
+		return
+	}
+	p := c.places[line]
+	i := slices.IndexFunc(p.agents, func(one placed) bool { return one.ID == c.last[p.id] })
+	if i < 0 {
+		i = slices.IndexFunc(p.agents, func(one placed) bool { return one.Attention != "" })
+	}
+	a.open(ctx, p.agents[max(0, i)], "opening "+p.id+" … ", p.id != c.at.Workspace)
+}
+
 // pick shows the agent of a line in the list, and starts it if it does not run.
 func (a *agent) pick(ctx context.Context, line int) {
 	c := a.crew
 	if line >= len(a.head.crew) {
 		return
 	}
-	a.head.open, a.head.focused = noTile, false
-	c.try++
-	c.opening, a.head.news = false, ""
-	var want placed
+	want := placed{Workspace: c.at.Workspace}
 	if line < len(c.agents) {
 		want = c.agents[line]
 	}
-	if want.ID == c.at.ID {
+	a.open(ctx, want, fmt.Sprintf("opening agent %d … ", line+1), false)
+}
+
+func (a *agent) open(ctx context.Context, want placed, news string, list bool) {
+	c := a.crew
+	a.head.open, a.head.focused = noTile, false
+	c.try++
+	c.opening, a.head.news = false, ""
+	if want.ID == c.at.ID && want.ID != "" && !c.over {
 		return
 	}
-	try, project, w := c.try, a.source.project, c.w
-	if want.Running && want.Command != "" && want.Lease == c.w.lease.id {
-		c.opens <- opened{try, want, nil}
-		return
-	}
-	c.opening, a.head.news = true, fmt.Sprintf("starting agent %d … ", line+1)
+	try, from := c.try, a.source
+	c.opening, a.head.news = true, news
 	go func() {
-		at, err := c.ready(ctx, w, want, project)
+		next := c.ready(ctx, want, from)
+		next.try, next.list = try, list
 		select {
-		case c.opens <- opened{try, at, err}:
+		case c.opens <- next:
 		case <-ctx.Done():
 		}
 	}()

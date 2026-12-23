@@ -28,10 +28,11 @@ type local struct {
 	all    workspaces
 	memory int64
 	asked  extras
+	wide   bool // the platform's own agents too
 }
 
 func localOf(ctx context.Context, call *handwritten.Call, s store) (*local, error) {
-	l := &local{call: call, store: s, all: service{call.Platform}, asked: extras{Docker: call.On("docker"), Kvm: call.On("kvm")}}
+	l := &local{call: call, store: s, all: service{call.Platform}, asked: extras{Docker: call.On("docker"), Kvm: call.On("kvm")}, wide: true}
 	if text := call.Text("memory"); text != "" {
 		var err error
 		if l.memory, err = size(text); err != nil {
@@ -65,7 +66,7 @@ func (l *local) new(ctx context.Context, name string) error {
 		if err != nil {
 			return err
 		}
-		if other := found.Text("assignee"); other != "" && other != name {
+		if other := found.Text("assignee"); other != "" { // also one of this name: the agent is new, so it is another
 			l.call.Warn("%s stays assigned to %s.", item, safetext.Line(other))
 		} else {
 			mine = true
@@ -96,7 +97,7 @@ func (l *local) new(ctx context.Context, name string) error {
 	from.name = at.Name
 	if mine { // the tile and the notices follow the assignee
 		if _, err := answer.Call(ctx, l.call.Platform, platform.Request{App: "projects", Method: http.MethodPatch, Path: answer.Path("/projects/api/work/{}", item),
-			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assignee": at.Name}); err != nil {
+			Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, map[string]string{"assigneeType": "AGENT", "assigneeId": at.ID}); err != nil {
 			l.call.Warn("%s is not assigned to %s: %v", item, at.Name, err)
 		}
 	}
@@ -283,15 +284,32 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	at.Command = command
 	shown, leave := context.WithCancel(ctx)
 	defer leave()
-	a := &agent{call: call, in: in, out: out, source: from, placed: true, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: newCrew(shown, l, w)}
-	a.turn(at)
+	a := &agent{call: call, in: in, out: out, source: from, placed: true, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: newCrew(shown, l)}
+	a.turn(opened{at: at, site: w, source: from})
 	if err := a.show(shown, nil); err != nil {
 		return err
 	}
 	leave()
-	there := a.crew.term
-	at, w = a.crew.at, a.crew.w // the one that was shown last, in the lease it is in now
+	return l.closed(ctx, a)
+}
+
+// closed says how it goes on after the last terminal that was shown.
+func (l *local) closed(ctx context.Context, a *agent) error {
+	call, at, there := l.call, a.crew.at, a.crew.term
+	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
+	w := a.crew.w
 	switch {
+	case at.ID == "" || w == nil && (a.detached || ctx.Err() != nil):
+		if len(a.crew.places) == 0 {
+			call.Warn("Closed. No agent runs any more.")
+			return nil
+		}
+		call.Warn("Closed. All agents go on working. `qits agents open` shows them again.")
+		return nil
+	case a.crew.over && w != nil && a.crew.others():
+		call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.Name, w.id)
+		later()
+		return nil
 	case a.detached || ctx.Err() != nil:
 		call.Warn("Detached: %s keeps running in workspace %s.", at.Name, w.id)
 		later()

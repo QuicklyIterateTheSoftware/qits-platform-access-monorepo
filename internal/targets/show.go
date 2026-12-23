@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 )
 
 func after(between string, v *answer.Value, path string) string {
@@ -29,18 +28,4 @@ func slots(t *answer.Value) string {
 		return text
 	}
 	return fmt.Sprintf("ws %s, desk %s, total %d/%d", of("workspace"), of("desk"), used, t.Int("slotsTotal"))
-}
-
-func releaseMemory(t *answer.Value) string {
-	if !t.At("releaseMemory").Object() {
-		return "-"
-	}
-	return fmt.Sprintf("%d/%d MB", t.Int("releaseMemory.used"), t.Int("releaseMemory.total"))
-}
-
-func updated(call *handwritten.Call, t *answer.Value) {
-	fmt.Fprintf(call.Out, "Target %s: %s, %s.\n", t.Cell("name"), slots(t), t.Cell("description"))
-	if _, changed := call.Line.Values["release-memory"]; changed {
-		fmt.Fprintf(call.Out, "Release memory: %s.\n", releaseMemory(t))
-	}
 }
