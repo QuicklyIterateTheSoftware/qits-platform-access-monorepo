@@ -114,7 +114,7 @@ func show(call *handwritten.Call, i *answer.Value, comments, children, closes []
 		rest.Say(call, "Comments (%d):", len(comments))
 	}
 	for _, comment := range comments {
-		author := comment.Text("author")
+		author := cmp.Or(comment.Text("authorName"), comment.Text("author"))
 		if of := comment.Text("authorAgentOf"); of != "" {
 			author = of + "'s agent"
 		}
