@@ -13,6 +13,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/mcpserver"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
@@ -168,6 +169,15 @@ func TestTheProgramUpdatesItself(t *testing.T) {
 		eventually(t, "the background call", func() bool { return len(registry.Calls()) == 1 })
 		close(answer)
 		eventually(t, "the recorded failure", func() bool { return strings.Contains(w.state(), "HTTP 503") })
+		// The failure is written before the background run lets go of the
+		// lock, and a command that finds the lock held prints nothing.
+		eventually(t, "the end of the background run", func() bool {
+			lock, err := private.TryAcquire(filepath.Join(w.home, "qits", "update.lock"))
+			if lock != nil {
+				lock.Release()
+			}
+			return err == nil && lock != nil
+		})
 		registry.Set(works)
 		if again := w.run("nope"); !strings.HasPrefix(again, "qits could not update itself: GET "+registry.URL) || !strings.HasSuffix(again, first) {
 			t.Error(again)
