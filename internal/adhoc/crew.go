@@ -3,12 +3,14 @@ package adhoc
 import (
 	"context"
 	"fmt"
+	"io"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
 const (
@@ -36,6 +38,9 @@ type crew struct {
 	opens   chan opened
 	try     int // the newest choice
 	opening bool
+
+	drafts  map[string]bool // the agents whose prompt has the person's unsent text
+	touched time.Time       // when the workspace was last told of them
 }
 
 // opened is the answer to a choice.
@@ -46,7 +51,7 @@ type opened struct {
 }
 
 func newCrew(ctx context.Context, l *local, w *workspace) *crew {
-	return &crew{known: map[string]time.Time{}, ctx: ctx, l: l, w: w, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents)}
+	return &crew{known: map[string]time.Time{}, drafts: map[string]bool{}, ctx: ctx, l: l, w: w, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents)}
 }
 
 func (c *crew) found() <-chan []placed {
@@ -69,13 +74,13 @@ func (c *crew) look(ctx context.Context) {
 		return
 	}
 	c.looking, c.looked = true, time.Now()
-	go func(before []placed) {
+	go func(before []placed, id string) {
 		all, err := c.l.all.list(ctx)
 		if err != nil {
 			c.looks <- before
 			return
 		}
-		all = slices.DeleteFunc(all, func(one placed) bool { return one.Workspace != c.w.id })
+		all = slices.DeleteFunc(all, func(one placed) bool { return one.Workspace != id })
 		slices.SortStableFunc(all, func(a, b placed) int {
 			if n := a.Created.Compare(b.Created); n != 0 {
 				return n
@@ -83,11 +88,11 @@ func (c *crew) look(ctx context.Context) {
 			return strings.Compare(a.ID, b.ID)
 		})
 		c.looks <- all
-	}(c.agents)
+	}(c.agents, c.w.id)
 }
 
 // ready makes sure that the agent runs. One without an id is new.
-func (c *crew) ready(ctx context.Context, want placed, project string) (placed, error) {
+func (c *crew) ready(ctx context.Context, w *workspace, want placed, project string) (placed, error) {
 	var at placed
 	var err error
 	if want.ID == "" {
@@ -98,11 +103,41 @@ func (c *crew) ready(ctx context.Context, want placed, project string) (placed, 
 	if err != nil {
 		return at, err
 	}
-	if at.Lease != c.w.lease.id {
-		return at, failure.Failedf("Workspace %s starts anew. Detach with F4 and restore the agent.", c.w.id)
+	if at.Lease != w.lease.id {
+		return at, failure.Failedf("Workspace %s starts anew. Detach with F4 and restore the agent.", w.id)
 	}
-	at.Command, err = c.w.waitFor(ctx, c.l.all, at.ID, func(string) {})
+	at.Command, err = w.waitFor(ctx, c.l.all, at.ID, func(string) {})
 	return at, err
+}
+
+// moved is the agent in the workspace's next lease, when its container gave
+// way to one with a new daemon (qits-4990). The process that replaced it holds
+// the lock until the new container runs.
+func (c *crew) moved(ctx context.Context, w *workspace, at placed) (placed, *workspace, bool) {
+	lock, err := private.Acquire(w.file(".start.lock"))
+	if err != nil {
+		return at, nil, false
+	}
+	a := w.about()
+	lock.Release()
+	if a.Lease == "" || a.Lease == w.lease.id || a.Ended != "" {
+		return at, nil, false // it ended
+	}
+	at.Lease = a.Lease
+	next, err := c.l.workspace(at)
+	if err != nil {
+		return at, nil, false
+	}
+	next.has = w.has
+	quiet := *c.l.call
+	quiet.Err = io.Discard // the screen is the harness's
+	if err := next.up(ctx, &quiet, 0); err != nil {
+		return at, nil, false
+	}
+	if at.Command, err = next.waitFor(ctx, c.l.all, at.ID, func(string) {}); err != nil {
+		return at, nil, false
+	}
+	return at, next, true
 }
 
 // turn shows this agent, which runs. The loop begins anew after it.
@@ -154,6 +189,11 @@ func (a *agent) gather(all []placed, now bool) {
 		}
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
+			a.head.old, a.head.stuck = "", false
+			if one.Outdated {
+				a.head.stuck = c.w != nil && c.w.stuck()
+				a.head.old = outdated(one, a.head.stuck)
+			}
 			e.id += " ◂"
 		} else if since, known := c.known[one.ID]; !known {
 			if now {
@@ -168,6 +208,22 @@ func (a *agent) gather(all []placed, now bool) {
 	if n := len(all); n > 0 && n < mostAgents {
 		a.head.crew = append(a.head.crew, entry{id: numbered(n) + " new agent", text: "starts one with a checkout of its own"})
 	}
+}
+
+// outdated says that the daemon of the agent's workspace is older than the
+// image, and how it is replaced (qits-4990).
+func outdated(one placed, stuck bool) string {
+	text := "daemon is outdated"
+	if one.Daemon != "" {
+		text = "daemon " + one.Daemon + " is outdated"
+	}
+	if one.Image != "" {
+		text += " (current " + one.Image + ")"
+	}
+	if stuck {
+		return text + ": stop every agent here (qits agents adhoc stop), then restore it; its session stays"
+	}
+	return text + ": it is replaced when every agent here is idle"
 }
 
 // numbered is the key of an agent: 0 is the tenth.
@@ -219,14 +275,14 @@ func (a *agent) pick(ctx context.Context, line int) {
 	if want.ID == c.at.ID {
 		return
 	}
-	try, project := c.try, a.source.project
+	try, project, w := c.try, a.source.project, c.w
 	if want.Running && want.Command != "" && want.Lease == c.w.lease.id {
 		c.opens <- opened{try, want, nil}
 		return
 	}
 	c.opening, a.head.news = true, fmt.Sprintf("starting agent %d … ", line+1)
 	go func() {
-		at, err := c.ready(ctx, want, project)
+		at, err := c.ready(ctx, w, want, project)
 		select {
 		case c.opens <- opened{try, at, err}:
 		case <-ctx.Done():

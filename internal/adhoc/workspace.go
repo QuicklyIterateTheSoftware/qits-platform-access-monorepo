@@ -62,6 +62,10 @@ type workspace struct {
 	uid, gid int
 	daemon   daemon
 	has      extras
+
+	// For the replacement of an outdated daemon; nil replaces nothing.
+	call *handwritten.Call
+	all  workspaces
 }
 
 // kept is what this machine keeps of a workspace. There is no secret in it.
@@ -522,6 +526,7 @@ func wall() time.Time { return time.Now().Round(0) }
 
 func (w *workspace) watch(ctx context.Context) {
 	var next, renewed time.Time
+	var replaced replacing
 	told := wall()
 	for ; ctx.Err() == nil; pause(ctx, waitLook) {
 		a := w.about()
@@ -587,5 +592,8 @@ func (w *workspace) watch(ctx context.Context) {
 			continue
 		}
 		told, next = now, now.Add(waitReport)
+		if w.mayReplace(ctx, &replaced) {
+			return // the next lease is held as this one was
+		}
 	}
 }

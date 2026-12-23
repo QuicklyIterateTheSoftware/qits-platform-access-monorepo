@@ -326,6 +326,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 		events    chan event
 		connected chan error
 		following bool
+		moves     = make(chan moved, 1)
 	)
 	begin := func() {
 		mine, leave = context.WithCancel(ctx)
@@ -367,7 +368,18 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			return
 		case piece, ok := <-output:
 			if !ok {
-				return
+				c := a.crew
+				if c == nil || !errors.Is(c.term.failure, errGone) {
+					return
+				}
+				// The container may have given way to one with a new daemon.
+				output, a.head.note = nil, "the workspace starts anew … "
+				go func(w *workspace, at placed) {
+					at, next, ok := c.moved(ctx, w, at)
+					moves <- moved{at, next, ok}
+				}(c.w, c.at)
+				paint()
+				continue
 			}
 			if piece.fresh {
 				a.head.note = ""
@@ -379,6 +391,18 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			a.screen.replay = piece.replay
 			_, _ = a.screen.Write(piece.raw)
 			a.screen.flush(a.out)
+			paint()
+		case next := <-moves:
+			if !next.ok {
+				return // it ended
+			}
+			leave()
+			close(a.input)
+			a.crew.w = next.w
+			a.turn(next.at)
+			begin()
+			load()
+			a.crew.look(ctx)
 			paint()
 		case found := <-a.crew.found():
 			a.crew.looking = false
@@ -491,8 +515,16 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			if a.deliver() {
 				paint()
 			}
+			a.tellDrafts()
 		}
 	}
+}
+
+// moved is the agent in the next lease of its workspace.
+type moved struct {
+	at placed
+	w  *workspace
+	ok bool
 }
 
 // joined keeps a request that the agent takes part in.
@@ -607,12 +639,36 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 		case a.head.focused:
 			a.choose(ctx, t)
 		default:
+			a.draft(t.raw)
 			a.send(t.raw)
 		}
 	}
 }
 
 func (a *agent) send(raw []byte) { a.input <- raw }
+
+// draft keeps whether the prompt holds text that the person has not sent: the
+// daemon is not replaced under it. Enter sends it, Ctrl-C clears it.
+func (a *agent) draft(raw []byte) {
+	if a.crew == nil || len(raw) == 0 {
+		return
+	}
+	switch text := string(raw); {
+	case text == "\r" || text == "\x03":
+		delete(a.crew.drafts, a.crew.at.ID)
+	case raw[0] >= ' ' && raw[0] != 0x7f, strings.HasPrefix(text, "\x1b[200~"): // a text, or one pasted
+		a.crew.drafts[a.crew.at.ID] = true
+	}
+}
+
+// tellDrafts says to the workspace's holder, again and again, that a prompt has
+// the person's text.
+func (a *agent) tellDrafts() {
+	if c := a.crew; c != nil && len(c.drafts) > 0 && time.Since(c.touched) >= touchEvery {
+		c.touched = time.Now()
+		c.w.typed()
+	}
+}
 
 // choose takes a key for the list.
 func (a *agent) choose(ctx context.Context, t token) {

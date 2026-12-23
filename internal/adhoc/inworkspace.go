@@ -248,7 +248,9 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	}
 	held, release := context.WithCancel(context.WithoutCancel(ctx))
 	gone := make(chan struct{})
-	go func() { w.hold(held); close(gone) }()
+	holder := *w
+	holder.replaces(call, l.all)
+	go func() { holder.holdOn(held); close(gone) }()
 	defer func() { release(); <-gone }()
 
 	call.Warn("Waiting for %s in workspace %s …", at.Name, w.id)
@@ -288,7 +290,7 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	}
 	leave()
 	there := a.crew.term
-	at = a.crew.at // the one that was shown last
+	at, w = a.crew.at, a.crew.w // the one that was shown last, in the lease it is in now
 	switch {
 	case a.detached || ctx.Err() != nil:
 		call.Warn("Detached: %s keeps running in workspace %s.", at.Name, w.id)
@@ -445,14 +447,9 @@ func holdLease(ctx context.Context, call *handwritten.Call) error {
 		return nil
 	}
 	defer lock.Release()
-	for {
-		w.hold(ctx)
-		a := w.about()
-		if ctx.Err() != nil || a.Lease == w.lease.id || a.Ended != "" || a.Lease == "" {
-			return nil
-		}
-		w.lease.id = a.Lease // the workspace was started again
-	}
+	w.replaces(call, service{call.Platform})
+	w.holdOn(ctx) // it follows each new start of the workspace
+	return nil
 }
 
 // titled is the agent as the picker shows it.
