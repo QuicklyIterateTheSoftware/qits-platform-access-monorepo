@@ -353,9 +353,14 @@ func (p *player) echoInterrupt(key string) error {
 	if failed != nil || !echoes {
 		return failed
 	}
-	// The end of a line can come after its text. A program that waits in the
-	// middle of a line gets its ^C there.
-	if err := p.wait(100*time.Millisecond, func() bool { return p.col == 0 }); err != nil && !errors.Is(err, errLate) {
+	// The end of a line can come in a later read than its text, so a ^C drawn
+	// as soon as the text is there would land inside the line, and a recording
+	// would depend on timing (qits-4779). A ^C is never drawn inside a line:
+	// the tape waits for the end of it, or says that it did not come.
+	if err := p.wait(limit, func() bool { return p.col == 0 }); err != nil {
+		if errors.Is(err, errLate) {
+			return errors.New("Ctrl+C would come in the middle of a line: the line did not end in time")
+		}
 		return err
 	}
 	p.show("^C")

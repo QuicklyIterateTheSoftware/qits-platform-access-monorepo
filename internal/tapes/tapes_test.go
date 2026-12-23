@@ -106,6 +106,22 @@ func TestAKeyThatEndsIt(t *testing.T) {
 	}
 }
 
+// The end of a line can come in a later read than the text a `see` matched.
+// The ^C waits for it instead of landing inside the line (qits-4779). The
+// text is built by printf so that the command line does not hold it.
+func TestTheEndOfALineComesLater(t *testing.T) {
+	got, err := play(t, `$ printf 'id-%s' 12; (sleep 0.5; printf ' rest\n'; exec cat) & exec cat
+see id-12
+press Ctrl+C`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "==== press Ctrl+C (exit 130)\n  $ printf 'id-%s' 12; (sleep 0.5; printf ' rest\\n'; exec cat) & exec cat\n  id-12 rest\n  ^C\n"
+	if !strings.Contains(got.Text, want) {
+		t.Errorf("want the section:\n%s\ngot:\n%s", want, got.Text)
+	}
+}
+
 func TestFaults(t *testing.T) {
 	// Only what waits in vain has a short limit: a busy machine takes long to
 	// end a program.
@@ -114,6 +130,7 @@ func TestFaults(t *testing.T) {
 	for tape, want := range map[string]string{
 		"$ echo here; cat\nsee there": "it did not come in time\n\nThe screen:\n  $ echo here; cat\n  here",
 		"$ cat":                       "it did not come in time",
+		"$ printf 'id-%s' 12; exec cat\nsee id-12\npress Ctrl+C": "Ctrl+C would come in the middle of a line",
 	} {
 		limit = 3 * time.Second
 		if _, err := play(t, tape); err == nil || !strings.Contains(err.Error(), want) {
