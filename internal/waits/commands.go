@@ -12,7 +12,7 @@ import (
 var holder = []index.Arg{
 	{Key: "agent", Options: []string{"--agent"}, Type: "string", Label: "id", Description: "The agent whose wait it is. Not with --desk. Default: QITS_AGENT_ID, unless QITS_DESK_PROJECT is set (on the MCP server, from the caller's token's agent claim)."},
 	{Key: "desk", Options: []string{"--desk"}, Type: "string", Label: "project", Completes: "projects list", Description: "The project whose desk's wait it is: its id, slug or name. Not with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's)."},
-	{Key: "work", Options: []string{"--work"}, Type: "string", Label: "item", Description: "The work item this wait is for: a project's long-running agent names one on every wait. Its qualified id (qits-123) or its id."},
+	{Key: "work", Options: []string{"--work"}, Type: "string", Label: "item", Description: "The work item this wait is for, of the agent's project: its qualified id (qits-123) or its id. Lists and the turn that ends the wait name it. A project's long-running agent names one on every wait. Not for a desk."},
 }
 
 var declaration = []index.Arg{
@@ -61,7 +61,7 @@ var Commands = []handwritten.Command{
 		ExitCodes: []string{
 			"The wait is declared; it is printed. A wait already MATCHED or otherwise closed when declared is 0 too: there is nothing left to wait for.",
 			"The platform refused (the message names the status), cannot be reached, or the wait came back BROKEN already (the platform decided it can never fire; the message says why).",
-			"Used wrongly (no holder and no --work, both --agent and --desk, no --event and no timer, a --when, --timeout, --after or --until that cannot be read or is over a limit, a timer given with a selection or --timeout, an --until in the past), not signed in, or the session ended.",
+			"Used wrongly (no holder and no --work, both --agent and --desk, --work for a desk, no --event and no timer, a --when, --timeout, --after or --until that cannot be read or is over a limit, a timer given with a selection or --timeout, an --until in the past), not signed in, or the session ended.",
 		},
 		Args: args([]index.Arg{
 			{Key: "event", Options: []string{"--event"}, Type: "string", Label: "Name", Description: "Required, unless a preset is named or the wait is a timer (--after, --until). The event's name, as the bus carries it: ReleaseRequestStepChanged, EntityTransitioned."},

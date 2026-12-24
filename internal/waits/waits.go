@@ -20,14 +20,14 @@ import (
 type owner struct {
 	path         string
 	projectAgent bool
-	work         string // the item a project agent's wait is held for
+	work         string // the item an agent's wait is held for
 }
 
 const noHolder = "No holder: give --agent <id> or --desk <project>, or --work <item> as a project's long-running agent. The harness sets QITS_AGENT_ID in an agent's environment and QITS_DESK_PROJECT in a project's kept front-desk session, and the MCP server sets either from the caller's token."
 
 // ownerOf is --agent or --desk, else the variables, else the project agent.
 func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
-	agent, desk := call.Text("agent"), call.Text("desk")
+	agent, desk, work := call.Text("agent"), call.Text("desk"), strings.TrimSpace(call.Text("work"))
 	switch {
 	case agent != "" && desk != "":
 		return owner{}, failure.Usagef("--agent and --desk are mutually exclusive: a wait belongs to one agent or one project's desk, never both.")
@@ -42,11 +42,13 @@ func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
 	}
 	switch {
 	case agent != "":
-		return owner{path: answer.Path("/workspaces/api/agents/{}/waits", agent)}, nil
+		return owner{path: answer.Path("/workspaces/api/agents/{}/waits", agent), work: work}, nil
+	case desk != "" && work != "":
+		return owner{}, failure.Usagef("--work names the item an agent's wait is for; the wait of a project's desk is held for none. Leave out --work.")
 	case desk != "":
 		return owner{path: answer.Path("/workspaces/api/desks/{}/waits", desk)}, nil
 	}
-	return owner{path: "/workspaces/api/project-agent/waits", projectAgent: true, work: call.Text("work")}, nil
+	return owner{path: "/workspaces/api/project-agent/waits", projectAgent: true, work: work}, nil
 }
 
 // oneProject is the form of the id and of the slug by which a token names its project. A token for
@@ -108,14 +110,16 @@ type selection struct {
 
 // declare sends the wait and prints it.
 func declare(ctx context.Context, call *handwritten.Call, o owner, b body, wakes string) error {
-	if o.projectAgent {
-		b.Work = o.work
-	}
+	b.Work = o.work
 	wait, err := answer.Call(ctx, call.Platform, platform.Request{App: "workspaces", Method: http.MethodPost, Path: o.path}, b)
 	if err != nil {
 		return err
 	}
 	_ = call.Print(wait, func() { show(call, wait) })
+	if o.work != "" && wait.Text("work") == "" {
+		// A qits-workspaces from before qits-5106 leaves the item out and says nothing.
+		call.Warn("The wait does not carry the item '%s': this version of qits-workspaces keeps none for an agent's wait. The wait itself is declared.", safetext.Line(o.work))
+	}
 	state := wait.Text("state")
 	if state == "BROKEN" {
 		return failure.Failedf("The wait was declared but is already BROKEN: %s; nothing will fire it, so do not end the turn waiting for it.", safetext.Line(wait.Text("brokenReason")))

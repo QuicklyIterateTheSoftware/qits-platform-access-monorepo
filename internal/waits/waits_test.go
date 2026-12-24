@@ -35,6 +35,7 @@ func TestDeclare(t *testing.T) {
 		{"wait --desk p1 --after 1h", `{"timeout":"PT1H"}`, "when the time comes"},
 		{"wait --desk Platform --after 1h", `{"timeout":"PT1H"}`, "when the time comes"},
 		{"wait --event X --work qits-1", `{"selection":{"event":"X","when":[]},"work":"qits-1"}`, "Wait w-1: OPEN"},
+		{"wait --agent a --event X --work qits-1", `{"selection":{"event":"X","when":[]},"work":"qits-1"}`, "  work     qits-1"},
 		{"wait --agent a --after 1d --label x", `{"label":"x","timeout":"PT24H"}`, "when the time comes"},
 	} {
 		asked := w.Want("", c.line, 0, c.says)
@@ -44,6 +45,7 @@ func TestDeclare(t *testing.T) {
 	}
 	for line, says := range map[string]string{
 		"wait": "Name the event", "wait --event 1": "is not an event name", "wait --event X": "No holder",
+		"wait --event X --desk qits --work qits-1": "Leave out --work", "wait --after 1h --desk qits --work qits-1": "Leave out --work",
 		"wait --event X --agent a --desk b": "mutually exclusive", "wait --after 1h --until x": "mutually exclusive",
 		"wait --event X --desk other": "No project has the id, slug or name 'other'",
 		"wait --until x":              "is not an instant", "wait --until 2001-01-01T00:00:00Z": "is not in the future", "wait --until 2999-01-01T00:00Z": "more than 24h away",
@@ -53,6 +55,18 @@ func TestDeclare(t *testing.T) {
 	} {
 		w.Want("", line, 2, says)
 	}
+}
+
+// A qits-workspaces from before qits-5106 leaves out the item of an agent's wait: that is said.
+func TestAnItemThatTheServiceDoesNotKeep(t *testing.T) {
+	const kept, left = `201 {"id":"1","state":"OPEN","work":"qits-1"}`, `201 {"id":"1","state":"OPEN"}`
+	w := clitest.New(t, Commands, "POST /workspaces/api/agents/a/waits", left, "POST /workspaces/api/agents/a/waits", left,
+		"POST /workspaces/api/agents/a/waits", left, "POST /workspaces/api/agents/a/waits", kept)
+	const says = "The wait does not carry the item 'qits-1'"
+	w.Want("", "wait --event X --agent a --work qits-1", 0, says, "Declared. End your turn now")
+	w.Want("", "wait --event X --agent a --work qits-1 -o json", 0, says)
+	w.Want("", "wait --event X --agent a", 0, "!does not carry")
+	w.Want("", "wait --event X --agent a --work 01a2a64f-a0fd-719d-aacc-1bc33f53b27a", 0, "!does not carry", "work     qits-1")
 }
 
 func TestAWaitThatIsOver(t *testing.T) {
@@ -82,7 +96,11 @@ func TestTheHolderOfAToken(t *testing.T) {
 		var out strings.Builder
 		p := &platform.Platform{Env: env, Err: &out, Handed: "x." + base64.RawURLEncoding.EncodeToString([]byte(claims)) + ".y"}
 		app := &cli.App{In: strings.NewReader(""), Out: &out, Err: &out, Platform: p, HandWritten: Commands, Store: &index.Store{Platform: p, Dir: t.TempDir()}}
-		app.Run(context.Background(), []string{"wait", "--event", "X", "--work", "qits-1"})
+		line := []string{"wait", "--event", "X"}
+		if !strings.Contains(want, "/desks/") { // whose waits take no item
+			line = append(line, "--work", "qits-1")
+		}
+		app.Run(context.Background(), line)
 		if asked := s.Asked(); !slices.ContainsFunc(asked, func(a string) bool { return strings.HasPrefix(a, "POST "+want) }) {
 			t.Error(claims, asked)
 		}
