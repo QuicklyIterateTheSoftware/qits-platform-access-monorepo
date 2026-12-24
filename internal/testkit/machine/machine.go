@@ -22,6 +22,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
 // Machine is one workstation.
@@ -211,7 +213,7 @@ type Result struct {
 func (m *Machine) Command(args ...string) *exec.Cmd {
 	command := exec.Command(m.Program, args...)
 	command.Dir = m.Path("home")
-	if folder := os.Getenv("GOCOVERDIR"); folder != "" {
+	if folder := testkit.CoverFolder(m.t); folder != "" {
 		command.Env = append(command.Env, "GOCOVERDIR="+folder)
 	}
 	for name, value := range m.Env {

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -30,15 +31,20 @@ func newHelperWorld(t *testing.T, left time.Duration, env ...string) *helperWorl
 	w.idp.AnyClient = true
 	config := testkit.SignIn(t, w.idp.URL+"/idp", left, time.Hour)
 	w.env = append([]string{"HOME=" + w.home, "XDG_CONFIG_HOME=" + config, "PATH=" + os.Getenv("PATH"), "TZ=UTC",
-		"QITS_AUTO_UPDATE=off", "GOCOVERDIR=" + os.Getenv("GOCOVERDIR"), "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0", "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@b", "GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@b"}, env...)
+		"QITS_AUTO_UPDATE=off", "GIT_CONFIG_NOSYSTEM=1", "GIT_TERMINAL_PROMPT=0", "GIT_AUTHOR_NAME=a", "GIT_AUTHOR_EMAIL=a@b", "GIT_COMMITTER_NAME=a", "GIT_COMMITTER_EMAIL=a@b"}, env...)
 	return w
 }
 
 func (w *helperWorld) config() string { return strings.TrimPrefix(w.env[1], "XDG_CONFIG_HOME=") }
 
+// environ is a copy of env for one process, with a coverage folder of its own.
+func (w *helperWorld) environ() []string {
+	return append(slices.Clone(w.env), "GOCOVERDIR="+testkit.CoverFolder(w.t))
+}
+
 func (w *helperWorld) run(stdin, program string, args ...string) (string, error) {
 	command := exec.Command(program, args...)
-	command.Env, command.Dir, command.Stdin = w.env, w.home, strings.NewReader(stdin)
+	command.Env, command.Dir, command.Stdin = w.environ(), w.home, strings.NewReader(stdin)
 	out, err := command.CombinedOutput()
 	return string(out), err
 }
@@ -164,7 +170,7 @@ func daemons(t *testing.T, first, second string) {
 	w.idp.SetLives(3)
 	daemon := exec.Command(first, "session-daemon", "--margin", "1")
 	log := &testkit.Log{}
-	daemon.Env, daemon.Stderr = w.env, log
+	daemon.Env, daemon.Stderr = w.environ(), log
 	if err := daemon.Start(); err != nil {
 		t.Fatal(err)
 	}
