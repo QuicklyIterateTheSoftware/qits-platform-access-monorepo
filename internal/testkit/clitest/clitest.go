@@ -20,6 +20,8 @@ type World struct {
 	commands []handwritten.Command
 	// Handed is the token of the MCP service's caller; "" is a workspace.
 	Handed string
+	// Shipped adds the generated commands of the shipped index.
+	Shipped bool
 }
 
 func New(t *testing.T, commands []handwritten.Command, answers ...string) *World {
@@ -30,8 +32,14 @@ func New(t *testing.T, commands []handwritten.Command, answers ...string) *World
 func (w *World) Run(stdin, line string) (out, errs string, exit int) {
 	var o, e strings.Builder
 	p := &platform.Platform{Env: w.Env(), Err: &e, Handed: w.Handed}
-	app := &cli.App{In: strings.NewReader(stdin), Out: &o, Err: &e, Platform: p, HandWritten: w.commands,
-		Store: &index.Store{Platform: p, Dir: w.t.TempDir()}}
+	store := &index.Store{Platform: p, Dir: w.t.TempDir()}
+	if w.Shipped {
+		var err error
+		if store.Shipped, err = index.Shipped(); err != nil {
+			w.t.Fatal(err)
+		}
+	}
+	app := &cli.App{In: strings.NewReader(stdin), Out: &o, Err: &e, Platform: p, HandWritten: w.commands, Store: store}
 	exit = app.Run(context.Background(), strings.Fields(line))
 	return o.String(), e.String(), exit
 }

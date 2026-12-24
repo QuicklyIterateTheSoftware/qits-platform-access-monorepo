@@ -68,21 +68,6 @@ func create(ctx context.Context, call *handwritten.Call) error {
 	return send(ctx, call, http.MethodPost, root, payload)
 }
 
-func update(ctx context.Context, call *handwritten.Call) error {
-	payload, err := rest.Payload(call, true)
-	if err != nil {
-		return err
-	}
-	if payload == nil {
-		now, err := get(ctx, call, item(call))
-		if err != nil {
-			return err
-		}
-		return printArchetypeSchema(ctx, call, now.Text("archetype"), "update")
-	}
-	return send(ctx, call, http.MethodPatch, item(call), payload)
-}
-
 // carried are the properties of an item that a transition takes along. The
 // target's schema decides which stay.
 var carried = []string{"title", "description", "status", "outcome", "ticketType", "impetus", "assignee", "assigneeType", "assigneeId", "supersededBy",
@@ -215,7 +200,8 @@ func transition(ctx context.Context, call *handwritten.Call) error {
 		}
 		return rest.Schema(call, schema, notes, from)
 	}
-	state = without(merge(state, payload), func(name string) bool { return name == "archetype" })
+	expected := func(name string) bool { return name == "expectedAssignee" || name == "expectedAssigneeId" }
+	state = without(merge(state, payload), func(name string) bool { return name == "archetype" || expected(name) })
 	if err := unnamed(now, slots, payload, state, target); err != nil {
 		return err
 	}
@@ -224,10 +210,16 @@ func transition(ctx context.Context, call *handwritten.Call) error {
 			verb(dropped, "has", "have"), safetext.Line(target), verb(dropped, "is", "are"))
 		state = without(state, func(name string) bool { return slices.Contains(dropped, name) })
 	}
+	// They are no properties of the item, so the schema of a target without an assignee has them not.
+	for _, name := range payload.Names() {
+		if expected(name) {
+			state.Set(name, payload.At(name))
+		}
+	}
 	state.Set("archetype", target)
 	body := empty()
 	body.Set(entity, state)
-	written, err := rest.Send(ctx, call, http.MethodPost, projects, root+"/transition", body)
+	written, err := rest.Send(ctx, call, http.MethodPost, projects, transitions(call), body)
 	if err != nil {
 		return err
 	}
@@ -246,6 +238,15 @@ func unnamed(item, slots, payload, state *answer.Value, target string) error {
 		"Try again, or put %q on stdin: the name of a repository of its project (`qits repositories list --project <project>`).", safetext.Line(target), slot, label(item), slot)
 }
 
+// transitions is where a transition goes. Only the caller says that it may
+// take an item from its holder.
+func transitions(call *handwritten.Call) string {
+	if call.On("overwriteAssignee") {
+		return root + "/transition?overwriteAssignee=true"
+	}
+	return root + "/transition"
+}
+
 func verb(names []string, one, many string) string {
 	if len(names) == 1 {
 		return one
@@ -258,7 +259,7 @@ func restate(ctx context.Context, call *handwritten.Call, payload *answer.Value)
 	if payload == nil {
 		return rest.SpecSchema(ctx, call, projects, http.MethodPost, root+"/transition")
 	}
-	written, err := rest.Send(ctx, call, http.MethodPost, projects, root+"/transition", payload)
+	written, err := rest.Send(ctx, call, http.MethodPost, projects, transitions(call), payload)
 	if err != nil {
 		return err
 	}

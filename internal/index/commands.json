@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-24T05:29:24Z",
+ "madeAt": "2026-12-24T09:28:33Z",
  "services": [
   {
    "service": "certificates",
@@ -4309,7 +4309,6 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"1d83ffe431a68ef494fc6a0d155c8d759300ded53674f91445a35b42fa53911f\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -7498,6 +7497,16 @@
      ],
      "args": [
       {
+       "key": "overwriteAssignee",
+       "in": "query",
+       "name": "overwriteAssignee",
+       "options": [
+        "--overwrite-assignee"
+       ],
+       "type": "boolean",
+       "description": "Give an item that somebody holds to somebody else, or to nobody, on purpose. Ask the holder first."
+      },
+      {
        "key": "qualifiedId",
        "in": "path",
        "name": "qualifiedId",
@@ -7558,7 +7567,7 @@
         ]
        },
        "expectedAssigneeId": {
-        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself.",
+        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself or sends overwriteAssignee.",
         "format": "uuid",
         "type": [
          "string",
@@ -7643,6 +7652,63 @@
      }
     },
     {
+     "command": "work schema",
+     "summary": "The JSON schema of what a write of a work item takes, for one type.",
+     "notes": [
+      "Each type has its own fields. `qits work details --entity <id>` shows an item's type."
+     ],
+     "examples": [
+      "qits work schema --archetype ticket --for update",
+      "qits work schema --archetype epic --for create"
+     ],
+     "operationId": "getWorkArchetypeSchema",
+     "method": "GET",
+     "path": "/projects/api/work/archetypes/{archetype}/schemas/{door}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "archetype",
+       "in": "path",
+       "name": "archetype",
+       "options": [
+        "--archetype"
+       ],
+       "type": "string",
+       "description": "The type of the item, in any case.",
+       "enum": [
+        "EPIC",
+        "TICKET",
+        "FEATURE",
+        "TASK",
+        "ISSUE"
+       ],
+       "required": true
+      },
+      {
+       "key": "door",
+       "in": "path",
+       "name": "door",
+       "options": [
+        "--for"
+       ],
+       "type": "string",
+       "description": "The write: create a new item, update some fields, or transition, which states the whole item (`qits work transition` and `qits work replace`).",
+       "enum": [
+        "create",
+        "update",
+        "transition"
+       ],
+       "required": true
+      }
+     ],
+     "answerType": "application/json"
+    },
+    {
      "command": "work unblock",
      "summary": "Unblock a ticket or an epic: say that what was in the way is gone and its phase can go on. Do it as soon as you know, whoever blocked it.",
      "notes": [
@@ -7704,6 +7770,240 @@
        "block.blocked",
        "block.blockSource",
        "block.blockReason"
+      ]
+     }
+    },
+    {
+     "command": "work update",
+     "summary": "Edit a work item's fields.",
+     "notes": [
+      "Reads a JSON merge patch on stdin and sends it unchanged: a property left out stays as it is, null clears it. Status and archetype are not edited here; see `qits work status` and `qits work transition`.",
+      "The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields.",
+      "The assignee is set with \"assignee\". When somebody holds the item, ask them first. Then add --overwrite-assignee to give it to somebody else, or to nobody with null.",
+      "needs is the whole list: it replaces what the item needed, and [] or null clears it.",
+      "Refusals: 400 a patch it does not take, 403 your roles or another project, 404 an item it does not know, 409 a field that the item's status freezes, or an assignee that somebody else holds, 503 the assignee could not be checked: try again."
+     ],
+     "examples": [
+      "qits work --entity qits-100 update </dev/null",
+      "echo '{\"title\":\"The log view stops at 64 KiB\"}' | qits work --entity qits-100 update",
+      "echo '{\"assignee\":\"dana\"}' | qits work update --entity qits-100",
+      "echo '{\"assignee\":null}' | qits work update --entity qits-100 --overwrite-assignee -o json",
+      "echo '{\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}' | qits work --entity qits-100 update"
+     ],
+     "operationId": "patchWork",
+     "method": "PATCH",
+     "path": "/projects/api/work/{qualifiedId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "overwriteAssignee",
+       "in": "query",
+       "name": "overwriteAssignee",
+       "options": [
+        "--overwrite-assignee"
+       ],
+       "type": "boolean",
+       "description": "Give an item that somebody holds to somebody else, or to nobody, on purpose. Ask the holder first."
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/merge-patch+json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "properties": {
+       "acceptanceCriteria": {
+        "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
+        "items": {
+         "type": "string"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "assignee": {
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent of the project; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "assigneeId": {
+        "description": "The holder by id instead of by name; goes with assigneeType.",
+        "format": "uuid",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "assigneeType": {
+        "description": "What assigneeId is the id of; goes with assigneeId.",
+        "enum": [
+         "USER",
+         "AGENT",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "description": {
+        "description": "The long-form Markdown body; null clears it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "errorIssue": {
+        "description": "A ticket's error issue: the qits-observability fingerprint (32 lower-case hex digits) it was made from; null clears it. Refused on every other archetype.",
+        "pattern": "^[0-9a-f]{32}$",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "expectedAssignee": {
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "expectedAssigneeId": {
+        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself or sends overwriteAssignee.",
+        "format": "uuid",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "impetus": {
+        "description": "A ticket's impetus; null clears it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "implementedAt": {
+        "description": "A feature's or task's implemented marker (ISO-8601 instant); null clears it. Moves only while the owning epic is READY_FOR_DEV or IMPLEMENTING. Setting it moves the item's status to IMPLEMENTED; clearing it takes an IMPLEMENTED item back to IMPLEMENTING (or READY_FOR_DEV when it was never marked implementing).",
+        "format": "date-time",
+        "type": [
+         "string",
+         "null"
+        ],
+        "x-qits-raw": true
+       },
+       "implementingAt": {
+        "description": "A feature's or task's implementing marker (ISO-8601 instant): when its implementation was started. Cannot be cleared. Moves only while the owning epic is READY_FOR_DEV or IMPLEMENTING, and moves the item's status to IMPLEMENTING when it is not already there or further. On a task it also stamps the task's feature the first time, and moves an epic still READY_FOR_DEV to IMPLEMENTING.",
+        "examples": [
+         "2022-03-10T16:15:50Z"
+        ],
+        "format": "date-time",
+        "type": "string",
+        "x-qits-raw": true
+       },
+       "inspiredBy": {
+        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "needs": {
+        "description": "What an epic, a ticket, a feature or a task waits for (qits-1903), the whole list: each entry a work item of the same project and the status it must reach. Editable at every status, outside every scope freeze; an empty array or null clears them. A transition never changes them.",
+        "items": {
+         "description": "This work waits until item reaches status: met once the item is at or past it on the walk; a DROPPED need is met by DROPPED alone.",
+         "properties": {
+          "item": {
+           "description": "The needed work item of the same project — an epic, a ticket, a feature or a task — by qualified id or UUID; never the item itself.",
+           "type": "string"
+          },
+          "status": {
+           "description": "REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE or DROPPED.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "item",
+          "status"
+         ],
+         "type": "object"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "priority": {
+        "description": "The ranking among siblings, on every archetype: higher sorts first; 0 by default, so a negative priority sorts below unranked work; then by number. Editable at every status but DONE and DROPPED (409), outside every scope freeze; null writes 0. PUT /projects/api/work/{qualifiedId}/priority ranks by drop instead.",
+        "format": "int32",
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "repositoryId": {
+        "description": "A task's repository, by name or id, in the task's project. Cannot be cleared.",
+        "type": "string"
+       },
+       "tags": {
+        "description": "The work's tags, on every archetype, the whole set: RESERVED_FOR_HUMAN marks work an agent cannot complete — a person does it and moves its status by hand, and no agent is dispatched onto it (say why in the description). CONDITION marks a condition other work waits for, not work of its own (say what closes it in the description); no agent is dispatched onto it. Editable at every status, outside every scope freeze; an empty array or null clears them. An unknown tag is a 400 naming the legal ones. A transition never changes them.",
+        "items": {
+         "enum": [
+          "RESERVED_FOR_HUMAN",
+          "CONDITION"
+         ],
+         "type": "string"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "ticketType": {
+        "description": "A ticket's type, BUG or IMPROVEMENT; MAINTENANCE marks a ticket the platform filed and will close itself, and retyping one away from it takes it over. Cannot be cleared.",
+        "type": "string"
+       },
+       "title": {
+        "description": "The label. Cannot be cleared.",
+        "type": "string"
+       }
+      },
+      "type": "object",
+      "x-qits-raw": true
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "archetype",
+       "status",
+       "outcome",
+       "blocked",
+       "unmetNeeds",
+       "tags",
+       "assignee",
+       "title",
+       "updatedAt"
       ]
      }
     }
