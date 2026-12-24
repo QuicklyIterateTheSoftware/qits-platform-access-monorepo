@@ -1,16 +1,16 @@
 ==== $ qits projects desk prompt --project 00000000-0000-4000-8000-000000000001 What is ready for dev? (exit 0)
   # a project whose front desk is running
   $ qits projects desk prompt --project 00000000-0000-4000-8000-000000000001 What is ready for dev?
-  delivered  yes
-  queued     no
+  delivered  no
+  queued     yes
   position   -
-  state      RUNNING
+  state      IDLE
   commandId  desk-command-1
 
 ==== $ qits projects desk answer --project 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits projects desk answer --project 00000000-0000-4000-8000-000000000001
   at         2026-01-01 00:00:00 UTC
-  state      RUNNING
+  state      IDLE
   commandId  desk-command-1
   sessionId  desk-session-1
 
@@ -32,8 +32,8 @@
 ==== $ qits projects agents prompt --project 00000000-0000-4000-8000-000000000001 --name ui-builder Pitch a calmer header. (exit 0)
   $ qits projects agents prompt --project 00000000-0000-4000-8000-000000000001 --name ui-builder Pitch a calmer
   header.
-  delivered  yes
-  queued     no
+  delivered  no
+  queued     yes
   position   -
   state      IDLE
   commandId  ui-builder-command-1
