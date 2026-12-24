@@ -164,6 +164,6 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)
-  # a project with workspace slots hosting agents
+  # a project with workspace slots hosting agents + a project with a frontend repository, asked for by its slug
   $ qits tui
 

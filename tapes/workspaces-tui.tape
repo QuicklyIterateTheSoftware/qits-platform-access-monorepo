@@ -1,4 +1,4 @@
-state a project with workspace slots hosting agents
+state a project with workspace slots hosting agents + a project with a frontend repository, asked for by its slug
 open workspaces list
 type /--project
 see /--project
