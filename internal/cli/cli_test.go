@@ -26,6 +26,7 @@ type world struct {
 	spec    string // served; "" is a 404
 	answer  http.HandlerFunc
 	calls   []string // but for the spec
+	fetches int      // of the spec
 	spawned []string
 
 	hand     []handwritten.Command
@@ -49,6 +50,7 @@ func newWorld(t *testing.T) *world {
 		answer:  func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"id":1}`) }}
 	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/parts/q/openapi" {
+			w.fetches++
 			if w.spec == "" {
 				rw.WriteHeader(404)
 			}
@@ -146,6 +148,64 @@ func TestANewCommand(t *testing.T) {
 	w.spec = ""
 	w.want("cached", w.run("", "shelves", "all"), 0, "id  1\n", "")
 	w.want("gone", w.run("", "shelves", "list"), 2, "", "Unmatched argument at index 1: 'list'\nUsage: qits shelves ")
+}
+
+// An option that the service added after the shipped part was made works at
+// the first try; a wrong one is still wrong, after one read of the spec.
+func TestANewOption(t *testing.T) {
+	w := newWorld(t)
+	w.spec = strings.Replace(w.spec, "        - { name: id, in: path, required: true, schema: { type: string } }\n      responses: { \"200\": { content: { text/plain",
+		"        - { name: id, in: path, required: true, schema: { type: string } }\n        - { name: since, in: query, schema: { type: string } }\n      responses: { \"200\": { content: { text/plain", 1)
+	w.spec = strings.Replace(w.spec, "args: { id: { position: 1, label: part id } } }", "args: { id: { position: 1, label: part id }, since: {} } }", 1)
+	w.answer = func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "line\n") }
+	w.want("new", w.run("", "parts", "log", "7", "--since", "5"), 0, "line\n", "")
+	if fmt.Sprint(w.calls) != "[GET /parts/api/parts/7/log?since=5]" || w.fetches != 1 {
+		t.Error(w.calls, w.fetches)
+	}
+	w.cache = t.TempDir() // nothing cached, so the next line reads the spec again
+	w.fetches = 0
+	w.want("bogus", w.run("", "parts", "log", "7", "--bogus"), 2, "", "Unknown option: '--bogus'\n")
+	if w.fetches != 1 || len(w.calls) != 1 {
+		t.Error(w.fetches, w.calls)
+	}
+}
+
+func TestANewOptionWithoutASpec(t *testing.T) {
+	w := newWorld(t)
+	w.spec = ""
+	w.want("no spec", w.run("", "parts", "log", "7", "--since", "5"), 2, "", "Unknown options: '--since', '5'\n")
+	if len(w.calls) > 0 {
+		t.Error(w.calls)
+	}
+}
+
+// Help reads nothing from the network, but it tells the background that the
+// part may be old.
+func TestHelpStartsARefresh(t *testing.T) {
+	w := newWorld(t)
+	if code := w.run("", "parts", "log", "-h"); code != 0 || !strings.HasPrefix(w.out, "Usage: qits parts log") || w.err != "" {
+		t.Error(code, w.out, w.err)
+	}
+	if fmt.Sprint(w.spawned) != "[refresh-commands! parts]" || w.fetches != 0 {
+		t.Error(w.spawned, w.fetches)
+	}
+	w.run("", "parts", "log", "-h")
+	if fmt.Sprint(w.spawned) != "[refresh-commands! parts]" {
+		t.Error("again:", w.spawned)
+	}
+}
+
+// What the spec does not say needs no read of it.
+func TestAnUnknownOptionOfAHandWrittenCommand(t *testing.T) {
+	w := newWorld(t)
+	w.hand = []handwritten.Command{{
+		Command: index.Command{Command: "parts log", Summary: "Written in Go", NoOutput: true},
+		Run:     func(context.Context, *handwritten.Call) error { return nil },
+	}}
+	w.want("unknown", w.run("", "parts", "log", "--bogus"), 2, "", "Unknown option: '--bogus'\n")
+	if w.fetches != 0 {
+		t.Error(w.fetches)
+	}
 }
 
 func TestOutOfStep(t *testing.T) {

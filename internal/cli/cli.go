@@ -82,12 +82,28 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		tree, clashes = a.tree(a.Store.RefreshAll(limited))
 		cancel()
 		line, err = tree.Parse(args)
+	} else if errors.As(err, &usage) && usage.Unmatched && usage.Node.Command != nil && !a.writtenInGo(usage.Node.Command) {
+		// The command is known, so the service may have given it an option
+		// since the part was read: read that one service again, once. If it
+		// cannot be read, the line was wrong as it stood.
+		limited, cancel := context.WithTimeout(ctx, refreshTimeout)
+		part, failed := a.refresh(limited, usage.Node.Command.Service)
+		cancel()
+		if failed == nil {
+			tree, clashes = a.tree(withPart(a.Store.Parts(), part))
+			line, err = tree.Parse(args)
+		}
 	}
 	if err != nil {
 		return a.fail(err)
 	}
 	switch {
 	case line.Help:
+		// A command whose help is read may have changed: the refresh runs in
+		// the background, and the help itself stays instant.
+		if c := line.Node.Command; c != nil && !a.writtenInGo(c) && a.Spawn != nil && a.Store.Due(c.Service) {
+			a.Spawn(refreshCommand, c.Service)
+		}
 		line.Node.Help(a.Out)
 		return 0
 	case line.Version:
@@ -158,6 +174,31 @@ func (a *App) handWritten(line *command.Line) *handwritten.Command {
 		}
 	}
 	return nil
+}
+
+// writtenInGo says whether a command is one written in Go: its service's spec
+// has nothing to say about it.
+func (a *App) writtenInGo(c *index.Command) bool {
+	return slices.ContainsFunc(a.HandWritten, func(h handwritten.Command) bool { return h.Command.Command == c.Command })
+}
+
+// refresh reads a service's spec again.
+func (a *App) refresh(ctx context.Context, service string) (index.Part, error) {
+	if a.Refresh != nil {
+		return a.Refresh(ctx, service)
+	}
+	part, _, err := a.Store.Refresh(ctx, service)
+	return part, err
+}
+
+// withPart puts a part just read in place of its service's, since the cache
+// that holds it may be none.
+func withPart(parts []index.Part, part index.Part) []index.Part {
+	if i := slices.IndexFunc(parts, func(p index.Part) bool { return p.Service == part.Service }); i >= 0 {
+		parts[i] = part
+		return parts
+	}
+	return append(parts, part)
 }
 
 func (a *App) tree(parts []index.Part) (*command.Node, []index.Clash) {
@@ -294,14 +335,7 @@ func (a *App) outOfStep(ctx context.Context, c *index.Command, err error) error 
 	}
 	ctx, cancel := context.WithTimeout(ctx, refreshTimeout)
 	defer cancel()
-	refresh := a.Refresh
-	if refresh == nil {
-		refresh = func(ctx context.Context, service string) (index.Part, error) {
-			part, _, err := a.Store.Refresh(ctx, service)
-			return part, err
-		}
-	}
-	part, failed := refresh(ctx, c.Service)
+	part, failed := a.refresh(ctx, c.Service)
 	if failed != nil {
 		return err
 	}
