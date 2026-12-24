@@ -34,6 +34,9 @@ type Part struct {
 	Service     string `json:"service"` // its host name, such as orchestrator
 	SpecVersion string `json:"specVersion"`
 	ETag        string `json:"etag,omitempty"`
+	// MadeAt is when cmd/commandindex read the spec. A shipped part without it
+	// has the date of the index, and a part read at run time has none.
+	MadeAt time.Time `json:"madeAt,omitzero"`
 	// Groups describe the words above the commands ("orchestrator").
 	Groups   map[string]Group `json:"groups,omitempty"`
 	Commands []Command        `json:"commands"`

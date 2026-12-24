@@ -110,6 +110,8 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
   folder there.
 - **The index:** sign in, run `go run ./cmd/commandindex`, commit `commands.json`. The build only
   reads it. At run time a newer part from `~/.cache/qits/commands` replaces a service's shipped part.
+  Each part has a `madeAt`: when its spec was read. A run that finds no difference writes nothing; else every
+  part gets the new date. A part without one counts with the date of the file.
 - **Parsing is our own**, not the library's `Action.Parse`: messages and exit codes are those of the Java CLI, and
   the index holds no `Action`.
 - **Output:** the answer goes to stdout, everything said about it to stderr. A pipe gets full cells
@@ -241,6 +243,12 @@ use it, with their own bearer.
   top of the command's own timeout.
 - **Telemetry** is behind the build tag `telemetry`, which only the image sets: the exporters add
   8 MB and 1 ms to every start of the CLI.
+- **An old index is noticed** (`drift.go`): after each refresh the server compares the live commands with
+  the shipped index. Texts and commands written in Go do not count. The gauge `qits.cli.index.drift.age` is
+  the age in days of the oldest shipped part that differs, 0 when none does, and
+  `qits.cli.index.drift.commands` counts the commands of each service. The log names them. The rule
+  `command-index-age` in `.config/qits/observability.yml` opens an issue after 7 days: write the index
+  again, and release.
 - **Deployment:** `.config/qits/deployments.yml`, from the image's target `service`.
 - **Try it:** `QITS_DOMAIN=<domain> QITS_HTTP_ADDR=127.0.0.1:8080 go run ./cmd/qits mcp`. Test it
   with `go test -race ./internal/mcpserver`.

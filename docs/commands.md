@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 255 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 257 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 86 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 347 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 349 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -398,6 +398,8 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `targets update` | `PATCH /system/api/targets/{id}` | - | none | no | the spec has the words: `none` sends null, on and off a boolean, a blank `--description` clears it; a call that changes nothing is refused before sending; `--name` renames the target, whose id stays | write | generated | written in Go until qits-5029 |
 | `targets recalculate` | `POST /system/api/targets/{id}/slots/recalculate` | - | none | no | - | write | generated | the service takes the name |
 | `targets reset-mirror` | `POST /system/api/targets/{id}/node-mirror/reset` | - | none | no | - | write | generated | the mirror is an enum, in any case |
+| `targets mirror-image set` | `PUT /system/api/targets/{id}/mirror-image` | `--image` is the body's nodeMirrorImage | none | no | - | write | generated | the service takes the name |
+| `targets mirror-image clear` | `DELETE /system/api/targets/{id}/mirror-image` | - | none | no | - | write | generated | the service takes the name |
 | `targets greenlight` | `POST /system/api/targets/{id}/greenlight` | - | none | no | - | write | generated | the service takes the name |
 | `targets healthcheck` | `POST /system/api/targets/{id}/healthcheck` | - | none | no | - | write | generated | the service takes the name |
 | `targets login-check` | `GET /system/api/targets`, or `GET /system/api/targets/{id}` with `--target` (polled); `POST /system/api/targets/{id}/login-check` per target | without `--target` each connected target that can run a workspace or a desk; `--timeout` is a client-side limit | none | yes: a list with id, name, result, detail and login per target | exit 1 when a target gave no new login state | write | hand-written | asks several targets and waits for their results; generated until qits-4998 |

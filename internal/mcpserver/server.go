@@ -54,8 +54,16 @@ type server struct {
 
 	offer atomic.Pointer[offer]
 
+	// shipped is the index of this release. The live parts replace it in offer.
+	shipped index.Index
+	// drifts is how the live parts differ from it. Nil until all services were
+	// refreshed once. The exporter reads it.
+	drifts atomic.Pointer[[]index.Drift]
+
+	// refreshing guards what is below.
 	refreshing sync.Mutex
 	checked    map[string]time.Time
+	logged     string // the differences last logged
 }
 
 // offer is what one state of the index serves.
@@ -67,7 +75,7 @@ type offer struct {
 }
 
 func newServer(name, version string, env platform.Env, shipped index.Index, hand []handwritten.Command, log *slog.Logger) *server {
-	s := &server{name: name, version: version, env: env, hand: hand, log: log,
+	s := &server{name: name, version: version, env: env, hand: hand, log: log, shipped: shipped,
 		slots: make(chan struct{}, maxCalls), checked: map[string]time.Time{}}
 	s.serve(shipped.Services)
 	return s
@@ -229,6 +237,7 @@ func (s *server) refreshAll(ctx context.Context) {
 		return
 	}
 	s.serve(store.RefreshAll(ctx))
+	s.compare()
 }
 
 // refreshOne reads one service's spec again, after a 404.
@@ -254,6 +263,9 @@ func (s *server) refreshOne(ctx context.Context, service string) (index.Part, er
 		if err == nil && (fresh.ETag != part.ETag || fresh.ETag == "") {
 			parts[i] = fresh
 			s.serve(parts)
+			if s.drifts.Load() != nil {
+				s.compare()
+			}
 		}
 		return fresh, err
 	}

@@ -7,7 +7,6 @@
   request.state          READY
   request.approvalState  APPROVED
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   request.detail         -
 
@@ -19,7 +18,6 @@
   request.state          REJECTED
   request.approvalState  DECLINED
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   request.detail         Declined by a-person: The migration drops a column still read.
 
@@ -33,7 +31,6 @@
   request.state          FOLDED
   request.approvalState  NOT_REQUIRED
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   request.detail         Waiting for the build of fdc11df77b to start.
 
@@ -57,7 +54,6 @@
   request.state          REJECTED
   request.approvalState  -
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   request.detail         The build of a1b2c3d4e5 failed (MEMORY): build/npm test failed: The kernel stopped the
   step: it used more than 2048 MB.

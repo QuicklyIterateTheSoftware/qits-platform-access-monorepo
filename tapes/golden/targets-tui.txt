@@ -31,7 +31,7 @@
    │   list                  Every target, by name: its connection, version, slots, release memory, login, qua │
    │   login-check           Check the logins of the targets now: each target's runner reads its claude and ki │
    │   maintenance           A target's maintenance windows. While a window holds a target, it is granted no n │
-   │   recalculate           Work a target's slots total out again now, from its memory, the operator's slots  │
+   │   mirror-image          Pin one target's node mirror to an image of its own, instead of the version the s │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits targets
