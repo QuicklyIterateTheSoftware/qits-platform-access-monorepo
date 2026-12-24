@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 249 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 253 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 343 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 347 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -133,6 +133,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `work list` | `GET /projects/api/projects/{project}/work`; `GET /workspaces/api/agents/me` (`--assigned-to-me`, or no `--project` with `--unassigned`) | `--by-priority` sends order=priority; `--assigned-to-me` sends assignee=`<own name>`, active=true and the own project; `--project` may be left out for an agent | none | only with `--outcome`: entities filtered again, with no effect because the service filters too | a 404 of agents/me is reworded, exit 2; table: columns appear only when used | read | hand-written | which project, and which other options, depends on the caller, whom qits-workspaces knows; a filter for "me" would need an operation of its own in the service |
+| `work orphaned` | `GET /projects/api/projects/{project}/work/orphaned` | - | none | no | - | read | generated | - |
 | `work details` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}/comments`; `GET /projects/api/work/{qualifiedId}/children`; `GET /projects/api/projects/{project}/work?supersededBy=` | - | none | yes: `{entity, comments, children, supersedes}` built from four answers | stderr note and no "supersedes" when the fourth call fails; table: sections | read | hand-written | four answers in one, shown as sections with the description and the comments: the format has no nested text, so a generated screen would lose them |
 | `work create` | `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` is written into the stdin body; refused when the body names another one | json; empty prints the schema of that archetype from the service | no | the usage text is printed with the schema; table: more than plain columns | write | hand-written | empty stdin calls a second operation chosen by `--archetype`, and option and body are checked against each other. Sending alone would be generated |
 | `work update` | `PATCH /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}` and `GET /projects/api/work/archetypes/{archetype}/schemas/update` (empty stdin) | sent as application/merge-patch+json | json; empty prints the schema for the item's archetype | no | usage text with the schema; table: more than plain columns | write | hand-written | empty stdin reads the item, then its archetype's schema. Sending alone would be generated |
@@ -254,6 +255,9 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `deployments settings preview` | `GET /deployments/api/settings/preview/{application}/{environment}` | - | none | no | the service writes the lines, with secrets masked, as the field `text` | read | generated | - |
 | `deployments requests approve` | `POST /deployments/api/deployment-requests/{id}/approve` | - | none | no | - | write | generated | - |
 | `deployments requests decline` | `POST /deployments/api/deployment-requests/{id}/decline` | - | none | no | - | write | generated | - |
+| `deployments endpoints list` | `GET /deployments/api/endpoints` | - | none | no | the JSON also has the refused files and whether the open ports are known | read | generated | - |
+| `deployments endpoints approve` | `POST /deployments/api/endpoints/{id}/approve` | `--endpoint` is id | none | no | - | write | generated | only a person can: HTTP 403 for an agent and a desk |
+| `deployments endpoints refuse` | `POST /deployments/api/endpoints/{id}/refuse` | `--endpoint` is id | none | no | - | write | generated | only a person can: HTTP 403 for an agent and a desk |
 | `deployments rollback` | `POST /deployments/api/applications/{applicationId}/rollback` | - | none | no | - | write | generated | - |
 | `deployments redeploy` | `POST /deployments/api/applications/{applicationId}/redeploy` | - | none | no | - | write | generated | - |
 | `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | - |
