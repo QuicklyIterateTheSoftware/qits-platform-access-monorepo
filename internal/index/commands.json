@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-24T04:51:15Z",
+ "madeAt": "2026-12-24T05:29:24Z",
  "services": [
   {
    "service": "certificates",
@@ -14273,7 +14273,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"c4f436be83e41cb560c38ac02592f1f6c9232997c0e7cf9161f594545ccc8c56\"",
+   "etag": "\"a0f990e15c3109e10cae5c48f32f460ea0439b3d435939260f10aff091676e45\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -15166,7 +15166,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is held for (qits-123, or its id): an EPIC or a TICKET. Only a project's long-running agent holds a wait for an item, and always for one. Default: `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -15261,7 +15261,7 @@
     },
     {
      "command": "wait list",
-     "summary": "The holder's waits: id, state, event (none for a timer), label, when it was declared, when it times out and, for a BROKEN wait, why. WORK is the item a project's long-running agent holds it for.",
+     "summary": "The holder's waits: id, state, event (none for a timer), label, when it was declared, when it times out and, for a BROKEN wait, why. WORK is the item an agent holds it for.",
      "notes": [
       "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
      ],
@@ -15328,7 +15328,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "Only the waits held for this work item (qits-123, or its id). Only a project's long-running agent holds waits for an item; any other holder's list is not narrowed."
+       "description": "Only the waits held for this work item (qits-123, or its id). A desk holds none for an item: HTTP 400."
       }
      ],
      "answerType": "application/json",
@@ -15433,7 +15433,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is held for (qits-123, or its id): an EPIC or a TICKET. Only a project's long-running agent holds a wait for an item, and always for one. Default: `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -15548,7 +15548,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is held for (qits-123, or its id): an EPIC or a TICKET. Only a project's long-running agent holds a wait for an item, and always for one. Default: `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
