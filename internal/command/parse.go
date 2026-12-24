@@ -33,6 +33,9 @@ type UsageError struct {
 	Node    *Node
 	// Unknown: the words name no command.
 	Unknown bool
+	// Unmatched: the command is known, but a word or an option of the line is
+	// not. The service may have added it since the part was read.
+	Unmatched bool
 }
 
 func (e *UsageError) Error() string { return e.Message }
@@ -52,7 +55,7 @@ func (n *Node) Parse(args []string) (*Line, error) {
 	}
 	if node.Command == nil {
 		if len(p.unmatched) > 0 {
-			return nil, &UsageError{p.unmatchedMessage(), node, !isOption(p.unmatched[0].text)}
+			return nil, &UsageError{Message: p.unmatchedMessage(), Node: node, Unknown: !isOption(p.unmatched[0].text)}
 		}
 		return nil, p.usage("Name a command.")
 	}
@@ -359,7 +362,7 @@ func (p *parser) finish() error {
 	}
 	p.line.Missing = missing
 	if len(p.unmatched) > 0 {
-		return p.usage("%s", p.unmatchedMessage())
+		return &UsageError{Message: p.unmatchedMessage(), Node: p.line.Node, Unmatched: true}
 	}
 	for i := range command.Args {
 		arg := &command.Args[i]
