@@ -379,6 +379,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 	}
 	load()
 	a.crew.look(ctx)
+	a.crew.loadHarnesses(ctx)
 	reload := time.NewTimer(reloadEvery)
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
@@ -451,6 +452,10 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			if !slices.Equal(before, a.source.pushes) {
 				load()
 			}
+			paint()
+		case harnesses := <-a.crew.harnessesLoaded():
+			a.crew.harnesses = harnesses
+			a.gather(a.crew.all, false)
 			paint()
 		case next := <-a.crew.opened():
 			if next.try != a.crew.try { // the person has chosen another one since
@@ -722,6 +727,8 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.detached = true
 			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
+		case t.key == "escape" && a.head.subOpen: // closes the harness submenu back to the agent list
+			a.head.subOpen = false
 		case t.key == "escape" && a.head.open != noTile: // it closes the list, and does not interrupt the harness
 			a.head.open = noTile
 		case a.head.open != noTile:
@@ -766,9 +773,30 @@ func (a *agent) tellDrafts() {
 
 // choose takes a key for the list.
 func (a *agent) choose(ctx context.Context, t token) {
+	if a.head.open == agentTile && a.head.subOpen {
+		switch t.key {
+		case "up":
+			a.head.move(-1)
+		case "down":
+			a.head.move(1)
+		case "home":
+			a.head.move(-1 << 20)
+		case "end":
+			a.head.move(1 << 20)
+		case "left":
+			a.head.subOpen = false
+		case "enter":
+			a.pickHarness(ctx, a.head.subSelected)
+		}
+		return
+	}
 	if a.head.open == agentTile {
 		if n := digit(t.raw); n > 0 {
 			a.pick(ctx, n-1)
+			return
+		}
+		if t.key == "right" && a.head.selected == len(a.crew.agents) && a.head.selected < len(a.head.crew) && len(a.crew.harnesses) > 0 {
+			a.openHarnessMenu(a.head.selected)
 			return
 		}
 		if t.key == "delete" {
@@ -842,6 +870,8 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 				a.enter(ctx, spot.entry)
 			} else if spot.row == 1 && spot.tile == agentTile {
 				a.showCrew(ctx)
+			} else if spot.tile == agentTile && spot.sub {
+				a.pickHarness(ctx, spot.entry)
 			} else if spot.tile == agentTile {
 				a.pick(ctx, spot.entry)
 			} else if spot.row == 1 {
