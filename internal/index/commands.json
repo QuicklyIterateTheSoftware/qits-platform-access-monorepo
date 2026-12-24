@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-24T10:35:28Z",
+ "madeAt": "2026-12-24T10:53:42Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"9d90e6df227816c24f9e3c2711e93a535a784f45da1b2afcadabf562809f1b13\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
    "etag": "\"88b59789ce8079ba33cf0f1c4f9353f0c70b3a03437f041ea6998e7372f016e7\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1115,7 +1115,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1180,14 +1180,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"4d24e2e06e3fb2c3faa74cfc3f2826433fc0fc58069ff0d65675da327ec946aa\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"65722ef5e11802dee36173cd9a9ca40e5e3e379f8a98de8cd43479e6163cbf57\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "commands": [
     {
      "command": "events names",
@@ -1256,8 +1256,8 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"865870ef431365153aed9ca991c3da9e947ec73284b0cb7b469621b9f89f93b3\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "etag": "\"6eca6adaa138a92c6b7a05fb4d53546d125a7f2b8dc3f4ca02c6027298bf613c\"",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2199,7 +2199,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"a185491e302a6a42bafff31362ab9f8a5a01f345dfa015708b7d84201487bd7e\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2399,7 +2399,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"d5936cd4c3719d9b0cad35db297a5e08e97a9065c09c150b403373a28313f9b8\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3101,7 +3101,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3302,7 +3302,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"590f7781da29c92ed3da65dfa9cc2b0263e72f0dd3b1a0826560b85ac4ccedda\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -3938,7 +3938,7 @@
    "service": "onboarding",
    "specVersion": "1",
    "etag": "\"53ba17c809380b55c4a1c536f9ddf082649aa3aa158012c996363d680cdcc91c\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -4126,7 +4126,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -4334,8 +4334,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"c541d275b1d6d80133f2c169451302a8a2ad7a6d0eb2410fe7c3cc098423d8e6\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "etag": "\"c89a065b4b753e9562a0c73581443a537c1feb342f9f7131dc2c09c56c6a9667\"",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -4373,7 +4373,7 @@
      ]
     },
     "projects": {
-     "summary": "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, wrapper-closings shows where its VERIFIED tickets' wrapper closings stand, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do, agent-sessions lists the agent sessions one's desk container ran."
+     "summary": "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, wrapper-closings shows where its VERIFIED tickets' wrapper closings stand, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do."
     },
     "projects agents": {
      "summary": "A project's named agents: list shows them, prompt types a turn into one's kept session, answer shows that session's last answer.",
@@ -8040,7 +8040,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"dbf3739c9539ec283c64454e9f553dc172778593748dd6bd240170c9952bcb54\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -8568,7 +8568,7 @@
    "service": "release",
    "specVersion": "planned",
    "etag": "\"5d854eb7468629ff4cdcc5d7ee3c179c5424d1a7b715e41169e88688db4a1d6d\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -11580,14 +11580,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"701a09249c36516841bb38ba26d62a8861d3d182696e91b89c476cc5a382bf78\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "etag": "\"fe7ccf6d97300d2ad4c2af179fe1f9cbfd49573650a98a54513883b37d62d27f\"",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -11658,6 +11658,12 @@
     },
     "targets maintenance schedule": {
      "summary": "A target's recurring maintenance windows: on the given days of the week, from a start to an end time in a time zone. A scheduled window always drains: running leases finish, and nothing new is granted while it holds."
+    },
+    "targets mirror-image": {
+     "summary": "Pin one target's node mirror to an image of its own, instead of the version the service pins for every target. `set` names the image; `clear` returns the target to the service pin. A connected runner is told before the command answers: it pulls the image and then replaces the mirror container once, on the same volumes. A target with no runner connected takes it at its runner's next hello. `qits targets show` shows the effective pin: its version, its image and its source, TARGET for the target's own image and SERVICE for the service pin.",
+     "notes": [
+      "The image must be a tag of a node mirror's repository at the service pin's registry: <registry>/qits/qits-mirror-node:<tag> (the Java mirror) or <registry>/qits/qits-mirror-node-go:<tag> (the Go one)."
+     ]
     },
     "targets runner-image": {
      "summary": "Pin one target's runner to an image of its own, instead of the version the service pins for every target. `set` names the image; `clear` returns the target to the service pin. A connected runner on another version is drained (no new leases) and told to upgrade to the image before the command answers; a target with no runner connected takes it at its runner's next hello. `qits targets show` shows the effective pin: its version, its image and its source, TARGET for the target's own image and SERVICE for the service pin.",
@@ -13592,6 +13598,104 @@
      }
     },
     {
+     "command": "targets mirror-image clear",
+     "summary": "Clear a target's own node mirror image: it follows the service pin again. Its runner replaces the mirror container once, on the same volumes, when it runs another image. Clearing a target that has no image of its own changes nothing and answers the same.",
+     "examples": [
+      "qits targets mirror-image clear --target lab",
+      "qits targets mirror-image clear --target lab -o json"
+     ],
+     "operationId": "clearTargetMirrorImage",
+     "method": "DELETE",
+     "path": "/system/api/targets/{id}/mirror-image",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "id",
+       "nodeMirrorImage",
+       "nodeMirrorPin.version",
+       "nodeMirrorPin.source",
+       "nodeMirrorPin.image"
+      ]
+     }
+    },
+    {
+     "command": "targets mirror-image set",
+     "summary": "Pin a target's node mirror to an image of its own. Its runner pulls the image and then replaces the mirror container once, on the same volumes. Setting the image the target already has replaces nothing.",
+     "notes": [
+      "`qits targets mirror-image clear` returns the target to the service pin.",
+      "Builds that read through the mirror while it is replaced may fail: switch in a quiet moment, such as `qits targets maintenance start`."
+     ],
+     "examples": [
+      "qits targets mirror-image set --target lab --image registry.example/qits/qits-mirror-node-go:2026.1224.33746"
+     ],
+     "operationId": "setTargetMirrorImage",
+     "method": "PUT",
+     "path": "/system/api/targets/{id}/mirror-image",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.nodeMirrorImage",
+       "in": "body",
+       "name": "nodeMirrorImage",
+       "options": [
+        "--image"
+       ],
+       "type": "string",
+       "description": "A full image reference of a node mirror's repository, <registry>/qits/qits-mirror-node:<tag> (the Java mirror) or <registry>/qits/qits-mirror-node-go:<tag> (the Go one). A digest, another registry or another repository is refused",
+       "required": true
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--target"
+       ],
+       "type": "string",
+       "description": "The target's name.",
+       "required": true,
+       "completes": "targets list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "name",
+       "id",
+       "nodeMirrorImage",
+       "nodeMirrorPin.version",
+       "nodeMirrorPin.source",
+       "nodeMirrorPin.image"
+      ]
+     }
+    },
+    {
      "command": "targets recalculate",
      "summary": "Work a target's slots total out again now, from its memory, the operator's slots setting and what its runner reported, and print the target as `qits targets show` does. The service does this itself on the runner's hello, on a memory report that moved, on an update and at every boot; this is for when a slot type's price (its last charge there) has moved since. A total that moves is sent to the target's runner and may grant leases that were waiting.",
      "notes": [
@@ -13691,6 +13795,10 @@
        "runnerPin.version",
        "runnerPin.source",
        "runnerPin.image",
+       "nodeMirrorImage",
+       "nodeMirrorPin.version",
+       "nodeMirrorPin.source",
+       "nodeMirrorPin.image",
        "createdAt",
        "capabilities"
       ]
@@ -13860,7 +13968,7 @@
     },
     {
      "command": "targets show",
-     "summary": "Show one target in full: its connection, slots, logins, quarantine, health, memory, release memory, node mirrors, host cleanup scope, maintenance and runner image.",
+     "summary": "Show one target in full: its connection, slots, logins, quarantine, health, memory, release memory, node mirrors, host cleanup scope, maintenance, runner image and node mirror image.",
      "notes": [
       "The slots total is the smaller of the slots setting and what the memory holds, else what the runner reported; slots.source says which.",
       "loginCommand and kimiLoginCommand sign its credential volume in. They are empty until a login state has arrived on its current connection: `qits targets sign-in` names that.",
@@ -13963,6 +14071,10 @@
        "runnerPin.version",
        "runnerPin.source",
        "runnerPin.image",
+       "nodeMirrorImage",
+       "nodeMirrorPin.version",
+       "nodeMirrorPin.source",
+       "nodeMirrorPin.image",
        "createdAt",
        "capabilities"
       ]
@@ -14413,7 +14525,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"5cf9aa8cca6ef2ce7eecdcbe3ee9b274b53c66d4eedb6c075d45cf9b54527142\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -14596,7 +14708,7 @@
    "service": "workspaces",
    "specVersion": "0",
    "etag": "\"0a95a9162f3f7f29bda25d334bd3b5b1ac5e8e077363534657beaa19d6b3cd0e\"",
-   "madeAt": "2026-12-24T10:35:28Z",
+   "madeAt": "2026-12-24T10:53:42Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",

@@ -154,11 +154,11 @@ func TestTheHead(t *testing.T) {
 	if got := plain(h.render(50, 30)); got != " adhoc-a   F1 1 work   F2 0 rr" {
 		t.Errorf("%q", got)
 	}
-	h.toggle(workTile, false)
+	h.toggle(workTile)
 	want := " adhoc-a   F1 1 work   F2 0 rr\n" +
-		"  qits-1   IMPLEMENTING  a title that is much lon…\n" +
+		"▸ qits-1   IMPLEMENTING  a title that is much lon…\n" +
 		"  qits-20  DONE          a title that is much lon…\n" +
-		"── click an id to open it · Esc back ─────────────"
+		"── ↑↓ choose · Enter or a click opens it · Space …"
 	if got := plain(h.render(50, 30)); got != want || h.height != 4 {
 		t.Errorf("%s", got)
 	}
@@ -168,16 +168,15 @@ func TestTheHead(t *testing.T) {
 	if spot, ok := h.at(mouse{column: 25, row: 1}); !ok || spot.tile != requestTile {
 		t.Error(spot, ok)
 	}
-	h.toggle(workTile, true)
 	h.move(5)
-	if h.render(50, 30); h.selected != 1 || !h.focused {
+	if h.render(50, 30); h.selected != 1 {
 		t.Error(h.selected)
 	}
-	h.toggle(requestTile, false)
+	h.toggle(requestTile)
 	if got := plain(h.render(50, 30)); !strings.Contains(got, "No release requests yet") {
 		t.Error(got)
 	}
-	h.toggle(requestTile, false)
+	h.toggle(requestTile)
 	if h.render(50, 30); h.height != 1 {
 		t.Error("the same key closes it")
 	}
@@ -325,7 +324,7 @@ func TestTheTextsOfOthersStayOut(t *testing.T) {
 
 // Nothing of the services' texts can change the terminal.
 func TestTheHeadDrawsNoControls(t *testing.T) {
-	plain := head{name: "a", landing: "https://qits.x.eu", loaded: true, open: workTile, focused: true,
+	plain := head{name: "a", landing: "https://qits.x.eu", loaded: true, open: workTile,
 		lists: lists{work: []entry{{id: "qits-1", status: "DONE", text: "title", page: "https://qits.x.eu/1"}}}}
 	bad := plain
 	bad.lists.work = []entry{{id: "qits-1" + nasty, status: "DONE" + nasty, text: "title" + nasty, page: "https://qits.x.eu/1" + nasty}}
@@ -373,6 +372,31 @@ func TestWhichWorkHasEnded(t *testing.T) {
 	}
 }
 
+// Every list takes the arrows as soon as it is open, and no key goes to the
+// harness meanwhile. Space gives it the id and closes the list.
+func TestEveryListTakesTheArrows(t *testing.T) {
+	named := []entry{{id: "qits-1"}, {id: "qits-2"}, {id: "qits-3"}}
+	for key, tile := range map[string]int{"f1": workTile, "f2": requestTile, "f5": waitTile, "f3": agentTile, "f4": placeTile} {
+		a := &agent{input: make(chan []byte, 8), head: head{number: 1, loaded: true, lists: lists{work: named, requests: named}, waits: named, crew: named, places: named}}
+		if tile == agentTile || tile == placeTile { // these look at the platform first
+			a.head.toggle(tile)
+		} else {
+			a.press(t.Context(), []token{{key: key}})
+		}
+		a.press(t.Context(), []token{{key: "down"}, {key: "down"}, {key: "up"}, {raw: []byte("x")}, {raw: []byte("y")}})
+		if a.head.open != tile || a.head.selected != 1 || len(a.input) != 0 {
+			t.Error(key, a.head.open, a.head.selected, len(a.input))
+		}
+		if text := strings.Join(a.head.render(100, 30), "\n"); strings.Count(text, "▸") != 1 {
+			t.Error(key, text)
+		}
+		a.press(t.Context(), []token{{raw: []byte(" ")}})
+		if a.head.open != noTile || len(a.input) != 1 || string(<-a.input) != "qits-2 " {
+			t.Error(key, a.head.open, len(a.input))
+		}
+	}
+}
+
 // Esc closes an open list. Only without one does it reach the harness, which
 // it interrupts.
 func TestEscapeClosesTheList(t *testing.T) {
@@ -383,8 +407,8 @@ func TestEscapeClosesTheList(t *testing.T) {
 		if a.head.open == noTile {
 			t.Fatal(open, "opens nothing")
 		}
-		if a.press(t.Context(), escape); a.head.open != noTile || a.head.focused || len(a.input) != 0 {
-			t.Error(open, a.head.open, a.head.focused, len(a.input))
+		if a.press(t.Context(), escape); a.head.open != noTile || len(a.input) != 0 {
+			t.Error(open, a.head.open, len(a.input))
 		}
 	}
 	if a.press(t.Context(), escape); len(a.input) != 1 {

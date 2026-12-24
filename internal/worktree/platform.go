@@ -92,6 +92,9 @@ func (t *tree) assign(ctx context.Context, item workItem) error {
 	after, err := answer.Call(ctx, t.Platform, platform.Request{App: "projects", Method: http.MethodPatch,
 		Path:   answer.Path("/projects/api/work/{}", item.id),
 		Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, body)
+	if errors.As(err, &refused) && (refused.Code == platform.AssigneeChanged || refused.Code == platform.AssigneeHeld) {
+		return failure.Failedf("Somebody else took %s first; nothing was made. `qits work details --entity %s` shows who holds it.", item.id, item.id)
+	}
 	if err != nil {
 		return err
 	}

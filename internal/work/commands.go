@@ -89,28 +89,6 @@ var Commands = []handwritten.Command{
 	},
 	{
 		Command: index.Command{
-			Command: "work update",
-			Summary: "Edit a work item's fields.",
-			Notes: []string{
-				"Reads a JSON merge patch on stdin and sends it unchanged to PATCH /projects/api/work/{entity} as application/merge-patch+json: a property left out stays as it is, null clears it. Status and archetype are not edited here; see status and transition.",
-				"With nothing on stdin (a terminal, or empty) it sends nothing, looks the item up for its archetype, prints this usage and the patch's JSON schema for that archetype, served by the service at GET /projects/api/work/archetypes/{archetype}/schemas/update, and exits with 0.",
-				"needs is the whole list: it replaces what the item needed, and [] or null clears it.",
-			},
-			Examples: []string{"qits work --entity qits-100 update </dev/null", "echo '{\"title\":\"The log view stops at 64 KiB\"}' | qits work --entity qits-100 update", "echo '{\"assignee\":null}' | qits work update --entity qits-100 -o json", "echo '{\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}' | qits work --entity qits-100 update"},
-			ExitCodes: []string{
-				"The item is edited, or nothing was put in and the schema is printed.",
-				"The platform refused (for example a patch it does not take, HTTP 400, your roles or another project, HTTP 403, or an item it does not know, HTTP 404), or cannot be reached.",
-				"Used wrongly (for example no --entity, or a patch that is not a JSON object), not signed in, or the session ended.",
-			},
-			Stdin: "body", BodyType: "application/json",
-			Args: []index.Arg{
-				entity,
-			},
-		},
-		Run: update,
-	},
-	{
-		Command: index.Command{
 			Command: "work transition",
 			Summary: "Reshape a work item into another archetype (a ticket into an epic, a feature into a task, ...), keeping its id, its number and its thread.",
 			Notes: []string{
@@ -119,6 +97,7 @@ var Commands = []handwritten.Command{
 				"With --map it restates several items at once: the payload is the whole request, {\"<entity>\": <full state>, ...}, sent unchanged. Each key is a qualified id or an id, and each state names its \"archetype\" and every property the item is to keep, because a property left out is cleared. The service judges the map as one post-state and writes all of it or nothing, so a move with no legal order (a feature becomes an epic while its tasks become features under it) is one call. Nothing is created or deleted: every id must already exist. A status change to or from READY_FOR_DEV, or into started work or REFINED, is refused here; use status. --map takes no --entity and no --archetype.",
 				"{} carries the item over as it stands. membership.parent and supersededBy take a qualified id or an id. needs is no part of this door, as tags are not: write it with update, as in echo '{\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}' | qits work --entity qits-100 update.",
 				"--map with nothing on stdin prints the request's schema from the service's OpenAPI document.",
+				"An archetype without an assignee, such as FEATURE, leaves the item with no holder. When somebody holds it, ask them first, then add --overwrite-assignee.",
 			},
 			Examples: []string{"qits work --entity qits-100 transition --archetype epic </dev/null", "echo '{}' | qits work --entity qits-100 transition --archetype epic", "echo '{\"membership\":{\"parent\":\"qits-120\"}}' | qits work --entity qits-100 transition --archetype feature", "jq -n '{\"qits-101\":{archetype:\"EPIC\",title:\"Export\",status:\"REPORTED\"},\"qits-102\":{archetype:\"FEATURE\",title:\"CSV\",status:\"REPORTED\",membership:{parent:\"qits-101\"}}}' | qits work transition --map"},
 			ExitCodes: []string{
@@ -130,6 +109,7 @@ var Commands = []handwritten.Command{
 			Args: []index.Arg{
 				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Offers: []string{"EPIC", "TICKET", "FEATURE", "TASK", "ISSUE"}, Description: "The archetype to turn the item into (required without --map): EPIC, TICKET, FEATURE or TASK. Case-insensitive."},
 				{Key: "map", Options: []string{"--map"}, Type: "boolean", Description: "Send the payload as it is: a map of entity to full state, for several items at once."},
+				{Key: "overwriteAssignee", Options: []string{"--overwrite-assignee"}, Type: "boolean", Description: "Take an item from the one who holds it, on purpose. Ask the holder first."},
 				optional(entity),
 			},
 		},

@@ -62,8 +62,9 @@
   Unmatched argument at index 1: 'lease'
   Usage: qits targets [-hV] [-o=table|json] [COMMAND]
   Commands: create, delete, docker, greenlight, healthcheck, leases, list,
-    login-check, maintenance, recalculate, reset-mirror, rotate-token,
-    runner-image, show, sign-in, swarm-services, update, usage, work-volumes
+    login-check, maintenance, mirror-image, recalculate, reset-mirror,
+    rotate-token, runner-image, show, sign-in, swarm-services, update, usage,
+    work-volumes
   `qits targets --help` says more.
 
 ==== $ echo | qits tui (exit 2)

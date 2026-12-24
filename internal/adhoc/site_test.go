@@ -119,6 +119,9 @@ func TestAgentsOnOtherMachines(t *testing.T) {
 	}
 	f.mu.Unlock()
 
+	p.types("\x1bOP") // while it is open, no key gets to the agent
+	time.Sleep(50 * time.Millisecond)
+
 	// One Ctrl-C interrupts. The second one asks, the third one ends it.
 	p.types("\x03")
 	eventually(t, "the interrupt", func() bool { return strings.Count(f.got("far-1"), "\x03") == 1 })
