@@ -21,7 +21,7 @@ func table(call *handwritten.Call, items []*answer.Value) {
 		var needs []string
 		for _, need := range i.Items("needs") {
 			if !need.True("met") {
-				needs = append(needs, need.Text("qualifiedId")+"@"+need.Text("status"))
+				needs = append(needs, shortNeed(need))
 			}
 		}
 		if count := i.Int("unmetNeeds"); len(needs) == 0 && count > 0 {
@@ -35,6 +35,59 @@ func table(call *handwritten.Call, items []*answer.Value) {
 			i.Text("assignee"), i.Text("title"), i.Text("updatedAt")})
 	}
 	rest.Table(call, []string{"ID", "ARCHETYPE", "STATUS", "?BLOCKED", "?NEEDS", "?TAGS", "?ASSIGNEE", "TITLE", "UPDATED"}, rows)
+}
+
+// The kinds of a need that have no qualified id, and the state of one that
+// will never be met.
+const (
+	needBranch     = "BRANCH"
+	needDate       = "DATE"
+	needImpossible = "IMPOSSIBLE"
+)
+
+// needed names what an item waits for.
+func needed(need *answer.Value) string {
+	switch need.Text("kind") {
+	case needBranch:
+		return need.Text("project") + "/" + need.Text("repository") + ":" + need.Text("branch")
+	case needDate:
+		return answer.Dash(answer.Line(need.Text("at"))) // as every time is shown
+	}
+	return need.Text("qualifiedId") // an item or a release request
+}
+
+// shortNeed is a need in the column of the list.
+func shortNeed(need *answer.Value) string {
+	text := needed(need)
+	if need.Text("kind") != needDate {
+		text += "@" + need.Text("status")
+	}
+	if need.Text("state") == needImpossible {
+		text += " (cannot be met)"
+	}
+	return text
+}
+
+// fullNeed is a need in a line of its own.
+func fullNeed(need *answer.Value) string {
+	text := needed(need)
+	if need.Text("kind") == needDate {
+		if need.True("met") {
+			return text + " (passed)"
+		}
+		return text
+	}
+	text += " at " + need.Text("status")
+	now := need.Text("currentStatus")
+	switch {
+	case need.Text("state") == needImpossible:
+		text += " (can no longer be met: " + need.Text("reason") + ")"
+	case now != "":
+		text += " (now " + now + ")"
+	case need.Text("kind") == needBranch:
+		text += " (in no release request yet)"
+	}
+	return text
 }
 
 func label(i *answer.Value) string { return i.Text("qualifiedId") }
@@ -91,11 +144,7 @@ func show(call *handwritten.Call, i *answer.Value, comments, children, closes []
 			if need.True("met") != met {
 				continue
 			}
-			text := need.Text("qualifiedId") + " at " + need.Text("status")
-			if now := need.Text("currentStatus"); now != "" {
-				text += " (now " + now + ")"
-			}
-			fields = append(fields, name, text)
+			fields = append(fields, name, fullNeed(need))
 			name = "" // once
 		}
 	}

@@ -1,0 +1,47 @@
+==== $ qits work list --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a ticket that waits for a release
+  $ qits work list --project 00000000-0000-4000-8000-000000000001
+  ID                   ARCHETYPE  STATUS    NEEDS                    TITLE               UPDATED
+  contract-00000001-1  TICKET     REPORTED  contract-00000001/cont…  Read the new field  2026-01-01 00:00:00 UTC
+
+==== $ qits work details --entity contract-00000001-1 (exit 0)
+  $ qits work details --entity contract-00000001-1
+  TICKET contract-00000001-1
+  title        Read the new field
+  status       REPORTED
+  blocked      no
+  needs        contract-00000001/contract-service:ticket/contract-9 at LIVE (now JOINED)
+               2026-01-01 00:00:00 UTC
+               contract-service-rr-2 at FINALIZED (can no longer be met: release request contract-service-rr-2 w
+  as withdrawn)
+               contract-service-rr-4 at FINALIZED (now PENDING)
+  ticket type  BUG
+  impetus      Seeded work.
+  created by   contract-seeder
+  created      2026-01-01 00:00:00 UTC
+  updated      2026-01-01 00:00:00 UTC
+  Description:
+    (none)
+  Acceptance criteria:
+    1. It does what it says.
+  Comments: none.
+  Children (2):
+  ID                   ARCHETYPE  STATUS        TITLE       UPDATED
+  contract-00000001-2  FEATURE    IMPLEMENTED   CSV export  2026-01-01 00:00:00 UTC
+  contract-00000001-5  FEATURE    IMPLEMENTING  PDF export  2026-01-01 00:00:00 UTC
+  Closes: none.
+
+==== $ echo '{"needs": [{"releaseRequest": "contract-service-rr-4"}, {"repository": "contract-service", "branch": "ticket/contract-9"}, {"at": "2099-01-01T10:00:00+01:00"}]}' | qits work update --entity contract-00000001-1 (exit 0)
+  $ echo '{"needs": [{"releaseRequest": "contract-service-rr-4"}, {"repository": "contract-service", "branch": "
+  ticket/contract-9"}, {"at": "2099-01-01T10:00:00+01:00"}]}' | qits work update --entity contract-00000001-1
+  qualifiedId  contract-00000001-1
+  archetype    TICKET
+  status       REPORTED
+  outcome      -
+  blocked      no
+  unmetNeeds   3
+  tags         -
+  assignee     -
+  title        Read the new field
+  updatedAt    2026-01-01 00:00:00 UTC
+
