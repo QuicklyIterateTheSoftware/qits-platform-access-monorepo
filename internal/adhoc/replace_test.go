@@ -111,6 +111,7 @@ func TestAnOutdatedDaemonIsReplacedBetweenTurns(t *testing.T) {
 		t.Fatal("replaced while the person types:", n)
 	}
 	// Between two turns, once.
+	b.cloud.do(func() { b.cloud.agents["b"].Activity = "WAITING" }) // it rests for more than a minute
 	_ = os.Remove(w.file(".typing"))
 	eventually(t, "the replacement", func() bool { return b.replaced() == 1 })
 	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })

@@ -179,10 +179,12 @@ func imageAt(running, version string) (string, bool) {
 	return image, version != "" && imageForm.MatchString(running) && imageForm.MatchString(image)
 }
 
-// replaceable says that every agent is between two turns, in this lease.
+// replaceable says that every agent may be between two turns, in this lease.
+// The harness says WAITING a minute after a turn, but also of a question to the
+// person: qits-workspaces tells them apart, and refuses the replacement then.
 func replaceable(agents []placed, lease string) bool {
 	for _, one := range agents {
-		if one.Activity != "IDLE" || one.Lease != lease {
+		if one.Activity != "IDLE" && one.Activity != "WAITING" || one.Lease != lease {
 			return false
 		}
 	}
