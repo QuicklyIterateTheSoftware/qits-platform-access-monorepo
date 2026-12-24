@@ -36,7 +36,7 @@ func table(call *handwritten.Call, items []*answer.Value) {
 	rest.Table(call, []string{"ID", "ARCHETYPE", "STATUS", "?BLOCKED", "?NEEDS", "?TAGS", "?ASSIGNEE", "TITLE", "UPDATED"}, rows)
 }
 
-func label(i *answer.Value) string { return cmp.Or(i.Text("qualifiedId"), i.Text("id")) }
+func label(i *answer.Value) string { return i.Text("qualifiedId") }
 
 // state is the status, with why a dropped item was dropped.
 func state(i *answer.Value) string {
@@ -78,7 +78,11 @@ var supersededBy = map[string]string{"DUPLICATE": "?duplicate of", "RESOLVED_ELS
 // show writes one item in full: its fields, its texts, its thread, its
 // children and what it closes.
 func show(call *handwritten.Call, i *answer.Value, comments, children, closes []*answer.Value, known bool) {
-	rest.Say(call, "%s %s  (%s)", i.Text("archetype"), label(i), i.Text("id"))
+	rest.Say(call, "%s %s", i.Text("archetype"), label(i))
+	repository := "?repository"
+	if i.Text("archetype") == "TASK" { // it always has one, but its name is not always known
+		repository = "repository"
+	}
 	fields := []string{"title", i.Text("title"), "status", state(i), "?blocked", block(i)}
 	for _, met := range []bool{false, true} {
 		name := map[bool]string{false: "needs", true: "needs met"}[met]
@@ -95,9 +99,9 @@ func show(call *handwritten.Call, i *answer.Value, comments, children, closes []
 		}
 	}
 	rest.Fields(call, append(fields, "?tags", tags(i), "?ticket type", i.Text("ticketType"), "?impetus", i.Text("impetus"),
-		"?assignee", i.Text("assignee"), "?parent", i.Text("parent"), "?position", i.Text("position"),
-		"?repository", i.Text("repositoryId"), "?inspired by", cmp.Or(i.Text("inspiredByQualifiedId"), i.Text("inspiredBy")),
-		"?error issue", i.Text("errorIssue"), cmp.Or(supersededBy[i.Text("outcome")], "?superseded by"), i.Text("supersededBy"),
+		"?assignee", i.Text("assignee"), "?parent", i.Text("parentQualifiedId"), "?position", i.Text("position"),
+		repository, i.Text("repositoryName"), "?inspired by", i.Text("inspiredByQualifiedId"),
+		"?error issue", i.Text("errorIssue"), cmp.Or(supersededBy[i.Text("outcome")], "?superseded by"), i.Text("supersededByQualifiedId"),
 		"?implemented", i.Text("implementedAt"), "created by", i.Text("createdBy"), "created", i.Text("createdAt"),
 		"updated", i.Text("updatedAt"))...)
 	fmt.Fprintln(call.Out, "Description:")

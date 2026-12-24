@@ -11,11 +11,11 @@ import (
 
 const (
 	one  = "/projects/api/work/qits-1"
-	full = `{"id":"u1","qualifiedId":"qits-1","projectId":"p1","archetype":"TICKET","status":"DROPPED","outcome":"DUPLICATE","title":"First","supersededBy":"qits-9",` +
-		`"blocked":true,"blockSource":"BOTH","blockReason":"no disk","blockedBy":"qits-8","tags":["RESERVED_FOR_HUMAN"],"assignee":"dev","parent":"u0","position":2,"repositoryId":"r1",` +
+	full = `{"id":"u1","qualifiedId":"qits-1","projectSlug":"p1","archetype":"TICKET","status":"DROPPED","outcome":"DUPLICATE","title":"First","supersededByQualifiedId":"qits-9","supersededBy":"u9",` +
+		`"blocked":true,"blockSource":"BOTH","blockReason":"no disk","blockedBy":"qits-8","tags":["RESERVED_FOR_HUMAN"],"assignee":"dev","parentQualifiedId":"qits-0","parent":"u0","position":2,"repositoryName":"a-service","repositoryId":"r1",` +
 		`"description":"One\n\u001b[31mtwo","acceptanceCriteria":["it works"],"needs":[{"qualifiedId":"qits-2","status":"VERIFIED","currentStatus":"DONE","met":true},` +
 		`{"qualifiedId":"qits-3","status":"DONE","currentStatus":"REFINED","met":false},{"qualifiedId":"qits-4","status":"DONE"}],"updatedAt":"2026-01-02T03:04:05Z"}`
-	plain = `{"id":"u2","archetype":"EPIC","status":"REPORTED","title":"Second","blocked":false}`
+	plain = `{"id":"u2","qualifiedId":"qits-22","archetype":"EPIC","status":"REPORTED","title":"Second","blocked":false}`
 )
 
 // asked checks the requests of a line that must succeed.
@@ -32,8 +32,8 @@ func TestList(t *testing.T) {
 		"GET /projects/api/projects/p1/work", `{"entities":[]}`, me, `{"id":"a1","name":"developer","projectId":"p1","project":"qits"}`)
 	asked(t, w, "", "work list --project qits --archetype epic --status refined --parent qits-9 --tag x --outcome duplicate --by-priority --limit 3",
 		[]string{"GET /projects/api/projects/qits/work?archetype=EPIC&status=REFINED&parent=qits-9&outcome=DUPLICATE&tag=x&order=priority&limit=3"},
-		"ID      ARCHETYPE  STATUS               BLOCKED  NEEDS", "qits-1  TICKET     DROPPED (DUPLICATE)  yes      qits-3@DONE, qits-4@DONE  reserved for human  dev       First",
-		"u2      EPIC       REPORTED             -        -")
+		"ID       ARCHETYPE  STATUS               BLOCKED  NEEDS", "qits-1   TICKET     DROPPED (DUPLICATE)  yes      qits-3@DONE, qits-4@DONE  reserved for human  dev       First",
+		"qits-22  EPIC       REPORTED             -        -")
 	asked(t, w, "", "work list --assigned-to-me", []string{me, "GET /projects/api/projects/p1/work?assigneeId=a1&active=true"}, "Nothing to show.")
 	asked(t, w, "", "work list --unassigned", []string{me, "GET /projects/api/projects/p1/work?unassigned=true"})
 	asked(t, w, "", "work list --assignee x --project qits -o json", []string{"GET /projects/api/projects/qits/work?assignee=x"}, `"title" : "First"`, `\u001B[31m`)
@@ -67,13 +67,13 @@ func TestList(t *testing.T) {
 
 func TestDetails(t *testing.T) {
 	answers := []string{"GET " + one, full, "GET " + one + "/comments", `{"entries":[{"comment":{"id":"c1","author":"a","authorAgentOf":"qits-5","body":"x\ny"}},{"comment":{"author":"b","authorName":"Bea"}},{}]}`,
-		"GET " + one + "/children", `{"children":[` + plain + `]}`, "GET /projects/api/projects/p1/work", `{"entities":[{"id":"u5","supersededBy":"u1"},{"id":"u6","supersededBy":"other"},{"id":"u7"}]}`}
+		"GET " + one + "/children", `{"children":[` + plain + `]}`, "GET /projects/api/projects/p1/work", `{"entities":[{"qualifiedId":"qits-5","supersededByQualifiedId":"qits-1"},{"qualifiedId":"qits-6","supersededByQualifiedId":"qits-16","supersededBy":"u1"},{"qualifiedId":"qits-7"}]}`}
 	w := clitest.New(t, Commands, answers...)
 	reads := []string{"GET " + one, "GET " + one + "/comments", "GET " + one + "/children", "GET /projects/api/projects/p1/work?supersededBy=qits-1"}
-	asked(t, w, "", "work --entity qits-1 details", reads, "TICKET qits-1  (u1)\n", "status        DROPPED (DUPLICATE)\n",
+	asked(t, w, "", "work --entity qits-1 details", reads, "TICKET qits-1\n", "parent        qits-0\n", "repository    a-service\n", "!u0", "!r1", "status        DROPPED (DUPLICATE)\n",
 		"blocked       yes: no disk (by qits-8), agent waiting\n", "needs         qits-3 at DONE (now REFINED)\n              qits-4 at DONE\nneeds met     qits-2 at VERIFIED (now DONE)\n",
 		"duplicate of  qits-9\n", "Description:\n  One\n  two\n", "Acceptance criteria:\n  1. it works\n", "Comments (2):\n  -  qits-5's agent\n    x\n    y\n  -  Bea\n",
-		"Children (1):\nID  ARCHETYPE", "Closes (1):\n", "!u6")
+		"Children (1):\nID       ARCHETYPE", "Closes (1):\n", "\nqits-5 ", "!qits-6 ", "!qits-7 ")
 	out, _, _ := w.Run("", "work details --entity qits-1 -o json")
 	for _, part := range []string{"{\n  \"entity\" : {", `"comments" : [ {`, `"children" : [ {`, `"supersedes" : [ {`} {
 		if !strings.Contains(out, part) {
@@ -156,6 +156,38 @@ func TestTransition(t *testing.T) {
 	clitest.New(t, Commands).Want("{}", "work transition --entity qits-1 --archetype epic", 1, "HTTP 501")
 }
 
+// What the item has goes back readably, and never without its repository.
+func TestTransitionSendsNames(t *testing.T) {
+	const item = `{"id":"u1","qualifiedId":"qits-1","archetype":"TASK","title":"T","status":"DROPPED","outcome":"DUPLICATE","supersededBy":"u9","supersededByQualifiedId":"qits-9",` +
+		`"parent":"u0","parentQualifiedId":"qits-7","position":2,"repositoryId":"r1","repositoryName":`
+	door, sent := "GET "+schemas+"TASK/schemas/transition", "POST "+root+"/transition "
+	reads := []string{"GET " + one, door}
+	world := func(name, properties string) *clitest.World {
+		return clitest.New(t, Commands, "GET "+one, item+name+"}", door, `{"required":["title","repositoryId"],"properties":{"title":{},"status":{},"outcome":{},"supersededBy":{},"membership":{}`+properties+`}}`,
+			"POST "+root+"/transition", `{"qits-1":`+plain+`}`)
+	}
+	const state = `{"qits-1":{"title":"T","status":"DROPPED","outcome":"DUPLICATE","supersededBy":"qits-9",`
+	const at = `"membership":{"parent":"qits-7","position":2}`
+	named, unnamed := world(`"a-service"`, `,"repositoryId":{}`), world("null", `,"repositoryId":{}`)
+	asked(t, named, "{}", "work transition --entity qits-1 --archetype task", append(reads[:2:2], sent+state+`"repositoryId":"a-service",`+at+`,"archetype":"TASK"}}`))
+	asked(t, unnamed, `{"repositoryId":"b"}`, "work transition --entity qits-1 --archetype task", append(reads[:2:2], sent+state+at+`,"repositoryId":"b","archetype":"TASK"}}`))
+	asked(t, unnamed, "", "work transition --entity qits-1 --archetype task", reads, "Required and missing (the item does not carry them yet): repositoryId.\n")
+	if got := unnamed.Want("{}", "work transition --entity qits-1 --archetype task", 1, "Nothing was sent. A TASK takes a repositoryId, and the platform names no repository for qits-1", `put "repositoryId" on stdin`); !slices.Equal(got, reads) {
+		t.Error(got)
+	}
+	// null on stdin asks to clear it, and a target without a repository loses nothing.
+	asked(t, unnamed, `{"repositoryId":null}`, "work transition --entity qits-1 --archetype task", append(reads[:2:2], sent+state+at+`,"archetype":"TASK"}}`))
+	asked(t, world("null", ""), "{}", "work transition --entity qits-1 --archetype task", append(reads[:2:2], sent+state+at+`,"archetype":"TASK"}}`))
+}
+
+func TestDetailsOfATask(t *testing.T) {
+	for name, want := range map[string]string{`"a-service"`: "repository  a-service\n", "null": "repository  -\n"} {
+		w := clitest.New(t, Commands, "GET "+one, `{"qualifiedId":"qits-1","archetype":"TASK","repositoryId":"r1","repositoryName":`+name+`}`,
+			"GET "+one+"/comments", `{}`, "GET "+one+"/children", `{}`)
+		w.Want("", "work details --entity qits-1", 0, want, "!r1")
+	}
+}
+
 func TestStatus(t *testing.T) {
 	registry := "GET " + root + "/archetypes"
 	w := clitest.New(t, Commands, "GET "+one, `{"archetype":"TICKET","status":"OPEN","qualifiedId":"qits-1"}`, "POST "+one+"/status", full, registry,
@@ -198,23 +230,23 @@ func TestPutDesign(t *testing.T) {
 
 func TestSpawn(t *testing.T) {
 	const idea, door = "GET /projects/api/ideas/qits-i-1", "GET " + schemas + "EPIC/schemas/create"
-	w := clitest.New(t, Commands, idea, `{"id":"i","projectId":"p","title":"T","description":"D"}`, door, `{"required":["title","impetus"],"properties":{"title":{}}}`, "POST "+root, plain)
+	w := clitest.New(t, Commands, idea, `{"id":"i","qualifiedId":"qits-i-1","projectId":"p","projectSlug":"qits","title":"T","description":"D"}`, door, `{"required":["title","impetus"],"properties":{"title":{}}}`, "POST "+root, plain)
 	asked(t, w, "", "ideas spawn --entity qits-i-1 --archetype epic", []string{idea, door}, "Filled in from the idea: project, title, description, inspiredBy.", "(put them on stdin): impetus.")
 	asked(t, w, `{"description":null,"impetus":"x"}`, "ideas spawn --entity qits-i-1 --archetype EPIC",
-		[]string{idea, "POST " + root + ` {"project":"p","title":"T","inspiredBy":"i","impetus":"x","archetype":"EPIC"}`}, "u2  EPIC")
+		[]string{idea, "POST " + root + ` {"project":"qits","title":"T","inspiredBy":"qits-i-1","impetus":"x","archetype":"EPIC"}`}, "qits-22  EPIC")
 	w.Want(`{"archetype":"TICKET"}`, "ideas spawn --entity qits-i-1 --archetype epic", 2, "and --archetype says EPIC")
 	w.Want("", "ideas spawn --entity qits-i-1 --archetype task", 2, "expected one of [EPIC, TICKET]")
 	w.Want("", "ideas spawn --archetype epic", 2, "--entity")
 	clitest.New(t, Commands).Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "HTTP 501")
-	clitest.New(t, Commands, idea, "{}").Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "Nothing was sent.")
-	clitest.New(t, Commands, idea, "{}", door, "{}").Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "lists no properties")
+	clitest.New(t, Commands, idea, "{}").Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "Nothing was sent. The platform answered the idea without")
+	clitest.New(t, Commands, idea, `{"qualifiedId":"qits-i-1","projectSlug":"qits"}`, door, "{}").Want("", "ideas spawn --entity qits-i-1 --archetype epic", 1, "lists no properties")
 }
 
 func TestPitch(t *testing.T) {
 	const at = "GET /projects/api/pitches/p1"
 	w := clitest.New(t, Commands, at, `{"id":"p1","kind":"DATA","viewport":"PHONE","colorScheme":"DARK","manifestVersion":4,"repositoryName":"r","repositoryId":"1","note":"n1","versions":[{"number":1,"htmlBytes":5}]}`,
 		at+"/versions/latest", `{"html":"<p>"}`, at+"/versions/2", `{"html":"<i>"}`)
-	asked(t, w, "", "pitches show --pitch p1", []string{at}, "repository  r (1)\n", "freeze      DATA, PHONE, DARK, manifest 4\n", "Note:\n  n1\nVersions:\nVERSION  BYTES", "!archived")
+	asked(t, w, "", "pitches show --pitch p1", []string{at}, "repository  r\n", "freeze      DATA, PHONE, DARK, manifest 4\n", "Note:\n  n1\nVersions:\nVERSION  BYTES", "!archived")
 	asked(t, w, "", "pitches --pitch p1 show --number LATEST", []string{at + "/versions/latest"}, "<p>\n")
 	asked(t, w, "", "pitches show --pitch p1 --number 2 -o json", []string{at + "/versions/2"}, `"html" : "<i>"`)
 	for _, number := range []string{"0", "x", "1234567890"} {

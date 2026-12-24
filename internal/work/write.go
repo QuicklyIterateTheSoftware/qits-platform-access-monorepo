@@ -1,6 +1,7 @@
 package work
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -87,22 +88,25 @@ func update(ctx context.Context, call *handwritten.Call) error {
 var carried = []string{"title", "description", "status", "outcome", "ticketType", "impetus", "assignee", "assigneeType", "assigneeId", "supersededBy",
 	"repositoryId", "implementingAt", "implementedAt", "acceptanceCriteria"}
 
+// readable are the fields of an item that hold what a property names in the
+// form for people. The service takes that form back.
+var readable = map[string]string{"supersededBy": "supersededByQualifiedId", "repositoryId": "repositoryName", "parent": "parentQualifiedId"}
+
 func empty() *answer.Value { return answer.Of(map[string]any{}) }
 
 // current is the item as the full state that the transition door takes.
 func current(item *answer.Value) *answer.Value {
 	now := empty()
 	set := func(on *answer.Value, name string) {
-		if value := item.At(name); !value.Null() {
+		if value := item.At(cmp.Or(readable[name], name)); !value.Null() {
 			on.Set(name, value)
 		}
 	}
 	for _, name := range carried {
 		set(now, name)
 	}
-	if !item.At("parent").Null() {
-		membership := empty()
-		set(membership, "parent")
+	membership := empty()
+	if set(membership, "parent"); len(membership.Names()) > 0 {
 		set(membership, "position")
 		now.Set("membership", membership)
 	}
@@ -212,6 +216,9 @@ func transition(ctx context.Context, call *handwritten.Call) error {
 		return rest.Schema(call, schema, notes, from)
 	}
 	state = without(merge(state, payload), func(name string) bool { return name == "archetype" })
+	if err := unnamed(now, slots, payload, state, target); err != nil {
+		return err
+	}
 	if dropped := unslotted(slots, state); len(dropped) > 0 {
 		fmt.Fprintf(call.Err, "%s %s no slot on %s and %s not carried.\n", safetext.Line(rest.Listed(dropped)),
 			verb(dropped, "has", "have"), safetext.Line(target), verb(dropped, "is", "are"))
@@ -225,6 +232,18 @@ func transition(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	return call.Print(written, func() { table(call, []*answer.Value{written.At(entity)}) }) // keyed as it was asked
+}
+
+// unnamed refuses to leave out a repository that nobody asked to clear, for
+// the door clears what the request leaves out. The answer has no name of a
+// repository that is gone, nor while the git host does not answer.
+func unnamed(item, slots, payload, state *answer.Value, target string) error {
+	const slot = "repositoryId"
+	if !slices.Contains(slots.Names(), slot) || slices.Contains(payload.Names(), slot) || !state.At(slot).Null() {
+		return nil
+	}
+	return failure.Failedf("Nothing was sent. A %s takes a %s, and the platform names no repository for %s: it has none, its repository is gone, or the git host did not answer. "+
+		"Try again, or put %q on stdin: the name of a repository of its project (`qits repositories list --project <project>`).", safetext.Line(target), slot, label(item), slot)
 }
 
 func verb(names []string, one, many string) string {
@@ -266,13 +285,17 @@ func spawn(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
+	project, id := idea.Text("projectSlug"), idea.Text("qualifiedId")
+	if project == "" || id == "" {
+		return failure.Failedf("Nothing was sent. The platform answered the idea without its project's slug or its logical id.")
+	}
 	filled := empty()
-	filled.Set("project", idea.Text("projectId"))
+	filled.Set("project", project)
 	filled.Set("title", idea.Text("title"))
 	if text := idea.Text("description"); strings.TrimSpace(text) != "" {
 		filled.Set("description", text)
 	}
-	filled.Set("inspiredBy", idea.Text("id"))
+	filled.Set("inspiredBy", id)
 	if payload == nil {
 		schema, from, err := archetypeSchema(ctx, call, archetype, "create")
 		if err != nil {

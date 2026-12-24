@@ -132,12 +132,12 @@ func details(ctx context.Context, call *handwritten.Call) error {
 // closed are the items naming this one as their supersededBy. A refusal is
 // said on stderr, and the rest of the item is still shown.
 func closed(ctx context.Context, call *handwritten.Call, entity *answer.Value) (closes []*answer.Value, known bool, err error) {
-	project, id, qualified := entity.Text("projectId"), entity.Text("id"), entity.Text("qualifiedId")
+	project, id := entity.Text("projectSlug"), entity.Text("qualifiedId")
 	if project == "" || id == "" {
 		return nil, false, nil
 	}
 	found, err := get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+
-		answer.Query("supersededBy", cmp.Or(qualified, id)))
+		answer.Query("supersededBy", id))
 	var refused *failure.Error
 	switch {
 	case errors.As(err, &refused) && refused.Exit != failure.Usage:
@@ -147,7 +147,7 @@ func closed(ctx context.Context, call *handwritten.Call, entity *answer.Value) (
 		return nil, false, err
 	}
 	for _, i := range found.Items("entities") {
-		if by := i.Text("supersededBy"); by == id || by != "" && by == qualified {
+		if i.Text("supersededByQualifiedId") == id {
 			closes = append(closes, i)
 		}
 	}
@@ -200,15 +200,11 @@ func showPitch(ctx context.Context, call *handwritten.Call) error {
 }
 
 func showPitchFields(call *handwritten.Call, p *answer.Value) {
-	repository := p.Text("repositoryId")
-	if name := p.Text("repositoryName"); name != "" {
-		repository = name + " (" + repository + ")"
-	}
 	freeze := p.Text("kind") + ", " + p.Text("viewport")
 	if scheme := p.Text("colorScheme"); scheme != "" {
 		freeze += ", " + scheme
 	}
-	rest.Fields(call, "id", p.Text("id"), "title", p.Text("title"), "agent", p.Text("agent"), "repository", repository,
+	rest.Fields(call, "id", p.Text("id"), "title", p.Text("title"), "agent", p.Text("agent"), "repository", p.Text("repositoryName"),
 		"route", p.Text("route"), "screenshot", p.Text("screenshot"), "freeze", freeze+", manifest "+p.Text("manifestVersion"),
 		"?archived", p.Text("archivedAt"), "created", p.Text("createdAt"), "updated", p.Text("updatedAt"))
 	if note := strings.TrimSpace(p.Text("note")); note != "" {
