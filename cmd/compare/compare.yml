@@ -124,6 +124,14 @@ allowed:
     is: 'table: Go «», Java «ID ARCHETYPE STATUS TITLE UPDATED - - - - -»'
     why: the fake answers for another item than the one asked for
     ticket: qits-4393
+  - command: work transition
+    is: '(help: only Go has --overwrite-assignee|mcp: only Go has overwrite-assignee: boolean)'
+    why: taking an item from its holder on purpose is newer than the Java CLI
+    ticket: qits-5133
+  - command: work update
+    is: '(help: only Go has --overwrite-assignee|mcp: only Go has overwrite-assignee: boolean|table: Go «qualifiedId .*», Java «ID .*)'
+    why: the command comes from the spec, so its table has plain columns
+    ticket: qits-5133
   - command: ideas spawn
     is: 'mcp: only (Go|Java) has archetype: string.*'
     why: Go's schema names the allowed values
@@ -1144,13 +1152,6 @@ written:
     - { line: work create --archetype ticket, stdin: nonsense }
     - { line: work create --archetype ticket, stdin: '{"title":"a"}', says: POST /projects/api/work 400 }
     - { line: work create --archetype nonsense, says: "GET /projects/api/work/archetypes/{a}/schemas/create 404" }
-  work update:
-    - { line: work update --entity qits-1 }
-    - { line: work update }
-    - { line: work update --entity qits-1, stdin: '{"title":"b","assignee":null}' }
-    - { line: work update --entity qits-1, stdin: "3" }
-    - { line: work update --entity qits-1, stdin: "{}", says: "PATCH /projects/api/work/{id} 409" }
-    - { line: work update --entity qits-1, says: "GET /projects/api/work/{id} 404" }
   work transition:
     - { line: work transition --entity qits-1 --archetype ticket }
     - { line: work transition --entity qits-1 --archetype epic, says: "GET /projects/api/work/archetypes/{a}/schemas/transition 200", body: '{"required":["title","membership"],"properties":{"title":{},"status":{},"membership":{"required":["parent","position"]}}}' }

@@ -91,11 +91,15 @@ func TestARunOnThisMachine(t *testing.T) {
 	// The lists, by key and by mouse.
 	p.types("\x1bOP")
 	eventually(t, "the work items", func() bool { return p.sees("A title") })
-	p.types("\x1b[1;5Q")
+	p.types("\x1bOQ")
 	eventually(t, "the requests", func() bool { return p.sees("a-repo · why") })
 	p.types("\x1b[B\x1b[A\x1b[6~\x1b[5~\x1b[F\x1b[H ")
 	eventually(t, "the id in the prompt", func() bool { return p.sees("qits-rr-7 ") })
-	p.types("\x1b[<0;30;1M\x1b[<0;30;1m\x1b[<65;5;2M\x1b[<0;5;20M\x1b[<32;5;1M\x1b[<0;5;20m\r")
+	p.types("\x1b[<0;30;1M\x1b[<0;30;1m\x1b[<65;5;2M\x1b[<0;5;20M\x1b[<32;5;1M\x1b[<0;5;20m")
+	time.Sleep(50 * time.Millisecond)
+	p.types("\x1b") // it closes the list that the click opened
+	time.Sleep(100 * time.Millisecond)
+	p.types("\r")
 	eventually(t, "the id for the harness", func() bool { return p.sees("got qits-rr-7") })
 
 	// The hooks: the session after /clear, a request it opened, and the news.

@@ -15,19 +15,19 @@ require (
 	golang.org/x/term v0.46.0
 	golang.org/x/text v0.45.0
 	gopkg.in/yaml.v3 v3.0.1
-	qits.wohlben.eu/qits-artifacts-goservice-golden-masters v0.20261223.160504
+	qits.wohlben.eu/qits-artifacts-goservice-golden-masters v0.20261224.92513
 	qits.wohlben.eu/qits-deployments-goservice-golden-masters v0.20261224.84926
 	qits.wohlben.eu/qits-egress-golden-masters v0.20261223.61834
 	qits.wohlben.eu/qits-events-golden-masters v0.20261223.61331
 	qits.wohlben.eu/qits-githost-golden-masters v0.20261224.31924
 	qits.wohlben.eu/qits-idp-golden-masters v0.20261219.212634
-	qits.wohlben.eu/qits-integrations-golib v0.20261224.70607
+	qits.wohlben.eu/qits-integrations-golib v0.20261224.103006
 	qits.wohlben.eu/qits-maintenance-golden-masters v0.20261224.41105
 	qits.wohlben.eu/qits-network-access-golden-masters v0.20261222.185546
-	qits.wohlben.eu/qits-observability-golden-masters v0.20261224.24641
+	qits.wohlben.eu/qits-observability-golden-masters v0.20261224.92214
 	qits.wohlben.eu/qits-onboarding-golden-masters v0.20261220.202033
 	qits.wohlben.eu/qits-orchestrator-golden-masters v0.20261223.204949
-	qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20261224.25411
+	qits.wohlben.eu/qits-projects-goservice-golden-masters v0.20261224.94202
 	qits.wohlben.eu/qits-release-golden-masters v0.20261224.3455
 	qits.wohlben.eu/qits-system-golden-masters v0.20261224.2216
 	qits.wohlben.eu/qits-toggles-golden-masters v0.20261222.194610

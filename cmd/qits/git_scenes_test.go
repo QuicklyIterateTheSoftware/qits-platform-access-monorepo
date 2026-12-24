@@ -294,6 +294,11 @@ var gitScenes = []machineScene{
 		},
 		11: func(m *machine.Machine) { m.Env["QITS_WORKTREE_WRAPPER"] = "" },
 	}},
+	{name: "worktree of an item that somebody else took", setup: worktrees, steps: []machineStep{
+		{"", "worktree take qits-7", 1, "Somebody else took qits-7 first; nothing was made."},
+	}, before: map[int]func(*machine.Machine){0: func(m *machine.Machine) {
+		m.Answers["PATCH /projects/api/work/qits-7"] = `409 {"error":"ASSIGNEE_CHANGED","message":"qits-7 is assigned to other now"}`
+	}}},
 	{name: "worktree finish", setup: worktrees, look: lookAtItem, steps: []machineStep{
 		{"", "worktree create qits-7 --repo svc --repo lib", 0, "created"},
 		{"", "worktree finish qits-7", 1, "qits-7 is IMPLEMENTING, not VERIFIED, DONE or DROPPED"},

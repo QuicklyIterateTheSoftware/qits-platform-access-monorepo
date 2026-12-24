@@ -1,11 +1,15 @@
 package work
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/clitest"
 )
 
@@ -108,19 +112,16 @@ const (
 	openapi = "GET /projects/q/openapi"
 )
 
-func TestCreateAndUpdate(t *testing.T) {
-	w := clitest.New(t, Commands, "GET "+schemas+"TICKET/schemas/create", `{"required":["title"],"title":"new"}`, "GET "+schemas+"TICKET/schemas/update", `{"title":"patch"}`,
-		"POST /projects/api/work", full, "GET "+one, full, "PATCH "+one, full)
+func TestCreate(t *testing.T) {
+	w := clitest.New(t, Commands, "GET "+schemas+"TICKET/schemas/create", `{"required":["title"],"title":"new"}`, "POST /projects/api/work", full)
 	asked(t, w, "", "work create --archetype ticket", []string{"GET " + schemas + "TICKET/schemas/create"}, "nothing was sent", "Required: title.", `"title" : "new"`)
 	asked(t, w, " ", "work create --archetype ticket -o json", []string{"GET " + schemas + "TICKET/schemas/create"}, "!nothing was sent")
 	asked(t, w, `{"title":"a<b","n":1.50}`, "work create --archetype ticket", []string{`POST /projects/api/work {"title":"a<b","n":1.50,"archetype":"TICKET"}`}, "qits-1  TICKET")
 	asked(t, w, `{"archetype":"Ticket"}`, "work create --archetype ticket", []string{`POST /projects/api/work {"archetype":"TICKET"}`})
-	asked(t, w, "", "work update --entity qits-1", []string{"GET " + one, "GET " + schemas + "TICKET/schemas/update"}, `"title" : "patch"`)
-	asked(t, w, `{"assignee":null}`, "work update --entity qits-1 -o json", []string{"PATCH " + one + ` {"assignee":null}`}, `"qualifiedId" : "qits-1"`)
 	for _, c := range [][3]string{
 		{`{"archetype":"EPIC"}`, "work create --archetype ticket", `The payload says "archetype": "EPIC", and --archetype says TICKET. Nothing was sent.`},
-		{`{}`, "work create", "--archetype"}, {``, "work create", "--archetype"}, {``, "work update", "--entity"}, {`{}`, "work update", "--entity"},
-		{`[]`, "work update --entity qits-1", "must be a JSON object, not an array"}, {`{`, "work create --archetype ticket", "is not JSON"},
+		{`{}`, "work create", "--archetype"}, {``, "work create", "--archetype"},
+		{`[]`, "work create --archetype ticket", "must be a JSON object, not an array"}, {`{`, "work create --archetype ticket", "is not JSON"},
 	} {
 		if got := w.Want(c[0], c[1], 2, c[2]); len(got) > 0 {
 			t.Error(got)
@@ -128,8 +129,44 @@ func TestCreateAndUpdate(t *testing.T) {
 	}
 	w = clitest.New(t, Commands)
 	w.Want("", "work create --archetype ticket", 1, "Nothing was sent. The payload's schema comes from the service (GET /projects/api/work/archetypes/TICKET/schemas/create)")
-	w.Want("", "work update --entity qits-1", 1, "HTTP 501")
-	w.Want("{}", "work update --entity qits-1", 1, "HTTP 501")
+}
+
+// `work update` was written in Go until qits-5133. The shipped index has it now,
+// and its call stays what it was.
+func TestUpdate(t *testing.T) {
+	w := clitest.New(t, Commands, "PATCH "+one, full, "GET "+schemas+"TICKET/schemas/update", `{"title":"patch"}`)
+	w.Shipped = true
+	asked(t, w, "", "work update --entity qits-1", nil, "nothing was sent", "`qits work schema --archetype <type> --for update`", `"expectedAssignee" :`)
+	asked(t, w, "", "work update", nil, `"expectedAssignee" :`)
+	asked(t, w, `{"assignee":null}`, "work update --entity qits-1 -o json", []string{"PATCH " + one + ` {"assignee":null}`}, `"qualifiedId" : "qits-1"`)
+	asked(t, w, `{"title":"b"}`, "work --entity qits-1 update", []string{"PATCH " + one + ` {"title":"b"}`}, "qits-1", "First")
+	asked(t, w, `{"assignee":"ann"}`, "work update --entity qits-1 --overwrite-assignee", []string{"PATCH " + one + `?overwriteAssignee=true {"assignee":"ann"}`})
+	asked(t, w, "", "work schema --archetype ticket --for update", []string{"GET " + schemas + "TICKET/schemas/update"}, `"title" : "patch"`)
+	for _, c := range [][3]string{
+		{`{}`, "work update", "--entity"}, {`[]`, "work update --entity qits-1", "must be a JSON object, not an array"}, {`{`, "work update --entity qits-1", "is not JSON"},
+		{``, "work schema --archetype ticket", "--for"}, {``, "work schema --archetype ticket --for read", "expected one of [create, update, transition]"},
+	} {
+		if got := w.Want(c[0], c[1], 2, c[2]); len(got) > 0 {
+			t.Error(got)
+		}
+	}
+	const held = `qits-1 is assigned to dana, so nothing was changed. Send it with "overwriteAssignee": true.`
+	said, _ := json.Marshal(map[string]string{"message": held, "error": "ASSIGNEE_HELD"})
+	w = clitest.New(t, Commands, "PATCH "+one, "409 "+string(said))
+	w.Shipped = true
+	w.Want(`{"assignee":null}`, "work update --entity qits-1", 1, held, "!HTTP 409", "!ASSIGNEE_HELD")
+}
+
+// An older CLI has the command in Go. A newer document that has it too takes
+// nothing away: the one in Go wins.
+func TestCommandInGoWins(t *testing.T) {
+	own := handwritten.Command{Command: index.Command{Command: "work update"}, Run: func(_ context.Context, call *handwritten.Call) error {
+		fmt.Fprintln(call.Out, "in Go")
+		return nil
+	}}
+	w := clitest.New(t, []handwritten.Command{own})
+	w.Shipped = true
+	asked(t, w, "", "work update", nil, "in Go")
 }
 
 func TestTransition(t *testing.T) {
@@ -144,6 +181,11 @@ func TestTransition(t *testing.T) {
 		"acceptanceCriteria, odd have no slot on FEATURE and are not carried.\n", "qits-1  TICKET")
 	asked(t, w, "", "work transition --map", []string{openapi + "?format=json"}, `"title" : "map"`)
 	asked(t, w, `{"qits-1":{}}`, "work transition --map", []string{"POST " + root + `/transition {"qits-1":{}}`}, "qits-1  TICKET")
+	asked(t, w, `{"expectedAssignee":"ann"}`, "work transition --entity qits-1 --archetype feature", []string{"GET " + one, "GET " + door,
+		"POST " + root + `/transition {"qits-1":{"title":"First","status":"DROPPED","membership":{"parent":"qits-0","position":2},"expectedAssignee":"ann","archetype":"FEATURE"}}`})
+	// Only the caller says that the holder may lose the item.
+	asked(t, w, `{"qits-1":{}}`, "work transition --map --overwrite-assignee", []string{"POST " + root + `/transition?overwriteAssignee=true {"qits-1":{}}`})
+	w.Want("{}", "work transition --entity qits-1 --archetype feature --overwrite-assignee", 0)
 	w.Want("", "work transition --map --entity qits-1", 2, "--map takes no --entity")
 	w.Want("", "work transition --entity qits-1", 2, "Name the archetype")
 	w.Want("", "work transition --archetype epic", 2, "Name the entity")

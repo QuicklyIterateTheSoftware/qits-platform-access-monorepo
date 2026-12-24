@@ -65,7 +65,7 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 		}
 		a.turn(next)
 	} else {
-		a.head.toggle(placeTile, true)
+		a.head.toggle(placeTile)
 		a.head.render(width, height)
 	}
 	if err := a.show(shown, nil); err != nil {

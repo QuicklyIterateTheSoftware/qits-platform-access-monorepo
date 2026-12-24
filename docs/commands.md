@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 253 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 255 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 86 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 346 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 347 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -135,9 +135,10 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `work orphaned` | `GET /projects/api/projects/{project}/work/orphaned` | - | none | no | - | read | generated | - |
 | `work details` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}/comments`; `GET /projects/api/work/{qualifiedId}/children`; `GET /projects/api/projects/{project}/work?supersededBy=` | - | none | yes: `{entity, comments, children, supersedes}` built from four answers | stderr note and no "supersedes" when the fourth call fails; table: sections | read | hand-written | four answers in one, shown as sections with the description and the comments: the format has no nested text, so a generated screen would lose them |
 | `work create` | `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` is written into the stdin body; refused when the body names another one | json; empty prints the schema of that archetype from the service | no | the usage text is printed with the schema; table: more than plain columns | write | hand-written | empty stdin calls a second operation chosen by `--archetype`, and option and body are checked against each other. Sending alone would be generated |
-| `work update` | `PATCH /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}` and `GET /projects/api/work/archetypes/{archetype}/schemas/update` (empty stdin) | sent as application/merge-patch+json | json; empty prints the schema for the item's archetype | no | usage text with the schema; table: more than plain columns | write | hand-written | empty stdin reads the item, then its archetype's schema. Sending alone would be generated |
+| `work schema` | `GET /projects/api/work/archetypes/{archetype}/schemas/{door}` | `--for` is door | none | no | prints the JSON schema | read | generated | the fields that `work create`, `work update` and `work transition` take differ for each type |
+| `work update` | `PATCH /projects/api/work/{qualifiedId}` | - | json, schema when empty | no | `--overwrite-assignee` is a query parameter; `work schema` shows the fields of one type | write | generated | in Go until qits-5133 |
 | `work replace` | `PUT /projects/api/work/{qualifiedId}` | - | json, schema when empty | no | table: conditional columns | write | generated | - |
-| `work transition` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/archetypes/{archetype}/schemas/transition`; `POST /projects/api/work/transition` | `--archetype` and `--entity` build the body {`<entity>`: state}; `--map` sends stdin as the whole body and excludes both | json; empty prints schema, missing and dropped fields | no with `-o json` (the map); the table shows the one item | stderr names the dropped fields, depends on the answer; exit 1 when the item's repository has no name to send back | write | hand-written | reads the item, merges the patch into it, drops fields the target schema lacks, then sends |
+| `work transition` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/archetypes/{archetype}/schemas/transition`; `POST /projects/api/work/transition` | `--archetype` and `--entity` build the body {`<entity>`: state}; `--map` sends stdin as the whole body and excludes both; `--overwrite-assignee` sends overwriteAssignee=true | json; empty prints schema, missing and dropped fields | no with `-o json` (the map); the table shows the one item | stderr names the dropped fields, depends on the answer; exit 1 when the item's repository has no name to send back | write | hand-written | reads the item, merges the patch into it, drops fields the target schema lacks, then sends |
 | `work status` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/archetypes`; `POST /projects/api/work/{qualifiedId}/status` | - | json; empty prints a schema built from the legal moves of the item | no | exit 2 when the archetype has no lifecycle (depends on the answer) | write | hand-written | builds the schema from the registry and the item's status, and reads both before each send. Sending alone would be generated |
 | `work block` | `POST /projects/api/work/{qualifiedId}/blocked` | fixed body value blocked=true; `--reason` required here, optional in the spec | none | no | - | write | generated | one operation with a fixed body value |
 | `work unblock` | `POST /projects/api/work/{qualifiedId}/blocked` | fixed body value blocked=false | none | no | - | write | generated | one operation with a fixed body value |

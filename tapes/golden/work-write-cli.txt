@@ -8,8 +8,39 @@
 ==== $ echo '{"title": "Raise the limit"}' | qits work update --entity contract-00000001-1 (exit 0)
   # a reported ticket
   $ echo '{"title": "Raise the limit"}' | qits work update --entity contract-00000001-1
-  ID                   ARCHETYPE  STATUS    TITLE                                        UPDATED
-  contract-00000001-1  TICKET     REPORTED  Database refuses connections during deploys  2026-01-01 00:00:00 UTC
+  qualifiedId  contract-00000001-1
+  archetype    TICKET
+  status       REPORTED
+  outcome      -
+  blocked      no
+  unmetNeeds   0
+  tags         -
+  assignee     -
+  title        Database refuses connections during deploys
+  updatedAt    2026-01-01 00:00:00 UTC
+
+==== $ qits work update 2>&1 | head -n 12 (exit 0)
+  $ qits work update 2>&1 | head -n 12
+  Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.
+  Required: nothing.
+  From the service's OpenAPI document: PATCH /projects/api/work/{qualifiedId}, application/merge-patch+json.
+
+  {
+    "description" : "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work
+   details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fiel
+  ds. An absent property is left as it is; an explicit null clears it. At least one property must be named. stat
+  us, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and created
+  By are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot f
+  or is refused (impetus on an epic).",
+    "properties" : {
+      "acceptanceCriteria" : {
+        "description" : "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty li
+  st clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 2
+  0 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed
+   list is a 409, and restating the same list passes.",
+        "items" : {
+          "type" : "string"
+        },
 
 ==== $ echo '{"target": "REFINED"}' | qits work status --entity contract-00000001-1 (exit 0)
   $ echo '{"target": "REFINED"}' | qits work status --entity contract-00000001-1
@@ -31,4 +62,22 @@
   position  0
   version   1
   updated   2026-01-01 00:00:00 UTC
+
+==== $ qits work schema --archetype ticket --for update | head -n 12 (exit 0)
+  # the archetype registry's update schema
+  $ qits work schema --archetype ticket --for update | head -n 12
+  {
+    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+    "title" : "TICKET update",
+    "description" : "A JSON merge patch (RFC 7396) of one TICKET, sent to PATCH /projects/api/work/{qualifiedId}
+  : an absent property is left unchanged, null clears it. The status is moved through POST /projects/api/work/{q
+  ualifiedId}/status.",
+    "type" : "object",
+    "properties" : {
+      "title" : {
+        "type" : "string",
+        "description" : "The label.",
+        "pattern" : "\\S"
+      },
+      "description" : {
 

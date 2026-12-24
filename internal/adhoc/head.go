@@ -50,8 +50,7 @@ type head struct {
 	place      string  // the machine of the one that is shown
 	alarm      bool    // an agent in another workspace needs somebody
 
-	open     int  // the tile
-	focused  bool // the keys go to the list
+	open     int // the tile, whose list has the keys while it is open
 	selected int
 	top      int
 
@@ -105,15 +104,12 @@ func (h *head) entries() []entry {
 }
 
 // toggle opens the tile's list, or closes it.
-func (h *head) toggle(tile int, focus bool) {
-	if h.open == tile && h.focused == focus {
-		h.open, h.focused = noTile, false
+func (h *head) toggle(tile int) {
+	if h.open == tile {
+		h.open = noTile
 		return
 	}
-	if h.open != tile {
-		h.selected, h.top = 0, 0
-	}
-	h.open, h.focused = tile, focus
+	h.open, h.selected, h.top = tile, 0, 0
 }
 
 // opens says whether the entry has a page to open.
@@ -261,9 +257,7 @@ func (h *head) render(width, height int) []string {
 
 	list, room := h.entries(), rows(height)
 	h.selected = max(0, min(len(list)-1, h.selected))
-	if h.focused { // the selection stays in sight
-		h.top = max(min(h.top, h.selected), h.selected-room+1)
-	}
+	h.top = max(min(h.top, h.selected), h.selected-room+1) // the selection stays in sight
 	h.top = max(0, min(h.top, len(list)-room))
 	last := min(len(list), h.top+room)
 	// The branches have columns of their own.
@@ -300,7 +294,7 @@ func (h *head) render(width, height int) []string {
 			continue
 		}
 		base, mark := reset, "  "
-		if h.focused && i == h.selected {
+		if i == h.selected {
 			base, mark = reset+"\x1b[48;5;238m", "▸ "
 		}
 		line.put(base, mark)
@@ -328,13 +322,11 @@ func (h *head) render(width, height int) []string {
 		line.fill(base, 0)
 		out = append(out, line.end())
 	}
-	hint := " click an id to open it · Esc back "
+	hint := " ↑↓ choose · Enter or a click opens it · Space puts the id into the prompt · Esc back "
 	if h.open == agentTile {
 		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete ends it · q closes qits · Esc back "
 	} else if h.open == placeTile {
 		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
-	} else if h.focused {
-		hint = " ↑↓ choose · Enter opens it · Space puts the id into the prompt · Esc back "
 	}
 	if hidden := len(list) - (last - h.top); hidden > 0 {
 		hint = fmt.Sprintf(" %d–%d of %d ·%s", h.top+1, last, len(list), hint)
