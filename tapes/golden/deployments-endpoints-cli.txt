@@ -15,7 +15,7 @@
   environmentName  dev
   target           27812/udp
   containerPort    -
-  state            approved
+  state            allowed
   decidedBy        a-person
   decidedAt        2026-01-01 00:00:00 UTC
   stillServed      -
