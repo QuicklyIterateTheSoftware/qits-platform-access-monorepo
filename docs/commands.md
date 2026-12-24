@@ -358,11 +358,11 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `wait` | POST ...`/waits` | `--when` has its own grammar; `--after` and `--until` become an ISO timeout, `--until` from the clock | none | no | BROKEN in the answer is exit 1 with the reason; the text depends on the state | write | hand-written | the `--when` grammar, a timer from the clock, the choice of three operations and an exit code from the answer. Moving all of it to the service would be L |
+| `wait` | POST ...`/waits` | `--when` has its own grammar; `--after` and `--until` become an ISO timeout, `--until` from the clock | none | no | BROKEN in the answer is exit 1 with the reason; the text depends on the state; with an older qits-workspaces a note on stderr when an agent's wait does not keep `--work`; `--work` for a desk is wrong usage | write | hand-written | the `--when` grammar, a timer from the clock, the choice of three operations and an exit code from the answer. Moving all of it to the service would be L |
 | `wait branch` | `POST /workspaces/api/waits` | `--project` is ignored | none | no; one more field, `note`: where the branch stands and what to do now | a wait that is broken at once is HTTP 409, exit 1 | write | generated | three commands on one operation |
 | `wait release-request` | `POST /workspaces/api/waits` | - | none | no; one more field, `note` | a wait that is broken at once is HTTP 409, exit 1 | write | generated | as wait branch |
 | `wait work` | `POST /workspaces/api/waits` | - | none | no; one more field, `note` | the service checks the statuses against the item's lifecycle (HTTP 400, exit 1) | write | generated | as wait branch |
-| `wait list` | `GET /workspaces/api/waits` | - | none | no | `--work` only narrows the project agent's list | read | generated | - |
+| `wait list` | `GET /workspaces/api/waits` | - | none | no | `--work` narrows the list to an item; HTTP 400 for a desk, whose waits have none | read | generated | - |
 | `wait cancel` | `DELETE /workspaces/api/waits/{waitId}` | - | none | yes for a project agent: its wait, where nothing was | - | write | generated | - |
 
 ## workspaces
