@@ -5130,8 +5130,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"d3c3c7b646bdde287f8ab266b4d0704382e11bed9c92662a812fff0fd089f80a\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"cb04a4b4feff0661e1b2463cbfd4a74ad0f126608bd67c57ff64bc7b9fe15b18\"",
+   "madeAt": "2026-12-24T18:38:27Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -5190,7 +5190,7 @@
      "notes": [
       "list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, rank moves it above or below a sibling, delete removes it, dispatch puts an agent on it, and comment writes to its thread.",
       "An epic's or a ticket's dossier (dossier), its refinement room itself (refinement: open, show, discard) and the HTML designs of a refinement (design) are here too.",
-      "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. An item whose needs are not all met is not dispatched from REFINED or READY_FOR_DEV. create and update write the whole list, like tags.",
+      "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. It can also need a release request ({\"releaseRequest\":\"qits-ci-service-rr-12\"}, met at FINALIZED), a branch ({\"repository\":\"qits-ci-service\",\"branch\":\"ticket/qits-12\"}, met when it is live) and a date ({\"at\":\"2026-12-25T11:34:00Z\"}, with its zone, met when it has passed). A request or a branch may be of another project; name a branch's with \"project\". An item whose needs are not all met is not dispatched from REFINED or READY_FOR_DEV. Its holder is told when the last one is met. A need whose request was withdrawn or whose branch was dropped can no longer be met: it is shown so, the holder and the desk are told, and it still holds the item. create and update write the whole list, like tags.",
       "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
       "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. `status` names the moves open from where an item stands.",
       "--entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
@@ -8603,7 +8603,7 @@
       "Reads a JSON merge patch on stdin and sends it unchanged: a property left out stays as it is, null clears it. Status and archetype are not edited here; see `qits work status` and `qits work transition`.",
       "The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields.",
       "The assignee is set with \"assignee\". When somebody holds the item, ask them first. Then add --overwrite-assignee to give it to somebody else, or to nobody with null.",
-      "needs is the whole list: it replaces what the item needed, and [] or null clears it.",
+      "needs is the whole list: it replaces what the item needed, and [] or null clears it. An entry is a work item (item, status), a release request (releaseRequest), a branch (repository, branch, and project when it is another one) or a date (at, with its zone).",
       "Refusals: 400 a patch it does not take, 403 your roles or another project, 404 an item it does not know, 409 a field that the item's status freezes, or an assignee that somebody else holds, 503 the assignee could not be checked: try again."
      ],
      "examples": [
@@ -8611,7 +8611,9 @@
       "echo '{\"title\":\"The log view stops at 64 KiB\"}' | qits work --entity qits-100 update",
       "echo '{\"assignee\":\"dana\"}' | qits work update --entity qits-100",
       "echo '{\"assignee\":null}' | qits work update --entity qits-100 --overwrite-assignee -o json",
-      "echo '{\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}' | qits work --entity qits-100 update"
+      "echo '{\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}' | qits work --entity qits-100 update",
+      "echo '{\"needs\":[{\"releaseRequest\":\"qits-ci-service-rr-12\"},{\"at\":\"2026-12-25T11:34:00Z\"}]}' | qits work --entity qits-100 update",
+      "echo '{\"needs\":[{\"project\":\"nodes\",\"repository\":\"nodes-app\",\"branch\":\"ticket/nodes-12\"}]}' | qits work --entity qits-100 update"
      ],
      "operationId": "patchWork",
      "method": "PATCH",
@@ -8754,10 +8756,31 @@
        "needs": {
         "description": "What an epic, a ticket, a feature or a task waits for (qits-1903), the whole list: each entry a work item of the same project and the status it must reach. Editable at every status, outside every scope freeze; an empty array or null clears them. A transition never changes them.",
         "items": {
-         "description": "This work waits until item reaches status: met once the item is at or past it on the walk; a DROPPED need is met by DROPPED alone.",
+         "description": "One thing this work waits for, of one of four kinds (qits-5194). A work item: item and status, met once the item is at or past the status on the walk; a DROPPED need is met by DROPPED alone. A release request: releaseRequest, met once it is FINALIZED. A branch: repository and branch, and project when it is another one, met once the branch is live. A date: at, met once it has passed.",
          "properties": {
+          "at": {
+           "description": "The time, with its zone: 2026-12-25T11:34:00Z or 2026-12-25T12:34:00+01:00.",
+           "format": "date-time",
+           "type": "string"
+          },
+          "branch": {
+           "description": "The branch, by its whole name. It need not be pushed or in a release request yet.",
+           "type": "string"
+          },
           "item": {
            "description": "The needed work item of the same project — an epic, a ticket, a feature or a task — by qualified id or UUID; never the item itself.",
+           "type": "string"
+          },
+          "project": {
+           "description": "The project of the branch's repository, by slug or id; the item's own when left out.",
+           "type": "string"
+          },
+          "releaseRequest": {
+           "description": "The release request, of any project, by qualified id (qits-ci-service-rr-12) or UUID.",
+           "type": "string"
+          },
+          "repository": {
+           "description": "The branch's repository, by name or id.",
            "type": "string"
           },
           "status": {
@@ -8765,10 +8788,6 @@
            "type": "string"
           }
          },
-         "required": [
-          "item",
-          "status"
-         ],
          "type": "object"
         },
         "type": [
