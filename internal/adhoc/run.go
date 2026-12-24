@@ -589,7 +589,11 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 				a.crew.look(ctx)
 			}
 			if a.placed {
-				if note := loginNote(a.call.Platform.Env); note != a.head.login {
+				harness := ""
+				if a.crew != nil {
+					harness = a.crew.at.Harness
+				}
+				if note := harnessLoginNote(a.call.Platform.Env, harness); note != a.head.login {
 					a.head.login = note
 					paint()
 				}

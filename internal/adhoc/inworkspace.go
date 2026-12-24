@@ -88,6 +88,11 @@ func (l *local) new(ctx context.Context, name string) error {
 			return err
 		}
 	}
+	if where != "" {
+		if w, err := workspaceOf(l.call.Platform, l.engine, l.store, where, ""); err == nil {
+			w.syncIfRunning(ctx)
+		}
+	}
 	at, err := l.patient(ctx, func() (placed, error) {
 		return l.all.create(ctx, wanted{Project: from.slug, Name: name, Workspace: where, Work: item, Harness: strings.ToUpper(strings.TrimSpace(l.call.Text("harness"))), Admin: l.call.On("admin")})
 	})
@@ -196,6 +201,7 @@ func (l *local) restore(ctx context.Context, at placed) error {
 		}
 		return failure.Failedf("The files of %s are in workspace %s on %s. Restore it there.", at.Name, at.Workspace, where)
 	}
+	w.syncIfRunning(ctx)
 	if at, err = l.patient(ctx, func() (placed, error) { return l.all.start(ctx, at.ID) }); err != nil {
 		return err
 	}

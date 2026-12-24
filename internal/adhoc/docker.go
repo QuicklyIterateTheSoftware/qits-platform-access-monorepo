@@ -244,9 +244,23 @@ func (e *engine) put(ctx context.Context, name, folder string, uid, gid int, fil
 	var out bytes.Buffer
 	pack := tar.NewWriter(&out)
 	base := path.Base(folder)
-	_ = pack.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: base + "/", Mode: 0o700, Uid: uid, Gid: gid, ModTime: time.Now()})
+	seen := map[string]bool{base: true}
+	now := time.Now()
+	_ = pack.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: base + "/", Mode: 0o700, Uid: uid, Gid: gid, ModTime: now})
 	for _, one := range files {
-		_ = pack.WriteHeader(&tar.Header{Name: base + "/" + one.path, Mode: 0o600, Size: int64(len(one.content)), Uid: uid, Gid: gid, ModTime: time.Now()})
+		full := base + "/" + one.path
+		for dir := path.Dir(full); dir != "." && dir != "/" && !seen[dir]; {
+			var missing []string
+			for cur := dir; cur != "." && cur != "/" && !seen[cur]; cur = path.Dir(cur) {
+				missing = append(missing, cur)
+			}
+			for i := len(missing) - 1; i >= 0; i-- {
+				seen[missing[i]] = true
+				_ = pack.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: missing[i] + "/", Mode: 0o700, Uid: uid, Gid: gid, ModTime: now})
+			}
+			break
+		}
+		_ = pack.WriteHeader(&tar.Header{Name: full, Mode: 0o600, Size: int64(len(one.content)), Uid: uid, Gid: gid, ModTime: now})
 		_, _ = pack.Write(one.content)
 	}
 	if err := pack.Close(); err != nil {

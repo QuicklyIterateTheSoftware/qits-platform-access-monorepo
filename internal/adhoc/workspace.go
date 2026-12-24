@@ -71,7 +71,8 @@ type workspace struct {
 // kept is what this machine keeps of a workspace. There is no secret in it.
 type kept struct {
 	Lease     string `json:"lease"`
-	Login     string `json:"login,omitempty"`     // the mark of the login that the container has
+	Login     string `json:"login,omitempty"`     // the mark of the Claude login that the container has
+	AgyLogin  string `json:"agyLogin,omitempty"`  // the mark of the Antigravity login that the container has
 	Companion string `json:"companion,omitempty"` // its address, when the container needs it
 	Uid       int    `json:"uid"`
 	Gid       int    `json:"gid"`
@@ -231,6 +232,7 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 		if !w.about().covers(w.has) {
 			return w.lacks(w.has)
 		}
+		w.syncIfRunning(ctx)
 		return w.resize(ctx, call, memory, &spec{memory: found.HostConfig.Memory, swap: found.HostConfig.MemorySwap})
 	}
 	s, err := w.lease.claim(ctx)
@@ -332,7 +334,11 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if err := w.giveLogin(ctx, &a.Login, false); err != nil {
 		return refused(err)
 	}
-	if machineLogin(w.env) == nil {
+	w.renewAgyLogin(ctx)
+	if err := w.giveAgyLogin(ctx, &a.AgyLogin, false); err != nil {
+		return refused(err)
+	}
+	if machineLogin(w.env) == nil && machineAgyLogin(w.env) == nil {
 		call.Warn("There is no Claude login on this machine (%s). Run `claude` here and sign in with /login, then restore the agent.", loginFile(w.env))
 	}
 	if err := w.keep(a); err != nil {
@@ -579,8 +585,16 @@ func (w *workspace) watch(ctx context.Context) {
 		if now := wall(); !now.Before(renewed.Add(waitRenew)) || now.Before(renewed) {
 			renewed = now
 			w.renewLogin(ctx)
+			w.renewAgyLogin(ctx)
 		}
+		saved := false
 		if before := a.Login; w.giveLogin(ctx, &a.Login, true) == nil && a.Login != before {
+			saved = true
+		}
+		if before := a.AgyLogin; w.giveAgyLogin(ctx, &a.AgyLogin, true) == nil && a.AgyLogin != before {
+			saved = true
+		}
+		if saved {
 			_ = w.keep(a)
 		}
 		now := wall()

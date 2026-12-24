@@ -1,0 +1,246 @@
+package adhoc
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
+)
+
+// Antigravity (`agy`) uses the same one-way access-token model as Claude:
+// the container receives only the short-lived access token and metadata, never
+// the refresh token. Nothing written inside the container comes back to this
+// machine. When expiry nears, `agy usage` on this machine renews the token and
+// the refreshed access token is atomically copied into the container.
+
+type agyLogin struct {
+	name    string // antigravity-oauth-token-unified or antigravity-oauth-token
+	access  string
+	expires time.Time
+	renews  bool
+	inside  []byte // JSON without refresh_token
+}
+
+const (
+	agyGeminiFolder = claudeHome + "/.gemini"
+	agySubfolder    = "antigravity-cli"
+	agyFolder       = agyGeminiFolder + "/" + agySubfolder
+	agyTokenUnified = "antigravity-oauth-token-unified"
+	agyTokenLegacy  = "antigravity-oauth-token"
+	agyRenewBefore  = 5 * time.Minute
+)
+
+var (
+	agyTokenNames   = []string{agyTokenUnified, agyTokenLegacy}
+	agyTopCopied    = []string{"auth_method", "id_token_email", "email"}
+	agyNestedCopied = []string{"access_token", "token_type", "expires_in", "expiry", "scope"}
+)
+
+func parseAgyExpiry(raw string) time.Time {
+	if raw == "" {
+		return time.Time{}
+	}
+	if t, err := time.Parse(time.RFC3339Nano, raw); err == nil {
+		return t
+	}
+	if t, err := time.Parse(time.RFC3339, raw); err == nil {
+		return t
+	}
+	return time.Time{}
+}
+
+// agyLoginOf reads an Antigravity OAuth token file; nil when it holds no login.
+// Handles both nested {"token":{...}} and flat {"access_token":...} layouts,
+// stripping refresh_token and any unknown fields before copying into a container.
+func agyLoginOf(name string, raw []byte) *agyLogin {
+	var top map[string]json.RawMessage
+	if json.Unmarshal(raw, &top) != nil || top == nil {
+		return nil
+	}
+	if tokRaw, ok := top["token"]; ok {
+		var tokMap map[string]json.RawMessage
+		var tok struct {
+			AccessToken  string `json:"access_token"`
+			RefreshToken string `json:"refresh_token"`
+			Expiry       string `json:"expiry"`
+		}
+		if json.Unmarshal(tokRaw, &tokMap) != nil || json.Unmarshal(tokRaw, &tok) != nil || tok.AccessToken == "" {
+			return nil
+		}
+		cleanTok := map[string]json.RawMessage{}
+		for _, k := range agyNestedCopied {
+			if v, ok := tokMap[k]; ok {
+				cleanTok[k] = v
+			}
+		}
+		inside := map[string]any{"token": cleanTok}
+		for _, k := range agyTopCopied {
+			if v, ok := top[k]; ok {
+				inside[k] = v
+			}
+		}
+		encoded, err := json.Marshal(inside)
+		if err != nil {
+			return nil
+		}
+		return &agyLogin{
+			name:    name,
+			access:  tok.AccessToken,
+			expires: parseAgyExpiry(tok.Expiry),
+			renews:  tok.RefreshToken != "",
+			inside:  encoded,
+		}
+	}
+	var flat struct {
+		AccessToken  string `json:"access_token"`
+		RefreshToken string `json:"refresh_token"`
+		Expiry       string `json:"expiry"`
+	}
+	if json.Unmarshal(raw, &flat) != nil || flat.AccessToken == "" {
+		return nil
+	}
+	inside := map[string]json.RawMessage{}
+	for _, k := range append(append([]string(nil), agyTopCopied...), agyNestedCopied...) {
+		if v, ok := top[k]; ok {
+			inside[k] = v
+		}
+	}
+	encoded, err := json.Marshal(inside)
+	if err != nil {
+		return nil
+	}
+	return &agyLogin{
+		name:    name,
+		access:  flat.AccessToken,
+		expires: parseAgyExpiry(flat.Expiry),
+		renews:  flat.RefreshToken != "",
+		inside:  encoded,
+	}
+}
+
+func (l *agyLogin) mark() string {
+	if l == nil {
+		return ""
+	}
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(l.name+"\x00"+l.access)))
+}
+
+func agyLoginDir(env platform.Env) string {
+	return filepath.Join(env["HOME"], ".gemini", agySubfolder)
+}
+
+func machineAgyLogin(env platform.Env) *agyLogin {
+	dir := agyLoginDir(env)
+	for _, name := range agyTokenNames {
+		raw, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			continue
+		}
+		if l := agyLoginOf(name, raw); l != nil {
+			return l
+		}
+	}
+	return nil
+}
+
+// renewAgyLogin lets agy on this machine refresh its OAuth token when expiry is near.
+func (w *workspace) renewAgyLogin(ctx context.Context) {
+	near := func() bool {
+		l := machineAgyLogin(w.env)
+		return l != nil && l.renews && !l.expires.IsZero() && time.Until(l.expires) < agyRenewBefore
+	}
+	agy := program.Find(w.env, "agy")
+	if agy == "" || !near() {
+		return
+	}
+	lock, err := private.TryAcquire(filepath.Join(w.folder, "agy-login.lock"))
+	if err != nil || lock == nil {
+		return
+	}
+	defer lock.Release()
+	if near() {
+		env := maps.Clone(ownEnv(w.env))
+		env["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true"
+		_, _ = program.Run(ctx, program.Command{Args: []string{agy, "usage"}, Env: env, Dir: "/", Limit: renewLimit})
+	}
+}
+
+func agyLoginNote(env platform.Env) string {
+	switch l := machineAgyLogin(env); {
+	case l == nil:
+		return "no Antigravity login: run `agy login` on this machine"
+	case !l.expires.IsZero() && time.Until(l.expires) < agyRenewBefore-2*time.Minute:
+		return "Antigravity's login is not renewed: run `agy login` on this machine"
+	}
+	return ""
+}
+
+func harnessLoginNote(env platform.Env, harness string) string {
+	if strings.EqualFold(harness, "AGY") {
+		return agyLoginNote(env)
+	}
+	return loginNote(env)
+}
+
+// giveAgyLogin copies this machine's Antigravity access token into the container
+// unless it is already there. given is the mark of the last one copied in.
+func (w *workspace) giveAgyLogin(ctx context.Context, given *string, running bool) error {
+	machine := machineAgyLogin(w.env)
+	if machine == nil || machine.mark() == *given {
+		return nil
+	}
+	rel := agySubfolder + "/" + machine.name
+	var err error
+	if !running {
+		err = w.engine.put(ctx, w.name, agyGeminiFolder, w.uid, w.gid, file{rel, machine.inside})
+	} else {
+		nextRel := rel + ".qits"
+		if err = w.engine.put(ctx, w.name, agyGeminiFolder, w.uid, w.gid, file{nextRel, machine.inside}); err == nil {
+			err = w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "mv", "-f", agyGeminiFolder+"/"+nextRel, agyFolder+"/"+machine.name)
+		}
+	}
+	if err == nil {
+		*given = machine.mark()
+	}
+	return err
+}
+
+// syncIfRunning pushes the machine's current harness logins into a container
+// that already runs locally (for example one started by an older qits before
+// an update), so a restored or newly created agent sees them at once.
+func (w *workspace) syncIfRunning(ctx context.Context) {
+	if w == nil || w.engine == nil {
+		return
+	}
+	found, err := w.engine.inspect(ctx, w.name)
+	if err != nil || found == nil || !found.State.Running {
+		return
+	}
+	a := w.about()
+	if a.Lease == "" || a.Ended != "" || found.Config.Labels[labelLease] != a.Lease {
+		return
+	}
+	w.uid, w.gid = a.Uid, a.Gid
+	changed := false
+	w.renewLogin(ctx)
+	if before := a.Login; w.giveLogin(ctx, &a.Login, true) == nil && a.Login != before {
+		changed = true
+	}
+	w.renewAgyLogin(ctx)
+	if before := a.AgyLogin; w.giveAgyLogin(ctx, &a.AgyLogin, true) == nil && a.AgyLogin != before {
+		changed = true
+	}
+	if changed {
+		_ = w.keep(a)
+	}
+}
+

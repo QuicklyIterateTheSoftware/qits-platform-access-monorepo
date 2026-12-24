@@ -220,11 +220,13 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 	}
 	var err error
 	if want.ID == "" {
+		now.syncIfRunning(ctx)
 		show.says("The platform registers it")
 		if at, err = c.l.all.create(ctx, wanted{Project: from.slug, Workspace: want.Workspace, Harness: want.Harness, Admin: want.Admin}); err == nil {
 			show.made(at)
 		}
 	} else if !want.Running || want.Command == "" {
+		now.syncIfRunning(ctx)
 		show.says("The platform starts it")
 		at, err = c.l.all.start(ctx, want.ID)
 	}
