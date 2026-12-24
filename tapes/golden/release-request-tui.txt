@@ -122,8 +122,8 @@
    $ qits release-request list --project contract-00000001
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
    │ QUALIFIED ID  REPO NAME   STATE      NOW         PLACEMENT…  QUEUE POS…  QUEUE PRED  APPROVAL…   PRIORITY │
-   │ csa-rr-2      contract-…  FOLDED     build/npm…  workstati…  -           -           -           MEDIUM   │
-   │ csa-rr-3      contract-…  FOLDED     MEMORY on…  workstati…  1           2026-01-01  -           MEDIUM   │
+   │ csa-rr-2      contract-…  FOLDED     build/npm…  lab         -           -           -           MEDIUM   │
+   │ csa-rr-3      contract-…  FOLDED     MEMORY on…  lab         1           2026-01-01  -           MEDIUM   │
    │ csa-rr-4      contract-…  QUEUED     REQUEST:…   -           -           -           -           MEDIUM   │
    │ csa-rr-1      contract-…  FINALIZED  -           -           -           -           -           MEDIUM   │
    │ Not shown, for the terminal is too narrow: VERSION.                                                       │

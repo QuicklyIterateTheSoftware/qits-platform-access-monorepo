@@ -2,8 +2,8 @@
   # a project with steps running, next and waiting
   $ qits release-request list --project 00000000-0000-4000-8000-000000000001
   QUALIFIED ID  REPO NAME    STATE      NOW          PLACEMENT…   QUEUE POSI…  QUEUE PRED  APPROVAL S…  PRIORITY
-  csa-rr-2      contract-s…  FOLDED     build/npm…   workstation  -            -           -            MEDIUM
-  csa-rr-3      contract-s…  FOLDED     MEMORY on…   workstation  1            2026-01-01  -            MEDIUM
+  csa-rr-2      contract-s…  FOLDED     build/npm…   lab          -            -           -            MEDIUM
+  csa-rr-3      contract-s…  FOLDED     MEMORY on…   lab          1            2026-01-01  -            MEDIUM
   csa-rr-4      contract-s…  QUEUED     REQUEST: Q…  -            -            -           -            MEDIUM
   csa-rr-1      contract-s…  FINALIZED  -            -            -            -           -            MEDIUM
   Not shown, for the terminal is too narrow: VERSION.
