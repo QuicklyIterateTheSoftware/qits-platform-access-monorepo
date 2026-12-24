@@ -18,7 +18,7 @@ func released(id string) map[string]any {
 // An agent keeps all of its own.
 func TestTheRequestsOnlyGrow(t *testing.T) {
 	b := newBench(t, nobody)
-	s := source{p: b.call.Platform, name: "adhoc-one", project: "p", slug: "qits", landing: "https://qits.x.eu"}
+	s := source{p: b.call.Platform, name: "adhoc-one", slug: "qits", landing: "https://qits.x.eu"}
 	b.cloud.do(func() {
 		b.cloud.requests = []any{map[string]any{"qualifiedId": "a-rr-3", "state": "PENDING", "sources": []any{map[string]string{"name": "ticket/qits-1"}}}}
 		b.cloud.ended = map[string]any{"a-rr-1": released("a-rr-1"), "a-rr-2": released("a-rr-2")}

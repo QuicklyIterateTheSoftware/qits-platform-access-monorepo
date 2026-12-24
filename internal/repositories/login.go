@@ -28,7 +28,7 @@ func remoteLogin(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	path, label := answer.Path("/githost/api/projects/{}/repositories", resolve.Address(project)), resolve.Label(project)
+	path := answer.Path("/githost/api/projects/{}/repositories", project)
 	var found *answer.Value
 	if wanted := call.Text("repository"); wanted != "" {
 		if found, err = resolve.Repository(ctx, call.Platform, project, wanted); err != nil {
@@ -40,7 +40,7 @@ func remoteLogin(ctx context.Context, call *handwritten.Call) error {
 			return err
 		}
 		if found = projectRepository(all); found == nil {
-			return failure.Usagef("Project %s has no project repository. Name the repository to sign in through: --repository <id or name>.", label)
+			return failure.Usagef("Project %s has no project repository. Name the repository to sign in through: --repository <id or name>.", project)
 		}
 	}
 	name := found.Text("name")
@@ -64,7 +64,7 @@ func remoteLogin(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	fmt.Fprintf(call.Out, "Asked for the backups of project %s to run again (repositories: %d). A close says the sign-in ended, not that it worked: the backups say that.\n",
-		label, asked.Int("scheduled"))
+		project, asked.Int("scheduled"))
 	time.Sleep(settle)
 	all, err := get(ctx, call, path)
 	if err != nil {
@@ -83,10 +83,10 @@ func remoteLogin(ctx context.Context, call *handwritten.Call) error {
 	if len(rows) > 0 {
 		call.Table([]string{"REPOSITORY", "LAST BACKUP", "AT", "DETAIL"}, rows)
 	}
-	for _, line := range tokenHint(all, label) {
+	for _, line := range tokenHint(all, project) {
 		fmt.Fprintln(call.Out, line)
 	}
 	fmt.Fprintf(call.Out, "The pushes run in the background, and the githost follows each backup up to a minute late, so a backup may still read as before."+
-		" Ask again with `qits repositories --project %s list -o json` (each repository's lastBackup).\n", label)
+		" Ask again with `qits repositories --project %s list -o json` (each repository's lastBackup).\n", project)
 	return nil
 }

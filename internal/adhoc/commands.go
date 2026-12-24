@@ -188,7 +188,7 @@ func sessionOf(event json.RawMessage) string {
 
 // prepare finds what a run needs of the platform.
 func prepare(ctx context.Context, call *handwritten.Call, name, project string) (source, error) {
-	found, err := resolve.Project(ctx, call.Platform, project)
+	slug, err := resolve.Project(ctx, call.Platform, project)
 	if err != nil {
 		return source{}, err
 	}
@@ -196,7 +196,7 @@ func prepare(ctx context.Context, call *handwritten.Call, name, project string) 
 	if err != nil {
 		return source{}, err
 	}
-	return source{p: call.Platform, name: name, project: found.Text("id"), slug: found.Text("slug"), landing: strings.TrimRight(landing, "/")}, nil
+	return source{p: call.Platform, name: name, slug: slug, landing: strings.TrimRight(landing, "/")}, nil
 }
 
 func start(ctx context.Context, call *handwritten.Call) error {

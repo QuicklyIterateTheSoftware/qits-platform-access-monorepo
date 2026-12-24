@@ -109,7 +109,7 @@ func (w *world) bump(version string) {
 }
 
 func changed(repository, project, version, state string) string {
-	return fmt.Sprintf(`{"name":"ReleaseRequestStateChanged","payload":"{\"repoName\":\"%s\",\"projectId\":\"%s\",\"version\":\"%s\",\"state\":\"%s\"}"}`, repository, project, version, state)
+	return fmt.Sprintf(`{"name":"ReleaseRequestStateChanged","payload":"{\"repoName\":\"%s\",\"projectSlug\":\"%s\",\"version\":\"%s\",\"state\":\"%s\"}"}`, repository, project, version, state)
 }
 
 func (w *world) set(newest string) {
@@ -352,10 +352,10 @@ func TestFollow(t *testing.T) {
 	send(changed("wrap", "p", "2026.1.1", "FINALIZED"))
 	errs.Wait(t, "2026.1.1 is older than 2026.1.5")
 
-	// The project by its other name: the query knows.
+	// The origin may name the project by its uuid, so not by this slug: the query knows.
 	w.bump("2026.1.6")
-	w.set(changed("wrap", "uuid", "2026.1.6", "FINALIZED"))
-	send(changed("wrap", "uuid", "2026.1.6", "FINALIZED"))
+	w.set(changed("wrap", "slug", "2026.1.6", "FINALIZED"))
+	send(changed("wrap", "slug", "2026.1.6", "FINALIZED"))
 	out.Wait(t, "2026.1.6\n")
 
 	// Local changes stop one move, and not the watch.

@@ -40,14 +40,14 @@ type lists struct {
 
 // source reads the platform for one agent.
 type source struct {
-	p                   *platform.Platform
-	name, project, slug string
-	id                  string // of the agent at the platform; "" with --no-workspace
-	landing             string
+	p          *platform.Platform
+	name, slug string
+	id         string // of the agent at the platform; "" with --no-workspace
+	landing    string
 	// Of an agent that the platform placed: the item it was made for.
 	item   string
 	pushes []push // the branches that the platform saw it push
-	// The platform does not name its project, so project and slug are of another one: a name of a
+	// The platform does not name its project, so slug is of another one: a name of a
 	// repository says nothing then.
 	unplaced bool
 }
@@ -115,7 +115,7 @@ func (s source) read(ctx context.Context, known []string, shown []entry) (out li
 		out.work = append(out.work, one)
 	}
 	items := ids(out.work)
-	open, err := answer.Get(ctx, s.p, "release", answer.Path("/release/api/projects/{}/release-requests", s.project))
+	open, err := answer.Get(ctx, s.p, "release", answer.Path("/release/api/projects/{}/release-requests", s.slug))
 	if err != nil {
 		return lists{err: err}
 	}
@@ -143,7 +143,7 @@ func (s source) read(ctx context.Context, known []string, shown []entry) (out li
 			out.requests = append(out.requests, shown[i]) // it does not change any more
 			continue
 		}
-		said, err := answer.Get(ctx, s.p, "release", answer.Path("/release/api/projects/{}/release-requests/{}", s.project, id))
+		said, err := answer.Get(ctx, s.p, "release", answer.Path("/release/api/projects/{}/release-requests/{}", s.slug, id))
 		var refused *failure.Error
 		switch {
 		case err == nil:

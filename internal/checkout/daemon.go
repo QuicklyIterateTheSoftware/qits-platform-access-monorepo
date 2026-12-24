@@ -239,9 +239,9 @@ func (f *follower) frame(ctx context.Context, data string) error {
 	if version == "" {
 		return nil
 	}
-	if project := f.checkout.origin.project; project != "" && payload.Text("projectId") != project {
-		// The project by its other name (its uuid or its slug), or another
-		// one with a repository of this name. The query can tell.
+	if project := f.checkout.origin.project; project != "" && payload.Text("projectSlug") != project {
+		// The origin of an old checkout may name the project by its uuid. Or it
+		// is another one with a repository of this name. The query can tell.
 		return f.reconcile(ctx)
 	}
 	f.tryApply(version)

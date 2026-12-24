@@ -270,7 +270,7 @@ func TestAnAgentWithoutAnItem(t *testing.T) {
 		t.Errorf("%+v", at)
 	}
 	// The heading is of the project before, and takes nothing of that one for the agent's.
-	from, err := l.sourceOf(t.Context(), at, source{p: b.call.Platform, slug: "qits", project: "p", landing: "https://q.eu"})
+	from, err := l.sourceOf(t.Context(), at, source{p: b.call.Platform, slug: "qits", landing: "https://q.eu"})
 	if err != nil || !from.unplaced || from.pushed("service-a", "ticket/loose") {
 		t.Errorf("%+v %v", from, err)
 	}
@@ -306,7 +306,7 @@ func TestTheProjectOfAnAgent(t *testing.T) {
 	} {
 		row, _ := answer.Parse([]byte(c.row))
 		at, _ := platformAgent(row)
-		from, err := l.sourceOf(t.Context(), at, source{slug: "other", project: "p"})
+		from, err := l.sourceOf(t.Context(), at, source{slug: "other"})
 		if err != nil || from.slug != c.project || from.unplaced != c.unplaced {
 			t.Errorf("%s: %+v %v", c.row, from, err)
 		}
