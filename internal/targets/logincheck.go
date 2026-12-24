@@ -111,7 +111,44 @@ func notViable(t *answer.Value) string {
 	return ""
 }
 
+func checkHarnesses(checks []*check) []string {
+	var seen []string
+	add := func(h string) {
+		h = strings.ToLower(strings.TrimSpace(h))
+		if h == "" {
+			return
+		}
+		for _, existing := range seen {
+			if existing == h {
+				return
+			}
+		}
+		seen = append(seen, h)
+	}
+	for _, c := range checks {
+		for _, entry := range c.target.Items("harnessLogins") {
+			add(entry.Text("harness"))
+		}
+	}
+	if len(seen) == 0 {
+		return []string{"claude", "kimi", "agy"}
+	}
+	return seen
+}
+
+func harnessState(t *answer.Value, harness string) string {
+	for _, entry := range t.Items("harnessLogins") {
+		if strings.EqualFold(entry.Text("harness"), harness) {
+			if st := entry.Text("state"); st != "" {
+				return st
+			}
+		}
+	}
+	return t.Cell("login." + harness)
+}
+
 func printChecks(call *handwritten.Call, checks []*check) error {
+	harnesses := checkHarnesses(checks)
 	var items []*answer.Value
 	var rows [][]string
 	var signIns, without []string
@@ -122,23 +159,38 @@ func printChecks(call *handwritten.Call, checks []*check) error {
 		item.Set("result", c.result)
 		item.Set("detail", c.detail)
 		item.Set("login", nil)
-		row := []string{name, "-", "-", "-", "-", strings.ToLower(strings.ReplaceAll(c.result, "_", " "))}
+		row := make([]string, 0, len(harnesses)+4)
+		row = append(row, name)
 		switch c.result {
 		case checked:
 			item.Set("login", c.target.At("login"))
-			row[1], row[2], row[3], row[4] = c.target.Cell("login.claude"), c.target.Cell("login.kimi"), c.target.Cell("login.agy"), c.target.Cell("login.checkedAt")
-			for _, harness := range []string{"claude", "kimi", "agy"} {
-				if c.target.Text("login."+harness) == "ABSENT" {
-					signIns = append(signIns, fmt.Sprintf("  qits targets sign-in --target %s --harness %s", name, harness))
+			for _, h := range harnesses {
+				st := harnessState(c.target, h)
+				row = append(row, st)
+				if st == "ABSENT" {
+					signIns = append(signIns, fmt.Sprintf("  qits targets sign-in --target %s --harness %s", name, h))
 				}
 			}
-		case noAnswer:
-			without = append(without, name)
+			row = append(row, c.target.Cell("login.checkedAt"), strings.ToLower(strings.ReplaceAll(c.result, "_", " ")))
+		default:
+			for range harnesses {
+				row = append(row, "-")
+			}
+			row = append(row, "-", strings.ToLower(strings.ReplaceAll(c.result, "_", " ")))
+			if c.result == noAnswer {
+				without = append(without, name)
+			}
 		}
 		items, rows = append(items, item), append(rows, append(row, answer.Dash(c.detail)))
 	}
+	headers := make([]string, 0, len(harnesses)+4)
+	headers = append(headers, "NAME")
+	for _, h := range harnesses {
+		headers = append(headers, strings.ToUpper(h))
+	}
+	headers = append(headers, "CHECKED AT", "RESULT", "DETAIL")
 	_ = call.Print(answer.List(items), func() {
-		call.Table([]string{"NAME", "CLAUDE", "KIMI", "AGY", "CHECKED AT", "RESULT", "DETAIL"}, rows)
+		call.Table(headers, rows)
 		if len(signIns) > 0 {
 			call.Printf("\nNot signed in:\n%s\n", strings.Join(signIns, "\n"))
 		}
