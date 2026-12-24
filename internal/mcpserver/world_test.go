@@ -112,7 +112,7 @@ func (w *world) serveIdp(rw http.ResponseWriter, r *http.Request) {
 	case "/api/tokens/introspect":
 		body, _ := io.ReadAll(r.Body)
 		if !strings.Contains(string(body), "qits_tok_good") {
-			rw.WriteHeader(404)
+			http.Error(rw, `{"error":"not_found"}`, 404)
 			return
 		}
 		answer = map[string]any{"accessToken": w.token("agent", "qits-platform"), "expiresIn": 3600}
