@@ -88,12 +88,16 @@ func change(m *machine.Machine, name, file, text string) {
 
 const item = "home/repos/work/worktrees/qits-7"
 
+// uuid is the item's technical id, which a person may still type.
+const uuid = "01a2a261-de6e-72d5-9188-3e46b9c7d63d"
+
 // platformOf answers for the item qits-7.
 func platformOf(m *machine.Machine, status, deliveries string) {
-	m.Answers["GET /projects/api/work/qits-7"] = `200 {"id":"u-7","qualifiedId":"qits-7","archetype":"TICKET","projectId":"p","repositoryId":"r-svc","status":"` + status + `","assignee":""}`
-	m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"dev","assigneeType":"AGENT","assigneeId":"a"}`
+	m.Answers["GET /projects/api/work/qits-7"] = `200 {"id":"u-7","qualifiedId":"qits-7","archetype":"TICKET","projectId":"p","projectSlug":"qits","repositoryId":"r-svc","repositoryName":"svc","status":"` + status + `","assignee":""}`
+	m.Answers["GET /projects/api/work/"+uuid] = m.Answers["GET /projects/api/work/qits-7"]
+	m.Answers["PATCH /projects/api/work/qits-7"] = `200 {"assignee":"dev","assigneeType":"AGENT","assigneeId":"a"}`
 	m.Answers["GET /workspaces/api/agents/me"] = `200 {"id":"a","name":"dev"}`
-	m.Answers["GET /githost/api/projects/p/repositories"] = `200 {"entries":[{"repository":{"id":"r-svc","name":"svc"}},{"repository":{"id":"r-lib","name":"lib"}},{"repository":{"id":"r-wrap","name":"wrap"}}]}`
+	m.Answers["GET /githost/api/projects/qits/repositories"] = `200 {"entries":[{"repository":{"id":"r-svc","name":"svc"}},{"repository":{"id":"r-lib","name":"lib"}},{"repository":{"id":"r-wrap","name":"wrap"}}]}`
 	m.Answers["GET /release/api/branch-deliveries"] = `200 {"deliveries":[` + deliveries + `]}`
 	m.Answers["GET /release/api/repositories/r-svc/release-requests/q-1/commits"] = `200 {"commits":[]}`
 	for _, repository := range []string{"svc", "lib", "wrap"} {
@@ -232,6 +236,16 @@ var gitScenes = []machineScene{
 		2: func(m *machine.Machine) { m.Git(item+"/svc", "switch", "-q", "-c", "other") },
 		3: func(m *machine.Machine) { m.Write(item+"/lib/x", "", 0o644) },
 	}},
+	{name: "worktree by the uuid", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree take " + uuid, 0, "worktrees/qits-7/svc  created on ticket/qits-7"},
+		{"", "worktree create " + uuid, 0, "reused, on ticket/qits-7"}, // the repository has no name: only the wrapper's
+		{"", "worktree finish " + uuid, 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) {
+			m.Answers["GET /projects/api/work/"+uuid] = strings.Replace(m.Answers["GET /projects/api/work/"+uuid], `"repositoryName":"svc"`, `"repositoryName":null`, 1)
+		},
+		2: func(m *machine.Machine) { platformOf(m, "DONE", "") },
+	}},
 	{name: "worktree, origin does not answer", setup: worktrees, look: lookAtItem, steps: []machineStep{
 		{"", "worktree create qits-7 --repo svc", 0, "the fetch of main failed"},
 	}, before: map[int]func(*machine.Machine){0: func(m *machine.Machine) { os.Rename(m.Path("home/repos/host"), m.Path("home/repos/gone")) }}},
@@ -258,7 +272,7 @@ var gitScenes = []machineScene{
 		},
 		2: func(m *machine.Machine) {
 			platformOf(m, "REFINED", "")
-			m.Answers["PATCH /projects/api/work/u-7"] = `200 {"assignee":"other","assigneeType":"AGENT","assigneeId":"b"}`
+			m.Answers["PATCH /projects/api/work/qits-7"] = `200 {"assignee":"other","assigneeType":"AGENT","assigneeId":"b"}`
 		},
 		3: func(m *machine.Machine) {
 			platformOf(m, "REFINED", "")

@@ -1,7 +1,6 @@
 package worktree
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -19,9 +18,9 @@ import (
 
 // workItem is what the commands need of one.
 type workItem struct {
-	id, uuid            string
+	id                  string // the qualified id
 	branch              string // ticket/<id> or epic/<id>
-	project, repository string // ids
+	project, repository string // the slug and the name
 	status, assignee    string
 	holder              string // the assignee's id; "" for nobody and for an old name
 }
@@ -37,8 +36,8 @@ func (t *tree) workItem(ctx context.Context) (workItem, error) {
 	if err != nil {
 		return workItem{}, err
 	}
-	item := workItem{id: work.Text("qualifiedId"), uuid: work.Text("id"), project: work.Text("projectId"),
-		repository: work.Text("repositoryId"), status: work.Text("status"), assignee: work.Text("assignee"), holder: work.Text("assigneeId")}
+	item := workItem{id: work.Text("qualifiedId"), project: work.Text("projectSlug"),
+		repository: work.Text("repositoryName"), status: work.Text("status"), assignee: work.Text("assignee"), holder: work.Text("assigneeId")}
 	if !qualifiedID.MatchString(item.id) {
 		return item, failure.Failedf("The platform answered %s without a usable qualified id.", safetext.Line(wanted))
 	}
@@ -91,7 +90,7 @@ func (t *tree) assign(ctx context.Context, item workItem) error {
 		body["expectedAssignee"] = item.assignee
 	}
 	after, err := answer.Call(ctx, t.Platform, platform.Request{App: "projects", Method: http.MethodPatch,
-		Path:   answer.Path("/projects/api/work/{}", cmp.Or(item.uuid, item.id)),
+		Path:   answer.Path("/projects/api/work/{}", item.id),
 		Header: http.Header{"Content-Type": {"application/merge-patch+json"}}}, body)
 	if err != nil {
 		return err
@@ -103,14 +102,14 @@ func (t *tree) assign(ctx context.Context, item workItem) error {
 	return nil
 }
 
-// projectRepositories are the names of the project's repositories by id.
-func (t *tree) projectRepositories(ctx context.Context, project string) (map[string]string, error) {
+// repositoryIDs are the git host's ids of the project's repositories, by name.
+func (t *tree) repositoryIDs(ctx context.Context, project string) (map[string]string, error) {
 	all, err := t.get(ctx, "githost", "/githost/api/projects/{}/repositories", project)
-	names := map[string]string{}
+	ids := map[string]string{}
 	for _, entry := range all.Items("entries") {
-		names[entry.Text("repository.id")] = entry.Text("repository.name")
+		ids[entry.Text("repository.name")] = entry.Text("repository.id")
 	}
-	return names, err
+	return ids, err
 }
 
 func (t *tree) deliveries(ctx context.Context, item workItem) ([]*answer.Value, error) {
@@ -122,14 +121,7 @@ func (t *tree) deliveries(ctx context.Context, item workItem) ([]*answer.Value, 
 // named are the repositories the item names: its own, those that know its
 // branch, and extra.
 func (t *tree) named(ctx context.Context, item workItem, extra []string) ([]string, error) {
-	var names []string
-	if item.repository != "" {
-		all, err := t.projectRepositories(ctx, item.project)
-		if err != nil {
-			return nil, err
-		}
-		names = append(names, all[item.repository])
-	}
+	names := []string{item.repository}
 	deliveries, err := t.deliveries(ctx, item)
 	for _, delivery := range deliveries {
 		names = append(names, delivery.Text("repository"))
@@ -225,16 +217,12 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 		}
 	}
 
-	var ids map[string]string // of the project's repositories, by name
-	idOf := func(name string) (string, error) {
+	var ids map[string]string
+	idOf := func(name string) (_ string, err error) {
 		if ids == nil {
-			names, err := t.projectRepositories(ctx, item.project)
-			if err != nil {
+			if ids, err = t.repositoryIDs(ctx, item.project); err != nil {
+				ids = nil
 				return "", err
-			}
-			ids = map[string]string{}
-			for id, name := range names {
-				ids[name] = id
 			}
 		}
 		return ids[name], nil
