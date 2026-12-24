@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-24T04:29:59Z",
+ "madeAt": "2026-12-24T04:51:15Z",
  "services": [
   {
    "service": "certificates",
@@ -4309,7 +4309,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"a1e7e1c70beb2feebc294bdf33a0bef7886564c33b7d8c9d4ae17806ec6411b4\"",
+   "etag": "\"1d83ffe431a68ef494fc6a0d155c8d759300ded53674f91445a35b42fa53911f\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -5086,7 +5086,6 @@
        "title",
        "agent",
        "repositoryName",
-       "repositoryId",
        "route",
        "screenshot",
        "kind",
@@ -5210,7 +5209,6 @@
        "title",
        "agent",
        "repositoryName",
-       "repositoryId",
        "route",
        "screenshot",
        "kind",
@@ -6413,7 +6411,7 @@
      "answerType": "application/json",
      "output": {
       "columns": [
-       "dispatch.entityId",
+       "dispatch.qualifiedId",
        "dispatch.mode",
        "dispatch.phase",
        "dispatch.branch",

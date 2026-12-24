@@ -37,11 +37,11 @@
 ==== $ qits work dispatch --entity contract-00000001-1 --mode FLOW (exit 0)
   # a ready for dev ticket
   $ qits work dispatch --entity contract-00000001-1 --mode FLOW
-  dispatch.entityId  00000000-0000-4000-8000-000000000002
-  dispatch.mode      FLOW
-  dispatch.phase     implement
-  dispatch.branch    ticket/contract-00000001-1
-  dispatch.assignee  contract-00000001-1
+  dispatch.qualifiedId  contract-00000001-1
+  dispatch.mode         FLOW
+  dispatch.phase        implement
+  dispatch.branch       ticket/contract-00000001-1
+  dispatch.assignee     contract-00000001-1
 
 ==== $ qits work rank --entity contract-00000001-3 --below contract-00000001-1 (exit 0)
   # three reported tickets, one with a priority

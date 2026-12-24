@@ -12,7 +12,6 @@
   title            A darker board header
   agent            ui-builder
   repositoryName   contract-app
-  repositoryId     00000000-0000-4000-8000-000000000004
   route            /work
   screenshot       work/board-desktop-dark.html
   kind             DATA
@@ -39,7 +38,6 @@
   title            A calmer board header
   agent            ui-builder
   repositoryName   contract-app
-  repositoryId     00000000-0000-4000-8000-000000000004
   route            /work
   screenshot       work/board-desktop-light.html
   kind             DATA
