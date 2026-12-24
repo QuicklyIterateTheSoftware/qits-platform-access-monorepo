@@ -390,7 +390,7 @@ var certificate = sync.OnceValues(func() (*identity, error) {
 	if err != nil {
 		return nil, err
 	}
-	of := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "tapes"}, DNSNames: []string{"*.qits." + domain},
+	of := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "tapes"}, DNSNames: []string{"*.qits." + domain, "nodes." + domain},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour), IsCA: true, BasicConstraintsValid: true}
 	raw, err := x509.CreateCertificate(rand.Reader, of, of, key.Public(), key)
 	if err != nil {

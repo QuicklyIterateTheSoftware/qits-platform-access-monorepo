@@ -77,6 +77,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/manual    `qits help skill` and `qits help guide`
     internal/{targets,observe,deployments,egress,events,dns,toggles,uibuilder,artifacts}  the commands
                        of these groups; text.go has their help
+    internal/nodes     `qits nodes invite`; its pact is recorded in internal/nodes/pact
     internal/work      `qits work`, `ideas spawn` and `pitches show`, as far as they are not generated
     internal/agents, internal/workspaces  the same for these groups
     internal/rest      what those four share: the payload on stdin, its schema, tables with optional columns
@@ -269,7 +270,10 @@ Only through a release request. `qits-release` reads `.config/qits/`; no step st
 ## The pacts
 
 `pacts/` says what the commands ask each service, and each service checks it before its release. The
-Java CLI recorded them, and nothing writes them again.
+Java CLI recorded them, and nothing writes them again, but for the one of `qits nodes invite`:
+`internal/nodes/pact` records it with the contracts package of qits-integrations-golib. That package
+alone links the native pact library, which the build has. Its README says how to get it; without it, that one
+package does not build. `QITS_GOLDEN_UPDATE=true go test ./internal/nodes/pact` writes the pact again.
 
 - **A generated command needs none:** it follows the service's spec.
 - **A command written in Go needs its calls there**, or a service can break it unseen. Until a Go
@@ -283,9 +287,9 @@ Java CLI recorded them, and nothing writes them again.
   prints. A comment says why, not what.
 - **`docs/commands.md` lists every command**, with the reason when it is written in Go.
 - **Never print or log a token**: not in an error, not in a test failure. Only `git-credential get` and
-  `docker-credential get` print one, on stdout, since Git and Docker ask for it that way. Four commands
+  `docker-credential get` print one, on stdout, since Git and Docker ask for it that way. Five commands
   print another secret for one person, on stdout alone: `users invite`, `users register`,
-  `targets create` and `targets rotate-token`. The MCP service offers none of them.
+  `targets create`, `targets rotate-token` and `nodes invite`. The MCP service offers none of them.
 - **An ad-hoc workspace is not trusted.** Its container gets Claude's access token, never the refresh
   token, and nothing that stands in the container reaches this machine: not its login file, and no question
   for the clipboard. The lease's spec gives the image, the environment, the user and the limits; mounts, port
@@ -298,6 +302,8 @@ Java CLI recorded them, and nothing writes them again.
   the same rules, a lock of its own, and tokens of another client.
 - **Never replace a lock file, and open it only to lock.** They are fcntl locks: the kernel drops a
   process's lock when any descriptor of that file closes.
+- **One service is outside `qits.<domain>`:** `nodes`, at exactly `nodes.<domain>`. A name below that is a
+  node, and never gets the token (`TestTheTokenGoesToNoNode`).
 - **`internal/platform` alone decides addresses and credentials.** Never send `X-Qits-User` or
   `X-Qits-Roles`.
 - **Text of others is untrusted**: telemetry, logs, titles, comments. It goes through `safetext`.

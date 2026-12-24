@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"sync"
 
+	nodes "qits.wohlben.eu/nodes-control-golden-masters"
 	artifacts "qits.wohlben.eu/qits-artifacts-goservice-golden-masters"
 	deployments "qits.wohlben.eu/qits-deployments-goservice-golden-masters"
 	egress "qits.wohlben.eu/qits-egress-golden-masters"
@@ -36,6 +37,7 @@ var masters = map[string]func() ([]*golden.Recording, error){
 	"idp":            read(idp.FS),
 	"maintenance":    read(maintenance.FS),
 	"network-access": read(network.FS),
+	"nodes":          read(nodes.FS),
 	"observability":  read(observability.FS),
 	"onboarding":     read(onboarding.FS),
 	"orchestrator":   read(orchestrator.FS),

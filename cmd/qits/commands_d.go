@@ -10,6 +10,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/egress"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/events"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/nodes"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/observe"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/targets"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/toggles"
@@ -19,7 +20,7 @@ import (
 // The platform's machines and services: targets, observe, deployments, ...
 func init() {
 	handWritten = slices.Concat(handWritten, targets.Commands(), observe.Commands(), deployments.Commands(), egress.Commands(),
-		events.Commands(), dns.Commands(), toggles.Commands(), uibuilder.Commands(), artifacts.Commands())
+		events.Commands(), dns.Commands(), toggles.Commands(), uibuilder.Commands(), artifacts.Commands(), nodes.Commands)
 	for _, more := range []map[string]index.Group{egress.Groups, toggles.Groups,
 		uibuilder.Groups, artifacts.Groups} {
 		maps.Copy(groups, more)
