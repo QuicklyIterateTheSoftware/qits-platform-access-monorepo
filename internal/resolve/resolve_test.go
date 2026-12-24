@@ -110,9 +110,9 @@ func TestAddress(t *testing.T) {
 }
 
 func TestMe(t *testing.T) {
-	p, _ := world(t, "GET /workspaces/api/agents/me", `{"projectId":"p1"}`)
+	p, _ := world(t, "GET /workspaces/api/agents/me", `{"project":"qits"}`)
 	me, err := Me(ctx, p)
-	if refused(t, err, 0, ""); me.Text("projectId") != "p1" {
+	if refused(t, err, 0, ""); me.Text("project") != "qits" {
 		t.Error(me)
 	}
 }

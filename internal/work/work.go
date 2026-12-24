@@ -62,7 +62,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		case mine && err != nil:
 			return err
 		}
-		project = cmp.Or(project, strings.TrimSpace(me.Text("projectId")), strings.TrimSpace(me.Text("project")))
+		project = cmp.Or(project, strings.TrimSpace(me.Text("project")))
 		if mine {
 			active, holder = "true", strings.TrimSpace(me.Text("id"))
 		}

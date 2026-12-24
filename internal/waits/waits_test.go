@@ -23,8 +23,8 @@ const (
 )
 
 func TestDeclare(t *testing.T) {
-	w := clitest.New(t, Commands, "POST /workspaces/api/agents/a/waits", open, "POST "+project, open, "POST /workspaces/api/desks/p1/waits", open,
-		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`)
+	w := clitest.New(t, Commands, "POST /workspaces/api/agents/a/waits", open, "POST "+project, open, "POST /workspaces/api/desks/qits/waits", open,
+		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits","name":"Platform"}}]}`)
 	for _, c := range []struct {
 		line string
 		body string // of the last request
@@ -32,6 +32,8 @@ func TestDeclare(t *testing.T) {
 	}{
 		{"wait --agent a --event X --when a=1,2 --when !b --timeout 90m", `{"selection":{"event":"X","when":[[{"path":"a","op":"exact","value":"1,2"}],[{"path":"b","op":"exists","value":false}]]},"timeout":"PT1H30M"}`, `when     a="b c" !d e? g^="\"" h odd i`},
 		{"wait --desk qits --event X", `{"selection":{"event":"X","when":[]}}`, "End your turn now"},
+		{"wait --desk p1 --after 1h", `{"timeout":"PT1H"}`, "when the time comes"},
+		{"wait --desk Platform --after 1h", `{"timeout":"PT1H"}`, "when the time comes"},
 		{"wait --event X --work qits-1", `{"selection":{"event":"X","when":[]},"work":"qits-1"}`, "Wait w-1: OPEN"},
 		{"wait --agent a --after 1d --label x", `{"label":"x","timeout":"PT24H"}`, "when the time comes"},
 	} {
@@ -43,7 +45,8 @@ func TestDeclare(t *testing.T) {
 	for line, says := range map[string]string{
 		"wait": "Name the event", "wait --event 1": "is not an event name", "wait --event X": "No holder",
 		"wait --event X --agent a --desk b": "mutually exclusive", "wait --after 1h --until x": "mutually exclusive",
-		"wait --until x": "is not an instant", "wait --until 2001-01-01T00:00:00Z": "is not in the future", "wait --until 2999-01-01T00:00Z": "more than 24h away",
+		"wait --event X --desk other": "No project has the id, slug or name 'other'",
+		"wait --until x":              "is not an instant", "wait --until 2001-01-01T00:00:00Z": "is not in the future", "wait --until 2999-01-01T00:00Z": "more than 24h away",
 		"wait --after 1h --event X": "takes no --event", "wait --event X --agent a --when a==b": "an operator qits does not know",
 		"wait --event X --timeout 5":                                 "is not a duration",
 		"wait --event X --agent a" + strings.Repeat(" --when a", 17): "the most is 16",
@@ -69,6 +72,8 @@ func TestTheHolderOfAToken(t *testing.T) {
 		`{"agent":"` + id + `","project":"x"}`:                               "/workspaces/api/agents/" + id + "/waits",
 		`{"project":"` + id + `","context_kind":"desk-session"}`:             "/workspaces/api/desks/" + id + "/waits",
 		`{"project":"` + id + `","groups":["qits:desk-admin"]}`:              "/workspaces/api/desks/" + id + "/waits",
+		`{"project":"qits","context_kind":"desk-delivery"}`:                  "/workspaces/api/desks/qits/waits",
+		`{"project":"*","groups":["qits:desk-admin"]}`:                       project,
 		`{"project":"` + id + `","groups":["qits:agent"],"agent":"no uuid"}`: project,
 	} {
 		s := testkit.NewServices(t)

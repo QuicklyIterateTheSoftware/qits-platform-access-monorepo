@@ -36,7 +36,7 @@ func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
 		if err != nil {
 			return owner{}, err
 		}
-		desk = project.Text("id")
+		desk = resolve.Address(project)
 	case agent == "":
 		agent, desk = caller(call.Platform)
 	}
@@ -48,6 +48,10 @@ func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
 	}
 	return owner{path: "/workspaces/api/project-agent/waits", projectAgent: true, work: call.Text("work")}, nil
 }
+
+// oneProject is the form of the id and of the slug by which a token names its project. A token for
+// every project has "*".
+var oneProject = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 
 // caller is the agent or the desk's project that calls: from the environment of
 // its harness, or on the MCP server from its token.
@@ -72,7 +76,10 @@ func caller(p *platform.Platform) (agent, desk string) {
 		return agent, ""
 	}
 	if slices.Contains([]any{"desk-session", "desk-delivery"}, claims["context_kind"]) || slices.Contains(groups, any("qits:desk-admin")) {
-		return "", uuid("project")
+		if project, _ := claims["project"].(string); oneProject.MatchString(project) {
+			return "", project
+		}
+		return "", ""
 	}
 	return "", ""
 }
