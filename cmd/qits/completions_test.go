@@ -65,8 +65,8 @@ func sitDown(t *testing.T, binary, shell, start string, env ...string) *person {
 	}
 	fake := testkit.NewServices(t,
 		"GET /projects/api/projects", projects+`]}`,
-		"GET /githost/api/projects/p1/repositories", `{"entries":[{"repository":{"id":"r1","name":"acme-shop"}},{"repository":{"id":"r2","name":"acme-shed"}}]}`,
-		"GET /githost/api/projects/p2/repositories", `{"entries":[{"repository":{"id":"r3","name":"beta-only"}}]}`,
+		"GET /githost/api/projects/acme/repositories", `{"entries":[{"repository":{"id":"r1","name":"acme-shop"}},{"repository":{"id":"r2","name":"acme-shed"}}]}`,
+		"GET /githost/api/projects/beta/repositories", `{"entries":[{"repository":{"id":"r3","name":"beta-only"}}]}`,
 		"GET /projects/api/projects/acme/work", `{"entities":[{"qualifiedId":"acme-12","archetype":"TICKET","status":"OPEN","title":"Broken"}]}`,
 	)
 	home := t.TempDir()

@@ -28,20 +28,20 @@ func remoteLogin(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	path, label := answer.Path("/githost/api/projects/{}/repositories", project.Text("id")), resolve.Label(project)
-	wanted := call.Text("repository")
-	if wanted == "" { // the project's own
+	path, label := answer.Path("/githost/api/projects/{}/repositories", resolve.Address(project)), resolve.Label(project)
+	var found *answer.Value
+	if wanted := call.Text("repository"); wanted != "" {
+		if found, err = resolve.Repository(ctx, call.Platform, project, wanted); err != nil {
+			return err
+		}
+	} else {
 		all, err := get(ctx, call, path)
 		if err != nil {
 			return err
 		}
-		if wanted = all.Text("wrapper.repositoryId"); wanted == "" {
+		if found = projectRepository(all); found == nil {
 			return failure.Usagef("Project %s has no project repository. Name the repository to sign in through: --repository <id or name>.", label)
 		}
-	}
-	found, err := resolve.Repository(ctx, call.Platform, project, wanted)
-	if err != nil {
-		return err
 	}
 	name := found.Text("name")
 	if name == "" {

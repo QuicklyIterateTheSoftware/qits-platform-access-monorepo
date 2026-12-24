@@ -9,6 +9,11 @@
   decidedBy      test-subject
   reason         the twin was created by hand with its own history
 
+==== $ qits repositories remote-login --project contract-00000001 (exit 1)
+  # a project whose components back up to twins, asked for by its slug
+  $ qits repositories remote-login --project contract-00000001
+  Repository contract-qits has no backup remote, so there is nothing to sign in to.
+
 ==== $ qits repositories remote-login --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003
   # a project whose components back up to twins
   $ qits repositories remote-login --project contract-00000001 --repository 00000000-0000-4000-8000-000000000003

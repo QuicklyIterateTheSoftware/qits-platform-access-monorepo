@@ -1,5 +1,7 @@
 state a project with repository rows
 $ qits repositories list --project 00000000-0000-4000-8000-000000000001
+state two projects with a repository of the same name
+$ qits repositories list --all
 state a project with a wrapper repository
 $ qits repositories create contract-docs-app --project 00000000-0000-4000-8000-000000000001 --component contract-docs --archetype app
 $ qits repositories delete --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000004

@@ -32,7 +32,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		if err != nil {
 			return err
 		}
-		path, field, slug = answer.Path("/githost/api/projects/{}/repositories", found.Text("id")), "entries", resolve.Label(found)
+		path, field, slug = answer.Path("/githost/api/projects/{}/repositories", resolve.Address(found)), "entries", resolve.Label(found)
 	}
 	all, err := get(ctx, call, path)
 	if err != nil {
@@ -50,7 +50,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		headings, columns := []string{"NAME", "ARCHETYPE", "COMPONENT", "ID"}, []string{"repository.name", "repository.archetype", "repository.component", "repository.id"}
 		none := "Project " + slug + " has no repositories."
 		if call.On("all") {
-			headings, columns = []string{"NAME", "ARCHETYPE", "DECLARED", "PROJECT", "ID"}, []string{"name", "archetype", "declared", "projectId", "id"}
+			headings, columns = []string{"NAME", "ARCHETYPE", "DECLARED", "PROJECT", "ID"}, []string{"name", "archetype", "declared", "projectSlug", "id"}
 			none = "There are no repositories."
 		}
 		if archived {
@@ -65,6 +65,21 @@ func list(ctx context.Context, call *handwritten.Call) error {
 			fmt.Fprintln(call.Out, line)
 		}
 	})
+}
+
+// projectRepository is the row of the project's own repository, or nil. all are
+// the repositories of one project, so its name alone finds it.
+func projectRepository(all *answer.Value) *answer.Value {
+	name := all.Text("wrapper.repositoryName")
+	for _, entry := range all.Items("entries") {
+		r := entry.At("repository")
+		// Without a name, as from a git host before 2026.1224.31924, it is the
+		// one of this archetype: the git host finds it so too.
+		if name != "" && r.Text("name") == name || name == "" && r.Text("archetype") == "PROJECT" {
+			return r
+		}
+	}
+	return nil
 }
 
 // stored has the column UNREADABLE only when a repository has the mark, so that

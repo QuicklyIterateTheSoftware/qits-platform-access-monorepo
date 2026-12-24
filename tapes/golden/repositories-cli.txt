@@ -5,6 +5,13 @@
   contract-service  SERVICE    contract   00000000-0000-4000-8000-000000000002
   -                 LIBRARY    -          00000000-0000-4000-8000-000000000003
 
+==== $ qits repositories list --all (exit 0)
+  # two projects with a repository of the same name
+  $ qits repositories list --all
+  NAME              ARCHETYPE  DECLARED  PROJECT         ID
+  contract-service  SERVICE    yes       contract        00000000-0000-4000-8000-000000000002
+  contract-service  SERVICE    yes       contract-other  00000000-0000-4000-8000-000000000001
+
 ==== $ qits repositories create contract-docs-app --project 00000000-0000-4000-8000-000000000001 --component contract-docs --archetype app (exit 0)
   # a project with a wrapper repository
   $ qits repositories create contract-docs-app --project 00000000-0000-4000-8000-000000000001 --component contra
