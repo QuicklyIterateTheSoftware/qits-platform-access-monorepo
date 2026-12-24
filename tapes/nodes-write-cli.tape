@@ -21,3 +21,10 @@ $ qits nodes remove --node laptop
 state a suggested direct connection, asked by an admin
 $ qits nodes suggestions accept 00000000-0000-4000-8000-000000000001
 $ qits nodes suggestions dismiss 00000000-0000-4000-8000-000000000001
+state an update of the agents that has stopped, asked by an admin
+$ qits nodes update retry
+state an update of the agents that has stopped, asked by an admin to go on without that node
+$ qits nodes update retry --skip
+# No node has stopped the update.
+state nodes, asked by an admin
+$ qits nodes update retry

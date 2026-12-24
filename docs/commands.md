@@ -454,6 +454,8 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes suggestions list` | `GET /nodes/api/suggestions` | - | none | no | - | read | generated | - |
 | `nodes suggestions accept` | `POST /nodes/api/suggestions/{suggestion}/accept` | - | none | no | - | write | generated | - |
 | `nodes suggestions dismiss` | `POST /nodes/api/suggestions/{suggestion}/dismiss` | - | none | no | - | write | generated | - |
+| `nodes update show` | `GET /nodes/api/agent-rollout` | - | none | no | - | read | generated | - |
+| `nodes update retry` | `POST /nodes/api/agent-rollout/retry` | - | none | no | - | write | generated | - |
 
 ## toggles
 

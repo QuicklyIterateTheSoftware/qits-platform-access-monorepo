@@ -186,3 +186,31 @@
   decidedBy        00000000-0000-4000-8000-000000000004
   decidedAt        2026-01-01 00:00:00 UTC
 
+==== $ qits nodes update retry (exit 0)
+  # an update of the agents that has stopped, asked by an admin
+  $ qits nodes update retry
+  state                  running
+  version                2026.1225.1
+  stoppedBy.node.target  -
+  stoppedBy.since        -
+  stoppedBy.reason       -
+  nodes                  2
+  build                  0ddc168365351843108c01fd0d22800366b9c51c6ebd1e86edfcf10203b70614
+
+==== $ qits nodes update retry --skip (exit 0)
+  # an update of the agents that has stopped, asked by an admin to go on without that node
+  $ qits nodes update retry --skip
+  state                  running
+  version                2026.1225.1
+  stoppedBy.node.target  -
+  stoppedBy.since        -
+  stoppedBy.reason       -
+  nodes                  2
+  build                  0ddc168365351843108c01fd0d22800366b9c51c6ebd1e86edfcf10203b70614
+
+==== $ qits nodes update retry (exit 1)
+  # nodes, asked by an admin
+  $ qits nodes update retry
+  POST https://nodes.example.test/nodes/api/agent-rollout/retry answered HTTP 409: no node has stopped the updat
+  e of the agents
+
