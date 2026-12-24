@@ -2183,7 +2183,7 @@
             "ownerApp": "qits-workspaces-goservice",
             "ownerRef": "17",
             "priority": 0,
-            "projectId": null,
+            "projectSlug": null,
             "releaseMemory": null,
             "requestedAt": "2026-01-01T00:00:00Z",
             "resolvers": [],
@@ -2191,7 +2191,7 @@
             "slotType": "WORKSPACE",
             "startedAt": "2026-01-01T00:00:00Z",
             "state": "ENDING",
-            "targetId": "00000000-0000-4000-8000-000000000001",
+            "targetName": "lab",
             "workKey": "ws-17"
           },
           "contentType": "application/json",
@@ -2288,12 +2288,11 @@
                 }
               ]
             },
-            "$.targetId": {
+            "$.targetName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -2387,7 +2386,7 @@
             "ownerApp": "qits-release",
             "ownerRef": "rr-1-build",
             "priority": 0,
-            "projectId": null,
+            "projectSlug": null,
             "releaseMemory": 4000,
             "requestedAt": "2026-01-01T00:00:00Z",
             "resolvers": [],
@@ -2395,7 +2394,7 @@
             "slotType": "RELEASE",
             "startedAt": "2026-01-01T00:00:00Z",
             "state": "RUNNING",
-            "targetId": "00000000-0000-4000-8000-000000000001",
+            "targetName": "lab",
             "workKey": "rel-rr-1"
           },
           "contentType": "application/json",
@@ -2500,12 +2499,11 @@
                 }
               ]
             },
-            "$.targetId": {
+            "$.targetName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -2599,7 +2597,7 @@
             "ownerApp": "qits-workspaces-goservice",
             "ownerRef": "17",
             "priority": 0,
-            "projectId": null,
+            "projectSlug": null,
             "releaseMemory": null,
             "requestedAt": "2026-01-01T00:00:00Z",
             "resolvers": [],
@@ -2607,7 +2605,7 @@
             "slotType": "WORKSPACE",
             "startedAt": "2026-01-01T00:00:00Z",
             "state": "RUNNING",
-            "targetId": "00000000-0000-4000-8000-000000000001",
+            "targetName": "lab",
             "workKey": "ws-17"
           },
           "contentType": "application/json",
@@ -2704,12 +2702,11 @@
                 }
               ]
             },
-            "$.targetId": {
+            "$.targetName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -4401,7 +4398,7 @@
       "response": {
         "body": {
           "content": {
-            "targetId": "00000000-0000-4000-8000-000000000001",
+            "targetName": "lab",
             "volumeName": "qits-system-runner-work-ws-17-00000000"
           },
           "contentType": "application/json",
@@ -4414,12 +4411,11 @@
         },
         "matchingRules": {
           "body": {
-            "$.targetId": {
+            "$.targetName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
