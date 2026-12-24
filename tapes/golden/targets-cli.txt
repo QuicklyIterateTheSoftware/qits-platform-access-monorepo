@@ -9,7 +9,6 @@
   $ qits targets usage -o json | head -n 25
   {
     "targets" : [ {
-      "id" : "00000000-0000-4000-8000-000000000001",
       "name" : "lab",
       "online" : true,
       "connectionState" : "CONNECTED",
@@ -32,6 +31,7 @@
         "free" : 4000,
         "requestsAtOnce" : 2,
         "provisioned" : 1,
+        "requestsFree" : 1,
 
 ==== $ qits targets swarm-services (exit 0)
   # a single-node swarm
