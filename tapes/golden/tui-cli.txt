@@ -4,7 +4,7 @@
                                GRANTED, RUNNING, EXITED, FAILED, ENDING, ENDED.
         --target=<target>    Only the leases on this target, by its name.
         --type=<type>        Only the leases of this slot type. One of:
-                               WORKSPACE, DESK, RELEASE, IMAGE_BUILD, ADHOC.
+                               WORKSPACE, RELEASE, IMAGE_BUILD, ADHOC.
     -V, --version            Print version information and exit.
   Commands:
     end   End a lease, then show it.

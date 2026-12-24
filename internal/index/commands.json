@@ -12401,8 +12401,8 @@
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"a5d2c1207dfc69c6b58f5c1fca2d8e53028b79d8362d02312b7f9788fd63749f\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"394364ac8c4e662f57504e2fbe7f63ded04ee2d8b36ff0d03e6efd1eb886c825\"",
+   "madeAt": "2026-12-24T19:56:56Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -13766,7 +13766,7 @@
     },
     {
      "command": "targets leases",
-     "summary": "Leases, oldest first: filter by target, slot type (workspace, desk or release) or state. Each lease shows its work key and, for a release lease, the MB of release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end ends one.",
+     "summary": "Leases, oldest first: filter by target, slot type (workspace, release, image_build or adhoc) or state. Each lease shows its work key and, for a release lease, the MB of release memory it takes (a QUEUED one: the MB it waits for). show reads one lease; end ends one.",
      "notes": [
       "qits:system reads only its own leases."
      ],
@@ -13799,7 +13799,6 @@
        "description": "Only the leases of this slot type.",
        "enum": [
         "WORKSPACE",
-        "DESK",
         "RELEASE",
         "IMAGE_BUILD",
         "ADHOC"
