@@ -2436,7 +2436,6 @@
               "direction": "above",
               "metric": "http.server.request.duration",
               "repoName": "qits-example-service",
-              "repositoryId": "00000000-0000-4000-8000-0000000000a1",
               "ruleId": "latency-p95",
               "since": "2026-01-01T00:00:00Z",
               "state": "CRIT",
@@ -2545,14 +2544,6 @@
               ]
             },
             "$.rule.repoName": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.rule.repositoryId": {
               "combine": "AND",
               "matchers": [
                 {

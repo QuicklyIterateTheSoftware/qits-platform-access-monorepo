@@ -818,7 +818,7 @@ values:
   lease: { from: targets leases, take: id }
   workspace: { from: workspaces items, take: id, where: { runtimeStatus: RUNNING } }
   work: { from: workspaces items, take: qualifiedId }
-  repository: { from: observe rules list, take: repositoryId }
+  repository: { from: observe rules list, take: repoName }
   rule: { from: observe rules list, take: ruleId }
   released: { from: maintenance adoption latest, take: repository }
   version: { from: maintenance adoption latest, take: version }
