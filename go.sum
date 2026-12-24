@@ -161,8 +161,8 @@ qits.wohlben.eu/qits-maintenance-golden-masters v0.20261224.41105 h1:tR8kOyaL13B
 qits.wohlben.eu/qits-maintenance-golden-masters v0.20261224.41105/go.mod h1:3f8U2K4ckbeAq2Qm5VGW7duAXrwhDqrtcaxXuYfYpZU=
 qits.wohlben.eu/qits-network-access-golden-masters v0.20261222.185546 h1:IjgQDOqfT4/cXqqGQI5tlNGVjj9U3t6RBA1RihBDkGs=
 qits.wohlben.eu/qits-network-access-golden-masters v0.20261222.185546/go.mod h1:x4itoPsEppv+dmsUIDyAVuxvY88gkwECWx1mVjmyuWU=
-qits.wohlben.eu/qits-observability-golden-masters v0.20261224.92214 h1:EnwnzXpfdtaRCeYMDbQk2r7BL2P6Wci1XE4PC0AxuKE=
-qits.wohlben.eu/qits-observability-golden-masters v0.20261224.92214/go.mod h1:JoJ9jN8HrWY62wXXdi5aqKNs76J8MswrHYJFu7oh/Qo=
+qits.wohlben.eu/qits-observability-golden-masters v0.20261224.115438 h1:TL1qArYwRfT6peTB1/QFESXAEPsgvDb26VqZd8+Tx9k=
+qits.wohlben.eu/qits-observability-golden-masters v0.20261224.115438/go.mod h1:JoJ9jN8HrWY62wXXdi5aqKNs76J8MswrHYJFu7oh/Qo=
 qits.wohlben.eu/qits-onboarding-golden-masters v0.20261220.202033 h1:9zjE/CYwmWSCHO6xWAK6Pj63D3pIdr4JaTXp7Lg0vig=
 qits.wohlben.eu/qits-onboarding-golden-masters v0.20261220.202033/go.mod h1:EdbsAbgRaf0qrgJWooJP98KeBRf4TutIPPhPD0yEW7s=
 qits.wohlben.eu/qits-orchestrator-golden-masters v0.20261223.204949 h1:lAs33RuIkBWXXl47+ecDQMIYG9SIwgx3jbPCMRof/YA=
