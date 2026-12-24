@@ -48,3 +48,25 @@
   $ qits nodes list
   Nothing to show.
 
+==== $ qits nodes update show (exit 0)
+  # nodes, asked by an admin
+  $ qits nodes update show
+  state                  current
+  version                2026.1224.93000
+  stoppedBy.node.target  -
+  stoppedBy.since        -
+  stoppedBy.reason       -
+  nodes                  2
+  build                  b441499cb0fd26f2a49b321fe717b7b693f17241dfa0063813f300267be40a28
+
+==== $ qits nodes update show (exit 0)
+  # an update of the agents that has stopped, asked by an admin
+  $ qits nodes update show
+  state                  stopped
+  version                2026.1225.1
+  stoppedBy.node.target  laptop
+  stoppedBy.since        2026-01-01 00:00:00 UTC
+  stoppedBy.reason       it did not stay up and was put back
+  nodes                  2
+  build                  0ddc168365351843108c01fd0d22800366b9c51c6ebd1e86edfcf10203b70614
+

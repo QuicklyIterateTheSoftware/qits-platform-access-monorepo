@@ -21,9 +21,11 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 		"THE LINE HAS A ONE-TIME TOKEN IN IT AND IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. It works once, for this target. Lost, `qits nodes invite` makes a new one.",
 		"On the machine it needs sudo and asks nothing else. At the end it says whether the node works, and whether anything else on the machine changed.",
 		"An earlier token of the target stops working. A node that is in the network stays in it until the new token is used: it then gets the new key and keeps its address.",
+		"With --outside the line is for a machine that has no way to the private network: it joins at the public address. Machines that matter join at the private one.",
+		"HTTP 409: a machine outside cannot join now, because one of the public addresses does not answer. No token was made, and an earlier one still works.",
 		"HTTP 404: qits-system has no such target. HTTP 503: the target is not known here yet, and qits-system does not answer.",
 	},
-	Examples: []string{"qits nodes invite --node buildbox", "qits nodes invite --node buildbox --ttl 15 --memory 256"},
+	Examples: []string{"qits nodes invite --node buildbox", "qits nodes invite --node buildbox --ttl 15 --memory 256", "qits nodes invite --node buildbox --outside"},
 	Method:   "POST", Path: "/nodes/api/join-tokens",
 	Roles:    []string{"qits:admin", "qits:admin-agent", "qits:desk-admin"},
 	BodyType: "application/json",
@@ -31,6 +33,7 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 		{Key: "node", In: "body", Name: "target", Options: []string{"--node"}, Type: "string", Label: "name|id", Required: true, Completes: "targets list", Description: "The target the node is, by its name or id."},
 		{Key: "ttl", In: "body", Name: "ttlMinutes", Options: []string{"--ttl"}, Type: "integer", Label: "minutes", Minimum: new(5.0), Maximum: new(1440.0), Description: "How many minutes the token works. Default: the service's, 60."},
 		{Key: "memory", In: "body", Name: "memoryLimitMb", Options: []string{"--memory"}, Type: "integer", Label: "MB", Minimum: new(64.0), Maximum: new(4096.0), Description: "The memory in MiB that the node's agent may use, from this join on. Default: what the node has, at first 128."},
+		{Key: "outside", In: "body", Name: "outside", Options: []string{"--outside"}, Type: "boolean", Description: "The machine has no way to the private network: the line joins at the public address."},
 	},
 }}}
 

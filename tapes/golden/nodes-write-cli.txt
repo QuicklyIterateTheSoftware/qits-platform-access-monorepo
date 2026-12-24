@@ -1,22 +1,39 @@
 ==== $ qits nodes invite --node spare --ttl 60 --memory 256 (exit 0)
   # a target that has not joined, asked by an admin
   $ qits nodes invite --node spare --ttl 60 --memory 256
-  curl -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAw
-  MDAwMDAwMDAwMDAwM' sh
+  curl --proto '=https' -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDA
+  wMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ' sh
   Paste this line on the machine of node spare: shown only this once. It works once, until 2026-01-01T00:00:00Z.
    Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.
 
 ==== $ qits nodes invite --node spare --ttl 60 --memory 256 -o json | head -n 8 (exit 0)
   $ qits nodes invite --node spare --ttl 60 --memory 256 -o json | head -n 8
   {
-    "token" : "qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
-    "line" : "curl -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAw
-  MDAwMDAwMDAwMDAwMDAwMDAwMDAwM' sh",
+    "token" : "qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ
+  ",
+    "line" : "curl --proto '=https' -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_no
+  de_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ' sh",
     "expiresAt" : "2026-01-01T00:00:00Z",
     "node" : {
       "id" : "00000000-0000-4000-8000-000000000001",
       "target" : "spare",
       "name" : "spare",
+
+==== $ qits nodes invite --node spare --outside (exit 0)
+  # a target that has not joined, asked by an admin for a machine outside
+  $ qits nodes invite --node spare --outside
+  curl --proto '=https' -fsSL https://public.qits.example.org/artifacts/public/cli/nodes-join/latest | sudo env
+  QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8
+  N85mQ' QITS_NODES_URL='https://nodes.public.example.org:8443' QITS_NODES_AUDIENCE='nodes-control.example.org'
+  QITS_NODES_FILES='https://public.qits.example.org/artifacts/public/cli' sh
+  Paste this line on the machine of node spare: shown only this once. It works once, until 2026-01-01T00:00:00Z.
+   Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.
+
+==== $ qits nodes invite --node spare --outside (exit 1)
+  # a service without a public address, asked by an admin for a machine outside
+  $ qits nodes invite --node spare --outside
+  POST https://nodes.example.test/nodes/api/join-tokens answered HTTP 409: a machine outside cannot join yet: th
+  is service has no public address. Without `outside` the invite works at the private address
 
 ==== $ qits nodes invite --node nowhere (exit 1)
   # no such target, asked by an admin
@@ -168,4 +185,32 @@
   state            dismissed
   decidedBy        00000000-0000-4000-8000-000000000004
   decidedAt        2026-01-01 00:00:00 UTC
+
+==== $ qits nodes update retry (exit 0)
+  # an update of the agents that has stopped, asked by an admin
+  $ qits nodes update retry
+  state                  running
+  version                2026.1225.1
+  stoppedBy.node.target  -
+  stoppedBy.since        -
+  stoppedBy.reason       -
+  nodes                  2
+  build                  0ddc168365351843108c01fd0d22800366b9c51c6ebd1e86edfcf10203b70614
+
+==== $ qits nodes update retry --skip (exit 0)
+  # an update of the agents that has stopped, asked by an admin to go on without that node
+  $ qits nodes update retry --skip
+  state                  running
+  version                2026.1225.1
+  stoppedBy.node.target  -
+  stoppedBy.since        -
+  stoppedBy.reason       -
+  nodes                  2
+  build                  0ddc168365351843108c01fd0d22800366b9c51c6ebd1e86edfcf10203b70614
+
+==== $ qits nodes update retry (exit 1)
+  # nodes, asked by an admin
+  $ qits nodes update retry
+  POST https://nodes.example.test/nodes/api/agent-rollout/retry answered HTTP 409: no node has stopped the updat
+  e of the agents
 

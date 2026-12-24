@@ -7,3 +7,7 @@ state a suggested direct connection, asked by an admin
 $ qits nodes suggestions list
 state no nodes, asked by an admin
 $ qits nodes list
+state nodes, asked by an admin
+$ qits nodes update show
+state an update of the agents that has stopped, asked by an admin
+$ qits nodes update show

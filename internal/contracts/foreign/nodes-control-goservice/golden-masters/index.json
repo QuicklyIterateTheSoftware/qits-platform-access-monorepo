@@ -3396,6 +3396,89 @@
           }
         }
       ]
+    },
+    {
+      "name": "a target that has not joined, asked by an admin for a machine outside",
+      "slug": "a-target-that-has-not-joined-asked-by-an-admin-for-a-machine-outside",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "spare"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createJoinToken",
+          "method": "POST",
+          "path": "/nodes/api/join-tokens",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "target": "{node}",
+            "outside": true
+          },
+          "status": 201,
+          "file": "a-target-that-has-not-joined-asked-by-an-admin-for-a-machine-outside/createJoinToken.json",
+          "frozen": {
+            "ids": [
+              "$.node.id"
+            ],
+            "instants": [
+              "$.expiresAt",
+              "$.node.joinTokenExpiresAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-target-that-has-not-joined-asked-by-an-admin-for-a-machine-outside/createJoinToken.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a service without a public address, asked by an admin for a machine outside",
+      "slug": "a-service-without-a-public-address-asked-by-an-admin-for-a-machine-outside",
+      "params": {
+        "authorization": "Bearer contract-qits-admin",
+        "node": "spare"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "createJoinToken",
+          "method": "POST",
+          "path": "/nodes/api/join-tokens",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "target": "{node}",
+            "outside": true
+          },
+          "status": 409,
+          "file": "a-service-without-a-public-address-asked-by-an-admin-for-a-machine-outside/createJoinToken.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
     }
   ]
 }

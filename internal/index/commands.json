@@ -3301,8 +3301,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"5bb0e3365ce005156ac698091b20ac51c7ea56776ad9208fc0ea67f375dead43\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"543b7efa22aed16d49e160fa8b38c784451ea689adfa0bea230e8175c7e3c1cb\"",
+   "madeAt": "2026-12-24T20:03:15Z",
    "groups": {
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
@@ -3318,6 +3318,9 @@
     },
     "nodes suggestions": {
      "summary": "Direct connections that the service found to work and nobody has defined yet."
+    },
+    "nodes update": {
+     "summary": "The update of the agents to the newest release, which the runners on the nodes do one after the other."
     }
    },
    "commands": [
@@ -4088,6 +4091,84 @@
        "state",
        "decidedBy",
        "decidedAt"
+      ]
+     }
+    },
+    {
+     "command": "nodes update retry",
+     "summary": "Let the node that has stopped the update of the agents try again, or go on without it.",
+     "notes": [
+      "Without --skip the others wait until it has succeeded. `qits nodes update show` names the node.",
+      "With --skip the others update now. The skipped node comes last, and by itself: as soon as its runner asks and nobody else is updating."
+     ],
+     "examples": [
+      "qits nodes update retry",
+      "qits nodes update retry --skip"
+     ],
+     "operationId": "retryAgentRollout",
+     "method": "POST",
+     "path": "/nodes/api/agent-rollout/retry",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.skip",
+       "in": "body",
+       "name": "skip",
+       "options": [
+        "--skip"
+       ],
+       "type": "boolean",
+       "description": "Go on without the node that has stopped the update. It updates after the others."
+      }
+     ],
+     "bodyType": "application/json",
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "state",
+       "version",
+       "stoppedBy.node.target",
+       "stoppedBy.since",
+       "stoppedBy.reason",
+       "nodes",
+       "build"
+      ]
+     }
+    },
+    {
+     "command": "nodes update show",
+     "summary": "Show how far the update of the agents is: the newest release, and the node that has stopped it, with the reason.",
+     "notes": [
+      "The table counts the nodes. -o json lists them, in the order in which they update."
+     ],
+     "examples": [
+      "qits nodes update show",
+      "qits nodes update show -o json"
+     ],
+     "operationId": "getAgentRollout",
+     "method": "GET",
+     "path": "/nodes/api/agent-rollout",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "state",
+       "version",
+       "stoppedBy.node.target",
+       "stoppedBy.since",
+       "stoppedBy.reason",
+       "nodes",
+       "build"
       ]
      }
     }
