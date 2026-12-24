@@ -53,7 +53,7 @@ func listAgents(ctx context.Context, call *handwritten.Call) error {
 			used, agent["usedAt"] = ago(one.Used), one.Used.UTC().Format(time.RFC3339)
 		}
 		agents = append(agents, agent)
-		rows = append(rows, []string{one.Name, answer.Dash(state), answer.Dash(used), answer.Dash(strings.Join(one.Work, " · ")), answer.Dash(one.Workspace), answer.Dash(where)})
+		rows = append(rows, []string{answer.Line(one.Name), answer.Dash(state), answer.Dash(used), answer.Dash(strings.Join(one.Work, " · ")), answer.Dash(one.Workspace), answer.Dash(answer.Line(where))})
 	}
 	return call.Print(answer.Of(map[string]any{"agents": agents}), func() {
 		call.Table([]string{"NAME", "STATE", "LAST USED", "WORK", "WORKSPACE", "WHERE"}, rows)

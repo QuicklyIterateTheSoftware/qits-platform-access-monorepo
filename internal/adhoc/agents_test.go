@@ -66,8 +66,16 @@ func TestAgentsAdhocList(t *testing.T) {
 		t.Error(text)
 	}
 
+	// A folder can have any name, and the terminal obeys none.
+	if err := s.write(&record{Name: "adhoc-odd", Session: "s-2", Project: "qits", Folder: "/tmp/\x1b]52;c;ZXZpbA==\a\u202e", Used: now.Add(-4 * time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	if names, text = list(false, true); strings.Join(names, " ") != "adhoc-here adhoc-odd" || strings.ContainsAny(text, "\x1b\a\u202e") || !strings.Contains(text, `/tmp/\u001B]52`) {
+		t.Errorf("%q", text)
+	}
+
 	b.cloud.Close()
-	if names, text = list(false, false); strings.Join(names, " ") != "adhoc-here" || !strings.Contains(b.errs.String(), "are not known") {
+	if names, text = list(false, false); strings.Join(names, " ") != "adhoc-here adhoc-odd" || !strings.Contains(b.errs.String(), "are not known") {
 		t.Error(text, b.errs)
 	}
 }
