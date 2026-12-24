@@ -247,3 +247,174 @@ func TestAMessageThatWaitsIsSaid(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultHarnessIndexPrecedence(t *testing.T) {
+	opts := []harnessOption{
+		{ID: "AGY", Label: "Antigravity"},
+		{ID: "CLAUDE", Label: "Claude Code"},
+		{ID: "KIMI", Label: "Kimi Code"},
+	}
+	// 1. No agents anywhere -> first alphabetical option (index 0: Antigravity).
+	empty := &crew{}
+	if got := empty.defaultHarnessIndex(opts); got != 0 {
+		t.Fatalf("empty crew: want 0 (Antigravity), got %d", got)
+	}
+	// 2. Reconnected to an existing Claude session (no agent created this session yet) -> Claude Code (index 1).
+	reconnected := &crew{
+		at:     placed{ID: "a1", Harness: "CLAUDE"},
+		agents: []placed{{ID: "a1", Harness: "CLAUDE"}},
+	}
+	if got := reconnected.defaultHarnessIndex(opts); got != 1 {
+		t.Fatalf("reconnected claude: want 1 (Claude Code), got %d", got)
+	}
+	// 3. After creating one with AGY in this session -> AGY (index 0) overrides the existing Claude session.
+	reconnected.lastHarness = "AGY"
+	if got := reconnected.defaultHarnessIndex(opts); got != 0 {
+		t.Fatalf("last created AGY: want 0 (Antigravity), got %d", got)
+	}
+}
+
+func TestHeadRendersHarnessSubmenuToTheRight(t *testing.T) {
+	h := &head{
+		name:   "adhoc-one",
+		number: 1,
+		agents: 1,
+		open:   agentTile,
+		crew: []entry{
+			{id: "1 adhoc-one ◂", status: "waits for you"},
+			{id: "2 new agent ›", text: "starts one with a checkout of its own"},
+		},
+		selected: 1,
+		harnesses: []harnessOption{
+			{ID: "AGY", Label: "Antigravity"},
+			{ID: "CLAUDE", Label: "Claude Code"},
+			{ID: "KIMI", Label: "Kimi Code"},
+		},
+		subOpen:     true,
+		subAnchor:   1,
+		subSelected: 1,
+	}
+	lines := h.render(100, 30)
+	stripANSI := func(s string) string {
+		var out strings.Builder
+		for i := 0; i < len(s); {
+			if s[i] == '\x1b' && i+1 < len(s) && s[i+1] == '[' {
+				i += 2
+				for i < len(s) && (s[i] < 0x40 || s[i] > 0x7e) {
+					i++
+				}
+				if i < len(s) {
+					i++
+				}
+				continue
+			}
+			out.WriteByte(s[i])
+			i++
+		}
+		return out.String()
+	}
+	var plain []string
+	for _, l := range lines {
+		plain = append(plain, stripANSI(l))
+	}
+	joined := strings.Join(plain, "\n")
+	for _, want := range []string{"2 new agent ›", "│   Antigravity", "│ ▸ Claude Code", "│   Kimi Code", "choose harness"} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing %q in rendered heading:\n%s", want, joined)
+		}
+	}
+	// The first submenu row sits to the right of `2 new agent ›` on the same line.
+	if !strings.Contains(plain[2], "2 new agent ›") || !strings.Contains(plain[2], "│   Antigravity") {
+		t.Errorf("expected Antigravity to the right of `2 new agent ›`, got %q", plain[2])
+	}
+	// Click spots exist for all 3 submenu options to the right of the left list.
+	subSpots := 0
+	for _, sp := range h.links {
+		if sp.sub {
+			subSpots++
+		}
+	}
+	if subSpots != 3 {
+		t.Errorf("want 3 submenu click spots, got %d", subSpots)
+	}
+}
+
+func TestNewAgentHarnessSubmenuOpensToTheRightAndRemembersSelection(t *testing.T) {
+	b := newBench(t, echo)
+	b.cloud.do(func() {
+		b.cloud.harnesses = []map[string]any{
+			{"harness": "KIMI", "displayName": "Kimi Code"},
+			{"harness": "CLAUDE", "displayName": "Claude Code"},
+			{"harness": "AGY", "displayName": "Antigravity"},
+		}
+	})
+	p := newPerson(t, b)
+	mark := func() int {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return p.seen.Len()
+	}
+	seesSince := func(at int, text string) bool {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		all := p.seen.String()
+		if at > len(all) {
+			return false
+		}
+		return strings.Contains(all[at:], text)
+	}
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") && p.sees("F3 agent 1 ") })
+
+	// Open F3 and pick `2 new agent`: submenu opens to the right, sorted alphabetically,
+	// with Claude Code pre-selected because the reconnected session runs CLAUDE.
+	p.types("\x1bOR")
+	eventually(t, "new agent chevron", func() bool { return p.sees("2 new agent ›") })
+	at := mark()
+	p.types("2")
+	eventually(t, "harness submenu opens with Claude Code selected", func() bool {
+		return seesSince(at, "  Antigravity") && seesSince(at, "▸ Claude Code") && seesSince(at, "  Kimi Code") && seesSince(at, "choose harness")
+	})
+
+	// Left arrow closes only the submenu, keeping F3 open.
+	at = mark()
+	p.types("\x1b[D")
+	eventually(t, "submenu closed", func() bool {
+		return seesSince(at, "1–9, 0 or Enter shows the agent") && !seesSince(at, "▸ Claude Code")
+	})
+
+	// Right arrow on `2 new agent` re-opens the submenu, Up moves to Antigravity, Enter spawns AGY.
+	at = mark()
+	p.types("\x1b[C")
+	eventually(t, "submenu reopened", func() bool { return seesSince(at, "▸ Claude Code") })
+	at = mark()
+	p.types("\x1b[A")
+	eventually(t, "Antigravity selected", func() bool { return seesSince(at, "▸ Antigravity") })
+	p.types("\r")
+	eventually(t, "second agent running", func() bool { return p.sees("ready-command-agent-made-up") && p.sees("F3 agent 2 of 2") })
+
+	b.cloud.do(func() {
+		if len(b.cloud.created) < 2 || b.cloud.created[1] != "AGY" {
+			t.Errorf("want second created harness AGY, got %v", b.cloud.created)
+		}
+	})
+
+	// Next time we open `new agent` in this session, Antigravity is auto-selected!
+	at = mark()
+	p.types("\x1bOR")
+	eventually(t, "third slot", func() bool { return seesSince(at, "3 new agent ›") })
+	at = mark()
+	p.types("3")
+	eventually(t, "Antigravity auto-selected", func() bool { return seesSince(at, "▸ Antigravity") })
+	at = mark()
+	p.types("\x1b") // closes submenu
+	eventually(t, "submenu closed by Esc", func() bool {
+		return seesSince(at, "1–9, 0 or Enter shows the agent") && !seesSince(at, "▸ Antigravity")
+	})
+	p.types("q")
+	if err := <-done; err != nil {
+		t.Error(err)
+	}
+}

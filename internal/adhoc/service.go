@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
@@ -21,6 +23,7 @@ type placed struct {
 	ID        string
 	Name      string    // also the assignee of its work items
 	Project   string    // slug
+	Harness   string    // coding-agent harness (e.g. CLAUDE, AGY, KIMI)
 	Session   string    // of its harness, "" before the first one
 	Workspace string    // its label, such as ws-18
 	Lease     string    // to claim; "" for a stopped workspace
@@ -56,7 +59,14 @@ type wanted struct {
 	Name      string `json:"name,omitempty"`        // "" is a made-up one
 	Workspace string `json:"workspaceId,omitempty"` // "" is a new one
 	Work      string `json:"workId,omitempty"`
+	Harness   string `json:"harness,omitempty"`
 	Admin     bool   `json:"admin,omitempty"`
+}
+
+// harnessOption is one coding-agent harness offered by the backend.
+type harnessOption struct {
+	ID    string // wire value, such as AGY, CLAUDE, KIMI
+	Label string // display name from the backend, such as Antigravity
 }
 
 // label is the name in a list.
@@ -86,6 +96,8 @@ type workspaces interface {
 	// current image. Every agent of it goes on with its session. The answer
 	// has the new lease. Without force it is refused while an agent works.
 	replace(ctx context.Context, agent string, force bool) (placed, error)
+	// harnesses returns the platform's available coding-agent harnesses, sorted alphabetically.
+	harnesses(ctx context.Context) ([]harnessOption, error)
 }
 
 // The refusals that the callers know.
@@ -110,7 +122,7 @@ func placedOf(v *answer.Value, err error) (placed, error) {
 		return placed{}, err
 	}
 	line := func(name string) string { return safetext.Line(v.Text(name)) }
-	at := placed{ID: line("agentId"), Name: line("name"), Project: line("projectSlug"), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
+	at := placed{ID: line("agentId"), Name: line("name"), Project: line("projectSlug"), Harness: strings.ToUpper(line("harness")), Session: line("sessionId"), Workspace: line("workspace.workspaceId"),
 		Lease: line("workspace.leaseId"), Host: line("workspace.host"), Running: v.Text("runState") == "RUNNING", Command: line("commandId"), Phase: line("phase"), Activity: line("activity"),
 		Problem: cmp.Or(line("startRefusal"), line("workspace.runtimeError"))}
 	for _, name := range []string{"createdAt", "lastActivityAt"} {
@@ -183,4 +195,32 @@ func (s service) remove(ctx context.Context, agent string, force bool) (bool, er
 	}
 	said, err := s.call(ctx, http.MethodDelete, path, nil)
 	return err == nil && said.True("workspaceRemoved"), err
+}
+
+func (s service) harnesses(ctx context.Context) ([]harnessOption, error) {
+	said, err := answer.Get(ctx, s.p, "projects", "/projects/api/agent-capabilities")
+	if err != nil {
+		return nil, err
+	}
+	var out []harnessOption
+	seen := map[string]bool{}
+	for _, item := range said.Items("harnesses") {
+		id := strings.ToUpper(strings.TrimSpace(safetext.Line(item.Text("harness"))))
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		label := strings.TrimSpace(safetext.Line(item.Text("displayName")))
+		if label == "" {
+			label = id
+		}
+		out = append(out, harnessOption{ID: id, Label: label})
+	}
+	slices.SortFunc(out, func(a, b harnessOption) int {
+		if d := strings.Compare(strings.ToLower(a.Label), strings.ToLower(b.Label)); d != 0 {
+			return d
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	return out, nil
 }

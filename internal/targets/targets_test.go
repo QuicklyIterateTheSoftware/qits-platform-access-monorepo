@@ -85,7 +85,7 @@ func TestRefusals(t *testing.T) {
 		"docker exec" + on + " x":              "Name the command to run, after --",
 		"sign-in --code 1":                     "--code needs --sign-in",
 		"sign-in --sign-in 1":                  "--sign-in needs --target",
-		"sign-in --harness x":                  "--harness must be claude, kimi or agy",
+		"sign-in --harness=":                   "--harness needs a value.",
 		"sign-in" + on + " --timeout x":        "--timeout 'x' is not a duration",
 		"sign-in" + on + " --timeout 0s":       "--timeout must be longer than nothing",
 	} {

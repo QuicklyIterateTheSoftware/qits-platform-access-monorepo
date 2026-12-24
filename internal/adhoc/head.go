@@ -53,9 +53,13 @@ type head struct {
 	place      string  // the machine of the one that is shown
 	alarm      bool    // an agent in another workspace needs somebody
 
-	open     int // the tile, whose list has the keys while it is open
-	selected int
-	top      int
+	open        int // the tile, whose list has the keys while it is open
+	selected    int
+	top         int
+	harnesses   []harnessOption // options for the `new agent` harness submenu
+	subOpen     bool            // harness submenu is open to the right of `new agent`
+	subSelected int             // highlighted index in `harnesses`
+	subAnchor   int             // entry index in `crew` that owns the submenu
 
 	spots  []spot // where the tiles are on the first line
 	links  []spot // where the ids are, below it
@@ -66,6 +70,7 @@ type head struct {
 type spot struct {
 	row, from, to int
 	tile, entry   int
+	sub           bool // true for rows inside the `new agent` harness submenu
 }
 
 // noAgent is the name while no agent is shown.
@@ -110,6 +115,7 @@ func (h *head) entries() []entry {
 
 // toggle opens the tile's list, or closes it.
 func (h *head) toggle(tile int) {
+	h.subOpen = false
 	if h.open == tile {
 		h.open = noTile
 		return
@@ -129,6 +135,10 @@ func (e entry) named() bool {
 }
 
 func (h *head) move(by int) {
+	if h.subOpen {
+		h.subSelected = max(0, min(len(h.harnesses)-1, h.subSelected+by))
+		return
+	}
 	list := h.entries()
 	h.selected = max(0, min(len(list)-1, h.selected+by))
 	for _, step := range []int{by, -by} { // a title is no choice
@@ -293,45 +303,93 @@ func (h *head) render(width, height int) []string {
 		line.put(reset+faint, "  "+text)
 		out = append(out, line.end())
 	}
-	for i := h.top; i < last; i++ {
-		e, line := list[i], &strip{width: width}
-		if e.title {
-			line.put(reset+faint, "── "+e.text+" ")
-			line.put(reset+faint, strings.Repeat("─", max(0, width-line.used)))
-			out = append(out, line.end())
-			continue
+	showSub := h.open == agentTile && h.subOpen && len(h.harnesses) > 0 && h.subAnchor >= h.top && h.subAnchor < last
+	subCol, subWidth, anchorRow := 0, 0, -1
+	if showSub {
+		h.subSelected = max(0, min(len(h.harnesses)-1, h.subSelected))
+		for _, opt := range h.harnesses {
+			subWidth = max(subWidth, cells(opt.Label)+4) // "▸ " + label + " "
 		}
-		base, mark := reset, "  "
-		if i == h.selected {
-			base, mark = reset+"\x1b[48;5;238m", "▸ "
-		}
-		line.put(base, mark)
-		from := line.used + 1
-		if h.opens(e) {
-			line.link(base+"\x1b[4m"+blue, e.id, e.page)
+		anchorRow = h.subAnchor - h.top
+		// Place the submenu right beside the id column of `new agent`, clamping so it fits in width.
+		subCol = min(2+ids[0]+4, max(0, width-subWidth-2))
+	}
+	totalRows := last - h.top
+	if showSub {
+		totalRows = max(totalRows, anchorRow+len(h.harnesses))
+	}
+	for r := 0; r < totalRows; r++ {
+		i := h.top + r
+		hasSub := showSub && r >= anchorRow && r < anchorRow+len(h.harnesses)
+		line := &strip{width: width}
+		var left *strip
+		if hasSub {
+			left = &strip{width: subCol}
 		} else {
-			line.put(base+map[bool]string{true: faint, false: blue}[e.off], e.id)
+			left = line
 		}
-		h.links = append(h.links, spot{row: len(out) + 1, from: from, to: line.used, tile: h.open, entry: i})
-		colour := plain
-		switch {
-		case e.alarm:
-			colour = red
-		case e.ended:
-			colour = green
+		if i < last {
+			e := list[i]
+			if e.title {
+				left.put(reset+faint, "── "+e.text+" ")
+				left.put(reset+faint, strings.Repeat("─", max(0, left.width-left.used)))
+			} else {
+				base, mark := reset, "  "
+				if i == h.selected {
+					base, mark = reset+"\x1b[48;5;238m", "▸ "
+				}
+				left.put(base, mark)
+				from := left.used + 1
+				if h.opens(e) {
+					left.link(base+"\x1b[4m"+blue, e.id, e.page)
+				} else {
+					left.put(base+map[bool]string{true: faint, false: blue}[e.off], e.id)
+				}
+				h.links = append(h.links, spot{row: len(out) + 1, from: from, to: left.used, tile: h.open, entry: i})
+				colour := plain
+				switch {
+				case e.alarm:
+					colour = red
+				case e.ended:
+					colour = green
+				}
+				left.put(base, strings.Repeat(" ", max(0, ids[of(e)]-cells(e.id))+2))
+				left.put(base+colour, e.status+strings.Repeat(" ", max(0, states[of(e)]-cells(e.status))+2))
+				text := base
+				if e.ended || e.off {
+					text += faint
+				}
+				left.put(text, e.text)
+				left.fill(base, 0)
+			}
+		} else {
+			left.fill(reset, 0)
 		}
-		line.put(base, strings.Repeat(" ", ids[of(e)]-cells(e.id)+2))
-		line.put(base+colour, e.status+strings.Repeat(" ", states[of(e)]-cells(e.status)+2))
-		text := base
-		if e.ended || e.off {
-			text += faint
+		if hasSub {
+			// Composite the left column and the right-hand harness submenu.
+			j := r - anchorRow
+			opt := h.harnesses[j]
+			subBase, subMark := reset+"\x1b[48;5;236;38;5;252m", "  "
+			if j == h.subSelected {
+				subBase, subMark = reset+"\x1b[48;5;111;38;5;234m", "▸ "
+			}
+			line.out.WriteString(left.out.String())
+			line.used = left.used
+			line.put(reset+faint, "│ ")
+			from := line.used + 1
+			cell := subMark + opt.Label
+			pad := max(1, subWidth-cells(cell))
+			line.put(subBase, cell+strings.Repeat(" ", pad))
+			to := line.used
+			h.links = append(h.links, spot{row: len(out) + 1, from: from, to: to, tile: agentTile, entry: j, sub: true})
+			line.fill(reset, 0)
 		}
-		line.put(text, e.text)
-		line.fill(base, 0)
 		out = append(out, line.end())
 	}
 	hint := " ↑↓ choose · Enter or a click opens it · Space puts the id into the prompt · Esc back "
-	if h.open == agentTile {
+	if h.open == agentTile && showSub {
+		hint = " ↑↓ choose harness · Enter or click starts it · ← or Esc back "
+	} else if h.open == agentTile {
 		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete ends it · q closes qits · Esc back "
 	} else if h.open == placeTile {
 		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "

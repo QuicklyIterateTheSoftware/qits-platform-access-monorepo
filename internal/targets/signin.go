@@ -23,14 +23,14 @@ var poll = 2 * time.Second
 var signIn = handwritten.Command{Command: signInText, Behaves: handwritten.Browser, Run: runSignIn}
 
 func runSignIn(ctx context.Context, call *handwritten.Call) error {
-	given, harness := call.Text("target"), strings.ToLower(call.Text("harness"))
+	given, harness := call.Text("target"), strings.ToLower(strings.TrimSpace(call.Text("harness")))
 	running, code := call.Text("sign-in"), call.Text("code")
 	renew := call.On("renew")
 	switch {
 	case code != "" && running == "":
 		return failure.Usagef("--code needs --sign-in: it posts the code to a sign-in already running.")
-	case harness != "claude" && harness != "kimi" && harness != "agy":
-		return failure.Usagef("--harness must be claude, kimi or agy, not '%s'.", call.Text("harness"))
+	case harness == "":
+		return failure.Usagef("--harness cannot be empty.")
 	case given == "" && running != "":
 		return failure.Usagef("--sign-in needs --target: it resumes a sign-in on one target.")
 	case renew && running != "":
@@ -79,7 +79,7 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 		return err
 	}
 	// A sign-in to resume may renew a login that is there, so it is looked at first.
-	if l.name = t.Cell("name"); running == "" && !l.renew && t.Text("login."+l.harness) == "PRESENT" {
+	if l.name = t.Cell("name"); running == "" && !l.renew && harnessState(t, l.harness) == "PRESENT" {
 		fmt.Fprintf(l.call.Out, "%s is already signed in.\n", l.name)
 		return nil
 	}
@@ -119,7 +119,7 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 			return l.wait(ctx, deadline)
 		case ended(state):
 			return failure.Failedf("Sign-in for %s %s%s.", l.name, state, after(": ", now, "detail"))
-		case state == "AWAITING_CODE" && l.harness != "kimi" && code == "":
+		case state == "AWAITING_CODE" && now.Text("userCode") == "" && code == "":
 			// It stays in this state until the runner has the code, so the code is asked for once.
 			fmt.Fprintln(l.call.Out, "Paste the code the browser shows:")
 			typed, _ := in.ReadString('\n')
@@ -159,7 +159,7 @@ func (l *attempt) say(field string, now *answer.Value, sentence string) {
 func (l *attempt) wait(ctx context.Context, deadline time.Time) error {
 	for {
 		t, err := l.ask(ctx, http.MethodGet, "", nil)
-		switch state := t.Cell("login." + l.harness); {
+		switch state := harnessState(t, l.harness); {
 		case err != nil:
 			return err
 		case state == "PRESENT":
@@ -196,10 +196,10 @@ func needed(ctx context.Context, call *handwritten.Call, harness string) error {
 	var text strings.Builder
 	n := 0
 	for _, t := range all.Items("") {
-		if t.Text("login."+harness) != "PRESENT" {
+		if st := harnessState(t, harness); st != "PRESENT" {
 			n++
 			fmt.Fprintf(&text, "\n  %s  login %s, slots %s\n    qits targets sign-in --target %[1]s --harness %[4]s\n",
-				t.Cell("name"), t.Cell("login."+harness), slots(t), harness)
+				t.Cell("name"), st, slots(t), harness)
 		}
 	}
 	switch {
