@@ -46,5 +46,5 @@
   $ qits deployments retire --application contract-app-00000001
   POST https://deployments.qits.example.test/deployments/api/applications/contract-app-00000001/retire answered
   HTTP 400: contract-app-00000001 is an application's name, so name its environment too (it is in contract-00000
-  001, contract-00000002), or give its id <environmentId>:<name>
+  001, contract-00000002)
 
