@@ -1,0 +1,8 @@
+# This repository has no API of its own, so it has no docs/openapi.yml: the qits CLI calls the
+# services, and the MCP service hands its tools on by the MCP protocol. These are its only routes
+# (qits-4859); openapigen check refuses any other.
+exceptions:
+  - route: /mcp
+    reason: the MCP protocol, whose messages the MCP library reads and writes
+  - route: /callback
+    reason: the page a browser comes back to after qits git-login, on the person's own machine
