@@ -36,7 +36,7 @@ func TestBranchesWithoutARequest(t *testing.T) {
 			t.Error("it asks before anybody looks")
 		}
 	})
-	p.types("\x1b[1;5Q") // Ctrl-F2
+	p.types("\x1bOQ") // F2
 	eventually(t, "the branch", func() bool { return p.sees("ticket/loose") && p.sees("-2 +4") && p.sees("did not answer for 1 of 2") })
 	for _, other := range []string{"ticket/asked", "ticket/done", "ticket/deleted", "ticket/of-others", "c-rr-4"} {
 		if p.sees(other) {

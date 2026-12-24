@@ -690,8 +690,12 @@ func (a *agent) paint() {
 		a.width, a.height, a.screen.lines = width, height, nil
 		fmt.Fprint(a.out, "\x1b[2J")
 	}
-	a.screen.paint(a.out, lines, a.head.focused)
+	a.screen.paint(a.out, lines, a.head.open != noTile)
 }
+
+// listKeys are the keys of the lists about the agent that is shown. With Ctrl they
+// did something of their own once.
+var listKeys = map[string]int{"f1": workTile, "ctrl-f1": workTile, "f2": requestTile, "ctrl-f2": requestTile, "f5": waitTile, "ctrl-f5": waitTile}
 
 // press takes the tokens of the person: a few are for the heading.
 func (a *agent) press(ctx context.Context, tokens []token) {
@@ -703,30 +707,20 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			}
 		case t.mouse != nil:
 			a.mouse(ctx, *t.mouse)
-		case a.head.pending && slices.Contains([]string{"f1", "f2", "f5", "ctrl-f1", "ctrl-f2", "ctrl-f5"}, t.key): // nothing is known yet
-		case t.key == "f1":
-			a.head.toggle(workTile, false)
-		case t.key == "f2":
-			a.head.toggle(requestTile, false)
-		case t.key == "ctrl-f1":
-			a.head.toggle(workTile, true)
-		case t.key == "ctrl-f2":
-			a.head.toggle(requestTile, true)
-		case t.key == "f5" && a.head.number > 0:
-			a.head.toggle(waitTile, false)
-		case t.key == "ctrl-f5" && a.head.number > 0:
-			a.head.toggle(waitTile, true)
+		case a.head.pending && listKeys[t.key] != noTile: // nothing is known yet
+		case listKeys[t.key] != noTile && (listKeys[t.key] != waitTile || a.head.number > 0):
+			a.head.toggle(listKeys[t.key])
 		case t.key == "f3" && a.crew != nil:
 			a.showCrew(ctx)
 		case t.key == "f4" && a.crew != nil:
 			a.showPlaces(ctx)
-		case t.key == "ctrl-]" && a.placed, a.head.open >= agentTile && a.head.focused && isKey(t.raw, 'q'): // many keyboards have no key for ]
+		case t.key == "ctrl-]" && a.placed, (a.head.open == agentTile || a.head.open == placeTile) && isKey(t.raw, 'q'): // many keyboards have no key for ]
 			a.detached = true
 			return
 		case t.key == "ctrl-z": // no shell is there to wake it again
 		case t.key == "escape" && a.head.open != noTile: // it closes the list, and does not interrupt the harness
-			a.head.open, a.head.focused = noTile, false
-		case a.head.focused:
+			a.head.open = noTile
+		case a.head.open != noTile:
 			a.choose(ctx, t)
 		case a.head.pending: // nobody is there to take it
 		case a.guards(t):
@@ -810,7 +804,7 @@ func (a *agent) choose(ctx context.Context, t token) {
 	case "":
 		if list := a.head.entries(); string(t.raw) == " " && a.head.selected < len(list) && list[a.head.selected].named() {
 			a.send([]byte(list[a.head.selected].id + " "))
-			a.head.focused = false
+			a.head.open = noTile // the person goes on typing there
 		}
 	}
 }
@@ -828,9 +822,7 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 		a.owner = !above
 	case m.wheel() != 0 && above:
 		a.head.scroll(m.wheel())
-		if a.head.focused {
-			a.head.move(m.wheel())
-		}
+		a.head.move(m.wheel())
 		return
 	}
 	switch {
@@ -845,7 +837,7 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 			} else if spot.tile == agentTile {
 				a.pick(ctx, spot.entry)
 			} else if spot.row == 1 {
-				a.head.toggle(spot.tile, a.head.focused && a.head.open == spot.tile)
+				a.head.toggle(spot.tile)
 			} else {
 				a.browse(spot.entry)
 			}
