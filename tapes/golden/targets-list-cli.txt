@@ -8,7 +8,7 @@
 ==== $ qits targets leases (exit 0)
   $ qits targets leases
   ID                                    SLOT TYPE  OWNER APP      OWNER REF       WORK KEY  STATE    TARGET NAME
-  00000000-0000-4000-8000-000000000003  DESK       qits-projects  00000000-0000…  -         RUNNING  lab
+  00000000-0000-4000-8000-000000000003  WORKSPACE  qits-workspa…  00000000-0000…  -         RUNNING  lab
   00000000-0000-4000-8000-000000000005  WORKSPACE  qits-workspa…  00000000-0000…  ws-17     RUNNING  lab
   Not shown, for the terminal is too narrow: RELEASE MEMORY, DETAIL, RESOLVERS, RESOLVERS STALE, REQUESTED AT.
 

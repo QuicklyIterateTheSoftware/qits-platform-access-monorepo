@@ -19,14 +19,14 @@
   waits for        Waiting: target workstation has 4000 of 10000 MB free
   state            LEASED
   detail           Waiting: target workstation has 4000 of 10000 MB free
-  request          csa-rr-3 FOLDED (00000000-0000-4000-8000-000000000023)
+  request          csa-rr-3 FOLDED
   repository       contract-suite-app
   worktree         FOLD rel/csa-rr-3/fold (move 1)
   job              332 fold in container
   position         1
   owner            archetype
   commit           0000000000000000000000000000000000000001
-  target           workstation (00000000-0000-4000-8000-000000000001)
+  target           workstation
   memory MB        0/6000 (held/asked)
   queued           2026-01-01 00:00:00 UTC
   took             ~5m00s usually
@@ -55,14 +55,14 @@
   waits for        Waiting: target workstation has 4000 of 10000 MB free
   state            LEASED
   detail           Waiting: target workstation has 4000 of 10000 MB free
-  request          csa-rr-3 FOLDED (00000000-0000-4000-8000-000000000023)
+  request          csa-rr-3 FOLDED
   repository       contract-suite-app
   worktree         FOLD rel/csa-rr-3/fold (move 1)
   job              332 fold in container
   position         1
   owner            archetype
   commit           0000000000000000000000000000000000000001
-  target           workstation (00000000-0000-4000-8000-000000000001)
+  target           workstation
   memory MB        0/6000 (held/asked)
   queued           2026-01-01 00:00:00 UTC
   took             ~5m00s usually

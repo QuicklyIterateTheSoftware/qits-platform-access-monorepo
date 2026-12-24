@@ -24,7 +24,7 @@ type scene struct {
 	exit              int
 }
 
-const aStep = `{"step":{"id":7,"repoId":"r1","requestId":"q","state":`
+const aStep = `{"step":{"id":7,"repository":"ci","requestQualifiedId":"ci-rr-1","state":`
 
 var scenes = []scene{
 	{name: "create", line: "release-request --project qits --repository ci create --branch x --priority high -o json",
@@ -44,17 +44,17 @@ var scenes = []scene{
 		asked:   []string{`POST /release/api/repositories/-/release-requests/ci-rr-1/approve?project=qits {"mergedSha":"current"}`}},
 	{name: "follow", line: "release-request --project qits step 7 --follow",
 		answers: []string{"GET /release/api/projects/qits/steps/7", aStep + `"RUNNING"}}`, "GET /release/api/projects/qits/steps/7", aStep + `"FAILED","exitCode":3,"finishedAt":"2026-12-22T10:00:00Z","durationSeconds":61}}`,
-			"GET /release/api/repositories/r1/release-requests/q/steps/7/log", `{"text":"2026-12-22T10:00:01Z a\n2026-12-22T10:00:02Z b\n","source":"LIVE","next":"n"}`,
-			"GET /release/api/repositories/r1/release-requests/q/steps/7/log?after=n", `{"text":"2026-12-22T10:00:01Z a\n2026-12-22T10:00:02Z b\n2026-12-22T10:00:03Z c\n","source":"STORED"}`},
-		asked: []string{"GET /release/api/projects/qits/steps/7", "GET /release/api/repositories/r1/release-requests/q/steps/7/log",
-			"GET /release/api/projects/qits/steps/7", "GET /release/api/repositories/r1/release-requests/q/steps/7/log?after=n"},
+			"GET /release/api/repositories/-/release-requests/-/steps/7/log", `{"text":"2026-12-22T10:00:01Z a\n2026-12-22T10:00:02Z b\n","source":"LIVE","next":"n"}`,
+			"GET /release/api/repositories/-/release-requests/-/steps/7/log?after=n", `{"text":"2026-12-22T10:00:01Z a\n2026-12-22T10:00:02Z b\n2026-12-22T10:00:03Z c\n","source":"STORED"}`},
+		asked: []string{"GET /release/api/projects/qits/steps/7", "GET /release/api/repositories/-/release-requests/-/steps/7/log",
+			"GET /release/api/projects/qits/steps/7", "GET /release/api/repositories/-/release-requests/-/steps/7/log?after=n"},
 		out: []string{"--- following the log of step 7; Ctrl-C stops ---", "2026-12-22T10:00:01Z a", "2026-12-22T10:00:02Z b",
 			"--- the container is gone; the rest of the log, as kept when the step ended ---", "2026-12-22T10:00:03Z c", "--- step 7 ended: FAILED, exit 3, took 1m01s ---"}},
 	{name: "log of two pages", line: "release-request --project qits step 7 --logs -o json",
 		answers: []string{"GET /release/api/projects/qits/steps/7", aStep + `"RUNNING"}}`,
-			"GET /release/api/repositories/r1/release-requests/q/steps/7/log", `{"text":"a\n","source":"LIVE","truncated":true,"next":"n/1"}`,
-			"GET /release/api/repositories/r1/release-requests/q/steps/7/log?after=n%2F1", `{"text":"b\n","source":"LIVE","next":"n2"}`},
-		asked: []string{"GET /release/api/projects/qits/steps/7", "GET /release/api/repositories/r1/release-requests/q/steps/7/log", "GET /release/api/repositories/r1/release-requests/q/steps/7/log?after=n%2F1"},
+			"GET /release/api/repositories/-/release-requests/-/steps/7/log", `{"text":"a\n","source":"LIVE","truncated":true,"next":"n/1"}`,
+			"GET /release/api/repositories/-/release-requests/-/steps/7/log?after=n%2F1", `{"text":"b\n","source":"LIVE","next":"n2"}`},
+		asked: []string{"GET /release/api/projects/qits/steps/7", "GET /release/api/repositories/-/release-requests/-/steps/7/log", "GET /release/api/repositories/-/release-requests/-/steps/7/log?after=n%2F1"},
 		out:   []string{`    "text" : "a\nb\n",`, `    "cut" : false`}},
 	{name: "sign in to a remote", line: "repositories --project qits remote-login",
 		answers: []string{"POST /githost/api/projects/qits/repositories/backup-sync", `202 {"scheduled":1}`},

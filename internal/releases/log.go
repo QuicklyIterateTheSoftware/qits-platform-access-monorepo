@@ -154,7 +154,7 @@ func follow(ctx context.Context, r *run) error {
 			return stopped(ctx, err)
 		}
 		if now := r.step().Text("state"); now != state && !ended(r.step()) {
-			r.print(fmt.Sprintf("--- step %s is %s%s ---", r.id, stepState(r.step()), about("", " on ", stepTarget(r.step()))))
+			r.print(fmt.Sprintf("--- step %s is %s%s ---", r.id, stepState(r.step()), about("", " on ", r.step().Text("targetName"))))
 			state = now
 		}
 	}

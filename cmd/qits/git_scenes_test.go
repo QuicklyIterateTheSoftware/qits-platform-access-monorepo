@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"testing"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/machine"
 )
@@ -99,14 +100,14 @@ func platformOf(m *machine.Machine, status, deliveries string) {
 	m.Answers["GET /workspaces/api/agents/me"] = `200 {"id":"a","name":"dev"}`
 	m.Answers["GET /githost/api/projects/qits/repositories"] = `200 {"entries":[{"repository":{"id":"r-svc","name":"svc"}},{"repository":{"id":"r-lib","name":"lib"}},{"repository":{"id":"r-wrap","name":"wrap"}}]}`
 	m.Answers["GET /release/api/branch-deliveries"] = `200 {"deliveries":[` + deliveries + `]}`
-	m.Answers["GET /release/api/repositories/r-svc/release-requests/q-1/commits"] = `200 {"commits":[]}`
+	m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `200 {"commits":[]}`
 	for _, repository := range []string{"svc", "lib", "wrap"} {
 		m.Answers["GET /githost/api/repositories/r-"+repository+"/branches"] = `200 {"branches":[{"name":"main"}]}`
 	}
 }
 
 func delivery(repository, step, changed string) string {
-	return fmt.Sprintf(`{"repository":%q,"repoId":"r-%[1]s","step":%q,"changedAt":%q,"qualifiedId":"%[1]s-rr-1","requestId":"q-1"}`, repository, step, changed)
+	return fmt.Sprintf(`{"repository":%q,"projectSlug":"qits","step":%q,"changedAt":%q,"qualifiedId":"%[1]s-rr-1"}`, repository, step, changed)
 }
 
 func worktrees(m *machine.Machine) {
@@ -328,7 +329,7 @@ var gitScenes = []machineScene{
 		6: func(m *machine.Machine) { platformOf(m, "DONE", delivery("svc", "WITHDRAWN", "")) },
 		7: func(m *machine.Machine) {
 			platformOf(m, "VERIFIED", delivery("svc", "WITHDRAWN", "2026-01-01T00:00:00Z")+","+delivery("svc", "LIVE", "2026-01-02T00:00:00Z"))
-			m.Answers["GET /release/api/repositories/r-svc/release-requests/q-1/commits"] = `200 {"commits":[{"hash":"` + m.Git(item+"/svc", "rev-parse", "HEAD") + `"}]}`
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `200 {"commits":[{"hash":"` + m.Git(item+"/svc", "rev-parse", "HEAD") + `"}]}`
 			m.Write(item+"/lib/lib.go", "changed", 0o644)
 		},
 		8: func(m *machine.Machine) {
@@ -352,10 +353,95 @@ var gitScenes = []machineScene{
 			m.Answers["GET /githost/api/repositories/r-svc/branches"] = `200 {"branches":[]}`
 		},
 	}},
+	// Nobody wrote to the branch in svc here, so each of these would pass if
+	// the check were skipped.
+	{name: "worktree finish, whose delivery it is", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo lib", 0, "created"},
+		{"", "worktree finish qits-7", 1, "does not say that this is a repository of the item's project"},
+		{"", "worktree finish qits-7", 1, "does not say that this is a repository of the item's project"},
+		{"", "worktree finish qits-7", 1, "does not say that this is a repository of the item's project"},
+		{"", "worktree finish qits-7", 1, "the platform names no release request"},
+		{"", "worktree finish qits-7", 1, "the project has no repository by that name now"},
+		{"", "worktree finish qits-7", 1, "the project has no repository by that name now"},
+		{"", "worktree finish qits-7", 1, "the repository of that name now does not have the request"},
+		{"", "worktree finish qits-7", 1, "HTTP 500"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is JOINED in svc (old-rr-1), not LIVE"},
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { // an old row without the slug
+			platformOf(m, "DONE", strings.Replace(delivery("svc", "LIVE", "x"), `"qits"`, "null", 1))
+		},
+		2: func(m *machine.Machine) { // svc of another project, though it is live
+			platformOf(m, "DONE", strings.Replace(delivery("svc", "LIVE", "x"), `"qits"`, `"other"`, 1))
+		},
+		3: func(m *machine.Machine) { // it does not hide that of this project, nor the other way round
+			platformOf(m, "DONE", delivery("svc", "LIVE", "2026-01-02T00:00:00Z")+","+strings.Replace(delivery("svc", "JOINED", "2026-01-01T00:00:00Z"), `"qits"`, `"other"`, 1))
+		},
+		4: func(m *machine.Machine) {
+			platformOf(m, "DONE", strings.Replace(delivery("svc", "WITHDRAWN", "x"), `"svc-rr-1"`, "null", 1))
+		},
+		5: func(m *machine.Machine) { platformOf(m, "DONE", delivery("before", "WITHDRAWN", "x")) }, // renamed since
+		6: func(m *machine.Machine) { // the delivery has the id for a name, and a repository has none
+			platformOf(m, "DONE", delivery("", "WITHDRAWN", "x"))
+			m.Answers["GET /githost/api/projects/qits/repositories"] = `200 {"entries":[{"repository":{"id":"r-svc","name":null}}]}`
+		},
+		7: func(m *machine.Machine) { // renamed, and another repository is svc now
+			platformOf(m, "DONE", delivery("svc", "WITHDRAWN", "x"))
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `404 {"error":"NO_SUCH_RELEASE_REQUEST"}`
+		},
+		8: func(m *machine.Machine) {
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = "500 {}"
+		},
+		9: func(m *machine.Machine) { // live in the svc of now, not in the one that was svc before
+			old := strings.Replace(delivery("svc", "JOINED", "2026-01-01T00:00:00Z"), "svc-rr-1", "old-rr-1", 1)
+			platformOf(m, "DONE", old+","+delivery("svc", "LIVE", "2026-01-02T00:00:00Z"))
+		},
+		10: func(m *machine.Machine) { platformOf(m, "DONE", delivery("svc", "WITHDRAWN", "x")) },
+	}},
+	// Commits are in the worktree: what the platform holds decides.
+	{name: "worktree finish, commits and whose request it is", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "created"},
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s) the platform does not hold"},
+		{"", "worktree finish qits-7", 1, "HTTP 404"},
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s) the platform does not hold"},
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { // no request is named, so none is asked for the commit
+			head := commitIn(m, item+"/svc", "e")
+			platformOf(m, "DONE", strings.Replace(delivery("svc", "LIVE", "x"), `"svc-rr-1"`, "null", 1))
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `200 {"commits":[{"hash":"` + head + `"}]}`
+		},
+		2: func(m *machine.Machine) { // renamed, and another repository is svc now
+			platformOf(m, "DONE", delivery("svc", "LIVE", "x"))
+			delete(m.Answers, "GET /release/api/repositories/svc/release-requests/svc-rr-1/commits")
+		},
+		3: func(m *machine.Machine) { // a dropped item too: the request of another project's svc says nothing
+			platformOf(m, "DROPPED", strings.Replace(delivery("svc", "LIVE", "x"), `"qits"`, `"other"`, 1))
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `200 {"commits":[{"hash":"` + m.Git(item+"/svc", "rev-parse", "HEAD") + `"}]}`
+		},
+		4: func(m *machine.Machine) {
+			held := m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"]
+			platformOf(m, "DONE", delivery("svc", "LIVE", "x"))
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = held
+		},
+	}},
 }
 
 // onHost puts the branch with the commit on svc at the git host.
 func onHost(m *machine.Machine, commit string) {
 	m.Answers["GET /githost/api/repositories/r-svc/branches"] = `200 {"branches":[{"name":"main"},{"name":"ticket/qits-7"}]}`
 	m.Answers["GET /githost/api/repositories/r-svc/commits"] = `200 {"commits":[{"hash":"` + commit + `"}]}`
+}
+
+// Two projects can have a repository of the same name, so the request is asked
+// for with the project.
+func TestFinishNamesTheProject(t *testing.T) {
+	scene := machineScene{setup: worktrees, steps: []machineStep{{"", "worktree finish qits-7", 0, "none for qits-7"}},
+		before: map[int]func(*machine.Machine){0: func(m *machine.Machine) { platformOf(m, "DONE", delivery("svc", "WITHDRAWN", "x")) }}}
+	asked := strings.Join(playMachine(t, goBinary(t), scene)[0].Requests, "\n")
+	for _, want := range []string{"/release/api/branch-deliveries?branch=ticket%2Fqits-7&project=qits ", "/release/api/repositories/svc/release-requests/svc-rr-1/commits?project=qits "} {
+		if !strings.Contains(asked, want) {
+			t.Errorf("%s is not among the requests:\n%s", want, asked)
+		}
+	}
 }

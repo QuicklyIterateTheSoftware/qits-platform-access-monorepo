@@ -12,12 +12,12 @@
           },
           "qits-trigger": {
             "app": "qits-platform-access-monorepo",
-            "command": "qits artifacts publish changelog",
+            "command": "qits worktree",
             "kind": "command"
           }
         }
       },
-      "description": "qits artifacts publish changelog: listReleaseRequestCommits",
+      "description": "qits worktree: listReleaseRequestCommits",
       "key": "aad98c9c",
       "pending": false,
       "providerStates": [
@@ -37,34 +37,30 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/commits",
+            "expression": "/release/api/repositories/contract-suite-app/release-requests/${qualifiedId}/commits",
             "type": "ProviderState"
           }
         },
         "method": "GET",
-        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/commits"
+        "path": "/release/api/repositories/contract-suite-app/release-requests/csa-rr-1/commits",
+        "query": {
+          "project": [
+            "contract"
+          ]
+        }
       },
       "response": {
         "body": {
           "content": {
             "commits": [
               {
-                "author": "qits test",
-                "fold": true,
-                "message": "Release request csa-rr-1: ticket/qits-12, ticket/qits-13",
-                "shortHash": "7f1ca0a"
+                "hash": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
               },
               {
-                "author": "qits test",
-                "fold": true,
-                "message": "Release request csa-rr-1: ticket/qits-12, ticket/qits-13",
-                "shortHash": "7f1ca0a"
+                "hash": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
               },
               {
-                "author": "qits test",
-                "fold": true,
-                "message": "Release request csa-rr-1: ticket/qits-12, ticket/qits-13",
-                "shortHash": "7f1ca0a"
+                "hash": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
               }
             ]
           },
@@ -88,31 +84,7 @@
                 }
               ]
             },
-            "$.commits[*].author": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.commits[*].fold": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.commits[*].message": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.commits[*].shortHash": {
+            "$.commits[*].hash": {
               "combine": "AND",
               "matchers": [
                 {
@@ -183,7 +155,6 @@
           "content": {
             "requests": [
               {
-                "id": "00000000-0000-4000-8000-000000000011",
                 "qualifiedId": "csa-rr-1",
                 "state": "FOLDED"
               }
@@ -206,15 +177,6 @@
                   "match": "type",
                   "max": 1,
                   "min": 1
-                }
-              ]
-            },
-            "$.requests[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -725,16 +687,13 @@
                 "reason": "Waiting: target workstation has 4000 of 10000 MB free"
               },
               "queuedAt": "2026-01-01T00:00:00Z",
-              "repoId": "00000000-0000-4000-8000-000000000002",
               "repository": "contract-suite-app",
-              "requestId": "00000000-0000-4000-8000-000000000023",
               "requestQualifiedId": "csa-rr-3",
               "requestState": "FOLDED",
               "sha": "0000000000000000000000000000000000000001",
               "startedAt": null,
               "state": "LEASED",
               "step": "npm test",
-              "targetId": "00000000-0000-4000-8000-000000000001",
               "targetName": "workstation",
               "worktree": "rel/csa-rr-3/fold",
               "worktreeKind": "FOLD"
@@ -932,29 +891,11 @@
                 }
               ]
             },
-            "$.step.repoId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.step.repository": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.step.requestId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -995,18 +936,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.step.targetId": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                },
-                {
-                  "match": "null"
                 }
               ]
             },
@@ -1086,12 +1015,12 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/release/api/repositories/${repoId}/release-requests/${requestId}/steps/${stepRunId}/log",
+            "expression": "/release/api/repositories/-/release-requests/-/steps/${stepRunId}/log",
             "type": "ProviderState"
           }
         },
         "method": "GET",
-        "path": "/release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000-8000-000000000011/steps/104/log"
+        "path": "/release/api/repositories/-/release-requests/-/steps/104/log"
       },
       "response": {
         "body": {
@@ -1498,6 +1427,9 @@
         "query": {
           "branch": [
             "ticket/qits-12"
+          ],
+          "project": [
+            "contract"
           ]
         }
       },
@@ -1506,10 +1438,9 @@
           "content": {
             "deliveries": [
               {
+                "projectSlug": "contract",
                 "qualifiedId": "csa-rr-1",
-                "repoId": "00000000-0000-4000-8000-000000000002",
                 "repository": "contract-suite-app",
-                "requestId": "00000000-0000-4000-8000-000000000011",
                 "step": "JOINED"
               }
             ],
@@ -1534,6 +1465,14 @@
                 }
               ]
             },
+            "$.deliveries[*].projectSlug": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
             "$.deliveries[*].qualifiedId": {
               "combine": "AND",
               "matchers": [
@@ -1542,29 +1481,11 @@
                 }
               ]
             },
-            "$.deliveries[*].repoId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.deliveries[*].repository": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.deliveries[*].requestId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },

@@ -110,7 +110,9 @@ func (t *tree) repositoryIDs(ctx context.Context, project string) (map[string]st
 	all, err := t.get(ctx, "githost", "/githost/api/projects/{}/repositories", project)
 	ids := map[string]string{}
 	for _, entry := range all.Items("entries") {
-		ids[entry.Text("repository.name")] = entry.Text("repository.id")
+		if name := entry.Text("repository.name"); name != "" {
+			ids[name] = entry.Text("repository.id")
+		}
 	}
 	return ids, err
 }
@@ -132,9 +134,9 @@ func (t *tree) named(ctx context.Context, item workItem, extra []string) ([]stri
 	return slices.DeleteFunc(append(names, extra...), func(name string) bool { return strings.TrimSpace(name) == "" }), err
 }
 
-// latest is the newest delivery for each repository, in the order they come. One
-// without a readable time counts as the newest; of two alike the later wins.
-func latest(deliveries []*answer.Value) []*answer.Value {
+// byTime are the deliveries, the newest last. One without a readable time
+// counts as the newest; of two alike the later stays the later.
+func byTime(deliveries []*answer.Value) []*answer.Value {
 	changed := func(v *answer.Value) time.Time {
 		at, err := time.Parse(time.RFC3339, v.Text("changedAt"))
 		if err != nil {
@@ -142,16 +144,7 @@ func latest(deliveries []*answer.Value) []*answer.Value {
 		}
 		return at
 	}
-	var out []*answer.Value
-	for _, delivery := range deliveries {
-		i := slices.IndexFunc(out, func(known *answer.Value) bool { return known.Text("repository") == delivery.Text("repository") })
-		if i < 0 {
-			out = append(out, delivery)
-		} else if !changed(delivery).Before(changed(out[i])) {
-			out[i] = delivery
-		}
-	}
-	return out
+	return slices.SortedStableFunc(slices.Values(deliveries), func(a, b *answer.Value) int { return changed(a).Compare(changed(b)) })
 }
 
 func hashes(of *answer.Value) (out []string) {
@@ -175,14 +168,23 @@ func (t *tree) unmerged(ctx context.Context, repositoryID, branch string) ([]str
 	return hashes(commits), err
 }
 
+// carried are the commits that the release request brought in. The platform
+// answers 404 when the request is not one of the repository that has the name
+// now.
+func (t *tree) carried(ctx context.Context, project, repository, request string) ([]string, error) {
+	commits, err := answer.Get(ctx, t.Platform, "release", answer.Path("/release/api/repositories/{}/release-requests/{}/commits", repository, request)+
+		answer.Query("project", project))
+	return hashes(commits), err
+}
+
 // held are the commits that the platform has: on the branch, and in the release
 // request that carried it, for a release deletes the branch.
-func (t *tree) held(ctx context.Context, repositoryID, branch string, delivery *answer.Value) ([]string, error) {
-	held, err := t.unmerged(ctx, repositoryID, branch)
-	if request := delivery.Text("requestId"); err == nil && request != "" {
-		var carried *answer.Value
-		carried, err = t.get(ctx, "release", "/release/api/repositories/{}/release-requests/{}/commits", repositoryID, request)
-		held = append(held, hashes(carried)...)
+func (t *tree) held(ctx context.Context, item workItem, repository, repositoryID string, delivery *answer.Value) ([]string, error) {
+	held, err := t.unmerged(ctx, repositoryID, item.branch)
+	if request := delivery.Text("qualifiedId"); err == nil && request != "" {
+		var carried []string
+		carried, err = t.carried(ctx, item.project, repository, request)
+		held = append(held, carried...)
 	}
 	return held, err
 }
@@ -201,7 +203,7 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 	if err != nil {
 		return nil, err
 	}
-	deliveries := map[string]*answer.Value{}
+	deliveries := map[string]*answer.Value{} // the newest of each name
 	// left are withdrawn or moved on: their work may have gone out another
 	// way, so they are done when nothing of the branch is off main.
 	var left []*answer.Value
@@ -209,7 +211,16 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 		return fmt.Sprintf("%s is %s in %s (%s), not LIVE", item.branch, safetext.Line(d.Text("step")),
 			safetext.Line(d.Text("repository")), safetext.Line(d.Text("qualifiedId")))
 	}
-	for _, delivery := range latest(all) {
+	// The platform keeps one delivery for each repository, its latest. So two of
+	// one name are two repositories, one renamed since, and both must be done.
+	for _, delivery := range byTime(all) {
+		// A name says which repository only within a project.
+		if slug := delivery.Text("projectSlug"); slug == "" || slug != item.project {
+			if !dropped {
+				add("%s has a delivery in %s, and the platform does not say that this is a repository of the item's project", item.branch, safetext.Line(delivery.Text("repository")))
+			}
+			continue
+		}
 		deliveries[delivery.Text("repository")] = delivery
 		switch step := delivery.Text("step"); {
 		case dropped || step == "LIVE":
@@ -269,7 +280,7 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 			continue
 		}
 		delivery := deliveries[repository]
-		held, err := t.held(ctx, id, item.branch, delivery)
+		held, err := t.held(ctx, item, repository, id, delivery)
 		if err != nil {
 			return nil, err
 		}
@@ -282,15 +293,27 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 	}
 
 	for _, delivery := range left {
-		id := delivery.Text("repoId")
-		if id == "" {
-			if id, err = idOf(delivery.Text("repository")); err != nil {
-				return nil, err
-			}
+		// A delivery keeps the name its repository had. After a rename nobody
+		// has it, or another repository, whose branches say nothing here.
+		repository, request := delivery.Text("repository"), delivery.Text("qualifiedId")
+		id, err := idOf(repository)
+		if err != nil {
+			return nil, err
 		}
 		if id == "" {
-			add("%s, and the project has no repository by that name to check the branch against", notLive(delivery))
+			add("%s, and the project has no repository by that name now to check the branch against. After a rename or an archiving, look there yourself, then use `qits worktree remove`", notLive(delivery))
 			continue
+		}
+		if request == "" {
+			add("%s, and the platform names no release request to check the repository by", notLive(delivery))
+			continue
+		}
+		var refused *failure.Error
+		if _, err := t.carried(ctx, item.project, repository, request); errors.As(err, &refused) && refused.Status == http.StatusNotFound {
+			add("%s, and the repository of that name now does not have the request, so it may be another one. Look at the branch yourself, then use `qits worktree remove`", notLive(delivery))
+			continue
+		} else if err != nil {
+			return nil, err
 		}
 		unmerged, err := t.unmerged(ctx, id, item.branch)
 		if err != nil {

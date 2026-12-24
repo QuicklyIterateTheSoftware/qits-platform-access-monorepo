@@ -40,13 +40,6 @@ func stepState(step *answer.Value) string {
 	return step.Text("state")
 }
 
-func stepTarget(step *answer.Value) string {
-	if name := step.Text("targetName"); name != "" {
-		return name
-	}
-	return step.Text("targetId")
-}
-
 // stepMemory is held/asked.
 func stepMemory(step *answer.Value) string {
 	if step.At("memoryMb").Null() {
@@ -125,8 +118,11 @@ type run struct {
 
 func (r *run) step() *answer.Value { return r.answer.At("step") }
 
+// path names the step alone: its id is unique on the platform, and the - stand
+// for its repository and request. The repository's name in the step is that of
+// the time the request opened, which leads nowhere after a rename.
 func (r *run) path(below string) string {
-	return answer.Path("/release/api/repositories/{}/release-requests/{}/steps/{}"+below, r.step().Text("repoId"), r.step().Text("requestId"), r.id)
+	return answer.Path("/release/api/repositories/-/release-requests/-/steps/{}"+below, r.id)
 }
 
 // read asks for the step again.
@@ -146,14 +142,9 @@ func findStep(ctx context.Context, call *handwritten.Call) (*run, error) {
 
 func showStep(call *handwritten.Call, s *answer.Value) {
 	fmt.Fprintf(call.Out, "Step %s  %s\n", clean(s.Text("id")), clean(stepName(s)))
-	killed, target, held := "", s.Text("targetName"), strings.TrimPrefix(stepMemory(s), "-")
+	killed, held := "", strings.TrimPrefix(stepMemory(s), "-")
 	if s.True("oomKilled") {
 		killed = "yes"
-	}
-	if id := s.Text("targetId"); target == "" {
-		target = id
-	} else if id != "" {
-		target += " (" + id + ")"
 	}
 	if held != "" {
 		held += " (held/asked)"
@@ -164,9 +155,9 @@ func showStep(call *handwritten.Call, s *answer.Value) {
 	}
 	rest.Given(call, "queue", strings.TrimPrefix(queue(s.At("queue")), "-"), "waits for", s.Text("queue.reason"), "state", stepState(s), "exit code", s.Text("exitCode"),
 		"killed for memory", killed, "failure", s.Text("failure"), "detail", s.Text("detail"),
-		"request", fmt.Sprintf("%s %s (%s)", s.Text("requestQualifiedId"), s.Text("requestState"), s.Text("requestId")),
+		"request", strings.TrimSpace(s.Text("requestQualifiedId")+" "+s.Text("requestState")),
 		"repository", s.Text("repository"), "worktree", worktree, "job", strings.TrimPrefix(job(s), "-"), "position", s.Text("position"), "owner", s.Text("owner"),
-		"commit", s.Text("sha"), "target", target, "memory MB", held, "queued", when(s, "queuedAt"), "started", when(s, "startedAt"),
+		"commit", s.Text("sha"), "target", s.Text("targetName"), "memory MB", held, "queued", when(s, "queuedAt"), "started", when(s, "startedAt"),
 		"finished", when(s, "finishedAt"), "took", strings.TrimPrefix(took(s), "-"), "predicted start", when(s, "queue.predictedStartAt"),
 		"predicted end", when(s, "queue.predictedFinishAt"), "log", s.Text("logPath"))
 }
