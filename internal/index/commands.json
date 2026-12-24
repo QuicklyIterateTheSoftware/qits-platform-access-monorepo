@@ -1,6 +1,6 @@
 {
  "format": 4,
- "madeAt": "2026-12-24T03:00:39Z",
+ "madeAt": "2026-12-24T04:29:59Z",
  "services": [
   {
    "service": "certificates",
@@ -1239,7 +1239,7 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"23b5db49e426419e9b55911b4afada69ab1c84d83b1ea41d71adfd5d38dd5b55\"",
+   "etag": "\"6ffda621caeab00262dda695ccc04bcd1e5d2f74826666bb298b68e8248c829d\"",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -1919,7 +1919,7 @@
      "notes": [
       "STATUS is COUNTED, STALE (counted at an older commit; a new count is on its way), PENDING (not counted yet), EMPTY (no commit) or UNREADABLE (the git host cannot read the repository; the last count, if any).",
       "The table has the number of languages; -o json has the lines of each.",
-      "Lists every project's repositories."
+      "Lists every project's repositories; two projects can have a repository of the same name."
      ],
      "examples": [
       "qits repositories loc",
@@ -1939,6 +1939,7 @@
      "output": {
       "rows": "entries",
       "columns": [
+       "projectSlug",
        "repository",
        "status",
        "commitSha",
@@ -2179,7 +2180,7 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"9de2f7b1345c475a92aeb8dad5d8e722906b01b9fdfdad9a23ee82183a2e920d\"",
+   "etag": "\"eb54e3c8a11d8fd0df70a701a389068b9a244f01a83de51da49423faaf1b47e7\"",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2378,7 +2379,7 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"5f03d8bc02b0cc634273b5d2f3adb5cc9a42a31f9de323a4dc237426c63af676\"",
+   "etag": "\"d5936cd4c3719d9b0cad35db297a5e08e97a9065c09c150b403373a28313f9b8\"",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -4308,7 +4309,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"e6bec6cae3cdd3bee0af4efdff7a29d303cfdbebae58de1c345651d995c34977\"",
+   "etag": "\"a1e7e1c70beb2feebc294bdf33a0bef7886564c33b7d8c9d4ae17806ec6411b4\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -14274,7 +14275,7 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"b7188208c3efac85a1305262d015bc1d459a16514f5d66b9307cc890445db8dd\"",
+   "etag": "\"c4f436be83e41cb560c38ac02592f1f6c9232997c0e7cf9161f594545ccc8c56\"",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -15874,7 +15875,7 @@
      "output": {
       "rows": "entries",
       "columns": [
-       "workspace.workId",
+       "workspace.qualifiedId",
        "workspace.id",
        "workspace.branch"
       ]

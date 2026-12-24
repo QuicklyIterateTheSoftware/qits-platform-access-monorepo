@@ -1,11 +1,11 @@
 ==== $ qits workspaces items (exit 0)
   # a project with workspaces bound to work items
   $ qits workspaces items
-  WORKSPACE WORK ID                     WORKSPACE ID  WORKSPACE BRANCH
-  00000000-0000-4000-8000-000000000005  3             epic/export-invoices-for-the-accountants
-  00000000-0000-4000-8000-000000000006  4             feature/pdf-export
-  00000000-0000-4000-8000-000000000010  5             task/download-button-on-the-invoice-list
-  00000000-0000-4000-8000-000000000001  6             ticket/invoice-totals-are-off-by-one-cent
+  WORKSPACE QUALIFIED ID  WORKSPACE ID  WORKSPACE BRANCH
+  contract-00000001-1     3             epic/export-invoices-for-the-accountants
+  contract-00000001-5     4             feature/pdf-export
+  contract-00000001-4     5             task/download-button-on-the-invoice-list
+  contract-00000001-9     6             ticket/invoice-totals-are-off-by-one-cent
 
 ==== $ qits workspaces history 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits workspaces history 00000000-0000-4000-8000-000000000001

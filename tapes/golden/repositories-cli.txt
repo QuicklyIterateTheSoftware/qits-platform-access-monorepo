@@ -77,6 +77,6 @@
 ==== $ qits repositories loc (exit 0)
   # a repository with counted lines
   $ qits repositories loc
-  REPOSITORY        STATUS   COMMIT SHA                                LANGUAGES
-  contract-service  COUNTED  0000000000000000000000000000000000000001  4
+  PROJECT SLUG  REPOSITORY        STATUS   COMMIT SHA                                LANGUAGES
+  contract      contract-service  COUNTED  0000000000000000000000000000000000000001  4
 
