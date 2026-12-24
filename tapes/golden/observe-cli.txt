@@ -22,7 +22,7 @@
   $ qits observe store
   startedAt            2026-01-01 00:00:00 UTC
   totalBytes           4892
-  maxTotalBytes        268435456
+  maxTotalBytes        -
   maxBytesPerSource    15728640
   sourceCount          1
   evictedSpans         0
