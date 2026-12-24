@@ -21,14 +21,12 @@
     "entities" : [ {
       "id" : "00000000-0000-4000-8000-000000000005",
       "archetype" : "EPIC",
-      "projectId" : "00000000-0000-4000-8000-00000000000e",
       "projectSlug" : "contract-00000001",
       "number" : 1,
       "qualifiedId" : "contract-00000001-1",
       "title" : "Export invoices for the accountants",
       "excerpt" : "Accounting copies every invoice into their tool by hand, about 400 a quarter.",
       "slug" : "export-invoices-for-the-accountants",
-      "slugScope" : "00000000-0000-4000-8000-00000000000e",
       "status" : "IMPLEMENTING",
       "statusBefore" : null,
       "ticketType" : null,
@@ -42,6 +40,8 @@
       "parentQualifiedId" : null,
       "outcome" : null,
       "repositoryId" : null,
+      "implementedAt" : null,
+      "implementingAt" : null,
 
 ==== $ qits work details --entity contract-00000001-1 (exit 0)
   created     2026-01-01 00:00:00 UTC
