@@ -1,0 +1,20 @@
+{
+  "token": "qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ",
+  "line": "curl --proto '=https' -fsSL https://public.qits.example.org/artifacts/public/cli/nodes-join/latest | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ' QITS_NODES_URL='https://nodes.public.example.org:8443' QITS_NODES_AUDIENCE='nodes-control.example.org' QITS_NODES_FILES='https://public.qits.example.org/artifacts/public/cli' sh",
+  "expiresAt": "2026-01-01T00:00:00Z",
+  "node": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "target": "spare",
+    "name": "spare",
+    "nameProblem": null,
+    "address": null,
+    "publicKey": null,
+    "joinedAt": null,
+    "lastContactAt": null,
+    "joinTokenExpiresAt": "2026-01-01T00:00:00Z",
+    "publicAddresses": [],
+    "allowedPorts": [],
+    "memoryLimitMb": 128,
+    "report": null
+  }
+}

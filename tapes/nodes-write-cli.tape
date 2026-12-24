@@ -1,6 +1,11 @@
 state a target that has not joined, asked by an admin
 $ qits nodes invite --node spare --ttl 60 --memory 256
 $ qits nodes invite --node spare --ttl 60 --memory 256 -o json | head -n 8
+# The machine has no way to the private network.
+state a target that has not joined, asked by an admin for a machine outside
+$ qits nodes invite --node spare --outside
+state a service without a public address, asked by an admin for a machine outside
+$ qits nodes invite --node spare --outside
 state no such target, asked by an admin
 $ qits nodes invite --node nowhere
 # A list on stdin is the whole list. Empty stdin shows its schema.
