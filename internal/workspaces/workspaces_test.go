@@ -107,7 +107,7 @@ func TestSignIn(t *testing.T) {
 	if got := w.Want("", "workspaces agents sign-in open --workspace 1 -o json", 0, `"id" : "c1"`); got[0] != at+" {}" {
 		t.Error(got)
 	}
-	w.Want("", "workspaces agents sign-in open --workspace 1 --harness x", 2, "[CLAUDE, KIMI]")
+	w.Want("", "workspaces agents sign-in open --workspace 1 --harness x", 2, "[CLAUDE, KIMI, AGY]")
 	w.Want("", "workspaces agents sign-in open --workspace 2", 1, "HTTP 501")
 	w.Want("", "workspaces agents sign-in open --workspace 1 --attach", 1, "command c1. Attaching.\n", "HTTP 404")
 	w.Handed = "x"

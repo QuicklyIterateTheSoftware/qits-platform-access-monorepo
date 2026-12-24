@@ -1,22 +1,22 @@
 ==== $ qits targets login-check --timeout 1s (exit 1)
   # a connected target with leases
   $ qits targets login-check --timeout 1s
-  NAME  CLAUDE  KIMI  CHECKED AT  RESULT     DETAIL
-  lab   -       -     -           no answer  no answer within 1s
+  NAME  CLAUDE  KIMI  AGY  CHECKED AT  RESULT     DETAIL
+  lab   -       -     -    -           no answer  no answer within 1s
   No new login state of lab.
 
 ==== $ qits targets login-check --target 00000000-0000-4000-8000-000000000001 --timeout 1s (exit 1)
   # a connected target
   $ qits targets login-check --target 00000000-0000-4000-8000-000000000001 --timeout 1s
-  NAME  CLAUDE  KIMI  CHECKED AT  RESULT     DETAIL
-  lab   -       -     -           no answer  no answer within 1s
+  NAME  CLAUDE  KIMI  AGY  CHECKED AT  RESULT     DETAIL
+  lab   -       -     -    -           no answer  no answer within 1s
   No new login state of lab.
 
 ==== $ qits targets login-check (exit 0)
   # a declared target
   $ qits targets login-check
-  NAME  CLAUDE  KIMI  CHECKED AT  RESULT   DETAIL
-  lab   -       -     -           skipped  disconnected
+  NAME  CLAUDE  KIMI  AGY  CHECKED AT  RESULT   DETAIL
+  lab   -       -     -    -           skipped  disconnected
 
 ==== $ qits targets login-check -o json (exit 0)
   $ qits targets login-check -o json
