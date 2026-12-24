@@ -102,31 +102,30 @@
 
 ==== $ qits observe rules show qits-example-service latency-p95 --project contract (exit 0)
   $ qits observe rules show qits-example-service latency-p95 --project contract
-  rule.repoName      qits-example-service
-  rule.ruleId        latency-p95
-  rule.description   invoices p95 latency
-  rule.state         CRIT
-  rule.since         2026-01-01 00:00:00 UTC
-  rule.value         1.2749999999999995
-  rule.repositoryId  00000000-0000-4000-8000-000000000001
-  rule.projectSlug   contract
-  rule.application   qits-example
-  rule.metric        http.server.request.duration
-  rule.where         {"http.route":"/invoices"}
-  rule.aggregation   p95
-  rule.window        5m
-  rule.direction     above
-  rule.warn          0.5
-  rule.crit          1
-  rule.warmingUp     yes
-  rule.coveredFrom   2026-01-01 00:00:00 UTC
-  rule.error         -
-  rule.note          -
-  rule.version       2026.1231.120000
-  rule.commitSha     sha-2026.1231.120000
-  rule.openIssue     -
-  transitions        2
-  points             60
+  rule.repoName     qits-example-service
+  rule.ruleId       latency-p95
+  rule.description  invoices p95 latency
+  rule.state        CRIT
+  rule.since        2026-01-01 00:00:00 UTC
+  rule.value        1.2749999999999995
+  rule.projectSlug  contract
+  rule.application  qits-example
+  rule.metric       http.server.request.duration
+  rule.where        {"http.route":"/invoices"}
+  rule.aggregation  p95
+  rule.window       5m
+  rule.direction    above
+  rule.warn         0.5
+  rule.crit         1
+  rule.warmingUp    yes
+  rule.coveredFrom  2026-01-01 00:00:00 UTC
+  rule.error        -
+  rule.note         -
+  rule.version      2026.1231.120000
+  rule.commitSha    sha-2026.1231.120000
+  rule.openIssue    -
+  transitions       2
+  points            60
 
 ==== $ qits observe query --filter nonsense=1 (exit 2)
   # an empty telemetry buffer

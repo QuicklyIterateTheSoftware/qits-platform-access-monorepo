@@ -6,3 +6,6 @@ state a project with no work
 $ qits work list --project 00000000-0000-4000-8000-000000000001
 state no entity with the given id
 $ qits work details --entity 00000000-0000-4000-8000-000000000001
+# Work whose holder is gone.
+state a project with orphaned work
+$ qits work orphaned --project 00000000-0000-4000-8000-000000000001

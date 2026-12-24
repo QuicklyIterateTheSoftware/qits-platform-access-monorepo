@@ -37,7 +37,7 @@
 ==== type /grants, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ egress ▸ grants ──────────────────────────────────────────────────────────────────────────────────────────┐
->  │   list                ▸ List every repository's declared egress grants: each route's principal, name, tar │
+>  │   list                ▸ List every repository's declared egress grants: the application or the project ea │
    │                                                                                                           │
   (8 more rows like this)
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
@@ -76,12 +76,11 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits egress grants list
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ PRINCIPAL                                     NAME     TARGET       SECRET       INJECT      METHODS      │
-   │ project:00000000-0000-4000-8000-000000000001  portal   https://po…  PROJECT_CO…  cookie:sid  GET, HEAD    │
-   │ application:qits-edge                         hetzner  https://ap…  HETZNER_DNS  bearer      DELETE, GET… │
-   │ Not shown, for the terminal is too narrow: DEPLOYED VERSION, PROJECT SLUG.                                │
+   │ APPLICATION  PROJECT SLUG  NAME     TARGET       SECRET        INJECT      METHODS       DEPLOYED VERSION │
+   │ -            contract-pr…  portal   https://po…  PROJECT_CON…  cookie:sid  GET, HEAD     0f1e2d3c4b5a     │
+   │ qits-edge    -             hetzner  https://ap…  HETZNER_DNS   bearer      DELETE, GET…  2026.1201.101010 │
    │                                                                                                           │
-  (8 more rows like this)
+  (9 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 
 ==== type q (exit 0)

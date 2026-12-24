@@ -13,10 +13,10 @@
   serviceName      contract-00000001-contract-app-00000001
   previousStatus   ACTIVE
 
-==== $ qits deployments rollback --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 --version 2026.101.110000 --reason "the newer version answers 500" (exit 0)
-  # an application serving with a rollback version
-  $ qits deployments rollback --application 00000000-0000-4000-8000-000000000001:contract-app-00000001 --version
-   2026.101.110000 --reason "the newer version answers 500"
+==== $ qits deployments rollback --application contract-app-00000001 --environment contract-00000001 --version 2026.101.110000 --reason "the newer version answers 500" (exit 0)
+  # an application to roll back asked for by its name
+  $ qits deployments rollback --application contract-app-00000001 --environment contract-00000001 --version 2026
+  .101.110000 --reason "the newer version answers 500"
   applicationName  contract-app-00000001
   environmentName  contract-00000001
   fromVersion      2026.102.120000

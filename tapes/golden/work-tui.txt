@@ -31,7 +31,7 @@
    │   dispatch              Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons  │
    │   dossier               The dossier of an epic or a ticket: Markdown pages in reading order, for what the │
    │   list                  A project's work items, every archetype, in the service's order: id (qualified),  │
-   │   rank                  Move a work item in the order of its siblings: directly above or directly below o │
+   │   orphaned              List a project's orphaned work: the items assigned to a user or an agent that is  │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits work

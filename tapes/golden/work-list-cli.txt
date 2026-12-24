@@ -85,3 +85,10 @@
   GET https://projects.qits.example.test/projects/api/work/00000000-0000-4000-8000-000000000001 answered HTTP 40
   4: Entity not found: 00000000-0000-4000-8000-000000000001
 
+==== $ qits work orphaned --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a project with orphaned work
+  $ qits work orphaned --project 00000000-0000-4000-8000-000000000001
+  QUALIFIED ID         ARCHETYPE  STATUS    ASSIGNEE    HOLDER GONE SINCE  UPDATED AT               TITLE
+  contract-00000001-2  TICKET     REPORTED  red-fox     2026-01-01 00:00   2026-01-01 00:00:00 UTC  Sort the in…
+  contract-00000001-1  TICKET     REPORTED  old-helper  -                  2026-01-01 00:00:00 UTC  Export the…
+
