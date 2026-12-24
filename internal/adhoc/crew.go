@@ -57,6 +57,11 @@ type crew struct {
 	partings chan parted
 	farewell string          // is said over the next agent
 	gone     map[string]bool // deleted here: a look that is under way still has them
+
+	harnesses      []harnessOption      // alphabetically-sorted harnesses from the backend
+	harnessesCh    chan []harnessOption // receives loaded harnesses
+	harnessesAsked bool
+	lastHarness    string // last harness created in this qits session
 }
 
 // place is a workspace with agents that run.
@@ -77,7 +82,62 @@ type opened struct {
 }
 
 func newCrew(ctx context.Context, l *local) *crew {
-	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents)}
+	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1)}
+}
+
+func (c *crew) harnessesLoaded() <-chan []harnessOption {
+	if c == nil {
+		return nil
+	}
+	return c.harnessesCh
+}
+
+// loadHarnesses asks the backend for the available coding-agent harnesses once.
+func (c *crew) loadHarnesses(ctx context.Context) {
+	if c == nil || c.harnessesAsked || c.l == nil || c.l.all == nil {
+		return
+	}
+	c.harnessesAsked = true
+	go func() {
+		list, err := c.l.all.harnesses(ctx)
+		if err != nil || len(list) == 0 {
+			return
+		}
+		select {
+		case c.harnessesCh <- list:
+		default:
+		}
+	}()
+}
+
+// defaultHarnessIndex picks the initially highlighted harness in the `new agent` submenu:
+// 1. the last harness created during this qits session,
+// 2. else the first harness type already in use (reconnected agents in this workspace, then all agents),
+// 3. else the first option in the list (alphabetical).
+func (c *crew) defaultHarnessIndex(options []harnessOption) int {
+	find := func(id string) int {
+		if id == "" {
+			return -1
+		}
+		return slices.IndexFunc(options, func(o harnessOption) bool { return strings.EqualFold(o.ID, id) })
+	}
+	if i := find(c.lastHarness); i >= 0 {
+		return i
+	}
+	for _, one := range c.agents {
+		if i := find(one.Harness); i >= 0 {
+			return i
+		}
+	}
+	if i := find(c.at.Harness); i >= 0 {
+		return i
+	}
+	for _, one := range c.all {
+		if i := find(one.Harness); i >= 0 {
+			return i
+		}
+	}
+	return 0
 }
 
 func (c *crew) found() <-chan []placed {
@@ -161,7 +221,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 	var err error
 	if want.ID == "" {
 		show.says("The platform registers it")
-		if at, err = c.l.all.create(ctx, wanted{Project: from.slug, Workspace: want.Workspace, Admin: want.Admin}); err == nil {
+		if at, err = c.l.all.create(ctx, wanted{Project: from.slug, Workspace: want.Workspace, Harness: want.Harness, Admin: want.Admin}); err == nil {
 			show.made(at)
 		}
 	} else if !want.Running || want.Command == "" {
@@ -385,7 +445,11 @@ func (a *agent) gather(all []placed, now bool) {
 		a.head.crew = append(a.head.crew, e)
 	}
 	if n := len(all); n > 0 && n < mostAgents && c.w != nil {
-		a.head.crew = append(a.head.crew, entry{id: numbered(n) + " new agent", text: "starts one with a checkout of its own"})
+		label := numbered(n) + " new agent"
+		if len(c.harnesses) > 0 {
+			label += " ›"
+		}
+		a.head.crew = append(a.head.crew, entry{id: label, text: "starts one with a checkout of its own"})
 	}
 }
 
@@ -439,6 +503,7 @@ func (a *agent) showCrew(ctx context.Context) {
 	if a.head.open == agentTile {
 		a.head.selected = max(0, a.head.number-1)
 		a.crew.look(ctx)
+		a.crew.loadHarnesses(ctx)
 	}
 }
 
@@ -545,14 +610,45 @@ func (a *agent) enter(ctx context.Context, line int) {
 }
 
 // pick shows the agent of a line in the list, and starts it if it does not run.
+// Picking `new agent` opens the harness submenu to its right when harnesses are known.
 func (a *agent) pick(ctx context.Context, line int) {
 	c := a.crew
 	if line >= len(a.head.crew) {
 		return
 	}
-	want := placed{Workspace: c.at.Workspace, Admin: c.at.Admin} // the agents of a workspace are of one kind
 	if line < len(c.agents) {
-		want = c.agents[line]
+		a.head.subOpen = false
+		a.open(ctx, c.agents[line], "", false)
+		return
 	}
+	if len(c.harnesses) > 0 {
+		a.openHarnessMenu(line)
+		return
+	}
+	want := placed{Workspace: c.at.Workspace, Admin: c.at.Admin} // the agents of a workspace are of one kind
+	a.open(ctx, want, "", false)
+}
+
+func (a *agent) openHarnessMenu(line int) {
+	c := a.crew
+	if c == nil || len(c.harnesses) == 0 {
+		return
+	}
+	a.head.selected = line
+	a.head.harnesses = c.harnesses
+	a.head.subAnchor = line
+	a.head.subSelected = c.defaultHarnessIndex(c.harnesses)
+	a.head.subOpen = true
+}
+
+func (a *agent) pickHarness(ctx context.Context, idx int) {
+	c := a.crew
+	if c == nil || idx < 0 || idx >= len(a.head.harnesses) {
+		return
+	}
+	chosen := a.head.harnesses[idx]
+	c.lastHarness = chosen.ID
+	a.head.subOpen = false
+	want := placed{Workspace: c.at.Workspace, Admin: c.at.Admin, Harness: chosen.ID}
 	a.open(ctx, want, "", false)
 }

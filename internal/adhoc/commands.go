@@ -79,6 +79,7 @@ var Commands = []handwritten.Command{
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Default: "qits", Description: "The project: its id, slug or name.", Completes: "projects list"},
 				{Key: "workspace", Options: []string{"--workspace"}, Type: "string", Label: "workspace", Offers: []string{"new"}, Description: "The ad-hoc workspace the agent joins, such as ws-18, or new for another one. Default: one of the project that runs on this machine, else a new one."},
 				{Key: "work", Options: []string{"--work"}, Type: "string", Label: "work item", Description: "The work item the agent starts on. It is assigned to the agent, unless it has another assignee."},
+				{Key: "harness", Options: []string{"--harness"}, Type: "string", Label: "harness", Description: "The coding-agent harness (such as CLAUDE, AGY, KIMI). Default: the platform's."},
 				memoryArg,
 				dockerArg,
 				kvmArg,

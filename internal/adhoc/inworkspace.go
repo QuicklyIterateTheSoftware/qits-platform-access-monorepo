@@ -89,7 +89,7 @@ func (l *local) new(ctx context.Context, name string) error {
 		}
 	}
 	at, err := l.patient(ctx, func() (placed, error) {
-		return l.all.create(ctx, wanted{Project: from.slug, Name: name, Workspace: where, Work: item, Admin: l.call.On("admin")})
+		return l.all.create(ctx, wanted{Project: from.slug, Name: name, Workspace: where, Work: item, Harness: strings.ToUpper(strings.TrimSpace(l.call.Text("harness"))), Admin: l.call.On("admin")})
 	})
 	if err != nil {
 		return err
@@ -289,6 +289,9 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	shown, leave := context.WithCancel(ctx)
 	defer leave()
 	a := &agent{call: call, in: in, out: out, source: from, placed: true, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: newCrew(shown, l)}
+	if made && at.Harness != "" {
+		a.crew.lastHarness = at.Harness
+	}
 	a.turn(opened{at: at, site: w, source: from})
 	if err := a.show(shown, nil); err != nil {
 		return err

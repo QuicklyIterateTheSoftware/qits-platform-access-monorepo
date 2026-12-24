@@ -301,8 +301,10 @@ type cloud struct {
 	unforced bool   // the service is of before qits-5151: it ignores force
 	forced   int    // how often it was asked with force
 	replaced int    // how often it was asked to replace
-	machine  string // the name of the target of the platform's workspaces
-	before   bool   // qits-workspaces is that of before qits-5065
+	machine   string           // the name of the target of the platform's workspaces
+	before    bool             // qits-workspaces is that of before qits-5065
+	harnesses []map[string]any // served at /projects/api/agent-capabilities when non-empty
+	created   []string         // harnesses requested on POST adhocPath
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -334,7 +336,7 @@ func (c *cloud) view(at *placed) map[string]any {
 	if at.Running {
 		state, status = "RUNNING", "QUEUED"
 	}
-	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
+	return map[string]any{"agentId": at.ID, "name": at.Name, "projectSlug": at.Project, "harness": text(at.Harness), "sessionId": text(at.Session), "admin": at.Admin, "runState": state, "createdAt": at.Created.Format(time.RFC3339Nano), "lastActivityAt": nil,
 		"commandId": text(c.commands[at.ID]), "activity": text(at.Activity), "phase": "PROVISIONING", "startRefusal": text(c.problem), "workItems": []any{},
 		"workspace": map[string]any{"id": 7, "workspaceId": at.Workspace, "leaseId": text(at.Lease), "runtimeStatus": status, "runtimeError": nil, "host": text(at.Host), "daemonConnected": c.daemon != "",
 			"daemonVersion": text(c.daemon), "imageVersion": c.image, "daemonOutdated": c.daemon != "" && c.daemon != c.image}}
@@ -428,10 +430,12 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			c.leases[id] = body.State
 		}
 		answer(200, map[string]string{"id": id, "state": c.leases[id]})
+	case r.URL.Path == "/projects/api/agent-capabilities":
+		answer(200, map[string]any{"harnesses": c.harnesses})
 	case r.URL.Path == adhocPath && r.Method == http.MethodPost:
 		var body struct {
-			ProjectID, Name, WorkspaceID, WorkID string
-			Admin                                bool
+			ProjectID, Name, WorkspaceID, WorkID, Harness string
+			Admin                                         bool
 		}
 		_ = json.Unmarshal(raw, &body)
 		if c.stopping > 0 {
@@ -441,8 +445,16 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if body.Name == "" {
 			body.Name = "made-up"
+			if c.agents["agent-made-up"] != nil {
+				body.Name = fmt.Sprintf("made-up-%d", len(c.agents)+1)
+			}
 		}
-		at := &placed{Created: time.Now(), ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Workspace: body.WorkspaceID, Admin: body.Admin && !c.before}
+		c.created = append(c.created, body.Harness)
+		harness := body.Harness
+		if harness == "" {
+			harness = "CLAUDE"
+		}
+		at := &placed{Created: time.Now(), ID: "agent-" + body.Name, Name: body.Name, Project: "qits", Harness: harness, Workspace: body.WorkspaceID, Admin: body.Admin && !c.before}
 		if at.Workspace == "" {
 			at.Workspace = fmt.Sprintf("ws-%d", 7+len(c.agents))
 		}
