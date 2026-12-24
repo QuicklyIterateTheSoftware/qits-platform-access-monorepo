@@ -33,7 +33,7 @@
         "path": "/workspaces/api/adhoc/agents",
         "body": {
           "content": {
-            "projectId": "00000000-0000-4000-8000-00000000000e",
+            "projectId": "contract-qits",
             "name": "fox"
           },
           "contentType": "application/json",
@@ -43,15 +43,6 @@
           "Content-Type": [
             "application/json"
           ]
-        },
-        "generators": {
-          "body": {
-            "$.projectId": {
-              "dataType": "STRING",
-              "expression": "${projectId}",
-              "type": "ProviderState"
-            }
-          }
         }
       },
       "response": {
@@ -191,7 +182,7 @@
         "path": "/workspaces/api/adhoc/agents",
         "body": {
           "content": {
-            "projectId": "00000000-0000-4000-8000-00000000000e",
+            "projectId": "contract-qits",
             "name": "fox",
             "admin": true
           },
@@ -202,15 +193,6 @@
           "Content-Type": [
             "application/json"
           ]
-        },
-        "generators": {
-          "body": {
-            "$.projectId": {
-              "dataType": "STRING",
-              "expression": "${projectId}",
-              "type": "ProviderState"
-            }
-          }
         }
       },
       "response": {
@@ -1523,19 +1505,10 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "a workspace slot hosting agents",
+          "name": "a workspace slot on a target qits-system has named",
           "params": {
-            "agentId": "00000000-0000-4000-8000-0000000000a1",
-            "bugTicketId": "00000000-0000-4000-8000-000000000001",
-            "bugTicketQualifiedId": "contract-00000001-9",
-            "epicId": "00000000-0000-4000-8000-000000000005",
-            "featureId": "00000000-0000-4000-8000-000000000006",
-            "improvementTicketId": "00000000-0000-4000-8000-00000000000a",
-            "improvementTicketQualifiedId": "contract-00000001-10",
-            "projectId": "00000000-0000-4000-8000-00000000000e",
             "repositoryId": "00000000-0000-4000-8000-000000000013",
             "targetId": "00000000-0000-4000-8000-000000000020",
-            "taskId": "00000000-0000-4000-8000-000000000010",
             "workspaceId": "1"
           }
         }
@@ -1555,7 +1528,7 @@
         "body": {
           "content": {
             "workspace": {
-              "targetId": "00000000-0000-4000-8000-000000000020"
+              "targetName": "contract-node"
             }
           },
           "contentType": "application/json",
@@ -1568,12 +1541,11 @@
         },
         "matchingRules": {
           "body": {
-            "$.workspace.targetId": {
+            "$.workspace.targetName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             }
@@ -1637,11 +1609,12 @@
                 "branches": [
                   {
                     "branch": "ticket/contract-00000001-9-totals",
-                    "repositoryId": "00000000-0000-4000-8000-000000000015",
                     "repositoryName": "contract-qits"
                   }
                 ],
-                "workspaceRowId": 1
+                "workspaceRowId": 1,
+                "entityId": "contract-00000001-9",
+                "wrapperBranch": "ticket/contract-00000001-9"
               }
             ]
           },
@@ -1690,15 +1663,6 @@
                 }
               ]
             },
-            "$.agents[*].branches[*].repositoryId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.agents[*].branches[*].repositoryName": {
               "combine": "AND",
               "matchers": [
@@ -1712,6 +1676,25 @@
               "matchers": [
                 {
                   "match": "number"
+                }
+              ]
+            },
+            "$.agents[*].entityId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.agents[*].wrapperBranch": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             }
@@ -1782,9 +1765,9 @@
                 "agentId": "00000000-0000-4000-8000-0000000000a6",
                 "waits": [
                   {
-                    "subjectId": "00000000-0000-4000-8000-0000000000c1",
                     "subjectKind": "RELEASE_REQUEST",
-                    "subjectRef": "00000000-0000-4000-8000-0000000000c1"
+                    "subjectRef": "00000000-0000-4000-8000-0000000000c1",
+                    "subjectQualifiedId": "contract-qits-rr-368"
                   }
                 ]
               }
@@ -1827,17 +1810,6 @@
                 }
               ]
             },
-            "$.agents[*].waits[*].subjectId": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
             "$.agents[*].waits[*].subjectKind": {
               "combine": "AND",
               "matchers": [
@@ -1851,6 +1823,17 @@
               "matchers": [
                 {
                   "match": "type"
+                }
+              ]
+            },
+            "$.agents[*].waits[*].subjectQualifiedId": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
                 }
               ]
             }
@@ -2503,20 +2486,11 @@
         }
       ],
       "request": {
-        "generators": {
-          "query": {
-            "projectId": {
-              "dataType": "RAW",
-              "expression": "${projectId}",
-              "type": "ProviderState"
-            }
-          }
-        },
         "method": "GET",
         "path": "/workspaces/api/agents",
         "query": {
           "projectId": [
-            "00000000-0000-4000-8000-00000000000e"
+            "contract-qits"
           ],
           "state": [
             "ACTIVE"
@@ -3605,14 +3579,9 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "an agent whose workspace is starting",
+          "name": "an agent working on a ticket asked for by its qualified id",
           "params": {
-            "agentId": "00000000-0000-4000-8000-0000000000a1",
-            "bugTicketId": "00000000-0000-4000-8000-000000000001",
-            "bugTicketQualifiedId": "contract-00000001-9",
-            "repositoryId": "00000000-0000-4000-8000-000000000013",
-            "targetId": "00000000-0000-4000-8000-000000000020",
-            "workspaceId": "1"
+            "ticketQualifiedId": "contract-00000001-9"
           }
         }
       ],
@@ -3621,7 +3590,7 @@
           "query": {
             "workId": {
               "dataType": "RAW",
-              "expression": "${bugTicketId}",
+              "expression": "${ticketQualifiedId}",
               "type": "ProviderState"
             }
           }
@@ -3630,7 +3599,7 @@
         "path": "/workspaces/api/agents",
         "query": {
           "workId": [
-            "00000000-0000-4000-8000-000000000001"
+            "contract-00000001-9"
           ]
         }
       },
@@ -3646,7 +3615,7 @@
                 "phase": "PROVISIONING",
                 "runState": "RUNNING",
                 "state": "ACTIVE",
-                "waitingOn": "release-request 00000000-0000-4000-8000-0000000000c1",
+                "waitingOn": null,
                 "workspaceRowId": 1
               }
             ]
@@ -3721,133 +3690,6 @@
               ]
             },
             "$.agents[*].state": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].waitingOn": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].workspaceRowId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-workspaces-goservice",
-            "operationId": "listAgents"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits agents prompt",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits agents prompt: listAgents",
-      "key": "86df23ac",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "an agent working on a ticket",
-          "params": {
-            "agentId": "00000000-0000-4000-8000-0000000000a1",
-            "ticketId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "query": {
-            "workId": {
-              "dataType": "RAW",
-              "expression": "${ticketId}",
-              "type": "ProviderState"
-            }
-          }
-        },
-        "method": "GET",
-        "path": "/workspaces/api/agents",
-        "query": {
-          "state": [
-            "ACTIVE"
-          ],
-          "workId": [
-            "00000000-0000-4000-8000-000000000001"
-          ]
-        }
-      },
-      "response": {
-        "body": {
-          "content": {
-            "agents": [
-              {
-                "agentId": "00000000-0000-4000-8000-0000000000a1",
-                "runState": "RUNNING",
-                "workspaceRowId": 1
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.agents": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 1
-                }
-              ]
-            },
-            "$.agents[*].agentId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.agents[*].runState": {
               "combine": "AND",
               "matchers": [
                 {
@@ -4771,6 +4613,130 @@
         "references": {
           "qits-call": {
             "app": "qits-workspaces-goservice",
+            "operationId": "createDeskWait"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits wait",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits wait: createDeskWait",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a project desk with an open wait",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-00000000000e",
+            "releaseRequestId": "00000000-0000-4000-8000-0000000000c1",
+            "waitId": "00000000-0000-4000-8000-0000000000b6"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "label": "look at the deploy again",
+            "timeout": "PT30M"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/workspaces/api/desks/contract-qits/waits"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "closedAt": null,
+            "createdAt": "2026-01-01T00:00:00Z",
+            "expiresAt": "2026-01-01T00:00:00Z",
+            "id": "00000000-0000-4000-8000-000000000100",
+            "label": "look at the deploy again",
+            "matchedEventId": null,
+            "state": "OPEN"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.createdAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.expiresAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                }
+              ]
+            },
+            "$.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
             "operationId": "createProjectAgentWait"
           },
           "qits-trigger": {
@@ -4998,8 +4964,7 @@
             "id": "00000000-0000-4000-8000-0000000000a0",
             "kind": "STANDING",
             "name": "developer",
-            "project": "qits",
-            "projectId": "00000000-0000-4000-8000-000000000001"
+            "project": "qits"
           },
           "contentType": "application/json",
           "encoded": false
@@ -5036,14 +5001,6 @@
               ]
             },
             "$.project": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.projectId": {
               "combine": "AND",
               "matchers": [
                 {
@@ -5264,12 +5221,12 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/workspaces/api/work/${bugTicketId}/workspaces",
+            "expression": "/workspaces/api/work/${bugTicketQualifiedId}/workspaces",
             "type": "ProviderState"
           }
         },
         "method": "GET",
-        "path": "/workspaces/api/work/00000000-0000-4000-8000-000000000001/workspaces"
+        "path": "/workspaces/api/work/contract-00000001-9/workspaces"
       },
       "response": {
         "body": {
@@ -5423,12 +5380,12 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/workspaces/api/work/${improvementTicketId}/workspaces",
+            "expression": "/workspaces/api/work/${improvementTicketQualifiedId}/workspaces",
             "type": "ProviderState"
           }
         },
         "method": "GET",
-        "path": "/workspaces/api/work/00000000-0000-4000-8000-00000000000a/workspaces"
+        "path": "/workspaces/api/work/contract-00000001-10/workspaces"
       },
       "response": {
         "body": {
@@ -5505,28 +5462,28 @@
                 "workspace": {
                   "branch": "epic/export-invoices-for-the-accountants",
                   "id": 3,
-                  "workId": "00000000-0000-4000-8000-000000000005"
+                  "qualifiedId": "contract-00000001-1"
                 }
               },
               {
                 "workspace": {
                   "branch": "epic/export-invoices-for-the-accountants",
                   "id": 3,
-                  "workId": "00000000-0000-4000-8000-000000000005"
+                  "qualifiedId": "contract-00000001-1"
                 }
               },
               {
                 "workspace": {
                   "branch": "epic/export-invoices-for-the-accountants",
                   "id": 3,
-                  "workId": "00000000-0000-4000-8000-000000000005"
+                  "qualifiedId": "contract-00000001-1"
                 }
               },
               {
                 "workspace": {
                   "branch": "epic/export-invoices-for-the-accountants",
                   "id": 3,
-                  "workId": "00000000-0000-4000-8000-000000000005"
+                  "qualifiedId": "contract-00000001-1"
                 }
               }
             ]
@@ -5566,12 +5523,11 @@
                 }
               ]
             },
-            "$.entries[*].workspace.workId": {
+            "$.entries[*].workspace.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             }
@@ -5678,28 +5634,26 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "a project with workspace slots hosting agents",
+          "name": "an agent named by its work item",
           "params": {
-            "agentId": "00000000-0000-4000-8000-0000000000a1",
-            "bugTicketId": "00000000-0000-4000-8000-000000000001",
-            "bugTicketQualifiedId": "contract-00000001-9",
-            "epicId": "00000000-0000-4000-8000-000000000005",
-            "featureId": "00000000-0000-4000-8000-000000000006",
-            "improvementTicketId": "00000000-0000-4000-8000-00000000000a",
-            "improvementTicketQualifiedId": "contract-00000001-10",
-            "projectId": "00000000-0000-4000-8000-00000000000e",
-            "repositoryId": "00000000-0000-4000-8000-000000000013",
-            "targetId": "00000000-0000-4000-8000-000000000020",
-            "taskId": "00000000-0000-4000-8000-000000000010"
+            "project": "contract-qits",
+            "repository": "invoices",
+            "work": "contract-00000001-9",
+            "agentId": "00000000-0000-4000-8000-0000000000a1"
           }
         }
       ],
       "request": {
         "generators": {
           "query": {
+            "project": {
+              "dataType": "RAW",
+              "expression": "${project}",
+              "type": "ProviderState"
+            },
             "repositoryId": {
               "dataType": "RAW",
-              "expression": "${repositoryId}",
+              "expression": "${repository}",
               "type": "ProviderState"
             }
           }
@@ -5707,8 +5661,11 @@
         "method": "GET",
         "path": "/workspaces/api/workspaces",
         "query": {
+          "project": [
+            "contract-qits"
+          ],
           "repositoryId": [
-            "00000000-0000-4000-8000-000000000013"
+            "invoices"
           ]
         }
       },
@@ -6120,233 +6077,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-workspaces-goservice",
-            "operationId": "listWorkspaceAgents"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits workspaces show",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits workspaces show: listWorkspaceAgents",
-      "key": "527aee0b",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "a workspace slot hosting agents",
-          "params": {
-            "agentId": "00000000-0000-4000-8000-0000000000a1",
-            "bugTicketId": "00000000-0000-4000-8000-000000000001",
-            "bugTicketQualifiedId": "contract-00000001-9",
-            "epicId": "00000000-0000-4000-8000-000000000005",
-            "featureId": "00000000-0000-4000-8000-000000000006",
-            "improvementTicketId": "00000000-0000-4000-8000-00000000000a",
-            "improvementTicketQualifiedId": "contract-00000001-10",
-            "projectId": "00000000-0000-4000-8000-00000000000e",
-            "repositoryId": "00000000-0000-4000-8000-000000000013",
-            "targetId": "00000000-0000-4000-8000-000000000020",
-            "taskId": "00000000-0000-4000-8000-000000000010",
-            "workspaceId": "1"
-          }
-        }
-      ],
-      "request": {
-        "generators": {
-          "path": {
-            "dataType": "RAW",
-            "expression": "/workspaces/api/workspaces/${workspaceId}/agents",
-            "type": "ProviderState"
-          }
-        },
-        "method": "GET",
-        "path": "/workspaces/api/workspaces/1/agents"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "agents": [
-              {
-                "agentId": "00000000-0000-4000-8000-0000000000a4",
-                "entityId": "contract-00000001-1",
-                "entityTitle": "Export invoices for the accountants",
-                "harness": "CLAUDE",
-                "phase": "PROVISIONING",
-                "runState": "STOPPED",
-                "state": "ACTIVE",
-                "waitingOn": "release-request 00000000-0000-4000-8000-0000000000c1",
-                "waits": [
-                  {
-                    "label": "release-request 00000000-0000-4000-8000-0000000000c1",
-                    "subjectKind": null,
-                    "subjectQualifiedId": null,
-                    "subjectRef": null,
-                    "subjectState": null
-                  }
-                ],
-                "workspaceRowId": 1
-              },
-              {
-                "agentId": "00000000-0000-4000-8000-0000000000a4",
-                "entityId": "contract-00000001-1",
-                "entityTitle": "Export invoices for the accountants",
-                "harness": "CLAUDE",
-                "phase": "PROVISIONING",
-                "runState": "STOPPED",
-                "state": "ACTIVE",
-                "waitingOn": "release-request 00000000-0000-4000-8000-0000000000c1",
-                "waits": [
-                  {
-                    "label": "release-request 00000000-0000-4000-8000-0000000000c1",
-                    "subjectKind": null,
-                    "subjectQualifiedId": null,
-                    "subjectRef": null,
-                    "subjectState": null
-                  }
-                ],
-                "workspaceRowId": 1
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.agents": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 2,
-                  "min": 2
-                }
-              ]
-            },
-            "$.agents[*].agentId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.agents[*].entityId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].entityTitle": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].harness": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].phase": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
-            "$.agents[*].runState": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].state": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].waitingOn": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
-            "$.agents[*].waits": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "max": 1,
-                  "min": 0
-                }
-              ]
-            },
-            "$.agents[*].waits[*].label": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.agents[*].workspaceRowId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "number"
                 }
               ]
             }

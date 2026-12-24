@@ -29,13 +29,13 @@ func asked(t *testing.T, w *clitest.World, stdin, line string, want []string, te
 func TestList(t *testing.T) {
 	const me = "GET /workspaces/api/agents/me"
 	w := clitest.New(t, Commands, "GET /projects/api/projects/qits/work", `{"entities":[`+full+`,`+plain+`]}`,
-		"GET /projects/api/projects/p1/work", `{"entities":[]}`, me, `{"id":"a1","name":"developer","projectId":"p1","project":"qits"}`)
+		me, `{"id":"a1","name":"developer","projectId":"p1","project":"qits"}`)
 	asked(t, w, "", "work list --project qits --archetype epic --status refined --parent qits-9 --tag x --outcome duplicate --by-priority --limit 3",
 		[]string{"GET /projects/api/projects/qits/work?archetype=EPIC&status=REFINED&parent=qits-9&outcome=DUPLICATE&tag=x&order=priority&limit=3"},
 		"ID       ARCHETYPE  STATUS               BLOCKED  NEEDS", "qits-1   TICKET     DROPPED (DUPLICATE)  yes      qits-3@DONE, qits-4@DONE  reserved for human  dev       First",
 		"qits-22  EPIC       REPORTED             -        -")
-	asked(t, w, "", "work list --assigned-to-me", []string{me, "GET /projects/api/projects/p1/work?assigneeId=a1&active=true"}, "Nothing to show.")
-	asked(t, w, "", "work list --unassigned", []string{me, "GET /projects/api/projects/p1/work?unassigned=true"})
+	asked(t, w, "", "work list --assigned-to-me", []string{me, "GET /projects/api/projects/qits/work?assigneeId=a1&active=true"}, "qits-22")
+	asked(t, w, "", "work list --unassigned", []string{me, "GET /projects/api/projects/qits/work?unassigned=true"})
 	asked(t, w, "", "work list --assignee x --project qits -o json", []string{"GET /projects/api/projects/qits/work?assignee=x"}, `"title" : "First"`, `\u001B[31m`)
 	for line, says := range map[string]string{
 		"":                               "Name the project: --project <id, slug or name>.\n",
@@ -50,9 +50,9 @@ func TestList(t *testing.T) {
 		}
 	}
 	for answer, want := range map[string][3]string{
-		"404 {}":            {"--assigned-to-me is for a project's long-running agent", "does not know this caller"},
-		`{"projectId":"p"}`: {"without the agent's id", "501"},
-		`{"id":"a"}`:        {"without the agent's project", "does not know this caller"},
+		"404 {}":                     {"--assigned-to-me is for a project's long-running agent", "does not know this caller"},
+		`{"project":"p"}`:            {"without the agent's id", "501"},
+		`{"id":"a","projectId":"p"}`: {"without the agent's project", "does not know this caller"},
 	} {
 		w := clitest.New(t, Commands, me, answer)
 		w.Want("", "work list --assigned-to-me", 2, want[0])

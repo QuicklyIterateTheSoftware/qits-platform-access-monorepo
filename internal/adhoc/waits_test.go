@@ -11,7 +11,7 @@ import (
 func TestWhatTheAgentWaitsFor(t *testing.T) {
 	said, err := answer.Parse([]byte(strings.ReplaceAll(`{"waits":[
 		{"subjectKind":"RELEASE_REQUEST","subjectQualifiedId":"qx-rr-3","subjectRef":"u-u-i-d","subjectState":"FOLDED","label":"it is out","work":"qits-7","createdAt":"2026-12-23T10:00:00Z","expiresAt":"UNTIL"},
-		{"subjectKind":"CI_RUN","subjectId":"272392","subjectState":"RUNNING"},
+		{"subjectKind":"CI_RUN","subjectId":"u-u-i-d","subjectRef":"272392","subjectState":"RUNNING"},
 		{"subjectKind":"COMMENTS","subjectQualifiedId":"qits-9"},
 		{"subjectKind":"WORK_ITEM","subjectQualifiedId":"qits-8","subjectState":"IMPLEMENTING","label":"qits-8"},
 		{"subjectKind":"TIMER","label":"look\u001b[2J again","expiresAt":"UNTIL"},

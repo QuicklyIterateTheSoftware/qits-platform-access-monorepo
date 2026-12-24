@@ -158,7 +158,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 	var err error
 	if want.ID == "" {
 		show.says("The platform registers it")
-		if at, err = c.l.all.create(ctx, wanted{Project: from.project, Workspace: want.Workspace, Admin: want.Admin}); err == nil {
+		if at, err = c.l.all.create(ctx, wanted{Project: from.slug, Workspace: want.Workspace, Admin: want.Admin}); err == nil {
 			show.made(at)
 		}
 	} else if !want.Running || want.Command == "" {
@@ -195,7 +195,8 @@ func (l *local) sourceOf(ctx context.Context, at placed, before source) (source,
 	if item := qualified.FindString(at.Item); item != "" {
 		project = item[:strings.LastIndex(item, "-")]
 	}
-	if project == "" {
+	unplaced := project == ""
+	if unplaced {
 		project = cmp.Or(before.slug, "qits")
 	}
 	from := before
@@ -205,7 +206,7 @@ func (l *local) sourceOf(ctx context.Context, at placed, before source) (source,
 			return from, err
 		}
 	}
-	from.name, from.item, from.pushes = at.Name, at.Item, at.Pushes
+	from.name, from.item, from.pushes, from.unplaced = at.Name, at.Item, at.Pushes, unplaced
 	return from, nil
 }
 

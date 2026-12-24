@@ -21,9 +21,6 @@ func waitsOf(v *answer.Value) (out []wait) {
 		line := func(name string) string { return safetext.Line(one.Text(name)) }
 		w := wait{kind: line("subjectKind"), subject: cmp.Or(line("subjectQualifiedId"), line("subjectRef")), state: line("subjectState"),
 			label: line("label"), work: line("work"), broken: line("brokenReason")}
-		if w.kind == "CI_RUN" { // the platform's name for a step
-			w.subject = cmp.Or(line("subjectId"), line("subjectRef"))
-		}
 		w.since, _ = time.Parse(time.RFC3339, one.Text("createdAt"))
 		w.until, _ = time.Parse(time.RFC3339, one.Text("expiresAt"))
 		out = append(out, w)
@@ -32,9 +29,13 @@ func waitsOf(v *answer.Value) (out []wait) {
 }
 
 // entry is its line in the heading: what the agent waits for and how that
-// stands, then since when, and how long at most.
+// stands, then since when, and how long at most. slug is "" for a project that
+// is not known: then it has no page.
 func (w wait) entry(landing, slug string) entry {
 	page := func(rest string) string {
+		if slug == "" {
+			return ""
+		}
 		return landing + "/projects/" + url.PathEscape(slug) + rest + url.PathEscape(w.subject)
 	}
 	e := entry{status: cmp.Or(w.state, "-"), text: w.label, wait: true}
@@ -91,7 +92,11 @@ func left(d time.Duration) string {
 // layWaits puts the waits of the agent that is shown into the heading.
 func (a *agent) layWaits(one placed) {
 	a.head.waits, a.head.heard = nil, one.Heard
+	slug := cmp.Or(a.source.slug, one.Project)
+	if a.source.unplaced {
+		slug = ""
+	}
 	for _, w := range one.Waits {
-		a.head.waits = append(a.head.waits, w.entry(a.head.landing, cmp.Or(a.source.slug, one.Project)))
+		a.head.waits = append(a.head.waits, w.entry(a.head.landing, slug))
 	}
 }

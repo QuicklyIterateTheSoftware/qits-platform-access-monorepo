@@ -133,8 +133,8 @@ func withIDs(found []*answer.Value, label func(*answer.Value) string) string {
 	return strings.Join(out, ", ")
 }
 
-// Me is the calling agent: {id, kind, project, projectId, name, workId}. Any
-// other caller gets the service's 404.
+// Me is the calling agent: {id, kind, project, name, entityId}, where project
+// is a slug and entityId a qualified id. Any other caller gets the service's 404.
 func Me(ctx context.Context, p *platform.Platform) (*answer.Value, error) {
 	return answer.Get(ctx, p, "workspaces", "/workspaces/api/agents/me")
 }

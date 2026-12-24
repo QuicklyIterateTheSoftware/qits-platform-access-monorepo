@@ -124,7 +124,9 @@ func refusedOnly(err error) error {
 func platformAgent(v *answer.Value) (placed, bool) {
 	line := func(name string) string { return safetext.Line(v.Text(name)) }
 	row := v.Int("workspaceRowId")
-	at := placed{ID: line("agentId"), Name: cmp.Or(line("entityId"), line("name"), "agent"), Item: line("entityId"), Platform: true, Session: line("sessionId"),
+	// An agent has no entityId when it was dispatched while qits-projects was away. Then it goes by its
+	// branch, and Item stays empty: a branch is no proof of the item.
+	at := placed{ID: line("agentId"), Name: cmp.Or(line("entityId"), line("name"), line("wrapperBranch"), "agent"), Item: line("entityId"), Project: line("projectSlug"), Platform: true, Session: line("sessionId"),
 		Workspace: "ws-" + strconv.FormatInt(row, 10), Running: true, Command: "runs", Activity: line("activity"), Attention: attention(v.At("attention")),
 		Awaits: line("waitingOn"), Unheard: v.True("messageUnheard")}
 	if v.Text("kind") == "ADHOC" || v.Text("runState") != "RUNNING" || v.Text("phase") != "READY" || row <= 0 || at.ID == "" {
@@ -153,8 +155,7 @@ func attention(v *answer.Value) string {
 // hosts remembers which machine has a workspace. Only one look at a time uses
 // it.
 type hosts struct {
-	names map[string]string // target to name
-	at    map[string]string // workspace to name
+	at    map[string]string // workspace to the name of its machine, "" when that is not known
 	since time.Time
 }
 
@@ -163,12 +164,6 @@ const hostsLast = 2 * time.Minute // a workspace seldom moves
 func (h *hosts) of(ctx context.Context, p *platform.Platform, workspace string) string {
 	if h.at == nil || time.Since(h.since) > hostsLast {
 		h.at, h.since = map[string]string{}, time.Now()
-		if targets, err := answer.Get(ctx, p, "system", "/system/api/targets"); err == nil {
-			h.names = map[string]string{}
-			for _, one := range append(targets.Items("targets"), targets.Elements()...) {
-				h.names[one.Text("id")] = safetext.Line(one.Text("name"))
-			}
-		}
 	}
 	if name, known := h.at[workspace]; known {
 		return name
@@ -177,6 +172,6 @@ func (h *hosts) of(ctx context.Context, p *platform.Platform, workspace string) 
 	if err != nil {
 		return ""
 	}
-	h.at[workspace] = h.names[said.Text("workspace.targetId")]
+	h.at[workspace] = safetext.Line(said.Text("workspace.targetName"))
 	return h.at[workspace]
 }

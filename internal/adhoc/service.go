@@ -52,7 +52,7 @@ type placed struct {
 
 // wanted is a new agent.
 type wanted struct {
-	Project   string `json:"projectId"`
+	Project   string `json:"projectId"`             // its slug
 	Name      string `json:"name,omitempty"`        // "" is a made-up one
 	Workspace string `json:"workspaceId,omitempty"` // "" is a new one
 	Work      string `json:"workId,omitempty"`
