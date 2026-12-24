@@ -299,11 +299,12 @@ type cloud struct {
 	refusal  int    // the status that refuses each replacement, 0 for none
 	why      string // its code
 	replaced int    // how often it was asked to replace
+	machine  string // the name of the target of the platform's workspaces
 	before   bool   // qits-workspaces is that of before qits-5065
 }
 
 func newCloud(t *testing.T) *cloud {
-	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, status: 409,
+	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, status: 409, machine: "ws-proof",
 		spec: map[string]any{"image": testImage, "user": "1000", "limits": map[string]any{"memory": "4g", "memorySwap": "5g", "pidsLimit": 100, "cpus": "2", "oomScoreAdj": 5},
 			"env": map[string]any{"QITS_TOKEN": secret, "QITS_WORKSPACE_DAEMON_URL": "wss://workspaces.test/x", "QITS_TRUST_ANCHORS": "two\nlines",
 				"QITS_WORKSPACE_DAEMON_API_TOKEN": "local-token", "QITS_WORKSPACE_DAEMON_API_BASE_PATH": "/workspaces/container/7/"}}}
@@ -534,18 +535,20 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		answer(200, map[string]any{"agentId": parts[3], "runState": state})
 	case strings.HasPrefix(r.URL.Path, "/githost/api/repositories/"):
-		if parts[3] == "broken" {
+		if parts[3] == "service-b" {
 			answer(503, map[string]string{"message": "later"})
 			return
 		}
 		one := func(name string, ahead, behind any) map[string]any {
 			return map[string]any{"name": name, "ahead": ahead, "behind": behind}
 		}
+		if r.URL.Query().Get("project") != "qits" { // its repositories have the same names
+			answer(200, map[string]any{"branches": []any{one("ticket/loose", 7, 8)}})
+			return
+		}
 		answer(200, map[string]any{"branches": []any{one("main", nil, nil), one("ticket/loose", 4, 2), one("ticket/asked", 1, 0), one("ticket/done", 0, 9), one("ticket/of-others", 7, 7)}})
-	case r.URL.Path == "/system/api/targets":
-		answer(200, []any{map[string]string{"id": "t1", "name": "ws-proof"}})
 	case strings.HasPrefix(r.URL.Path, "/workspaces/api/workspaces/"):
-		answer(200, map[string]any{"workspace": map[string]string{"targetId": "t1"}})
+		answer(200, map[string]any{"workspace": map[string]string{"targetName": c.machine}})
 	case r.URL.Path == "/projects/api/work/qits-9":
 		answer(200, map[string]any{"qualifiedId": "qits-9", "status": "IMPLEMENTING", "title": "The ninth"})
 	case r.URL.Path == "/projects/api/work/qits-5":

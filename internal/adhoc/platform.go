@@ -45,6 +45,9 @@ type source struct {
 	// Of an agent that the platform placed: the item it was made for.
 	item   string
 	pushes []push // the branches that the platform saw it push
+	// The platform does not name its project, so project and slug are of another one: a name of a
+	// repository says nothing then.
+	unplaced bool
 }
 
 var (
@@ -72,7 +75,7 @@ func (s source) mine(branch string, items []string) bool {
 // pushed says whether the agent pushed this branch. Others may have one of the
 // same name in another repository.
 func (s source) pushed(repo, branch string) bool {
-	return slices.ContainsFunc(s.pushes, func(p push) bool { return p.branch == branch && (repo == "" || p.name == repo) })
+	return !s.unplaced && slices.ContainsFunc(s.pushes, func(p push) bool { return p.branch == branch && (repo == "" || p.repo == repo) })
 }
 
 func ids(entries []entry) (out []string) {

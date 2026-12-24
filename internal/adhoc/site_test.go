@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 )
 
 // fleet are the platform's agents: a terminal by way of the proxy for each.
@@ -244,4 +246,90 @@ func TestTheNumbersOfAnOpenListStay(t *testing.T) {
 	if got := said(); !slices.Equal(got, []string{"1 a ws-a waits", "2 z ws-c waits"}) {
 		t.Error(got)
 	}
+}
+
+// An agent that was dispatched while qits-projects was away has no entityId.
+func TestAnAgentWithoutAnItem(t *testing.T) {
+	b := newBench(t, nobody)
+	newFleet(b)
+	b.cloud.placed = []any{map[string]any{"agentId": "far-4", "workspaceRowId": 20, "runState": "RUNNING", "phase": "READY", "workId": "u-u-i-d", "entityId": nil,
+		"entityTitle": nil, "wrapperBranch": "ticket/qits-9", "createdAt": "2026-12-23T10:00:00Z",
+		"branches": []any{map[string]string{"repositoryName": "service-a", "branch": "ticket/loose"}},
+		"waits":    []any{map[string]any{"subjectKind": "RELEASE_REQUEST", "subjectQualifiedId": "qx-rr-3", "label": "qx-rr-3 is out"}}}}
+	l := b.local(t)
+	l.wide = true
+	all, err := l.everyone(t.Context(), &hosts{})
+	if err != nil || len(all) != 1 {
+		t.Fatal(all, err)
+	}
+	at := all[0]
+	if at.Name != "ticket/qits-9" || at.Item != "" || at.Project != "" || at.Host != "ws-proof" {
+		t.Errorf("%+v", at)
+	}
+	// The heading is of the project before, and takes nothing of that one for the agent's.
+	from, err := l.sourceOf(t.Context(), at, source{p: b.call.Platform, slug: "qits", project: "p", landing: "https://q.eu"})
+	if err != nil || !from.unplaced || from.pushed("service-a", "ticket/loose") {
+		t.Errorf("%+v %v", from, err)
+	}
+	a := &agent{source: from, boards: map[string]board{}, head: head{landing: "https://q.eu"}}
+	b.cloud.do(func() { b.cloud.calls = nil })
+	a.counted(t.Context())
+	a.layWaits(at)
+	if len(a.head.branches) != 0 || !strings.Contains(a.head.branchNote, "not known") || len(b.cloud.calls) != 0 {
+		t.Error(a.head.branches, a.head.branchNote, b.cloud.calls)
+	}
+	if one := a.head.waits[0]; one.id != "qx-rr-3" || one.page != "" {
+		t.Errorf("%+v", one)
+	}
+	// Nor is it opened as the agent of the item.
+	newPerson(t, b)
+	b.line(map[string]any{"agent": "qits-9", "project": "qits"})
+	if err := openAgents(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), "No agent 'qits-9' runs") {
+		t.Error(err)
+	}
+}
+
+// A project's agent has its own project, whatever was shown before.
+func TestTheProjectOfAnAgent(t *testing.T) {
+	b := newBench(t, nobody)
+	l := b.local(t)
+	for _, c := range []struct {
+		row, project string
+		unplaced     bool
+	}{
+		{`{"name":"developer","projectSlug":"qits"}`, "qits", false},
+		{`{"entityId":"qits-9"}`, "qits", false},
+		{`{"wrapperBranch":"ticket/qits-9"}`, "other", true},
+	} {
+		row, _ := answer.Parse([]byte(c.row))
+		at, _ := platformAgent(row)
+		from, err := l.sourceOf(t.Context(), at, source{slug: "other", project: "p"})
+		if err != nil || from.slug != c.project || from.unplaced != c.unplaced {
+			t.Errorf("%s: %+v %v", c.row, from, err)
+		}
+	}
+}
+
+// A qits-workspaces of before qits-4911 does not name the machine: the list says so.
+func TestAMachineWithoutAName(t *testing.T) {
+	b := newBench(t, nobody)
+	newFleet(b)
+	b.cloud.machine = ""
+	l := b.local(t)
+	l.wide = true
+	h := &hosts{}
+	all, err := l.everyone(t.Context(), h)
+	if err != nil || len(all) != 3 || all[0].Host != "" {
+		t.Fatal(all, err)
+	}
+	a := &agent{crew: newCrew(t.Context(), l)}
+	a.gather(all, false)
+	if len(a.head.places) != 2 || !strings.Contains(a.head.places[0].id, "? ws-20") {
+		t.Errorf("%+v", a.head.places)
+	}
+	b.cloud.do(func() {
+		if slices.ContainsFunc(b.cloud.calls, func(call string) bool { return strings.Contains(call, "/system/") }) {
+			t.Error(b.cloud.calls)
+		}
+	})
 }

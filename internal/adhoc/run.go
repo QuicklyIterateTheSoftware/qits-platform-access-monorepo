@@ -89,7 +89,7 @@ type agent struct {
 	wait          *pending // instead of the agent that the person has chosen
 	crew          *crew    // the agents of the workspace, nil without one
 	guard         guard
-	boards        map[string]board // the branches, by repository
+	boards        map[string]board // the branches, by source.key
 	asking        bool
 	images        chan pasted // see image.go
 	pasting       bool        // an image is on its way
@@ -536,7 +536,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			}
 			paint()
 		case next := <-boards:
-			if next.repo == "" {
+			if next.key == "" {
 				a.asking = false
 				continue
 			}
@@ -544,9 +544,9 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 				a.boards = map[string]board{}
 			}
 			if next.board.err != nil { // the numbers before are better than none
-				next.board.at = a.boards[next.repo].at
+				next.board.at = a.boards[next.key].at
 			}
-			a.boards[next.repo] = next.board
+			a.boards[next.key] = next.board
 			a.layBranches()
 			paint()
 		case err := <-connected:

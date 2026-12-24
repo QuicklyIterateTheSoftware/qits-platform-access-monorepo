@@ -89,7 +89,7 @@ func (l *local) new(ctx context.Context, name string) error {
 		}
 	}
 	at, err := l.patient(ctx, func() (placed, error) {
-		return l.all.create(ctx, wanted{Project: from.project, Name: name, Workspace: where, Work: item, Admin: l.call.On("admin")})
+		return l.all.create(ctx, wanted{Project: from.slug, Name: name, Workspace: where, Work: item, Admin: l.call.On("admin")})
 	})
 	if err != nil {
 		return err

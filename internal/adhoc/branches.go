@@ -13,12 +13,12 @@ import (
 )
 
 // push is a branch that the platform saw the agent push.
-type push struct{ repo, name, branch string } // repo is the id, name its name
+type push struct{ repo, branch string } // repo is the name of one of the agent's project, or "" while the platform cannot tell it
 
 func pushesOf(v *answer.Value) (out []push) {
 	for _, one := range v.Items("branches") {
-		p := push{one.Text("repositoryId"), safetext.Line(one.Text("repositoryName")), one.Text("branch")}
-		if p.repo != "" && p.branch != "" && p.branch != "main" && !strings.HasPrefix(p.name, "archived_") && !slices.Contains(out, p) {
+		p := push{safetext.Line(one.Text("repositoryName")), one.Text("branch")}
+		if p.branch != "" && p.branch != "main" && !strings.HasPrefix(p.repo, "archived_") && !slices.Contains(out, p) {
 			out = append(out, p)
 		}
 	}
@@ -44,13 +44,17 @@ const (
 
 func (b board) old() bool { return time.Since(b.asked) > max(boardLasts, boardPause*b.lasted) }
 
-// told is one answer. repo is "" after the last one.
+// told is one answer. key is "" after the last one.
 type told struct {
-	repo  string
+	key   string
 	board board
 }
 
-// boards asks the git host for these repositories.
+// key is a repository of the agent's project among those of all projects, for two projects can
+// have one of the same name.
+func (s source) key(repo string) string { return s.slug + "/" + repo }
+
+// boards asks the git host for these repositories of the agent's project.
 func (s source) boards(ctx context.Context, repos []string, out chan<- told) {
 	say := func(t told) {
 		select {
@@ -69,7 +73,7 @@ func (s source) boards(ctx context.Context, repos []string, out chan<- told) {
 			}
 			began := time.Now()
 			b := board{at: map[string]distance{}}
-			found, err := answer.Get(ctx, s.p, "githost", answer.Path("/githost/api/repositories/{}/branches", repo))
+			found, err := answer.Get(ctx, s.p, "githost", answer.Path("/githost/api/repositories/{}/branches", repo)+answer.Query("project", s.slug))
 			for _, one := range found.Items("branches") {
 				if one.At("ahead").Null() {
 					continue
@@ -77,7 +81,7 @@ func (s source) boards(ctx context.Context, repos []string, out chan<- told) {
 				b.at[one.Text("name")] = distance{one.Int("ahead"), one.Int("behind")}
 			}
 			b.err, b.asked, b.lasted = err, time.Now(), time.Since(began)
-			say(told{repo, b})
+			say(told{s.key(repo), b})
 		}()
 	}
 	for range repos {
@@ -89,7 +93,7 @@ func (s source) boards(ctx context.Context, repos []string, out chan<- told) {
 // loose are the pushed branches that no open request has.
 func (a *agent) loose() (out []push) {
 	for _, p := range a.source.pushes {
-		if !slices.Contains(a.head.lists.taken, p.name+" "+p.branch) {
+		if !slices.Contains(a.head.lists.taken, p.repo+" "+p.branch) {
 			out = append(out, p)
 		}
 	}
@@ -98,12 +102,12 @@ func (a *agent) loose() (out []push) {
 
 // askBranches asks for the numbers that the open list shows, when they are old.
 func (a *agent) askBranches(ctx context.Context, out chan<- told) {
-	if a.head.open != requestTile || a.asking || !a.head.loaded {
+	if a.head.open != requestTile || a.asking || !a.head.loaded || a.source.unplaced {
 		return
 	}
 	var repos []string
 	for _, p := range a.loose() {
-		if !slices.Contains(repos, p.repo) && a.boards[p.repo].old() {
+		if p.repo != "" && !slices.Contains(repos, p.repo) && a.boards[a.source.key(p.repo)].old() {
 			repos = append(repos, p.repo)
 		}
 	}
@@ -116,10 +120,19 @@ func (a *agent) askBranches(ctx context.Context, out chan<- told) {
 // layBranches puts the branches without a request into the heading.
 func (a *agent) layBranches() {
 	a.head.branches, a.head.branchNote, a.head.pushes = nil, "", a.crew != nil
-	waits, failed := 0, 0
+	loose := a.loose()
+	if a.source.unplaced && len(loose) > 0 {
+		a.head.branchNote = "not known, for the platform does not name the agent's project"
+		return
+	}
+	waits, failed, nameless := 0, 0, 0
 	seen := map[string]bool{}
-	for _, p := range a.loose() {
-		b, known := a.boards[p.repo]
+	for _, p := range loose {
+		if p.repo == "" {
+			nameless++
+			continue
+		}
+		b, known := a.boards[a.source.key(p.repo)]
 		switch {
 		case !known && !seen[p.repo]:
 			waits++
@@ -128,8 +141,8 @@ func (a *agent) layBranches() {
 		}
 		seen[p.repo] = true
 		if d, there := b.at[p.branch]; there && d.ahead > 0 { // else it is released or deleted
-			a.head.branches = append(a.head.branches, entry{id: safetext.Line(p.branch), status: fmt.Sprintf("-%d +%d", d.behind, d.ahead), text: p.name,
-				page: a.source.landing + "/projects/" + url.PathEscape(a.source.slug) + "/components/" + url.PathEscape(p.name) + "/commits" + answer.Query("branch", p.branch), branch: true})
+			a.head.branches = append(a.head.branches, entry{id: safetext.Line(p.branch), status: fmt.Sprintf("-%d +%d", d.behind, d.ahead), text: p.repo,
+				page: a.source.landing + "/projects/" + url.PathEscape(a.source.slug) + "/components/" + url.PathEscape(p.repo) + "/commits" + answer.Query("branch", p.branch), branch: true})
 		}
 	}
 	slices.Reverse(a.head.branches) // the newest push first
@@ -141,6 +154,8 @@ func (a *agent) layBranches() {
 		}
 	case failed > 0:
 		a.head.branchNote = fmt.Sprintf("the git host did not answer for %d of %d repositories", failed, len(seen))
+	case nameless > 0:
+		a.head.branchNote = fmt.Sprintf("the repository of %d is not known", nameless)
 	case len(a.head.branches) == 0:
 		a.head.branchNote = "none"
 	}
