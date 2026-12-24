@@ -77,7 +77,9 @@ func clips(t *testing.T, env platform.Env, kind string, content []byte) {
 	if err := os.WriteFile(file, content, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	env["WAYLAND_DISPLAY"] = "wayland-0"
+	if env["WAYLAND_DISPLAY"] == "" { // later the program may read it
+		env["WAYLAND_DISPLAY"] = "wayland-0"
+	}
 	tool(t, env, "wl-paste", `case "$*" in --list-types) echo text/x; echo `+kind+`;; "--no-newline --type `+kind+`") exec /bin/cat `+file+`;; *) exit 1;; esac`)
 }
 
