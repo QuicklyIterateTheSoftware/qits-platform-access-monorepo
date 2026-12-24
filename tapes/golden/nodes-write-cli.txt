@@ -1,20 +1,22 @@
 ==== $ qits nodes invite --node spare --ttl 60 --memory 256 (exit 0)
   # a target that has not joined, asked by an admin
   $ qits nodes invite --node spare --ttl 60 --memory 256
-  qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM
-  Join token for node spare: shown only this once. It works once, until 2026-01-01T00:00:00Z. Lost, `qits nodes
-  invite` makes a new one; `qits nodes revoke-invite` takes it back.
+  curl -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAw
+  MDAwMDAwMDAwMDAwM' sh
+  Paste this line on the machine of node spare: shown only this once. It works once, until 2026-01-01T00:00:00Z.
+   Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.
 
 ==== $ qits nodes invite --node spare --ttl 60 --memory 256 -o json | head -n 8 (exit 0)
   $ qits nodes invite --node spare --ttl 60 --memory 256 -o json | head -n 8
   {
     "token" : "qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+    "line" : "curl -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAw
+  MDAwMDAwMDAwMDAwMDAwMDAwMDAwM' sh",
     "expiresAt" : "2026-01-01T00:00:00Z",
     "node" : {
       "id" : "00000000-0000-4000-8000-000000000001",
       "target" : "spare",
       "name" : "spare",
-      "nameProblem" : null,
 
 ==== $ qits nodes invite --node nowhere (exit 1)
   # no such target, asked by an admin

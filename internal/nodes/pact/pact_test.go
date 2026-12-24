@@ -24,7 +24,7 @@ func TestOwnPacts(t *testing.T) {
 		State:          "a target that has not joined, asked by an admin",
 		OperationID:    "createJoinToken",
 		RequestHeaders: map[string]string{"Authorization": "{authorization}"},
-		Consumes:       []string{"token", "expiresAt", "node.target"},
+		Consumes:       []string{"token", "line", "expiresAt", "node.target"},
 		Call: func(ctx context.Context, base string, recorded contracts.Operation) error {
 			token := strings.TrimPrefix(recorded.Params["authorization"], "Bearer ")
 			said := commandtest.Run(nodes.Commands, map[string]string{"QITS_TOKEN": token, "QITS_NODES_URL": base}, "",

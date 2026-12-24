@@ -16,9 +16,10 @@ import (
 // Commands is `nodes invite`.
 var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: invite, Command: index.Command{
 	Command: "nodes invite",
-	Summary: "Make a join token, with which the machine of a target joins the network of the nodes.",
+	Summary: "Print the line that joins the machine of a target to the network of the nodes: paste it there.",
 	Notes: []string{
-		"THE TOKEN IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. It works once, for this target. Lost, `qits nodes invite` makes a new one.",
+		"THE LINE HAS A ONE-TIME TOKEN IN IT AND IS SHOWN ONLY THIS ONCE: it is printed alone on stdout and nowhere else. It works once, for this target. Lost, `qits nodes invite` makes a new one.",
+		"On the machine it needs sudo and asks nothing else. At the end it says whether the node works, and whether anything else on the machine changed.",
 		"An earlier token of the target stops working. A node that is in the network stays in it until the new token is used: it then gets the new key and keeps its address.",
 		"HTTP 404: qits-system has no such target. HTTP 503: the target is not known here yet, and qits-system does not answer.",
 	},
@@ -42,8 +43,12 @@ func invite(ctx context.Context, call *handwritten.Call) error {
 		return failure.Failedf("The service made a join token, but its answer carries none.")
 	}
 	return call.Print(made, func() {
-		call.Println(made.Text("token"))
-		call.Warn("Join token for node %s: shown only this once. It works once, until %s. Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.",
+		what, line := "Paste this line on the machine of node", safetext.Line(made.Text("line"))
+		if line == "" { // a service from before it had one
+			what, line = "Join token for node", made.Text("token")
+		}
+		call.Println(line)
+		call.Warn(what+" %s: shown only this once. It works once, until %s. Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.",
 			safetext.Line(made.Text("node.target")), safetext.Line(made.Text("expiresAt")))
 	})
 }
