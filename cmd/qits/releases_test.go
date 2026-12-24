@@ -57,8 +57,8 @@ var scenes = []scene{
 		asked: []string{"GET /release/api/projects/qits/steps/7", "GET /release/api/repositories/r1/release-requests/q/steps/7/log", "GET /release/api/repositories/r1/release-requests/q/steps/7/log?after=n%2F1"},
 		out:   []string{`    "text" : "a\nb\n",`, `    "cut" : false`}},
 	{name: "sign in to a remote", line: "repositories --project qits remote-login",
-		answers: []string{"POST /githost/api/projects/p1/repositories/backup-sync", `202 {"scheduled":1}`},
-		asked:   []string{"POST /githost/api/projects/p1/repositories/backup-sync"},
+		answers: []string{"POST /githost/api/projects/qits/repositories/backup-sync", `202 {"scheduled":1}`},
+		asked:   []string{"POST /githost/api/projects/qits/repositories/backup-sync"},
 		out:     []string{"enter the code X"}},
 }
 
@@ -69,7 +69,7 @@ func play(t *testing.T, binary string) {
 			t.Parallel()
 			services := testkit.NewServices(t, append([]string{
 				"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`,
-				"GET /githost/api/projects/p1/repositories", `{"wrapper":{"repositoryId":"r1"},"entries":[{"repository":{"id":"r1","name":"ci","backupUrl":"https://github.com/o/ci"}}]}`,
+				"GET /githost/api/projects/qits/repositories", `{"wrapper":{"repositoryName":"ci"},"entries":[{"repository":{"id":"r1","name":"ci","backupUrl":"https://github.com/o/ci"}}]}`,
 			}, s.answers...)...)
 			services.Handle("/githost/api/repositories/r1/remote-login", func(c *websocket.Conn) {
 				_ = c.Write(t.Context(), websocket.MessageText, []byte("enter the code X\r\n"))
@@ -80,7 +80,7 @@ func play(t *testing.T, binary string) {
 				t.Errorf("exit %d, want %d: %s", exit, s.exit, errs)
 			}
 			asked := slices.DeleteFunc(services.Asked(), func(request string) bool {
-				return request == "GET /projects/api/projects" || request == "GET /githost/api/projects/p1/repositories"
+				return request == "GET /projects/api/projects" || request == "GET /githost/api/projects/qits/repositories"
 			})
 			if !slices.Equal(asked, s.asked) {
 				t.Errorf("asked\n%s\nwant\n%s", strings.Join(asked, "\n"), strings.Join(s.asked, "\n"))

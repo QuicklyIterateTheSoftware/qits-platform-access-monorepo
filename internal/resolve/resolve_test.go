@@ -14,7 +14,7 @@ import (
 
 const (
 	projects     = "GET /projects/api/projects"
-	repositories = "GET /githost/api/projects/p1/repositories"
+	repositories = "GET /githost/api/projects/qits/repositories"
 	requestsPath = "GET /release/api/repositories/r1/release-requests"
 	id           = "0a1b2c3d-0000-0000-0000-000000000001"
 )
@@ -88,10 +88,25 @@ func TestRepository(t *testing.T) {
 			t.Error("asked for nothing:", asked)
 		}
 	}
-	_, err := Repository(ctx, p, answer.Of(map[string]any{"id": "p1"}), " ")
+	_, err := Repository(ctx, p, answer.Of(map[string]any{"id": "p1", "slug": "qits"}), " ")
 	refused(t, err, 2, "Name the repository")
 	_, err = Repository(ctx, p, answer.Of(map[string]any{"id": "p9"}), "ci")
 	refused(t, err, 1, "HTTP 501")
+}
+
+// The git host is asked by the slug, whatever the person typed, and by the id
+// when the project has no slug.
+func TestAddress(t *testing.T) {
+	other := `{"entries":[{"repository":{"id":"r9","name":"ci"}}]}`
+	p, s := world(t, "GET /githost/api/projects/p2/repositories", other, "GET /githost/api/projects/a/repositories", other)
+	for _, c := range [][3]string{{"p1", "ci", "r1"}, {"qits", "r1", "r1"}, {"p2", "ci", "r9"}, {"p3", "ci", "r9"}} {
+		if _, got, err := Both(ctx, p, c[0], c[1]); err != nil || got.Text("id") != c[2] {
+			t.Errorf("%v: %v %v", c, got.Text("id"), err)
+		}
+	}
+	if asked := strings.Join(s.Asked(), "\n"); strings.Contains(asked, "projects/p1/") || strings.Contains(asked, "projects/p3/") {
+		t.Error("asked by the id:", asked)
+	}
 }
 
 func TestMe(t *testing.T) {

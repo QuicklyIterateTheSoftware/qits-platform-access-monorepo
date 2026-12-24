@@ -71,12 +71,20 @@ func Label(project *answer.Value) string {
 	return project.Text("name")
 }
 
+// Address is what a service finds the project by: its slug, else its id.
+func Address(project *answer.Value) string {
+	if slug := project.Text("slug"); slug != "" {
+		return slug
+	}
+	return project.Text("id")
+}
+
 // Repository is the project's repository with this id or name.
 func Repository(ctx context.Context, p *platform.Platform, project *answer.Value, wanted string) (*answer.Value, error) {
 	if wanted = strings.TrimSpace(wanted); wanted == "" {
 		return nil, noRepository
 	}
-	all, err := answer.Get(ctx, p, "githost", answer.Path("/githost/api/projects/{}/repositories", project.Text("id")))
+	all, err := answer.Get(ctx, p, "githost", answer.Path("/githost/api/projects/{}/repositories", Address(project)))
 	if err != nil {
 		return nil, err
 	}

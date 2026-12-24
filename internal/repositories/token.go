@@ -14,7 +14,7 @@ var organisation = regexp.MustCompile(`^(?i:https://github\.com)(?::\d+)?/+([A-Z
 // backups, when the last backups show that it is missing or refused.
 func tokenHint(all *answer.Value, slug string) []string {
 	needed := false
-	org := ""
+	org, own := "", projectRepository(all)
 	for _, entry := range all.Items("entries") {
 		r := entry.At("repository")
 		if r.Text("backupUrl") == "" {
@@ -24,7 +24,7 @@ func tokenHint(all *answer.Value, slug string) []string {
 		needed = needed || outcome == "AUTH_REQUIRED" ||
 			outcome == "FAILED" && (strings.Contains(detail, "secret not configured") || strings.Contains(detail, "returned error: 502"))
 		found := organisation.FindStringSubmatch(r.Text("backupUrl"))
-		if found != nil && (org == "" || r.Text("id") == all.Text("wrapper.repositoryId")) { // the wrapper's goes first
+		if found != nil && (org == "" || r == own) { // the project repository's goes first
 			org = found[1]
 		}
 	}

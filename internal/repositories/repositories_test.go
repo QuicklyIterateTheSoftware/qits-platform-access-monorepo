@@ -9,12 +9,12 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/clitest"
 )
 
-const projects = "/githost/api/projects/p1/repositories"
+const projects = "/githost/api/projects/qits/repositories"
 
 func world(t *testing.T, answers ...string) *clitest.World {
 	return clitest.New(t, Commands, append([]string{
 		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`,
-		"GET " + projects, `{"wrapper":{"repositoryId":"r1"},"entries":[
+		"GET " + projects, `{"wrapper":{"repositoryName":"ci"},"entries":[
 			{"repository":{"id":"r1","name":"ci","archetype":"SERVICE","component":"c","backupUrl":"https://github.com/the-org/ci.git","lastBackup":{"outcome":"FAILED","detail":"secret not configured"}}},
 			{"repository":{"id":"r2","name":"archived_old","archived":true,"backupUrl":"https://github.com/other/x"}},{"repository":{"id":"r3","name":"bare","backupUrl":null}}]}`,
 	}, answers...)...)
@@ -22,7 +22,7 @@ func world(t *testing.T, answers ...string) *clitest.World {
 
 func TestList(t *testing.T) {
 	w := world(t, "GET /githost/api/repository-records", `{"repositories":[{"id":"r1","name":"ci","declared":true},{"id":"r2","name":"gone","archived":true}]}`,
-		"GET /githost/api/projects/p2/repositories", `{}`)
+		"GET /githost/api/projects/x/repositories", `{}`)
 	w.Want("", "repositories --project qits list", 0, "ci", "SERVICE", "!archived_old", "GitHub backup token is missing", "name=qits-backup-the-org", "target_name=the-org",
 		"--key QITS_EGRESS_SECRET_PROJECT_QITS_GITHUB_BACKUP --secret")
 	w.Want("", "repositories list --project qits -o json", 0, `"name" : "ci"`, "!archived_old", "!token is missing")
@@ -31,10 +31,54 @@ func TestList(t *testing.T) {
 	w.Want("", "repositories list --all --archived", 0, "gone")
 	w.Want("", "repositories list --all --project qits", 2, "Name a project or --all, not both.")
 	w.Want("", "repositories list", 2, "Name the project")
-	none := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"id":"p2","slug":"x"}}]}`, "GET /githost/api/projects/p2/repositories", `{}`, "GET /githost/api/repository-records", `{}`)
+	none := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"id":"p2","slug":"x"}}]}`, "GET /githost/api/projects/x/repositories", `{}`, "GET /githost/api/repository-records", `{}`)
 	none.Want("", "repositories list --project x", 0, "Project x has no repositories.")
 	none.Want("", "repositories list --all", 0, "There are no repositories.")
 	clitest.New(t, Commands).Want("", "repositories list --all", 1, "HTTP 501")
+}
+
+// Two projects have a repository of one name, and one row is of a project whose
+// slug the git host does not know. The technical ids of the project are not read.
+func TestListNamesTheProjectBySlug(t *testing.T) {
+	w := clitest.New(t, Commands, "GET /githost/api/repository-records", `{"repositories":[
+		{"id":"r1","name":"ci","archetype":"SERVICE","declared":true,"projectId":"p1","projectSlug":"qits"},
+		{"id":"r2","name":"ci","archetype":"SERVICE","declared":false,"projectId":"p2","projectSlug":"other"},
+		{"id":"r3","name":"ci","archetype":"SERVICE","declared":false,"projectId":"p3","projectSlug":null}]}`)
+	want := "NAME  ARCHETYPE  DECLARED  PROJECT  ID\n" +
+		"ci    SERVICE    yes       qits     r1\nci    SERVICE    no        other    r2\nci    SERVICE    no        -        r3\n"
+	if out, errs, exit := w.Run("", "repositories list --all"); out != want || errs != "" || exit != 0 {
+		t.Errorf("%d %s\n%s", exit, errs, out)
+	}
+}
+
+// The project's own repository, in two projects with repositories of the same
+// names. A UUID names the project too.
+func TestRemoteLoginOfTheProjectsOwn(t *testing.T) {
+	const first, second = "0a1b2c3d-0000-0000-0000-000000000001", "0a1b2c3d-0000-0000-0000-000000000002"
+	wait := settle
+	settle = time.Millisecond
+	t.Cleanup(func() { settle = wait })
+	for form, c := range map[string]struct{ wrapper, own string }{
+		"named":             {`{"repositoryName":"home"}`, `"name":"home","archetype":"PROJECT"`},
+		"previous git host": {`{"repositoryId":"-"}`, `"name":"home","archetype":"PROJECT"`},
+		"without a name":    {`{"repositoryName":null}`, `"name":null,"archetype":"PROJECT"`},
+	} {
+		rows := func(prefix string) string {
+			return `{"wrapper":` + c.wrapper + `,"entries":[{"repository":{"id":"` + prefix + `-ci","name":"ci","archetype":"SERVICE","backupUrl":"https://git.example.org/ci"}},` +
+				`{"repository":{"id":"` + prefix + `-home",` + c.own + `,"backupUrl":"https://git.example.org/home"}}]}`
+		}
+		w := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"id":"`+first+`","slug":"a"}},{"project":{"id":"`+second+`","slug":"b"}}]}`,
+			"GET /githost/api/projects/a/repositories", rows("a"), "GET /githost/api/projects/b/repositories", rows("b"),
+			"POST /githost/api/projects/a/repositories/backup-sync", `202 {"scheduled":1}`, "POST /githost/api/projects/b/repositories/backup-sync", `202 {"scheduled":2}`)
+		w.Socket("/githost/api/repositories/a-home/remote-login", "own of a\r\n")
+		w.Socket("/githost/api/repositories/b-home/remote-login", "own of b\r\n")
+		w.Socket("/githost/api/repositories/b-ci/remote-login", "ci of b\r\n")
+		for line, want := range map[string]string{"--project a": "own of a", "--project b": "own of b", "--project " + second: "own of b",
+			"--project b --repository ci": "ci of b", "--project " + second + " --repository b-ci": "ci of b"} {
+			t.Log(form, line)
+			w.Want("", "repositories remote-login "+line, 0, want, "Asked for the backups")
+		}
+	}
 }
 
 func TestStored(t *testing.T) {
@@ -56,7 +100,7 @@ func TestStored(t *testing.T) {
 
 func TestTokenHint(t *testing.T) {
 	repository := func(url, outcome, detail string) string {
-		return `{"repository":{"id":"` + url + `","backupUrl":"` + url + `","lastBackup":{"outcome":"` + outcome + `","detail":"` + detail + `"}}}`
+		return `{"repository":{"name":"` + url + `","backupUrl":"` + url + `","lastBackup":{"outcome":"` + outcome + `","detail":"` + detail + `"}}}`
 	}
 	for entries, want := range map[string]string{
 		repository("https://github.com/a/b", "OK", ""):                                                                                         "",
@@ -67,7 +111,7 @@ func TestTokenHint(t *testing.T) {
 		repository("https://GitHub.com/a", "AUTH_REQUIRED", "") + "," + repository("https://github.com/own/w", "OK", ""):                       "target_name=own",
 		repository("https://github.com/a_b/c", "AUTH_REQUIRED", "") + "," + repository("https://github.com.evil.org/x/y", "AUTH_REQUIRED", ""): "(no backup url names",
 	} {
-		all, err := answer.Parse([]byte(`{"wrapper":{"repositoryId":"https://github.com/own/w"},"entries":[` + entries + `]}`))
+		all, err := answer.Parse([]byte(`{"wrapper":{"repositoryName":"https://github.com/own/w"},"entries":[` + entries + `]}`))
 		if err != nil {
 			t.Fatal(err)
 		}
