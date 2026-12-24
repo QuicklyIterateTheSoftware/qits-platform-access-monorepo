@@ -8,6 +8,131 @@
         "references": {
           "qits-call": {
             "app": "qits-githost-goservice",
+            "operationId": "listRepositoryBranches"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents open",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents open: listRepositoryBranches",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a repository asked for by its name",
+          "params": {
+            "project": "contract",
+            "repository": "contract-service"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/githost/api/repositories/${repository}/branches",
+            "type": "ProviderState"
+          },
+          "query": {
+            "project": {
+              "dataType": "RAW",
+              "expression": "${project}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/githost/api/repositories/contract-service/branches",
+        "query": {
+          "project": [
+            "contract"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "branches": [
+              {
+                "ahead": null,
+                "behind": null,
+                "name": "main"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.branches": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.branches[*].ahead": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.branches[*].behind": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.branches[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-githost-goservice",
             "operationId": "listProjectRepositoryRecords"
           },
           "qits-trigger": {
