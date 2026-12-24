@@ -244,7 +244,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 ## deployments
 
-`--application` takes the name, with `--environment`, or the full id `<environmentId>:<name>` without it. The service finds the one application, or refuses.
+`--application` takes the name, with `--environment`. The service finds the one application, or refuses. An application's id, `<environmentId>:<name>`, is still taken without `--environment`. No table shows a technical id of an environment, an application or a repository.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
@@ -257,18 +257,18 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `deployments rollback` | `POST /deployments/api/applications/{applicationId}/rollback` | - | none | no | - | write | generated | - |
 | `deployments redeploy` | `POST /deployments/api/applications/{applicationId}/redeploy` | - | none | no | - | write | generated | - |
 | `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | - |
-| `deployments decommission` | `POST /deployments/api/applications/{applicationId}/decommission` | `--repository` repeats | none | no | - | write | generated | a name also works after retire |
+| `deployments decommission` | `POST /deployments/api/applications/{applicationId}/decommission` | `--repository` repeats | none | no | - | write | generated | a name also works after retire; one that was never deployed is `<environment>:<name>`, without `--environment` and with `--repository` |
 | `deployments decommissions` | `GET /deployments/api/applications/{applicationId}/decommissions` | - | none | no | the table counts what was deleted; the JSON names it | read | generated | - |
 | `deployments resolver-drift` | `GET /deployments/api/resolver-drift` | - | none | no | the text also counts by verdict | read | generated | - |
 | `deployments resolver-drift align` | `POST /deployments/api/resolver-drift/align` | - | none | no | the 202 answer has no schema in the spec | write | generated | - |
 | `deployments applications` | `GET /deployments/api/applications` | - | none | no | - | read | generated | - |
-| `deployments list` | `GET /deployments/api/deployments` | - | none | no | - | read | generated | `--environment` takes the name or the id |
+| `deployments list` | `GET /deployments/api/deployments` | - | none | no | - | read | generated | `--environment` takes the name |
 
 ## egress
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `egress grants list` | `GET /deployments/api/egress-grants` | - | none | no | the refused files are the field `refusedText`, below the table | read | generated | `--application` and `--principal` filter the JSON too |
+| `egress grants list` | `GET /deployments/api/egress-grants` | - | none | no | the refused files are the field `refusedText`, below the table | read | generated | `--application` and `--principal` filter the JSON too; a project's `--principal` is `project:<slug>` |
 | `egress forward` | WebSocket `/egress/api/forward` | `--listen`, `--url` | none | - | one stderr line per refused connection | no tool | hand-written | local listener that carries TCP over WebSockets |
 
 ## maintenance and userflows
