@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 257 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 271 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
-| change S, M, L | Not there yet: generated once the service has the named change. | 24 |
+| change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 350 commands, 26 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 364 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -440,20 +440,20 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `nodes invite` | `POST /nodes/api/join-tokens` | - | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `nodes list` | `GET /nodes/api/nodes` | - | none | no | - | read | change S | the spec has the command from the next release of the service on |
-| `nodes show` | `GET /nodes/api/nodes/{node}` | - | none | no | - | read | change S | the spec has the command from the next release of the service on |
-| `nodes paths` | `GET /nodes/api/nodes/{node}/paths` | - | none | no | - | read | change S | the spec has the command from the next release of the service on |
-| `nodes remove` | `DELETE /nodes/api/nodes/{node}` | - | none | no | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes revoke-invite` | `DELETE /nodes/api/nodes/{node}/join-token` | - | none | no | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes address` | `PUT /nodes/api/nodes/{node}/public-addresses` | - | JSON body, the whole list; schema when empty | no | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes ports` | `PUT /nodes/api/nodes/{node}/allowed-ports` | - | JSON body, the whole list; schema when empty | no | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes memory` | `PUT /nodes/api/nodes/{node}/memory-limit` | - | none | no | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes direct list` | `GET /nodes/api/direct-connections` | - | none | no | - | read | change S | the spec has the command from the next release of the service on |
-| `nodes direct set` | `PUT /nodes/api/direct-connections/{caller}/{callee}` | - | none | no | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes direct delete` | `DELETE /nodes/api/direct-connections/{caller}/{callee}` | - | none | 204, no json form | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes suggestions list` | `GET /nodes/api/suggestions` | - | none | no | - | read | change S | the spec has the command from the next release of the service on |
-| `nodes suggestions accept` | `POST /nodes/api/suggestions/{suggestion}/accept` | - | none | no | - | write | change S | the spec has the command from the next release of the service on |
-| `nodes suggestions dismiss` | `POST /nodes/api/suggestions/{suggestion}/dismiss` | - | none | no | - | write | change S | the spec has the command from the next release of the service on |
+| `nodes list` | `GET /nodes/api/nodes` | - | none | no | - | read | generated | - |
+| `nodes show` | `GET /nodes/api/nodes/{node}` | - | none | no | - | read | generated | - |
+| `nodes paths` | `GET /nodes/api/nodes/{node}/paths` | - | none | no | - | read | generated | - |
+| `nodes remove` | `DELETE /nodes/api/nodes/{node}` | - | none | no | - | write | generated | - |
+| `nodes revoke-invite` | `DELETE /nodes/api/nodes/{node}/join-token` | - | none | no | - | write | generated | - |
+| `nodes address` | `PUT /nodes/api/nodes/{node}/public-addresses` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |
+| `nodes ports` | `PUT /nodes/api/nodes/{node}/allowed-ports` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |
+| `nodes memory` | `PUT /nodes/api/nodes/{node}/memory-limit` | - | none | no | - | write | generated | - |
+| `nodes direct list` | `GET /nodes/api/direct-connections` | - | none | no | - | read | generated | - |
+| `nodes direct set` | `PUT /nodes/api/direct-connections/{caller}/{callee}` | - | none | no | - | write | generated | - |
+| `nodes direct delete` | `DELETE /nodes/api/direct-connections/{caller}/{callee}` | - | none | 204, no json form | - | write | generated | - |
+| `nodes suggestions list` | `GET /nodes/api/suggestions` | - | none | no | - | read | generated | - |
+| `nodes suggestions accept` | `POST /nodes/api/suggestions/{suggestion}/accept` | - | none | no | - | write | generated | - |
+| `nodes suggestions dismiss` | `POST /nodes/api/suggestions/{suggestion}/dismiss` | - | none | no | - | write | generated | - |
 
 ## toggles
 

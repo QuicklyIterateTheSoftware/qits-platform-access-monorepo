@@ -21,3 +21,149 @@
   $ qits nodes invite --node nowhere
   POST https://nodes.example.test/nodes/api/join-tokens answered HTTP 404: no such node: its target is not known
 
+==== $ echo '{"ports":[{"protocol":"tcp","port":22},{"protocol":"udp","port":53}]}' | qits nodes ports --node laptop (exit 0)
+  # nodes, asked by an admin
+  $ echo '{"ports":[{"protocol":"tcp","port":22},{"protocol":"udp","port":53}]}' | qits nodes ports --node lapto
+  p
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      -
+  allowedPorts         2
+  memoryLimitMb        128
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes ports --node laptop </dev/null | head -n 20 (exit 0)
+  $ qits nodes ports --node laptop </dev/null | head -n 20
+  Nothing on stdin, so nothing was sent. Pipe in a JSON document of this schema to send it.
+  Required: ports.
+  From the service's OpenAPI document: PUT /nodes/api/nodes/{node}/allowed-ports, application/json.
+
+  {
+    "properties" : {
+      "ports" : {
+        "description" : "The whole list. Empty is ping only.",
+        "items" : {
+          "description" : "A port that the other nodes may open on a node.",
+          "properties" : {
+            "port" : {
+              "format" : "int32",
+              "maximum" : 65535,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "protocol" : {
+              "enum" : [ "tcp", "udp" ],
+              "type" : "string"
+            }
+          },
+          "required" : [ "protocol", "port" ],
+          "type" : "object"
+
+==== $ echo '{"addresses":[{"address":"203.0.113.9","port":27812}]}' | qits nodes address --node laptop (exit 0)
+  $ echo '{"addresses":[{"address":"203.0.113.9","port":27812}]}' | qits nodes address --node laptop
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      1
+  allowedPorts         1
+  memoryLimitMb        128
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes memory --node laptop --memory 256 (exit 0)
+  $ qits nodes memory --node laptop --memory 256
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        256
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813 (exit 0)
+  $ qits nodes direct set --node laptop --to platform --address 192.168.1.5 --port 27813
+  caller.target  laptop
+  callee.target  platform
+  address        192.168.1.5
+  port           27813
+  dialledPort    27813
+  addressState   reported
+  adminOnly      no
+  definedBy      00000000-0000-4000-8000-000000000003
+  definedAt      2026-01-01 00:00:00 UTC
+
+==== $ qits nodes direct delete --node laptop --to platform (exit 0)
+  $ qits nodes direct delete --node laptop --to platform
+  Done.
+
+==== $ qits nodes revoke-invite --node laptop (exit 0)
+  $ qits nodes revoke-invite --node laptop
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        128
+  report.agentVersion  2026.1224.93000
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes remove --node laptop (exit 0)
+  $ qits nodes remove --node laptop
+  target               laptop
+  name                 laptop
+  nameProblem          -
+  address              -
+  joinedAt             -
+  lastContactAt        -
+  publicAddresses      -
+  allowedPorts         -
+  memoryLimitMb        128
+  report.agentVersion  -
+  joinTokenExpiresAt   -
+  id                   00000000-0000-4000-8000-000000000001
+
+==== $ qits nodes suggestions accept 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a suggested direct connection, asked by an admin
+  $ qits nodes suggestions accept 00000000-0000-4000-8000-000000000001
+  caller.target  laptop
+  callee.target  nas
+  address        192.168.1.5
+  port           -
+  dialledPort    27812
+  addressState   reported
+  adminOnly      no
+  definedBy      00000000-0000-4000-8000-000000000004
+  definedAt      2026-01-01 00:00:00 UTC
+
+==== $ qits nodes suggestions dismiss 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits nodes suggestions dismiss 00000000-0000-4000-8000-000000000001
+  id               00000000-0000-4000-8000-000000000001
+  caller.target    laptop
+  callee.target    nas
+  address          192.168.1.5
+  port             27812
+  roundTripMicros  850
+  testedAt         2026-01-01 00:00:00 UTC
+  state            dismissed
+  decidedBy        00000000-0000-4000-8000-000000000004
+  decidedAt        2026-01-01 00:00:00 UTC
+

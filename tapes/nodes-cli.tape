@@ -1,0 +1,9 @@
+state nodes, asked by an admin
+$ qits nodes list
+$ qits nodes show --node laptop
+$ qits nodes paths --node laptop
+$ qits nodes direct list
+state a suggested direct connection, asked by an admin
+$ qits nodes suggestions list
+state no nodes, asked by an admin
+$ qits nodes list

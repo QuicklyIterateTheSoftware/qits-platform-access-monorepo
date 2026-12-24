@@ -12,27 +12,28 @@
 ==== $ qits agents show 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # an agent working on a ticket
   $ qits agents show 00000000-0000-4000-8000-0000000000a1
-  agentId           00000000-0000-4000-8000-0000000000a1
-  entityId          contract-00000001-9
-  name              -
-  entityTitle       Invoice totals are off by one cent
-  entityStatus      IMPLEMENTING
-  state             ACTIVE
-  runState          RUNNING
-  phase             PROVISIONING
-  phaseDetail       -
-  startRefusal      -
-  workspaceRowId    1
-  slot              HELD
-  repositoryName    invoices
-  wrapperBranch     ticket/contract-00000001-9
-  harness           CLAUDE
-  sessionId         -
-  activity          -
-  waitingOn         -
-  attention.reason  -
-  createdAt         2026-01-01 00:00:00 UTC
-  lastActivityAt    2026-01-01 00:00:00 UTC
+  agentId                  00000000-0000-4000-8000-0000000000a1
+  entityId                 contract-00000001-9
+  name                     -
+  entityTitle              Invoice totals are off by one cent
+  entityStatus             IMPLEMENTING
+  state                    ACTIVE
+  runState                 RUNNING
+  phase                    PROVISIONING
+  phaseDetail              -
+  startRefusal             -
+  agentConfigurationError  -
+  workspaceRowId           1
+  slot                     HELD
+  repositoryName           invoices
+  wrapperBranch            ticket/contract-00000001-9
+  harness                  CLAUDE
+  sessionId                -
+  activity                 -
+  waitingOn                -
+  attention.reason         -
+  createdAt                2026-01-01 00:00:00 UTC
+  lastActivityAt           2026-01-01 00:00:00 UTC
 
 ==== $ qits agents prompt 00000000-0000-4000-8000-0000000000a1 "Check the rounding first." (exit 0)
   $ qits agents prompt 00000000-0000-4000-8000-0000000000a1 "Check the rounding first."

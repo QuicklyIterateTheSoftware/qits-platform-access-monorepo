@@ -7,17 +7,18 @@
 ==== $ qits workspaces show 1 (exit 0)
   # a workspace slot hosting agents
   $ qits workspaces show 1
-  workspace.id                 1
-  workspace.workspaceId        ws-contract
-  workspace.runtimeStatus      RUNNING
-  workspace.runtimeError       -
-  workspace.placement          TARGET
-  workspace.queuedAt           -
-  workspace.agentActivity      -
-  workspace.daemonConnectedAt  -
-  workspace.daemonVersion      -
-  workspace.daemonOutdated     -
-  workspace.createdAt          2026-01-01 00:00:00 UTC
+  workspace.id                       1
+  workspace.workspaceId              ws-contract
+  workspace.runtimeStatus            RUNNING
+  workspace.runtimeError             -
+  workspace.agentConfigurationError  -
+  workspace.placement                TARGET
+  workspace.queuedAt                 -
+  workspace.agentActivity            -
+  workspace.daemonConnectedAt        -
+  workspace.daemonVersion            -
+  workspace.daemonOutdated           -
+  workspace.createdAt                2026-01-01 00:00:00 UTC
 
 ==== $ qits workspaces log 00000000-0000-4000-8000-000000000101, the platform sends, the platform sends, the platform sends, the platform sends (exit 0)
   # a stopped workspace slot

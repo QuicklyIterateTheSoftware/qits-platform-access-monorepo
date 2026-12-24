@@ -1,0 +1,50 @@
+==== $ qits nodes list (exit 0)
+  # nodes, asked by an admin
+  $ qits nodes list
+  TARGET    ADDRESS     LAST CONTACT AT  PUBLIC ADDRE…  ALLOWED PORTS  REPORT AGENT V…  NAME PROBLEM  ID
+  laptop    100.97.0.2  2026-01-01       -              1              2026.1224.93000  -             00000000-…
+  platform  100.97.0.1  2026-01-01       1              -              2026.1224.93000  -             00000000-…
+  spare     -           -                -              -              -                -             00000000-…
+
+==== $ qits nodes show --node laptop (exit 0)
+  $ qits nodes show --node laptop
+  target               laptop
+  id                   00000000-0000-4000-8000-000000000001
+  name                 laptop
+  nameProblem          -
+  address              100.97.0.2
+  publicKey            bGFwdG9wICAgICAgICAgICAgICAgICAgICAgICAgICA=
+  joinedAt             2026-01-01 00:00:00 UTC
+  lastContactAt        2026-01-01 00:00:00 UTC
+  joinTokenExpiresAt   -
+  publicAddresses      -
+  allowedPorts         1
+  memoryLimitMb        128
+  report.agentVersion  2026.1224.93000
+  report.port          27812
+  report.wsl2Nat       no
+  report.addresses     1
+  report.reportedAt    2026-01-01 00:00:00 UTC
+
+==== $ qits nodes paths --node laptop (exit 0)
+  $ qits nodes paths --node laptop
+  PEER TARGET  WAY      GATEWAY TARGET  SINCE                    PROBLEM                           SEEN AT
+  platform     gateway  platform        2026-01-01 00:00:00 UTC  no answer from 192.168.1.5:27812  -
+
+==== $ qits nodes direct list (exit 0)
+  $ qits nodes direct list
+  CALLER TARGET  CALLEE TARG…  ADDRESS     PORT  DIALLED PORT  ADDRESS STATE  ADMIN ONLY  DEFINED BY  DEFINED AT
+  laptop         platform      192.168.1…  -     27812         reported       no          00000000-…  2026-01-01
+
+==== $ qits nodes suggestions list (exit 0)
+  # a suggested direct connection, asked by an admin
+  $ qits nodes suggestions list
+  ID                                    CALLER TA…  CALLEE TA…  ADDRESS     PORT   ROUND TRI…  TESTED AT   STATE
+  00000000-0000-4000-8000-000000000001  laptop      nas         192.168.1…  27812  850         2026-01-01  open
+  Not shown, for the terminal is too narrow: DECIDED BY, DECIDED AT.
+
+==== $ qits nodes list (exit 0)
+  # no nodes, asked by an admin
+  $ qits nodes list
+  Nothing to show.
+

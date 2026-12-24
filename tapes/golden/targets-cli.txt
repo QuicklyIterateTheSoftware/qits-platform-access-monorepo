@@ -51,8 +51,8 @@
   detail           -
   resolvers        -
   resolversStale   no
-  targetId         00000000-0000-4000-8000-000000000001
-  projectId        -
+  targetName       lab
+  projectSlug      -
   workKey          rel-rr-1
   releaseMemory    4000
   priority         0
@@ -76,8 +76,8 @@
   detail           -
   resolvers        -
   resolversStale   no
-  targetId         00000000-0000-4000-8000-000000000001
-  projectId        -
+  targetName       lab
+  projectSlug      -
   workKey          rel-rr-1
   releaseMemory    4000
   priority         0
@@ -103,6 +103,6 @@
   volumeName        qits-system-runner-work-ws-17-00000000
   ownerApp          qits-workspaces-goservice
   workKey           ws-17
-  targetId          00000000-0000-4000-8000-000000000001
+  targetName        lab
   purgeRequestedAt  2026-01-01 00:00:00 UTC
 
