@@ -471,7 +471,6 @@
         "body": {
           "content": {
             "archetype": "TICKET",
-            "id": "00000000-0000-4000-8000-000000000003",
             "qualifiedId": "contract-00000001-1"
           },
           "contentType": "application/json",
@@ -489,15 +488,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -569,7 +559,6 @@
         "body": {
           "content": {
             "archetype": "TICKET",
-            "id": "00000000-0000-4000-8000-000000000003",
             "qualifiedId": "contract-00000001-1"
           },
           "contentType": "application/json",
@@ -587,15 +576,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -928,7 +908,7 @@
           "content": {
             "archiveReason": "Folded into the cache epic.",
             "archived": true,
-            "id": "00000000-0000-4000-8000-000000000002",
+            "qualifiedId": "contract-00000001-i-2",
             "status": "PLANNED",
             "title": "Share the build cache",
             "updatedAt": "2026-01-01T00:00:00Z"
@@ -959,12 +939,11 @@
                 }
               ]
             },
-            "$.id": {
+            "$.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -1185,7 +1164,7 @@
         "body": {
           "content": {
             "archived": false,
-            "id": "00000000-0000-4000-8000-000000000002",
+            "qualifiedId": "contract-00000001-i-1",
             "status": "PLANNED",
             "title": "Faster builds",
             "updatedAt": "2026-01-01T00:00:00Z"
@@ -1208,12 +1187,11 @@
                 }
               ]
             },
-            "$.id": {
+            "$.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -1308,12 +1286,11 @@
             "enables": [
               {
                 "archived": false,
-                "id": "00000000-0000-4000-8000-000000000002",
+                "qualifiedId": "contract-00000001-i-2",
                 "status": "PLANNED",
                 "title": "Share the build cache"
               }
             ],
-            "id": "00000000-0000-4000-8000-000000000003",
             "inspired": [
               {
                 "archetype": "EPIC",
@@ -1322,7 +1299,8 @@
                 "title": "Cache the build dependencies"
               }
             ],
-            "projectId": "00000000-0000-4000-8000-000000000004",
+            "projectSlug": "contract-00000001",
+            "qualifiedId": "contract-00000001-i-1",
             "status": "QUEUED",
             "title": "Faster builds",
             "updatedAt": "2026-01-01T00:00:00Z"
@@ -1379,12 +1357,11 @@
                 }
               ]
             },
-            "$.enables[*].id": {
+            "$.enables[*].qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -1401,15 +1378,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -1454,12 +1422,19 @@
                 }
               ]
             },
-            "$.projectId": {
+            "$.projectSlug": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
+                }
+              ]
+            },
+            "$.qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             },
@@ -1558,7 +1533,7 @@
             "ideas": [
               {
                 "archived": false,
-                "id": "00000000-0000-4000-8000-000000000003",
+                "qualifiedId": "contract-00000001-i-1",
                 "status": "QUEUED",
                 "title": "Faster builds",
                 "updatedAt": "2026-01-01T00:00:00Z"
@@ -1592,12 +1567,11 @@
                 }
               ]
             },
-            "$.ideas[*].id": {
+            "$.ideas[*].qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -1717,8 +1691,8 @@
           "content": {
             "items": [
               {
-                "id": "00000000-0000-4000-8000-000000000001",
-                "priority": 2
+                "priority": 2,
+                "qualifiedId": "contract-00000001-i-1"
               }
             ]
           },
@@ -1741,20 +1715,19 @@
                 }
               ]
             },
-            "$.items[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.items[*].priority": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "number"
+                }
+              ]
+            },
+            "$.items[*].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             }
@@ -1847,7 +1820,6 @@
             "archetype": "TICKET",
             "assignee": null,
             "blocked": false,
-            "id": "00000000-0000-4000-8000-000000000002",
             "outcome": null,
             "qualifiedId": "contract-00000001-1",
             "status": "REPORTED",
@@ -1878,15 +1850,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -1984,8 +1947,8 @@
         "body": {
           "content": {
             "description": "Cache the dependencies between runs.\n\nShare the cache across runners.",
-            "id": "00000000-0000-4000-8000-000000000003",
-            "projectId": "00000000-0000-4000-8000-000000000004",
+            "projectSlug": "contract-00000001",
+            "qualifiedId": "contract-00000001-i-1",
             "title": "Faster builds"
           },
           "contentType": "application/json",
@@ -2006,21 +1969,19 @@
                 }
               ]
             },
-            "$.id": {
+            "$.projectSlug": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
-            "$.projectId": {
+            "$.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -2093,7 +2054,7 @@
         "body": {
           "content": {
             "archived": false,
-            "id": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "contract-00000001-i-3",
             "status": "PLANNED",
             "title": "Nightly rebuilds",
             "updatedAt": "2026-01-01T00:00:00Z"
@@ -2116,12 +2077,11 @@
                 }
               ]
             },
-            "$.id": {
+            "$.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -2223,7 +2183,7 @@
         "body": {
           "content": {
             "archived": false,
-            "id": "00000000-0000-4000-8000-000000000002",
+            "qualifiedId": "contract-00000001-i-2",
             "status": "PLANNED",
             "title": "Share the build cache across runners",
             "updatedAt": "2026-01-01T00:00:00Z"
@@ -2246,12 +2206,11 @@
                 }
               ]
             },
-            "$.id": {
+            "$.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -2351,8 +2310,8 @@
         "body": {
           "content": {
             "archived": false,
-            "id": "00000000-0000-4000-8000-000000000002",
             "priority": 5,
+            "qualifiedId": "contract-00000001-i-3",
             "status": "PLANNED",
             "title": "Smaller images",
             "updatedAt": "2026-01-01T00:00:00Z"
@@ -2375,20 +2334,19 @@
                 }
               ]
             },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.priority": {
               "combine": "AND",
               "matchers": [
                 {
                   "match": "number"
+                }
+              ]
+            },
+            "$.qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
                 }
               ]
             },
@@ -2738,7 +2696,6 @@
             "latestVersion": 2,
             "manifestVersion": "2026.1113.1",
             "note": "The banner folds into the toolbar.",
-            "repositoryId": "00000000-0000-4000-8000-000000000004",
             "repositoryName": "contract-app",
             "route": "/work",
             "screenshot": "work/board-desktop-light.html",
@@ -2836,15 +2793,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.repositoryId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -3068,7 +3016,6 @@
             "latestVersion": 1,
             "manifestVersion": "2026.1113.1",
             "note": "The dark scheme's twin.",
-            "repositoryId": "00000000-0000-4000-8000-000000000004",
             "repositoryName": "contract-app",
             "route": "/work",
             "screenshot": "work/board-desktop-dark.html",
@@ -3157,15 +3104,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.repositoryId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -3495,7 +3433,6 @@
             "latestVersion": 2,
             "manifestVersion": "2026.1113.1",
             "note": "The banner folds into the toolbar.",
-            "repositoryId": "00000000-0000-4000-8000-000000000004",
             "repositoryName": "contract-app",
             "route": "/work",
             "screenshot": "work/board-desktop-light.html",
@@ -3584,15 +3521,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.repositoryId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -5859,9 +5787,9 @@
             "refinements": [
               {
                 "deskStatus": "QUEUED",
-                "entityId": "00000000-0000-4000-8000-000000000003",
                 "id": 1,
                 "label": "refining-export-invoices-as-csv",
+                "qualifiedId": "contract-00000001-1",
                 "runtimeStatus": "STARTING"
               }
             ]
@@ -5894,15 +5822,6 @@
                 }
               ]
             },
-            "$.refinements[*].entityId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.refinements[*].id": {
               "combine": "AND",
               "matchers": [
@@ -5912,6 +5831,14 @@
               ]
             },
             "$.refinements[*].label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.refinements[*].qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
@@ -8183,7 +8110,6 @@
             "archetype": "TICKET",
             "assignee": null,
             "blocked": false,
-            "id": "00000000-0000-4000-8000-000000000002",
             "outcome": null,
             "qualifiedId": "contract-00000001-1",
             "status": "REPORTED",
@@ -8214,15 +8140,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -10115,17 +10032,16 @@
             "createdAt": "2026-01-01T00:00:00Z",
             "createdBy": null,
             "description": "## Why\nAccounting copies every invoice into their tool by hand, about 400 a quarter.\n\n## What\n- a **CSV export** of a date range, in the column order the tool imports\n- a **PDF export** of one invoice, for the audit folder\n\n## Example\n```\nGET /billing/api/invoices/export?from=2026-10-01&to=2026-12-31&format=csv\n```\n",
-            "id": "00000000-0000-4000-8000-000000000005",
             "impetus": null,
             "implementedAt": null,
             "outcome": null,
-            "parent": null,
+            "parentQualifiedId": null,
             "position": null,
-            "projectId": "00000000-0000-4000-8000-00000000000e",
+            "projectSlug": "contract-00000001",
             "qualifiedId": "contract-00000001-1",
-            "repositoryId": null,
+            "repositoryName": null,
             "status": "IMPLEMENTING",
-            "supersededBy": null,
+            "supersededByQualifiedId": null,
             "tags": [],
             "ticketType": null,
             "title": "Export invoices for the accountants",
@@ -10192,21 +10108,11 @@
                 }
               ]
             },
-            "$.id": {
+            "$.projectSlug": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.projectId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -10317,11 +10223,10 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000002",
                 "outcome": "SUPERSEDED",
                 "qualifiedId": "contract-00000001-2",
                 "status": "DROPPED",
-                "supersededBy": "00000000-0000-4000-8000-000000000003",
+                "supersededByQualifiedId": "contract-00000001-1",
                 "tags": [],
                 "title": "Deploys fail on a refused connection",
                 "updatedAt": "2026-01-01T00:00:00Z"
@@ -10363,15 +10268,6 @@
                 }
               ]
             },
-            "$.entities[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.entities[*].outcome": {
               "combine": "AND",
               "matchers": [
@@ -10396,12 +10292,11 @@
                 }
               ]
             },
-            "$.entities[*].supersededBy": {
+            "$.entities[*].supersededByQualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -10499,7 +10394,6 @@
               {
                 "archetype": "FEATURE",
                 "assignee": null,
-                "id": "00000000-0000-4000-8000-000000000003",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-2",
                 "status": "IMPLEMENTED",
@@ -10533,15 +10427,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.children[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -10793,9 +10678,9 @@
             "dispatch": {
               "assignee": "ws-agent-41",
               "branch": "ticket/contract-00000001-1",
-              "entityId": "00000000-0000-4000-8000-000000000002",
               "mode": "FLOW",
-              "phase": "implement"
+              "phase": "implement",
+              "qualifiedId": "contract-00000001-1"
             }
           },
           "contentType": "application/json",
@@ -10824,15 +10709,6 @@
                 }
               ]
             },
-            "$.dispatch.entityId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.dispatch.mode": {
               "combine": "AND",
               "matchers": [
@@ -10842,6 +10718,14 @@
               ]
             },
             "$.dispatch.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.dispatch.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
@@ -11782,7 +11666,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000002",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-1",
                 "status": "REPORTED",
@@ -11794,7 +11677,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000003",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-2",
                 "status": "REPORTED",
@@ -11806,7 +11688,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000004",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-3",
                 "status": "REFINED",
@@ -11818,7 +11699,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000005",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-4",
                 "status": "REFINED",
@@ -11830,7 +11710,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000006",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-5",
                 "status": "READY_FOR_DEV",
@@ -11842,7 +11721,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000007",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-6",
                 "status": "READY_FOR_DEV",
@@ -11854,7 +11732,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000008",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-7",
                 "status": "IMPLEMENTING",
@@ -11866,7 +11743,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000009",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-8",
                 "status": "IMPLEMENTING",
@@ -11878,7 +11754,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-00000000000a",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-9",
                 "status": "IMPLEMENTED",
@@ -11890,7 +11765,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-00000000000b",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-10",
                 "status": "IMPLEMENTED",
@@ -11902,7 +11776,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-00000000000c",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-11",
                 "status": "VERIFYING",
@@ -11914,7 +11787,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-00000000000d",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-12",
                 "status": "VERIFYING",
@@ -11926,7 +11798,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-00000000000e",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-13",
                 "status": "VERIFIED",
@@ -11938,7 +11809,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-00000000000f",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-14",
                 "status": "VERIFIED",
@@ -11950,7 +11820,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000010",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-15",
                 "status": "DONE",
@@ -11962,7 +11831,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000011",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-16",
                 "status": "DONE",
@@ -11974,7 +11842,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000012",
                 "outcome": "OBSOLETE",
                 "qualifiedId": "contract-00000001-17",
                 "status": "DROPPED",
@@ -11986,7 +11853,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000013",
                 "outcome": "OBSOLETE",
                 "qualifiedId": "contract-00000001-18",
                 "status": "DROPPED",
@@ -11998,7 +11864,6 @@
                 "archetype": "EPIC",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000014",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-19",
                 "status": "IMPLEMENTING",
@@ -12009,7 +11874,6 @@
               {
                 "archetype": "FEATURE",
                 "assignee": null,
-                "id": "00000000-0000-4000-8000-000000000015",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-20",
                 "status": "IMPLEMENTING",
@@ -12020,7 +11884,6 @@
               {
                 "archetype": "TASK",
                 "assignee": null,
-                "id": "00000000-0000-4000-8000-000000000016",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-21",
                 "status": "IMPLEMENTING",
@@ -13480,7 +13343,6 @@
                 "assignee": "developer",
                 "assigneeId": "00000000-0000-4000-8000-000000000003",
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000002",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-6",
                 "status": "IMPLEMENTING",
@@ -13539,15 +13401,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.entities[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -13656,7 +13509,6 @@
                 "archetype": "TICKET",
                 "assignee": null,
                 "blocked": false,
-                "id": "00000000-0000-4000-8000-000000000002",
                 "outcome": null,
                 "qualifiedId": "contract-00000001-1",
                 "status": "REPORTED",
@@ -13698,15 +13550,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.entities[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -14399,9 +14242,9 @@
         "body": {
           "content": {
             "refinement": {
-              "entityId": "00000000-0000-4000-8000-000000000003",
               "id": 1,
               "label": "refining-export-invoices-as-csv",
+              "qualifiedId": "contract-00000001-1",
               "runtimeStatus": "STARTING"
             },
             "technicalProcessId": "00000000-0000-4000-8000-000000000005"
@@ -14416,15 +14259,6 @@
         },
         "matchingRules": {
           "body": {
-            "$.refinement.entityId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.refinement.id": {
               "combine": "AND",
               "matchers": [
@@ -14434,6 +14268,14 @@
               ]
             },
             "$.refinement.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.refinement.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
@@ -15004,9 +14846,9 @@
         "body": {
           "content": {
             "refinement": {
-              "entityId": "00000000-0000-4000-8000-000000000003",
               "id": 1,
               "label": "refining-export-invoices-as-csv",
+              "qualifiedId": "contract-00000001-1",
               "runtimeStatus": "STARTING"
             }
           },
@@ -15020,15 +14862,6 @@
         },
         "matchingRules": {
           "body": {
-            "$.refinement.entityId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.refinement.id": {
               "combine": "AND",
               "matchers": [
@@ -15038,6 +14871,14 @@
               ]
             },
             "$.refinement.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.refinement.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
@@ -15115,9 +14956,9 @@
           "content": {
             "refinement": {
               "deskStatus": "QUEUED",
-              "entityId": "00000000-0000-4000-8000-000000000003",
               "id": 1,
               "label": "refining-export-invoices-as-csv",
+              "qualifiedId": "contract-00000001-1",
               "runtimeStatus": "STARTING"
             }
           },
@@ -15139,15 +14980,6 @@
                 }
               ]
             },
-            "$.refinement.entityId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.refinement.id": {
               "combine": "AND",
               "matchers": [
@@ -15157,6 +14989,14 @@
               ]
             },
             "$.refinement.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.refinement.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
@@ -15234,9 +15074,9 @@
           "content": {
             "refinement": {
               "deskStatus": "STOPPED",
-              "entityId": "00000000-0000-4000-8000-000000000003",
               "id": 1,
               "label": "refining-export-invoices-as-csv",
+              "qualifiedId": "contract-00000001-1",
               "runtimeStatus": "STOPPED"
             }
           },
@@ -15258,15 +15098,6 @@
                 }
               ]
             },
-            "$.refinement.entityId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
             "$.refinement.id": {
               "combine": "AND",
               "matchers": [
@@ -15276,6 +15107,14 @@
               ]
             },
             "$.refinement.label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.refinement.qualifiedId": {
               "combine": "AND",
               "matchers": [
                 {
@@ -15372,7 +15211,6 @@
             "archetype": "TICKET",
             "assignee": null,
             "blocked": false,
-            "id": "00000000-0000-4000-8000-000000000002",
             "outcome": null,
             "qualifiedId": "contract-00000001-1",
             "status": "REPORTED",
@@ -15403,15 +15241,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -15719,7 +15548,6 @@
             "archetype": "TICKET",
             "assignee": null,
             "blocked": false,
-            "id": "00000000-0000-4000-8000-000000000002",
             "outcome": null,
             "qualifiedId": "contract-00000001-1",
             "status": "REFINED",
@@ -15750,15 +15578,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -15863,11 +15682,11 @@
             "implementedAt": null,
             "implementingAt": null,
             "outcome": null,
-            "parent": null,
+            "parentQualifiedId": null,
             "position": null,
-            "repositoryId": null,
+            "repositoryName": null,
             "status": "REPORTED",
-            "supersededBy": null,
+            "supersededByQualifiedId": null,
             "ticketType": "BUG",
             "title": "Export fails for an empty quarter"
           },
@@ -16476,7 +16295,6 @@
               "archetype": "TICKET",
               "assignee": null,
               "blocked": false,
-              "id": "00000000-0000-4000-8000-000000000002",
               "outcome": null,
               "qualifiedId": "contract-00000001-1",
               "status": "REPORTED",
@@ -17477,7 +17295,6 @@
             "archetype": "TICKET",
             "assignee": null,
             "blocked": false,
-            "id": "00000000-0000-4000-8000-000000000002",
             "outcome": null,
             "qualifiedId": "contract-00000001-1",
             "status": "REPORTED",
@@ -17508,15 +17325,6 @@
               "matchers": [
                 {
                   "match": "type"
-                }
-              ]
-            },
-            "$.id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -17731,8 +17539,7 @@
           "content": {
             "archetype": "TICKET",
             "assigneeId": "00000000-0000-4000-8000-000000000012",
-            "id": "00000000-0000-4000-8000-000000000001",
-            "projectId": "00000000-0000-4000-8000-00000000000e",
+            "projectSlug": "contract-00000001",
             "qualifiedId": "contract-00000001-9",
             "status": "IMPLEMENTING"
           },
@@ -17763,21 +17570,11 @@
                 }
               ]
             },
-            "$.id": {
+            "$.projectSlug": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                }
-              ]
-            },
-            "$.projectId": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
