@@ -116,7 +116,7 @@
         "--application"
        ],
        "type": "string",
-       "description": "The application's name, qits-ci, together with the environment. A name that was never deployed is taken only as <environment>:<name>, dev:qits-ci, without the parameter environment.",
+       "description": "The application's name, qits-ci, together with the environment. A name that was never deployed is taken only as \u003cenvironment\u003e:\u003cname\u003e, dev:qits-ci, without the parameter environment.",
        "required": true,
        "completes": "deployments applications"
       },
@@ -139,7 +139,7 @@
         "--environment"
        ],
        "type": "string",
-       "description": "The environment's name: dev. An application's id, <environmentId>:<name>, is still taken in place of its name, and names the environment itself.",
+       "description": "The environment's name: dev. An application's id, \u003cenvironmentId\u003e:\u003cname\u003e, is still taken in place of its name, and names the environment itself.",
        "completes": "deployments environments"
       }
      ],
@@ -196,7 +196,7 @@
         "--environment"
        ],
        "type": "string",
-       "description": "The environment's name: dev. An application's id, <environmentId>:<name>, is still taken in place of its name, and names the environment itself.",
+       "description": "The environment's name: dev. An application's id, \u003cenvironmentId\u003e:\u003cname\u003e, is still taken in place of its name, and names the environment itself.",
        "completes": "deployments environments"
       }
      ],
@@ -483,7 +483,7 @@
         "--environment"
        ],
        "type": "string",
-       "description": "The environment's name: dev. An application's id, <environmentId>:<name>, is still taken in place of its name, and names the environment itself.",
+       "description": "The environment's name: dev. An application's id, \u003cenvironmentId\u003e:\u003cname\u003e, is still taken in place of its name, and names the environment itself.",
        "completes": "deployments environments"
       }
      ],
@@ -771,7 +771,7 @@
         "--environment"
        ],
        "type": "string",
-       "description": "The environment's name: dev. An application's id, <environmentId>:<name>, is still taken in place of its name, and names the environment itself.",
+       "description": "The environment's name: dev. An application's id, \u003cenvironmentId\u003e:\u003cname\u003e, is still taken in place of its name, and names the environment itself.",
        "completes": "deployments environments"
       }
      ],
@@ -846,7 +846,7 @@
         "--environment"
        ],
        "type": "string",
-       "description": "The environment's name: dev. An application's id, <environmentId>:<name>, is still taken in place of its name, and names the environment itself.",
+       "description": "The environment's name: dev. An application's id, \u003cenvironmentId\u003e:\u003cname\u003e, is still taken in place of its name, and names the environment itself.",
        "completes": "deployments environments"
       }
      ],
@@ -977,7 +977,7 @@
      "command": "deployments settings preview",
      "summary": "Show what the next deployment of an application in an environment would change in its settings, against what the running deployment was given.",
      "notes": [
-      "One line each: `+ KEY=value` added, `- KEY=value` removed, `~ KEY from -> to` changed, `= KEY=value` kept (with --include-extras), a secret's value as ********; then how many are unchanged.",
+      "One line each: `+ KEY=value` added, `- KEY=value` removed, `~ KEY from -\u003e to` changed, `= KEY=value` kept (with --include-extras), a secret's value as ********; then how many are unchanged.",
       "`qits deployments redeploy` applies the difference now, without a new release."
      ],
      "examples": [
@@ -1039,7 +1039,7 @@
      "summary": "List every repository's declared egress grants: the application or the project each route is for, its name, target, the secret it is injected with, how it is injected, its methods and the version it was declared at.",
      "notes": [
       "A repository the deployer could not read the declaration of (a bad egress.yml, a version it has not deployed) shows under Refused instead, with the reason.",
-      "--principal is an exact match; --application is shorthand for --principal application:<application>. Both together are refused (HTTP 400)."
+      "--principal is an exact match; --application is shorthand for --principal application:\u003capplication\u003e. Both together are refused (HTTP 400)."
      ],
      "examples": [
       "qits egress grants list",
@@ -1115,7 +1115,7 @@
      "command": "dns records",
      "summary": "List every name qits-dns knows, sorted by name: its exposure, environment and application, its target (node, service, addresses or cname) and where that came from (platform or source), and what it answers in the public zone, the tunnel view and the overlay view.",
      "notes": [
-      "An answer is \"A <address>[,...]\", \"CNAME <name>\", or an rcode (SERVFAIL until the service has read its events once). An empty zone answer means nothing is written for the name.",
+      "An answer is \"A \u003caddress\u003e[,...]\", \"CNAME \u003cname\u003e\", or an rcode (SERVFAIL until the service has read its events once). An empty zone answer means nothing is written for the name.",
       "HTTP 503: the service has not read its projection yet; try again shortly."
      ],
      "examples": [
@@ -1198,8 +1198,8 @@
       "An event nobody knows is HTTP 404."
      ],
      "examples": [
-      "qits events show <id>",
-      "qits events show <id> -o json"
+      "qits events show \u003cid\u003e",
+      "qits events show \u003cid\u003e -o json"
      ],
      "operationId": "getEvent",
      "method": "GET",
@@ -1246,7 +1246,7 @@
      "notes": [
       "--repository takes the repository's name, --project its project's slug. Release requests take the same.",
       "reconcile here is the repository rows alone; the project's own configuration (project.yml) and its dns record are `qits projects reconcile`.",
-      "The backups push to GitHub through qits-egress-goservice with the project's token, the setting QITS_EGRESS_SECRET_PROJECT_<SLUG>_GITHUB_BACKUP. When it is missing or rejected, list prints a prefilled link to GitHub's token form and the command that stores the token.",
+      "The backups push to GitHub through qits-egress-goservice with the project's token, the setting QITS_EGRESS_SECRET_PROJECT_\u003cSLUG\u003e_GITHUB_BACKUP. When it is missing or rejected, list prints a prefilled link to GitHub's token form and the command that stores the token.",
       "To retire a repository, archive it. delete refuses a repository that has history and is not archived (HTTP 409, archive-first), and on an archived one it destroys the history for good."
      ]
     },
@@ -1257,9 +1257,9 @@
    "commands": [
     {
      "command": "repositories archive",
-     "summary": "Archive a repository in the catalog: rename it to archived_<name> and hide it from default lists.",
+     "summary": "Archive a repository in the catalog: rename it to archived_\u003cname\u003e and hide it from default lists.",
      "notes": [
-      "Runs safety checks first: wrapper and agent-config repositories cannot be archived, no active deployments, open release requests or live pact or artifact-pin dependents may exist, and archived_<name> must be free (HTTP 409). Then it renames any GitHub backup twin to archived_<name>, archives the repository, and opens a wrapper release request on archive/<name> to remove the submodule entry when the wrapper declares it.",
+      "Runs safety checks first: wrapper and agent-config repositories cannot be archived, no active deployments, open release requests or live pact or artifact-pin dependents may exist, and archived_\u003cname\u003e must be free (HTTP 409). Then it renames any GitHub backup twin to archived_\u003cname\u003e, archives the repository, and opens a wrapper release request on archive/\u003cname\u003e to remove the submodule entry when the wrapper declares it.",
       "Published packages are kept. Pass --purge to also purge them from qits-artifacts (irreversible).",
       "Changes nothing (outcome unchanged) when it is already archived and --purge is not set.",
       "Needs qits:admin, qits:admin-agent, qits:desk-admin, or the platform's delivery desk (qits:desk) in every project; qits:agent alone is refused (HTTP 403)."
@@ -1627,7 +1627,7 @@
      "command": "repositories commit-subjects",
      "summary": "Count how many of a branch's newest commits fit one of the accepted commit-message forms, and list the ones that fit none of them.",
      "notes": [
-      "The forms: MERGE (any merge commit), BUMP (bump(<group>): N dependencies), RELEASE (release(<version>): ...), PLATFORM (chore(platform): ...), and SUBJECT (term(<project>-<n>[, <project>-<n>]): message, for example feat(qits-1337): add the export). The git host refuses a new commit that fits none of them; a commit made before the rule may still show here.",
+      "The forms: MERGE (any merge commit), BUMP (bump(\u003cgroup\u003e): N dependencies), RELEASE (release(\u003cversion\u003e): ...), PLATFORM (chore(platform): ...), and SUBJECT (term(\u003cproject\u003e-\u003cn\u003e[, \u003cproject\u003e-\u003cn\u003e]): message, for example feat(qits-1337): add the export). The git host refuses a new commit that fits none of them; a commit made before the rule may still show here.",
       "The table lists the commits that fit none. -o json has the counts of each form too."
      ],
      "examples": [
@@ -1778,8 +1778,8 @@
      "command": "repositories create",
      "summary": "Create a repository in the project: a blank one on the git host, seeded with the repository template and mounted in the project's wrapper.",
      "notes": [
-      "The name says what kind of component it is to a reader; it decides nothing. State the kind with --archetype, or leave it to the repository's own .config/qits/repository.yml (repository.archetype), which a wrapper reconcile applies. Name the repository <component>[-<modifier>]-<role> all the same.",
-      "--component places the wrapper entry at components/<component>/<name>; without it, <component> is the repository's name.",
+      "The name says what kind of component it is to a reader; it decides nothing. State the kind with --archetype, or leave it to the repository's own .config/qits/repository.yml (repository.archetype), which a wrapper reconcile applies. Name the repository \u003ccomponent\u003e[-\u003cmodifier\u003e]-\u003crole\u003e all the same.",
+      "--component places the wrapper entry at components/\u003ccomponent\u003e/\u003cname\u003e; without it, \u003ccomponent\u003e is the repository's name.",
       "Needs qits:admin, qits:admin-agent, qits:desk-admin or qits:agent."
      ],
      "examples": [
@@ -1805,7 +1805,7 @@
        "name": "name",
        "position": 1,
        "type": "string",
-       "description": "The repository's name: what ../<name>.git resolves to. Its role suffix tells a reader what kind of component it is, but decides nothing",
+       "description": "The repository's name: what ../\u003cname\u003e.git resolves to. Its role suffix tells a reader what kind of component it is, but decides nothing",
        "required": true
       },
       {
@@ -1835,7 +1835,7 @@
         "--component"
        ],
        "type": "string",
-       "description": "The wrapper's components/<component>/ directory; the name when absent"
+       "description": "The wrapper's components/\u003ccomponent\u003e/ directory; the name when absent"
       },
       {
        "key": "project",
@@ -1995,10 +1995,10 @@
     },
     {
      "command": "repositories restore",
-     "summary": "Bring back a repository that is gone from the git host, from its GitHub backup twin, straight into the archive, as archived_<name>.",
+     "summary": "Bring back a repository that is gone from the git host, from its GitHub backup twin, straight into the archive, as archived_\u003cname\u003e.",
      "notes": [
       "--name is the repository's original name, without archived_. Without --url the git host finds the twin by that name; --url names the twin when it lives elsewhere. Take it out of the archive afterwards with unarchive, if it is to live again.",
-      "A live repository with that name is refused (HTTP 409, still-present): archive that one instead. A name with no twin is refused (HTTP 404, no-twin). Restoring again answers the archived_<name> repository already there.",
+      "A live repository with that name is refused (HTTP 409, still-present): archive that one instead. A name with no twin is refused (HTTP 404, no-twin). Restoring again answers the archived_\u003cname\u003e repository already there.",
       "Needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk; qits:agent alone is refused (HTTP 403)."
      ],
      "examples": [
@@ -2053,7 +2053,7 @@
         "--name"
        ],
        "type": "string",
-       "description": "The repository's name before it was deleted (qits-maintenance-service), never archived_<name>",
+       "description": "The repository's name before it was deleted (qits-maintenance-service), never archived_\u003cname\u003e",
        "required": true
       },
       {
@@ -2064,7 +2064,7 @@
         "--url"
        ],
        "type": "string",
-       "description": "The backup twin: relative (../<name>.git, folded against the wrapper's backup url and kept in its forge organisation) or absolute on the wrapper's own scheme and host, as adopt reads one. Absent, ../<name>.git is derived, then its archived_<name> sibling is tried"
+       "description": "The backup twin: relative (../\u003cname\u003e.git, folded against the wrapper's backup url and kept in its forge organisation) or absolute on the wrapper's own scheme and host, as adopt reads one. Absent, ../\u003cname\u003e.git is derived, then its archived_\u003cname\u003e sibling is tried"
       },
       {
        "key": "project",
@@ -2208,7 +2208,7 @@
      "notes": [
       "CURRENT marks the browser the calling session was opened through; a CLI session has none.",
       "-o json prints the idp's answer, with createdAt and absoluteExpiresAt too.",
-      "Revoke one with `qits remembered-devices revoke --device <id>`.",
+      "Revoke one with `qits remembered-devices revoke --device \u003cid\u003e`.",
       "HTTP 403: remembered devices are a person's own: only the session of `qits login` (or a browser) may reach them."
      ],
      "examples": [
@@ -2413,7 +2413,7 @@
      "summary": "List each library's newest release and how far it got: how many of the repositories downstream of it adopted it, of how many there are.",
      "notes": [
       "A library no repository consumes is not listed.",
-      "`qits maintenance adoption release <repository> <version>` shows who has not adopted it yet.",
+      "`qits maintenance adoption release \u003crepository\u003e \u003cversion\u003e` shows who has not adopted it yet.",
       "Takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:system or qits:agent."
      ],
      "examples": [
@@ -3091,18 +3091,18 @@
       "delete-edge deletes one stale tunnel endpoint row.",
       "up, down and status are workstation commands, signed in as a person: with QITS_TOKEN or inside the platform they refuse, because host containers reach the platform's services over the overlay. The exception is `up --dry-run` and `down --dry-run`, which also run with QITS_TOKEN: they run nothing and only print the docker commands, which is how a workspace live-checks this command.",
       "Registering a device takes qits:admin.",
-      "QITS_NETWORK_ACCESS_PROXY=<url> names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.",
+      "QITS_NETWORK_ACCESS_PROXY=\u003curl\u003e names the companion's address instead of access.json's, and QITS_NETWORK_ACCESS_PROXY=off sends every call direct.",
       "Only https and wss calls to hosts under the platform's domain go through the companion; loopback and every QITS_URL_* address go direct. When the companion does not answer, calls go direct with one warning.",
-      "Git follows too, for the git host only and with no command of its own: when `qits git-login --configure` set Git up for it, `up` sets that host's http.<origin>.proxy in your --global Git config to the companion and `down` unsets it, `qits session-daemon` keeps the line in step while it runs (reconnects included), and `qits git-credential` repairs it on the next fetch."
+      "Git follows too, for the git host only and with no command of its own: when `qits git-login --configure` set Git up for it, `up` sets that host's http.\u003corigin\u003e.proxy in your --global Git config to the companion and `down` unsets it, `qits session-daemon` keeps the line in step while it runs (reconnects included), and `qits git-credential` repairs it on the next fetch."
      ]
     }
    },
    "commands": [
     {
      "command": "network-access config",
-     "summary": "Prints a device peer's WireGuard config, for a device that joins without the companion. Put the device's own private key where it says <PRIVATE_KEY>: the service never holds it.",
+     "summary": "Prints a device peer's WireGuard config, for a device that joins without the companion. Put the device's own private key where it says \u003cPRIVATE_KEY\u003e: the service never holds it.",
      "examples": [
-      "qits network-access config --peer 3f0c... > qits.conf",
+      "qits network-access config --peer 3f0c... \u003e qits.conf",
       "qits network-access config --peer 3f0c... --app"
      ],
      "operationId": "getPeerConfig",
@@ -3153,7 +3153,7 @@
       "Takes qits:admin or qits:system."
      ],
      "examples": [
-      "qits network-access delete-edge <application>"
+      "qits network-access delete-edge \u003capplication\u003e"
      ],
      "operationId": "deletePrivateEdge",
      "method": "DELETE",
@@ -3300,7 +3300,7 @@
    "commands": [
     {
      "command": "observe errors",
-     "summary": "Recent errors in one bucket, grouped by trace: spans with an error status, their exception events with stack traces, and ERROR logs. Start here when a failure needs explaining; follow a trace with `qits observe query --filter 'trace=<id>'`.",
+     "summary": "Recent errors in one bucket, grouped by trace: spans with an error status, their exception events with stack traces, and ERROR logs. Start here when a failure needs explaining; follow a trace with `qits observe query --filter 'trace=\u003cid\u003e'`.",
      "notes": [
       "Name the bucket with --source: a key as `qits observe sources` lists it.",
       "The table shows each trace, its service, the first message and how many error spans and logs it has; -o json has every span, event and log in full."
@@ -3926,7 +3926,7 @@
      "summary": "Show the onboarding audit, newest first: every mint, revoke, redeem and hand-over, who did it and how it ended.",
      "examples": [
       "qits onboarding audit",
-      "qits onboarding audit --token-id <id>",
+      "qits onboarding audit --token-id \u003cid\u003e",
       "qits onboarding audit --limit 20 -o json"
      ],
      "operationId": "listAudit",
@@ -4066,8 +4066,8 @@
       "Refusals: 404 no such token, 409 the token is not active (redeemed, expired or revoked)."
      ],
      "examples": [
-      "qits onboarding tokens revoke <id>",
-      "qits onboarding tokens revoke <id> -o json"
+      "qits onboarding tokens revoke \u003cid\u003e",
+      "qits onboarding tokens revoke \u003cid\u003e -o json"
      ],
      "operationId": "revokeToken",
      "method": "DELETE",
@@ -4256,7 +4256,7 @@
      "notes": [
       "With --dry-run it rehearses: every step asks its target what it would do and changes nothing, for the kinds that offer that.",
       "Refusals: 400 a dry rehearsal of a kind without one, 403 a kind not open to the caller (a commissioned agent may not start scan or sbom-check), 404 an unknown kind, 409 one of that kind is still active.",
-      "Follow it with `qits orchestrator run --id <id>` until its status is no longer RUNNING."
+      "Follow it with `qits orchestrator run --id \u003cid\u003e` until its status is no longer RUNNING."
      ],
      "examples": [
       "qits orchestrator start --kind scan",
@@ -4309,7 +4309,7 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"1d83ffe431a68ef494fc6a0d155c8d759300ded53674f91445a35b42fa53911f\"",
+   "etag": "\"c541d275b1d6d80133f2c169451302a8a2ad7a6d0eb2410fe7c3cc098423d8e6\"",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -4329,7 +4329,7 @@
       "list shows a project's ideas, details shows one with the work it inspired and the ideas it enables, create writes one, update edits it, archive and unarchive hide it from the list and bring it back, rank moves it above or below another, and spawn files an epic or a ticket from it.",
       "An idea is not a work item: it has no lifecycle you move, no comment thread, no children and no delete. Its status is derived from the work naming it: PLANNED (no counted work names it), QUEUED (some does, not all DONE) or DONE (every counted item DONE); DROPPED work is not counted. One idea may name another of its project as \"enabledBy\".",
       "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
-      "--entity is the idea's logical id (<project slug>-i-<n>, such as qits-i-12), as list and create print it, or its UUID.",
+      "--entity is the idea's logical id (\u003cproject slug\u003e-i-\u003cn\u003e, such as qits-i-12), as list and create print it, or its UUID.",
       "Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn) takes the platform's delivery desk, in every project, or an admin.",
       "An agent does not write ideas: it files a ticket or an epic with `qits work create`, and asks the desk with an @desk comment to file or link an idea."
      ]
@@ -4374,7 +4374,7 @@
       "--entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
       "Reading takes qits:admin or qits:agent; so does writing. An agent writes only in its own project.",
       "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. While the project sets front_desk.delivery.start_refined, its delivery desk may do it too, and a project agent on an item assigned to it. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. Any other agent credential is refused (HTTP 409).",
-      "An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: `qits work list --project <project> --archetype ISSUE --status OPEN`. Comment with `qits work comment create`."
+      "An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: `qits work list --project \u003cproject\u003e --archetype ISSUE --status OPEN`. Comment with `qits work comment create`."
      ]
     },
     "work comment": {
@@ -4404,7 +4404,7 @@
      ]
     },
     "work refinement": {
-     "summary": "An epic's or a ticket's refinement room: the workspace with its own container and its own refining/<slug> branch where the item's scope is worked out, and where its designs live.",
+     "summary": "An epic's or a ticket's refinement room: the workspace with its own container and its own refining/\u003cslug\u003e branch where the item's scope is worked out, and where its designs live.",
      "notes": [
       "open opens the room and brings its container up, show shows it, discard tears it down. start and stop start and stop the agent session in the room. prompt is the room's unsent prompt (show, save, discard), images the images it carries (list, add, replace, delete).",
       "An item has at most one room, opened only while the item is at REPORTED and never for a feature or a task. The move from REPORTED to REFINED is the gate on the plan; the room stays until it is discarded or the item reaches a final status.",
@@ -4424,7 +4424,7 @@
      "command": "agent-mcp credentials delete",
      "summary": "Delete the credential stored under a key.",
      "notes": [
-      "404 (exit 1) means no credential is stored under the key; 400 that the key is not env.<VAR>, or that a catalog entry still names it.",
+      "404 (exit 1) means no credential is stored under the key; 400 that the key is not env.\u003cVAR\u003e, or that a catalog entry still names it.",
       "Takes qits:admin or qits:admin-agent."
      ],
      "examples": [
@@ -4486,11 +4486,11 @@
      "notes": [
       "The value is read on stdin, never from a flag, so it stays out of the shell's history; one trailing line break is taken off. It is never printed or sent back.",
       "A terminal on stdin, or nothing on it, is refused with exit 2 and nothing is sent.",
-      "400 (exit 1) means the key is not env.<VAR>, or the value is blank or larger than 16 KiB.",
+      "400 (exit 1) means the key is not env.\u003cVAR\u003e, or the value is blank or larger than 16 KiB.",
       "Takes qits:admin or qits:admin-agent."
      ],
      "examples": [
-      "qits agent-mcp credentials set --key env.GITHUB_TOKEN < token.txt",
+      "qits agent-mcp credentials set --key env.GITHUB_TOKEN \u003c token.txt",
       "printf '%s' \"$TOKEN\" | qits agent-mcp credentials set --key env.GITHUB_TOKEN"
      ],
      "operationId": "setAgentMcpCredential",
@@ -4509,7 +4509,7 @@
         "--key"
        ],
        "type": "string",
-       "description": "The credential's key, as catalog entries name it: env.<VAR>, such as env.GITHUB_TOKEN.",
+       "description": "The credential's key, as catalog entries name it: env.\u003cVAR\u003e, such as env.GITHUB_TOKEN.",
        "required": true,
        "completes": "agent-mcp credentials list"
       }
@@ -4594,7 +4594,7 @@
       "Refusals: 400 a title, description or enabledBy breaking its rule, 403 an agent, or the desk in another project, 404 a project it does not know."
      ],
      "examples": [
-      "qits ideas create </dev/null",
+      "qits ideas create \u003c/dev/null",
       "echo '{\"project\":\"qits\",\"title\":\"Faster builds\"}' | qits ideas create",
       "jq -n --rawfile d idea.md '{project:\"qits\",title:\"Share the build cache\",description:$d}' | qits ideas create -o json"
      ],
@@ -4904,7 +4904,7 @@
       "Refusals: 400 a patch it does not take, 403 an agent, or the desk in another project, 404 an idea it does not know."
      ],
      "examples": [
-      "qits ideas update </dev/null",
+      "qits ideas update \u003c/dev/null",
       "echo '{\"title\":\"Share the build cache across runners\"}' | qits ideas --entity qits-i-12 update",
       "echo '{\"enabledBy\":null}' | qits ideas update --entity qits-i-12"
      ],
@@ -4987,7 +4987,7 @@
       "Refusals: 400 an empty html, 403 a caller that is not the pitch's agent, 404 a pitch it does not know, 409 an archived pitch, 413 html too large."
      ],
      "examples": [
-      "qits pitches add-version --pitch 6f1c0e2a-... </dev/null",
+      "qits pitches add-version --pitch 6f1c0e2a-... \u003c/dev/null",
       "jq -n --rawfile h board.html '{html:$h, note:\"Saved views under the filters\"}' | qits pitches add-version --pitch 6f1c0e2a-..."
      ],
      "operationId": "addPitchVersion",
@@ -5112,7 +5112,7 @@
       "Refusals: 400 a field it does not take or an empty html, 403 a caller that is not a named agent of the project, 404 a project or repository it does not know, 413 html too large."
      ],
      "examples": [
-      "qits pitches create </dev/null",
+      "qits pitches create \u003c/dev/null",
       "jq -n --rawfile h board.html '{project:\"qits\", repository:\"qits-landing-app\", route:\"/work\", screenshot:\"work/board-desktop-dark.html\", kind:\"DATA\", viewport:\"DESKTOP\", colorScheme:\"DARK\", manifestVersion:\"2026.1113.1\", title:\"A darker board header\", html:$h}' | qits pitches create"
      ],
      "operationId": "createPitch",
@@ -5687,7 +5687,7 @@
       "A window is OPEN (still collecting), OWED (closed, not yet delivered), SENT (typed into the desk, its turn not yet in the desk's transcript), QUEUED (behind a running turn), DELIVERED (the transcript shows its turn, at CONFIRMED), UNDELIVERED (typed and given a lone Enter, never taken: ISSUE names the issue filed for it), FAILED (never to be delivered) or REDUNDANT (nothing left to say).",
       "An idle desk is sent a window at once; while the desk works its window collects, and is sent when the desk's turn ends.",
       "Open to qits:agent as well as a person or admin agent: it reads but does not write.",
-      "The platform has one delivery desk, that of the project qits: its messages hold the triggers of every project, and a line about another project ends with [project <slug>].",
+      "The platform has one delivery desk, that of the project qits: its messages hold the triggers of every project, and a line about another project ends with [project \u003cslug\u003e].",
       "The table shows how many lines a message collected; -o json has each one."
      ],
      "examples": [
@@ -5820,7 +5820,7 @@
      "command": "projects refinements",
      "summary": "List a project's open refinement rooms, as the Refinement page does: the work item, its label, the room's status and its desk session's status.",
      "notes": [
-      "`qits work --entity <item> refinement` acts on one room."
+      "`qits work --entity \u003citem\u003e refinement` acts on one room."
      ],
      "examples": [
       "qits projects refinements --project qits",
@@ -5988,7 +5988,7 @@
      "examples": [
       "echo '{\"body\":\"I can reproduce it.\"}' | qits work --entity qits-100 comment create",
       "jq -n --rawfile b note.md '{body: $b}' | qits work comment create --entity qits-100 -o json",
-      "qits work --entity qits-100 comment create </dev/null"
+      "qits work --entity qits-100 comment create \u003c/dev/null"
      ],
      "operationId": "addWorkComment",
      "method": "POST",
@@ -6102,7 +6102,7 @@
      ],
      "examples": [
       "echo '{\"body\":\"Fixed in 2026.929.1.\"}' | qits work --entity qits-100 comment update --comment 8de195f1-631d-420a-893e-7baca2229be4",
-      "qits work --entity qits-100 comment update </dev/null"
+      "qits work --entity qits-100 comment update \u003c/dev/null"
      ],
      "operationId": "editWorkComment",
      "method": "PATCH",
@@ -6927,7 +6927,7 @@
      ],
      "examples": [
       "jq -n --arg d \"$(base64 -w0 shot.png)\" '{label:\"Screenshot\", source:\"PASTE\", dataBase64:$d}' | qits work --entity qits-100 refinement images add",
-      "qits work --entity qits-100 refinement images add </dev/null"
+      "qits work --entity qits-100 refinement images add \u003c/dev/null"
      ],
      "operationId": "addRefinementPromptAttachment",
      "method": "POST",
@@ -7084,7 +7084,7 @@
      ],
      "examples": [
       "jq -n --arg d \"$(base64 -w0 flow.png)\" '{label:\"Data flow\", source:\"SKETCH\", dataBase64:$d}' | qits work --entity qits-100 refinement images replace --image 3f0c...",
-      "qits work --entity qits-100 refinement images replace </dev/null"
+      "qits work --entity qits-100 refinement images replace \u003c/dev/null"
      ],
      "operationId": "replaceRefinementPromptAttachment",
      "method": "PUT",
@@ -7250,7 +7250,7 @@
      ],
      "examples": [
       "echo '{\"content\":\"{\\\"type\\\":\\\"doc\\\",\\\"content\\\":[]}\"}' | qits work --entity qits-100 refinement prompt save",
-      "qits work --entity qits-100 refinement prompt save </dev/null"
+      "qits work --entity qits-100 refinement prompt save \u003c/dev/null"
      ],
      "operationId": "saveRefinementPromptDraft",
      "method": "PUT",
@@ -7484,7 +7484,7 @@
       "Refusals: 400 a state it does not take, 403 your roles or another project, 404 an item it does not know, 409 a status move that belongs to `qits work status`, or an assignee that somebody else than the expected one holds, 503 the assignee could not be checked: try again."
      ],
      "examples": [
-      "qits work --entity qits-100 replace </dev/null",
+      "qits work --entity qits-100 replace \u003c/dev/null",
       "jq '.title = \"The log view stops at 64 KiB\"' item.json | qits work --entity qits-100 replace"
      ],
      "operationId": "putWork",
@@ -7497,6 +7497,16 @@
       "qits:desk-admin"
      ],
      "args": [
+      {
+       "key": "overwriteAssignee",
+       "in": "query",
+       "name": "overwriteAssignee",
+       "options": [
+        "--overwrite-assignee"
+       ],
+       "type": "boolean",
+       "description": "Give an item that somebody holds to somebody else, or to nobody, on purpose. Ask the holder first."
+      },
       {
        "key": "qualifiedId",
        "in": "path",
@@ -7558,7 +7568,7 @@
         ]
        },
        "expectedAssigneeId": {
-        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself.",
+        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself or sends overwriteAssignee.",
         "format": "uuid",
         "type": [
          "string",
@@ -7643,6 +7653,63 @@
      }
     },
     {
+     "command": "work schema",
+     "summary": "The JSON schema of what a write of a work item takes, for one type.",
+     "notes": [
+      "Each type has its own fields. `qits work details --entity \u003cid\u003e` shows an item's type."
+     ],
+     "examples": [
+      "qits work schema --archetype ticket --for update",
+      "qits work schema --archetype epic --for create"
+     ],
+     "operationId": "getWorkArchetypeSchema",
+     "method": "GET",
+     "path": "/projects/api/work/archetypes/{archetype}/schemas/{door}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "archetype",
+       "in": "path",
+       "name": "archetype",
+       "options": [
+        "--archetype"
+       ],
+       "type": "string",
+       "description": "The type of the item, in any case.",
+       "enum": [
+        "EPIC",
+        "TICKET",
+        "FEATURE",
+        "TASK",
+        "ISSUE"
+       ],
+       "required": true
+      },
+      {
+       "key": "door",
+       "in": "path",
+       "name": "door",
+       "options": [
+        "--for"
+       ],
+       "type": "string",
+       "description": "The write: create a new item, update some fields, or transition, which states the whole item (`qits work transition` and `qits work replace`).",
+       "enum": [
+        "create",
+        "update",
+        "transition"
+       ],
+       "required": true
+      }
+     ],
+     "answerType": "application/json"
+    },
+    {
      "command": "work unblock",
      "summary": "Unblock a ticket or an epic: say that what was in the way is gone and its phase can go on. Do it as soon as you know, whoever blocked it.",
      "notes": [
@@ -7704,6 +7771,240 @@
        "block.blocked",
        "block.blockSource",
        "block.blockReason"
+      ]
+     }
+    },
+    {
+     "command": "work update",
+     "summary": "Edit a work item's fields.",
+     "notes": [
+      "Reads a JSON merge patch on stdin and sends it unchanged: a property left out stays as it is, null clears it. Status and archetype are not edited here; see `qits work status` and `qits work transition`.",
+      "The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields.",
+      "The assignee is set with \"assignee\". When somebody holds the item, ask them first. Then add --overwrite-assignee to give it to somebody else, or to nobody with null.",
+      "needs is the whole list: it replaces what the item needed, and [] or null clears it.",
+      "Refusals: 400 a patch it does not take, 403 your roles or another project, 404 an item it does not know, 409 a field that the item's status freezes, or an assignee that somebody else holds, 503 the assignee could not be checked: try again."
+     ],
+     "examples": [
+      "qits work --entity qits-100 update \u003c/dev/null",
+      "echo '{\"title\":\"The log view stops at 64 KiB\"}' | qits work --entity qits-100 update",
+      "echo '{\"assignee\":\"dana\"}' | qits work update --entity qits-100",
+      "echo '{\"assignee\":null}' | qits work update --entity qits-100 --overwrite-assignee -o json",
+      "echo '{\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}' | qits work --entity qits-100 update"
+     ],
+     "operationId": "patchWork",
+     "method": "PATCH",
+     "path": "/projects/api/work/{qualifiedId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "overwriteAssignee",
+       "in": "query",
+       "name": "overwriteAssignee",
+       "options": [
+        "--overwrite-assignee"
+       ],
+       "type": "boolean",
+       "description": "Give an item that somebody holds to somebody else, or to nobody, on purpose. Ask the holder first."
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/merge-patch+json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "properties": {
+       "acceptanceCriteria": {
+        "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
+        "items": {
+         "type": "string"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "assignee": {
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent of the project; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "assigneeId": {
+        "description": "The holder by id instead of by name; goes with assigneeType.",
+        "format": "uuid",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "assigneeType": {
+        "description": "What assigneeId is the id of; goes with assigneeId.",
+        "enum": [
+         "USER",
+         "AGENT",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "description": {
+        "description": "The long-form Markdown body; null clears it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "errorIssue": {
+        "description": "A ticket's error issue: the qits-observability fingerprint (32 lower-case hex digits) it was made from; null clears it. Refused on every other archetype.",
+        "pattern": "^[0-9a-f]{32}$",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "expectedAssignee": {
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "expectedAssigneeId": {
+        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself or sends overwriteAssignee.",
+        "format": "uuid",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "impetus": {
+        "description": "A ticket's impetus; null clears it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "implementedAt": {
+        "description": "A feature's or task's implemented marker (ISO-8601 instant); null clears it. Moves only while the owning epic is READY_FOR_DEV or IMPLEMENTING. Setting it moves the item's status to IMPLEMENTED; clearing it takes an IMPLEMENTED item back to IMPLEMENTING (or READY_FOR_DEV when it was never marked implementing).",
+        "format": "date-time",
+        "type": [
+         "string",
+         "null"
+        ],
+        "x-qits-raw": true
+       },
+       "implementingAt": {
+        "description": "A feature's or task's implementing marker (ISO-8601 instant): when its implementation was started. Cannot be cleared. Moves only while the owning epic is READY_FOR_DEV or IMPLEMENTING, and moves the item's status to IMPLEMENTING when it is not already there or further. On a task it also stamps the task's feature the first time, and moves an epic still READY_FOR_DEV to IMPLEMENTING.",
+        "examples": [
+         "2022-03-10T16:15:50Z"
+        ],
+        "format": "date-time",
+        "type": "string",
+        "x-qits-raw": true
+       },
+       "inspiredBy": {
+        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "needs": {
+        "description": "What an epic, a ticket, a feature or a task waits for (qits-1903), the whole list: each entry a work item of the same project and the status it must reach. Editable at every status, outside every scope freeze; an empty array or null clears them. A transition never changes them.",
+        "items": {
+         "description": "This work waits until item reaches status: met once the item is at or past it on the walk; a DROPPED need is met by DROPPED alone.",
+         "properties": {
+          "item": {
+           "description": "The needed work item of the same project — an epic, a ticket, a feature or a task — by qualified id or UUID; never the item itself.",
+           "type": "string"
+          },
+          "status": {
+           "description": "REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE or DROPPED.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "item",
+          "status"
+         ],
+         "type": "object"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "priority": {
+        "description": "The ranking among siblings, on every archetype: higher sorts first; 0 by default, so a negative priority sorts below unranked work; then by number. Editable at every status but DONE and DROPPED (409), outside every scope freeze; null writes 0. PUT /projects/api/work/{qualifiedId}/priority ranks by drop instead.",
+        "format": "int32",
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "repositoryId": {
+        "description": "A task's repository, by name or id, in the task's project. Cannot be cleared.",
+        "type": "string"
+       },
+       "tags": {
+        "description": "The work's tags, on every archetype, the whole set: RESERVED_FOR_HUMAN marks work an agent cannot complete — a person does it and moves its status by hand, and no agent is dispatched onto it (say why in the description). CONDITION marks a condition other work waits for, not work of its own (say what closes it in the description); no agent is dispatched onto it. Editable at every status, outside every scope freeze; an empty array or null clears them. An unknown tag is a 400 naming the legal ones. A transition never changes them.",
+        "items": {
+         "enum": [
+          "RESERVED_FOR_HUMAN",
+          "CONDITION"
+         ],
+         "type": "string"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "ticketType": {
+        "description": "A ticket's type, BUG or IMPROVEMENT; MAINTENANCE marks a ticket the platform filed and will close itself, and retyping one away from it takes it over. Cannot be cleared.",
+        "type": "string"
+       },
+       "title": {
+        "description": "The label. Cannot be cleared.",
+        "type": "string"
+       }
+      },
+      "type": "object",
+      "x-qits-raw": true
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "archetype",
+       "status",
+       "outcome",
+       "blocked",
+       "unmetNeeds",
+       "tags",
+       "assignee",
+       "title",
+       "updatedAt"
       ]
      }
     }
@@ -8011,7 +8312,7 @@
         "--name"
        ],
        "type": "string",
-       "description": "The artifact as <groupId:artifactId>.",
+       "description": "The artifact as \u003cgroupId:artifactId\u003e.",
        "required": true
       },
       {
@@ -8254,11 +8555,11 @@
       "A request folds main and its branches into one commit, and the builds of that commit are its gate. States: PENDING (waiting for its builds), READY, RELEASED (the tag is cut, waiting on its remaining gates), FINALIZED (the tag is merged into main, done), REJECTED (a gating build was red), FAILED (the release itself failed), CONFLICTED (the branches do not merge), WITHDRAWN, OBSOLETE (a later request for the repository superseded this one before it finished).",
       "--request takes the id `list` shows (qits-ci-service-rr-12) in any case, the uuid or its start.",
       "A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push. Fix the branch and push; do not open a new request.",
-      "When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step <step id>`: it builds the same commit again. `steps --request <id> --state FAILED` finds the request's red steps, and `step <step id>` shows why one failed. Do not open a new request, and do not withdraw this one. A FAILED request that has not released tries the release again at the same fold with `rerun --phase PUBLISH`; the platform also retries it by itself.",
+      "When a red step was the platform's fault and not the code's (a flaked container, a registry that was down), run it again with `rerun-step \u003cstep id\u003e`: it builds the same commit again. `steps --request \u003cid\u003e --state FAILED` finds the request's red steps, and `step \u003cstep id\u003e` shows why one failed. Do not open a new request, and do not withdraw this one. A FAILED request that has not released tries the release again at the same fold with `rerun --phase PUBLISH`; the platform also retries it by itself.",
       "When one branch alone holds a shared request back (it conflicts, its check is red, it is not ready), move it with `move`: do not force-push it back to main, and do not hold the others. An agent whose own branch blocks a shared request moves it itself.",
       "`withdraw` is only for a request that must not ship: the change is wrong, or nobody wants it any more. WITHDRAWN is final.",
       "decline is not withdraw. A declined request goes REJECTED and comes back with the next push to one of its branches.",
-      "A release request carries a list of approval requirements, each naming the roles that may satisfy it: person, agent (an agent of the request's own project) or agent@<project slug>. -o json has them, with whether each is satisfied and by whom."
+      "A release request carries a list of approval requirements, each naming the roles that may satisfy it: person, agent (an agent of the request's own project) or agent@\u003cproject slug\u003e. -o json has them, with whether each is satisfied and by whom."
      ]
     },
     "release-request comments": {
@@ -8275,7 +8576,7 @@
    "commands": [
     {
      "command": "parity ignore",
-     "summary": "Ignore an unmatched parity entry, with a reason: the platform commits the exclusion to the release config (.config/qits/release.yml, contracts.mirror.excluded) of the app that lacks the operation, on the maintenance branch maintenance/automations/parity-ignore/<provider>/<operationId>, and puts that branch on the app's release request. The entry reads ignored once that request releases.",
+     "summary": "Ignore an unmatched parity entry, with a reason: the platform commits the exclusion to the release config (.config/qits/release.yml, contracts.mirror.excluded) of the app that lacks the operation, on the maintenance branch maintenance/automations/parity-ignore/\u003cprovider\u003e/\u003coperationId\u003e, and puts that branch on the app's release request. The entry reads ignored once that request releases.",
      "notes": [
       "Only a person holding qits:admin may ignore an entry: any other caller, every agent included, is refused with HTTP 403. An agent files a ticket instead, or asks a person.",
       "Asking again answers the ignore the first call made. An entry already ignored is HTTP 409."
@@ -8540,7 +8841,7 @@
       "The approval is given at one fold, the request's merged sha. With --kind sha, the default, it holds for that fold only: a push that folds the request again leaves it behind, and the new fold needs an approval of its own. With --kind request it carries to every later fold of the same request; the build and every other gate still run again on each fold. It prints the request that came back; -o json has its approval requirements.",
       "Give --sha to approve exactly the fold you read. Without it the approval is for whatever fold the request is on when it arrives.",
       "--kind request approves what the request will become, not only what you read: a later join, dependency bump or automation commit releases on it without anybody reading that fold. Give it only when that is what you mean.",
-      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project>, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each open requirement and the roles it admits.",
+      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@\u003cits project\u003e, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each open requirement and the roles it admits.",
       "HTTP 409 means the request is on another fold than the one sent (the message names the one it is on now), has no fold, has concluded or is being released, or every requirement at the fold is already satisfied. Read it again and judge the fold it is on."
      ],
      "examples": [
@@ -9474,7 +9775,7 @@
       "The platform puts the branch where it belongs: in the repository's active request (opened if there is none), or, while that request is frozen, in the one request queued behind it. The first line printed says where the branch went; the request follows.",
       "The soft feature freeze: an active request is frozen once it holds as many counted branches as the threshold. Counted are branches that name a work item (epics, tasks, tickets of any type, bug fixes included); main, maintenance/* and release/* never count. The threshold is the repository's .config/qits/release-requests.yml feature_freeze, else the project's .config/qits/project.yml release_requests.feature_freeze, else 3; 0 turns the freeze off.",
       "While the active request is frozen, ANY new branch (a feature, a bug fix, a maintenance bump) goes into the request queued behind it, opened if there is none. The queued request folds nothing and runs no gate until the active one has released or been withdrawn.",
-      "To put a branch into the frozen request anyway, name it: `join --request <its id>`.",
+      "To put a branch into the frozen request anyway, name it: `join --request \u003cits id\u003e`.",
       "A branch that is already on a request that has not released answers that request; it opens no second one. Check the id that comes back.",
       "On a project wrapper the answer can be a request somebody else opened. A red gate holds every branch on it.",
       "There is no summary to give: the request lists its items, one per branch somebody named, with the work item the branch names, and the people who asked for it.",
@@ -9566,7 +9867,7 @@
       "A decline holds for the fold it names only; there is no --kind. The request goes REJECTED and comes back by itself when one of its branches gets a new push, which makes a new fold to judge. It is not withdraw: WITHDRAWN is final. It prints the request that came back; -o json has its approval requirements.",
       "Give --sha to decline exactly the fold you read. Without it the decision is for whatever fold the request is on when it arrives.",
       "To stop a request for good, use `withdraw` instead.",
-      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project>, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each requirement it concerns and the roles it admits.",
+      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@\u003cits project\u003e, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each requirement it concerns and the roles it admits.",
       "HTTP 409 means the request is on another fold than the one sent (the message names the one it is on now), has no fold, has concluded or is being released, or its fold has no approval requirement at all. Read it again and judge the fold it is on."
      ],
      "examples": [
@@ -9847,7 +10148,7 @@
      "command": "release-request hold-deploy",
      "summary": "Hold a release request's deploy for a person's approval, or release the hold with --off.",
      "notes": [
-      "A held request is tagged and published as ever when it releases, but its deployment request at qits-deployments waits until somebody approves it there: `qits deployments requests approve --request <deployment request id>`. The hold is read when the request releases, so it may be switched while the request is PENDING, READY, REJECTED or CONFLICTED. Nothing is folded again and no state moves.",
+      "A held request is tagged and published as ever when it releases, but its deployment request at qits-deployments waits until somebody approves it there: `qits deployments requests approve --request \u003cdeployment request id\u003e`. The hold is read when the request releases, so it may be switched while the request is PENDING, READY, REJECTED or CONFLICTED. Nothing is folded again and no state moves.",
       "--reason says why, in one line of at most 120 characters. It is stored with the switch, and qits-deployments quotes it in the issue it files for the held deploy.",
       "The first line says whether the deploy is now held; the request follows, its `deploy hold` row naming who switched it last, when, and why.",
       "Without --request it takes the repository's one open request.",
@@ -10056,7 +10357,7 @@
       "Both come in the order the platform runs them: the requests with a running step, then the next ones in the scheduler's order, then the waiting ones, then the ended ones, newest first. queue says which, with the place among the next ones and the predicted end.",
       "placement is where an open request runs (its node) and what it waits for: MEMORY on a node, NODE, BUILDER, PREPARER, TURN, STEP, REQUEST, GATE, UPSTREAM, APPROVAL, BUILD, RELEASE, DEPLOY, PUSH or RETRY.",
       "With --repository it shows that repository's open requests only. Open means every state but FINALIZED, WITHDRAWN and OBSOLETE.",
-      "--state asks for other ones in both forms. The first column shows the request's id, <repository>-rr-<n>, which `join` and `withdraw` take. -o json also has its uuid (id); the commands take that too.",
+      "--state asks for other ones in both forms. The first column shows the request's id, \u003crepository\u003e-rr-\u003cn\u003e, which `join` and `withdraw` take. -o json also has its uuid (id); the commands take that too.",
       "-o json also has the soft feature freeze (featureFreeze): the counted branches, the threshold in force, and whether the request takes no more new branches.",
       "--last lists each repository's last release request instead, one per repository, as the Components page shows it: its open request, else its newest released one. With --repository it shows that repository's alone. It takes no --state."
      ],
@@ -10463,10 +10764,10 @@
      "command": "release-request regenerate",
      "summary": "Generate one release output again on an open release request: the entity diagram, the screenshot baselines, a CLI's tapes, the dependency bump, the estate pins, or the golden recordings (maven or npm).",
      "notes": [
-      "QA checks the entity diagram, the screenshot baselines and a CLI's tapes and fails when they are stale; it does not regenerate them. This command asks for the run. The automation commits the output to maintenance/automations/<kind>/<request id>, the request folds again with it, and QA then runs again. It prints the run's id; `qits release-request steps --request <id>` lists the steps it runs.",
+      "QA checks the entity diagram, the screenshot baselines and a CLI's tapes and fails when they are stale; it does not regenerate them. This command asks for the run. The automation commits the output to maintenance/automations/\u003ckind\u003e/\u003crequest id\u003e, the request folds again with it, and QA then runs again. It prints the run's id; `qits release-request steps --request \u003cid\u003e` lists the steps it runs.",
       "Without --request it takes the repository's one open request. A REJECTED request is open: a red QA is the usual reason to regenerate.",
-      "409 means a run of this kind is already active for the request, the request is not open or has no fold, or bumping is off. 404 means the platform knows no such kind or request. 503 means qits-maintenance cannot be reached; nothing ran. 504 means it was asked and did not answer in time; whether it ran is unknown, so check `qits maintenance automations --request <id>` before pressing again.",
-      "`qits maintenance automations --request <id>` shows each kind's state."
+      "409 means a run of this kind is already active for the request, the request is not open or has no fold, or bumping is off. 404 means the platform knows no such kind or request. 503 means qits-maintenance cannot be reached; nothing ran. 504 means it was asked and did not answer in time; whether it ran is unknown, so check `qits maintenance automations --request \u003cid\u003e` before pressing again.",
+      "`qits maintenance automations --request \u003cid\u003e` shows each kind's state."
      ],
      "examples": [
       "qits release-request --project qits --repository qits-landing-app regenerate --kind screenshot-baselines",
@@ -10732,7 +11033,7 @@
       "For a red step that was the platform's fault, not the code's: a flaked container, a registry that was down, a target that ran out of memory. To fix the code, push the branch instead: the request folds again and builds the new commit.",
       "On a FAILED request that has not released, its failed `checkout/release commit` step tries the release again at the same fold, as `rerun --phase PUBLISH` does: the request goes back to READY, and no version is stamped twice.",
       "HTTP 409 means the step's pipeline still runs, the step is of an older move of its worktree, or the request is queued or has ended.",
-      "The rerun's steps are new steps: `steps --request <id>` lists them."
+      "The rerun's steps are new steps: `steps --request \u003cid\u003e` lists them."
      ],
      "examples": [
       "qits release-request --project qits rerun-step 104"
@@ -10913,7 +11214,7 @@
       "-o json also counts the steps of each group the filters match, and has the usual duration and the predicted end of each step.",
       "--state takes groups (RUNNING, NEXT, WAITING, STOPPED, FINISHED, and LIVE for the first three) or step states (QUEUED, STARTING, LEASED, RUNNING, ENDING, SUCCEEDED, FAILED, SKIPPED, SUPERSEDED, OWED), comma separated.",
       "The order is the service's, kept as it came: nothing here sorts the rows again.",
-      "`qits release-request --project <p> step <id> --logs` shows a step's log; --follow follows a running one."
+      "`qits release-request --project \u003cp\u003e step \u003cid\u003e --logs` shows a step's log; --follow follows a running one."
      ],
      "examples": [
       "qits release-request --project qits steps",
@@ -11110,7 +11411,7 @@
      "summary": "Withdraw an open release request, so it does not ship.",
      "notes": [
       "WITHDRAWN is final: the request is not built or released again, and its branches are free. The next `create` for one of them opens a new request. It prints the request that came back.",
-      "Only for a request that must not ship. A gating build that was red because of the platform, not the code, runs again with `rerun-step <step id>`. A FAILED request that has not released tries its release again with `rerun --phase PUBLISH`. A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push.",
+      "Only for a request that must not ship. A gating build that was red because of the platform, not the code, runs again with `rerun-step \u003cstep id\u003e`. A FAILED request that has not released tries its release again with `rerun --phase PUBLISH`. A REJECTED or CONFLICTED request comes back by itself when one of its branches gets a new push.",
       "Without --reason the platform writes who withdrew it.",
       "A RELEASED, FINALIZED, WITHDRAWN or OBSOLETE request cannot be withdrawn (HTTP 409)."
      ],
@@ -11314,9 +11615,9 @@
     "targets docker": {
      "summary": "A target's own docker containers and volumes: list and inspect them, read a container's log (or a lease's own, by its id), run a command in one, stop or remove one, read the target's disk use, free its disk (gc), and read the target's audit trail.",
      "notes": [
-      "The runner answers only for resources it owns (named qits-system-runner-*, or labelled qits.system.runner=<targetId>); its own process container refuses exec, stop and rm.",
+      "The runner answers only for resources it owns (named qits-system-runner-*, or labelled qits.system.runner=\u003ctargetId\u003e); its own process container refuses exec, stop and rm.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin, which a person's token or the delivery desk's carries. qits:agent alone and qits:system are refused (HTTP 403) by design. df and gc also take qits:system.",
-      "Every call is a target_audit row (DOCKER_<op>), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back.",
+      "Every call is a target_audit row (DOCKER_\u003cop\u003e), written before it answers, refusals and timeouts included; `qits targets docker audit` reads them back.",
       "An inspect's environment and label values, and a log's or an exec's output, whose key looks like a secret are ***."
      ]
     },
@@ -11341,7 +11642,7 @@
     "targets runner-image": {
      "summary": "Pin one target's runner to an image of its own, instead of the version the service pins for every target. `set` names the image; `clear` returns the target to the service pin. A connected runner on another version is drained (no new leases) and told to upgrade to the image before the command answers; a target with no runner connected takes it at its runner's next hello. `qits targets show` shows the effective pin: its version, its image and its source, TARGET for the target's own image and SERVICE for the service pin.",
      "notes": [
-      "The image must be a tag of the runner's repository at the service pin's registry, <registry>/qits/qits-system-runner-go:<tag>."
+      "The image must be a tag of the runner's repository at the service pin's registry, \u003cregistry\u003e/qits/qits-system-runner-go:\u003ctag\u003e."
      ]
     },
     "targets work-volumes": {
@@ -13379,7 +13680,7 @@
      "command": "targets reset-mirror",
      "summary": "Reset one of a target's node mirror caches: its runner drops the cache (the git mirror's container and its state volume, or the node's artifacts or image cache) and, while that option is on, starts it again empty, git from a fresh clone. It is always available, whether the option is on or off and whether the target is connected or not: the service records the reset and its runner applies it asynchronously, at once when it is connected, else at its next ack. While the git mirror rebuilds, leases read from githost. --mirror artifacts deletes the node's artifacts cache: the next builds there fetch everything again from qits-artifacts and the upstream mirrors. --mirror images deletes the node's image cache: the next builds there fetch every base layer again from the registry and the platform's image mirror. Turning an option off keeps its cache; this is how to drop it.",
      "notes": [
-      "`qits targets show -o json` reads mirrorResets.<mirror>.generation, the reset asked for; the runner's nodeMirror health check reports the one it applied."
+      "`qits targets show -o json` reads mirrorResets.\u003cmirror\u003e.generation, the reset asked for; the runner's nodeMirror health check reports the one it applied."
      ],
      "examples": [
       "qits targets reset-mirror --target localhost --mirror git",
@@ -13506,7 +13807,7 @@
         "--image"
        ],
        "type": "string",
-       "description": "A full image reference of the Go runner's repository, <registry>/qits/qits-system-runner-go:<tag>, e.g. registry.qits.<domain>/qits/qits-system-runner-go:2026.1222.33227. A digest, another registry or another repository is refused, the archived Java runner's (qits-4294) included",
+       "description": "A full image reference of the Go runner's repository, \u003cregistry\u003e/qits/qits-system-runner-go:\u003ctag\u003e, e.g. registry.qits.\u003cdomain\u003e/qits/qits-system-runner-go:2026.1222.33227. A digest, another registry or another repository is refused, the archived Java runner's (qits-4294) included",
        "required": true
       },
       {
@@ -14129,14 +14430,14 @@
      "command": "toggles set-rules",
      "summary": "Replace one toggle's ordered rules.",
      "notes": [
-      "Reads {\"version\":<n>,\"rules\":[...]} on stdin and sends it unchanged. version is the toggle's version as it was read; a rule is {\"kind\":\"USER\"|\"TIME\"|\"STATIC\",\"value\":true|false,\"userSubjects\":[...],\"afterInstant\":\"<instant>\"}, and exactly one STATIC rule comes last. Prints the toggle as it is now, with its new version.",
-      "To edit the rules as they are, start from `qits toggles show <slug> -o json | jq '{version, rules}' > rules.json`: it prints version and rules in the shape set-rules takes.",
+      "Reads {\"version\":\u003cn\u003e,\"rules\":[...]} on stdin and sends it unchanged. version is the toggle's version as it was read; a rule is {\"kind\":\"USER\"|\"TIME\"|\"STATIC\",\"value\":true|false,\"userSubjects\":[...],\"afterInstant\":\"\u003cinstant\u003e\"}, and exactly one STATIC rule comes last. Prints the toggle as it is now, with its new version.",
+      "To edit the rules as they are, start from `qits toggles show \u003cslug\u003e -o json | jq '{version, rules}' \u003e rules.json`: it prints version and rules in the shape set-rules takes.",
       "A USER rule's userSubjects are bearer subjects: a person's is their subject id, which `qits users subjects` lists; an agent's is its tok-... id.",
       "Refusals: 400 rules the service does not take (it names the rule's position) or an unknown slug, 403 a caller without qits:admin or qits:desk-admin, 409 the rules changed since that version was read: show the toggle again and resend with its version."
      ],
      "examples": [
-      "qits toggles set-rules toggles-smoke </dev/null",
-      "qits toggles set-rules toggles-smoke < rules.json",
+      "qits toggles set-rules toggles-smoke \u003c/dev/null",
+      "qits toggles set-rules toggles-smoke \u003c rules.json",
       "echo '{\"version\":3,\"rules\":[{\"kind\":\"STATIC\",\"value\":true}]}' | qits toggles set-rules toggles-smoke"
      ],
      "operationId": "putToggleRules",
@@ -14884,7 +15185,7 @@
      "command": "agents sessions",
      "summary": "The agent's harness sessions, oldest first: a removed agent's too. Each with when it started and ended, its messages and its subagents.",
      "notes": [
-      "`qits agents transcript <agent> <session>` reads one of them.",
+      "`qits agents transcript \u003cagent\u003e \u003csession\u003e` reads one of them.",
       "qits:admin, qits:admin-agent, qits:system and the platform's delivery desk read any agent's; qits:agent and every other desk only those of their own project (else HTTP 403)."
      ],
      "examples": [
@@ -15049,7 +15350,7 @@
       "A target already reached answers at once: MATCHED, exit 0. A branch already FAILED or CONFLICTED is old news: the wait stays open for the next outcome.",
       "A wait that can never fire is refused (exit 1, HTTP 409 WAIT_BROKEN) and the message says why.",
       "Give the branch's whole name, as you pushed it: the wait matches it exactly.",
-      "For a project's long-running agent the wait is held for the item that ticket/<id> or epic/<id> names, unless --work names another.",
+      "For a project's long-running agent the wait is held for the item that ticket/\u003cid\u003e or epic/\u003cid\u003e names, unless --work names another.",
       "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
      ],
      "examples": [
@@ -15109,7 +15410,7 @@
         "--label"
        ],
        "type": "string",
-       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on <label>`. Default: a text made from what the wait is on."
+       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on \u003clabel\u003e`. Default: a text made from what the wait is on."
       },
       {
        "key": "body.project",
@@ -15166,7 +15467,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the \u003cid\u003e of a `branch` ticket/\u003cid\u003e or epic/\u003cid\u003e. Another agent may name one, and has no default. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -15413,7 +15714,7 @@
         "--label"
        ],
        "type": "string",
-       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on <label>`. Default: a text made from what the wait is on."
+       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on \u003clabel\u003e`. Default: a text made from what the wait is on."
       },
       {
        "key": "body.timeout",
@@ -15433,7 +15734,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the \u003cid\u003e of a `branch` ticket/\u003cid\u003e or epic/\u003cid\u003e. Another agent may name one, and has no default. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -15516,7 +15817,7 @@
         "--label"
        ],
        "type": "string",
-       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on <label>`. Default: a text made from what the wait is on."
+       "description": "What the holder waits on, in a few words: the platform shows it as `waiting on \u003clabel\u003e`. Default: a text made from what the wait is on."
       },
       {
        "key": "body.statuses",
@@ -15548,7 +15849,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the \u003cid\u003e of a `branch` ticket/\u003cid\u003e or epic/\u003cid\u003e. Another agent may name one, and has no default. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -15570,7 +15871,7 @@
      "command": "workspaces active-process",
      "summary": "The technical process starting a slot's container, if one is live.",
      "notes": [
-      "Its log is `qits workspaces log <process id>`.",
+      "Its log is `qits workspaces log \u003cprocess id\u003e`.",
       "Any credential may read it, qits:agent included."
      ],
      "examples": [
@@ -15940,7 +16241,7 @@
      "summary": "Replace a slot's container with a new one.",
      "notes": [
       "Recreate on a slot's page.",
-      "`qits workspaces log <process id>` follows the start.",
+      "`qits workspaces log \u003cprocess id\u003e` follows the start.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
       "Refused (HTTP 400) unless the service can prove the working tree clean: commit or discard the changes, and have the daemon connected, first. A target that is not available is HTTP 409."
      ],
@@ -15982,7 +16283,7 @@
      "command": "workspaces show",
      "summary": "One workspace slot: its container (and its error), placement and daemon. The status strip of a slot's page.",
      "notes": [
-      "`qits agents list --workspace <n>` lists the agents placed in it.",
+      "`qits agents list --workspace \u003cn\u003e` lists the agents placed in it.",
       "Any credential may read it, qits:agent included."
      ],
      "examples": [
@@ -16033,7 +16334,7 @@
      "summary": "Bring a slot's container up, or join the start already running.",
      "notes": [
       "Start on a slot's page.",
-      "`qits workspaces log <process id>` follows the start.",
+      "`qits workspaces log \u003cprocess id\u003e` follows the start.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
       "A slot on a target that is not available is refused: HTTP 409."
      ],

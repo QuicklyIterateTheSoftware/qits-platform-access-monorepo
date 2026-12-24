@@ -51,7 +51,7 @@ func TestWhatTheAgentWaitsFor(t *testing.T) {
 			t.Errorf("%d opens: %v", i, a.head.opens(one))
 		}
 	}
-	a.head.toggle(waitTile, false)
+	a.head.toggle(waitTile)
 	lines := strings.Join(a.head.render(100, 40), "\n")
 	if !strings.Contains(lines, "F5 7 waits") || !strings.Contains(lines, "step 272392") || strings.Contains(lines, "q closes qits") {
 		t.Error(lines)

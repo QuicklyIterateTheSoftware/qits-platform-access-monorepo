@@ -211,16 +211,31 @@ func refusal(method string, address *url.URL, response *http.Response, body []by
 	if said != "" {
 		message += ": " + said
 	}
+	code := serviceCode(body)
+	if said != "" && (code == AssigneeChanged || code == AssigneeHeld) {
+		message = said // whole sentences, with what to do
+	}
 	if to := response.Header.Get("Location"); to != "" && status >= 300 && status < 400 {
 		message += " (a redirect to " + to + ")"
 	}
-	return &failure.Error{Message: message, Exit: failure.Failed, Status: status, Code: serviceCode(body)}
+	return &failure.Error{Message: message, Exit: failure.Failed, Status: status, Code: code}
 }
 
-// serviceCode is the code field of a refusal.
+// The projects service's words for a write that would take an item from its
+// holder: the holder it states is another one, or it states none.
+const (
+	AssigneeChanged = "ASSIGNEE_CHANGED"
+	AssigneeHeld    = "ASSIGNEE_HELD"
+)
+
+// serviceCode is the service's own word for a refusal: the code field, or one
+// of the words above, which that service puts into error.
 func serviceCode(raw []byte) string {
-	var body struct{ Code string }
+	var body struct{ Code, Error string }
 	_ = json.Unmarshal(raw, &body) // none, or no text
+	if body.Code == "" && (body.Error == AssigneeChanged || body.Error == AssigneeHeld) {
+		return body.Error
+	}
 	return body.Code
 }
 

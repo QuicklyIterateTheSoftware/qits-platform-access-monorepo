@@ -151,7 +151,7 @@ func (p *progress) text() (over []string, now string) {
 func (a *agent) open(ctx context.Context, want placed, news string, list bool) {
 	c := a.crew
 	if c.at.ID == want.ID && !c.over && (want.ID != "" || c.opening) { // it is shown, or on its way
-		a.head.open, a.head.focused = noTile, false
+		a.head.open = noTile
 		return
 	}
 	if c.leave != nil {
@@ -204,7 +204,7 @@ func (a *agent) refused(err error) {
 	}
 	a.wait.fail(err)
 	if a.head.open != agentTile && a.head.open != placeTile {
-		a.head.open, a.head.focused = placeTile, true
+		a.head.open = placeTile
 		if len(a.head.crew) > 0 {
 			a.head.open, a.head.selected = agentTile, max(0, a.head.number-1)
 		}

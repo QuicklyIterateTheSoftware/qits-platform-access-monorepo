@@ -188,7 +188,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 			if !c.others() {
 				return true
 			}
-			c.over, a.head.open, a.head.focused = true, agentTile, true
+			c.over, a.head.open = true, agentTile
 		}
 		c.look(ctx)
 		return false
@@ -224,7 +224,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		a.open(ctx, c.agents[next], news, false)
 	} else if len(c.places) == 0 && len(c.agents) == 0 {
 		return true
-	} else if a.head.open, a.head.focused = placeTile, true; len(c.agents) > 0 {
+	} else if a.head.open = placeTile; len(c.agents) > 0 {
 		a.head.open = agentTile
 	}
 	c.look(ctx)

@@ -272,10 +272,10 @@ func (a *agent) turn(next opened) {
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)
 	a.gather(c.all, false)
-	if before.pending && before.focused { // the person is about to choose another one
-		a.head.open, a.head.focused, a.head.selected = before.open, true, before.selected
+	if before.pending && before.open != noTile { // the person is about to choose another one
+		a.head.open, a.head.selected = before.open, before.selected
 	} else if next.list && len(c.agents) > 1 {
-		a.head.toggle(agentTile, true)
+		a.head.toggle(agentTile)
 		a.head.selected = max(0, a.head.number-1)
 	}
 	a.head.render(a.width, a.height)
@@ -300,7 +300,7 @@ func (a *agent) ended(ctx context.Context) {
 	if c.term.failure != nil {
 		a.head.news = safetext.Line(c.term.failure.Error()) + " "
 	}
-	a.head.open, a.head.focused = placeTile, true
+	a.head.open = placeTile
 	if c.w != nil {
 		a.head.open = agentTile
 	}
@@ -416,7 +416,7 @@ func digit(raw []byte) int {
 
 // showCrew opens the list of the agents, or closes it.
 func (a *agent) showCrew(ctx context.Context) {
-	a.head.toggle(agentTile, true)
+	a.head.toggle(agentTile)
 	if a.head.open == agentTile {
 		a.head.selected = max(0, a.head.number-1)
 		a.crew.look(ctx)
@@ -503,7 +503,7 @@ func (a *agent) arrange() {
 
 // showPlaces opens the list of the workspaces, or closes it.
 func (a *agent) showPlaces(ctx context.Context) {
-	a.head.toggle(placeTile, true)
+	a.head.toggle(placeTile)
 	if a.head.open == placeTile {
 		a.head.selected = max(0, slices.IndexFunc(a.crew.places, func(p place) bool { return p.id == a.crew.at.Workspace }))
 		a.crew.look(ctx)
