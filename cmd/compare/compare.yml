@@ -89,7 +89,7 @@ allowed:
     why: Java says this on stdout, before the schema
     ticket: qits-4393
   - command: projects
-    is: '(request: Go \S+ /projects/api/projects/.*, Java GET /projects/api/projects( \+ .*)?|exit: Go [01] after .* Java 2 after GET /projects/api/projects «No project has .*)'
+    is: '(request: Go \S+ /projects/(api/projects|container)/.*, Java GET /projects/api/projects( \+ .*)?|exit: Go [01] after .* Java 2 after GET /projects/api/projects «No project has .*)'
     why: the service takes a project's slug or name and answers 404 for one it does not know
     ticket: qits-4393
   - command: work refinement

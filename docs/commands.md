@@ -87,7 +87,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 ## projects
 
-`--project` takes a slug, name or id, and so do the routes. Only the container's route, of `projects agent-sessions`, takes the id alone.
+`--project` takes a slug, name or id, and so do the routes. Only the container's route, of `projects agent-sessions`, takes no name.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
@@ -101,7 +101,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `projects agents answer` | `GET /projects/api/projects/{projectId}/agents/{name}/last-answer` | - | none | no | table: fields, then the text | read | generated | - |
 | `projects refinements` | `GET /projects/api/projects/{projectId}/refinements` | - | none | no | - | read | generated | - |
 | `projects agent-capabilities` | `GET /projects/api/agent-capabilities` | - | none | no | table: models joined in one cell | read | generated | - |
-| `projects agent-sessions` | (project) `GET /projects/container/{projectId}/agent-sessions` | - | none | no | table: a tree of sessions and sub-agents flattened to rows | read | hand-written | until change S: the route takes slug and name as well as id. It is in qits-workspace-godaemon/docs/openapi.yml, without an answer schema: the generator must read that spec too, and table columns need the schema. A flat table needs flat rows from the service |
+| `projects agent-sessions` | `GET /projects/container/{project}/agent-sessions` | - | none | no | table: a tree of sessions and sub-agents flattened to rows | read | hand-written | its route is in qits-workspace-godaemon/docs/openapi.yml, without an answer schema: the generator must read that spec too, and table columns need the schema. A flat table needs flat rows from the service |
 | `projects reconcile` | `POST /projects/api/projects/{projectId}/reconcile` | - | none | no | - | write | generated | - |
 
 ## repositories
