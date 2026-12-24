@@ -24,7 +24,8 @@ const (
 
 func TestDeclare(t *testing.T) {
 	w := clitest.New(t, Commands, "POST /workspaces/api/agents/a/waits", open, "POST "+project, open, "POST /workspaces/api/desks/qits/waits", open,
-		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits","name":"Platform"}}]}`)
+		"GET /projects/api/projects", `{"entries":[{"project":{"slug":"qits","name":"Platform"}}]}`,
+		"GET /projects/api/projects/0a1b2c3d-0000-0000-0000-000000000001", `{"project":{"slug":"qits"}}`)
 	for _, c := range []struct {
 		line string
 		body string // of the last request
@@ -32,7 +33,7 @@ func TestDeclare(t *testing.T) {
 	}{
 		{"wait --agent a --event X --when a=1,2 --when !b --timeout 90m", `{"selection":{"event":"X","when":[[{"path":"a","op":"exact","value":"1,2"}],[{"path":"b","op":"exists","value":false}]]},"timeout":"PT1H30M"}`, `when     a="b c" !d e? g^="\"" h odd i`},
 		{"wait --desk qits --event X", `{"selection":{"event":"X","when":[]}}`, "End your turn now"},
-		{"wait --desk p1 --after 1h", `{"timeout":"PT1H"}`, "when the time comes"},
+		{"wait --desk 0a1b2c3d-0000-0000-0000-000000000001 --after 1h", `{"timeout":"PT1H"}`, "when the time comes"},
 		{"wait --desk Platform --after 1h", `{"timeout":"PT1H"}`, "when the time comes"},
 		{"wait --event X --work qits-1", `{"selection":{"event":"X","when":[]},"work":"qits-1"}`, "Wait w-1: OPEN"},
 		{"wait --agent a --event X --work qits-1", `{"selection":{"event":"X","when":[]},"work":"qits-1"}`, "  work     qits-1"},

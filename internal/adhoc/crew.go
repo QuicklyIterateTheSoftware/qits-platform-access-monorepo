@@ -209,7 +209,7 @@ func (l *local) sourceOf(ctx context.Context, at placed, before source) (source,
 		project = cmp.Or(before.slug, "qits")
 	}
 	from := before
-	if project != before.slug || before.project == "" {
+	if project != before.slug {
 		var err error
 		if from, err = prepare(ctx, l.call, at.Name, project); err != nil {
 			return from, err

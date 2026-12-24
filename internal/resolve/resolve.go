@@ -7,6 +7,8 @@ package resolve
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -31,60 +33,53 @@ func Optional(arg index.Arg) index.Arg {
 	return arg
 }
 
-// Project is the project with this id, slug or name.
-func Project(ctx context.Context, p *platform.Platform, wanted string) (*answer.Value, error) {
+// Project is the slug of the project with this id, slug or name.
+func Project(ctx context.Context, p *platform.Platform, wanted string) (string, error) {
 	if wanted = strings.TrimSpace(wanted); wanted == "" {
-		return nil, failure.Usagef("Name the project: --project <id, slug or name>.")
+		return "", failure.Usagef("Name the project: --project <id, slug or name>.")
 	}
 	all, err := answer.Get(ctx, p, "projects", "/projects/api/projects")
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	var found []*answer.Value
-	var known []string
+	var found, known []string
 	for _, entry := range all.Items("entries") {
-		project := entry.At("project")
-		if !project.Object() {
+		slug := entry.Text("project.slug")
+		if slug == "" {
 			continue
 		}
-		known = append(known, Label(project))
-		if names(project, wanted, "id", "slug", "name") {
-			found = append(found, project)
+		known = append(known, slug)
+		if names(entry.At("project"), wanted, "slug", "name") {
+			found = append(found, slug)
+		}
+	}
+	if len(found) == 0 && IsUUID(wanted) { // the service knows its ids
+		one, err := answer.Get(ctx, p, "projects", answer.Path("/projects/api/projects/{}", wanted))
+		var refused *failure.Error
+		if err != nil && (!errors.As(err, &refused) || refused.Status != http.StatusNotFound) {
+			return "", err
+		}
+		if slug := one.Text("project.slug"); slug != "" {
+			return slug, nil
 		}
 	}
 	switch {
 	case len(found) == 1:
 		return found[0], nil
 	case len(found) > 1:
-		return nil, failure.Usagef("'%s' names more than one project: %s. Name it by id.", wanted, withIDs(found, Label))
+		return "", failure.Usagef("'%s' names more than one project: %s. Name it by its slug.", wanted, strings.Join(found, ", "))
 	case len(known) == 0:
-		return nil, failure.Usagef("No project has the id, slug or name '%s'. There are no projects.", wanted)
+		return "", failure.Usagef("No project has the id, slug or name '%s'. There are no projects.", wanted)
 	}
-	return nil, failure.Usagef("No project has the id, slug or name '%s'. Projects: %s.", wanted, strings.Join(known, ", "))
+	return "", failure.Usagef("No project has the id, slug or name '%s'. Projects: %s.", wanted, strings.Join(known, ", "))
 }
 
-// Label is the project's slug, else its name.
-func Label(project *answer.Value) string {
-	if slug := project.Text("slug"); slug != "" {
-		return slug
-	}
-	return project.Text("name")
-}
-
-// Address is what a service finds the project by: its slug, else its id.
-func Address(project *answer.Value) string {
-	if slug := project.Text("slug"); slug != "" {
-		return slug
-	}
-	return project.Text("id")
-}
-
-// Repository is the project's repository with this id or name.
-func Repository(ctx context.Context, p *platform.Platform, project *answer.Value, wanted string) (*answer.Value, error) {
+// Repository is the repository with this id or name. project is a slug.
+func Repository(ctx context.Context, p *platform.Platform, project, wanted string) (*answer.Value, error) {
 	if wanted = strings.TrimSpace(wanted); wanted == "" {
 		return nil, noRepository
 	}
-	all, err := answer.Get(ctx, p, "githost", answer.Path("/githost/api/projects/{}/repositories", Address(project)))
+	all, err := answer.Get(ctx, p, "githost", answer.Path("/githost/api/projects/{}/repositories", project))
 	if err != nil {
 		return nil, err
 	}
@@ -94,28 +89,26 @@ func Repository(ctx context.Context, p *platform.Platform, project *answer.Value
 			found = append(found, repository)
 		}
 	}
-	label := Label(project)
 	switch len(found) {
 	case 1:
 		return found[0], nil
 	case 0:
 		return nil, failure.Usagef("Project %s has no repository with the id or name '%s'. `qits repositories --project %s list`"+
-			" shows them. The githost lists a repository up to a minute after it is made.", label, wanted, label)
+			" shows them. The githost lists a repository up to a minute after it is made.", project, wanted, project)
 	}
-	return nil, failure.Usagef("'%s' names more than one repository of project %s: %s. Name it by id.", wanted, label,
-		withIDs(found, func(r *answer.Value) string { return r.Text("name") }))
+	return nil, failure.Usagef("'%s' names more than one repository of project %s: %s. Name it by id.", wanted, project, withIDs(found))
 }
 
 var noRepository = failure.Usagef("Name the repository: --repository <id or name>.")
 
-// Both are the project and its repository. It asks nothing when one is not named.
-func Both(ctx context.Context, p *platform.Platform, project, repository string) (*answer.Value, *answer.Value, error) {
+// Both are the slug of the project and its repository. It asks nothing when one is not named.
+func Both(ctx context.Context, p *platform.Platform, project, repository string) (string, *answer.Value, error) {
 	if strings.TrimSpace(project) != "" && strings.TrimSpace(repository) == "" {
-		return nil, nil, noRepository
+		return "", nil, noRepository
 	}
 	in, err := Project(ctx, p, project)
 	if err != nil {
-		return nil, nil, err
+		return "", nil, err
 	}
 	found, err := Repository(ctx, p, in, repository)
 	return in, found, err
@@ -125,10 +118,10 @@ func names(v *answer.Value, wanted string, fields ...string) bool {
 	return slices.ContainsFunc(fields, func(field string) bool { return v.Text(field) == wanted })
 }
 
-func withIDs(found []*answer.Value, label func(*answer.Value) string) string {
+func withIDs(found []*answer.Value) string {
 	var out []string
 	for _, v := range found {
-		out = append(out, label(v)+" (id "+v.Text("id")+")")
+		out = append(out, v.Text("name")+" (id "+v.Text("id")+")")
 	}
 	return strings.Join(out, ", ")
 }

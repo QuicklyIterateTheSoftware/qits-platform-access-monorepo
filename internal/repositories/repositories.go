@@ -32,7 +32,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		if err != nil {
 			return err
 		}
-		path, field, slug = answer.Path("/githost/api/projects/{}/repositories", resolve.Address(found)), "entries", resolve.Label(found)
+		path, field, slug = answer.Path("/githost/api/projects/{}/repositories", found), "entries", found
 	}
 	all, err := get(ctx, call, path)
 	if err != nil {

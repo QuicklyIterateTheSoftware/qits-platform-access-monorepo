@@ -32,11 +32,10 @@ func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
 	case agent != "" && desk != "":
 		return owner{}, failure.Usagef("--agent and --desk are mutually exclusive: a wait belongs to one agent or one project's desk, never both.")
 	case desk != "":
-		project, err := resolve.Project(ctx, call.Platform, desk)
-		if err != nil {
+		var err error
+		if desk, err = resolve.Project(ctx, call.Platform, desk); err != nil {
 			return owner{}, err
 		}
-		desk = resolve.Address(project)
 	case agent == "":
 		agent, desk = caller(call.Platform)
 	}

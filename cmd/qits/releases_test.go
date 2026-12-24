@@ -68,7 +68,7 @@ func play(t *testing.T, binary string) {
 		t.Run(s.name, func(t *testing.T) {
 			t.Parallel()
 			services := testkit.NewServices(t, append([]string{
-				"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`,
+				"GET /projects/api/projects", `{"entries":[{"project":{"slug":"qits"}}]}`,
 				"GET /githost/api/projects/qits/repositories", `{"wrapper":{"repositoryName":"ci"},"entries":[{"repository":{"id":"r1","name":"ci","backupUrl":"https://github.com/o/ci"}}]}`,
 			}, s.answers...)...)
 			services.Handle("/githost/api/repositories/r1/remote-login", func(c *websocket.Conn) {
