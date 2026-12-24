@@ -13,10 +13,10 @@ import (
 
 const (
 	inP = "/release/api/projects/qits"
-	log = "GET /release/api/repositories/r1/release-requests/q/steps/7/log"
+	log = "GET /release/api/repositories/-/release-requests/-/steps/7/log"
 )
 
-const aStep = `{"step":{"id":7,"repoId":"r1","requestId":"q","requestQualifiedId":"ci-rr-2","phase":"QA","step":"build"`
+const aStep = `{"step":{"id":7,"repository":"ci","projectSlug":"qits","requestQualifiedId":"ci-rr-2","phase":"QA","step":"build"`
 
 func init() { time.Local = time.UTC }
 
@@ -63,9 +63,9 @@ func TestComments(t *testing.T) {
 
 func TestStep(t *testing.T) {
 	const at, of = "GET " + inP + "/steps/7", "release-request step 7 --project qits"
-	w := world(t, at, aStep+`,"state":"FAILED","exitCode":1,"targetId":"t","targetName":"big","oomKilled":true,"generation":2,"worktreeKind":"FOLD","memoryMb":5}}`,
+	w := world(t, at, aStep+`,"state":"FAILED","exitCode":1,"targetName":"big","oomKilled":true,"generation":2,"worktreeKind":"FOLD","memoryMb":5}}`,
 		log, `{"text":"one\n\u001b[1mtwo\r\n","source":"STORED","truncated":true,"next":"c2"}`, log+"?after=c2", `{"text":"three\n\n","source":"STORED"}`)
-	w.Want("", of, 0, "Step 7  QA/build", "killed for memory  yes", "big (t)", "0/5 (held/asked)", "FOLD (move 2)", "--- its last 3 lines ---\none\ntwo\nthree\n", "step 7 --logs")
+	w.Want("", of, 0, "Step 7  QA/build", "killed for memory  yes", "target             big\n", "0/5 (held/asked)", "FOLD (move 2)", "--- its last 3 lines ---\none\ntwo\nthree\n", "step 7 --logs")
 	w.Want("", of+" --logs", 0, "--- log of step 7 ---\none\ntwo\nthree\n\n--- the log, as kept")
 	w.Want("", of+" --logs -o json", 0, `"log" : {`, `"text" : "one\n\u001B[1mtwo\r\nthree\n\n"`, `"cut" : false`)
 	w.Want("", "release-request step 07x --project qits", 2, "A step id is a whole number", "'07x' is not one")
