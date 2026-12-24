@@ -11,7 +11,7 @@
   id          00000000-0000-4000-8000-000000000002
   title       A calmer board header
   agent       ui-builder
-  repository  contract-app (00000000-0000-4000-8000-000000000004)
+  repository  contract-app
   route       /work
   screenshot  work/board-desktop-light.html
   freeze      DATA, DESKTOP, LIGHT, manifest 2026.1113.1
