@@ -1,26 +1,25 @@
 // Package projects is `qits projects agent-sessions`. The daemon of the
-// project's container answers it, and its route takes the project's slug or id.
+// project's container answers it, and its route takes the project's id only.
 package projects
 
 import (
 	"context"
 	"net/http"
-	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 )
 
 // agentSessions shows the desk container's sessions: each one, its
 // sub-agents, then the sessions forked from it.
 func agentSessions(ctx context.Context, call *handwritten.Call) error {
-	project := strings.TrimSpace(call.Text("project"))
-	if project == "" {
-		return failure.Usagef("Name the project: --project <slug or id>.")
+	project, err := resolve.Project(ctx, call.Platform, call.Text("project"))
+	if err != nil {
+		return err
 	}
-	v, err := rest.Send(ctx, call, http.MethodGet, "projects", answer.Path("/projects/container/{}/agent-sessions", project), nil)
+	v, err := rest.Send(ctx, call, http.MethodGet, "projects", answer.Path("/projects/container/{}/agent-sessions", project.Text("id")), nil)
 	if err != nil {
 		return err
 	}
