@@ -18,9 +18,11 @@ import (
 type pending struct {
 	idle
 	title string
+	foot  string // what goes on meanwhile
 
 	mu     sync.Mutex
 	step   string
+	detail string // of a step that tells how far it is
 	since  time.Time
 	shows  *progress // once the container works on it
 	at     placed    // a new agent, as soon as it has a name
@@ -47,7 +49,7 @@ func (p *pending) says(step string) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.step, p.since = step, time.Now()
+	p.step, p.detail, p.since = step, "", time.Now()
 }
 
 // watch shows what the container does for the agent. The end stops that.
@@ -130,8 +132,11 @@ func (p *pending) picture(width, height int) string {
 			}
 		}
 		add("", now)
+		if p.detail != "" && p.shows == nil {
+			add(faint, p.detail)
+		}
 		add("", "")
-		add(faint, "The other agents go on working. F3 shows them, F4 the other workspaces.")
+		add(faint, cmp.Or(p.foot, "The other agents go on working. F3 shows them, F4 the other workspaces."))
 	}
 	return "\x1b[?25l\x1b[m\x1b[2J\x1b[H" + strings.Join(lines[:min(len(lines), height)], "\r\n")
 }
@@ -154,29 +159,40 @@ func (a *agent) open(ctx context.Context, want placed, news string, list bool) {
 		a.head.open = noTile
 		return
 	}
-	if c.leave != nil {
-		c.leave()
-	}
 	w, from, show := c.w, a.source, &pending{title: pendingTitle(want), since: time.Now()}
-	c.try++
-	try := c.try
 	if want.ID == "" {
 		want.Host = c.at.Host
 	}
+	a.leave(ctx, want, news, show, func() opened {
+		next := c.ready(ctx, w, want, from, show)
+		next.list = list
+		return next
+	})
+	if want.ID == "" {
+		a.head.number = len(c.agents) + 1
+	}
+}
+
+// leave shows the pending screen instead of the agent, until ready says what
+// comes next.
+func (a *agent) leave(ctx context.Context, want placed, news string, show *pending, ready func() opened) {
+	c := a.crew
+	if c.leave != nil {
+		c.leave()
+	}
+	c.try++
+	try := c.try
 	c.at, c.opening, c.over, a.wait = want, true, false, show
-	if w != nil && w.id != want.Workspace {
+	if c.w != nil && c.w.id != want.Workspace {
 		c.w = nil
 	}
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
 	a.head = head{name: cmp.Or(want.Name, "new agent"), admin: want.Admin, landing: a.head.landing, login: a.head.login, news: news, pending: true}
 	a.gather(c.all, false)
-	if want.ID == "" {
-		a.head.number = len(c.agents) + 1
-	}
 	go func() {
-		next := c.ready(ctx, w, want, from, show)
-		next.try, next.list = try, list
+		next := ready()
+		next.try = try
 		select {
 		case c.opens <- next:
 		case <-ctx.Done():
@@ -209,4 +225,14 @@ func (a *agent) refused(err error) {
 			a.head.open, a.head.selected = agentTile, max(0, a.head.number-1)
 		}
 	}
+}
+
+// tells is how far the step is.
+func (p *pending) tells(detail string) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.detail = safetext.Line(detail)
 }

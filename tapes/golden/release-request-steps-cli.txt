@@ -2,23 +2,23 @@
   # a project with steps running, next and waiting
   $ qits release-request steps --project 00000000-0000-4000-8000-000000000001
   ID   REQUEST QUALIFI…  REPOSITORY  PHASE     STEP        STATE      ATTEMPT  EXIT CODE  TARGET NAME  MEMORY MB
-  312  csa-rr-2          contract-…  build     npm test    RUNNING    1        -          workstation  6000
-  322  csa-rr-3          contract-…  build     npm test    LEASED     1        -          workstation  6000
+  312  csa-rr-2          contract-…  build     npm test    RUNNING    1        -          lab          6000
+  322  csa-rr-3          contract-…  build     npm test    LEASED     1        -          lab          6000
   313  csa-rr-2          contract-…  build     submit re…  QUEUED     1        -          -            0
-  321  csa-rr-3          contract-…  checkout  checkout    SUCCEEDED  1        0          workstation  0
-  311  csa-rr-2          contract-…  checkout  checkout    SUCCEEDED  1        0          workstation  0
-  302  csa-rr-1          contract-…  build     npm test    SUCCEEDED  1        0          workstation  6000
-  301  csa-rr-1          contract-…  checkout  checkout    SUCCEEDED  1        0          workstation  0
-  300  csa-rr-1          contract-…  build     npm test    FAILED     1        1          workstation  6000
+  321  csa-rr-3          contract-…  checkout  checkout    SUCCEEDED  1        0          lab          0
+  311  csa-rr-2          contract-…  checkout  checkout    SUCCEEDED  1        0          lab          0
+  302  csa-rr-1          contract-…  build     npm test    SUCCEEDED  1        0          lab          6000
+  301  csa-rr-1          contract-…  checkout  checkout    SUCCEEDED  1        0          lab          0
+  300  csa-rr-1          contract-…  build     npm test    FAILED     1        1          lab          6000
   Not shown, for the terminal is too narrow: STARTED AT, FINISHED AT, DETAIL.
 
 ==== $ qits release-request step 322 --project 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits release-request step 322 --project 00000000-0000-4000-8000-000000000001
   Step 322  build/npm test
   queue            NEXT #1
-  waits for        Waiting: target workstation has 4000 of 10000 MB free
+  waits for        Waiting: target lab has 4000 of 10000 MB free
   state            LEASED
-  detail           Waiting: target workstation has 4000 of 10000 MB free
+  detail           Waiting: target lab has 4000 of 10000 MB free
   request          csa-rr-3 FOLDED
   repository       contract-suite-app
   worktree         FOLD rel/csa-rr-3/fold (move 1)
@@ -26,7 +26,7 @@
   position         1
   owner            archetype
   commit           0000000000000000000000000000000000000001
-  target           workstation
+  target           lab
   memory MB        0/6000 (held/asked)
   queued           2026-01-01 00:00:00 UTC
   took             ~5m00s usually
@@ -44,7 +44,7 @@
   step.repository          contract-suite-app
   step.phase               build
   step.step                npm test
-  step.targetName          workstation
+  step.targetName          lab
   step.detail              Cancelled by a-person: It blocks a hotfix.
 
 ==== $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001 --logs (exit 0)
@@ -52,9 +52,9 @@
   $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001 --logs
   Step 322  build/npm test
   queue            NEXT #1
-  waits for        Waiting: target workstation has 4000 of 10000 MB free
+  waits for        Waiting: target lab has 4000 of 10000 MB free
   state            LEASED
-  detail           Waiting: target workstation has 4000 of 10000 MB free
+  detail           Waiting: target lab has 4000 of 10000 MB free
   request          csa-rr-3 FOLDED
   repository       contract-suite-app
   worktree         FOLD rel/csa-rr-3/fold (move 1)
@@ -62,7 +62,7 @@
   position         1
   owner            archetype
   commit           0000000000000000000000000000000000000001
-  target           workstation
+  target           lab
   memory MB        0/6000 (held/asked)
   queued           2026-01-01 00:00:00 UTC
   took             ~5m00s usually
@@ -85,7 +85,7 @@
   step.repository          contract-suite-app
   step.phase               build
   step.step                npm test
-  step.targetName          workstation
+  step.targetName          lab
   step.detail              The kernel stopped the step: it used more than 2048 MB.
   detail                   The fold's pipeline runs again; unchanged dependency steps are skipped.
 
@@ -93,7 +93,7 @@
   # a release preparer with a command running and one waiting
   $ qits release-request preparers
   TARGET NAME  STATE    MEMORY HE…  MEMORY AS…  MEMORY LIM…  COMMANDS  LAST COMMAND RE…  LAST COMMA…  DETAIL
-  workstation  RUNNING  1000        2000        1000         2         contract-suite-…  checkout     waits for…
+  lab          RUNNING  1000        2000        1000         2         contract-suite-…  checkout     waits for…
 
 ==== $ qits release-request flaky-tests --project 00000000-0000-4000-8000-000000000001 (exit 0)
   # a project with a flaky test

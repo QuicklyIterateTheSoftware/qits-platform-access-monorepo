@@ -50,12 +50,12 @@ func TestLoginCheckOfAll(t *testing.T) {
 		all, with(target("a", "CONNECTED", both, "PRESENT", later), target("b", "CONNECTED", both, "ABSENT", later)))...)
 	got := run(s, "login-check")
 	want := [][]string{
-		{"NAME", "CLAUDE", "KIMI", "CHECKED AT", "RESULT", "DETAIL"},
-		{"a", "PRESENT", "ABSENT", "2026-12-23 ", "checked", "-"},
-		{"b", "ABSENT", "ABSENT", "2026-12-23 ", "checked", "-"},
-		{"laptop", "-", "-", "-", "skipped", "release-only: no slot for a workspace or a desk"},
-		{"gone", "-", "-", "-", "skipped", "disconnected"},
-		{"new", "-", "-", "-", "skipped", "not registered"},
+		{"NAME", "CLAUDE", "KIMI", "AGY", "CHECKED AT", "RESULT", "DETAIL"},
+		{"a", "PRESENT", "ABSENT", "-", "2026-12-23 ", "checked", "-"},
+		{"b", "ABSENT", "ABSENT", "-", "2026-12-23 ", "checked", "-"},
+		{"laptop", "-", "-", "-", "-", "skipped", "release-only: no slot for a workspace or a desk"},
+		{"gone", "-", "-", "-", "-", "skipped", "disconnected"},
+		{"new", "-", "-", "-", "-", "skipped", "not registered"},
 	}
 	lines := strings.Split(got.Out, "\n")
 	for i, cells := range want {

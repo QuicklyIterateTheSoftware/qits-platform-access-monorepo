@@ -3,7 +3,7 @@
   $ qits targets list
   NAME  CONNECTION…  RUNNER VERSION  USED WORKS…  USED DESK  SLOTS TOTAL  RELEASE ME…  RELEASE ME…  LOGIN CLAUDE
   lab   CONNECTED    frozen-token-1  1            1          6            -            -            PRESENT
-  Not shown, for the terminal is too narrow: LOGIN KIMI, QUARANTINED, MAINTENANCE ACTIVE.
+  Not shown, for the terminal is too narrow: LOGIN KIMI, LOGIN AGY, QUARANTINED, MAINTENANCE ACTIVE.
 
 ==== $ qits targets leases (exit 0)
   $ qits targets leases

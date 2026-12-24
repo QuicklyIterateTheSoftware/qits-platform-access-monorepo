@@ -3788,8 +3788,7 @@
               "matchers": [
                 {
                   "match": "type",
-                  "max": 2,
-                  "min": 2
+                  "min": 1
                 }
               ]
             },
@@ -3822,7 +3821,6 @@
               "matchers": [
                 {
                   "match": "type",
-                  "max": 3,
                   "min": 0
                 }
               ]

@@ -300,6 +300,14 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 // closed says how it goes on after the last terminal that was shown.
 func (l *local) closed(ctx context.Context, a *agent) error {
 	call, at, there := l.call, a.crew.at, a.crew.term
+	over := make(chan struct{})
+	go func() { a.crew.updates.Wait(); close(over) }()
+	select {
+	case <-over:
+	case <-time.After(time.Second):
+		call.Warn("The update of the workspace has begun. qits closes once the new container runs.")
+		<-over
+	}
 	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
 	w := a.crew.w
 	switch {

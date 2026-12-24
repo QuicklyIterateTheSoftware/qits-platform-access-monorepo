@@ -74,7 +74,7 @@ var Commands = []handwritten.Command{
 			},
 			Args: []index.Arg{
 				{Key: "workspace", Options: []string{"--workspace"}, Type: "integer", Label: "n", Minimum: one, Required: true, Completes: "agents list", Column: "WORKSPACE ROW ID", Description: "The slot: its number, as `qits workspaces list` shows it."},
-				{Key: "harness", Options: []string{"--harness"}, Type: "string", Label: "CLAUDE|KIMI", Enum: []any{"CLAUDE", "KIMI"}, Description: "The harness to sign in. Default: the daemon's."},
+				{Key: "harness", Options: []string{"--harness"}, Type: "string", Label: "CLAUDE|KIMI|AGY", Enum: []any{"CLAUDE", "KIMI", "AGY"}, Description: "The harness to sign in. Default: the daemon's."},
 				{Key: "attach", Options: []string{"--attach"}, Type: "boolean", Description: "Attach to the sign-in terminal once it is open, until it ends or Ctrl-] detaches."},
 			},
 		},

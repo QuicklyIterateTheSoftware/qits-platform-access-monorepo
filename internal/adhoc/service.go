@@ -84,8 +84,8 @@ type workspaces interface {
 	remove(ctx context.Context, agent string, force bool) (last bool, err error)
 	// replace ends the lease of the agent's workspace and begins one on the
 	// current image. Every agent of it goes on with its session. The answer
-	// has the new lease.
-	replace(ctx context.Context, agent string) (placed, error)
+	// has the new lease. Without force it is refused while an agent works.
+	replace(ctx context.Context, agent string, force bool) (placed, error)
 }
 
 // The refusals that the callers know.
@@ -168,8 +168,12 @@ func (s service) stop(ctx context.Context, agent string) error {
 	return err
 }
 
-func (s service) replace(ctx context.Context, agent string) (placed, error) {
-	return placedOf(s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/replace", agent), nil))
+func (s service) replace(ctx context.Context, agent string, force bool) (placed, error) {
+	path := answer.Path(adhocPath+"/{}/replace", agent)
+	if force {
+		path += "?force=true"
+	}
+	return placedOf(s.call(ctx, http.MethodPost, path, nil))
 }
 
 func (s service) remove(ctx context.Context, agent string, force bool) (bool, error) {

@@ -48,13 +48,13 @@ var rotateTokenText = index.Command{
 
 var signInText = index.Command{
 	Command: "targets sign-in",
-	Summary: "Sign a target's credential volume in for a harness: starts a sign-in on the target (or resumes one with --sign-in), prints its URL and code as the runner reports them, pastes a claude code typed on stdin back to it, and waits for the harness to report signed in.",
+	Summary: "Sign a target's credential volume in for a harness: starts a sign-in on the target (or resumes one with --sign-in), prints its URL and code as the runner reports them, pastes a claude or agy code typed on stdin back to it, and waits for the harness to report signed in.",
 	Notes: []string{
 		"It takes qits:admin, qits:admin-agent or qits:desk-admin.",
 		"Already PRESENT: prints that and exits at once, nothing is started. --renew and --sign-in are the exceptions.",
 		"--renew signs in again although the target reads PRESENT, to renew a login before it expires. It needs --target, and goes without --sign-in. The claude login is shared, so one sign-in renews it for every target. A target whose runner is too old to renew is refused with HTTP 409.",
 		"Without --target it starts nothing: it reads GET /system/api/targets and lists each target whose login for --harness is not PRESENT, with its login state and slots, and under each the command that signs it in. With every target signed in it says so. That read is open to any credential, qits:agent included.",
-		"A claude sign-in pauses at AWAITING_CODE and asks for the code on stdin. With none given (stdin closed or empty), it prints the command that resumes the same sign-in with --sign-in and --code, and exits 1: the sign-in itself keeps running on the target until it expires.",
+		"A claude or agy sign-in pauses at AWAITING_CODE and asks for the code on stdin. With none given (stdin closed or empty), it prints the command that resumes the same sign-in with --sign-in and --code, and exits 1: the sign-in itself keeps running on the target until it expires.",
 		"--sign-in resumes a sign-in already running, whose URL or code this command already showed, also while the target reads PRESENT; a renewal is resumed with it too, without --renew. A sign-in that has ended takes no code: its end is the answer. --code needs --sign-in and is a usage error alone.",
 		"FAILED, EXPIRED or CANCELLED fails naming the state and its detail. --timeout reached deletes the sign-in (best effort) and fails naming the last state.",
 		"Without --target, the list is the answer: it exits 0 whether or not a target needs a sign-in. --sign-in, --code and --renew need --target.",
@@ -63,6 +63,7 @@ var signInText = index.Command{
 	Examples: []string{
 		"qits targets sign-in",
 		"qits targets sign-in --harness kimi",
+		"qits targets sign-in --harness agy",
 		"qits targets sign-in --target localhost",
 		"qits targets sign-in --target localhost --harness kimi --timeout 2h",
 		"qits targets sign-in --target localhost --sign-in <id> --code 123456",
@@ -75,7 +76,7 @@ var signInText = index.Command{
 	},
 	Args: []index.Arg{
 		{Key: "target", Name: "target", Options: []string{"--target"}, Type: "string", Label: "name|id", Completes: "targets list", Description: "The target's name or id. Left out: list the targets that need a sign-in, and start nothing."},
-		{Key: "harness", Name: "harness", Options: []string{"--harness"}, Type: "string", Label: "claude|kimi", Default: "claude", Offers: []string{"claude", "kimi"}, Description: "The harness to sign in, or to list the targets for."},
+		{Key: "harness", Name: "harness", Options: []string{"--harness"}, Type: "string", Label: "claude|kimi|agy", Default: "claude", Offers: []string{"claude", "kimi", "agy"}, Description: "The harness to sign in, or to list the targets for."},
 		{Key: "timeout", Name: "timeout", Options: []string{"--timeout"}, Type: "string", Label: "duration", Default: "10m", Description: "How long to wait: 30m, 2h, 1h30m, 1d or ISO-8601 (PT2H)."},
 		{Key: "renew", Name: "renew", Options: []string{"--renew"}, Type: "boolean", Description: "Sign in again although the target is signed in, to renew the login before it expires."},
 		{Key: "sign-in", Name: "sign-in", Options: []string{"--sign-in"}, Type: "string", Label: "id", Description: "Resume this sign-in instead of starting a new one."},
@@ -85,7 +86,7 @@ var signInText = index.Command{
 
 var loginCheckText = index.Command{
 	Command: "targets login-check",
-	Summary: "Check the logins of the targets now: each target's runner reads its claude and kimi login again. Without --target it asks every target that is connected and can run a workspace or a desk. It waits for the new results and prints one line per target.",
+	Summary: "Check the logins of the targets now: each target's runner reads its claude, kimi and agy login again. Without --target it asks every target that is connected and can run a workspace or a desk. It waits for the new results and prints one line per target.",
 	Notes: []string{
 		"RESULT says what came of it. CHECKED: the target reported a new login state. NO ANSWER: none came within --timeout, or the runner could not read the login; the other targets are printed all the same. SKIPPED: the target was not asked, and DETAIL says why: disconnected, not registered, or release-only.",
 		"Release-only: a target without a slot for a workspace or a desk needs no login. With --target it is checked too.",

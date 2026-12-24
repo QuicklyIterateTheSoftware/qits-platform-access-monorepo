@@ -376,8 +376,8 @@ func TestWhichWorkHasEnded(t *testing.T) {
 // harness meanwhile. Space gives it the id and closes the list.
 func TestEveryListTakesTheArrows(t *testing.T) {
 	named := []entry{{id: "qits-1"}, {id: "qits-2"}, {id: "qits-3"}}
-	for key, tile := range map[string]int{"f1": workTile, "f2": requestTile, "f5": waitTile, "f3": agentTile, "f4": placeTile} {
-		a := &agent{input: make(chan []byte, 8), head: head{number: 1, loaded: true, lists: lists{work: named, requests: named}, waits: named, crew: named, places: named}}
+	for key, tile := range map[string]int{"f1": workTile, "f2": requestTile, "f5": waitTile, "f3": agentTile, "f4": placeTile, "f12": systemTile} {
+		a := &agent{input: make(chan []byte, 8), head: head{number: 1, loaded: true, lists: lists{work: named, requests: named}, waits: named, crew: named, places: named, system: named}}
 		if tile == agentTile || tile == placeTile { // these look at the platform first
 			a.head.toggle(tile)
 		} else {

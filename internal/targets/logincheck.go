@@ -122,12 +122,12 @@ func printChecks(call *handwritten.Call, checks []*check) error {
 		item.Set("result", c.result)
 		item.Set("detail", c.detail)
 		item.Set("login", nil)
-		row := []string{name, "-", "-", "-", strings.ToLower(strings.ReplaceAll(c.result, "_", " "))}
+		row := []string{name, "-", "-", "-", "-", strings.ToLower(strings.ReplaceAll(c.result, "_", " "))}
 		switch c.result {
 		case checked:
 			item.Set("login", c.target.At("login"))
-			row[1], row[2], row[3] = c.target.Cell("login.claude"), c.target.Cell("login.kimi"), c.target.Cell("login.checkedAt")
-			for _, harness := range []string{"claude", "kimi"} {
+			row[1], row[2], row[3], row[4] = c.target.Cell("login.claude"), c.target.Cell("login.kimi"), c.target.Cell("login.agy"), c.target.Cell("login.checkedAt")
+			for _, harness := range []string{"claude", "kimi", "agy"} {
 				if c.target.Text("login."+harness) == "ABSENT" {
 					signIns = append(signIns, fmt.Sprintf("  qits targets sign-in --target %s --harness %s", name, harness))
 				}
@@ -138,7 +138,7 @@ func printChecks(call *handwritten.Call, checks []*check) error {
 		items, rows = append(items, item), append(rows, append(row, answer.Dash(c.detail)))
 	}
 	_ = call.Print(answer.List(items), func() {
-		call.Table([]string{"NAME", "CLAUDE", "KIMI", "CHECKED AT", "RESULT", "DETAIL"}, rows)
+		call.Table([]string{"NAME", "CLAUDE", "KIMI", "AGY", "CHECKED AT", "RESULT", "DETAIL"}, rows)
 		if len(signIns) > 0 {
 			call.Printf("\nNot signed in:\n%s\n", strings.Join(signIns, "\n"))
 		}

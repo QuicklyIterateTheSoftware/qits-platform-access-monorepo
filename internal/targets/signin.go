@@ -29,8 +29,8 @@ func runSignIn(ctx context.Context, call *handwritten.Call) error {
 	switch {
 	case code != "" && running == "":
 		return failure.Usagef("--code needs --sign-in: it posts the code to a sign-in already running.")
-	case harness != "claude" && harness != "kimi":
-		return failure.Usagef("--harness must be claude or kimi, not '%s'.", call.Text("harness"))
+	case harness != "claude" && harness != "kimi" && harness != "agy":
+		return failure.Usagef("--harness must be claude, kimi or agy, not '%s'.", call.Text("harness"))
 	case given == "" && running != "":
 		return failure.Usagef("--sign-in needs --target: it resumes a sign-in on one target.")
 	case renew && running != "":
@@ -114,7 +114,7 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 			return l.wait(ctx, deadline)
 		case ended(state):
 			return failure.Failedf("Sign-in for %s %s%s.", l.name, state, after(": ", now, "detail"))
-		case state == "AWAITING_CODE" && l.harness == "claude" && code == "":
+		case state == "AWAITING_CODE" && l.harness != "kimi" && code == "":
 			// It stays in this state until the runner has the code, so the code is asked for once.
 			fmt.Fprintln(l.call.Out, "Paste the code the browser shows:")
 			typed, _ := in.ReadString('\n')
