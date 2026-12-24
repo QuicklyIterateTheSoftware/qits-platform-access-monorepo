@@ -40,10 +40,9 @@
             "applications": [
               {
                 "createdAt": "2026-01-01T00:00:00Z",
-                "environmentId": "00000000-0000-4000-8000-000000000001",
                 "environmentName": "contract-00000001",
                 "name": "contract-app-00000001",
-                "repoId": "contract-app-00000001"
+                "repositoryName": "contract-app-00000001"
               }
             ]
           },
@@ -75,18 +74,6 @@
                 }
               ]
             },
-            "$.applications[*].environmentId": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
             "$.applications[*].environmentName": {
               "combine": "OR",
               "matchers": [
@@ -106,7 +93,7 @@
                 }
               ]
             },
-            "$.applications[*].repoId": {
+            "$.applications[*].repositoryName": {
               "combine": "AND",
               "matchers": [
                 {
@@ -150,11 +137,10 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "an application whose only deployment failed",
+          "name": "a retired application asked for by its name",
           "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
+            "environmentName": "contract-00000001"
           }
         }
       ],
@@ -167,8 +153,15 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/deployments/api/applications/${applicationId}/decommission",
+            "expression": "/deployments/api/applications/${applicationName}/decommission",
             "type": "ProviderState"
+          },
+          "query": {
+            "environment": {
+              "dataType": "RAW",
+              "expression": "${environmentName}",
+              "type": "ProviderState"
+            }
           }
         },
         "headers": {
@@ -177,14 +170,19 @@
           ]
         },
         "method": "POST",
-        "path": "/deployments/api/applications/00000000-0000-4000-8000-000000000001:contract-app-00000001/decommission"
+        "path": "/deployments/api/applications/contract-app-00000001/decommission",
+        "query": {
+          "environment": [
+            "contract-00000001"
+          ]
+        }
       },
       "response": {
         "body": {
           "content": {
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001",
-            "previousStatus": "FAILED",
+            "environmentName": "contract-00000001",
+            "previousStatus": "DECOMMISSIONED",
             "removedArtifacts": [
               {
                 "name": "qits/contract-app-00000001",
@@ -214,12 +212,11 @@
                 }
               ]
             },
-            "$.environmentId": {
+            "$.environmentName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -305,216 +302,6 @@
         "references": {
           "qits-call": {
             "app": "qits-deployments-goservice",
-            "operationId": "listApplications"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits deployments decommission",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits deployments decommission: listApplications",
-      "key": "9a327229",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "an application running in an environment",
-          "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-            "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/deployments/api/applications"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "applications": [
-              {
-                "environmentName": "contract-00000001",
-                "id": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-                "name": "contract-app-00000001"
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.applications": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 1
-                }
-              ]
-            },
-            "$.applications[*].environmentName": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
-            "$.applications[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.applications[*].name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-deployments-goservice",
-            "operationId": "listApplications"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits deployments decommissions",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits deployments decommissions: listApplications",
-      "key": "732cb5a0",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "an application running in an environment",
-          "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-            "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/deployments/api/applications"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "applications": [
-              {
-                "environmentName": "contract-00000001",
-                "id": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-                "name": "contract-app-00000001"
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.applications": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 1
-                }
-              ]
-            },
-            "$.applications[*].environmentName": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
-            "$.applications[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.applications[*].name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-deployments-goservice",
             "operationId": "listDecommissions"
           },
           "qits-trigger": {
@@ -529,11 +316,10 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "an application decommissioned with its artifacts purged",
+          "name": "a retired application asked for by its name",
           "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
+            "environmentName": "contract-00000001"
           }
         }
       ],
@@ -541,12 +327,24 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/deployments/api/applications/${applicationId}/decommissions",
+            "expression": "/deployments/api/applications/${applicationName}/decommissions",
             "type": "ProviderState"
+          },
+          "query": {
+            "environment": {
+              "dataType": "RAW",
+              "expression": "${environmentName}",
+              "type": "ProviderState"
+            }
           }
         },
         "method": "GET",
-        "path": "/deployments/api/applications/00000000-0000-4000-8000-000000000001:contract-app-00000001/decommissions"
+        "path": "/deployments/api/applications/contract-app-00000001/decommissions",
+        "query": {
+          "environment": [
+            "contract-00000001"
+          ]
+        }
       },
       "response": {
         "body": {
@@ -710,7 +508,6 @@
           "content": {
             "environments": [
               {
-                "id": "00000000-0000-4000-8000-000000000001",
                 "name": "contract-00000001"
               }
             ]
@@ -731,15 +528,6 @@
                 {
                   "match": "type",
                   "min": 0
-                }
-              ]
-            },
-            "$.environments[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 }
               ]
             },
@@ -787,12 +575,10 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "an application deployed in an environment",
+          "name": "the deployments of an environment asked for by its name",
           "params": {
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001",
-            "repoId": "contract-app-00000001",
-            "version": "2026.101.120000"
+            "environmentName": "contract-00000001"
           }
         }
       ],
@@ -801,7 +587,7 @@
           "query": {
             "environmentId": {
               "dataType": "RAW",
-              "expression": "${environmentId}",
+              "expression": "${environmentName}",
               "type": "ProviderState"
             }
           }
@@ -810,7 +596,7 @@
         "path": "/deployments/api/deployments",
         "query": {
           "environmentId": [
-            "00000000-0000-4000-8000-000000000001"
+            "contract-00000001"
           ]
         }
       },
@@ -921,111 +707,6 @@
         "references": {
           "qits-call": {
             "app": "qits-deployments-goservice",
-            "operationId": "listApplications"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits deployments redeploy",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits deployments redeploy: listApplications",
-      "key": "a24a8ba3",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "an application running in an environment",
-          "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-            "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/deployments/api/applications"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "applications": [
-              {
-                "environmentName": "contract-00000001",
-                "id": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-                "name": "contract-app-00000001"
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.applications": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 1
-                }
-              ]
-            },
-            "$.applications[*].environmentName": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
-            "$.applications[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.applications[*].name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-deployments-goservice",
             "operationId": "redeployApplication"
           },
           "qits-trigger": {
@@ -1040,11 +721,10 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "an application running in an environment",
+          "name": "an application asked for by its name",
           "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
+            "environmentName": "contract-00000001"
           }
         }
       ],
@@ -1052,19 +732,31 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/deployments/api/applications/${applicationId}/redeploy",
+            "expression": "/deployments/api/applications/${applicationName}/redeploy",
             "type": "ProviderState"
+          },
+          "query": {
+            "environment": {
+              "dataType": "RAW",
+              "expression": "${environmentName}",
+              "type": "ProviderState"
+            }
           }
         },
         "method": "POST",
-        "path": "/deployments/api/applications/00000000-0000-4000-8000-000000000001:contract-app-00000001/redeploy"
+        "path": "/deployments/api/applications/contract-app-00000001/redeploy",
+        "query": {
+          "environment": [
+            "contract-00000001"
+          ]
+        }
       },
       "response": {
         "body": {
           "content": {
             "applicationName": "contract-app-00000001",
             "deploymentId": "00000000-0000-4000-8000-000000000002",
-            "environmentId": "00000000-0000-4000-8000-000000000001",
+            "environmentName": "contract-00000001",
             "version": "2026.101.120000"
           },
           "contentType": "application/json",
@@ -1094,12 +786,11 @@
                 }
               ]
             },
-            "$.environmentId": {
+            "$.environmentName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -1841,111 +1532,6 @@
         "references": {
           "qits-call": {
             "app": "qits-deployments-goservice",
-            "operationId": "listApplications"
-          },
-          "qits-trigger": {
-            "app": "qits-platform-access-monorepo",
-            "command": "qits deployments retire",
-            "kind": "command"
-          }
-        }
-      },
-      "description": "qits deployments retire: listApplications",
-      "key": "7f6b20ee",
-      "pending": false,
-      "providerStates": [
-        {
-          "name": "an application running in an environment",
-          "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-            "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "path": "/deployments/api/applications"
-      },
-      "response": {
-        "body": {
-          "content": {
-            "applications": [
-              {
-                "environmentName": "contract-00000001",
-                "id": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
-                "name": "contract-app-00000001"
-              }
-            ]
-          },
-          "contentType": "application/json",
-          "encoded": false
-        },
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "matchingRules": {
-          "body": {
-            "$.applications": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type",
-                  "min": 1
-                }
-              ]
-            },
-            "$.applications[*].environmentName": {
-              "combine": "OR",
-              "matchers": [
-                {
-                  "match": "type"
-                },
-                {
-                  "match": "null"
-                }
-              ]
-            },
-            "$.applications[*].id": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.applications[*].name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          },
-          "header": {
-            "Content-Type": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "regex",
-                  "regex": "application/json.*"
-                }
-              ]
-            }
-          }
-        },
-        "status": 200
-      },
-      "type": "Synchronous/HTTP"
-    },
-    {
-      "comments": {
-        "references": {
-          "qits-call": {
-            "app": "qits-deployments-goservice",
             "operationId": "retireApplication"
           },
           "qits-trigger": {
@@ -1960,11 +1546,10 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "an application running in an environment",
+          "name": "an application asked for by its name",
           "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001"
+            "environmentName": "contract-00000001"
           }
         }
       ],
@@ -1972,18 +1557,30 @@
         "generators": {
           "path": {
             "dataType": "RAW",
-            "expression": "/deployments/api/applications/${applicationId}/retire",
+            "expression": "/deployments/api/applications/${applicationName}/retire",
             "type": "ProviderState"
+          },
+          "query": {
+            "environment": {
+              "dataType": "RAW",
+              "expression": "${environmentName}",
+              "type": "ProviderState"
+            }
           }
         },
         "method": "POST",
-        "path": "/deployments/api/applications/00000000-0000-4000-8000-000000000001:contract-app-00000001/retire"
+        "path": "/deployments/api/applications/contract-app-00000001/retire",
+        "query": {
+          "environment": [
+            "contract-00000001"
+          ]
+        }
       },
       "response": {
         "body": {
           "content": {
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001",
+            "environmentName": "contract-00000001",
             "previousStatus": "ACTIVE",
             "serviceName": "contract-00000001-contract-app-00000001"
           },
@@ -2005,12 +1602,11 @@
                 }
               ]
             },
-            "$.environmentId": {
+            "$.environmentName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -2066,11 +1662,10 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "an application serving with a rollback version",
+          "name": "an application to roll back asked for by its name",
           "params": {
-            "applicationId": "00000000-0000-4000-8000-000000000001:contract-app-00000001",
             "applicationName": "contract-app-00000001",
-            "environmentId": "00000000-0000-4000-8000-000000000001",
+            "environmentName": "contract-00000001",
             "version": "2026.101.120000"
           }
         }
@@ -2094,8 +1689,15 @@
           },
           "path": {
             "dataType": "RAW",
-            "expression": "/deployments/api/applications/${applicationId}/rollback",
+            "expression": "/deployments/api/applications/${applicationName}/rollback",
             "type": "ProviderState"
+          },
+          "query": {
+            "environment": {
+              "dataType": "RAW",
+              "expression": "${environmentName}",
+              "type": "ProviderState"
+            }
           }
         },
         "headers": {
@@ -2116,14 +1718,19 @@
           }
         },
         "method": "POST",
-        "path": "/deployments/api/applications/00000000-0000-4000-8000-000000000001:contract-app-00000001/rollback"
+        "path": "/deployments/api/applications/contract-app-00000001/rollback",
+        "query": {
+          "environment": [
+            "contract-00000001"
+          ]
+        }
       },
       "response": {
         "body": {
           "content": {
             "applicationName": "contract-app-00000001",
             "deploymentId": "00000000-0000-4000-8000-000000000002",
-            "environmentId": "00000000-0000-4000-8000-000000000001",
+            "environmentName": "contract-00000001",
             "fromVersion": "2026.102.120000",
             "toVersion": "2026.101.120000"
           },
@@ -2154,12 +1761,11 @@
                 }
               ]
             },
-            "$.environmentId": {
+            "$.environmentName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+                  "match": "type"
                 }
               ]
             },
@@ -2806,7 +2412,6 @@
                   "DELETE"
                 ],
                 "name": "hetzner",
-                "principal": "application:qits-edge",
                 "secret": "HETZNER_DNS",
                 "target": "https://api.hetzner.cloud"
               }
@@ -2875,14 +2480,6 @@
               ]
             },
             "$.routes[*].name": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
-            "$.routes[*].principal": {
               "combine": "AND",
               "matchers": [
                 {
