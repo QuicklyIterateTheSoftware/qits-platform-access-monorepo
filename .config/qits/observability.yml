@@ -1,0 +1,25 @@
+# The metric rule qits-observability evaluates on the MCP service's own metrics (qits-5094), loaded at
+# every release of this repository. It reads the series of the application that deployments.yml names.
+#
+# The metric: internal/index/commands.json is what a new `qits` knows before its first refresh, and
+# nothing renews it by itself. The MCP service compares it with the services' live specs every 10
+# minutes (internal/mcpserver/drift.go). The value is the age in days of the oldest part that differs,
+# and 0 when none does. `qits.cli.index.drift.commands` counts the commands of each service, and the
+# service's log names them.
+#
+# Why an age and not the number of commands: a rule's window is 24 hours at most, and the service
+# forgets at each restart when a difference began. The date of a part is in the file.
+#
+# `max` over one hour: after a restart a service that does not answer counts as equal, and the value can
+# be 0 for a while. That must not close the issue.
+#
+# What to do: sign in, run `go run ./cmd/commandindex`, commit the file and release. The issue closes
+# about one hour after the new version runs.
+rules:
+  - id: command-index-age
+    # At most 57 characters: an issue's text leaves out a longer one.
+    description: "qits' built-in command index is old: run cmd/commandindex"
+    metric: qits.cli.index.drift.age
+    aggregation: max
+    window: 1h
+    crit: 7

@@ -74,15 +74,18 @@ func run(ctx context.Context, services *platform.Platform, file, list string) er
 		fmt.Println(clash)
 		drop(next.Services, clash)
 	}
-	next.MadeAt = earlier.MadeAt
-	if canonical(next) != canonical(earlier) {
-		next.MadeAt = time.Now().UTC().Truncate(time.Second)
+	// Every part was read now, also one that did not change.
+	next.MadeAt = time.Now().UTC().Truncate(time.Second)
+	for i := range next.Services {
+		next.Services[i].MadeAt = next.MadeAt
 	}
 	if wrong := index.Check(next); len(wrong) > 0 {
 		return errors.New("nothing was written:\n" + strings.Join(wrong, "\n"))
 	}
-	if err := os.WriteFile(file, []byte(encode(next)), 0o644); err != nil {
-		return err
+	if canonical(next) != canonical(earlier) {
+		if err := os.WriteFile(file, []byte(encode(next)), 0o644); err != nil {
+			return err
+		}
 	}
 	fmt.Printf("%d commands of %d services\n", len(commands), len(next.Services))
 	return nil
@@ -96,9 +99,13 @@ func drop(parts []index.Part, clash index.Clash) {
 	}
 }
 
-// canonical is the index as its file holds it, without the time.
+// canonical is the index as its file holds it, without the dates.
 func canonical(idx index.Index) string {
 	idx.MadeAt = time.Time{}
+	idx.Services = slices.Clone(idx.Services)
+	for i := range idx.Services {
+		idx.Services[i].MadeAt = time.Time{}
+	}
 	return encode(idx)
 }
 

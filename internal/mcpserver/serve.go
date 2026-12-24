@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/otel"
 	"qits.wohlben.eu/qits-integrations-golib/auth"
 	"qits.wohlben.eu/qits-integrations-golib/cors"
 	"qits.wohlben.eu/qits-integrations-golib/health"
@@ -73,6 +74,9 @@ func serve(ctx context.Context, call *handwritten.Call, shipped index.Index, han
 	slog.SetDefault(log)
 
 	s := newServer(cmp.Or(process["QITS_APPLICATION"], "qits"), call.Version, env, shipped, hand, log)
+	if err := s.measure(otel.Meter("qits-mcp"), time.Now); err != nil {
+		return err
+	}
 	if err != nil {
 		log.Warn("no client of its own: the tools stay as shipped, and a qits_tok_ is refused", "error", err)
 	} else {

@@ -9,9 +9,20 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 )
+
+func parse(t *testing.T, raw []byte) index.Index {
+	t.Helper()
+	idx, err := index.Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return idx
+}
 
 func TestRun(t *testing.T) {
 	spec := func(command string) string {
@@ -49,12 +60,34 @@ func TestRun(t *testing.T) {
 		strings.Count(text, `"completes": "projects list"`) != 2 || strings.Contains(text, "nope") || strings.Contains(text, "mcp") {
 		t.Error(text)
 	}
-	// Nothing changed, so the file does not either.
+	made := parse(t, first)
+	if time.Since(made.MadeAt) > time.Minute || made.MadeAt.Nanosecond() != 0 || len(made.Services) != 2 {
+		t.Error(made.MadeAt, len(made.Services))
+	}
+	for _, part := range made.Services {
+		if !part.MadeAt.Equal(made.MadeAt) {
+			t.Error(part.Service, part.MadeAt)
+		}
+	}
+	// Only the dates would change, so nothing is written.
+	old := "2026-01-02T03:04:05Z"
+	text = strings.ReplaceAll(text, made.MadeAt.Format(time.RFC3339), old)
+	os.WriteFile(file, []byte(text), 0o600)
 	if err := run(context.Background(), services, file, list); err != nil {
 		t.Fatal(err)
 	}
 	if again, _ := os.ReadFile(file); string(again) != text {
 		t.Error("the file changed")
+	}
+	// One spec changed: each part gets the new date.
+	answers["/b/q/openapi"] = spec("b y")
+	if err := run(context.Background(), services, file, list); err != nil {
+		t.Fatal(err)
+	}
+	second, _ := os.ReadFile(file)
+	text = string(second)
+	if strings.Contains(text, old) || strings.Count(text, `"madeAt"`) != 3 || !strings.Contains(text, "b y") {
+		t.Error(text)
 	}
 	// One service without an answer: nothing is written.
 	answers["/a/q/openapi"] = "<html>"
