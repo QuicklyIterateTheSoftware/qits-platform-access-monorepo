@@ -11,7 +11,8 @@ func TestInvite(t *testing.T) {
 	const line = "curl -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='SECRET' sh"
 	const withLine = `201 {"token":"SECRET","line":"` + line + `","expiresAt":"2026-01-01T00:00:00Z","node":{"id":"7","target":"box"}}`
 	const made = `201 {"token":"SECRET","expiresAt":"2026-01-01T00:00:00Z","node":{"id":"7","target":"box"}}`
-	w := clitest.New(t, Commands, tokens, withLine, tokens, withLine, tokens, made, tokens, `201 {"tokens":"SECRET"}`, tokens, `404 {"code":"unknown-node","message":"no such node"}`)
+	w := clitest.New(t, Commands, tokens, withLine, tokens, withLine, tokens, made, tokens, `201 {"tokens":"SECRET"}`, tokens, `404 {"code":"unknown-node","message":"no such node"}`,
+		tokens, withLine, tokens, `409 {"code":"outside-unavailable","message":"a machine outside cannot join yet: this service has no public address"}`)
 	if asked := w.Want("", "nodes invite --node box --ttl 15 --memory 256", 0); asked[0] != tokens+` {"memoryLimitMb":256,"target":"box","ttlMinutes":15}` {
 		t.Error(asked)
 	}
@@ -29,6 +30,10 @@ func TestInvite(t *testing.T) {
 	}
 	w.Want("", "nodes invite --node box", 1, "carries none", "!SECRET")
 	w.Want("", "nodes invite --node nobody", 1, "HTTP 404: no such node")
+	if asked := w.Want("", "nodes invite --node box --outside", 0); asked[0] != tokens+` {"outside":true,"target":"box"}` {
+		t.Error(asked)
+	}
+	w.Want("", "nodes invite --node box --outside", 1, "HTTP 409: a machine outside cannot join yet")
 	for _, line := range []string{"nodes invite", "nodes invite --node box --ttl 4", "nodes invite --node box --ttl 1441", "nodes invite --node box --memory 63", "nodes invite --node box --memory 4097"} {
 		if asked := w.Want("", line, 2); len(asked) > 0 {
 			t.Error(line, asked)
