@@ -80,3 +80,40 @@ func (l *Lock) Release() {
 	l.file.Close()
 	<-l.gate
 }
+
+// Holder is the process that holds the lock: 0 when nobody does, or this one.
+func Holder(path string) (pid int, err error) {
+	lock, err := TryAcquire(path)
+	if err != nil {
+		return 0, err
+	}
+	if lock != nil {
+		lock.Release()
+		return 0, nil
+	}
+	path, err = filepath.Abs(path)
+	if err != nil {
+		return 0, err
+	}
+	held, _ := gates.Load(path)
+	gate := held.(chan struct{})
+	select {
+	case gate <- struct{}{}:
+		defer func() { <-gate }()
+	default:
+		return 0, nil // this process has it
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		return 0, err
+	}
+	defer file.Close()
+	whole := syscall.Flock_t{Type: syscall.F_WRLCK}
+	if err := syscall.FcntlFlock(file.Fd(), syscall.F_GETLK, &whole); err != nil {
+		return 0, &os.PathError{Op: "look at the lock", Path: path, Err: err}
+	}
+	if whole.Type == syscall.F_UNLCK {
+		return 0, nil
+	}
+	return int(whole.Pid), nil
+}

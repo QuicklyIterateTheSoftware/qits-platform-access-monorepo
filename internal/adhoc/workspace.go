@@ -544,7 +544,7 @@ func wall() time.Time { return time.Now().Round(0) }
 
 func (w *workspace) watch(ctx context.Context) {
 	var next, renewed time.Time
-	var replaced replacing
+	var automatic replacing
 	told := wall()
 	for ; ctx.Err() == nil; pause(ctx, waitLook) {
 		a := w.about()
@@ -556,7 +556,8 @@ func (w *workspace) watch(ctx context.Context) {
 		if err != nil {
 			continue // Docker restarts, or the machine shuts down
 		}
-		if a.Replacing && w.all != nil && (found == nil || !found.State.Running) {
+		replaced := w.all != nil && (a.Replacing || w.updating())
+		if replaced && (found == nil || !found.State.Running) {
 			if w.resume(ctx) {
 				return
 			}
@@ -595,7 +596,7 @@ func (w *workspace) watch(ctx context.Context) {
 			return
 		}
 		switch code := codeOf(err); {
-		case a.Replacing && w.all != nil && (code == codeEnded || code == codeNoLease || err == nil && state == stateEnding):
+		case replaced && (code == codeEnded || code == codeNoLease || err == nil && state == stateEnding):
 			if w.resume(ctx) {
 				return
 			}
@@ -624,7 +625,8 @@ func (w *workspace) watch(ctx context.Context) {
 		if a.Replacing { // it did not happen
 			w.setReplacing(false)
 		}
-		if w.mayReplace(ctx, &replaced, found.Config.Image) {
+		w.notUpdated()
+		if w.mayReplace(ctx, &automatic, found.Config.Image) {
 			return // the next lease is held as this one was
 		}
 	}

@@ -13,14 +13,16 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// question is what qits asks before an agent goes. It takes all keys.
+// question is what qits asks before an agent goes, or before its workspace is
+// updated. It takes all keys.
 type question struct {
-	of   placed
-	w    *workspace // of the agent, whatever the terminal shows by now
-	from source     // of its work items
-	last bool       // the workspace goes with it
-	lost bool       // the platform refused, for something would be lost
-	text string
+	update bool // of the workspace; nobody goes
+	of     placed
+	w      *workspace // of the agent, whatever the terminal shows by now
+	from   source     // of its work items
+	last   bool       // the workspace goes with it
+	lost   bool       // the platform refused, for something would be lost
+	text   string
 }
 
 // parted is how it went.
@@ -107,6 +109,10 @@ func (s source) unassign(ctx context.Context, of placed) error {
 // reply takes a key while the question is open.
 func (a *agent) reply(ctx context.Context, t token) {
 	c, q := a.crew, a.crew.asks
+	if q.update {
+		a.replyUpdate(ctx, t)
+		return
+	}
 	stop, remove := false, false
 	switch {
 	case t.key == "escape" || isKey(t.raw, 'n'):
@@ -153,8 +159,13 @@ func (a *agent) reply(ctx context.Context, t token) {
 	}()
 }
 
+func (a *agent) asks(q *question) { a.crew.asks, a.head.question = q, q.text+"  "+q.keys() }
+
 // keys says which ones answer the question.
 func (q *question) keys() string {
+	if q.update {
+		return "Enter update · Esc keep it"
+	}
 	out := "Enter delete"
 	if q.lost {
 		out = "f delete anyway, that work is lost"
@@ -170,7 +181,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 	c := a.crew
 	a.head.news = ""
 	if p.ask != nil {
-		c.asks, a.head.question = p.ask, p.ask.text+"  "+p.ask.keys()
+		a.asks(p.ask)
 		return false
 	}
 	c.parting, c.deletes = "", false
