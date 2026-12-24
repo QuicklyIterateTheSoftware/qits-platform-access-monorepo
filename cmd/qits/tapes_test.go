@@ -21,6 +21,7 @@ var unrecorded = map[string]string{
 
 	"agents adhoc new":         "runs a container and Claude Code",
 	"agents open":              "shows a live terminal of an agent",
+	"agents adhoc list":        "it lists what is on this machine too: internal/adhoc tests it",
 	"agents adhoc restore":     "runs a container and Claude Code",
 	"agents adhoc stop":        "needs a container",
 	"agents adhoc remove":      "needs a container",

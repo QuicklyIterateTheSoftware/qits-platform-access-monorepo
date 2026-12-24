@@ -67,6 +67,7 @@ func sitDown(t *testing.T, binary, shell, start string, env ...string) *person {
 		"GET /projects/api/projects", projects+`]}`,
 		"GET /githost/api/projects/acme/repositories", `{"entries":[{"repository":{"id":"r1","name":"acme-shop"}},{"repository":{"id":"r2","name":"acme-shed"}}]}`,
 		"GET /githost/api/projects/beta/repositories", `{"entries":[{"repository":{"id":"r3","name":"beta-only"}}]}`,
+		"GET /workspaces/api/adhoc/agents", `{"agents":[{"agentId":"a1","name":"adhoc-amber-fox","runState":"STOPPED","workspace":{"workspaceId":"ws-7"}},{"agentId":"a2","name":"adhoc-teal-owl","runState":"RUNNING","workspace":{"workspaceId":"ws-7"}}]}`,
 		"GET /projects/api/projects/acme/work", `{"entities":[{"qualifiedId":"acme-12","archetype":"TICKET","status":"OPEN","title":"Broken"}]}`,
 	)
 	home := t.TempDir()
@@ -164,6 +165,9 @@ func TestTAB(t *testing.T) {
 				"qits repositories --project beta branches --repository \t":    "repositories|--project|beta|branches|--repository|beta-only",
 				"qits work details --entity acme-\t":                           "work|details|--entity|acme-12",
 				"qits work details --entity ac\t\t":                            "work|details|--entity|acme-12",
+				"qits agents adhoc restore adhoc-am\t":                         "agents|adhoc|restore|adhoc-amber-fox",
+				"qits agents adhoc stop adhoc-t\t":                             "agents|adhoc|stop|adhoc-teal-owl",
+				"qits agents adhoc remove adhoc-a\t":                           "agents|adhoc|remove|adhoc-amber-fox",
 				"qits agents list --state=act\t":                               "agents|list|--state=ACTIVE",
 				"qits projects list --output js\t":                             "projects|list|--output|json",
 				"qits projects desk answer --project \"ac\t":                   "projects|desk|answer|--project|acme",

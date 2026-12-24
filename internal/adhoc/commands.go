@@ -94,6 +94,20 @@ var Commands = []handwritten.Command{
 	},
 	{
 		Command: index.Command{
+			Command: listCommand,
+			Summary: "List your ad-hoc agents, the last used first: those in workspaces, on every machine, and those that ran with --no-workspace.",
+			Notes: []string{
+				"WHERE is the machine of the workspace, or the folder an agent without a workspace ran in. Of such an agent it is not known whether it runs.",
+				"`qits agents adhoc restore` opens one again. Without a name it also shows your other Claude Code sessions, which are not listed here."},
+			Examples:  []string{"qits agents adhoc list", "qits agents adhoc list -o json"},
+			ExitCodes: []string{"Listed. When the platform cannot be asked, that is said on stderr and only the agents without a workspace are listed.", "This machine's files cannot be read.", "Used wrongly, or not signed in."},
+			Args:      []index.Arg{{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Only the agents that ran directly on this machine."}},
+		},
+		Reads: true, NoMCP: "it is for the caller's machine",
+		Run: listAgents,
+	},
+	{
+		Command: index.Command{
 			Command: "agents adhoc restore",
 			Summary: "Open an earlier ad-hoc agent again, with its files and its conversation. Without a name it shows a list to pick from.",
 			Notes: []string{keysNote, leaveNote, newsNote,
@@ -101,7 +115,7 @@ var Commands = []handwritten.Command{
 			Examples:  []string{"qits agents adhoc restore", "qits agents adhoc restore adhoc-amber-fox"},
 			ExitCodes: endsCodes,
 			Args: []index.Arg{
-				{Key: "agent", Position: 1, Type: "string", Label: "agent", Description: "The agent's name, or the id of a Claude Code session."},
+				{Key: "agent", Position: 1, Type: "string", Label: "agent", Description: "The agent's name, or the id of a Claude Code session.", Completes: listCommand},
 				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Default: "qits", Description: "The project of a session that was no ad-hoc agent yet.", Completes: "projects list"},
 				memoryArg,
 				dockerArg,
@@ -119,7 +133,7 @@ var Commands = []handwritten.Command{
 			Summary:   "Stop an ad-hoc agent that runs in a workspace on this machine. `qits agents adhoc restore` brings it back.",
 			Notes:     []string{"The container stops with its last agent. The files and the conversation stay."},
 			ExitCodes: []string{"The agent is stopped, or it did not run.", "There is no such agent of yours, or the platform or Docker failed.", "Used wrongly, or not signed in."},
-			Args:      []index.Arg{{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id."}},
+			Args:      []index.Arg{{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id.", Completes: listCommand}},
 			NoOutput:  true,
 		},
 		Behaves: handwritten.Local, NoMCP: "it is for the caller's machine",
@@ -132,7 +146,7 @@ var Commands = []handwritten.Command{
 			Notes:     []string{"It is refused while the agent has work that is not pushed, or while its workspace does not run and so cannot be asked."},
 			ExitCodes: []string{"The agent is removed.", "There is no such agent of yours, it has work that would be lost, or the platform or Docker failed.", "Used wrongly, or not signed in."},
 			Args: []index.Arg{
-				{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id."},
+				{Key: "agent", Position: 1, Type: "string", Label: "agent", Required: true, Description: "The agent's name or id.", Completes: listCommand},
 				{Key: "force", Options: []string{"--force"}, Type: "boolean", Description: "Remove it even if work is lost."},
 			},
 			NoOutput: true,
