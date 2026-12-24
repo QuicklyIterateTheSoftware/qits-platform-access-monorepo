@@ -69,6 +69,20 @@ func TestList(t *testing.T) {
 	clitest.New(t, Commands).Want("", "work list --project x", 1, "HTTP 501")
 }
 
+func TestDetailsNameTheCreator(t *testing.T) {
+	const id = `"createdBy":"ab9c11c9-c970-4068-9016-fdba1978eb04"`
+	for fields, want := range map[string]string{
+		id + `,"createdByName":"dana"`: "created by  dana\n", id: "created by  -\n", `"createdBy":"scout"`: "created by  scout\n",
+	} {
+		w := clitest.New(t, Commands, "GET "+one, `{"id":"u1","qualifiedId":"qits-1",`+fields+`}`,
+			"GET "+one+"/comments", `{"entries":[]}`, "GET "+one+"/children", `{"children":[]}`)
+		out, errs, _ := w.Run("", "work details --entity qits-1")
+		if !strings.Contains(out, want) {
+			t.Errorf("%s: %s%s", fields, out, errs)
+		}
+	}
+}
+
 func TestDetails(t *testing.T) {
 	answers := []string{"GET " + one, full, "GET " + one + "/comments", `{"entries":[{"comment":{"id":"c1","author":"a","authorAgentOf":"qits-5","body":"x\ny"}},{"comment":{"author":"b","authorName":"Bea"}},{}]}`,
 		"GET " + one + "/children", `{"children":[` + plain + `]}`, "GET /projects/api/projects/p1/work", `{"entities":[{"qualifiedId":"qits-5","supersededByQualifiedId":"qits-1"},{"qualifiedId":"qits-6","supersededByQualifiedId":"qits-16","supersededBy":"u1"},{"qualifiedId":"qits-7"}]}`}

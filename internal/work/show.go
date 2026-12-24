@@ -7,6 +7,7 @@ import (
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
 )
 
@@ -102,7 +103,7 @@ func show(call *handwritten.Call, i *answer.Value, comments, children, closes []
 		"?assignee", i.Text("assignee"), "?parent", i.Text("parentQualifiedId"), "?position", i.Text("position"),
 		repository, i.Text("repositoryName"), "?inspired by", i.Text("inspiredByQualifiedId"),
 		"?error issue", i.Text("errorIssue"), cmp.Or(supersededBy[i.Text("outcome")], "?superseded by"), i.Text("supersededByQualifiedId"),
-		"?implemented", i.Text("implementedAt"), "created by", i.Text("createdBy"), "created", i.Text("createdAt"),
+		"?implemented", i.Text("implementedAt"), "created by", creator(i), "created", i.Text("createdAt"),
 		"updated", i.Text("updatedAt"))...)
 	fmt.Fprintln(call.Out, "Description:")
 	rest.Lines(call, "  ", cmp.Or(strings.TrimRight(i.Text("description"), "\n"), "(none)"))
@@ -140,4 +141,14 @@ func section(call *handwritten.Call, name string, items []*answer.Value) {
 	}
 	rest.Say(call, "%s (%d):", name, len(items))
 	table(call, items)
+}
+
+// creator is who created i, as people know it; empty when the platform knows
+// no name, since an id says nothing to a reader.
+func creator(i *answer.Value) string {
+	by := cmp.Or(i.Text("createdByName"), i.Text("createdBy"))
+	if resolve.IsUUID(by) {
+		return ""
+	}
+	return by
 }
