@@ -171,6 +171,42 @@ func TestARefusedReplacement(t *testing.T) {
 	}
 }
 
+// The terminal that asked for the replacement was closed before it was over:
+// the next process that holds the workspace goes on with it.
+func TestAReplacementThatAnotherProcessBegan(t *testing.T) {
+	for name, left := range map[string]bool{"the old container runs": true, "it is gone": false} {
+		t.Run(name, func(t *testing.T) {
+			b, w, stop := replacingBench(t)
+			b.some(t, 1)
+			stop()
+			w.setReplacing(true)
+			b.cloud.do(func() { b.cloud.leases["l1"] = stateEnding })
+			if !left {
+				w.away(t.Context())
+			}
+			ctx, end := context.WithCancel(t.Context())
+			gone := make(chan struct{})
+			go func() { w.holdOn(ctx); close(gone) }()
+			defer func() { end(); <-gone }()
+			eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })
+			if a := w.about(); a.Lease != "lease-2" || a.Ended != "" || a.Replacing {
+				t.Errorf("%+v", a)
+			}
+		})
+	}
+}
+
+// Without a replacement, the end of the lease is the end.
+func TestAStoppedWorkspaceIsNotReplaced(t *testing.T) {
+	b, w, stop := replacingBench(t)
+	defer stop()
+	b.cloud.do(func() { b.cloud.leases["l1"] = stateEnding })
+	eventually(t, "the end", func() bool { return w.about().Ended != "" })
+	if n := b.replaced(); n != 0 || w.about().Lease != "l1" {
+		t.Errorf("%d %+v", n, w.about())
+	}
+}
+
 // The platform has ended the lease and gives no new one: the person is told why
 // the agent is gone.
 func TestAReplacementThatGetsNoNewLease(t *testing.T) {

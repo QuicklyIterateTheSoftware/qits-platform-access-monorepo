@@ -100,6 +100,7 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing, running string
 	if !replaceable(agents, w.lease.id) || w.typing() {
 		return false
 	}
+	w.setReplacing(true)
 	at, err := w.all.replace(ctx, agents[0].ID)
 	var refused *failure.Error
 	switch code := codeOf(err); {
@@ -188,6 +189,29 @@ func replaceable(agents []placed, lease string) bool {
 			return false
 		}
 	}
+	return true
+}
+
+func (w *workspace) setReplacing(on bool) {
+	if a := w.about(); a.Lease == w.lease.id && a.Replacing != on {
+		a.Replacing = on
+		_ = w.keep(a)
+	}
+}
+
+// resume goes on with a replacement that another process began. It says
+// whether that is over; else it is tried again.
+func (w *workspace) resume(ctx context.Context) bool {
+	agents, err := w.all.list(ctx)
+	if err != nil {
+		return false
+	}
+	at := slices.IndexFunc(agents, func(one placed) bool { return one.Workspace == w.id && one.Running })
+	if at < 0 { // they were stopped meanwhile
+		w.setReplacing(false)
+		return false
+	}
+	w.moveTo(ctx, agents[at].ID, "")
 	return true
 }
 

@@ -78,6 +78,10 @@ type kept struct {
 	extras
 	Memory int64  `json:"memory,omitempty"` // the limit the person asked for; 0 is the platform's
 	Ended  string `json:"ended,omitempty"`  // why there is no container
+
+	// The platform was asked for the next lease. Whoever holds the workspace
+	// when this one ends goes on with that: the terminal that asked may be closed.
+	Replacing bool `json:"replacing,omitempty"`
 }
 
 var workspaceForm = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
@@ -552,6 +556,12 @@ func (w *workspace) watch(ctx context.Context) {
 		if err != nil {
 			continue // Docker restarts, or the machine shuts down
 		}
+		if a.Replacing && w.all != nil && (found == nil || !found.State.Running) {
+			if w.resume(ctx) {
+				return
+			}
+			continue
+		}
 		if found == nil {
 			_ = w.finish(ctx, stateExited, "its container was removed", nil, true)
 			continue
@@ -585,6 +595,11 @@ func (w *workspace) watch(ctx context.Context) {
 			return
 		}
 		switch code := codeOf(err); {
+		case a.Replacing && w.all != nil && (code == codeEnded || code == codeNoLease || err == nil && state == stateEnding):
+			if w.resume(ctx) {
+				return
+			}
+			continue
 		case code == codeEnded || code == codeNoLease:
 			why := "the platform ended its lease"
 			if silent := now.Sub(told); silent > graceOfLeases {
@@ -606,6 +621,9 @@ func (w *workspace) watch(ctx context.Context) {
 			continue
 		}
 		told, next = now, now.Add(waitReport)
+		if a.Replacing { // it did not happen
+			w.setReplacing(false)
+		}
 		if w.mayReplace(ctx, &replaced, found.Config.Image) {
 			return // the next lease is held as this one was
 		}
