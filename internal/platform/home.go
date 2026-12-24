@@ -87,6 +87,22 @@ func Prefix(app string) string {
 	return app
 }
 
+// Nodes is the service with a host outside qits.<domain>: nodes.<domain>.
+const Nodes = "nodes"
+
+// host is the app's host beside `platform`, the platform's own: qits.<domain>.
+// It is "" when that cannot be told.
+func host(app, platform string) string {
+	if app != Nodes {
+		return app + "." + platform
+	}
+	domain, ok := strings.CutPrefix(platform, "qits.")
+	if !ok {
+		return ""
+	}
+	return Nodes + "." + domain
+}
+
 // Variable names the app's address: QITS_ORCHESTRATOR_URL.
 func Variable(app string) string { return "QITS_" + envName(Prefix(app)) + "_URL" }
 
@@ -132,7 +148,7 @@ func (p *Platform) Base(app string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return "https://" + app + ".qits." + domain, nil
+		return "https://" + host(app, "qits."+domain), nil
 	}
 	signedIn, err := session.StoreOf(p.Env).Read()
 	if err != nil {
@@ -142,11 +158,17 @@ func (p *Platform) Base(app string) (string, error) {
 		return "", failure.Usagef("Not signed in — run `qits login`.")
 	}
 	idp, err := url.Parse(strings.TrimSpace(signedIn.IdpURL))
-	if err != nil || idp.Scheme == "" || !strings.HasPrefix(idp.Host, "idp.") {
+	at := ""
+	if err == nil && idp.Scheme != "" {
+		if platform, ok := strings.CutPrefix(idp.Host, "idp."); ok {
+			at = host(app, platform)
+		}
+	}
+	if at == "" {
 		return "", failure.Usagef("Cannot tell the %s address from the idp address %s. Set %s.",
 			app, signedIn.IdpURL, Variable(app))
 	}
-	return idp.Scheme + "://" + app + strings.TrimPrefix(idp.Host, "idp"), nil
+	return idp.Scheme + "://" + at, nil
 }
 
 // bearerDomain is the domain whose hosts may get the token: the session's on

@@ -52,13 +52,17 @@ func TestBase(t *testing.T) {
 		env  Env
 		want string
 	}{
-		"session":        {"projects", Env{"XDG_CONFIG_HOME": home("https://idp.qits.example.org/idp")}, "https://projects.qits.example.org"},
-		"port":           {"projects", Env{"XDG_CONFIG_HOME": home("http://idp.dev.localhost:8080/idp")}, "http://projects.dev.localhost:8080"},
-		"domain":         {"network-access", Env{"QITS_TOKEN": "x", "QITS_DOMAIN": "example.org."}, "https://network-access.qits.example.org"},
-		"in platform":    {"registry", Env{"QITS_PLATFORM": "true", "QITS_DOMAIN": "example.org"}, "https://registry.qits.example.org"},
-		"variable":       {"network-access", Env{"QITS_NETWORK_ACCESS_URL": " http://h:1// "}, "http://h:1"},
-		"artifacts":      {"registry", Env{"QITS_ARTIFACTS_URL": "http://h:1"}, "http://h:1"},
-		"other variable": {"projects", Env{"QITS_URL_PROJECTS": "http://h:2"}, "http://h:2"},
+		"session":            {"projects", Env{"XDG_CONFIG_HOME": home("https://idp.qits.example.org/idp")}, "https://projects.qits.example.org"},
+		"port":               {"projects", Env{"XDG_CONFIG_HOME": home("http://idp.dev.localhost:8080/idp")}, "http://projects.dev.localhost:8080"},
+		"domain":             {"network-access", Env{"QITS_TOKEN": "x", "QITS_DOMAIN": "example.org."}, "https://network-access.qits.example.org"},
+		"in platform":        {"registry", Env{"QITS_PLATFORM": "true", "QITS_DOMAIN": "example.org"}, "https://registry.qits.example.org"},
+		"variable":           {"network-access", Env{"QITS_NETWORK_ACCESS_URL": " http://h:1// "}, "http://h:1"},
+		"artifacts":          {"registry", Env{"QITS_ARTIFACTS_URL": "http://h:1"}, "http://h:1"},
+		"nodes, session":     {"nodes", Env{"XDG_CONFIG_HOME": home("https://idp.qits.example.org/idp")}, "https://nodes.example.org"},
+		"nodes, domain":      {"nodes", Env{"QITS_TOKEN": "x", "QITS_DOMAIN": "example.org."}, "https://nodes.example.org"},
+		"nodes, in platform": {"nodes", Env{"QITS_PLATFORM": "true", "QITS_DOMAIN": "example.org"}, "https://nodes.example.org"},
+		"nodes, variable":    {"nodes", Env{"QITS_NODES_URL": "http://h:1"}, "http://h:1"},
+		"other variable":     {"projects", Env{"QITS_URL_PROJECTS": "http://h:2"}, "http://h:2"},
 	} {
 		got, err := (&Platform{Env: c.env}).Base(c.app)
 		if err != nil || got != c.want {
@@ -73,6 +77,36 @@ func TestBase(t *testing.T) {
 	} {
 		_, err := (&Platform{Env: env}).Base("projects")
 		failed(t, err, message, 2)
+	}
+	_, err := (&Platform{Env: Env{"XDG_CONFIG_HOME": home("https://idp.example.org/idp")}}).Base("nodes")
+	failed(t, err, "Cannot tell the nodes address from the idp address https://idp.example.org/idp. Set QITS_NODES_URL.", 2)
+}
+
+// The token goes to exactly nodes.<domain>, from each home, and to no node.
+func TestTheTokenGoesToNoNode(t *testing.T) {
+	for name, env := range map[string]Env{
+		"workspace":   {"QITS_TOKEN": "secret-token", "QITS_DOMAIN": "example.org"},
+		"in platform": {"QITS_PLATFORM": "true", "QITS_DOMAIN": "example.org"},
+		"workstation": {"XDG_CONFIG_HOME": testkit.SignIn(t, "https://idp.qits.example.org/idp", time.Hour, time.Hour)},
+	} {
+		p := &Platform{Env: env, Handed: "secret-token"}
+		if name != "in platform" {
+			p.Handed = ""
+		}
+		request, err := p.request(context.Background(), Request{App: "nodes", Method: "GET", Path: "/nodes/api/nodes"})
+		if err != nil || request.URL.String() != "https://nodes.example.org/nodes/api/nodes" || !strings.HasPrefix(request.Header.Get("Authorization"), "Bearer ") {
+			t.Errorf("%s: %v", name, err)
+		}
+		// The path of a spec cannot name another host.
+		_, err = p.request(context.Background(), Request{App: "nodes", Method: "GET", Path: ".evil.example/p"})
+		failed(t, err, "Your token is not sent to ", 2)
+		// A node gets none, even when it is stated as the address.
+		for _, node := range []string{"https://laptop.nodes.example.org", "https://public.laptop.nodes.example.org",
+			"https://LAPTOP.nodes.example.org.", "https://x@laptop.nodes.example.org", "http://laptop.nodes.example.org:8443"} {
+			env["QITS_NODES_URL"] = node
+			_, err = p.request(context.Background(), Request{App: "nodes", Method: "GET", Path: "/p"})
+			failed(t, err, "Your token is not sent to ", 2)
+		}
 	}
 }
 
@@ -288,6 +322,11 @@ func TestCompanion(t *testing.T) {
 		for raw, want := range map[string]string{
 			"https://projects.qits.example.org/x": "http://" + address,
 			"http://projects.qits.example.org/x":  "",
+			"https://nodes.example.org/x":         "http://" + address,
+			"http://nodes.example.org/x":          "",
+			"https://laptop.nodes.example.org/":   "",
+			"https://xnodes.example.org/":         "",
+			"https://nodes.example.org.evil.org/": "",
 			"https://qits.example.org.evil.org/":  "",
 			"https://127.0.0.1/":                  "",
 		} {
@@ -326,6 +365,8 @@ func TestCompanion(t *testing.T) {
 	c = companionOf(workspace, io.Discard)
 	for raw, want := range map[string]string{
 		"https://projects.qits.example.com/x": "http://" + address,
+		"https://nodes.example.com/x":         "http://" + address,
+		"https://nodes.example.org/x":         "",
 		"https://projects.qits.example.org/x": "",
 	} {
 		if got := chosen(c, raw); got != want {

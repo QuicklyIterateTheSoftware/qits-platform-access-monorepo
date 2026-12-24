@@ -216,6 +216,9 @@ func Services(ctx context.Context, p *platform.Platform) ([]string, error) {
 	var services []string
 	for _, r := range records {
 		app, ok := strings.CutSuffix(r.Name, ".qits")
+		if r.Name == platform.Nodes { // its host is nodes.<domain>
+			app, ok = r.Name, true
+		}
 		// The public host never gets a token.
 		if ok && r.Exposure == "private" && r.Application != nil && !strings.ContainsAny(app, "./") {
 			services = append(services, app)

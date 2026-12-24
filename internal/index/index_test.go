@@ -222,6 +222,11 @@ func (l *live) start(t *testing.T) platform.Env {
 			{"name": "@", "exposure": "public"}, {"name": "public.qits", "exposure": "public", "application": "qits-public"},
 			{"name": "qits", "exposure": "private", "application": "qits-landing"}, {"name": "node.qits", "exposure": "private"}}
 		for service := range l.specs {
+			if service == "nodes" { // and a node, which is no service
+				records = append(records, map[string]any{"name": "nodes", "exposure": "private", "application": "nodes-control"},
+					map[string]any{"name": "laptop.nodes", "exposure": "private", "application": "nodes-control"})
+				continue
+			}
 			records = append(records, map[string]any{"name": service + ".qits", "exposure": "private", "application": service})
 		}
 		json.NewEncoder(w).Encode(records)
@@ -312,18 +317,19 @@ func TestRefresh(t *testing.T) {
 }
 
 func TestRefreshAllFindsANewService(t *testing.T) {
-	l := &live{specs: map[string]string{"a": oneCommand("a x", "one"), "registry": oneCommand("artifacts x", "two")}}
+	l := &live{specs: map[string]string{"a": oneCommand("a x", "one"), "registry": oneCommand("artifacts x", "two"),
+		"nodes": oneCommand("nodes x", "four")}}
 	env := l.start(t)
 	store := &Store{Platform: &platform.Platform{Env: env}, Dir: t.TempDir()}
-	if got := summaries(store.RefreshAll(context.Background())); got != "a x:one artifacts x:two " {
+	if got := summaries(store.RefreshAll(context.Background())); got != "a x:one artifacts x:two nodes x:four " {
 		t.Error(got)
 	}
-	if got := summaries(store.Parts()); got != "a x:one artifacts x:two " {
+	if got := summaries(store.Parts()); got != "a x:one artifacts x:two nodes x:four " {
 		t.Error(got)
 	}
 	// Without the list of services, the known ones are refreshed.
 	l.dns, l.specs["a"] = 403, oneCommand("a x", "three")
-	if got := summaries(store.RefreshAll(context.Background())); got != "a x:three artifacts x:two " {
+	if got := summaries(store.RefreshAll(context.Background())); got != "a x:three artifacts x:two nodes x:four " {
 		t.Error(got)
 	}
 	store.Dir = "" // no cache: only this process has it

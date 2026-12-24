@@ -83,11 +83,17 @@ func companionOf(env Env, err io.Writer) *companion {
 	return c
 }
 
+// serves says whether the name is one of the platform's: a name under
+// qits.<domain>, or exactly nodes.<domain>. A name under that is a node.
+func (c *companion) serves(name string) bool {
+	return strings.HasSuffix(name, c.suffix) || name != "" && name == host(Nodes, strings.TrimPrefix(c.suffix, "."))
+}
+
 // choose is the http.Transport's Proxy: https to a platform host only.
 func (c *companion) choose(request *http.Request) (*url.URL, error) {
-	host := strings.ToLower(strings.TrimSuffix(request.URL.Hostname(), "."))
-	if request.URL.Scheme != "https" || !strings.HasSuffix(host, c.suffix) ||
-		strings.HasSuffix(host, ".localhost") || !c.answers() {
+	name := strings.ToLower(strings.TrimSuffix(request.URL.Hostname(), "."))
+	if request.URL.Scheme != "https" || !c.serves(name) ||
+		strings.HasSuffix(name, ".localhost") || !c.answers() {
 		return nil, nil
 	}
 	return c.proxy, nil
