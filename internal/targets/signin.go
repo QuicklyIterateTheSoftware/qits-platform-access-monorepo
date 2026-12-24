@@ -65,6 +65,7 @@ type attempt struct {
 	target, name, harness string
 	renew                 bool     // sign in again although the login is there
 	seen                  []string // what was printed already
+	lastDetail            string   // last non-terminal progress line printed
 }
 
 func (l *attempt) ask(ctx context.Context, method, path string, body any) (*answer.Value, error) {
@@ -106,6 +107,10 @@ func (l *attempt) run(ctx context.Context, running, code string, limit time.Dura
 		running = now.Text("signInId")
 		state := now.Text("state")
 		if !ended(state) {
+			if detail := now.Text("detail"); detail != "" && detail != l.lastDetail {
+				l.lastDetail = detail
+				fmt.Fprintln(l.call.Out, safetext.Line(detail))
+			}
 			l.say("url", now, "Open this URL in a browser and sign in:\n  %s\n")
 			l.say("userCode", now, "Enter the code %s there.\n")
 		}
