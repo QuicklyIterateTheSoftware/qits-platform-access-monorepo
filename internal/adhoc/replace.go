@@ -27,6 +27,7 @@ var (
 	waitReplace = time.Minute      // between two looks, and so between two tries
 	typingFor   = 15 * time.Second // a draft that was touched so long ago is not one any more
 	touchEvery  = 2 * time.Second  // the terminal says that a draft is there
+	closing     = time.Minute      // the most that a start goes on after qits was closed
 	mostRefused = 5                // refusals or failed pulls in a row, after which it gives up or tells the person what to do
 )
 
@@ -79,7 +80,7 @@ func (w *workspace) typed() { _ = private.Write(w.file(".typing"), nil) }
 // middle of something. running is the image of the container now. It says
 // whether the lease is another one now.
 func (w *workspace) mayReplace(ctx context.Context, r *replacing, running string) bool {
-	if w.all == nil || r.over || wall().Before(r.next) {
+	if w.all == nil || r.over || wall().Before(r.next) || w.updating() {
 		return false
 	}
 	r.next = wall().Add(waitReplace)
@@ -101,7 +102,7 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing, running string
 		return false
 	}
 	w.setReplacing(true)
-	at, err := w.all.replace(ctx, agents[0].ID)
+	at, err := w.all.replace(ctx, agents[0].ID, false)
 	var refused *failure.Error
 	switch code := codeOf(err); {
 	case err == nil:
@@ -126,7 +127,7 @@ func (w *workspace) mayReplace(ctx context.Context, r *replacing, running string
 		return false
 	}
 	w.moveTo(ctx, agents[0].ID, at.Lease)
-	return true
+	return w.about().Lease != w.lease.id
 }
 
 // obtained says that the image of the current version is on this machine. When
@@ -157,9 +158,9 @@ func (w *workspace) obtained(ctx context.Context, r *replacing, running, version
 		return true
 	}
 	r.pulling = true
-	call := w.call
+	call, pull := w.call, obtain
 	go func() {
-		err := obtain(ctx, call.Platform, call.Err, image)
+		err := pull(ctx, call.Platform, call.Err, image)
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		r.pulling = false
@@ -209,10 +210,11 @@ func (w *workspace) resume(ctx context.Context) bool {
 	at := slices.IndexFunc(agents, func(one placed) bool { return one.Workspace == w.id && one.Running })
 	if at < 0 { // they were stopped meanwhile
 		w.setReplacing(false)
+		w.setUpdating(false)
 		return false
 	}
 	w.moveTo(ctx, agents[at].ID, "")
-	return true
+	return w.about().Lease != w.lease.id // else this lease is held on, or has its end
 }
 
 // moveTo ends this container and starts that of the next lease, on the same
@@ -232,13 +234,22 @@ func (w *workspace) moveLocked(ctx context.Context, agent, lease string) error {
 		return err
 	}
 	defer lock.Release()
+	if a := w.about(); a.Lease != w.lease.id || !a.Replacing && !w.updating() { // another process was faster
+		return nil
+	}
+	return w.exchange(ctx, agent, lease)
+}
+
+// exchange is the part of a replacement that needs the lock of the start: the
+// old container goes, and the one of the next lease comes.
+func (w *workspace) exchange(ctx context.Context, agent, lease string) error {
 	w.away(ctx)
 	for try := 1; ; try++ {
 		_, _ = w.lease.report(ctx, stateExited, "its daemon was replaced", nil) // again, for it may not have arrived
 		if lease != "" {
 			break
 		}
-		at, err := w.all.replace(ctx, agent)
+		at, err := w.all.replace(ctx, agent, false)
 		if err == nil && at.Lease != w.lease.id {
 			lease = at.Lease
 		}
@@ -259,7 +270,17 @@ func (w *workspace) moveLocked(ctx context.Context, agent, lease string) error {
 	e := *w.engine
 	e.secrets = slices.Clone(e.secrets)
 	to.engine, to.lease.id = &e, lease
+	// Nobody goes on with half a start, so it is not broken off when qits closes.
+	ctx, end := lasting(ctx, closing)
+	defer end()
 	return to.upLocked(ctx, w.call, 0)
+}
+
+// lasting goes on for a while after the context has ended.
+func lasting(ctx context.Context, d time.Duration) (context.Context, func()) {
+	longer, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	stop := context.AfterFunc(ctx, func() { pause(longer, d); cancel() })
+	return longer, func() { stop(); cancel() }
 }
 
 // holdOn holds the workspace, and each lease that follows it on this machine.

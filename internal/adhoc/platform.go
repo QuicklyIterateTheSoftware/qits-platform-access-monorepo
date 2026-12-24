@@ -26,6 +26,8 @@ type entry struct {
 	title                  bool // it only names those below it
 	branch                 bool // the id is a branch
 	wait                   bool // it is what the agent waits for
+	act                    bool // Enter does it
+	off                    bool // Enter would do it, but not now
 }
 
 // lists are what the heading shows.

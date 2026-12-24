@@ -298,6 +298,8 @@ type cloud struct {
 	image    string // the version of a new lease
 	refusal  int    // the status that refuses each replacement, 0 for none
 	why      string // its code
+	unforced bool   // the service is of before qits-5151: it ignores force
+	forced   int    // how often it was asked with force
 	replaced int    // how often it was asked to replace
 	machine  string // the name of the target of the platform's workspaces
 	before   bool   // qits-workspaces is that of before qits-5065
@@ -483,7 +485,18 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				answer(c.refusal, map[string]string{"code": c.why, "message": "no"})
 				return
 			}
-			old := at.Lease
+			old, force := at.Lease, r.URL.Query().Get("force") == "true"
+			if force {
+				c.forced++
+			}
+			if c.leases[old] == stateRunning && (!force || c.unforced) {
+				for _, other := range c.agents {
+					if other.Workspace == at.Workspace && other.Running && other.Activity == "BUSY" {
+						answer(409, map[string]string{"code": codeAgentBusy, "message": "The agent " + other.Name + " is BUSY."})
+						return
+					}
+				}
+			}
 			if c.leases[old] != stateEnded { // until the machine says that the container is gone
 				c.leases[old] = stateEnding
 				answer(409, map[string]string{"code": codeStillStopping, "message": "still stopping"})

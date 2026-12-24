@@ -17,6 +17,7 @@ const (
 	waitTile
 	agentTile
 	placeTile
+	systemTile
 )
 
 // head is the heading over the harness: one line, and below it the list of
@@ -33,6 +34,7 @@ type head struct {
 	waiting    int     // notices the harness has not had
 	unheard    bool    // a message waits until the person sends their prompt
 	old        string  // that the workspace's daemon is outdated, and what comes of it
+	brief      string  // the same in a few words
 	stuck      bool    // it is not replaced by itself: the person has to do something
 	question   string  // that the next key answers
 	pending    bool    // the agent is not there yet: nothing is known of its work
@@ -45,6 +47,7 @@ type head struct {
 	branches   []entry // that have no request
 	waits      []entry // what the agent waits for
 	heard      bool    // the platform told them
+	system     []entry // the workspace of the agent, and what can be done with it
 	branchNote string  // in place of them, or about the rest
 	pushes     bool    // the platform tells what the agent pushes
 	place      string  // the machine of the one that is shown
@@ -99,6 +102,8 @@ func (h *head) entries() []entry {
 		return h.crew
 	case placeTile:
 		return h.places
+	case systemTile:
+		return h.system
 	}
 	return nil
 }
@@ -110,6 +115,9 @@ func (h *head) toggle(tile int) {
 		return
 	}
 	h.open, h.selected, h.top = tile, 0, 0
+	if tile == systemTile {
+		h.selected = max(0, slices.IndexFunc(h.system, func(e entry) bool { return e.act }))
+	}
 }
 
 // opens says whether the entry has a page to open.
@@ -203,6 +211,9 @@ func (h *head) render(width, height int) []string {
 	}
 	if h.number > 0 && !h.pending {
 		tile(waitTile, "F5", map[bool]string{true: "wait", false: "waits"}[len(h.waits) == 1], h.waits, h.heard)
+		if text := "F12 system"; line.used+3+len(text) <= width { // the first to go
+			put(systemTile, text, "")
+		}
 	}
 	right, tone := "", faint
 	if h.waiting > 0 {
@@ -211,10 +222,7 @@ func (h *head) render(width, height int) []string {
 	if h.old != "" {
 		right = "● " + h.old + " "
 		if safetext.Cells(right) > width-line.used-1 { // the versions give way
-			right = "● daemon outdated: replaced when all are idle "
-			if h.stuck {
-				right = "● daemon outdated: stop the agents, then restore "
-			}
+			right = "● " + h.brief + " "
 		}
 		if h.stuck {
 			tone = red
@@ -302,7 +310,7 @@ func (h *head) render(width, height int) []string {
 		if h.opens(e) {
 			line.link(base+"\x1b[4m"+blue, e.id, e.page)
 		} else {
-			line.put(base+blue, e.id)
+			line.put(base+map[bool]string{true: faint, false: blue}[e.off], e.id)
 		}
 		h.links = append(h.links, spot{row: len(out) + 1, from: from, to: line.used, tile: h.open, entry: i})
 		colour := plain
@@ -315,7 +323,7 @@ func (h *head) render(width, height int) []string {
 		line.put(base, strings.Repeat(" ", ids[of(e)]-cells(e.id)+2))
 		line.put(base+colour, e.status+strings.Repeat(" ", states[of(e)]-cells(e.status)+2))
 		text := base
-		if e.ended {
+		if e.ended || e.off {
 			text += faint
 		}
 		line.put(text, e.text)
@@ -327,6 +335,8 @@ func (h *head) render(width, height int) []string {
 		hint = " 1–9, 0 or Enter shows the agent, the others go on · Delete ends it · q closes qits · Esc back "
 	} else if h.open == placeTile {
 		hint = " 1–9, 0 or Enter goes there · q closes qits, all agents go on working · Esc back "
+	} else if h.open == systemTile {
+		hint = " ↑↓ choose · Enter or a click does it · Esc back "
 	}
 	if hidden := len(list) - (last - h.top); hidden > 0 {
 		hint = fmt.Sprintf(" %d–%d of %d ·%s", h.top+1, last, len(list), hint)

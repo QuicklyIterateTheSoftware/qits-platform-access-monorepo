@@ -404,8 +404,8 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 					// The container may have given way to one with a new daemon.
 					a.head.note = "the workspace starts anew … "
 					go func(w *workspace, at placed) {
-						at, next, ok := c.moved(ctx, w, at)
-						moves <- moved{at, w, next, ok}
+						at, next, err := c.moved(ctx, w, at, nil)
+						moves <- moved{at, w, next, err == nil}
 					}(c.w, c.at)
 					paint()
 					continue
@@ -684,6 +684,7 @@ func (a *agent) paint() {
 	lines := a.head.render(width, height)
 	if h := max(1, height-len(lines)); width != a.screen.Width() || h != a.screen.Height() {
 		a.screen.Resize(width, h)
+		a.draw() // the pending screen fits the size before
 		a.term.resize(width, h)
 	}
 	if width != a.width || height != a.height {
@@ -695,7 +696,7 @@ func (a *agent) paint() {
 
 // listKeys are the keys of the lists about the agent that is shown. With Ctrl they
 // did something of their own once.
-var listKeys = map[string]int{"f1": workTile, "ctrl-f1": workTile, "f2": requestTile, "ctrl-f2": requestTile, "f5": waitTile, "ctrl-f5": waitTile}
+var listKeys = map[string]int{"f1": workTile, "ctrl-f1": workTile, "f2": requestTile, "ctrl-f2": requestTile, "f5": waitTile, "ctrl-f5": waitTile, "f12": systemTile}
 
 // press takes the tokens of the person: a few are for the heading.
 func (a *agent) press(ctx context.Context, tokens []token) {
@@ -708,8 +709,11 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 		case t.mouse != nil:
 			a.mouse(ctx, *t.mouse)
 		case a.head.pending && listKeys[t.key] != noTile: // nothing is known yet
-		case listKeys[t.key] != noTile && (listKeys[t.key] != waitTile || a.head.number > 0):
+		case listKeys[t.key] != noTile && (listKeys[t.key] < waitTile || a.head.number > 0):
 			a.head.toggle(listKeys[t.key])
+			if a.head.open == systemTile { // what it says may be old
+				a.crew.look(ctx)
+			}
 		case t.key == "f3" && a.crew != nil:
 			a.showCrew(ctx)
 		case t.key == "f4" && a.crew != nil:
@@ -800,6 +804,10 @@ func (a *agent) choose(ctx context.Context, t token) {
 			a.enter(ctx, a.head.selected)
 			return
 		}
+		if a.head.open == systemTile {
+			a.act(a.head.selected)
+			return
+		}
 		a.browse(a.head.selected)
 	case "":
 		if list := a.head.entries(); string(t.raw) == " " && a.head.selected < len(list) && list[a.head.selected].named() {
@@ -838,6 +846,8 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 				a.pick(ctx, spot.entry)
 			} else if spot.row == 1 {
 				a.head.toggle(spot.tile)
+			} else if spot.tile == systemTile {
+				a.act(spot.entry)
 			} else {
 				a.browse(spot.entry)
 			}

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -47,6 +48,7 @@ type crew struct {
 	opening bool
 	over    bool // the harness that was shown has ended
 
+	updates  sync.WaitGroup        // of workspaces, which go on for a moment when qits closes
 	drafts   map[string]*workspace // of the agents whose prompt has the person's unsent text
 	touched  time.Time             // when the workspaces were last told of them
 	parting  string                // the agent that is to go
@@ -69,7 +71,8 @@ type opened struct {
 	at     placed
 	site   site
 	source source
-	list   bool // the person sees the agents of the workspace too
+	list   bool   // the person sees the agents of the workspace too
+	news   string // what the heading says of it
 	err    error
 }
 
@@ -174,19 +177,25 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		return fail(failure.Failedf("Workspace %s starts anew. Try again in a moment, or close qits with F4 and q, and restore the agent.", now.id))
 	}
 	if here && at.Command == "" {
-		show.says("The workspace prepares it")
-		shows, end := show.watch(ctx, w, at.ID)
-		at.Command, err = w.waitFor(ctx, c.l.all, at.ID, func(phase string) {
-			if phase == "STARTING" { // it begins with the agent's checkout
-				shows.reach(stageCheckout)
-			}
-		})
-		if end(); err != nil {
+		if at.Command, err = c.comes(ctx, w, at.ID, show); err != nil {
 			return fail(err)
 		}
 	}
 	from, err = c.l.sourceOf(ctx, at, from)
 	return opened{at: at, site: where, source: from, err: err}
+}
+
+// comes waits until the agent's harness runs, and shows what the container does
+// for it.
+func (c *crew) comes(ctx context.Context, w *workspace, agent string, show *pending) (string, error) {
+	show.says("The workspace prepares it")
+	shows, end := show.watch(ctx, w, agent)
+	defer end()
+	return w.waitFor(ctx, c.l.all, agent, func(phase string) {
+		if phase == "STARTING" { // it begins with the agent's checkout
+			shows.reach(stageCheckout)
+		}
+	})
 }
 
 // sourceOf is what the heading reads for the agent. before is that of another.
@@ -213,20 +222,20 @@ func (l *local) sourceOf(ctx context.Context, at placed, before source) (source,
 // moved is the agent in the workspace's next lease, when its container gave
 // way to one with a new daemon (qits-4990). The process that replaced it holds
 // the lock until the new container runs.
-func (c *crew) moved(ctx context.Context, w *workspace, at placed) (placed, *workspace, bool) {
+func (c *crew) moved(ctx context.Context, w *workspace, at placed, show *pending) (placed, *workspace, error) {
 	lock, err := private.Acquire(w.file(".start.lock"))
 	if err != nil {
-		return at, nil, false
+		return at, nil, err
 	}
 	a := w.about()
 	lock.Release()
 	if a.Lease == "" || a.Lease == w.lease.id || a.Ended != "" {
-		return at, nil, false // it ended
+		return at, nil, failure.Failedf("Workspace %s ended: %s.", w.id, cmp.Or(a.Ended, "its container is gone"))
 	}
 	at.Lease = a.Lease
 	next, err := c.l.workspace(at)
 	if err != nil {
-		return at, nil, false
+		return at, nil, err
 	}
 	e := *next.engine // its secrets grow while the loop may read them
 	e.secrets = slices.Clone(e.secrets)
@@ -234,12 +243,12 @@ func (c *crew) moved(ctx context.Context, w *workspace, at placed) (placed, *wor
 	quiet := *c.l.call
 	quiet.Err = io.Discard // the screen is the harness's
 	if err := next.up(ctx, &quiet, 0); err != nil {
-		return at, nil, false
+		return at, nil, err
 	}
-	if at.Command, err = next.waitFor(ctx, c.l.all, at.ID, func(string) {}); err != nil {
-		return at, nil, false
+	if at.Command, err = c.comes(ctx, next, at.ID, show); err != nil {
+		return at, nil, err
 	}
-	return at, next, true
+	return at, next, nil
 }
 
 // turn shows this agent, which runs. The loop begins anew after it.
@@ -249,6 +258,11 @@ func (a *agent) turn(next opened) {
 		c.leave()
 	}
 	c.w, _ = next.site.(*workspace)
+	for id, w := range c.drafts { // they went with the container
+		if c.w != nil && w.id == c.w.id && w.lease.id != c.w.lease.id {
+			delete(c.drafts, id)
+		}
+	}
 	a.source = next.source
 	a.source.id = at.ID
 	if at.Platform {
@@ -264,7 +278,7 @@ func (a *agent) turn(next opened) {
 		c.l.call.Spawn("agents", "adhoc", "hold", c.w.id, c.w.lease.id)
 	}
 	before := a.head
-	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: c.farewell}
+	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell)}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
@@ -328,7 +342,7 @@ func (a *agent) gather(all []placed, now bool) {
 		}
 	}
 	a.head.crew, a.head.calls, a.head.agents = nil, false, len(all)
-	a.head.waits, a.head.heard = nil, false
+	a.head.waits, a.head.heard, a.head.system = nil, false, nil
 	for i, one := range all {
 		e := entry{id: numbered(i) + " " + one.label(), status: "starting", text: strings.Join(one.Work, " · ")}
 		switch {
@@ -350,11 +364,12 @@ func (a *agent) gather(all []placed, now bool) {
 		}
 		if one.ID == c.at.ID {
 			a.head.number, a.head.unheard = i+1, one.unheard()
-			a.head.old, a.head.stuck = "", false
+			a.head.old, a.head.brief, a.head.stuck = "", "", false
 			a.layWaits(one)
+			a.laySystem(one)
 			if one.Outdated {
 				a.head.stuck = c.w != nil && c.w.stuck()
-				a.head.old = outdated(one, a.head.stuck)
+				a.head.old, a.head.brief = outdated(one, c.w != nil, a.head.stuck)
 			}
 			e.id += " ◂"
 		} else if since, known := c.known[one.ID]; !known {
@@ -375,19 +390,23 @@ func (a *agent) gather(all []placed, now bool) {
 }
 
 // outdated says that the daemon of the agent's workspace is older than the
-// image, and how it is replaced (qits-4990).
-func outdated(one placed, stuck bool) string {
-	text := "daemon is outdated"
+// image, and how it is replaced (qits-4990); brief is for a narrow terminal.
+// Only on its own machine can the person do it.
+func outdated(one placed, here, stuck bool) (text, brief string) {
+	text = "daemon is outdated"
 	if one.Daemon != "" {
 		text = "daemon " + one.Daemon + " is outdated"
 	}
 	if one.Image != "" {
 		text += " (current " + one.Image + ")"
 	}
-	if stuck {
-		return text + ": stop every agent here (qits agents adhoc stop), then restore it; its session stays"
+	switch {
+	case stuck:
+		return text + ": it is not replaced by itself. F12 updates it, or says why not", "daemon outdated, not replaced by itself: F12 updates it"
+	case here:
+		return text + ": it is replaced when every agent here is idle, or now with F12", "daemon outdated: F12 updates it"
 	}
-	return text + ": it is replaced when every agent here is idle"
+	return text + ": it is replaced when every agent here is idle", "daemon outdated: replaced when all are idle"
 }
 
 // numbered is the key of an agent: 0 is the tenth.

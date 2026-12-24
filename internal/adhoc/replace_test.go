@@ -39,7 +39,14 @@ func TestTheHeadingSaysThatTheDaemonIsOutdated(t *testing.T) {
 	b := newBench(t, nobody)
 	a.crew.w = b.workspace(t, "ws-7", "l1")
 	a.crew.w.setStuck(true)
-	if got := shown(230); !strings.Contains(got, "(current 2026.1223.10000): stop every agent here (qits agents adhoc stop), then restore it; its session stays") {
+	if got := shown(230); !strings.Contains(got, "(current 2026.1223.10000): it is not replaced by itself. F12 updates it, or says why not") {
+		t.Error(got)
+	}
+	a.crew.w.setStuck(false)
+	if got := shown(230); !strings.Contains(got, "it is replaced when every agent here is idle, or now with F12") {
+		t.Error(got)
+	}
+	if got := shown(100); !strings.Contains(got, "● daemon outdated: F12 updates it") {
 		t.Error(got)
 	}
 	one.Outdated = false
