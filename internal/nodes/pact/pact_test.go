@@ -10,7 +10,7 @@ import (
 
 	"qits.wohlben.eu/qits-integrations-golib/contracts"
 
-	goldenmasters "qits.wohlben.eu/nodes-control-golden-masters"
+	nodescontrol "qits.wohlben.eu/qits-platform-access-monorepo/internal/contracts/foreign/nodes-control-goservice"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/nodes"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/commandtest"
 )
@@ -19,7 +19,7 @@ const consumer = "qits-platform-access-monorepo"
 
 // TestOwnPacts writes the pact with QITS_GOLDEN_UPDATE=true, else it compares it.
 func TestOwnPacts(t *testing.T) {
-	contracts.MustReadGoldenMasters(t, goldenmasters.FS, "nodes-control-goservice").Pact(t, consumer, nil, contracts.GoldenRow{
+	contracts.MustReadGoldenMasters(t, nodescontrol.FS, "nodes-control-goservice").Pact(t, consumer, nil, contracts.GoldenRow{
 		Trigger:        contracts.Trigger{Kind: "command", Key: "command", Value: "qits nodes invite"},
 		State:          "a target that has not joined, asked by an admin",
 		OperationID:    "createJoinToken",

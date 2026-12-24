@@ -86,6 +86,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
                        this machine (workspace.go), or directly on it with --no-workspace (run.go)
     internal/claude    `qits agents claude`: the hook and the status line of Claude Code
     internal/contracts checks pacts/ (tests only)
+    internal/contracts/foreign  copies of the golden masters of services of other projects: no go.mod names those (qits-5163)
     internal/golden    reads a service's golden masters (tests and cmd/compare)
     internal/tapes     plays tapes/ in a terminal (tests only), see "The tapes"
     internal/safetext  the width of a text in a terminal, and text without control characters
@@ -215,7 +216,8 @@ Then write the texts, **read them**, and commit both:
 - **In a text** `>` marks a highlighted row and `.` a dim one.
 - **An answer** is the one of the state, a refusal too, else any recorded success of the operation. A
   request that no golden master answers fails the tape.
-- **A service that is new here:** `go get` its golden masters and add it in `internal/tapes/masters.go`.
+- **A service that is new here:** `go get` its golden masters and add it in `internal/tapes/masters.go`. Of a
+  service of another project, take a copy (`internal/contracts/foreign`).
 - **A command without a tape** stands in `unrecorded` (`cmd/qits/tapes_test.go`) with the reason.
 - **All is fixed:** a new home, a made-up person, UTC, C.UTF-8, and the clock `tapes.Clock` for a
   command that asks `platform.Platform.Now`, never `time.Now`, for a time that it shows.
