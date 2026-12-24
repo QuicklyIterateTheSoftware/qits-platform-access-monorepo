@@ -1,5 +1,6 @@
 {
   "token": "qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+  "line": "curl -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM' sh",
   "expiresAt": "2026-01-01T00:00:00Z",
   "node": {
     "id": "00000000-0000-4000-8000-000000000001",
