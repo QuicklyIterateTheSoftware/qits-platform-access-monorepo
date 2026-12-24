@@ -85,7 +85,6 @@ contracts:
         listTelemetryTraces: "landing show-telemetry-traces (ui); the qits CLI has no command for it yet"
         searchTelemetryLogs: "landing show-telemetry-logs (ui); the qits CLI has no command for it yet"
       qits-projects-goservice:
-        getProject: "landing open-project (ui); the qits CLI has no command for it yet"
         listProjectWorkBriefs: "landing show-commit-work-briefs (ui); the qits CLI has no command for it yet"
         listWorkDossierAssets: "landing show-work-item (ui); the qits CLI has no command for it yet"
         listWrapperClosings: "landing show-wrapper-closings (ui); the qits CLI has no command for it yet"

@@ -13,7 +13,7 @@ const projects = "/githost/api/projects/qits/repositories"
 
 func world(t *testing.T, answers ...string) *clitest.World {
 	return clitest.New(t, Commands, append([]string{
-		"GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`,
+		"GET /projects/api/projects", `{"entries":[{"project":{"slug":"qits"}}]}`,
 		"GET " + projects, `{"wrapper":{"repositoryName":"ci"},"entries":[
 			{"repository":{"id":"r1","name":"ci","archetype":"SERVICE","component":"c","backupUrl":"https://github.com/the-org/ci.git","lastBackup":{"outcome":"FAILED","detail":"secret not configured"}}},
 			{"repository":{"id":"r2","name":"archived_old","archived":true,"backupUrl":"https://github.com/other/x"}},{"repository":{"id":"r3","name":"bare","backupUrl":null}}]}`,
@@ -31,7 +31,7 @@ func TestList(t *testing.T) {
 	w.Want("", "repositories list --all --archived", 0, "gone")
 	w.Want("", "repositories list --all --project qits", 2, "Name a project or --all, not both.")
 	w.Want("", "repositories list", 2, "Name the project")
-	none := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"id":"p2","slug":"x"}}]}`, "GET /githost/api/projects/x/repositories", `{}`, "GET /githost/api/repository-records", `{}`)
+	none := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"slug":"x"}}]}`, "GET /githost/api/projects/x/repositories", `{}`, "GET /githost/api/repository-records", `{}`)
 	none.Want("", "repositories list --project x", 0, "Project x has no repositories.")
 	none.Want("", "repositories list --all", 0, "There are no repositories.")
 	clitest.New(t, Commands).Want("", "repositories list --all", 1, "HTTP 501")
@@ -54,7 +54,7 @@ func TestListNamesTheProjectBySlug(t *testing.T) {
 // The project's own repository, in two projects with repositories of the same
 // names. A UUID names the project too.
 func TestRemoteLoginOfTheProjectsOwn(t *testing.T) {
-	const first, second = "0a1b2c3d-0000-0000-0000-000000000001", "0a1b2c3d-0000-0000-0000-000000000002"
+	const second = "0a1b2c3d-0000-0000-0000-000000000002"
 	wait := settle
 	settle = time.Millisecond
 	t.Cleanup(func() { settle = wait })
@@ -67,7 +67,8 @@ func TestRemoteLoginOfTheProjectsOwn(t *testing.T) {
 			return `{"wrapper":` + c.wrapper + `,"entries":[{"repository":{"id":"` + prefix + `-ci","name":"ci","archetype":"SERVICE","backupUrl":"https://git.example.org/ci"}},` +
 				`{"repository":{"id":"` + prefix + `-home",` + c.own + `,"backupUrl":"https://git.example.org/home"}}]}`
 		}
-		w := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"id":"`+first+`","slug":"a"}},{"project":{"id":"`+second+`","slug":"b"}}]}`,
+		w := clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"slug":"a"}},{"project":{"slug":"b"}}]}`,
+			"GET /projects/api/projects/"+second, `{"project":{"slug":"b"}}`,
 			"GET /githost/api/projects/a/repositories", rows("a"), "GET /githost/api/projects/b/repositories", rows("b"),
 			"POST /githost/api/projects/a/repositories/backup-sync", `202 {"scheduled":1}`, "POST /githost/api/projects/b/repositories/backup-sync", `202 {"scheduled":2}`)
 		w.Socket("/githost/api/repositories/a-home/remote-login", "own of a\r\n")
@@ -129,7 +130,7 @@ func TestRemoteLoginBeforeTheTerminal(t *testing.T) {
 	w.Want("", "repositories remote-login --project qits --repository none", 2, "has no repository")
 	w.Handed = "x.y.z"
 	w.Want("", "repositories remote-login --project qits", 2, "needs a terminal")
-	clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"id":"p1","slug":"qits"}}]}`, "GET "+projects, `{"entries":[]}`).
+	clitest.New(t, Commands, "GET /projects/api/projects", `{"entries":[{"project":{"slug":"qits"}}]}`, "GET "+projects, `{"entries":[]}`).
 		Want("", "repositories remote-login --project qits", 2, "Project qits has no project repository.")
 }
 

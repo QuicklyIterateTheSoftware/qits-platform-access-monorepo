@@ -8,13 +8,21 @@ import (
 
 func TestInvite(t *testing.T) {
 	const tokens = "POST /nodes/api/join-tokens"
+	const line = "curl -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='SECRET' sh"
+	const withLine = `201 {"token":"SECRET","line":"` + line + `","expiresAt":"2026-01-01T00:00:00Z","node":{"id":"7","target":"box"}}`
 	const made = `201 {"token":"SECRET","expiresAt":"2026-01-01T00:00:00Z","node":{"id":"7","target":"box"}}`
-	w := clitest.New(t, Commands, tokens, made, tokens, made, tokens, `201 {"tokens":"SECRET"}`, tokens, `404 {"code":"unknown-node","message":"no such node"}`)
+	w := clitest.New(t, Commands, tokens, withLine, tokens, withLine, tokens, made, tokens, `201 {"tokens":"SECRET"}`, tokens, `404 {"code":"unknown-node","message":"no such node"}`)
 	if asked := w.Want("", "nodes invite --node box --ttl 15 --memory 256", 0); asked[0] != tokens+` {"memoryLimitMb":256,"target":"box","ttlMinutes":15}` {
 		t.Error(asked)
 	}
-	// What is not given is not sent, and the token is on stdout alone.
+	// What is not given is not sent, and the line is on stdout alone, ready to paste.
 	out, errs, exit := w.Run("", "nodes invite --node box")
+	if asked := w.Asked(); exit != 0 || out != line+"\n" || errs != "Paste this line on the machine of node box: shown only this once. It works once, until 2026-01-01T00:00:00Z."+
+		" Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.\n" || asked[0] != tokens+` {"target":"box"}` {
+		t.Error(exit, out, errs, asked)
+	}
+	// A service that says no line.
+	out, errs, exit = w.Run("", "nodes invite --node box")
 	if asked := w.Asked(); exit != 0 || out != "SECRET\n" || errs != "Join token for node box: shown only this once. It works once, until 2026-01-01T00:00:00Z."+
 		" Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.\n" || asked[0] != tokens+` {"target":"box"}` {
 		t.Error(exit, out, errs, asked)

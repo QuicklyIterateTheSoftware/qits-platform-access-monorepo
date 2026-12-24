@@ -598,7 +598,9 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.patched = append(c.patched, parts[3]+" "+string(raw))
 		answer(200, map[string]any{})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
-		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"id": "11111111-1111-1111-1111-111111111111", "slug": "qits", "name": "qits"}}}})
+		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"slug": "qits", "name": "qits"}}}})
+	case strings.HasPrefix(r.URL.Path, "/release/") && !strings.HasPrefix(r.URL.Path, "/release/api/projects/qits/"): // a project is its slug
+		answer(501, map[string]string{"message": r.URL.Path})
 	case strings.Contains(r.URL.Path, "/release-requests/"): // one is wrapped, those of a list are not
 		c.alone = append(c.alone, path.Base(r.URL.Path))
 		switch found, there := c.ended[path.Base(r.URL.Path)]; {

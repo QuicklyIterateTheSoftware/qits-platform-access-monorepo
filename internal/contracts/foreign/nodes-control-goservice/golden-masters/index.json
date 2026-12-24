@@ -33,7 +33,23 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-join-token/join.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         }
       ]
     },
@@ -118,7 +134,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-target-that-has-not-joined-asked-by-an-admin/createJoinToken.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         }
       ]
     },
@@ -482,7 +514,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/putAllowedPorts.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "putMemoryLimit",
@@ -507,7 +555,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/putMemoryLimit.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "putPublicAddresses",
@@ -537,7 +601,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/putPublicAddresses.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "removeNode",
@@ -555,7 +635,23 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/removeNode.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "revokeJoinToken",
@@ -577,7 +673,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/revokeJoinToken.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "listNodePaths",
@@ -646,7 +758,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/putDirectConnection.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "deleteDirectConnection",
@@ -662,7 +790,23 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-an-admin/deleteDirectConnection.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "listAgentPins",
@@ -678,6 +822,40 @@
             "instants": [
               "$.generatedAt"
             ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getAgentRollout",
+          "method": "GET",
+          "path": "/nodes/api/agent-rollout",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "nodes-asked-by-an-admin/getAgentRollout.json",
+          "frozen": {
+            "ids": [
+              "$.nodes[*].node.id"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "retryAgentRollout",
+          "method": "POST",
+          "path": "/nodes/api/agent-rollout/retry",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 409,
+          "file": "nodes-asked-by-an-admin/retryAgentRollout.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
             "strings": [],
             "listFilteredTo": null
           }
@@ -748,7 +926,23 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "nodes-asked-by-the-agent-of-one/putAgentReport.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         }
       ]
     },
@@ -804,7 +998,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-suggested-direct-connection-asked-by-an-admin/acceptSuggestion.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         },
         {
           "operationId": "dismissSuggestion",
@@ -829,7 +1039,23 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-suggested-direct-connection-asked-by-an-admin/dismissSuggestion.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         }
       ]
     },
@@ -901,7 +1127,8 @@
             ]
           },
           "publishes": [
-            "NodeDirectConnectionSuggested"
+            "NodeDirectConnectionSuggested",
+            "NodesChanged"
           ],
           "events": [
             {
@@ -912,6 +1139,17 @@
                   "$.calleeId",
                   "$.callerId",
                   "$.suggestionId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            },
+            {
+              "name": "NodesChanged",
+              "file": "two-nodes-at-one-place-asked-by-the-agent-of-one/putAgentReport.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
                 ],
                 "instants": [],
                 "strings": []
@@ -1157,6 +1395,51 @@
           "path": "/nodes/api/pins",
           "status": 401,
           "file": "nodes-asked-without-a-sign-in/listAgentPins.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "0000000000000000000000000000000000000000000000000000000000000000",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/askAgentUpdate.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getAgentRollout",
+          "method": "GET",
+          "path": "/nodes/api/agent-rollout",
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/getAgentRollout.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "retryAgentRollout",
+          "method": "POST",
+          "path": "/nodes/api/agent-rollout/retry",
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/retryAgentRollout.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -1446,6 +1729,60 @@
           "operationId": "listAgentPins",
           "method": "GET",
           "path": "/nodes/api/pins",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "0000000000000000000000000000000000000000000000000000000000000000",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getAgentRollout",
+          "method": "GET",
+          "path": "/nodes/api/agent-rollout",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "retryAgentRollout",
+          "method": "POST",
+          "path": "/nodes/api/agent-rollout/retry",
           "headers": {
             "Authorization": "{authorization}"
           },
@@ -1795,6 +2132,25 @@
           },
           "status": 400,
           "file": "nodes-asked-by-an-admin-with-wrong-values/putDirectConnection.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "retryAgentRollout",
+          "method": "POST",
+          "path": "/nodes/api/agent-rollout/retry",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "skip": "yes"
+          },
+          "status": 400,
+          "file": "nodes-asked-by-an-admin-with-wrong-values/retryAgentRollout.json",
           "frozen": {
             "ids": [],
             "instants": [],
@@ -2368,7 +2724,23 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "NodesChanged"
+          ],
+          "events": [
+            {
+              "name": "NodesChanged",
+              "file": "a-join-token-of-the-first-node/join.NodesChanged.json",
+              "frozen": {
+                "ids": [
+                  "$.nodes[*].nodeId"
+                ],
+                "instants": [],
+                "strings": []
+              }
+            }
+          ]
         }
       ]
     },
@@ -2722,6 +3094,303 @@
           "frozen": {
             "ids": [],
             "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a new release of the agent, asked by the runner of a node",
+      "slug": "a-new-release-of-the-agent-asked-by-the-runner-of-a-node",
+      "params": {
+        "authorization": "Bearer contract-runner-of-laptop",
+        "installed": "b441499cb0fd26f2a49b321fe717b7b693f17241dfa0063813f300267be40a28",
+        "node": "00000000-0000-4000-8000-000000000001",
+        "platform": "linux-amd64"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "{installed}",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 200,
+          "file": "a-new-release-of-the-agent-asked-by-the-runner-of-a-node/askAgentUpdate.json",
+          "frozen": {
+            "ids": [],
+            "instants": [
+              "$.offeredAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a new release of the agent that another node installs first, asked by the runner of a node",
+      "slug": "a-new-release-of-the-agent-that-another-node-installs-first-asked-by-the-runner-of-a-node",
+      "params": {
+        "authorization": "Bearer contract-runner-of-laptop",
+        "installed": "b441499cb0fd26f2a49b321fe717b7b693f17241dfa0063813f300267be40a28",
+        "node": "00000000-0000-4000-8000-000000000001",
+        "platform": "linux-amd64"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "{installed}",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 200,
+          "file": "a-new-release-of-the-agent-that-another-node-installs-first-asked-by-the-runner-of-a-node/askAgentUpdate.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "the newest agent, asked by the runner of a node",
+      "slug": "the-newest-agent-asked-by-the-runner-of-a-node",
+      "params": {
+        "authorization": "Bearer contract-runner-of-laptop",
+        "installed": "b441499cb0fd26f2a49b321fe717b7b693f17241dfa0063813f300267be40a28",
+        "node": "00000000-0000-4000-8000-000000000001",
+        "platform": "linux-amd64"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "{installed}",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 200,
+          "file": "the-newest-agent-asked-by-the-runner-of-a-node/askAgentUpdate.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a node that was removed, asked by its runner",
+      "slug": "a-node-that-was-removed-asked-by-its-runner",
+      "params": {
+        "authorization": "Bearer contract-runner-of-laptop",
+        "installed": "b441499cb0fd26f2a49b321fe717b7b693f17241dfa0063813f300267be40a28",
+        "node": "00000000-0000-4000-8000-000000000001",
+        "platform": "linux-amd64"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "{installed}",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 404,
+          "file": "a-node-that-was-removed-asked-by-its-runner/askAgentUpdate.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "no release of the agent, asked by the runner of a node",
+      "slug": "no-release-of-the-agent-asked-by-the-runner-of-a-node",
+      "params": {
+        "authorization": "Bearer contract-runner-of-laptop",
+        "installed": "b441499cb0fd26f2a49b321fe717b7b693f17241dfa0063813f300267be40a28",
+        "node": "00000000-0000-4000-8000-000000000001",
+        "platform": "linux-amd64"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "{installed}",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 503,
+          "file": "no-release-of-the-agent-asked-by-the-runner-of-a-node/askAgentUpdate.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "nodes, asked by the runner of one with wrong values",
+      "slug": "nodes-asked-by-the-runner-of-one-with-wrong-values",
+      "params": {
+        "authorization": "Bearer contract-runner-of-laptop",
+        "installed": "b441499cb0fd26f2a49b321fe717b7b693f17241dfa0063813f300267be40a28",
+        "node": "00000000-0000-4000-8000-000000000001",
+        "platform": "linux-amd64"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "askAgentUpdate",
+          "method": "POST",
+          "path": "/nodes/api/nodes/{node}/agent-update",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "platform": "linux-amd64",
+            "installed": "no build",
+            "platformHost": false,
+            "failed": null
+          },
+          "status": 400,
+          "file": "nodes-asked-by-the-runner-of-one-with-wrong-values/askAgentUpdate.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an update of the agents that has stopped, asked by an admin",
+      "slug": "an-update-of-the-agents-that-has-stopped-asked-by-an-admin",
+      "params": {
+        "authorization": "Bearer contract-qits-admin"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getAgentRollout",
+          "method": "GET",
+          "path": "/nodes/api/agent-rollout",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-update-of-the-agents-that-has-stopped-asked-by-an-admin/getAgentRollout.json",
+          "frozen": {
+            "ids": [
+              "$.nodes[*].node.id",
+              "$.stoppedBy.node.id"
+            ],
+            "instants": [
+              "$.nodes[*].askedAt",
+              "$.stoppedBy.since"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "retryAgentRollout",
+          "method": "POST",
+          "path": "/nodes/api/agent-rollout/retry",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-update-of-the-agents-that-has-stopped-asked-by-an-admin/retryAgentRollout.json",
+          "frozen": {
+            "ids": [
+              "$.nodes[*].node.id"
+            ],
+            "instants": [
+              "$.nodes[*].askedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an update of the agents that has stopped, asked by an admin to go on without that node",
+      "slug": "an-update-of-the-agents-that-has-stopped-asked-by-an-admin-to-go-on-without-that-node",
+      "params": {
+        "authorization": "Bearer contract-qits-admin"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "retryAgentRollout",
+          "method": "POST",
+          "path": "/nodes/api/agent-rollout/retry",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "skip": true
+          },
+          "status": 200,
+          "file": "an-update-of-the-agents-that-has-stopped-asked-by-an-admin-to-go-on-without-that-node/retryAgentRollout.json",
+          "frozen": {
+            "ids": [
+              "$.nodes[*].node.id"
+            ],
+            "instants": [
+              "$.nodes[*].askedAt"
+            ],
             "strings": [],
             "listFilteredTo": null
           }

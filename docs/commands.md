@@ -439,7 +439,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `nodes invite` | `POST /nodes/api/join-tokens` | - | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
+| `nodes invite` | `POST /nodes/api/join-tokens` | - | none | no, but it holds the token | prints the line that joins the machine, with a one-time token, on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
 | `nodes list` | `GET /nodes/api/nodes` | - | none | no | - | read | generated | - |
 | `nodes show` | `GET /nodes/api/nodes/{node}` | - | none | no | - | read | generated | - |
 | `nodes paths` | `GET /nodes/api/nodes/{node}/paths` | - | none | no | - | read | generated | - |
