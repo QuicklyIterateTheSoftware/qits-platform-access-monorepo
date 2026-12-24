@@ -12,11 +12,11 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 253 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
-| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
+| hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 347 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 346 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -53,7 +53,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 - a time limit per command: `targets docker df`, `targets docker gc ...`
 - a stderr note when the answer says `truncated`: `repositories commits`, `commit-changes`, `commit-diff`
 - enum values in any case, when the service takes them: `onboarding tokens list`
-- operations from the spec of `qits-workspace-godaemon`: `workspaces agents ...`, `projects agent-sessions`
+- operations from the spec of `qits-workspace-godaemon`: `workspaces agents ...`
 
 ## Sign-in, helpers and this machine
 
@@ -87,7 +87,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 ## projects
 
-`--project` takes a slug, name or id, and so do the routes. Only the container's route, of `projects agent-sessions`, takes the id alone.
+`--project` takes a slug, name or id, and so do the routes.
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
@@ -101,7 +101,6 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `projects agents answer` | `GET /projects/api/projects/{projectId}/agents/{name}/last-answer` | - | none | no | table: fields, then the text | read | generated | - |
 | `projects refinements` | `GET /projects/api/projects/{projectId}/refinements` | - | none | no | - | read | generated | - |
 | `projects agent-capabilities` | `GET /projects/api/agent-capabilities` | - | none | no | table: models joined in one cell | read | generated | - |
-| `projects agent-sessions` | (project) `GET /projects/container/{projectId}/agent-sessions` | - | none | no | table: a tree of sessions and sub-agents flattened to rows | read | hand-written | until change S: the route takes slug and name as well as id. It is in qits-workspace-godaemon/docs/openapi.yml, without an answer schema: the generator must read that spec too, and table columns need the schema. A flat table needs flat rows from the service |
 | `projects reconcile` | `POST /projects/api/projects/{projectId}/reconcile` | - | none | no | - | write | generated | - |
 
 ## repositories

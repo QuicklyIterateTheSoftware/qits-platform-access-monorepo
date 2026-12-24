@@ -120,6 +120,7 @@ contracts:
       qits-workspace-daemon:
         detect: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
         getCommandLog: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
+        listAgentSessions: "landing show-refinement-sessions (ui) at the retired desk container (qits-4856); `qits agents sessions` lists an agent's sessions at qits-workspaces"
         listFiles: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
         readFile: "recorded at the daemon's slot-addressed shape; `qits agents chat|files` reach them through the agent proxy, which the workspaces contract records no row for"
       qits-workspaces-goservice:

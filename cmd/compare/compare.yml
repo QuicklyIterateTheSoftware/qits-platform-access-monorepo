@@ -1493,10 +1493,6 @@ written:
     - { line: "signing-keys export --out no-such-dir", says: "GET /release/api/signing-keys/android 404" }
     - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 409" }
     - { line: "signing-keys export --out no-such-dir --confirm a", says: "POST /release/api/signing-keys/android/export 200", body: "{}" }
-  projects agent-sessions:
-    - { line: 'projects agent-sessions --project contract' }
-    - { line: 'projects agent-sessions' }
-    - { line: 'projects agent-sessions --project nonsense' }
   workspaces log:
     - { line: 'workspaces log p-1', says: 'GET /workspaces/api/technical-processes/{id}/events 200', body: 'data: {"kind":"segment-open","segment":"pull"}
 

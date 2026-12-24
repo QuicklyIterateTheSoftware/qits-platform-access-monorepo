@@ -47,9 +47,3 @@
 
   Pitched one snapshot: the header without its banner.
 
-==== $ qits projects agent-sessions --project 00000000-0000-4000-8000-000000000001 (exit 0)
-  # a daemon that drove one agent session
-  $ qits projects agent-sessions --project 00000000-0000-4000-8000-000000000001
-  KIND     ID                         PARENT  KEY  MESSAGES  STARTED                  DETAIL
-  session  00000000-0000-4000-8000-…  -       -    12        2026-10-01 12:00:01 UTC  command 00000000-0000-400…
-
