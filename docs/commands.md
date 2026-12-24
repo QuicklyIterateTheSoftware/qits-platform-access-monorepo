@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 253 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 254 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 87 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (1). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 7 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 347 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 348 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -134,6 +134,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 |---|---|---|---|---|---|---|---|---|
 | `work list` | `GET /projects/api/projects/{project}/work`; `GET /workspaces/api/agents/me` (`--assigned-to-me`, or no `--project` with `--unassigned`) | `--by-priority` sends order=priority; `--assigned-to-me` sends assignee=`<own name>`, active=true and the own project; `--project` may be left out for an agent | none | only with `--outcome`: entities filtered again, with no effect because the service filters too | a 404 of agents/me is reworded, exit 2; table: columns appear only when used | read | hand-written | which project, and which other options, depends on the caller, whom qits-workspaces knows; a filter for "me" would need an operation of its own in the service |
 | `work orphaned` | `GET /projects/api/projects/{project}/work/orphaned` | - | none | no | - | read | generated | - |
+| `work schema` | `GET /projects/api/work/archetypes/{archetype}/schemas/{door}` | `--for` is `{door}` | none | no | - | read | generated | - |
 | `work details` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}/comments`; `GET /projects/api/work/{qualifiedId}/children`; `GET /projects/api/projects/{project}/work?supersededBy=` | - | none | yes: `{entity, comments, children, supersedes}` built from four answers | stderr note and no "supersedes" when the fourth call fails; table: sections | read | hand-written | four answers in one, shown as sections with the description and the comments: the format has no nested text, so a generated screen would lose them |
 | `work create` | `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` is written into the stdin body; refused when the body names another one | json; empty prints the schema of that archetype from the service | no | the usage text is printed with the schema; table: more than plain columns | write | hand-written | empty stdin calls a second operation chosen by `--archetype`, and option and body are checked against each other. Sending alone would be generated |
 | `work update` | `PATCH /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}` and `GET /projects/api/work/archetypes/{archetype}/schemas/update` (empty stdin) | sent as application/merge-patch+json | json; empty prints the schema for the item's archetype | no | usage text with the schema; table: more than plain columns | write | hand-written | empty stdin reads the item, then its archetype's schema. Sending alone would be generated |

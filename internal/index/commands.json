@@ -1,35 +1,38 @@
 {
  "format": 4,
- "madeAt": "2026-12-24T05:29:24Z",
+ "madeAt": "2026-12-24T10:35:28Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"9d90e6df227816c24f9e3c2711e93a535a784f45da1b2afcadabf562809f1b13\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"799c2838eda37acaf7c742dbda7c467e75d14dc16c65cfbb96d1a960dbe21756\"",
+   "etag": "\"88b59789ce8079ba33cf0f1c4f9353f0c70b3a03437f041ea6998e7372f016e7\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
      "notes": [
-      "`settings` reads and writes the values it hands each application in each environment. `requests` shows a deployment request and approves or declines one held for a person's approval. `endpoints` shows what is public and lets a person approve or refuse it. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it.",
+      "`settings` reads and writes the values it hands each application in each environment. `requests` shows a deployment request and starts or declines one held for manual deployment. `endpoints` shows what is public and lets a person close it or open it again. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it.",
       "`retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs.",
       "`resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now; `resolver-drift align` moves the ones a rolling update can move.",
       "`environments` lists the environments, `applications` every application in every environment, and `list` one environment's deployments."
      ]
     },
     "deployments endpoints": {
-     "summary": "The public endpoints of the applications: the paths they declare and the ports they publish. A person approves each new one.",
+     "summary": "The public endpoints of the applications: the paths they declare and the ports they publish. Each is public with the deployment of its release, unless a person has refused it.",
      "notes": [
       "`list` shows them with their state. `approve` and `refuse` need a person's own sign-in."
      ]
@@ -37,7 +40,7 @@
     "deployments requests": {
      "summary": "Deployment requests at qits-deployments: what a release asks to deploy, and the gate it waits behind.",
      "notes": [
-      "`show` prints one; `approve` lets one held for a person's approval deploy; `decline` refuses it for good."
+      "`show` prints one; `approve` deploys one held for manual deployment; `decline` refuses it for good."
      ]
     },
     "deployments settings": {
@@ -86,13 +89,14 @@
     },
     {
      "command": "deployments decommission",
-     "summary": "Retire what is left of one application in one environment and DELETE FOR GOOD the packages its repositories published: images, maven, npm and the other artifacts in qits-artifacts. Nothing restores them. The deployer marks its deployments DECOMMISSIONED and purges the artifacts of every repository its release ledger knows, plus each --repository. It prints what it deleted; an empty table means that no published artifact was left.",
+     "summary": "Retire what is left of one application in one environment and DELETE FOR GOOD the packages its repositories published: images, maven, npm and the other artifacts in qits-artifacts. Nothing restores them. The deployer marks its deployments DECOMMISSIONED and purges what the application's own project published: the artifacts of every repository of that project its release ledger knows, plus each --repository. It prints what it deleted; an empty table means that no published artifact was left.",
      "notes": [
       "It takes the name after `retire` too. `qits deployments decommissions` shows every run.",
       "The deleted packages are gone for good. Run it only for an application nothing will deploy again.",
       "Calling it again retries a purge that failed; it deletes nothing a first run already deleted.",
       "A name that the deployer never deployed is taken only together with its environment's name, as --application dev:qits-stt, without --environment and with --repository.",
-      "HTTP 400: not an application's name, or no --environment, or not a repository name. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: it is still deployed, or a deployment of it is in flight. HTTP 502: retired, but qits-artifacts could not purge; call it again. Each is exit 1."
+      "--project settles whose artifacts are purged where the records do not: for a name that was never deployed and that no project, or more than one, released. It cannot name another project than the one on record.",
+      "HTTP 400: not an application's name, or no --environment, or not a repository name, or not a project's slug. HTTP 404: no such application in that environment, or nothing was ever deployed for it. HTTP 409: it is still deployed, or a deployment of it is in flight, or its project cannot be determined without --project, or --project names another one; nothing was retired or purged then. HTTP 502: retired, but qits-artifacts could not purge; call it again. Each is exit 1."
      ],
      "examples": [
       "qits deployments decommission --application qits-stt --environment dev",
@@ -121,6 +125,17 @@
        "completes": "deployments applications"
       },
       {
+       "key": "body.project",
+       "in": "body",
+       "name": "project",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The slug of the project whose artifacts are purged. Needed only where neither a deployment nor the release ledger names one project; another project than the one on record is refused.",
+       "completes": "projects list"
+      },
+      {
        "key": "body.repositories",
        "in": "body",
        "name": "repositories",
@@ -129,7 +144,7 @@
        ],
        "type": "array",
        "items": "string",
-       "description": "A repository whose published artifacts are the application's too, by name. Repeat it for more. The repositories the release ledger knows are purged without it."
+       "description": "A repository whose published artifacts are the application's too, by name. Repeat it for more. The repositories of the application's project that the release ledger knows are purged without it."
       },
       {
        "key": "environment",
@@ -215,13 +230,11 @@
     },
     {
      "command": "deployments endpoints approve",
-     "summary": "Approve a public endpoint, as a person. The answer holds for exactly this application, environment, path or port, and set of cookies, in every version, until the application is deployed without it. A deployment held only for this port goes on.",
+     "summary": "Open a public endpoint again that a person refused, as a person. One that nobody refused is open without it.",
      "notes": [
       "Only a person can, with their own sign-in: HTTP 403 for an agent, a desk and a service, whatever roles they have.",
-      "Another path, port or set of cookies is another endpoint, and waits for a person again. The container port behind a published port is shown, and may change without an answer.",
-      "NOTE says so when an approved path serves a longer one of the same application that was refused, or that waits.",
-      "`qits deployments requests approve` approves a held deployment together with its ports.",
-      "HTTP 404: no such endpoint, or its application no longer declares it. HTTP 409: the cookie names of all public hosts would be over the limit together, or the table of the public ingress would be too large. Each is exit 1."
+      "A path is served again at once, if it is still deployed and no other application has it by now: REFUSED says so. A port opens with the next deployment of its application.",
+      "HTTP 404: no such endpoint, or its application no longer declares it. HTTP 409: a port that no deployed release publishes. Each is exit 1."
      ],
      "examples": [
       "qits deployments endpoints approve --endpoint 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f"
@@ -266,13 +279,14 @@
     },
     {
      "command": "deployments endpoints list",
-     "summary": "List the public endpoints the applications declare in .config/qits/endpoints.yml, and every port they publish: whether a person approved each, who and when.",
+     "summary": "List the public endpoints the applications declare in .config/qits/endpoints.yml, and every port they publish: which are refused, why and by whom.",
      "notes": [
-      "STATE is waiting until a person answers. A waiting path is not public, and its application runs without it. A waiting port holds the deployment that would open it.",
-      "REFUSED says why the application does not have the endpoint, for example because another one has it. An approval alone does not change that.",
+      "STATE is allowed unless a person refused the endpoint. No further answer is needed: what a release declares is reviewed on its release request, and public once it is deployed. undeclared is what is open or served and declared no more.",
+      "REFUSED says why the application does not have the endpoint, for example because another one has it, or because the public hosts would have too many cookie names or the table of the public ingress would be too large. It gets it by itself once that has changed; only a person's refusal has to be taken back.",
       "OPEN is what docker reports of a port. One that no deployed release publishes is listed too, with an id that begins with undeclared: it cannot be answered, and deploying or retiring its application closes it.",
       "STILL SERVED: the running public ingress serves the path although it should not any more, until it has its new table. A path that is declared no more is listed for that time.",
-      "NOTE says when an approved path serves a longer one of the same application that was refused, or that waits.",
+      "NOTE says when a public path serves a longer one of the same application that is refused.",
+      "A refused endpoint stays in the list after the application is deployed without it, since the refusal holds for later releases.",
       "-o json also has openPortsKnown, false when docker did not say which ports are open, and the files that are invalid or could not be read: refusedFiles. Such an application keeps the endpoints it had."
      ],
      "examples": [
@@ -315,14 +329,14 @@
     },
     {
      "command": "deployments endpoints refuse",
-     "summary": "Refuse a public endpoint, as a person. The path or port is free for other applications then. A port that is open is closed: its service is restarted without it, once the deployment that is running, if any, is done. A deployment held for this port is declined, and a later one that still publishes it is refused.",
+     "summary": "Refuse a public endpoint, as a person. The path or port is free for other applications then. A port that is open is closed: its service is restarted without it, once the deployment that is running, if any, is done. The refusal holds for every later version, and a deployment that still publishes the port fails.",
      "notes": [
       "Only a person can, with their own sign-in: HTTP 403 for an agent, a desk and a service, whatever roles they have.",
-      "STILL SERVED is true until the running public ingress has the table without the path, which takes seconds. NOTE says when an approved parent path serves this one all the same: refuse that one too.",
-      "The answer can be changed: approve the endpoint. A deployment that was declined needs a new release.",
+      "STILL SERVED is true until the running public ingress has the table without the path, which takes seconds. NOTE says when a parent path serves this one all the same: refuse that one too.",
+      "The way back is `qits deployments endpoints approve`. Until then the path or port stays closed, also with other cookies, after a rename, and when a release drops it and a later one declares it again.",
       "HTTP 404: no such endpoint, or its application no longer declares it. HTTP 409: a port that no deployed release publishes. Each is exit 1.",
       "While a port is refused, no version that publishes it is deployed, also not again for a setting or a certificate. Refusing 443/tcp of qits-public or 47812/udp of qits-gateway shuts the public host or the tunnel.",
-      "A port that is approved again opens with the next deployment of its application."
+      "A port that is opened again opens with the next deployment of its application."
      ],
      "examples": [
       "qits deployments endpoints refuse --endpoint 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f"
@@ -499,11 +513,11 @@
     },
     {
      "command": "deployments requests approve",
-     "summary": "Approve a deployment request held for a person's approval, so its deployment is queued and runs.",
+     "summary": "Start a held deployment: its request is approved, so its deployment is queued and runs.",
      "notes": [
+      "Manual deployment: agents, the desk or people choose when a held release deploys, to coordinate it with other work. It is not a review; that happens on the release request.",
       "It prints the request's gate (MET once approved, with who approved it and when) and the deployment it queued.",
       "A request is held when its release request held its deploy: `qits release-request hold-deploy`.",
-      "It is also held while it publishes a port that no person has approved (waitingEndpoints in -o json). Only a person can approve that, with their own sign-in, and it approves the ports too: HTTP 403 for an agent, a desk and a service.",
       "HTTP 404: no deployment request of that id. HTTP 409: the request is not held, its gate already settled, or its version is no longer the application's newest release (approving it would be a rollback). Each is exit 1, and nothing was queued."
      ],
      "examples": [
@@ -550,11 +564,11 @@
     },
     {
      "command": "deployments requests decline",
-     "summary": "Decline a deployment request held for a person's decision, so it will not deploy.",
+     "summary": "Decline a held deployment, so it will not deploy.",
      "notes": [
+      "Manual deployment: agents, the desk or people choose when a held release deploys, to coordinate it with other work. It is not a review; that happens on the release request.",
       "The decision is final: nothing un-declines it. The release request this version belongs to ends WITHDRAWN; to ship the work again, push a branch made from the release's tag and open a new release request.",
       "It prints the request's gate (UNMET once declined, with who declined it, when, and the note in the detail if one was given).",
-      "A request held for a port is declined by a person only. The next release that publishes the port is held again; `qits deployments endpoints refuse` is the lasting answer.",
       "HTTP 404: no deployment request of that id. HTTP 409: the request is not held, its gate already settled, or a deployment request of the same release request was already approved. Each is exit 1, and nothing was declined."
      ],
      "examples": [
@@ -579,7 +593,7 @@
         "--note"
        ],
        "type": "string",
-       "description": "Why it is declined. Appears in the gate detail, after the person's name."
+       "description": "Why it is declined. Appears in the gate detail, after the name of whoever declines it."
       },
       {
        "key": "id",
@@ -1101,6 +1115,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1165,12 +1180,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"4d24e2e06e3fb2c3faa74cfc3f2826433fc0fc58069ff0d65675da327ec946aa\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"65722ef5e11802dee36173cd9a9ca40e5e3e379f8a98de8cd43479e6163cbf57\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "commands": [
     {
      "command": "events names",
@@ -1239,7 +1256,8 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"6ffda621caeab00262dda695ccc04bcd1e5d2f74826666bb298b68e8248c829d\"",
+   "etag": "\"865870ef431365153aed9ca991c3da9e947ec73284b0cb7b469621b9f89f93b3\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2180,7 +2198,8 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"eb54e3c8a11d8fd0df70a701a389068b9a244f01a83de51da49423faaf1b47e7\"",
+   "etag": "\"a185491e302a6a42bafff31362ab9f8a5a01f345dfa015708b7d84201487bd7e\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2380,6 +2399,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"d5936cd4c3719d9b0cad35db297a5e08e97a9065c09c150b403373a28313f9b8\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3081,6 +3101,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3280,7 +3301,8 @@
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
-   "etag": "\"c2563f46aa013419118c2bf56edacff61b09bb2d5a8159b8b4d0a597f7c6dbee\"",
+   "etag": "\"590f7781da29c92ed3da65dfa9cc2b0263e72f0dd3b1a0826560b85ac4ccedda\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -3339,7 +3361,7 @@
         "--repository-id"
        ],
        "type": "string",
-       "description": "With workspaceId, the bucket of one workspace: its repository's id."
+       "description": "With workspaceId, one workspace: the name of its repository, such as qits-qits, or <project>/<name>. An id (UUID) finds nothing."
       },
       {
        "key": "service",
@@ -3371,7 +3393,7 @@
         "--source"
        ],
        "type": "string",
-       "description": "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over repositoryId and workspaceId.",
+       "description": "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over repositoryId and workspaceId. A workspace of a project the caller may not read answers as one that does not exist.",
        "completes": "observe sources"
       },
       {
@@ -3382,7 +3404,7 @@
         "--workspace-id"
        ],
        "type": "string",
-       "description": "With repositoryId, the bucket of one workspace: its id."
+       "description": "With repositoryId, one workspace: ws-<id>, such as ws-1000089, or the id alone."
       }
      ],
      "answerType": "application/json",
@@ -3771,7 +3793,7 @@
         "--repository-id"
        ],
        "type": "string",
-       "description": "With workspaceId, the bucket of one workspace: its repository's id."
+       "description": "With workspaceId, one workspace: the name of its repository, such as qits-qits, or <project>/<name>. An id (UUID) finds nothing."
       },
       {
        "key": "service",
@@ -3803,7 +3825,7 @@
         "--source"
        ],
        "type": "string",
-       "description": "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over repositoryId and workspaceId.",
+       "description": "The bucket: a key as `qits observe sources` lists it, such as _service/qits-ci. Wins over repositoryId and workspaceId. A workspace of a project the caller may not read answers as one that does not exist.",
        "completes": "observe sources"
       },
       {
@@ -3824,7 +3846,7 @@
         "--workspace-id"
        ],
        "type": "string",
-       "description": "With repositoryId, the bucket of one workspace: its id."
+       "description": "With repositoryId, one workspace: ws-<id>, such as ws-1000089, or the id alone."
       }
      ],
      "answerType": "application/json",
@@ -3846,7 +3868,8 @@
      "command": "observe sources",
      "summary": "List the buckets qits-observability holds telemetry in: each one's key, kind (SERVICE, WORKSPACE or UNSCOPED), label, repository and workspace, and how many spans, logs and metric series it holds.",
      "notes": [
-      "The key is what --source takes; pass it back as it is."
+      "The key is what --source takes; pass it back as it is.",
+      "A workspace is listed only to those who may read its project."
      ],
      "examples": [
       "qits observe sources",
@@ -3915,6 +3938,7 @@
    "service": "onboarding",
    "specVersion": "1",
    "etag": "\"53ba17c809380b55c4a1c536f9ddf082649aa3aa158012c996363d680cdcc91c\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -4102,6 +4126,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -4309,7 +4334,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"1d83ffe431a68ef494fc6a0d155c8d759300ded53674f91445a35b42fa53911f\"",
+   "etag": "\"c541d275b1d6d80133f2c169451302a8a2ad7a6d0eb2410fe7c3cc098423d8e6\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -7498,6 +7524,16 @@
      ],
      "args": [
       {
+       "key": "overwriteAssignee",
+       "in": "query",
+       "name": "overwriteAssignee",
+       "options": [
+        "--overwrite-assignee"
+       ],
+       "type": "boolean",
+       "description": "Give an item that somebody holds to somebody else, or to nobody, on purpose. Ask the holder first."
+      },
+      {
        "key": "qualifiedId",
        "in": "path",
        "name": "qualifiedId",
@@ -7558,7 +7594,7 @@
         ]
        },
        "expectedAssigneeId": {
-        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself.",
+        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself or sends overwriteAssignee.",
         "format": "uuid",
         "type": [
          "string",
@@ -7643,6 +7679,63 @@
      }
     },
     {
+     "command": "work schema",
+     "summary": "The JSON schema of what a write of a work item takes, for one type.",
+     "notes": [
+      "Each type has its own fields. `qits work details --entity <id>` shows an item's type."
+     ],
+     "examples": [
+      "qits work schema --archetype ticket --for update",
+      "qits work schema --archetype epic --for create"
+     ],
+     "operationId": "getWorkArchetypeSchema",
+     "method": "GET",
+     "path": "/projects/api/work/archetypes/{archetype}/schemas/{door}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "archetype",
+       "in": "path",
+       "name": "archetype",
+       "options": [
+        "--archetype"
+       ],
+       "type": "string",
+       "description": "The type of the item, in any case.",
+       "enum": [
+        "EPIC",
+        "TICKET",
+        "FEATURE",
+        "TASK",
+        "ISSUE"
+       ],
+       "required": true
+      },
+      {
+       "key": "door",
+       "in": "path",
+       "name": "door",
+       "options": [
+        "--for"
+       ],
+       "type": "string",
+       "description": "The write: create a new item, update some fields, or transition, which states the whole item (`qits work transition` and `qits work replace`).",
+       "enum": [
+        "create",
+        "update",
+        "transition"
+       ],
+       "required": true
+      }
+     ],
+     "answerType": "application/json"
+    },
+    {
      "command": "work unblock",
      "summary": "Unblock a ticket or an epic: say that what was in the way is gone and its phase can go on. Do it as soon as you know, whoever blocked it.",
      "notes": [
@@ -7706,13 +7799,248 @@
        "block.blockReason"
       ]
      }
+    },
+    {
+     "command": "work update",
+     "summary": "Edit a work item's fields.",
+     "notes": [
+      "Reads a JSON merge patch on stdin and sends it unchanged: a property left out stays as it is, null clears it. Status and archetype are not edited here; see `qits work status` and `qits work transition`.",
+      "The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields.",
+      "The assignee is set with \"assignee\". When somebody holds the item, ask them first. Then add --overwrite-assignee to give it to somebody else, or to nobody with null.",
+      "needs is the whole list: it replaces what the item needed, and [] or null clears it.",
+      "Refusals: 400 a patch it does not take, 403 your roles or another project, 404 an item it does not know, 409 a field that the item's status freezes, or an assignee that somebody else holds, 503 the assignee could not be checked: try again."
+     ],
+     "examples": [
+      "qits work --entity qits-100 update </dev/null",
+      "echo '{\"title\":\"The log view stops at 64 KiB\"}' | qits work --entity qits-100 update",
+      "echo '{\"assignee\":\"dana\"}' | qits work update --entity qits-100",
+      "echo '{\"assignee\":null}' | qits work update --entity qits-100 --overwrite-assignee -o json",
+      "echo '{\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}' | qits work --entity qits-100 update"
+     ],
+     "operationId": "patchWork",
+     "method": "PATCH",
+     "path": "/projects/api/work/{qualifiedId}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "overwriteAssignee",
+       "in": "query",
+       "name": "overwriteAssignee",
+       "options": [
+        "--overwrite-assignee"
+       ],
+       "type": "boolean",
+       "description": "Give an item that somebody holds to somebody else, or to nobody, on purpose. Ask the holder first."
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/merge-patch+json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "properties": {
+       "acceptanceCriteria": {
+        "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
+        "items": {
+         "type": "string"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "assignee": {
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent of the project; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "assigneeId": {
+        "description": "The holder by id instead of by name; goes with assigneeType.",
+        "format": "uuid",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "assigneeType": {
+        "description": "What assigneeId is the id of; goes with assigneeId.",
+        "enum": [
+         "USER",
+         "AGENT",
+         null
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "description": {
+        "description": "The long-form Markdown body; null clears it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "errorIssue": {
+        "description": "A ticket's error issue: the qits-observability fingerprint (32 lower-case hex digits) it was made from; null clears it. Refused on every other archetype.",
+        "pattern": "^[0-9a-f]{32}$",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "expectedAssignee": {
+        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "expectedAssigneeId": {
+        "description": "Who holds the item now, by id, as you know it; null is nobody. A write that changes the assignee is a 409 when somebody else holds the item. A project agent that states nothing expects nobody, unless it holds the item itself or sends overwriteAssignee.",
+        "format": "uuid",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "impetus": {
+        "description": "A ticket's impetus; null clears it.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "implementedAt": {
+        "description": "A feature's or task's implemented marker (ISO-8601 instant); null clears it. Moves only while the owning epic is READY_FOR_DEV or IMPLEMENTING. Setting it moves the item's status to IMPLEMENTED; clearing it takes an IMPLEMENTED item back to IMPLEMENTING (or READY_FOR_DEV when it was never marked implementing).",
+        "format": "date-time",
+        "type": [
+         "string",
+         "null"
+        ],
+        "x-qits-raw": true
+       },
+       "implementingAt": {
+        "description": "A feature's or task's implementing marker (ISO-8601 instant): when its implementation was started. Cannot be cleared. Moves only while the owning epic is READY_FOR_DEV or IMPLEMENTING, and moves the item's status to IMPLEMENTING when it is not already there or further. On a task it also stamps the task's feature the first time, and moves an epic still READY_FOR_DEV to IMPLEMENTING.",
+        "examples": [
+         "2022-03-10T16:15:50Z"
+        ],
+        "format": "date-time",
+        "type": "string",
+        "x-qits-raw": true
+       },
+       "inspiredBy": {
+        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "needs": {
+        "description": "What an epic, a ticket, a feature or a task waits for (qits-1903), the whole list: each entry a work item of the same project and the status it must reach. Editable at every status, outside every scope freeze; an empty array or null clears them. A transition never changes them.",
+        "items": {
+         "description": "This work waits until item reaches status: met once the item is at or past it on the walk; a DROPPED need is met by DROPPED alone.",
+         "properties": {
+          "item": {
+           "description": "The needed work item of the same project — an epic, a ticket, a feature or a task — by qualified id or UUID; never the item itself.",
+           "type": "string"
+          },
+          "status": {
+           "description": "REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE or DROPPED.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "item",
+          "status"
+         ],
+         "type": "object"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "priority": {
+        "description": "The ranking among siblings, on every archetype: higher sorts first; 0 by default, so a negative priority sorts below unranked work; then by number. Editable at every status but DONE and DROPPED (409), outside every scope freeze; null writes 0. PUT /projects/api/work/{qualifiedId}/priority ranks by drop instead.",
+        "format": "int32",
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "repositoryId": {
+        "description": "A task's repository, by name or id, in the task's project. Cannot be cleared.",
+        "type": "string"
+       },
+       "tags": {
+        "description": "The work's tags, on every archetype, the whole set: RESERVED_FOR_HUMAN marks work an agent cannot complete — a person does it and moves its status by hand, and no agent is dispatched onto it (say why in the description). CONDITION marks a condition other work waits for, not work of its own (say what closes it in the description); no agent is dispatched onto it. Editable at every status, outside every scope freeze; an empty array or null clears them. An unknown tag is a 400 naming the legal ones. A transition never changes them.",
+        "items": {
+         "enum": [
+          "RESERVED_FOR_HUMAN",
+          "CONDITION"
+         ],
+         "type": "string"
+        },
+        "type": [
+         "array",
+         "null"
+        ]
+       },
+       "ticketType": {
+        "description": "A ticket's type, BUG or IMPROVEMENT; MAINTENANCE marks a ticket the platform filed and will close itself, and retyping one away from it takes it over. Cannot be cleared.",
+        "type": "string"
+       },
+       "title": {
+        "description": "The label. Cannot be cleared.",
+        "type": "string"
+       }
+      },
+      "type": "object",
+      "x-qits-raw": true
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "qualifiedId",
+       "archetype",
+       "status",
+       "outcome",
+       "blocked",
+       "unmetNeeds",
+       "tags",
+       "assignee",
+       "title",
+       "updatedAt"
+      ]
+     }
     }
    ]
   },
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"deeeb67b7c84325114ff774f3c331405c5cd2e7351ec865c41fecf62c75b363e\"",
+   "etag": "\"dbf3739c9539ec283c64454e9f553dc172778593748dd6bd240170c9952bcb54\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -8239,7 +8567,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"0808853c0b0ffbd55031280e142e55c288049165fa8fe5e46b4b5608ec02168b\"",
+   "etag": "\"5d854eb7468629ff4cdcc5d7ee3c179c5424d1a7b715e41169e88688db4a1d6d\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -8566,7 +8895,7 @@
         "--kind"
        ],
        "type": "string",
-       "description": "What an approval holds for (qits-4032). SHA, the default when absent: the fold mergedSha names only; the request folds again (a join, a dependency bump, an automation commit) and the approval lapses. REQUEST: that fold and every later fold of the same release request, for as long as the service's approval carry policy keeps it (today it always does). Only the approval decision carries: the build, the automations and every other gate run again on each fold. A decline is always SHA.",
+       "description": "What an approval holds for (qits-4032). SHA, the default when absent: the fold mergedSha names only; the request folds again (a join, a dependency bump, an automation commit) and the approval lapses. REQUEST: that fold and every later fold of the same release request, for as long as the service's approval carry policy keeps it (today it always does); the requirement config-directory asks again once the changes under .config/qits/ are not the approved ones (qits-5125). Only the approval decision carries: the build, the automations and every other gate run again on each fold. A decline is always SHA.",
        "enum": [
         "SHA",
         "REQUEST"
@@ -8640,7 +8969,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -9477,7 +9805,7 @@
       "To put a branch into the frozen request anyway, name it: `join --request <its id>`.",
       "A branch that is already on a request that has not released answers that request; it opens no second one. Check the id that comes back.",
       "On a project wrapper the answer can be a request somebody else opened. A red gate holds every branch on it.",
-      "There is no summary to give: the request lists its items, one per branch somebody named, with the work item the branch names, and the people who asked for it.",
+      "There is no summary to give: the request lists its sources, one per branch somebody named, and the people who asked for it.",
       "To add another branch to a request you have, use `join`."
      ],
      "examples": [
@@ -9553,7 +9881,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "placement.detail"
       ]
@@ -9650,7 +9977,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -9845,9 +10171,10 @@
     },
     {
      "command": "release-request hold-deploy",
-     "summary": "Hold a release request's deploy for a person's approval, or release the hold with --off.",
+     "summary": "Manual deployment: the release is published, but deploys only when somebody starts it. --off lets it deploy by itself again.",
      "notes": [
-      "A held request is tagged and published as ever when it releases, but its deployment request at qits-deployments waits until somebody approves it there: `qits deployments requests approve --request <deployment request id>`. The hold is read when the request releases, so it may be switched while the request is PENDING, READY, REJECTED or CONFLICTED. Nothing is folded again and no state moves.",
+      "Use it to coordinate a deployment with other work. The release is tagged and published as ever, but deploys only when an agent, the desk or a person starts it: `qits deployments requests approve --request <deployment request id>`. It is not a review; that happens on the release request.",
+      "The hold is read when the request releases, so it may be switched while the request is PENDING, READY, REJECTED or CONFLICTED. Nothing is folded again and no state moves.",
       "--reason says why, in one line of at most 120 characters. It is stored with the switch, and qits-deployments quotes it in the issue it files for the held deploy.",
       "The first line says whether the deploy is now held; the request follows, its `deploy hold` row naming who switched it last, when, and why.",
       "Without --request it takes the repository's one open request.",
@@ -9879,7 +10206,7 @@
         "--off"
        ],
        "type": "boolean",
-       "description": "true holds the deploy for a person's approval once the request releases; false (--off) releases the hold, and the request deploys as soon as it releases.",
+       "description": "true is a manual deployment: once the request releases, its version deploys only when somebody starts it. false (--off) lifts that, and the request deploys as soon as it releases.",
        "default": true,
        "negate": true
       },
@@ -9940,7 +10267,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -10042,7 +10368,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "placement.detail"
       ]
@@ -10056,6 +10381,7 @@
       "Both come in the order the platform runs them: the requests with a running step, then the next ones in the scheduler's order, then the waiting ones, then the ended ones, newest first. queue says which, with the place among the next ones and the predicted end.",
       "placement is where an open request runs (its node) and what it waits for: MEMORY on a node, NODE, BUILDER, PREPARER, TURN, STEP, REQUEST, GATE, UPSTREAM, APPROVAL, BUILD, RELEASE, DEPLOY, PUSH or RETRY.",
       "With --repository it shows that repository's open requests only. Open means every state but FINALIZED, WITHDRAWN and OBSOLETE.",
+      "Without --limit a list of the whole project shows every open request but at most the 200 newest ended ones (FINALIZED, OBSOLETE, WITHDRAWN): --limit, or --repository, reads further.",
       "--state asks for other ones in both forms. The first column shows the request's id, <repository>-rr-<n>, which `join` and `withdraw` take. -o json also has its uuid (id); the commands take that too.",
       "-o json also has the soft feature freeze (featureFreeze): the counted branches, the threshold in force, and whether the request takes no more new branches.",
       "--last lists each repository's last release request instead, one per repository, as the Components page shows it: its open request, else its newest released one. With --repository it shows that repository's alone. It takes no --state."
@@ -10096,7 +10422,7 @@
         "--limit"
        ],
        "type": "integer",
-       "description": "At most this many requests, the first of the list's order. Left out: all.",
+       "description": "At most this many requests, the first of the list's order. Left out: all, except that a list of the whole project (no repository) answers at most the 200 newest ended requests (FINALIZED, OBSOLETE, WITHDRAWN), and every open one.",
        "minimum": 1,
        "maximum": 2147483647
       },
@@ -10244,8 +10570,7 @@
        "from.qualifiedId",
        "from.state",
        "to.qualifiedId",
-       "to.state",
-       "to.items"
+       "to.state"
       ]
      }
     },
@@ -10341,7 +10666,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -10718,7 +11042,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -10898,7 +11221,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -11099,7 +11421,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -11177,7 +11498,6 @@
       }
      ],
      "bodyType": "application/json",
-     "bodyRequired": true,
      "answerType": "application/json",
      "output": {
       "columns": [
@@ -11186,7 +11506,6 @@
        "request.state",
        "request.approvalState",
        "request.priority",
-       "request.items",
        "request.version",
        "request.detail"
       ]
@@ -11261,12 +11580,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"f5a3a47d315b9418e85a176937e674ff6c7fabba5fd779fa9dd2f444348891bd\"",
+   "etag": "\"701a09249c36516841bb38ba26d62a8861d3d182696e91b89c476cc5a382bf78\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -14092,6 +14413,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"5cf9aa8cca6ef2ce7eecdcbe3ee9b274b53c66d4eedb6c075d45cf9b54527142\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -14273,7 +14595,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"a0f990e15c3109e10cae5c48f32f460ea0439b3d435939260f10aff091676e45\"",
+   "etag": "\"0a95a9162f3f7f29bda25d334bd3b5b1ac5e8e077363534657beaa19d6b3cd0e\"",
+   "madeAt": "2026-12-24T10:35:28Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -15049,7 +15372,7 @@
       "A target already reached answers at once: MATCHED, exit 0. A branch already FAILED or CONFLICTED is old news: the wait stays open for the next outcome.",
       "A wait that can never fire is refused (exit 1, HTTP 409 WAIT_BROKEN) and the message says why.",
       "Give the branch's whole name, as you pushed it: the wait matches it exactly.",
-      "For a project's long-running agent the wait is held for the item that ticket/<id> or epic/<id> names, unless --work names another.",
+      "An agent's wait is held for the item that ticket/<id> or epic/<id> names, unless --work names another.",
       "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
      ],
      "examples": [
@@ -15166,7 +15489,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read and is of the project. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -15433,7 +15756,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read and is of the project. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -15457,6 +15780,7 @@
      "notes": [
       "Each --status is checked against the item's own lifecycle before anything is declared: an issue walks OPEN, RESOLVED and OBSOLETE, the other archetypes REPORTED to DONE and DROPPED. A status outside it is refused with the legal ones. Give --status again to wait for whichever comes first.",
       "An item already at that status fires it at once: MATCHED, exit 0.",
+      "An agent's wait is held for the item it waits on, unless --work names another.",
       "A wait that can never fire is refused (exit 1, HTTP 409 WAIT_BROKEN) and the message says why.",
       "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
      ],
@@ -15548,7 +15872,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one, and has no default. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read and is of the project. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",

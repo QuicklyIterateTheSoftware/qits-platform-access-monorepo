@@ -28,7 +28,6 @@
   request.state          FOLDED
   request.approvalState  -
   request.priority       HIGH
-  request.items          -
   request.version        -
   request.detail         -
 
@@ -55,7 +54,6 @@
   request.state          FOLDED
   request.approvalState  NOT_REQUIRED
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   request.detail         Waiting for the build of baf04cab5e to start.
 

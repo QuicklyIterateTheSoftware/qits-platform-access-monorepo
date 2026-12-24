@@ -26,7 +26,6 @@
   request.state          FOLDED
   request.approvalState  -
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   placement.detail       ticket/qits-12 opened csa-rr-1, the repository's active release request
 
@@ -40,7 +39,6 @@
   request.state          FOLDED
   request.approvalState  -
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   placement.detail       ticket/qits-14 joined csa-rr-1
 
@@ -51,7 +49,6 @@
   from.state        FOLDED
   to.qualifiedId    csa-rr-2
   to.state          QUEUED
-  to.items          -
 
 ==== $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000000000002 hold-deploy --request csa-rr-1 --reason "The owner tries the new login first." (exit 0)
   $ qits release-request --project 00000000-0000-4000-8000-000000000001 --repository 00000000-0000-4000-8000-000
@@ -61,7 +58,6 @@
   request.state          FOLDED
   request.approvalState  -
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   request.detail         -
 
@@ -73,7 +69,6 @@
   request.state          WITHDRAWN
   request.approvalState  -
   request.priority       MEDIUM
-  request.items          -
   request.version        -
   request.detail         Superseded by a smaller change.
 
