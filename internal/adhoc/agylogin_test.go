@@ -121,22 +121,45 @@ func TestAnOldAgyLoginIsRenewedHere(t *testing.T) {
 func TestTheNoteOnTheAgyLogin(t *testing.T) {
 	b := newBench(t, nobody)
 	env := b.call.Platform.Env
-	if note := harnessLoginNote(env, "AGY"); !strings.Contains(note, "no Antigravity login") {
+	if note := harnessLoginNote(env, "AGY", false); !strings.Contains(note, "no Antigravity login") {
 		t.Errorf("missing login: %q", note)
 	}
+	if note := harnessLoginNote(env, "AGY", true); note != "" {
+		t.Errorf("via egress wants no workstation warning, got: %q", note)
+	}
 	b.signInAgy(t, agyTokenUnified, "one", time.Hour)
-	if note := harnessLoginNote(env, "AGY"); note != "" {
+	if note := harnessLoginNote(env, "AGY", false); note != "" {
 		t.Errorf("valid login: %q", note)
 	}
 	b.signInAgy(t, agyTokenUnified, "one", 4*time.Minute)
-	if note := harnessLoginNote(env, "AGY"); note != "" {
+	if note := harnessLoginNote(env, "AGY", false); note != "" {
 		t.Errorf("still time to renew: %q", note)
 	}
 	b.signInAgy(t, agyTokenUnified, "one", time.Minute)
-	if note := harnessLoginNote(env, "AGY"); !strings.Contains(note, "not renewed") {
+	if note := harnessLoginNote(env, "AGY", false); !strings.Contains(note, "not renewed") {
 		t.Errorf("near expiry: %q", note)
 	}
-	if note := harnessLoginNote(env, "CLAUDE"); note != "" {
+	if note := harnessLoginNote(env, "CLAUDE", false); note != "" {
 		t.Errorf("CLAUDE harness still uses Claude login note: %q", note)
+	}
+}
+
+func TestAgyLoginUsesEgressPlaceholderWhenHeld(t *testing.T) {
+	b := newBench(t, nobody)
+	b.cloud.do(func() { b.cloud.agyEgressHeld = true })
+	// Even with a real workstation AGY token present (or none at all), when qits-egress
+	// holds a usable AGY login only the placeholder is written into the container.
+	b.signInAgy(t, agyTokenLegacy, "workstation-real", time.Hour)
+	w, _ := b.up(t)
+	path := agyFolder + "/" + agyTokenUnified
+	got := b.docker.file(w.homeVolume(), path)
+	if !strings.Contains(got, agyEgressPlaceholder) || !strings.Contains(got, agyEgressExpiry) || !strings.Contains(got, "egress@example.test") {
+		t.Fatalf("expected egress placeholder at %s, got %q", path, got)
+	}
+	if strings.Contains(got, "workstation-real") || strings.Contains(got, "agy-refresh") {
+		t.Fatalf("workstation token leaked when egress holds AGY: %q", got)
+	}
+	if w.about().AgyLogin != agyEgressMark {
+		t.Fatalf("expected kept.AgyLogin = %q, got %q", agyEgressMark, w.about().AgyLogin)
 	}
 }

@@ -303,8 +303,9 @@ type cloud struct {
 	replaced int    // how often it was asked to replace
 	machine   string           // the name of the target of the platform's workspaces
 	before    bool             // qits-workspaces is that of before qits-5065
-	harnesses []map[string]any // served at /projects/api/agent-capabilities when non-empty
-	created   []string         // harnesses requested on POST adhocPath
+	harnesses     []map[string]any // served at /projects/api/agent-capabilities when non-empty
+	created       []string         // harnesses requested on POST adhocPath
+	agyEgressHeld bool             // served at /egress/api/agy-credential
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -319,7 +320,7 @@ func newCloud(t *testing.T) *cloud {
 
 func (c *cloud) env(home string) platform.Env {
 	env := platform.Env{"QITS_TOKEN": "made-up", "HOME": home, "XDG_STATE_HOME": filepath.Join(home, "state"), "QITS_ARTIFACTS_URL": "https://registry.test", "QITS_LANDING_URL": "https://qits.test"}
-	for _, app := range []string{"PROJECTS", "RELEASE", "SYSTEM", "WORKSPACES", "EVENTS", "GITHOST"} {
+	for _, app := range []string{"PROJECTS", "RELEASE", "SYSTEM", "WORKSPACES", "EVENTS", "GITHOST", "EGRESS"} {
 		env["QITS_"+app+"_URL"] = c.URL
 	}
 	return env
@@ -613,6 +614,12 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case strings.HasPrefix(r.URL.Path, "/release/"):
 		answer(200, map[string]any{"requests": append([]any{}, c.requests...)})
+	case r.URL.Path == "/egress/api/agy-credential":
+		if c.agyEgressHeld {
+			answer(200, map[string]any{"held": true, "usable": true, "authMethod": "consumer", "idTokenEmail": "egress@example.test"})
+		} else {
+			answer(200, map[string]any{"held": false, "usable": false})
+		}
 	case strings.HasPrefix(r.URL.Path, "/events/"):
 		answer(200, map[string]any{"events": append([]any{}, c.events...)})
 	default:

@@ -590,10 +590,14 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			}
 			if a.placed {
 				harness := ""
+				agyViaEgress := false
 				if a.crew != nil {
 					harness = a.crew.at.Harness
+					if a.crew.w != nil {
+						agyViaEgress = a.crew.w.about().AgyLogin == agyEgressMark
+					}
 				}
-				if note := harnessLoginNote(a.call.Platform.Env, harness); note != a.head.login {
+				if note := harnessLoginNote(a.call.Platform.Env, harness, agyViaEgress); note != a.head.login {
 					a.head.login = note
 					paint()
 				}

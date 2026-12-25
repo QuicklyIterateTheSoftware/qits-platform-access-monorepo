@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/program"
@@ -31,12 +32,16 @@ type agyLogin struct {
 }
 
 const (
-	agyGeminiFolder = claudeHome + "/.gemini"
-	agySubfolder    = "antigravity-cli"
-	agyFolder       = agyGeminiFolder + "/" + agySubfolder
-	agyTokenUnified = "antigravity-oauth-token-unified"
-	agyTokenLegacy  = "antigravity-oauth-token"
-	agyRenewBefore  = 5 * time.Minute
+	agyGeminiFolder      = claudeHome + "/.gemini"
+	agySubfolder         = "antigravity-cli"
+	agyFolder            = agyGeminiFolder + "/" + agySubfolder
+	agyTokenUnified      = "antigravity-oauth-token-unified"
+	agyTokenLegacy       = "antigravity-oauth-token"
+	agyRenewBefore       = 5 * time.Minute
+	agyEgressPlaceholder = "qits-egress-placeholder"
+	agyEgressExpiry      = "2100-01-01T00:00:00Z"
+	agyEgressMark        = "egress:placeholder"
+	agyEgressCheckLimit  = 5 * time.Second
 )
 
 var (
@@ -184,34 +189,96 @@ func agyLoginNote(env platform.Env) string {
 	return ""
 }
 
-func harnessLoginNote(env platform.Env, harness string) string {
+func harnessLoginNote(env platform.Env, harness string, agyViaEgress bool) string {
 	if strings.EqualFold(harness, "AGY") {
+		if agyViaEgress {
+			return ""
+		}
 		return agyLoginNote(env)
 	}
 	return loginNote(env)
 }
 
-// giveAgyLogin copies this machine's Antigravity access token into the container
-// unless it is already there. given is the mark of the last one copied in.
+// egressAgyPlaceholder asks qits-egress whether it holds a usable Antigravity login
+// and, if so, returns the placeholder JSON to place in the container (qits-5265).
+// Returns nil when the container uses qits-companion (no qits-egress in path) or
+// qits-egress does not hold a usable AGY login.
+func (w *workspace) egressAgyPlaceholder(ctx context.Context) []byte {
+	if w == nil || w.lease.p == nil || w.about().Companion != "" {
+		return nil
+	}
+	qctx, cancel := context.WithTimeout(ctx, agyEgressCheckLimit)
+	defer cancel()
+	said, err := answer.Get(qctx, w.lease.p, "egress", "/egress/api/agy-credential")
+	if err != nil || !said.True("held") || !said.True("usable") {
+		return nil
+	}
+	authMethod := strings.TrimSpace(said.Text("authMethod"))
+	if authMethod == "" {
+		authMethod = "consumer"
+	}
+	doc := map[string]any{
+		"auth_method": authMethod,
+		"token": map[string]any{
+			"access_token":  agyEgressPlaceholder,
+			"refresh_token": agyEgressPlaceholder,
+			"token_type":    "Bearer",
+			"expires_in":    3599,
+			"expiry":        agyEgressExpiry,
+		},
+	}
+	if email := strings.TrimSpace(said.Text("idTokenEmail")); email != "" {
+		doc["id_token_email"] = email
+	}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		return nil
+	}
+	return raw
+}
+
+// giveAgyLogin ensures the container holds an Antigravity credential:
+//   - when qits-egress holds a usable AGY login (and the container reaches it
+//     directly rather than through qits-companion), writes only the
+//     qits-egress-placeholder token file so qits-egress performs token exchange
+//     and synthetic OAuth refreshes with zero real tokens in the container;
+//   - otherwise falls back to copying this machine's short-lived access token.
 func (w *workspace) giveAgyLogin(ctx context.Context, given *string, running bool) error {
+	if placeholder := w.egressAgyPlaceholder(ctx); placeholder != nil {
+		if *given == agyEgressMark {
+			return nil
+		}
+		if err := w.writeAgyTokenFile(ctx, agyTokenUnified, placeholder, running); err != nil {
+			return err
+		}
+		if running {
+			// Drop any earlier workstation-copied legacy token file so agy reads only the placeholder.
+			_ = w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "rm", "-f", agyFolder+"/"+agyTokenLegacy)
+		}
+		*given = agyEgressMark
+		return nil
+	}
 	machine := machineAgyLogin(w.env)
 	if machine == nil || machine.mark() == *given {
 		return nil
 	}
-	rel := agySubfolder + "/" + machine.name
-	var err error
+	if err := w.writeAgyTokenFile(ctx, machine.name, machine.inside, running); err != nil {
+		return err
+	}
+	*given = machine.mark()
+	return nil
+}
+
+func (w *workspace) writeAgyTokenFile(ctx context.Context, name string, content []byte, running bool) error {
+	rel := agySubfolder + "/" + name
 	if !running {
-		err = w.engine.put(ctx, w.name, agyGeminiFolder, w.uid, w.gid, file{rel, machine.inside})
-	} else {
-		nextRel := rel + ".qits"
-		if err = w.engine.put(ctx, w.name, agyGeminiFolder, w.uid, w.gid, file{nextRel, machine.inside}); err == nil {
-			err = w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "mv", "-f", agyGeminiFolder+"/"+nextRel, agyFolder+"/"+machine.name)
-		}
+		return w.engine.put(ctx, w.name, agyGeminiFolder, w.uid, w.gid, file{rel, content})
 	}
-	if err == nil {
-		*given = machine.mark()
+	nextRel := rel + ".qits"
+	if err := w.engine.put(ctx, w.name, agyGeminiFolder, w.uid, w.gid, file{nextRel, content}); err != nil {
+		return err
 	}
-	return err
+	return w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "mv", "-f", agyGeminiFolder+"/"+nextRel, agyFolder+"/"+name)
 }
 
 // syncIfRunning pushes the machine's current harness logins into a container
