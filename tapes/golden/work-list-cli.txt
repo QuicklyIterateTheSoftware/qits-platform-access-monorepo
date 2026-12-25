@@ -19,7 +19,6 @@
   $ qits work list --project 00000000-0000-4000-8000-00000000000e --archetype epic -o json | head -n 25
   {
     "entities" : [ {
-      "id" : "00000000-0000-4000-8000-000000000005",
       "archetype" : "EPIC",
       "projectSlug" : "contract-00000001",
       "number" : 1,
@@ -42,6 +41,7 @@
       "repositoryId" : null,
       "repositoryName" : null,
       "implementedAt" : null,
+      "implementingAt" : null,
 
 ==== $ qits work details --entity contract-00000001-1 (exit 0)
   created     2026-01-01 00:00:00 UTC
