@@ -160,3 +160,18 @@ func TestWhen(t *testing.T) {
 		t.Error(got, err)
 	}
 }
+
+// The generated `wait branch` sends the project it is given, never another one (qits-5168).
+func TestTheProjectOfABranchWait(t *testing.T) {
+	w := clitest.New(t, Commands, "POST /workspaces/api/waits", open)
+	w.Shipped = true
+	for line, body := range map[string]string{
+		"wait branch ticket/qits-1 --until live --repository app --project qits": `{"branch":"ticket/qits-1","project":"qits","repository":"app","until":"live"}`,
+		"wait branch ticket/qits-1 --until live":                                 `{"branch":"ticket/qits-1","until":"live"}`,
+	} {
+		if got := w.Want("", line, 0, "w-1"); !slices.Equal(got, []string{"POST /workspaces/api/waits " + body}) {
+			t.Errorf("%s\n%q", line, got)
+		}
+	}
+	w.Want("", "wait branch --help", 0, "With --project only that")
+}
