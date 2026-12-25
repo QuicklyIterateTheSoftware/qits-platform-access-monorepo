@@ -41,6 +41,7 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 	shown, leave := context.WithCancel(ctx)
 	defer leave()
 	crew := newCrew(shown, l)
+	defer crew.holds.Wait()
 	all, err := l.everyone(ctx, crew.hosts)
 	if err != nil {
 		return err

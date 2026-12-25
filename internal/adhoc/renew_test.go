@@ -95,6 +95,10 @@ func TestTheNewQitsGoesOnWithTheUpdate(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
+	b.docker.do(func() { // a container takes a moment to stop, else nobody sees the pending screen
+		ended := b.docker.ended
+		b.docker.ended = func() { time.Sleep(300 * time.Millisecond); ended() }
+	})
 	b.line(map[string]any{"agent": "adhoc-one", "update": true})
 	q := newPerson(t, b)
 	go func() { done <- restore(t.Context(), b.call) }()
@@ -153,5 +157,93 @@ func TestTheHolderAtTheOpening(t *testing.T) {
 	keepsHold(t.Context(), w, nil)()
 	if want := "agents adhoc hold ws-7 lease-1"; !slices.Equal(spawned, []string{want, want}) {
 		t.Error(spawned)
+	}
+}
+
+// Whatever version came, and whatever the platform says afterwards, the update
+// that goes on is one of the workspace, and it is one.
+func TestTheNewQitsUpdatesOnce(t *testing.T) {
+	b, p, done := updatingBench(t)
+	p.types("\x1d")
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	renews := 0
+	newerQits(t, "9.1", nil)
+	renewQits = func(context.Context, *handwritten.Call) (string, error) { renews++; return "/bin/new-qits", nil }
+	b.cloud.do(func() { b.cloud.daemon = "" }) // the first look says nothing of the version
+	b.line(map[string]any{"agent": "adhoc-one", "update": true})
+	q := newPerson(t, b)
+	go func() { done <- restore(t.Context(), b.call) }()
+	q.types("\x1b[24~")
+	eventually(t, "the list", func() bool { return q.sees("its daemon is not connected") })
+	if b.asked() != 0 {
+		t.Fatal("it updates what it does not know")
+	}
+	b.cloud.do(func() { b.cloud.daemon = "1" })
+	q.types("\x1b[24~\x1b[24~") // looks again
+	eventually(t, "the agent", func() bool { return q.sees("ready-resumed-agent-adhoc-one") })
+	eventually(t, "the new lease runs", func() bool { return b.cloud.state("lease-2") == stateRunning })
+	n := b.asked()
+	b.cloud.do(func() { b.cloud.daemon = "1" }) // it counts as outdated still
+	q.forget()
+	q.types("\x1b[24~")
+	eventually(t, "the list again", func() bool { return q.sees("Update the workspace and qits") })
+	b.some(t, 5)
+	if b.asked() != n || renews != 0 || b.cloud.state("lease-3") != "" {
+		t.Error("again:", b.asked()-n, renews, b.cloud.state("lease-3"))
+	}
+	q.types("\x1b") // alone, it closes the list
+	time.Sleep(4 * escapeTime)
+	q.types("\x1d")
+	if err := <-done; err != nil {
+		t.Error(err)
+	}
+}
+
+func TestWhenTheNewQitsGoesOn(t *testing.T) {
+	b := newBench(t, nobody)
+	here := b.workspace(t, "ws-7", "l1")
+	one := placed{ID: "a", Name: "adhoc-a", Workspace: "ws-7", Running: true, Daemon: "2.5", Image: "2.5"}
+	silent, other := one, one
+	silent.Daemon = ""
+	other.ID, other.Workspace = "b", "ws-8"
+	for name, c := range map[string]struct {
+		at    placed
+		found []placed
+		late  bool
+		waits bool
+		says  string
+	}{
+		"no answer yet":  {one, nil, false, true, ""},
+		"no version yet": {silent, []placed{silent}, false, true, ""},
+		"no version":     {silent, []placed{silent}, true, false, "ws-7 is not updated: its version is not known"},
+		"current":        {one, []placed{one}, false, false, ""},
+		"elsewhere":      {other, []placed{one, other}, false, false, "ws-7 is not updated: you left it"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := &agent{crew: newCrew(t.Context(), nil), goesOn: "ws-7", goesOnUntil: time.Now().Add(time.Minute)}
+			if c.late {
+				a.goesOnUntil = time.Now().Add(-time.Second)
+			}
+			a.crew.w, a.crew.at = here, c.at
+			a.gather(c.found, true)
+			a.goOn(t.Context())
+			if (a.goesOn != "") != c.waits || a.crew.opening || !strings.Contains(a.head.news, c.says) || (a.head.news == "") != (c.says == "") {
+				t.Errorf("waits %v, says %q", a.goesOn != "", a.head.news)
+			}
+		})
+	}
+}
+
+func TestWhenNeitherIsUpdated(t *testing.T) {
+	newerQits(t, "9.1", failure.Failedf("no space left"))
+	b, p, done := updatingBench(t)
+	b.docker.do(func() { b.docker.refuse["POST /containers/create"] = "refused by a test" })
+	asksFor(t, p, "Update the workspace and qits", "Before that, qits goes to 9.1")
+	eventually(t, "both reasons", func() bool { return p.sees("refused by a test") && p.sees("no space left") })
+	p.types("q")
+	if err := <-done; err != nil {
+		t.Error(err)
 	}
 }

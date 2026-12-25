@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
@@ -125,10 +126,37 @@ func (a *agent) replyUpdate(ctx context.Context, t token) {
 	}
 }
 
+// goOnWithin is how long the new qits waits to hear of the workspace. Later the
+// person would not expect that their agents stop.
+const goOnWithin = time.Minute
+
+// goOn goes on with the update that the qits before this one began, once. It
+// waits while the platform does not say how the workspace is.
+func (a *agent) goOn(ctx context.Context) {
+	c, id := a.crew, a.goesOn
+	i := slices.IndexFunc(c.agents, func(one placed) bool { return one.ID == c.at.ID })
+	switch {
+	case c.at.Workspace != id:
+		a.head.news = "workspace " + id + " is not updated: you left it "
+	case c.opening || c.parting != "" || c.asks != nil || i < 0 || c.agents[i].Daemon == "":
+		if time.Now().Before(a.goesOnUntil) {
+			return
+		}
+		a.head.news = "workspace " + id + " is not updated: its version is not known. F12 tries again "
+	default:
+		if q := a.updateQuestion(); q != nil && q.box {
+			q.qits = "" // this is the new one
+			a.update(ctx, q)
+		}
+	}
+	a.goesOn = ""
+}
+
 // update shows the pending screen until the agent runs in the new container, or
 // until the new qits takes over: that one updates the workspace.
 func (a *agent) update(ctx context.Context, q *question) {
 	c, one, w, from := a.crew, q.of, q.w, q.from
+	a.goesOn = ""
 	if c.opening || c.w != w { // the terminal went elsewhere since the question
 		a.head.news = "workspace " + w.id + " is not updated: you left it "
 		return
@@ -165,6 +193,9 @@ func (a *agent) update(ctx context.Context, q *question) {
 		}
 		next := c.updated(ctx, w, one, from, show)
 		next.news = failed + next.news
+		if next.err != nil && failed != "" && ctx.Err() == nil {
+			next.err = failure.Failedf("%v %s", next.err, strings.TrimSpace(failed))
+		}
 		return next
 	})
 }

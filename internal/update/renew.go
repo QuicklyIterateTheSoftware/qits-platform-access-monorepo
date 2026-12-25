@@ -36,6 +36,8 @@ func Renew(ctx context.Context, call *handwritten.Call) (string, error) {
 }
 
 func renew(ctx context.Context, call *handwritten.Call, installed string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
 	if refused := refusal(call.Platform.Env); refused != "" {
 		return "", failure.Usagef("%s", refused)
 	}
