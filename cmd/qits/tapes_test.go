@@ -49,8 +49,16 @@ var unrecorded = map[string]string{
 	"network-access status":  onTheMachine,
 	"onboarding":             onTheMachine,
 	"offboarding":            onTheMachine,
-	"users register":         "it calls without a token, which a tape's platform refuses; internal/users tests it",
+
+	"deployments endpoints approve": leavesWithItsService,
+	"deployments endpoints refuse":  leavesWithItsService,
+
+	"users register": "it calls without a token, which a tape's platform refuses; internal/users tests it",
 }
+
+// The index holds them until cmd/commandindex runs after that release. TestEveryCommandHasATape then
+// asks to remove their two lines above.
+const leavesWithItsService = "the next release of qits-deployments drops it, with its recordings (qits-5278)"
 
 const onTheMachine = "it needs a browser, git, Docker or keys of its own: machine_test.go, git_scenes_test.go and internal/certificate test it"
 
