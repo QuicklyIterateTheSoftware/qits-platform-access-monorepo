@@ -1,18 +1,24 @@
 ==== $ qits deployments requests show --request 00000000-0000-4000-8000-000000000002 (exit 0)
   # a deployment request held for approval
   $ qits deployments requests show --request 00000000-0000-4000-8000-000000000002
-  deploymentRequest.id                         00000000-0000-4000-8000-000000000002
-  deploymentRequest.applicationName            contract-app-00000001
-  deploymentRequest.version                    2026.101.120000
-  deploymentRequest.releaseRequestQualifiedId  contract-app-rr-1
-  deploymentRequest.qualityGate                UNMET
-  deploymentRequest.gateDetail                 held for manual approval on contract-app-rr-1
-  deploymentRequest.approvedBy                 -
-  deploymentRequest.approvedAt                 -
-  deploymentRequest.declinedBy                 -
-  deploymentRequest.declinedAt                 -
-  deployment.id                                -
-  deployment.status                            -
+  deploymentRequest.id                          00000000-0000-4000-8000-000000000002
+  deploymentRequest.applicationName             contract-app-00000001
+  deploymentRequest.version                     2026.101.120000
+  deploymentRequest.releaseRequestQualifiedId   contract-app-rr-1
+  deploymentRequest.qualityGate                 UNMET
+  deploymentRequest.gateDetail                  held for manual approval on contract-app-rr-1
+  deploymentRequest.approvedBy                  -
+  deploymentRequest.approvedAt                  -
+  deploymentRequest.declinedBy                  -
+  deploymentRequest.declinedAt                  -
+  deploymentRequest.autoResolve.releaseRequest  -
+  deploymentRequest.autoResolve.follows         -
+  deploymentRequest.autoResolve.toggle          -
+  deploymentRequest.autoResolve.value           -
+  deploymentRequest.autoResolve.state           -
+  deploymentRequest.autoResolve.detail          -
+  deployment.id                                 -
+  deployment.status                             -
 
 ==== $ qits deployments requests approve --request 00000000-0000-4000-8000-000000000002 (exit 0)
   $ qits deployments requests approve --request 00000000-0000-4000-8000-000000000002
@@ -39,4 +45,132 @@
   deploymentRequest.gateDetail                 declined by an-operator: the change is wrong
   deploymentRequest.declinedBy                 an-operator
   deploymentRequest.declinedAt                 2026-01-01 00:00:00 UTC
+
+==== $ qits deployments requests auto-resolve --request 00000000-0000-4000-8000-000000000001 --when-request qprgs-rr-203 (exit 0)
+  # a held deployment request that can wait for a release request
+  $ qits deployments requests auto-resolve --request 00000000-0000-4000-8000-000000000001 --when-request qprgs-r
+  r-203
+  deploymentRequest.id                          00000000-0000-4000-8000-000000000001
+  deploymentRequest.applicationName             qits-landing-app
+  deploymentRequest.version                     2026.1224.101500
+  deploymentRequest.releaseRequestQualifiedId   qlana-rr-141
+  deploymentRequest.qualityGate                 UNMET
+  deploymentRequest.gateDetail                  held for manual deployment on qlana-rr-141
+  deploymentRequest.autoResolve.releaseRequest  qprgs-rr-203
+  deploymentRequest.autoResolve.follows         -
+  deploymentRequest.autoResolve.toggle          -
+  deploymentRequest.autoResolve.value           -
+  deploymentRequest.autoResolve.state           WAITING
+  deploymentRequest.autoResolve.detail          -
+  deployment.id                                 -
+  deployment.status                             -
+
+==== $ qits deployments requests show --request 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a held deployment request that waits for a release request
+  $ qits deployments requests show --request 00000000-0000-4000-8000-000000000001
+  deploymentRequest.id                          00000000-0000-4000-8000-000000000001
+  deploymentRequest.applicationName             qits-landing-app
+  deploymentRequest.version                     2026.1224.101500
+  deploymentRequest.releaseRequestQualifiedId   qlana-rr-141
+  deploymentRequest.qualityGate                 UNMET
+  deploymentRequest.gateDetail                  held for manual deployment on qlana-rr-141
+  deploymentRequest.approvedBy                  -
+  deploymentRequest.approvedAt                  -
+  deploymentRequest.declinedBy                  -
+  deploymentRequest.declinedAt                  -
+  deploymentRequest.autoResolve.releaseRequest  qprgs-rr-203
+  deploymentRequest.autoResolve.follows         -
+  deploymentRequest.autoResolve.toggle          -
+  deploymentRequest.autoResolve.value           -
+  deploymentRequest.autoResolve.state           WAITING
+  deploymentRequest.autoResolve.detail          -
+  deployment.id                                 -
+  deployment.status                             -
+
+==== $ qits deployments requests auto-resolve off --request 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits deployments requests auto-resolve off --request 00000000-0000-4000-8000-000000000001
+  deploymentRequest.id                          00000000-0000-4000-8000-000000000001
+  deploymentRequest.applicationName             qits-landing-app
+  deploymentRequest.version                     2026.1224.101500
+  deploymentRequest.releaseRequestQualifiedId   qlana-rr-141
+  deploymentRequest.qualityGate                 UNMET
+  deploymentRequest.gateDetail                  held for manual deployment on qlana-rr-141
+  deploymentRequest.autoResolve.releaseRequest  -
+  deploymentRequest.autoResolve.follows         -
+  deploymentRequest.autoResolve.toggle          -
+  deploymentRequest.autoResolve.value           -
+  deploymentRequest.autoResolve.state           -
+  deploymentRequest.autoResolve.detail          -
+  deployment.id                                 -
+  deployment.status                             -
+
+==== $ qits deployments requests auto-resolve --request 00000000-0000-4000-8000-000000000001 --when-request qprgs-rr-999 (exit 1)
+  # a held deployment request and a release request nobody knows
+  $ qits deployments requests auto-resolve --request 00000000-0000-4000-8000-000000000001 --when-request qprgs-r
+  r-999
+  PUT https://deployments.qits.example.test/deployments/api/deployment-requests/00000000-0000-4000-8000-00000000
+  0001/auto-resolve answered HTTP 400: qits-release knows no release request qprgs-rr-999
+
+==== $ qits deployments requests auto-resolve --request 00000000-0000-4000-8000-000000000001 --when-toggle new-ui --value on (exit 0)
+  # a held deployment request that can wait for a toggle
+  $ qits deployments requests auto-resolve --request 00000000-0000-4000-8000-000000000001 --when-toggle new-ui -
+  -value on
+  deploymentRequest.id                          00000000-0000-4000-8000-000000000001
+  deploymentRequest.applicationName             qits-landing-app
+  deploymentRequest.version                     2026.1224.101500
+  deploymentRequest.releaseRequestQualifiedId   qlana-rr-141
+  deploymentRequest.qualityGate                 UNMET
+  deploymentRequest.gateDetail                  held for manual deployment on qlana-rr-141
+  deploymentRequest.autoResolve.releaseRequest  -
+  deploymentRequest.autoResolve.follows         -
+  deploymentRequest.autoResolve.toggle          new-ui
+  deploymentRequest.autoResolve.value           yes
+  deploymentRequest.autoResolve.state           WAITING
+  deploymentRequest.autoResolve.detail          -
+  deployment.id                                 -
+  deployment.status                             -
+
+==== $ qits deployments requests show --request 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a held deployment request whose criterion can no longer be met
+  $ qits deployments requests show --request 00000000-0000-4000-8000-000000000001
+  deploymentRequest.id                          00000000-0000-4000-8000-000000000001
+  deploymentRequest.applicationName             qits-landing-app
+  deploymentRequest.version                     2026.1224.101500
+  deploymentRequest.releaseRequestQualifiedId   qlana-rr-141
+  deploymentRequest.qualityGate                 UNMET
+  deploymentRequest.gateDetail                  held for manual deployment on qlana-rr-141
+  deploymentRequest.approvedBy                  -
+  deploymentRequest.approvedAt                  -
+  deploymentRequest.declinedBy                  -
+  deploymentRequest.declinedAt                  -
+  deploymentRequest.autoResolve.releaseRequest  qprgs-rr-203
+  deploymentRequest.autoResolve.follows         -
+  deploymentRequest.autoResolve.toggle          -
+  deploymentRequest.autoResolve.value           -
+  deploymentRequest.autoResolve.state           IMPOSSIBLE
+  deploymentRequest.autoResolve.detail          release request qprgs-rr-203 was withdrawn
+  deployment.id                                 -
+  deployment.status                             -
+
+==== $ qits deployments requests show --request 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a deployment request started by its criterion
+  $ qits deployments requests show --request 00000000-0000-4000-8000-000000000001
+  deploymentRequest.id                          00000000-0000-4000-8000-000000000001
+  deploymentRequest.applicationName             qits-landing-app
+  deploymentRequest.version                     2026.1224.101500
+  deploymentRequest.releaseRequestQualifiedId   qlana-rr-141
+  deploymentRequest.qualityGate                 MET
+  deploymentRequest.gateDetail                  started by itself: release request qprgs-rr-203 is FINALIZED
+  deploymentRequest.approvedBy                  auto-resolve (release request qprgs-rr-203)
+  deploymentRequest.approvedAt                  2026-01-01 00:00:00 UTC
+  deploymentRequest.declinedBy                  -
+  deploymentRequest.declinedAt                  -
+  deploymentRequest.autoResolve.releaseRequest  qprgs-rr-203
+  deploymentRequest.autoResolve.follows         -
+  deploymentRequest.autoResolve.toggle          -
+  deploymentRequest.autoResolve.value           -
+  deploymentRequest.autoResolve.state           MET
+  deploymentRequest.autoResolve.detail          -
+  deployment.id                                 00000000-0000-4000-8000-000000000002
+  deployment.status                             QUEUED
 

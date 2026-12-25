@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-24T15:02:14Z",
+ "madeAt": "2026-12-25T08:57:35Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"9d90e6df227816c24f9e3c2711e93a535a784f45da1b2afcadabf562809f1b13\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"88b59789ce8079ba33cf0f1c4f9353f0c70b3a03437f041ea6998e7372f016e7\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"db2d005276f24adac5f7e147a137f5cb27ecd2ab2d322e480796b21fa2ac3ff3\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -40,7 +40,7 @@
     "deployments requests": {
      "summary": "Deployment requests at qits-deployments: what a release asks to deploy, and the gate it waits behind.",
      "notes": [
-      "`show` prints one; `approve` deploys one held for manual deployment; `decline` refuses it for good."
+      "`show` prints one; `approve` deploys one held for manual deployment; `decline` refuses it for good. `auto-resolve` lets a held one start by itself, once a release request is FINALIZED or a toggle has a stated value."
      ]
     },
     "deployments settings": {
@@ -563,6 +563,158 @@
      }
     },
     {
+     "command": "deployments requests auto-resolve",
+     "summary": "Let a held deployment start by itself, once a release request is FINALIZED or a toggle has a stated value.",
+     "notes": [
+      "Give either --when-request, or --when-toggle with --value. It replaces what the deployment waited for before. If it is met already, the deployment starts at once.",
+      "It blocks nothing. Starting the deployment by hand always works, with `qits deployments requests approve`, and so does `decline`. `qits deployments requests auto-resolve off` takes it back.",
+      "A release request that was replaced is followed to the one that took its place.",
+      "A toggle is read as \"everybody else\": the value it has for people whom no rule names. A USER rule does not apply, so switching a toggle on for some people starts nothing. STATIC and TIME rules apply.",
+      "If it can never be met any more, because the release request was withdrawn or the toggle is gone, the deployment stays held, `state` is IMPOSSIBLE, `detail` says why, and an issue asks somebody to decide.",
+      "HTTP 400: neither or both were given, --value is missing or stands without a toggle, or there is no such release request or toggle. HTTP 404: no deployment request of that id. HTTP 409: it is not held any more, its version is no longer the application's newest release, the release request was withdrawn, or the two would wait for each other; the message says how. HTTP 503: qits-release or qits-toggles could not be asked. Each is exit 1, and nothing was changed."
+     ],
+     "examples": [
+      "qits deployments requests auto-resolve --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f --when-request qits-ci-rr-141",
+      "qits deployments requests auto-resolve --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f --when-toggle new-ui --value true"
+     ],
+     "operationId": "setAutoResolve",
+     "method": "PUT",
+     "path": "/deployments/api/deployment-requests/{id}/auto-resolve",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "body.releaseRequest",
+       "in": "body",
+       "name": "releaseRequest",
+       "options": [
+        "--when-request"
+       ],
+       "type": "string",
+       "description": "Start it when this release request is FINALIZED: its qualified id, qits-ci-rr-141, of any project."
+      },
+      {
+       "key": "body.toggle",
+       "in": "body",
+       "name": "toggle",
+       "options": [
+        "--when-toggle"
+       ],
+       "type": "string",
+       "description": "Start it when this toggle has the value given beside it: its slug, new-ui. It is read as \"everybody else\", so a rule that names people does not count.",
+       "completes": "toggles list"
+      },
+      {
+       "key": "body.value",
+       "in": "body",
+       "name": "value",
+       "options": [
+        "--value"
+       ],
+       "type": "boolean",
+       "description": "The value the toggle has to have, true or false. Needed with a toggle, and refused without one.",
+       "values": {
+        "off": false,
+        "on": true
+       }
+      },
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--request"
+       ],
+       "type": "string",
+       "description": "The deployment request's id, as qits-deployments names it.",
+       "required": true
+      }
+     ],
+     "exactlyOne": [
+      "body.releaseRequest",
+      "body.toggle"
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "deploymentRequest.id",
+       "deploymentRequest.applicationName",
+       "deploymentRequest.version",
+       "deploymentRequest.releaseRequestQualifiedId",
+       "deploymentRequest.qualityGate",
+       "deploymentRequest.gateDetail",
+       "deploymentRequest.autoResolve.releaseRequest",
+       "deploymentRequest.autoResolve.follows",
+       "deploymentRequest.autoResolve.toggle",
+       "deploymentRequest.autoResolve.value",
+       "deploymentRequest.autoResolve.state",
+       "deploymentRequest.autoResolve.detail",
+       "deployment.id",
+       "deployment.status"
+      ]
+     }
+    },
+    {
+     "command": "deployments requests auto-resolve off",
+     "summary": "Take back what a held deployment waits for: it stays held and does not start by itself.",
+     "notes": [
+      "It stays held until somebody starts it with `qits deployments requests approve` or declines it. If it waited for nothing, nothing changes.",
+      "HTTP 404: no deployment request of that id. HTTP 409: it is not held any more. Each is exit 1."
+     ],
+     "examples": [
+      "qits deployments requests auto-resolve off --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f"
+     ],
+     "operationId": "removeAutoResolve",
+     "method": "DELETE",
+     "path": "/deployments/api/deployment-requests/{id}/auto-resolve",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--request"
+       ],
+       "type": "string",
+       "description": "The deployment request's id, as qits-deployments names it.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "deploymentRequest.id",
+       "deploymentRequest.applicationName",
+       "deploymentRequest.version",
+       "deploymentRequest.releaseRequestQualifiedId",
+       "deploymentRequest.qualityGate",
+       "deploymentRequest.gateDetail",
+       "deploymentRequest.autoResolve.releaseRequest",
+       "deploymentRequest.autoResolve.follows",
+       "deploymentRequest.autoResolve.toggle",
+       "deploymentRequest.autoResolve.value",
+       "deploymentRequest.autoResolve.state",
+       "deploymentRequest.autoResolve.detail",
+       "deployment.id",
+       "deployment.status"
+      ]
+     }
+    },
+    {
      "command": "deployments requests decline",
      "summary": "Decline a held deployment, so it will not deploy.",
      "notes": [
@@ -626,6 +778,7 @@
      "command": "deployments requests show",
      "summary": "Show one deployment request: its application and version, the gate it waits behind, who decided it, and the deployment it produced.",
      "notes": [
+      "The columns with autoResolve say what a held deployment waits for before it starts by itself (`qits deployments requests auto-resolve`). They are empty when it waits for nothing. `state` is WAITING; MET when that started it; IMPOSSIBLE when it can never be met any more, and then `detail` says why; NOT_USED when somebody started or declined it first.",
       "HTTP 404: no deployment request of that id."
      ],
      "examples": [
@@ -669,6 +822,12 @@
        "deploymentRequest.approvedAt",
        "deploymentRequest.declinedBy",
        "deploymentRequest.declinedAt",
+       "deploymentRequest.autoResolve.releaseRequest",
+       "deploymentRequest.autoResolve.follows",
+       "deploymentRequest.autoResolve.toggle",
+       "deploymentRequest.autoResolve.value",
+       "deploymentRequest.autoResolve.state",
+       "deploymentRequest.autoResolve.detail",
        "deployment.id",
        "deployment.status"
       ]
@@ -1115,7 +1274,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1180,14 +1339,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"4d24e2e06e3fb2c3faa74cfc3f2826433fc0fc58069ff0d65675da327ec946aa\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"65722ef5e11802dee36173cd9a9ca40e5e3e379f8a98de8cd43479e6163cbf57\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "commands": [
     {
      "command": "events names",
@@ -1256,8 +1415,8 @@
   {
    "service": "githost",
    "specVersion": "2026.1026.181411",
-   "etag": "\"6eca6adaa138a92c6b7a05fb4d53546d125a7f2b8dc3f4ca02c6027298bf613c\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"542377dc41dc1144095e45eea9ab2ec57f77cd04c8cf73a07766af2d318c2320\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2199,7 +2358,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"a185491e302a6a42bafff31362ab9f8a5a01f345dfa015708b7d84201487bd7e\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2398,8 +2557,8 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"d5936cd4c3719d9b0cad35db297a5e08e97a9065c09c150b403373a28313f9b8\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"d1b565d91323067751907954b37b36b1959df5576bd4ca2fedda9443b4ab330a\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -2461,7 +2620,7 @@
         "--project"
        ],
        "type": "string",
-       "description": "Only this project's libraries: its slug or name; its id works too.",
+       "description": "Only this project's libraries: its slug or name.",
        "completes": "projects list"
       }
      ],
@@ -2617,7 +2776,7 @@
         "--project"
        ],
        "type": "string",
-       "description": "The project: its id, slug or name.",
+       "description": "The project: its slug or name.",
        "completes": "projects list"
       },
       {
@@ -3101,7 +3260,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3302,7 +3461,7 @@
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"543b7efa22aed16d49e160fa8b38c784451ea689adfa0bea230e8175c7e3c1cb\"",
-   "madeAt": "2026-12-24T20:03:15Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
@@ -4177,8 +4336,8 @@
   {
    "service": "observability",
    "specVersion": "2026.1210.140655",
-   "etag": "\"fd98070df220b165335a19eb6b9b8a3a02becffe26b27dd8f47bb191d9b6f79b\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -4814,8 +4973,8 @@
   {
    "service": "onboarding",
    "specVersion": "1",
-   "etag": "\"53ba17c809380b55c4a1c536f9ddf082649aa3aa158012c996363d680cdcc91c\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"904a08a0e82d8d27c80d25a7ff1ddbcac522d00c27e33bd0e761487405ffea33\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -5003,7 +5162,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -5211,8 +5370,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"cb04a4b4feff0661e1b2463cbfd4a74ad0f126608bd67c57ff64bc7b9fe15b18\"",
-   "madeAt": "2026-12-24T18:38:27Z",
+   "etag": "\"bef8a4ab4c004ee5e0b054fa5206c31f65ba9da2f16c177cd366d2ddb2dba02b\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -5689,7 +5848,7 @@
       "Give exactly one of --above and --below.",
       "It prints each idea whose priority the move wrote, highest first: its logical id and its new priority. `qits ideas list` then answers in the new order.",
       "Only rankable ideas move or anchor a move: not archived and not DONE.",
-      "-o json prints the service's answer: {\"items\":[{\"id\",\"qualifiedId\",\"priority\"},...]}.",
+      "-o json prints the service's answer: {\"items\":[{\"qualifiedId\",\"priority\"},...]}.",
       "Refusals: 400 an anchor that is the idea itself, unknown, of another project, archived or DONE, 403 an agent, or the desk in another project, 404 an idea it does not know, 409 an idea that is archived or DONE."
      ],
      "examples": [
@@ -8935,8 +9094,8 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"dbf3739c9539ec283c64454e9f553dc172778593748dd6bd240170c9952bcb54\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"2740e462e71cffec87a259e353464a3e75a23904d300d672244707e94380913d\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -9463,8 +9622,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"88149059fc239686c08ca1cb0d3200d93718d7dcf90a481364e5d0e79b746b4a\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"e520b98ce838171c61f821e425aad4f7635df82e39d3caeb24461db1ebbcbd0b\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -9762,11 +9921,11 @@
      "command": "release-request approve",
      "summary": "Approve the fold a release request is on, so it may release once its gates are green.",
      "notes": [
-      "The approval is given at one fold, the request's merged sha. With --kind sha, the default, it holds for that fold only: a push that folds the request again leaves it behind, and the new fold needs an approval of its own. With --kind request it carries to every later fold of the same request; the build and every other gate still run again on each fold. It prints the request that came back; -o json has its approval requirements.",
+      "The approval is given at one fold, the request's merged sha. With --kind sha, the default, it holds for that fold only: a push that folds the request again leaves it behind, and the new fold needs an approval of its own. With --kind request it carries to every later fold of the same request, for the requirements and the changed paths it was given on; a new one asks again. The build and every other gate still run again on each fold. It prints the request that came back; -o json has its approval requirements.",
       "Give --sha to approve exactly the fold you read. Without it the approval is for whatever fold the request is on when it arrives.",
-      "--kind request approves what the request will become, not only what you read: a later join, dependency bump or automation commit releases on it without anybody reading that fold. Give it only when that is what you mean.",
+      "--kind request approves later folds too: a later join, dependency bump or automation commit releases on it without anybody reading that fold, unless it adds a requirement, or a path to one, that you did not approve, or changes a file under .config/qits/ again. Give it only when that is what you mean.",
       "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project>, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each open requirement and the roles it admits.",
-      "HTTP 409 means the request is on another fold than the one sent (the message names the one it is on now), has no fold, has concluded or is being released, or every requirement at the fold is already satisfied. Read it again and judge the fold it is on."
+      "HTTP 409 means the request is on another fold than the one sent (the message names the one it is on now), has no fold, has concluded or is being released, every requirement at the fold is already satisfied, or its requirements were read again and hold more than before. Read it again and judge the fold it is on."
      ],
      "examples": [
       "qits release-request --project qits approve --request qits-ci-service-rr-221 --sha 3f9c2e1a7b8d4c6e5f0a1b2c3d4e5f6a7b8c9d0e",
@@ -9791,7 +9950,7 @@
         "--kind"
        ],
        "type": "string",
-       "description": "What an approval holds for (qits-4032). SHA, the default when absent: the fold mergedSha names only; the request folds again (a join, a dependency bump, an automation commit) and the approval lapses. REQUEST: that fold and every later fold of the same release request, for as long as the service's approval carry policy keeps it (today it always does); the requirement config-directory asks again once the changes under .config/qits/ are not the approved ones (qits-5125). Only the approval decision carries: the build, the automations and every other gate run again on each fold. A decline is always SHA.",
+       "description": "What an approval holds for (qits-4032). SHA, the default when absent: the fold mergedSha names only; the request folds again (a join, a dependency bump, an automation commit) and the approval lapses. REQUEST: that fold and every later fold of the same release request, for as long as the service's approval carry policy keeps it (today it always does). Either kind covers what it was given on (qits-5220): a requirement that was not there, or a new path in one, asks for an approval again, on a later fold and on the same one; a shorter list does not. Under .config/qits/ an approved file that changes again asks again too (qits-5125). Only the approval decision carries: the build, the automations and every other gate run again on each fold. A decline is always SHA.",
        "enum": [
         "SHA",
         "REQUEST"
@@ -11353,7 +11512,7 @@
         "--state"
        ],
        "type": "string",
-       "description": "Only this state (PENDING, READY, RELEASED, FINALIZED, REJECTED, FAILED, CONFLICTED, WITHDRAWN, OBSOLETE), or all for every request. Left out: the open ones, and without repository the last 10 FINALIZED too."
+       "description": "Only this state (QUEUED, PENDING, FOLDED, CONFLICTED, SOURCE_MISSING, REJECTED, READY, FAILED, RELEASED, FINALIZED, OBSOLETE, WITHDRAWN), or all for every request. Left out: the open ones, and without repository the last 10 FINALIZED too."
       }
      ],
      "answerType": "application/json",
@@ -11865,6 +12024,7 @@
       "--phase is QA, PUBLISH or DEPLOY, in any case; the platform refuses anything else (HTTP 400).",
       "404 means the platform knows no such release request.",
       "409 means the platform, or qits-ci for a QA or PUBLISH rerun, refuses to run that phase now; the message says why.",
+      "QA on a SOURCE_MISSING or CONFLICTED request is such a 409: push the missing branch again or take it out of the request, or solve the conflict and push. The push builds it; no rerun is needed. QA on a request that has ended is a 409 too.",
       "503 means qits-ci cannot be reached, or this repository is not set up with it; nothing ran."
      ],
      "examples": [
@@ -11951,6 +12111,7 @@
       "For a red step that was the platform's fault, not the code's: a flaked container, a registry that was down, a target that ran out of memory. To fix the code, push the branch instead: the request folds again and builds the new commit.",
       "On a FAILED request that has not released, its failed `checkout/release commit` step tries the release again at the same fold, as `rerun --phase PUBLISH` does: the request goes back to READY, and no version is stamped twice.",
       "HTTP 409 means the step's pipeline still runs, the step is of an older move of its worktree, or the request is queued or has ended.",
+      "So is a step of a request that is SOURCE_MISSING or CONFLICTED: push the missing branch again or take it out of the request, or solve the conflict and push. The push builds it; no rerun is needed.",
       "The rerun's steps are new steps: `steps --request <id>` lists them."
      ],
      "examples": [
@@ -12476,14 +12637,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"394364ac8c4e662f57504e2fbe7f63ded04ee2d8b36ff0d03e6efd1eb886c825\"",
-   "madeAt": "2026-12-24T19:56:56Z",
+   "etag": "\"3e21c2d19e9c40bc488753ab997b78c7de4c83f22037b1f0a4ef686781fb49d9\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -15425,7 +15586,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"5cf9aa8cca6ef2ce7eecdcbe3ee9b274b53c66d4eedb6c075d45cf9b54527142\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -15607,8 +15768,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"0f34188446a513e3242b1bd06d0252f41687e74ff0263d13b4472296a5768195\"",
-   "madeAt": "2026-12-24T15:02:14Z",
+   "etag": "\"ad5a9e1318945187d83297772f3b011be50f7f43bd6f12f9ead437dd9fe8d9e4\"",
+   "madeAt": "2026-12-25T08:57:35Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -16322,6 +16483,7 @@
        "sessionId",
        "activity",
        "waitingOn",
+       "messageHeldReason",
        "attention.reason",
        "createdAt",
        "lastActivityAt"
@@ -17282,7 +17444,8 @@
       "Recreate on a slot's page.",
       "`qits workspaces log <process id>` follows the start.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
-      "Refused (HTTP 400) unless the service can prove the working tree clean: commit or discard the changes, and have the daemon connected, first. A target that is not available is HTTP 409."
+      "Refused (HTTP 400) unless the service can prove the working tree clean: commit or discard the changes, and have the daemon connected, first. It is also refused while an agent there is in a turn or has background work running. A target that is not available is HTTP 409.",
+      "An agent of a project's workspace that may call this (the delivery desk) and asks for its own workspace is not refused for a turn or background work: the request is recorded, `workspace.recreateRequestedAt` says when, and `technicalProcessId` is null. End your turn: the container is replaced once every agent there rests, also on the same image, and the agents go on with their sessions. The files of the workspace stay. Asking again changes nothing. Any other caller, an agent of another kind of workspace too, gets the recreate or the refusal at once."
      ],
      "examples": [
       "qits workspaces recreate 1"
@@ -17314,6 +17477,7 @@
       "columns": [
        "workspace.id",
        "workspace.runtimeStatus",
+       "workspace.recreateRequestedAt",
        "technicalProcessId"
       ]
      }
@@ -17361,6 +17525,7 @@
        "workspace.agentConfigurationError",
        "workspace.placement",
        "workspace.queuedAt",
+       "workspace.recreateRequestedAt",
        "workspace.agentActivity",
        "workspace.daemonConnectedAt",
        "workspace.daemonVersion",
