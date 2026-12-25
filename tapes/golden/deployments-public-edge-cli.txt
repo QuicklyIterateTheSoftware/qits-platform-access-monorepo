@@ -1,0 +1,10 @@
+==== $ qits deployments public-edge show (exit 0)
+  # a public ingress with a path that is down
+  $ qits deployments public-edge show
+  URL                                             APPLICATI…  EXPECTED  LIVE  DIFFERENCE  DIFFERENCE  LIVE SINCE
+  https://contract.public.wohlben.eu:8443/closed  contract-…  no        no    none        -           -
+  https://contract.public.wohlben.eu:8443/down    contract-…  yes       no    down        2026-01-01  -
+  https://contract.public.wohlben.eu:8443/join    contract-…  yes       yes   none        -           2026-01-01
+  https://contract.public.wohlben.eu:8443/old     contract-…  no        yes   undeclared  2026-01-01  2026-01-01
+  Not shown, for the terminal is too narrow: REQUESTS, REQUESTS PER SECOND, LAST REQUEST AT.
+

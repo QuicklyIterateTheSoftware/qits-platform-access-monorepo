@@ -28,10 +28,10 @@
    │   endpoints             The public endpoints of the applications: the paths they declare and the ports th │
    │   environments          List the environments the deployer deploys into: name, network, whether it is the │
    │   list                  List one environment's deployments: each application's deployments with their ver │
+   │   public-edge           What the public ingress, which serves the declared public paths of every project, │
    │   redeploy              Deploy one application in one environment again at the version it is serving, wit │
    │   requests              Deployment requests at qits-deployments: what a release asks to deploy, and the g │
    │   resolver-drift        Show which private services resolve through other DNS servers than a deployment w │
-   │   retire                Remove one application in one environment that nothing replaces. The deployer rem │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits deployments

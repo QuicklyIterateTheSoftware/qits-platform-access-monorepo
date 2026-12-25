@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 278 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 277 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 90 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 374 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 373 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -270,8 +270,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `deployments requests auto-resolve` | `PUT /deployments/api/deployment-requests/{id}/auto-resolve` | exactly one of `--when-request` and `--when-toggle` | none | no | - | write | generated | the service checks that `--value` stands with a toggle |
 | `deployments requests auto-resolve off` | `DELETE /deployments/api/deployment-requests/{id}/auto-resolve` | - | none | no | - | write | generated | - |
 | `deployments endpoints list` | `GET /deployments/api/endpoints` | - | none | no | the JSON also has the refused files and whether the open ports are known | read | generated | - |
-| `deployments endpoints approve` | `POST /deployments/api/endpoints/{id}/approve` | `--endpoint` is id | none | no | - | write | generated | only a person can: HTTP 403 for an agent and a desk |
-| `deployments endpoints refuse` | `POST /deployments/api/endpoints/{id}/refuse` | `--endpoint` is id | none | no | - | write | generated | only a person can: HTTP 403 for an agent and a desk |
+| `deployments public-edge show` | `GET /deployments/api/public-edge` | - | none | no | the JSON also has when the ingress was asked and when it started | read | generated | - |
 | `deployments rollback` | `POST /deployments/api/applications/{applicationId}/rollback` | - | none | no | - | write | generated | - |
 | `deployments redeploy` | `POST /deployments/api/applications/{applicationId}/redeploy` | - | none | no | - | write | generated | - |
 | `deployments retire` | `POST /deployments/api/applications/{applicationId}/retire` | - | none | no | - | write | generated | - |

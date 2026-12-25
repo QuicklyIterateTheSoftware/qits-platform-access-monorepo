@@ -1,41 +1,41 @@
 {
  "format": 4,
- "madeAt": "2026-12-25T10:26:34Z",
+ "madeAt": "2026-12-25T14:03:43Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"9d90e6df227816c24f9e3c2711e93a535a784f45da1b2afcadabf562809f1b13\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"3d834f5a9f740edc43f4b73ca4cef6dd51320a3580a50f973879c33f99975e09\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "etag": "\"625a6e26e953c28e6cca64d8c930d9cfc3e581d8cf2e0b424468053625a5bbb7\"",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
      "notes": [
-      "`settings` reads and writes the values it hands each application in each environment. `requests` shows a deployment request and starts or declines one held for manual deployment. `endpoints` shows what is public and lets a person close it or open it again. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it.",
+      "`settings` reads and writes the values it hands each application in each environment. `requests` shows a deployment request and starts or declines one held for manual deployment. `endpoints` shows what is public. `public-edge` shows what the public ingress really serves. `rollback` puts one application back on a version that served before. `redeploy` deploys one application again at the version it is serving, so changed settings reach it.",
       "`retire` removes one application that nothing replaces. `decommission` then deletes the packages it published, for good; `decommissions` lists those runs.",
       "`resolver-drift` shows which private services resolve through other DNS servers than a deployment would hand them now; `resolver-drift align` moves the ones a rolling update can move.",
       "`environments` lists the environments, `applications` every application in every environment, and `list` one environment's deployments."
      ]
     },
     "deployments endpoints": {
-     "summary": "The public endpoints of the applications: the paths they declare and the ports they publish. Each is public with the deployment of its release, unless a person has refused it.",
-     "notes": [
-      "`list` shows them with their state. `approve` and `refuse` need a person's own sign-in."
-     ]
+     "summary": "The public endpoints of the applications: the paths they declare and the ports they publish. Each is public with the deployment of its release, unless another application has it or a limit is reached."
+    },
+    "deployments public-edge": {
+     "summary": "What the public ingress, which serves the declared public paths of every project, says it serves right now."
     },
     "deployments requests": {
      "summary": "Deployment requests at qits-deployments: what a release asks to deploy, and the gate it waits behind.",
@@ -229,64 +229,14 @@
      }
     },
     {
-     "command": "deployments endpoints approve",
-     "summary": "Open a public endpoint again that a person refused, as a person. One that nobody refused is open without it.",
-     "notes": [
-      "Only a person can, with their own sign-in: HTTP 403 for an agent, a desk and a service, whatever roles they have.",
-      "A path is served again at once, if it is still deployed and no other application has it by now: REFUSED says so. A port opens with the next deployment of its application.",
-      "HTTP 404: no such endpoint, or its application no longer declares it. HTTP 409: a port that no deployed release publishes. Each is exit 1."
-     ],
-     "examples": [
-      "qits deployments endpoints approve --endpoint 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f"
-     ],
-     "operationId": "approveEndpoint",
-     "method": "POST",
-     "path": "/deployments/api/endpoints/{id}/approve",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--endpoint"
-       ],
-       "type": "string",
-       "description": "The endpoint's id, as `qits deployments endpoints list` shows it.",
-       "required": true,
-       "completes": "deployments endpoints list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "id",
-       "applicationName",
-       "environmentName",
-       "target",
-       "containerPort",
-       "state",
-       "decidedBy",
-       "decidedAt",
-       "stillServed",
-       "refused",
-       "note"
-      ]
-     }
-    },
-    {
      "command": "deployments endpoints list",
-     "summary": "List the public endpoints the applications declare in .config/qits/endpoints.yml, and every port they publish: which are refused, why and by whom.",
+     "summary": "List the public endpoints the applications declare in .config/qits/endpoints.yml, and every port they publish: which are refused, and why.",
      "notes": [
-      "STATE is allowed unless a person refused the endpoint. No further answer is needed: what a release declares is reviewed on its release request, and public once it is deployed. undeclared is what is open or served and declared no more.",
-      "REFUSED says why the application does not have the endpoint, for example because another one has it, or because the public hosts would have too many cookie names or the table of the public ingress would be too large. It gets it by itself once that has changed; only a person's refusal has to be taken back.",
-      "OPEN is what docker reports of a port. One that no deployed release publishes is listed too, with an id that begins with undeclared: it cannot be answered, and deploying or retiring its application closes it.",
+      "STATE: allowed is what a release declares. It is reviewed on its release request, and public once it is deployed. undeclared is what is open or served and declared no more.",
+      "REFUSED says why the application does not have the endpoint, for example because another one has it, or because the public hosts would have too many cookie names or the table of the public ingress would be too large. It gets it by itself once that has changed.",
+      "OPEN is what docker reports of a port. One that no deployed release publishes is listed too, with an id that begins with undeclared: deploying or retiring its application closes it.",
       "STILL SERVED: the running public ingress serves the path although it should not any more, until it has its new table. A path that is declared no more is listed for that time.",
       "NOTE says when a public path serves a longer one of the same application that is refused.",
-      "A refused endpoint stays in the list after the application is deployed without it, since the refusal holds for later releases.",
       "-o json also has openPortsKnown, false when docker did not say which ports are open, and the files that are invalid or could not be read: refusedFiles. Such an application keeps the endpoints it had."
      ],
      "examples": [
@@ -317,62 +267,8 @@
        "containerPort",
        "cookies",
        "state",
-       "decidedBy",
-       "decidedAt",
        "deployed",
        "open",
-       "stillServed",
-       "refused",
-       "note"
-      ]
-     }
-    },
-    {
-     "command": "deployments endpoints refuse",
-     "summary": "Refuse a public endpoint, as a person. The path or port is free for other applications then. A port that is open is closed: its service is restarted without it, once the deployment that is running, if any, is done. The refusal holds for every later version, and a deployment that still publishes the port fails.",
-     "notes": [
-      "Only a person can, with their own sign-in: HTTP 403 for an agent, a desk and a service, whatever roles they have.",
-      "STILL SERVED is true until the running public ingress has the table without the path, which takes seconds. NOTE says when a parent path serves this one all the same: refuse that one too.",
-      "The way back is `qits deployments endpoints approve`. Until then the path or port stays closed, also with other cookies, after a rename, and when a release drops it and a later one declares it again.",
-      "HTTP 404: no such endpoint, or its application no longer declares it. HTTP 409: a port that no deployed release publishes. Each is exit 1.",
-      "While a port is refused, no version that publishes it is deployed, also not again for a setting or a certificate. Refusing 443/tcp of qits-public or 47812/udp of qits-gateway shuts the public host or the tunnel.",
-      "A port that is opened again opens with the next deployment of its application."
-     ],
-     "examples": [
-      "qits deployments endpoints refuse --endpoint 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f"
-     ],
-     "operationId": "refuseEndpoint",
-     "method": "POST",
-     "path": "/deployments/api/endpoints/{id}/refuse",
-     "roles": [
-      "qits:admin",
-      "qits:admin-agent"
-     ],
-     "args": [
-      {
-       "key": "id",
-       "in": "path",
-       "name": "id",
-       "options": [
-        "--endpoint"
-       ],
-       "type": "string",
-       "description": "The endpoint's id, as `qits deployments endpoints list` shows it.",
-       "required": true,
-       "completes": "deployments endpoints list"
-      }
-     ],
-     "answerType": "application/json",
-     "output": {
-      "columns": [
-       "id",
-       "applicationName",
-       "environmentName",
-       "target",
-       "containerPort",
-       "state",
-       "decidedBy",
-       "decidedAt",
        "stillServed",
        "refused",
        "note"
@@ -455,6 +351,47 @@
        "finishedAt",
        "id",
        "detail"
+      ]
+     }
+    },
+    {
+     "command": "deployments public-edge show",
+     "summary": "Show what the public ingress really serves: each public path, whether it is live, its traffic, and where that differs from what is declared.",
+     "notes": [
+      "DIFFERENCE: down is a path that is declared, deployed and not refused, but its service holds no session with the ingress. undeclared is a path that is live although it is not expected. none is no difference.",
+      "unknown, with LIVE empty: the ingress could not be asked just now. The figures are those of its last good answer. -o json says why in state (unreachable, unsupported, absent) and the time of that answer in askedAt.",
+      "A path that stays down or undeclared opens a ticket, which closes by itself once it is over.",
+      "The ingress counts REQUESTS from its own start (edgeStartedAt). REQUESTS PER SECOND is over the last 5 minutes, and empty until it was asked twice."
+     ],
+     "examples": [
+      "qits deployments public-edge show",
+      "qits deployments public-edge show -o json"
+     ],
+     "operationId": "getPublicEdge",
+     "method": "GET",
+     "path": "/deployments/api/public-edge",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "paths",
+      "columns": [
+       "url",
+       "application",
+       "expected",
+       "live",
+       "difference",
+       "differenceSince",
+       "liveSince",
+       "requests",
+       "requestsPerSecond",
+       "lastRequestAt"
       ]
      }
     },
@@ -1274,7 +1211,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1338,15 +1275,15 @@
   {
    "service": "egress",
    "specVersion": "0",
-   "etag": "\"4d24e2e06e3fb2c3faa74cfc3f2826433fc0fc58069ff0d65675da327ec946aa\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
+   "madeAt": "2026-12-25T14:03:43Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"65722ef5e11802dee36173cd9a9ca40e5e3e379f8a98de8cd43479e6163cbf57\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "commands": [
     {
      "command": "events names",
@@ -1416,7 +1353,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"542377dc41dc1144095e45eea9ab2ec57f77cd04c8cf73a07766af2d318c2320\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2358,7 +2295,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"a185491e302a6a42bafff31362ab9f8a5a01f345dfa015708b7d84201487bd7e\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2558,7 +2495,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"d1b565d91323067751907954b37b36b1959df5576bd4ca2fedda9443b4ab330a\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3260,7 +3197,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3461,7 +3398,7 @@
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"543b7efa22aed16d49e160fa8b38c784451ea689adfa0bea230e8175c7e3c1cb\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
@@ -4337,7 +4274,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -4973,8 +4910,8 @@
   {
    "service": "onboarding",
    "specVersion": "1",
-   "etag": "\"904a08a0e82d8d27c80d25a7ff1ddbcac522d00c27e33bd0e761487405ffea33\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "etag": "\"8e724389d2c99b5e6f823e270ef28c59cfc84459624841c98d8f7fabedf2e3e6\"",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -5162,7 +5099,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -5370,8 +5307,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"d134511c8fdc84c1f4920263b74ca0438752dbae16d751dd3abe5462d13623d8\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "etag": "\"6d31faf157d1ac60b60b976b5d777c7c13a2833bd285083edd66e90001d876f4\"",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -7637,6 +7574,7 @@
      "summary": "List the figures an epic's dossier shows, by label: id, kind, label, how many pages name it, when it was inlined and its Markdown line.",
      "notes": [
       "`qits work dossier inline` adds one. -o json adds its type, its URL and the ids of the pages that name it.",
+      "The URL, which the Markdown line holds too, answers the figure's bytes to your bearer: `curl -H \"Authorization: Bearer $QITS_TOKEN\" -o figure.png <url>`.",
       "Refusals: 404 an item that is not an epic."
      ],
      "examples": [
@@ -7733,6 +7671,7 @@
      "summary": "Read one dossier page in full: its title, its Markdown body and its version.",
      "notes": [
       "Read a page before you rewrite it: `qits work dossier put` needs the version this answers, and a page is somebody's prose.",
+      "To see a figure of the page, fetch its address, https://projects.qits.<domain>/projects/api/work/..., with your bearer: `curl -H \"Authorization: Bearer $QITS_TOKEN\" -o figure.png <address>`. Send the bearer to no other host. An older page names a figure as /epics/..., which nothing serves: `qits work dossier assets` lists the address that is served.",
       "Refusals: 404 no such item or no such page."
      ],
      "examples": [
@@ -7792,6 +7731,7 @@
       "IMAGE is a sketch from the refinement's Sketch tab, DESIGN a design (`qits work design list`). The line renders as a picture or as a framed document. The copy keeps rendering after the refinement is gone, and inlining the same figure again gives the same line, not a second copy.",
       "Never write a figure URL by hand: it ends up naming something that does not exist or belongs to another epic, and the page shows it broken.",
       "The table prints the Markdown line alone; -o json prints the figure's id, kind, label and URL too.",
+      "The address in the line answers the figure's bytes to your bearer: `curl -H \"Authorization: Bearer $QITS_TOKEN\" -o figure.png <address>`.",
       "Refusals: 403 another project, 404 an item that is not an epic or no such figure in its refinement."
      ],
      "examples": [
@@ -9245,8 +9185,8 @@
   {
    "service": "registry",
    "specVersion": "2026.1207.43722",
-   "etag": "\"2740e462e71cffec87a259e353464a3e75a23904d300d672244707e94380913d\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "etag": "\"99f041115193ebb525dfec4ee26556f932775833cde55687d1868d074bce0c28\"",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -9773,8 +9713,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"17cfdff1cb4ac1c35cc558c18dcca4442ea3b96b91b0f5742fe03754249a5f65\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "etag": "\"3eb4e5e69d1def3141c314a37860238c3e6c60ec2705f27e23579261c1395af6\"",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -12800,14 +12740,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"1e4ca12a7b6882ab14d4089e5de235c3efa6733a78d1de914120236b15246d0f\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -15749,7 +15689,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"6b9950ed9c51515896a16ae83c0de09e420ac9a1afed056482784c23773fee2e\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -15931,8 +15871,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"ad5a9e1318945187d83297772f3b011be50f7f43bd6f12f9ead437dd9fe8d9e4\"",
-   "madeAt": "2026-12-25T10:26:34Z",
+   "etag": "\"1c47b9e0df40fcc5e2c7e0180819fcd2755e2fb3ff24835d39bc82ca0904289c\"",
+   "madeAt": "2026-12-25T14:03:43Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -16435,6 +16375,7 @@
      "command": "agents renew-token",
      "summary": "Renew the agent's qits-idp token without ending it: a new token with the same claims and Git refs is stored, the old one is revoked, and a RUNNING agent's harness is started again on its session with the new one. A QUEUED or STOPPED agent is not started; its next start carries it.",
      "notes": [
+      "An ad-hoc agent stops: open it again with `qits agents adhoc restore`.",
       "It needs qits:admin, qits:admin-agent, qits:desk-admin or qits:desk (a desk, within its own project; the platform's delivery desk in every one). qits:agent and qits:system are refused (HTTP 403) by design. No token value is answered or printed.",
       "HTTP 409 AGENT_BUSY while a turn is running (--force stops it and renews anyway), AGENT_REMOVED, AGENT_NO_TOKEN (the agent holds none: it gets one on its next start) or AGENT_TOKEN_CHANGED (renew again); HTTP 502 AGENT_TOKEN_UNAVAILABLE when qits-idp did not mint the new token, nothing changed; HTTP 503 AGENT_DAEMON_UNREACHABLE when a running agent's daemon does not answer: the new token is stored and the old one revoked all the same, so restart the agent once its daemon is back.",
       "A standing agent's old token is refused the moment the new one is minted. For any other agent, oldTokenDeleted false in the answer means the old token is still valid at qits-idp until the commission reconcile deletes it."
