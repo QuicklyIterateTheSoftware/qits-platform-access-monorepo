@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 278 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 88 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 90 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 372 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 374 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -112,6 +112,8 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `images add` | `POST /projects/api/projects/{projectId}/images` | - | JSON body (`dataBase64`, `label`); schema when empty | no | - | write | generated | - |
 | `images show` | `GET /projects/api/images/{id}` | - | none | no | - | read | generated | - |
 | `images delete` | `DELETE /projects/api/images/{id}` | - | none | no | - | write | generated | - |
+| `images upload` | `POST /projects/api/projects/{projectId}/images` | `<file>`, `--label` (default: the file's name) | none | no | prints the `markdown` line without -o json; a file over 5 MiB is refused before it is read or sent; a missing, unreadable file or a directory is exit 2 | no tool | hand-written | reads a local file and base64-encodes it into the body that `images add` takes on stdin |
+| `images download` | `GET /projects/api/images/{id}/content` | `<id-or-url>`, `--out` (default: `./<id>.<type>`) | none | - | takes an id or the image's URL on the platform's own projects host, and refuses any other host or path before anything is sent | no tool | hand-written | the operation answers raw bytes, which a generated command does not write; it writes a file |
 
 ## repositories
 

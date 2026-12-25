@@ -303,7 +303,7 @@ func TestABaselineStaysInTheRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	if err := replace(root, "late/file", func(*os.File) error { return nil }); err == nil {
+	if err := Replace(root, "late/file", func(*os.File) error { return nil }); err == nil {
 		t.Error("written through a link")
 	}
 }

@@ -1,0 +1,22 @@
+==== $ echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d > shot.png; qits images upload --project 00000000-0000-4000-8000-000000000001 --label 'Login page' shot.png (exit 0)
+  # a project exists
+  $ echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base
+  64 -d > shot.png; qits images upload --project 00000000-0000-4000-8000-000000000001 --label 'Login page' shot.
+  png
+  ![Login page](https://projects.qits.example.test/projects/api/images/00000000-0000-4000-8000-000000000002/cont
+  ent)
+
+==== $ qits images download https://projects.qits.example.test/projects/api/images/00000000-0000-4000-8000-000000000001/content; ls (exit 0)
+  # a project with an image
+  $ qits images download https://projects.qits.example.test/projects/api/images/00000000-0000-4000-8000-00000000
+  0001/content; ls
+  00000000-0000-4000-8000-000000000001.png
+  00000000-0000-4000-8000-000000000001.png  shot.png
+
+==== $ qits images download https://elsewhere.example/projects/api/images/00000000-0000-4000-8000-000000000001/content (exit 2)
+  $ qits images download https://elsewhere.example/projects/api/images/00000000-0000-4000-8000-000000000001/cont
+  ent
+  https://elsewhere.example/projects/api/images/00000000-0000-4000-8000-000000000001/content is no address of th
+  e platform's images: they are at https://projects.qits.example.test/projects/api/images/<id>. Nothing was sent
+  .
+

@@ -124,13 +124,13 @@ func apkDownload(ctx context.Context, call *handwritten.Call) error {
 	if !known || len(digest) != 64 {
 		return failure.Failedf("qits-artifacts listed %s %s without a sha256 digest, so it cannot be checked.", name, version)
 	}
-	root, err := openFolder(folder)
+	root, err := OpenFolder(folder)
 	if err != nil {
 		return err
 	}
 	defer root.Close()
 	target := name + "-" + version + ".apk"
-	err = replace(root, target, func(file *os.File) error {
+	err = Replace(root, target, func(file *os.File) error {
 		if err := download(ctx, call.Platform, answer.Path("/artifacts/apk/{}/{}", name, version), file); err != nil {
 			return err
 		}
@@ -146,9 +146,9 @@ func apkDownload(ctx context.Context, call *handwritten.Call) error {
 	return err
 }
 
-// openFolder makes the folder a person named, and opens it. What is written
+// OpenFolder makes the folder a person named, and opens it. What is written
 // below it goes through the root, so no symbolic link in it leads outside.
-func openFolder(folder string) (*os.Root, error) {
+func OpenFolder(folder string) (*os.Root, error) {
 	if err := os.MkdirAll(folder, 0o777); err != nil {
 		return nil, failure.Failedf("Cannot create %s: %v", folder, err)
 	}
@@ -159,9 +159,9 @@ func openFolder(folder string) (*os.Root, error) {
 	return root, nil
 }
 
-// replace fills a new file beside the target and moves it there. Nothing is
+// Replace fills a new file beside the target and moves it there. Nothing is
 // left of it when fill fails.
-func replace(root *os.Root, target string, fill func(*os.File) error) error {
+func Replace(root *os.Root, target string, fill func(*os.File) error) error {
 	part := path.Join(path.Dir(target), ".qits-"+rand.Text()+".part")
 	file, err := root.OpenFile(part, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o666)
 	if err != nil {
@@ -229,7 +229,7 @@ func deployedPacts(ctx context.Context, call *handwritten.Call) error {
 			}
 		}
 	}
-	root, err := openFolder(out)
+	root, err := OpenFolder(out)
 	if err != nil {
 		return err
 	}

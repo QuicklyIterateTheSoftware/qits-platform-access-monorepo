@@ -161,7 +161,7 @@ func (b baseline) pull(ctx context.Context) (bool, error) {
 	}
 	address := answer.Path("/artifacts/api/repositories/{}/blobs/{}", b.repository, digest)
 	for try := 0; ; try++ {
-		err = replace(b.root, b.name, func(file *os.File) error {
+		err = Replace(b.root, b.name, func(file *os.File) error {
 			if err := download(ctx, b.call.Platform, address, file); err != nil {
 				return err
 			}
