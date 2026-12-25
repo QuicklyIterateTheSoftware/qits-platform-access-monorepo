@@ -279,8 +279,8 @@ func newest(transcript string, l links, limit int) (out []workID) {
 	return out
 }
 
-// texts are what Claude wrote and what its tools answered in a line of the
-// transcript.
+// texts are what the agent wrote and what its tools answered in a line of the
+// transcript: Claude Code's, or a step of Antigravity's (qits-5310).
 func texts(line string) (out []string) {
 	type block struct {
 		Type, Text string
@@ -289,9 +289,18 @@ func texts(line string) (out []string) {
 	var entry struct {
 		Type    string
 		Message struct{ Content json.RawMessage }
+		Content json.RawMessage // of a step
+	}
+	if json.Unmarshal([]byte(line), &entry) != nil {
+		return nil
+	}
+	if entry.Type == "PLANNER_RESPONSE" || entry.Type == "GENERIC" {
+		var text string
+		_ = json.Unmarshal(entry.Content, &text)
+		return []string{text}
 	}
 	var blocks []block
-	if json.Unmarshal([]byte(line), &entry) != nil || json.Unmarshal(entry.Message.Content, &blocks) != nil {
+	if json.Unmarshal(entry.Message.Content, &blocks) != nil {
 		return nil
 	}
 	for _, b := range blocks {
