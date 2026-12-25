@@ -4978,15 +4978,15 @@
       "request": {
         "body": {
           "content": {
-            "label": "release request 00000000 to end",
+            "label": "release request contract-qits-rr-7 to end",
             "selection": {
               "event": "ReleaseRequestStateChanged",
               "when": [
                 [
                   {
                     "op": "exact",
-                    "path": "releaseRequestId",
-                    "value": "00000000-0000-4000-8000-0000000000c1"
+                    "path": "releaseRequestQualifiedId",
+                    "value": "contract-qits-rr-7"
                   },
                   {
                     "op": "exact",
@@ -5003,13 +5003,6 @@
           "encoded": false
         },
         "generators": {
-          "body": {
-            "$.selection.when[0][0].value": {
-              "dataType": "STRING",
-              "expression": "${releaseRequestId}",
-              "type": "ProviderState"
-            }
-          },
           "header": {
             "Authorization": {
               "dataType": "RAW",
@@ -5026,18 +5019,6 @@
             "application/json"
           ]
         },
-        "matchingRules": {
-          "body": {
-            "$.selection.when[0][0].value": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            }
-          }
-        },
         "method": "POST",
         "path": "/workspaces/api/project-agent/waits"
       },
@@ -5048,7 +5029,7 @@
             "createdAt": "2026-01-01T00:00:00Z",
             "expiresAt": "2026-01-01T00:00:00Z",
             "id": "00000000-0000-4000-8000-000000000100",
-            "label": "release request 00000000 to end",
+            "label": "release request contract-qits-rr-7 to end",
             "matchedEventId": null,
             "selection": {
               "event": "ReleaseRequestStateChanged"
