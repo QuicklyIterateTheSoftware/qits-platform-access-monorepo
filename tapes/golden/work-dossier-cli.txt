@@ -17,8 +17,8 @@
 
   The export reads the invoices once and streams them out:
 
-  ![Export data flow](/epics/00000000-0000-4000-8000-000000000005/dossier-assets/00000000-0000-4000-8000-0000000
-  00007/content)
+  ![Export data flow](https://projects.qits.example.test/projects/api/work/contract-00000001-1/dossier-assets/00
+  000000-0000-4000-8000-000000000007/content)
 
   1. the list sends its filter
   2. the service streams the rows
@@ -33,8 +33,8 @@
   # an epic with a sketch to inline
   $ qits work dossier inline --entity contract-00000001-1 --kind IMAGE --source 00000000-0000-4000-8000-00000000
   0003
-  ![Export data flow](/epics/00000000-0000-4000-8000-000000000001/dossier-assets/00000000-0000-4000-8000-0000000
-  00003/content)
+  ![Export data flow](https://projects.qits.example.test/projects/api/work/contract-00000001-1/dossier-assets/00
+  000000-0000-4000-8000-000000000003/content)
 
 ==== $ qits work dossier move --entity contract-00000001-9 --page affected-invoices --position 0 (exit 0)
   # a bug ticket in detail
