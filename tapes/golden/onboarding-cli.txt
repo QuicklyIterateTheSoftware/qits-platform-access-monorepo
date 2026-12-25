@@ -29,9 +29,14 @@
 
 ==== $ qits onboarding tokens mint --kind device --label phone (exit 0)
   $ qits onboarding tokens mint --kind device --label phone
-  token    qits_onb_d_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
-  page     https://public.qits.example.test/onboarding/#t=qits_onb_d_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
-  line     curl -fsSL https://public.qits.example.test/onboarding | sh
+  token    qits_onb_d_qk1.N9SmIXoRhTA.ICEiIyQlJicoKSorLC0uLwAAAABpVwqA.z7N-XkQ83kZMYfXvAJk332muHrSlpeazBCSTiXUW_
+  Nzc2oXiUSityydAbOEoi4KlElUYRgph8c9jSmyxNxyhDw~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+  page     https://public.qits.example.test/onboarding/?k=qk1.N9SmIXoRhTA.ICEiIyQlJicoKSorLC0uLwAAAABpVwqA.z7N-X
+  kQ83kZMYfXvAJk332muHrSlpeazBCSTiXUW_Nzc2oXiUSityydAbOEoi4KlElUYRgph8c9jSmyxNxyhDw#t=qits_onb_d_qk1.N9SmIXoRhTA
+  .ICEiIyQlJicoKSorLC0uLwAAAABpVwqA.z7N-XkQ83kZMYfXvAJk332muHrSlpeazBCSTiXUW_Nzc2oXiUSityydAbOEoi4KlElUYRgph8c9j
+  SmyxNxyhDw~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
+  line     curl -fsSL -H 'Qits-Key: qk1.N9SmIXoRhTA.ICEiIyQlJicoKSorLC0uLwAAAABpVwqA.z7N-XkQ83kZMYfXvAJk332muHrS
+  lpeazBCSTiXUW_Nzc2oXiUSityydAbOEoi4KlElUYRgph8c9jSmyxNxyhDw' https://public.qits.example.test/onboarding | sh
   expires  2026-01-01 00:00:00 UTC
   Onboarding token 00000000-0000-4000-8000-000000000001 (DEVICE): shown only this once, single use. Hand it over
    privately; `qits onboarding tokens revoke 00000000-0000-4000-8000-000000000001` withdraws it while it is unus
