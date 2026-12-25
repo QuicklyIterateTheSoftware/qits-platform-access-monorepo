@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,12 +23,17 @@ type scene struct {
 	asked             []string // but for the reads that find the project and the repository
 	out               []string // lines of stdout
 	exit              int
+	// generated: the command comes from the service's spec, which the Go CLI
+	// reads again in the background, as nothing says when it was last read.
+	generated bool
 }
+
+const specRead = "GET /release/q/openapi"
 
 const aStep = `{"step":{"id":7,"repository":"ci","requestQualifiedId":"ci-rr-1","state":`
 
 var scenes = []scene{
-	{name: "create", line: "release-request --project qits --repository ci create --branch x --priority high -o json",
+	{name: "create", generated: true, line: "release-request --project qits --repository ci create --branch x --priority high -o json",
 		answers: []string{"POST /release/api/repositories/ci/release-requests?project=qits", `{"request":{"id":"u"}}`},
 		asked:   []string{`POST /release/api/repositories/ci/release-requests?project=qits {"branch":"x","priority":"high"}`},
 		out:     []string{"{", `  "request" : {`, `    "id" : "u"`, "  }", "}"}},
@@ -39,7 +45,7 @@ var scenes = []scene{
 	{name: "decline without a sha in its variable", line: "release-request --project qits decline --request ci-rr-1 --sha=", exit: 2},
 	{name: "hold without a request in its variable", line: "release-request --project qits --repository ci hold-deploy --request=", exit: 2},
 	{name: "regenerate without a request in its variable", line: "release-request --project qits --repository ci regenerate tapes --request=", exit: 2},
-	{name: "approve what is there", line: "release-request --project qits approve --request ci-rr-1 -o json",
+	{name: "approve what is there", generated: true, line: "release-request --project qits approve --request ci-rr-1 -o json",
 		answers: []string{"POST /release/api/repositories/-/release-requests/ci-rr-1/approve?project=qits", `{"request":{"id":"u"}}`},
 		asked:   []string{`POST /release/api/repositories/-/release-requests/ci-rr-1/approve?project=qits {"mergedSha":"current"}`}},
 	{name: "follow", line: "release-request --project qits step 7 --follow",
@@ -63,7 +69,8 @@ var scenes = []scene{
 }
 
 // play runs the scenes with one program, each against services of its own.
-func play(t *testing.T, binary string) {
+// refreshes says whether the program reads specs in the background.
+func play(t *testing.T, binary string, refreshes bool) {
 	for _, s := range scenes {
 		t.Run(s.name, func(t *testing.T) {
 			t.Parallel()
@@ -79,11 +86,24 @@ func play(t *testing.T, binary string) {
 			if exit != s.exit {
 				t.Errorf("exit %d, want %d: %s", exit, s.exit, errs)
 			}
+			// The spec is read at the same time as the command calls, so it has
+			// no place in the order. It is read once or never.
+			reads, wanted := 0, 0
+			if s.generated && refreshes {
+				wanted = 1
+			}
 			asked := slices.DeleteFunc(services.Asked(), func(request string) bool {
+				if request == specRead {
+					reads++
+					return true
+				}
 				return request == "GET /projects/api/projects" || request == "GET /githost/api/projects/qits/repositories"
 			})
 			if !slices.Equal(asked, s.asked) {
 				t.Errorf("asked\n%s\nwant\n%s", strings.Join(asked, "\n"), strings.Join(s.asked, "\n"))
+			}
+			if reads != wanted {
+				t.Errorf("the spec was read %d times, want %d", reads, wanted)
 			}
 			lines := strings.Split(strings.ReplaceAll(out, "\r", ""), "\n")
 			at := 0
@@ -122,7 +142,9 @@ func play(t *testing.T, binary string) {
 	})
 }
 
-// start runs the program in the folder, with a home of its own.
+// start runs the program in the folder, with a home of its own. It returns when
+// the processes that the program left in the background have ended too: they
+// call the same services, at any time until then.
 func start(t *testing.T, binary string, services *testkit.Services, dir, stdin, line string) (out, errs string, exit int) {
 	command := exec.Command(binary, strings.Fields(line)...)
 	command.Dir = dir
@@ -133,7 +155,22 @@ func start(t *testing.T, binary string, services *testkit.Services, dir, stdin, 
 	command.Stdin = strings.NewReader(stdin)
 	var o, e strings.Builder
 	command.Stdout, command.Stderr = &o, &e
-	_ = command.Run()
+	// Each of these processes inherits the pipe's end, and nobody writes to it.
+	ended, inherited, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ended.Close()
+	command.ExtraFiles = []*os.File{inherited}
+	err = command.Start()
+	inherited.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = command.Wait()
+	if _, err := io.Copy(io.Discard, ended); err != nil {
+		t.Error(err)
+	}
 	return o.String(), e.String(), command.ProcessState.ExitCode()
 }
 
@@ -142,7 +179,7 @@ func TestTheReleaseCommands(t *testing.T) {
 	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
 		t.Fatal(string(out), err)
 	}
-	play(t, binary)
+	play(t, binary, true)
 }
 
 // A repository around it changes nothing: Java, too, reads no name from one.
