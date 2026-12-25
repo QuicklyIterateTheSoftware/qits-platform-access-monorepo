@@ -40,7 +40,7 @@ const (
 	agyRenewBefore       = 5 * time.Minute
 	agyEgressPlaceholder = "qits-egress-placeholder"
 	agyEgressExpiry      = "2100-01-01T00:00:00Z"
-	agyEgressMark        = "egress:placeholder"
+	agyEgressMark        = "egress:placeholder:v2"
 	agyEgressCheckLimit  = 5 * time.Second
 )
 
@@ -248,12 +248,12 @@ func (w *workspace) giveAgyLogin(ctx context.Context, given *string, running boo
 		if *given == agyEgressMark {
 			return nil
 		}
-		if err := w.writeAgyTokenFile(ctx, agyTokenUnified, placeholder, running); err != nil {
+		// agy --no-server reads antigravity-oauth-token (not antigravity-oauth-token-unified).
+		if err := w.writeAgyTokenFile(ctx, agyTokenLegacy, placeholder, running); err != nil {
 			return err
 		}
 		if running {
-			// Drop any earlier workstation-copied legacy token file so agy reads only the placeholder.
-			_ = w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "rm", "-f", agyFolder+"/"+agyTokenLegacy)
+			_ = w.engine.exec(ctx, w.name, fmt.Sprintf("%d:%d", w.uid, w.gid), "rm", "-f", agyFolder+"/"+agyTokenUnified)
 		}
 		*given = agyEgressMark
 		return nil

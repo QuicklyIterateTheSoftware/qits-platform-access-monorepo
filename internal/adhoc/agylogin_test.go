@@ -151,7 +151,7 @@ func TestAgyLoginUsesEgressPlaceholderWhenHeld(t *testing.T) {
 	// holds a usable AGY login only the placeholder is written into the container.
 	b.signInAgy(t, agyTokenLegacy, "workstation-real", time.Hour)
 	w, _ := b.up(t)
-	path := agyFolder + "/" + agyTokenUnified
+	path := agyFolder + "/" + agyTokenLegacy
 	got := b.docker.file(w.homeVolume(), path)
 	if !strings.Contains(got, agyEgressPlaceholder) || !strings.Contains(got, agyEgressExpiry) || !strings.Contains(got, "egress@example.test") {
 		t.Fatalf("expected egress placeholder at %s, got %q", path, got)
