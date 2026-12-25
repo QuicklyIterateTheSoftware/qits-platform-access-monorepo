@@ -54,15 +54,52 @@ func (a *agent) laySystem(one placed) {
 			update.text = "only on " + where
 		}
 	}
-	a.head.system = []entry{about, update}
+	a.head.system = []entry{about, update, {}}
+	a.layBlock()
 	if a.head.open == systemTile && a.head.selected == 0 { // it was opened before this was known
 		a.head.selected = 1
 	}
 }
 
+// unblockLine is the entry of the list that lets messages into the prompt again.
+const unblockLine = 2
+
+// blockAfter is how long the person has not typed before the heading says that messages are blocked:
+// a prompt that they are writing blocks them too.
+const blockAfter = 3 * time.Second
+
+// layBlock puts into the heading whether the next message would wait because of what the person did at
+// the prompt (qits-5324), and says whether that is new.
+func (a *agent) layBlock() bool {
+	before := a.head.blocked
+	a.head.blocked = a.block != "" && time.Since(a.typedAt) >= blockAfter
+	if unblockLine < len(a.head.system) {
+		e := entry{id: "Unblock notifications", act: true, off: a.block == ""}
+		switch {
+		case !a.blockKnown:
+			e.text = "nothing is known of the prompt: the workspace is too old, or not connected"
+		case a.block == "":
+			e.text = "nothing blocks them"
+		case a.block == "MENU":
+			e.text = "a key may have opened a menu; only choose this when none is open"
+		default:
+			e.text = "a key or unsent text blocks them; only choose this when the prompt is empty, or a message is sent with your text"
+		}
+		a.head.system[unblockLine] = e
+	}
+	return a.head.blocked != before
+}
+
 // act does what the line of the list says.
 func (a *agent) act(line int) {
-	if line < len(a.head.system) && a.head.system[line].act && !a.head.system[line].off {
+	switch {
+	case line >= len(a.head.system) || !a.head.system[line].act || a.head.system[line].off:
+	case line == unblockLine:
+		if to, ok := a.term.(interface{ freePrompt() }); ok {
+			to.freePrompt()
+		}
+		a.head.open = noTile
+	default:
 		a.askUpdate()
 	}
 }

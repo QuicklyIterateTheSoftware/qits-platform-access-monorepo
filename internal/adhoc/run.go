@@ -78,6 +78,10 @@ type agent struct {
 	keys   reader
 	owner  bool // the mouse button was pressed on the harness
 
+	block      string    // what the person did that keeps messages from the prompt, as the daemon says
+	blockKnown bool      // it said something: an older one does not
+	typedAt    time.Time // when the person's last key went to the harness
+
 	width, height int
 	waiter        net.Conn // the hook that takes the next notices
 	own           map[string]time.Time
@@ -287,6 +291,8 @@ func (a *agent) show(ctx context.Context, hooks <-chan hooked) error {
 
 // renew begins an empty screen for the harness.
 func (a *agent) renew() {
+	a.block, a.blockKnown = "", false // of the terminal before
+	a.layBlock()
 	next, to := newScreen(a.width, a.height-a.head.height), a.term
 	if a.screen != nil {
 		a.screen.quiet(a.out)
@@ -429,6 +435,12 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			}
 			if piece.note != nil {
 				a.head.note = *piece.note
+			}
+			if piece.block != nil {
+				a.block, a.blockKnown = *piece.block, true
+				a.layBlock()
+				paint()
+				continue
 			}
 			a.screen.replay = piece.replay
 			_, _ = a.screen.Write(piece.raw)
@@ -627,6 +639,9 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 				paint()
 			}
 			a.tellDrafts()
+			if a.layBlock() {
+				paint()
+			}
 		}
 	}
 }

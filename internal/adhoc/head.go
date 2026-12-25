@@ -33,6 +33,7 @@ type head struct {
 	login      string  // what is wrong with Claude's login
 	waiting    int     // notices the harness has not had
 	unheard    bool    // a message waits until the person sends their prompt
+	blocked    bool    // the next message would wait, for what the person did at the prompt
 	old        string  // that the workspace's daemon is outdated, and what comes of it
 	brief      string  // the same in a few words
 	stuck      bool    // it is not replaced by itself: the person has to do something
@@ -123,6 +124,9 @@ func (h *head) toggle(tile int) {
 	h.open, h.selected, h.top = tile, 0, 0
 	if tile == systemTile {
 		h.selected = max(0, slices.IndexFunc(h.system, func(e entry) bool { return e.act }))
+		if h.blocked && unblockLine < len(h.system) {
+			h.selected = unblockLine
+		}
 	}
 }
 
@@ -238,8 +242,13 @@ func (h *head) render(width, height int) []string {
 			tone = red
 		}
 	}
-	if h.unheard {
+	switch {
+	case h.unheard && h.blocked:
+		right, tone = "● message waits: send a prompt, or F12 if it is empty ", red
+	case h.unheard:
 		right, tone = "● message waits: send a prompt ", red
+	case h.blocked:
+		right, tone = "● notifications blocked: F12 ", red
 	}
 	if h.offline {
 		right = "platform not reachable "

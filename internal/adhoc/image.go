@@ -281,6 +281,9 @@ func (a *agent) pasted(one pasted) {
 
 // put gives the harness what the person typed into the prompt.
 func (a *agent) put(raw []byte) {
+	if !automatic.Match(raw) {
+		a.typedAt = time.Now()
+	}
 	a.draft(raw)
 	a.send(raw)
 }
