@@ -37,7 +37,7 @@ func TestReport(t *testing.T) {
 	red := made(105, false, numbers, "null")
 	w := world(t, reportAt+inQits, whole(red, released), testsAt+"?status=failed&project=qits", listed(red, tick, shows, zone))
 	asked := w.Want("", ofReport, 0, "Test report of ci-rr-2\ncommit abc\nstored 2026-12-22 10:00:00 UTC by step 105\n",
-		"NUMBER    REPORT  RELEASED  CHANGE\ntests     4       3         +1\nfailed    2       0         +2\nskipped   1       1         0\nduration  1.32s   1.9s      -580ms\ncoverage  77.5%   78.9%     -1.4 points\nRELEASED is 1.2.3 (ci-rr-1)",
+		"NUMBER     REPORT  RELEASED  CHANGE\ntests      4       3         +1\nfailed     2       0         +2\nskipped    1       1         0\ntest time  1.32s   1.9s      -580ms\ncoverage   77.5%   78.9%     -1.4 points\nRELEASED is 1.2.3 (ci-rr-1)",
 		"Failed tests:\nPOSITION  SUITE", "1         pkg/clock      TestTick            want 1", "3         clock.spec.ts  shows TestTick <b>  Error: expected 12:00\n", "--request ci-rr-2 --test <position>", "!OUTDATED", "!TestZone", "!\x1b")
 	if len(asked) != 2 {
 		t.Error(asked)
@@ -50,7 +50,7 @@ func TestReport(t *testing.T) {
 	// Green, of another commit, and the release itself.
 	green := strings.NewReplacer(`"failed":2`, `"failed":0`, `"lines":40`, `"lines":null`).Replace(numbers)
 	world(t, reportAt+inQits, whole(made(105, true, green, "null"), strings.Replace(released, "ci-rr-1", "ci-rr-2", 1))).Want("", ofReport, 0,
-		"commit abc\nOUTDATED: the request has another commit now, def.\n", "NUMBER    REPORT\n", "coverage  -\n", "itself the newest released version with a report: 1.2.3.", "No test failed.\n")
+		"commit abc\nOUTDATED: the request has another commit now, def.\n", "NUMBER     REPORT\n", "coverage   -\n", "itself the newest released version with a report: 1.2.3.", "No test failed.\n")
 	world(t, reportAt+inQits, whole(strings.Replace(made(105, false, green, "null"), `"warnings":0`, `"warnings":2`, 1), "null")).Want("", ofReport, 0,
 		"No released version has a report", "could not be read: 2. Tests may be missing.")
 
@@ -84,7 +84,7 @@ func TestReportWithoutTests(t *testing.T) {
 			t.Error(asked)
 		}
 	}
-	pruned.Want("", ofReport, 0, "failed    2 ")
+	pruned.Want("", ofReport, 0, "failed     2 ")
 }
 
 func TestReportTests(t *testing.T) {

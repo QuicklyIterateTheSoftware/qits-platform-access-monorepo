@@ -129,7 +129,7 @@ func showNumbers(call *handwritten.Call, said *answer.Value) {
 			if a < b {
 				sign = "-"
 			}
-			rows = append(rows, []string{"duration", millis(a), millis(b), change(sign+millis(max(a-b, b-a)), "")})
+			rows = append(rows, []string{"test time", millis(a), millis(b), change(sign+millis(max(a-b, b-a)), "")})
 			continue
 		}
 		rows = append(rows, []string{field, fmt.Sprint(a), fmt.Sprint(b), change(fmt.Sprintf("%+d", a-b), "")})

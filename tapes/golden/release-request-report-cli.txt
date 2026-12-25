@@ -1,0 +1,81 @@
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
+  # a release request with a test report
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
+  Test report of csa-rr-1
+  commit 0000000000000000000000000000000000000001
+  stored 2026-01-01 00:00:00 UTC by step 105
+
+  NUMBER     REPORT  RELEASED  CHANGE
+  tests      4       3         +1
+  failed     2       0         +2
+  skipped    1       1         0
+  test time  1.32s   900ms     +420ms
+  coverage   77.5%   78.9%     -1.4 points
+  RELEASED is 2026.1209.104500 (csa-rr-0), the newest released version with a report.
+  Report files of the build that could not be read: 1. Tests may be missing.
+
+  Failed tests:
+  POSITION  SUITE                  NAME                MESSAGE
+  1         example.test/x/clock   TestTick            Failed
+  3         src/app/clock.spec.ts  shows <b>12:00</b>  Error: expected 12:00
+  One of them whole: qits release-request --project 00000000-0000-4000-8000-000000000001 report --request csa-rr
+  -1 --test <position>
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --tests (exit 0)
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --tests
+  commit 0000000000000000000000000000000000000001
+  POSITION  SUITE                NAME                STATUS   DURATION  MESSAGE              FILE
+  1         example.test/x/clo…  TestTick            failed   1.25s     Failed               -
+  3         src/app/clock.spec…  shows <b>12:00</b>  error    50ms      Error: expected 12…  src/app/clock.spec…
+  2         example.test/x/clo…  TestZone            skipped  0ms       no zone data here    -
+  0         example.test/x/clo…  TestReads           passed   20ms      -                    -
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --test 3 (exit 0)
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --test 3
+  Test 3 of the report of commit 0000000000000000000000000000000000000001
+  suite     src/app/clock.spec.ts
+  name      shows <b>12:00</b>
+  status    error
+  duration  50ms
+  file      src/app/clock.spec.ts
+
+  --- message ---
+  Error: expected 12:00
+  received 11:59
+
+  --- stack ---
+  at src/app/clock.spec.ts:12:5
+
+  --- output ---
+  rendered
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --test clock (exit 1)
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --test clock
+  'clock' fits 4 tests. Name one by its position:
+    1  failed  example.test/x/clock  TestTick
+    3  error  src/app/clock.spec.ts  shows <b>12:00</b>
+    2  skipped  example.test/x/clock  TestZone
+    0  passed  example.test/x/clock  TestReads
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
+  # a release request whose test report was pruned
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
+  Test report of csa-rr-1
+  commit 0000000000000000000000000000000000000001
+  stored 2026-01-01 00:00:00 UTC by step 105
+
+  NUMBER     REPORT  RELEASED  CHANGE
+  tests      4       3         +1
+  failed     2       0         +2
+  skipped    1       1         0
+  test time  1.32s   900ms     +420ms
+  coverage   77.5%   78.9%     -1.4 points
+  RELEASED is 2026.1209.104500 (csa-rr-0), the newest released version with a report.
+
+  The tests of this report were pruned on 2026-01-01 00:00:00 UTC; only its numbers are kept.
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
+  # a release request without a test report
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
+  csa-rr-1 has no test report.
+
