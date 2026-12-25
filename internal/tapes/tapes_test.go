@@ -11,6 +11,10 @@ import (
 	"time"
 )
 
+// A tape that presses Ctrl+C on `exec cat` runs its commands in a subshell:
+// play.go traps INT, so a Ctrl+C between the printed text and the `exec` is
+// swallowed and cat waits for ever. A subshell takes the default again
+// (qits-5241).
 func play(t *testing.T, text string) (*Recording, error) {
 	t.Helper()
 	tape, err := parse(text)
@@ -29,7 +33,7 @@ see name?
 type jo
 press Enter
 $ printf '\033[7mrow\033[0m\n\033[2mhint\033[0m\n'
-$ seq 9 >&2; echo end; exec cat
+$ (seq 9 >&2; echo end; exec cat)
 see 9 end
 press Ctrl+C
 `)
@@ -52,8 +56,8 @@ press Ctrl+C
 > row
 . hint
 
-==== $ seq 9 >&2; echo end; exec cat
-  $ seq 9 >&2; echo end; exec cat
+==== $ (seq 9 >&2; echo end; exec cat)
+  $ (seq 9 >&2; echo end; exec cat)
   1
   2
   3
@@ -66,7 +70,7 @@ press Ctrl+C
   end
 
 ==== press Ctrl+C (exit 130)
-  $ seq 9 >&2; echo end; exec cat
+  $ (seq 9 >&2; echo end; exec cat)
   1
   2
   3
@@ -110,13 +114,13 @@ func TestAKeyThatEndsIt(t *testing.T) {
 // The ^C waits for it instead of landing inside the line (qits-4779). The
 // text is built by printf so that the command line does not hold it.
 func TestTheEndOfALineComesLater(t *testing.T) {
-	got, err := play(t, `$ printf 'id-%s' 12; (sleep 0.5; printf ' rest\n'; exec cat) & exec cat
+	got, err := play(t, `$ (printf 'id-%s' 12; (sleep 0.5; printf ' rest\n'; exec cat) & exec cat)
 see id-12
 press Ctrl+C`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "==== press Ctrl+C (exit 130)\n  $ printf 'id-%s' 12; (sleep 0.5; printf ' rest\\n'; exec cat) & exec cat\n  id-12 rest\n  ^C\n"
+	want := "==== press Ctrl+C (exit 130)\n  $ (printf 'id-%s' 12; (sleep 0.5; printf ' rest\\n'; exec cat) & exec cat)\n  id-12 rest\n  ^C\n"
 	if !strings.Contains(got.Text, want) {
 		t.Errorf("want the section:\n%s\ngot:\n%s", want, got.Text)
 	}
@@ -130,7 +134,7 @@ func TestFaults(t *testing.T) {
 	for tape, want := range map[string]string{
 		"$ echo here; cat\nsee there": "it did not come in time\n\nThe screen:\n  $ echo here; cat\n  here",
 		"$ cat":                       "it did not come in time",
-		"$ printf 'id-%s' 12; exec cat\nsee id-12\npress Ctrl+C": "Ctrl+C would come in the middle of a line",
+		"$ (printf 'id-%s' 12; exec cat)\nsee id-12\npress Ctrl+C": "Ctrl+C would come in the middle of a line",
 	} {
 		limit = 3 * time.Second
 		if _, err := play(t, tape); err == nil || !strings.Contains(err.Error(), want) {
@@ -139,13 +143,13 @@ func TestFaults(t *testing.T) {
 	}
 	limit = before
 	for tape, want := range map[string]string{
-		"$ echo here\nsee there":                                "the program ended before",
-		"$ echo $((1+1)); cat\nsee 2\ntype x\nsee 2":            "the text was there before the keys",
-		"state nonsense":                                        `no golden master has the state "nonsense"`,
-		`$ printf '\033[5n'`:                                    `does not know the sequence "\x1b[5n"`,
-		`$ printf '\033[31m'`:                                   `does not know the style "31"`,
-		"$ printf '\\033]0;title\\007'":                         `does not know the sequence "\x1b]"`,
-		"$ echo $((1+1)); exec cat\nsee 2\npress Ctrl+C\nsee 3": "the program ended before",
+		"$ echo here\nsee there":                                  "the program ended before",
+		"$ echo $((1+1)); cat\nsee 2\ntype x\nsee 2":              "the text was there before the keys",
+		"state nonsense":                                          `no golden master has the state "nonsense"`,
+		`$ printf '\033[5n'`:                                      `does not know the sequence "\x1b[5n"`,
+		`$ printf '\033[31m'`:                                     `does not know the style "31"`,
+		"$ printf '\\033]0;title\\007'":                           `does not know the sequence "\x1b]"`,
+		"$ (echo $((1+1)); exec cat)\nsee 2\npress Ctrl+C\nsee 3": "the program ended before",
 	} {
 		if _, err := play(t, tape); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v", tape, err)
