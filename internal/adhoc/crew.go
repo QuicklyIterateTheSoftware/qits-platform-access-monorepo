@@ -51,6 +51,7 @@ type crew struct {
 	over    bool // the harness that was shown has ended
 
 	updates  sync.WaitGroup        // of workspaces, which go on for a moment when qits closes
+	holds    sync.WaitGroup        // the background processes that are replaced now
 	drafts   map[string]*workspace // of the agents whose prompt has the person's unsent text
 	touched  time.Time             // when the workspaces were last told of them
 	parting  string                // the agent that is to go
@@ -374,9 +375,8 @@ func (a *agent) turn(next opened) {
 	} else {
 		a.save, a.record = c.l.record(at, a.source)
 	}
-	if c.w != nil && c.l.call.Spawn != nil && c.entered != "" && c.entered != at.Workspace {
-		// Its lease lasts longer than the terminal that opened it.
-		c.l.call.Spawn("agents", "adhoc", "hold", c.w.id, c.w.lease.id)
+	if c.w != nil && c.entered != at.Workspace {
+		c.holds.Go(keepsHold(c.ctx, c.w, c.l.call.Spawn))
 	}
 	before := a.head
 	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell)}

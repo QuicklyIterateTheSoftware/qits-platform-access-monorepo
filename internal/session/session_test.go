@@ -121,6 +121,42 @@ func TestOneRefreshAtATime(t *testing.T) {
 	}
 }
 
+// A program that takes the place of this process waits for a refresh: only its
+// answer has the new token.
+func TestStillWaitsForARefresh(t *testing.T) {
+	idp := testkit.NewIdp(t)
+	asked, answer := make(chan struct{}), make(chan struct{})
+	idp.Answer = func(w http.ResponseWriter, _ *http.Request) {
+		close(asked)
+		<-answer
+		fmt.Fprint(w, `{"access_token":"access-1","expires_in":900,"refresh_token":"refresh-1","refresh_expires_in":86400}`)
+	}
+	home := testkit.SignIn(t, idp.URL+"/idp", -time.Minute, time.Hour)
+	go func() { _, _ = current(home) }()
+	<-asked
+	found := make(chan string, 1)
+	go func() {
+		_ = storeAt(home).Still(func() error {
+			s, err := storeAt(home).Read()
+			if err != nil {
+				return err
+			}
+			found <- s.RefreshToken
+			return nil
+		})
+	}()
+	select {
+	case got := <-found:
+		close(answer)
+		t.Fatal("it did not wait:", got)
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(answer)
+	if got := <-found; got != "refresh-1" {
+		t.Error("the new token is not written:", got)
+	}
+}
+
 func TestACancelledCallerDoesNotLoseTheRefreshedSession(t *testing.T) {
 	idp := testkit.NewIdp(t)
 	home := testkit.SignIn(t, idp.URL+"/idp", -time.Minute, time.Hour)

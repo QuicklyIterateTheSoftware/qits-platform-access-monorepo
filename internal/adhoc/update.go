@@ -160,7 +160,13 @@ func (w *workspace) takeOver(ctx context.Context, spawn func(...string)) {
 		return
 	}
 	if pid != 0 {
-		if !w.otherHolder(pid) || syscall.Kill(pid, syscall.SIGTERM) != nil {
+		process, err := os.FindProcess(pid) // a signal to it reaches no later process of the same number
+		if err != nil || !w.otherHolder(pid) {
+			return
+		}
+		err = process.Signal(syscall.SIGTERM)
+		_ = process.Release()
+		if err != nil && !errors.Is(err, os.ErrProcessDone) {
 			return
 		}
 		for until := time.Now().Add(waitEnding); time.Now().Before(until) && ctx.Err() == nil; pause(ctx, waitEnding/100) {
@@ -173,7 +179,7 @@ func (w *workspace) takeOver(ctx context.Context, spawn func(...string)) {
 }
 
 // otherHolder says that the process is `qits agents adhoc hold` for this
-// workspace, and runs another file than this one.
+// workspace, and runs another file than the one that would be started now.
 func (w *workspace) otherHolder(pid int) bool {
 	at := fmt.Sprintf("/proc/%d/", pid)
 	raw, err := os.ReadFile(at + "cmdline")
@@ -192,8 +198,12 @@ func (w *workspace) otherHolder(pid int) bool {
 	if err != nil {
 		return false
 	}
-	own, err := os.Stat("/proc/self/exe")
-	return err == nil && !os.SameFile(its, own)
+	self, err := os.Executable() // its path: an update may have put a newer qits there
+	if err != nil {
+		return false
+	}
+	now, err := os.Stat(self)
+	return err == nil && !os.SameFile(its, now)
 }
 
 // pulled shows on the pending screen how far the image is. Docker says a line

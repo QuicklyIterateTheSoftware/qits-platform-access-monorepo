@@ -1,14 +1,11 @@
 package adhoc
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"io"
 	"net/http"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -372,26 +369,10 @@ func TestASecondTerminalFollowsTheUpdate(t *testing.T) {
 func TestTheHolderOfAnotherVersionGivesWay(t *testing.T) {
 	b := newBench(t, nobody)
 	w := b.workspace(t, "ws-7", "lease-1")
-	path := filepath.Join(t.TempDir(), "qits")
-	if out, err := exec.Command("go", "build", "-o", path, "./testdata/holder").CombinedOutput(); err != nil {
-		t.Fatalf("%v %s", err, out)
-	}
+	path := otherQits(t)
 	begin := func(words ...string) *exec.Cmd {
 		t.Helper()
-		holder := exec.Command(path, words...)
-		holder.Env = append(os.Environ(), "HOLDER_LOCK="+w.file(".background.lock"))
-		out, err := holder.StdoutPipe()
-		if err == nil {
-			err = holder.Start()
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { _ = holder.Process.Kill(); _ = holder.Wait() })
-		if line, _ := bufio.NewReader(out).ReadString('\n'); line != "holds\n" {
-			t.Fatal(line)
-		}
-		return holder
+		return holder(t, path, w.file(".background.lock"), words...)
 	}
 	var spawned []string
 	spawn := func(words ...string) { spawned = append(spawned, strings.Join(words, " ")) }
@@ -414,7 +395,7 @@ func TestTheHolderOfAnotherVersionGivesWay(t *testing.T) {
 	if !slices.Equal(spawned, []string{"agents adhoc hold ws-7 lease-1"}) {
 		t.Error(spawned)
 	}
-	// Without any, one is started; the one of this process stays.
+	// Without any, one is started.
 	w.takeOver(t.Context(), spawn)
 	if len(spawned) != 2 {
 		t.Error(spawned)

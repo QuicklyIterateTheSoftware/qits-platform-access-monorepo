@@ -87,9 +87,10 @@ type agent struct {
 	again         bool
 	detached      bool
 	restart       *handwritten.Restart // a newer qits, which goes on here
-	goesOn        bool                 // with an update that the qits before this one began
-	wait          *pending             // instead of the agent that the person has chosen
-	crew          *crew                // the agents of the workspace, nil without one
+	goesOn        string               // the workspace whose update the qits before this one began
+	goesOnUntil   time.Time
+	wait          *pending // instead of the agent that the person has chosen
+	crew          *crew    // the agents of the workspace, nil without one
 	guard         guard
 	boards        map[string]board // the branches, by source.key
 	asking        bool
@@ -452,13 +453,9 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			before := a.source.pushes
 			a.draw() // a new agent may have its name by now
 			a.gather(found, true)
-			if a.goesOn {
-				a.goesOn = false
-				if q := a.updateQuestion(); q != nil && q.box {
-					q.qits = "" // this is the new one
-					a.update(ctx, q)
-					settle()
-				}
+			if a.goesOn != "" {
+				a.goOn(ctx)
+				settle()
 			}
 			if !slices.Equal(before, a.source.pushes) {
 				load()

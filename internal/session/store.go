@@ -159,6 +159,16 @@ func (s Store) Print() Print {
 	return Print{info.ModTime(), sha256.Sum256(raw)}
 }
 
+// Still runs do while no refresh is on its way in this process or another one:
+// a program that takes the place of this process would cut it off, and only
+// its answer has the new token.
+func (s Store) Still(do func() error) error {
+	if lock, err := s.lock(); err == nil { // else nobody can refresh
+		defer lock.Release()
+	}
+	return do()
+}
+
 // lock is the write lock, held around every read, refresh and write.
 func (s Store) lock() (*private.Lock, error) {
 	if err := private.Folder(s.Dir); err != nil {

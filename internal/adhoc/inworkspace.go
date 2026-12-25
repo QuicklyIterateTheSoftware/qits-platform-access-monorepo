@@ -296,7 +296,11 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	if made && at.Harness != "" {
 		a.crew.lastHarness = at.Harness
 	}
-	a.goesOn = call.On("update")
+	defer a.crew.holds.Wait()
+	a.crew.entered = at.Workspace // its background process is started above
+	if call.On("update") {
+		a.goesOn, a.goesOnUntil = w.id, time.Now().Add(goOnWithin)
+	}
 	a.turn(opened{at: at, site: w, source: from})
 	if err := a.show(shown, nil); err != nil {
 		return err
