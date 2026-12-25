@@ -52,6 +52,8 @@ type App struct {
 	Groups map[string]index.Group
 	// Spawn starts this program in the background; nil starts nothing.
 	Spawn func(args ...string)
+	// Exec replaces this process by the program. It returns only a failure.
+	Exec func(program string, args []string) error
 	// Program is the file of this program, for the lists of TAB; "" has none.
 	Program string
 	// Refresh reads a service's spec again; nil is the Store's.
@@ -215,8 +217,16 @@ func (a *App) runHandWritten(ctx context.Context, c *handwritten.Command, line *
 			return err
 		}
 	}
-	return c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
+	err := c.Run(ctx, &handwritten.Call{Line: line, In: a.In, Terminal: a.Terminal, Out: a.Out, Err: a.Err,
 		Width: a.Width, Platform: a.Platform, Version: a.Version, Spawn: a.Spawn})
+	var next *handwritten.Restart
+	if !errors.As(err, &next) {
+		return err
+	}
+	if a.Exec != nil {
+		err = a.Exec(next.Program, next.Args)
+	}
+	return failure.Failedf("qits is updated, but did not start again: %v. Run: qits %s", err, strings.Join(next.Args, " "))
 }
 
 func (a *App) call(ctx context.Context, line *command.Line) error {

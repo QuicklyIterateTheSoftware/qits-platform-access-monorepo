@@ -16,7 +16,9 @@ import (
 // question is what qits asks before an agent goes, or before its workspace is
 // updated. It takes all keys.
 type question struct {
-	update bool // of the workspace; nobody goes
+	update bool   // of the workspace, or of qits; nobody goes
+	qits   string // the version that qits goes to first, or ""
+	box    bool   // the workspace is updated
 	of     placed
 	w      *workspace // of the agent, whatever the terminal shows by now
 	from   source     // of its work items

@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/update"
 )
 
 const (
@@ -62,6 +64,10 @@ type crew struct {
 	harnessesCh    chan []harnessOption // receives loaded harnesses
 	harnessesAsked bool
 	lastHarness    string // last harness created in this qits session
+
+	newest   string // the released qits that is newer than this one, or ""
+	newests  chan string
+	newestAt time.Time // when that was asked
 }
 
 // place is a workspace with agents that run.
@@ -79,10 +85,43 @@ type opened struct {
 	list   bool   // the person sees the agents of the workspace too
 	news   string // what the heading says of it
 	err    error
+
+	restart *handwritten.Restart // instead of an agent
 }
 
 func newCrew(ctx context.Context, l *local) *crew {
-	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1)}
+	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
+}
+
+// Of the released qits.
+var (
+	newestQits  = update.Newest
+	renewQits   = update.Renew
+	newestEvery = time.Minute
+)
+
+func (c *crew) newestFound() <-chan string {
+	if c == nil {
+		return nil
+	}
+	return c.newests
+}
+
+// askNewest asks whether a newer qits is released. Without an answer the last
+// one stays.
+func (c *crew) askNewest(ctx context.Context) {
+	if c == nil || c.l == nil || c.l.call == nil || time.Since(c.newestAt) < newestEvery {
+		return
+	}
+	c.newestAt = time.Now()
+	go func(call *handwritten.Call) {
+		if version, err := newestQits(ctx, call); err == nil {
+			select {
+			case c.newests <- version:
+			case <-ctx.Done():
+			}
+		}
+	}(c.l.call)
 }
 
 func (c *crew) harnessesLoaded() <-chan []harnessOption {

@@ -254,9 +254,7 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 		return err
 	}
 	// It keeps the lease when no terminal is open any more.
-	if call.Spawn != nil {
-		call.Spawn("agents", "adhoc", "hold", w.id, w.lease.id)
-	}
+	defer keepsHold(ctx, w, call.Spawn)()
 	held, release := context.WithCancel(context.WithoutCancel(ctx))
 	gone := make(chan struct{})
 	holder := *w
@@ -298,12 +296,35 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	if made && at.Harness != "" {
 		a.crew.lastHarness = at.Harness
 	}
+	a.goesOn = call.On("update")
 	a.turn(opened{at: at, site: w, source: from})
 	if err := a.show(shown, nil); err != nil {
 		return err
 	}
 	leave()
 	return l.closed(ctx, a)
+}
+
+// keepsHold starts the background process of the workspace, in place of one of
+// another qits: that one would go on in its old way for as long as the container
+// runs. The old one may take seconds to end, so nobody waits, but qits must not
+// close in between: wait is for that.
+func keepsHold(ctx context.Context, w *workspace, spawn func(...string)) (wait func()) {
+	if spawn == nil {
+		return func() {}
+	}
+	ctx, done := context.WithoutCancel(ctx), make(chan struct{})
+	go func() {
+		defer close(done)
+		lock, err := private.TryAcquire(w.file(".start.lock"))
+		if err != nil || lock == nil { // somebody replaces the container, and the process too
+			spawn("agents", "adhoc", "hold", w.id, w.lease.id)
+			return
+		}
+		defer lock.Release()
+		w.takeOver(ctx, spawn)
+	}()
+	return func() { <-done }
 }
 
 // closed says how it goes on after the last terminal that was shown.
@@ -316,6 +337,9 @@ func (l *local) closed(ctx context.Context, a *agent) error {
 	case <-time.After(time.Second):
 		call.Warn("The update of the workspace has begun. qits closes once the new container runs.")
 		<-over
+	}
+	if a.restart != nil {
+		return a.restart
 	}
 	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
 	w := a.crew.w

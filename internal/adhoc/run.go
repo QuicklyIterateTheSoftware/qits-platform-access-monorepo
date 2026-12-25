@@ -86,8 +86,10 @@ type agent struct {
 	loading       bool
 	again         bool
 	detached      bool
-	wait          *pending // instead of the agent that the person has chosen
-	crew          *crew    // the agents of the workspace, nil without one
+	restart       *handwritten.Restart // a newer qits, which goes on here
+	goesOn        bool                 // with an update that the qits before this one began
+	wait          *pending             // instead of the agent that the person has chosen
+	crew          *crew                // the agents of the workspace, nil without one
 	guard         guard
 	boards        map[string]board // the branches, by source.key
 	asking        bool
@@ -380,6 +382,7 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 	load()
 	a.crew.look(ctx)
 	a.crew.loadHarnesses(ctx)
+	a.crew.askNewest(ctx)
 	reload := time.NewTimer(reloadEvery)
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
@@ -449,15 +452,36 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			before := a.source.pushes
 			a.draw() // a new agent may have its name by now
 			a.gather(found, true)
+			if a.goesOn {
+				a.goesOn = false
+				if q := a.updateQuestion(); q != nil && q.box {
+					q.qits = "" // this is the new one
+					a.update(ctx, q)
+					settle()
+				}
+			}
 			if !slices.Equal(before, a.source.pushes) {
 				load()
 			}
+			paint()
+		case newest := <-a.crew.newestFound():
+			a.crew.newest = newest
+			a.gather(a.crew.all, false)
 			paint()
 		case harnesses := <-a.crew.harnessesLoaded():
 			a.crew.harnesses = harnesses
 			a.gather(a.crew.all, false)
 			paint()
 		case next := <-a.crew.opened():
+			if next.restart != nil {
+				if next.try == a.crew.try {
+					a.restart = next.restart
+					return
+				}
+				a.head.news = "the new qits is installed: F12 goes on with the update "
+				paint()
+				continue
+			}
 			if next.try != a.crew.try { // the person has chosen another one since
 				continue
 			}
@@ -726,6 +750,7 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.head.toggle(listKeys[t.key])
 			if a.head.open == systemTile { // what it says may be old
 				a.crew.look(ctx)
+				a.crew.askNewest(ctx)
 			}
 		case t.key == "f3" && a.crew != nil:
 			a.showCrew(ctx)

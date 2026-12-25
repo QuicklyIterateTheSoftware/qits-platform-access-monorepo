@@ -41,6 +41,15 @@ type Command struct {
 	Run func(context.Context, *Call) error
 }
 
+// Restart is what Run returns to go on as another program, in this process and
+// this terminal: a newer qits.
+type Restart struct {
+	Program string
+	Args    []string
+}
+
+func (r *Restart) Error() string { return "goes on as " + r.Program }
+
 // Call is one run, with what it takes from the world.
 type Call struct {
 	Line     *command.Line

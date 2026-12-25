@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -33,6 +34,14 @@ func (a *agent) laySystem(one placed) {
 		about.text = "the current version is " + one.Image
 		update.off, update.text = false, "to "+one.Image+", also while its agents work; asks first"
 	}
+	if newest := a.crew.newest; newest != "" && a.crew.w != nil && !one.Platform {
+		if update.off {
+			update.id, update.text = "Update qits", "to "+newest+"; its agents go on; asks first"
+		} else {
+			update.id, update.text = "Update the workspace and qits", "to "+one.Image+" and "+newest+", also while its agents work; asks first"
+		}
+		update.off = false
+	}
 	if where := machine(one.Host); a.crew.w == nil && !one.Platform {
 		update.off = true
 		switch where {
@@ -57,15 +66,34 @@ func (a *agent) act(line int) {
 	}
 }
 
-// askUpdate asks whether the workspace is to be updated now.
+// askUpdate asks whether the workspace and qits are to be updated now.
 func (a *agent) askUpdate() {
+	if q := a.updateQuestion(); q != nil {
+		a.head.open = noTile
+		a.asks(q)
+	}
+}
+
+// updateQuestion is nil when there is nothing to update, or not now.
+func (a *agent) updateQuestion() *question {
 	c := a.crew
 	i := slices.IndexFunc(c.agents, func(one placed) bool { return one.ID == c.at.ID })
 	if i < 0 || c.w == nil || c.parting != "" || c.opening {
-		return
+		return nil
 	}
 	one := c.agents[i]
+	q := &question{update: true, of: one, w: c.w, from: a.source, qits: c.newest, box: one.Outdated}
+	if !q.box {
+		if q.qits == "" {
+			return nil
+		}
+		q.text = "Update qits from " + c.l.call.Version + " to " + q.qits + "? It starts again in this terminal. The agents go on."
+		return q
+	}
 	text := "Update workspace " + one.Workspace + " from " + one.Daemon + " to " + one.Image + "? Its agents stop, and go on in a new container. Files and conversations stay."
+	if q.qits != "" {
+		text += " Before that, qits goes to " + q.qits + " and starts again in this terminal."
+	}
 	var busy, drafts []string
 	for _, other := range c.agents {
 		if other.Running && other.Activity == "BUSY" {
@@ -81,8 +109,8 @@ func (a *agent) askUpdate() {
 	if len(drafts) > 0 {
 		text += " Lost too: what you typed and did not send to " + strings.Join(drafts, ", ") + "."
 	}
-	a.head.open = noTile
-	a.asks(&question{update: true, of: one, w: c.w, from: a.source, text: text})
+	q.text = text
+	return q
 }
 
 func (a *agent) replyUpdate(ctx context.Context, t token) {
@@ -97,7 +125,8 @@ func (a *agent) replyUpdate(ctx context.Context, t token) {
 	}
 }
 
-// update shows the pending screen until the agent runs in the new container.
+// update shows the pending screen until the agent runs in the new container, or
+// until the new qits takes over: that one updates the workspace.
 func (a *agent) update(ctx context.Context, q *question) {
 	c, one, w, from := a.crew, q.of, q.w, q.from
 	if c.opening || c.w != w { // the terminal went elsewhere since the question
@@ -109,12 +138,34 @@ func (a *agent) update(ctx context.Context, q *question) {
 			one = c.agents[i]
 		}
 	}
-	show := &pending{title: "Updating workspace " + w.id + " to " + one.Image, since: time.Now(),
+	title := "Updating workspace " + w.id + " to " + one.Image
+	if !q.box {
+		title = "Updating qits to " + q.qits
+	}
+	show := &pending{title: title, since: time.Now(),
 		foot: "Files and conversations stay. F3 and F4 show other agents meanwhile."}
 	c.updates.Add(1)
 	a.leave(ctx, one, "", show, func() opened {
 		defer c.updates.Done()
-		return c.updated(ctx, w, one, from, show)
+		failed := ""
+		if q.qits != "" {
+			show.says("Getting qits " + q.qits)
+			program, err := renewQits(ctx, c.l.call)
+			if err == nil {
+				args := []string{"agents", "adhoc", "restore", q.of.Name}
+				if q.box {
+					args = append(args, "--update")
+				}
+				return opened{restart: &handwritten.Restart{Program: program, Args: args}}
+			}
+			failed = "qits is not updated: " + safetext.Line(err.Error()) + " "
+		}
+		if !q.box {
+			return opened{at: one, site: w, source: from, news: failed}
+		}
+		next := c.updated(ctx, w, one, from, show)
+		next.news = failed + next.news
+		return next
 	})
 }
 

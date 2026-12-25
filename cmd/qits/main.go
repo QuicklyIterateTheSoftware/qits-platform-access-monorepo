@@ -58,7 +58,7 @@ func main() {
 	}
 	app = &cli.App{
 		In: os.Stdin, Terminal: terminal(os.Stdin), Width: columns(os.Stdout), Person: columns(os.Stderr) > 0, Out: os.Stdout, Err: os.Stderr,
-		Platform: services, Version: version, Spawn: spawn, Program: "/proc/self/exe", HandWritten: allWritten(shipped, commands), Groups: groups,
+		Platform: services, Version: version, Spawn: spawn, Exec: become, Program: "/proc/self/exe", HandWritten: allWritten(shipped, commands), Groups: groups,
 		Store: &index.Store{Platform: services, Shipped: shipped, Dir: env.CacheFolders("commands")[0]},
 	}
 	// In the TUI a person reads what goes to a pipe.
@@ -96,6 +96,11 @@ func columns(file *os.File) int {
 		return 80
 	}
 	return int(size.columns)
+}
+
+// become replaces this process by the program: it keeps the terminal.
+func become(program string, args []string) error {
+	return syscall.Exec(program, append([]string{"qits"}, args...), os.Environ())
 }
 
 // spawn starts this program without waiting for it. It outlives this one and
