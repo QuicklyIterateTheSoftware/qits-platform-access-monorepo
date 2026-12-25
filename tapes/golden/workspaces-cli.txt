@@ -42,7 +42,8 @@
 ==== $ qits workspaces recreate 1 (exit 0)
   # a stopped workspace slot with no agents
   $ qits workspaces recreate 1
-  workspace.id             1
-  workspace.runtimeStatus  QUEUED
-  technicalProcessId       00000000-0000-4000-8000-000000000101
+  workspace.id                   1
+  workspace.runtimeStatus        QUEUED
+  workspace.recreateRequestedAt  -
+  technicalProcessId             00000000-0000-4000-8000-000000000101
 
