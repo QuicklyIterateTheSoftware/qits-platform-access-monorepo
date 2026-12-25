@@ -1,6 +1,8 @@
 package adhoc
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -161,5 +163,50 @@ func TestAgyLoginUsesEgressPlaceholderWhenHeld(t *testing.T) {
 	}
 	if w.about().AgyLogin != agyEgressMark {
 		t.Fatalf("expected kept.AgyLogin = %q, got %q", agyEgressMark, w.about().AgyLogin)
+	}
+}
+
+// Antigravity selects and copies by itself only full screen (qits-5316).
+func TestAntigravityDrawsFullScreenUnlessItsSettingsSayOtherwise(t *testing.T) {
+	const path = agyFolder + "/" + agySettings
+	for name, c := range map[string]struct{ held, want string }{
+		"no settings":     {"", `{"altScreenMode":"always"}`},
+		"empty":           {"\n", `{"altScreenMode":"always"}`},
+		"others stay":     {`{"colorScheme":"dark","trustedWorkspaces":["/a"]}`, `{"altScreenMode":"always","colorScheme":"dark","trustedWorkspaces":["/a"]}`},
+		"a chosen mode":   {`{"altScreenMode":"never"}`, `{"altScreenMode":"never"}`},
+		"no JSON":         {`{"colorScheme"`, `{"colorScheme"`},
+		"no JSON object":  {`["a"]`, `["a"]`},
+		"null is no file": {`null`, `null`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, nobody)
+			w, _ := b.up(t)
+			b.docker.do(func() {
+				if c.held == "" {
+					delete(b.docker.volumes[w.homeVolume()], path)
+				} else {
+					b.docker.volumes[w.homeVolume()][path] = []byte(c.held)
+				}
+			})
+			if err := w.giveAgySettings(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			got := b.docker.file(w.homeVolume(), path)
+			var flat bytes.Buffer
+			if json.Compact(&flat, []byte(got)) == nil {
+				got = flat.String()
+			}
+			if got != c.want {
+				t.Errorf("got %s, want %s", got, c.want)
+			}
+		})
+	}
+}
+
+func TestANewWorkspaceGetsAntigravitysSettings(t *testing.T) {
+	b := newBench(t, nobody)
+	w, _ := b.up(t)
+	if got := b.docker.file(w.homeVolume(), agyFolder+"/"+agySettings); !strings.Contains(got, `"altScreenMode": "always"`) {
+		t.Errorf("%q", got)
 	}
 }

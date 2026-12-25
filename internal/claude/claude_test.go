@@ -236,6 +236,26 @@ func TestTheStatusLine(t *testing.T) {
 	}
 }
 
+// Antigravity names its transcript in the same field, and writes steps.
+func TestTheStatusLineOfAntigravity(t *testing.T) {
+	h := newHome(t)
+	h.env["QITS_LINK_PROJECTS"] = "q"
+	delete(h.env, "QITS_DOMAIN")
+	transcript := filepath.Join(t.TempDir(), "transcript.jsonl")
+	lines := `{"step_index":0,"type":"USER_INPUT","content":"<USER_REQUEST>q-9</USER_REQUEST>"}
+{"step_index":1,"type":"PLANNER_RESPONSE","content":"q-1","tool_calls":[{"name":"run_command","args":{"CommandLine":"q-8"}}]}
+{"step_index":2,"type":"GENERIC","content":"q-3 q-4"}
+{"step_index":3,"type":"PLANNER_RESPONSE","thinking":"q-7"}
+{"step_index":4,"type":"CHECKPOINT","content":"q-6"}
+`
+	if err := os.WriteFile(transcript, []byte(lines), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.run(workItems, `{"product":"antigravity","transcript_path":"`+transcript+`"}`, nil); got != "q-4  q-3  q-1\n" {
+		t.Errorf("%q", got)
+	}
+}
+
 // Without a home the caches are in the shared temporary folder, where
 // somebody else may have been first. The hook then works without them, and
 // touches nothing.

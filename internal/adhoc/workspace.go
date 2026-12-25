@@ -338,6 +338,9 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if err := w.giveAgyLogin(ctx, &a.AgyLogin, false); err != nil {
 		return refused(err)
 	}
+	if err := w.giveAgySettings(ctx); err != nil { // the agent runs without it
+		call.Warn("Antigravity may not let you select text in its terminal: %v", err)
+	}
 	if machineLogin(w.env) == nil && machineAgyLogin(w.env) == nil {
 		call.Warn("There is no Claude login on this machine (%s). Run `claude` here and sign in with /login, then restore the agent.", loginFile(w.env))
 	}
