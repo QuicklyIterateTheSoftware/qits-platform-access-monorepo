@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -37,6 +38,8 @@ const (
 	agyFolder            = agyGeminiFolder + "/" + agySubfolder
 	agyTokenUnified      = "antigravity-oauth-token-unified"
 	agyTokenLegacy       = "antigravity-oauth-token"
+	agySettings          = "settings.json"
+	agyScreenMode        = "altScreenMode"
 	agyRenewBefore       = 5 * time.Minute
 	agyEgressPlaceholder = "qits-egress-placeholder"
 	agyEgressExpiry      = "2100-01-01T00:00:00Z"
@@ -269,6 +272,31 @@ func (w *workspace) giveAgyLogin(ctx context.Context, given *string, running boo
 	return nil
 }
 
+// giveAgySettings lets Antigravity draw full screen, as firstRun does for Claude (qits-5316).
+// This terminal keeps no lines and takes the mouse for its heading, so the person's terminal
+// selects nothing by itself: the harness must scroll, select and copy. Antigravity does so only
+// full screen. A mode that the settings name already stays, and so does a file that is no JSON
+// object. The container does not run yet.
+func (w *workspace) giveAgySettings(ctx context.Context) error {
+	raw, err := w.engine.get(ctx, w.name, agyFolder+"/"+agySettings)
+	if err != nil {
+		return err
+	}
+	settings := map[string]json.RawMessage{}
+	if len(bytes.TrimSpace(raw)) > 0 && json.Unmarshal(raw, &settings) != nil || settings == nil {
+		return nil
+	}
+	if _, chosen := settings[agyScreenMode]; chosen {
+		return nil
+	}
+	settings[agyScreenMode] = json.RawMessage(`"always"`)
+	content, err := json.MarshalIndent(settings, "", "  ")
+	if err != nil {
+		return err
+	}
+	return w.engine.put(ctx, w.name, agyGeminiFolder, w.uid, w.gid, file{agySubfolder + "/" + agySettings, append(content, '\n')})
+}
+
 func (w *workspace) writeAgyTokenFile(ctx context.Context, name string, content []byte, running bool) error {
 	rel := agySubfolder + "/" + name
 	if !running {
@@ -310,4 +338,3 @@ func (w *workspace) syncIfRunning(ctx context.Context) {
 		_ = w.keep(a)
 	}
 }
-
