@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"golang.org/x/term"
+	"qits.wohlben.eu/qits-integrations-golib/downloadkey"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
@@ -28,8 +29,14 @@ import (
 
 var (
 	kinds = []any{"PERSON", "DEVICE", "WORKSTATION", "TARGET"}
-	token = regexp.MustCompile(`^qits_onb_[pdwt]_[A-Za-z0-9_-]{43}$`)
+	// A token of the old shape, or one that carries its download key before
+	// the ~ (qits-5197).
+	token = regexp.MustCompile(`^qits_onb_[pdwt]_(qk1\.[A-Za-z0-9_-]{11}\.[A-Za-z0-9_-]{32}\.[A-Za-z0-9_-]{86}~)?[A-Za-z0-9_-]{43}$`)
 )
+
+// keyHeader carries the download key on every request to the public host: the
+// entry there refuses a path that is not open without one (qits-5197).
+const keyHeader = "Qits-Key"
 
 var onboarding = handwritten.Command{NoMCP: onThisMachine, Behaves: handwritten.Local, Run: join, Command: index.Command{
 	Command: "onboarding",
@@ -59,6 +66,7 @@ func join(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
+	key := m.downloadKey(secret)
 	base := env.Stated("QITS_ONBOARDING_PUBLIC_BASE")
 	if base == "" {
 		if env.Stated("QITS_DOMAIN") == "" {
@@ -90,12 +98,13 @@ func join(ctx context.Context, call *handwritten.Call) error {
 	}
 
 	// All that can fail before the redeem does so first: the token cannot be
-	// spent twice.
+	// spent twice. That includes every download: the public host ends the
+	// token's download key soon after the redeem.
 	d, err := ready(ctx, env)
 	if err != nil {
 		return err
 	}
-	c, err := m.joining(ctx, d, public.Scheme+"://"+public.Host)
+	c, err := m.joining(ctx, d, public.Scheme+"://"+public.Host, key)
 	if err != nil {
 		var known *failure.Error
 		if errors.As(err, &known) {
@@ -104,8 +113,8 @@ func join(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	var redeemed *answer.Value
-	err = m.connect(ctx, d, c, func(ctx context.Context, key string) (enrolled, error) {
-		said, err := m.redeem(ctx, base, secret, key, device)
+	err = m.connect(ctx, d, c, func(ctx context.Context, publicKey string) (enrolled, error) {
+		said, err := m.redeem(ctx, base, secret, key, publicKey, device)
 		if err != nil {
 			return enrolled{}, err
 		}
@@ -149,15 +158,33 @@ func (m machine) token() (string, error) {
 	case given == "":
 		return "", failure.Usagef("No onboarding token: pass --token, set QITS_ONBOARDING_TOKEN, or run this in a terminal to be asked for it.")
 	case !token.MatchString(given):
-		return "", failure.Usagef("That is not an onboarding token: one is qits_onb_, a kind letter, an underscore and 43 more characters (paste the whole token).")
+		return "", failure.Usagef("That is not an onboarding token: one is qits_onb_, a kind letter, an underscore and 43 more characters, or 179 with its download key and a ~ (paste the whole token).")
 	case strings.HasPrefix(given, "qits_onb_t_"):
 		return "", failure.Usagef("That is a target's token: a target joins with its install line (System, Targets), not with `qits onboarding`. The token was not used.")
 	}
 	return given, nil
 }
 
+// downloadKey is the key the public host wants: the token's own, else the one
+// the onboarding script hands over in QITS_ONBOARDING_KEY, else none (a token
+// of the old shape has none). No message shows it.
+func (m machine) downloadKey(secret string) string {
+	if key, ok := downloadkey.FromToken(secret, secret[:len("qits_onb_d_")]); ok {
+		return key
+	}
+	given := strings.TrimSpace(m.Platform.Env["QITS_ONBOARDING_KEY"])
+	if given == "" {
+		return ""
+	}
+	if _, err := downloadkey.Parse(given); err != nil {
+		m.Warn("QITS_ONBOARDING_KEY holds no download key; it is not sent.")
+		return ""
+	}
+	return given
+}
+
 // joining is the companion for a machine that has not joined.
-func (m machine) joining(ctx context.Context, d docker, origin string) (companion, error) {
+func (m machine) joining(ctx context.Context, d docker, origin, key string) (companion, error) {
 	if given := m.Text("companion-image"); given != "" {
 		c := companion{entrypoint: companionEntrypoint, user: companionUser}
 		if c.image, c.version = splitImage(given); c.version == "" || !word.MatchString(given) {
@@ -173,18 +200,19 @@ func (m machine) joining(ctx context.Context, d docker, origin string) (companio
 		why, _, _ := strings.Cut(err.Error(), "\n")
 		m.Warn("network-access does not say which companion to run (%s); taking the public one", safetext.Line(why))
 	}
-	return d.public(ctx, m.Platform.HTTP(platform.AnswerTimeout), m.Err, origin)
+	return d.public(ctx, m.Platform.HTTP(platform.AnswerTimeout), m.Err, origin, key)
 }
 
-// redeem spends the token on a peer with the key. It enrolls the peer in the
-// same call, so it may take a while.
-func (m machine) redeem(ctx context.Context, base, secret, key, device string) (*answer.Value, error) {
+// redeem spends the token on a peer with the companion's public key. It
+// enrolls the peer in the same call, so it may take a while. key is the
+// download key, "" for none.
+func (m machine) redeem(ctx context.Context, base, secret, key, publicKey, device string) (*answer.Value, error) {
 	body, err := json.Marshal(struct {
 		Token     string `json:"token"`
 		PublicKey string `json:"publicKey"`
 		Name      string `json:"name"`
 		Client    string `json:"client"`
-	}{secret, key, device, "qits-cli"})
+	}{secret, publicKey, device, "qits-cli"})
 	if err != nil {
 		return nil, failure.Failedf("cannot write the request body")
 	}
@@ -195,7 +223,10 @@ func (m machine) redeem(ctx context.Context, base, secret, key, device string) (
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json")
-	response, err := m.Platform.HTTP(time.Minute).Do(request)
+	if key != "" {
+		request.Header.Set(keyHeader, key)
+	}
+	response, err := keyed(m.Platform.HTTP(time.Minute), key).Do(request)
 	if err != nil {
 		text := "Nothing was redeemed: the token is still unused."
 		var timeout interface{ Timeout() bool }

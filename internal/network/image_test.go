@@ -208,3 +208,36 @@ func TestChoose(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// The download key follows a redirect on its own host only (qits-5197).
+func TestKeyStaysOnItsHost(t *testing.T) {
+	got := map[string]string{}
+	record := func(name string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			got[name+" "+r.URL.Path] = r.Header.Get(keyHeader)
+			if to := r.URL.Query().Get("to"); to != "" {
+				http.Redirect(w, r, to, http.StatusFound)
+			}
+		}
+	}
+	other := httptest.NewServer(record("other"))
+	defer other.Close()
+	home := httptest.NewServer(record("home"))
+	defer home.Close()
+	at := home.URL + "/a?to=" + url.QueryEscape(home.URL+"/b?to="+url.QueryEscape(other.URL+"/c"))
+	response, err := publicGet(context.Background(), http.DefaultClient, at, "the-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if want := map[string]string{"home /a": "the-key", "home /b": "the-key", "other /c": ""}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("the key went %v, want %v", got, want)
+	}
+	if response, err = publicGet(context.Background(), http.DefaultClient, home.URL+"/d", ""); err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if key, sent := got["home /d"]; !sent || key != "" {
+		t.Errorf("without a key it sent %q", key)
+	}
+}

@@ -169,6 +169,9 @@ func (m *Machine) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if value := r.Header.Get("Authorization"); value != "" {
 		auth = " [" + value + "]"
 	}
+	if value := r.Header.Get("Qits-Key"); value != "" {
+		auth += " [Qits-Key " + value + "]"
+	}
 	if r.URL.Path != "/healthz" { // polled
 		m.requests = append(m.requests, strings.TrimSpace(r.Method+" "+r.URL.RequestURI()+auth+" "+string(body)))
 	}

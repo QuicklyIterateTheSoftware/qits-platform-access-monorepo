@@ -501,11 +501,12 @@ var (
 // public gets the newest companion from the platform's public host, for a
 // machine that has not joined, and brings it into Docker. origin is
 // https://public.qits.<domain>. Nobody asks for a login there, so what comes is
-// held to the size and digest it was announced with.
-func (d docker) public(ctx context.Context, client *http.Client, say io.Writer, origin string) (companion, error) {
+// held to the size and digest it was announced with. key is the download key
+// both requests carry, "" for none.
+func (d docker) public(ctx context.Context, client *http.Client, say io.Writer, origin, key string) (companion, error) {
 	var none companion
 	at := origin + "/artifacts/public/companion/latest.json"
-	response, err := publicGet(ctx, client, at)
+	response, err := publicGet(ctx, client, at, key)
 	if err != nil {
 		return none, err
 	}
@@ -543,7 +544,7 @@ func (d docker) public(ctx context.Context, client *http.Client, say io.Writer, 
 	fmt.Fprintf(say, "downloading the companion %s (%s) from %s\n", image, mib(size), from)
 	limited, cancel := context.WithTimeout(ctx, downloadLimit)
 	defer cancel()
-	response, err = publicGet(limited, client, from)
+	response, err = publicGet(limited, client, from, key)
 	if err != nil {
 		return none, err
 	}
@@ -574,12 +575,15 @@ func (d docker) public(ctx context.Context, client *http.Client, say io.Writer, 
 	return c, nil
 }
 
-func publicGet(ctx context.Context, client *http.Client, at string) (*http.Response, error) {
+func publicGet(ctx context.Context, client *http.Client, at, key string) (*http.Response, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, at, nil)
 	if err != nil {
 		return nil, failure.Usagef("'%s' is not a usable public address.", safetext.Line(at))
 	}
-	response, err := client.Do(request)
+	if key != "" {
+		request.Header.Set(keyHeader, key)
+	}
+	response, err := keyed(client, key).Do(request)
 	if err != nil {
 		var wrapped *url.Error
 		if errors.As(err, &wrapped) {
@@ -592,6 +596,28 @@ func publicGet(ctx context.Context, client *http.Client, at string) (*http.Respo
 		return nil, failure.Failedf("GET %s answered HTTP %d.", at, response.StatusCode)
 	}
 	return response, nil
+}
+
+// keyed is the client for a request with the download key: a redirect keeps
+// the key only on the host it was sent to. Go would hand it to any other.
+func keyed(client *http.Client, key string) *http.Client {
+	if key == "" {
+		return client
+	}
+	own := *client
+	own.CheckRedirect = func(request *http.Request, via []*http.Request) error {
+		if !strings.EqualFold(request.URL.Host, via[0].URL.Host) || request.URL.Scheme != via[0].URL.Scheme {
+			request.Header.Del(keyHeader)
+		}
+		if client.CheckRedirect != nil {
+			return client.CheckRedirect(request, via)
+		}
+		if len(via) >= 10 {
+			return errors.New("stopped after 10 redirects")
+		}
+		return nil
+	}
+	return &own
 }
 
 func mib(n int64) string { return fmt.Sprintf("%.1f MiB", float64(n)/(1<<20)) }
