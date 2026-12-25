@@ -19,6 +19,7 @@ type piece struct {
 	replay bool    // raw was shown before: nobody waits for an answer to it
 	fresh  bool    // from here on it is another terminal, which begins empty
 	note   *string // for the heading, until the next fresh one
+	block  *string // why no message is typed into the prompt; empty when nothing the person did is in the way
 }
 
 // here is a terminal on this machine.

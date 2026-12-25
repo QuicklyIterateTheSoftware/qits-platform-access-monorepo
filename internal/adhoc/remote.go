@@ -212,6 +212,7 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 	// The daemon first sends what the terminal showed so far, cut off at its
 	// start. A change of the size makes the harness draw it anew.
 	r.size(socket, width, height-1)
+	r.frame(socket, map[string]any{"type": "watchPrompt"})
 	go func() {
 		pause(ctx, redrawAfter)
 		r.mu.Lock()
@@ -229,8 +230,27 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 		if kind == websocket.MessageText {
 			r.pass(ctx, piece{raw: text, replay: replay})
 			replay = false
+		} else if block, ok := promptBlock(text); ok {
+			r.pass(ctx, piece{block: &block})
 		}
 	}
+}
+
+// promptBlock reads the daemon's frame about the prompt (qits-5324).
+func promptBlock(raw []byte) (block string, ok bool) {
+	said, err := answer.Parse(raw)
+	if err != nil || said.Text("type") != "prompt" {
+		return "", false
+	}
+	return said.Text("blocked"), true
+}
+
+// freePrompt says that the prompt is empty and no menu is open.
+func (r *remote) freePrompt() {
+	r.mu.Lock()
+	socket := r.socket
+	r.mu.Unlock()
+	r.frame(socket, map[string]any{"type": "freePrompt"})
 }
 
 func (r *remote) frame(socket *websocket.Conn, message map[string]any) {

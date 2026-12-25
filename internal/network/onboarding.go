@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/term"
 	"qits.wohlben.eu/qits-integrations-golib/downloadkey"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/access"
@@ -149,10 +148,7 @@ func join(ctx context.Context, call *handwritten.Call) error {
 func (m machine) token() (string, error) {
 	given := cmp.Or(m.Text("token"), strings.TrimSpace(m.Platform.Env["QITS_ONBOARDING_TOKEN"]))
 	if file, ok := m.In.(*os.File); given == "" && m.Terminal && ok {
-		fmt.Fprint(m.Err, "Onboarding token (not shown as you type): ")
-		typed, _ := term.ReadPassword(int(file.Fd()))
-		fmt.Fprintln(m.Err)
-		given = strings.TrimSpace(string(typed))
+		given = strings.TrimSpace(askHidden(file, m.Err, "Onboarding token (not shown as you type): "))
 	}
 	switch {
 	case given == "":
