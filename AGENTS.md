@@ -131,6 +131,9 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 - **The update** replaces the file of `/proc/self/exe`. Installed versions, the Java ones
   too, run a downloaded file with `-V` and want exactly the version: do not change that, nor
   `update.json`.
+- **F12 of an ad-hoc agent** updates qits the same way, and becomes the new one by exec. All that ends with the
+  process must be over by then: the terminal is given back, `agents adhoc hold` runs, and no refresh of `t.json`
+  is on its way (`session.Store.Still`).
 - **An option that sends false** (`negate`, such as `--no-dry-run`) is a property with the positive name in
   the MCP server (`dry-run`), because the description is that of the field.
 - **To move a command from Go into a service's spec**, release the service first. Until then a refresh would
