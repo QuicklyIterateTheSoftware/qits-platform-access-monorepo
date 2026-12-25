@@ -85,5 +85,6 @@
   expiresAt        2026-01-01 00:00:00 UTC
 
   branch ticket/qits-123 is already LIVE.
+  No project is named, so every project counts.
   Matched already when declared: carry on, there is nothing to wait for.
 
