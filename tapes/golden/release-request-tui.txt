@@ -44,13 +44,15 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
 >  │ * --project           ▸                                                                                   │
+   │   --agent               (any)                                                                             │
    │   --last                (any)                                                                             │
    │   --limit               (any)                                                                             │
    │   --repository          (any)                                                                             │
    │   --state               (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
-  (3 more rows like this)
+   │                                                                                                           │
+   │                                                                                                           │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits release-request list
@@ -91,13 +93,15 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
 >  │ * --project           ▸ contract-00000001                                                                 │
+   │   --agent               (any)                                                                             │
    │   --last                (any)                                                                             │
    │   --limit               (any)                                                                             │
    │   --repository          (any)                                                                             │
    │   --state               (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
-  (3 more rows like this)
+   │                                                                                                           │
+   │                                                                                                           │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits release-request list --project contract-00000001
@@ -110,13 +114,15 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ release-request ▸ list ───────────────────────────────────────────────────────────────────────────────────┐
 >  │ * --project           ▸ contract-00000001                                                                 │
+   │   --agent               (any)                                                                             │
    │   --last                (any)                                                                             │
    │   --limit               (any)                                                                             │
    │   --repository          (any)                                                                             │
    │   --state               (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
-  (3 more rows like this)
+   │                                                                                                           │
+   │                                                                                                           │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits release-request list --project contract-00000001
