@@ -52,15 +52,26 @@ func (p *pending) says(step string) {
 	p.step, p.detail, p.since = step, "", time.Now()
 }
 
-// watch shows what the container does for the agent. The end stops that.
+// watch shows what the container does for the agent. The end stops that, and
+// returns only when the showing has stopped: it must not outlive the wait it
+// shows, or it would still read what the caller has changed by then.
 func (p *pending) watch(ctx context.Context, w *workspace, agent string) (shows *progress, end func()) {
 	shows = progressOn(nowhere{})
-	ctx, end = context.WithCancel(ctx)
+	ctx, cancel := context.WithCancel(ctx)
+	end = cancel
 	if p != nil {
 		p.mu.Lock()
 		p.shows = shows
 		p.mu.Unlock()
-		go w.showStart(ctx, shows, agent)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			w.showStart(ctx, shows, agent)
+		}()
+		end = func() {
+			cancel()
+			<-done
+		}
 	}
 	return shows, end
 }

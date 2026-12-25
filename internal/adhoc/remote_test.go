@@ -243,10 +243,9 @@ func TestARunInAWorkspace(t *testing.T) {
 	}
 
 	// The first one again, and it is the last.
-	before := len(b.inside.dials)
+	before, sized := b.dials(), b.sized()
 	three := opens("adhoc-one")
-	eventually(t, "the first agent again", func() bool { b.inside.mu.Lock(); defer b.inside.mu.Unlock(); return len(b.inside.dials) > before })
-	time.Sleep(50 * time.Millisecond)
+	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
 	p.types("Q")
 	if err := <-three; err != nil {
 		t.Error(err)

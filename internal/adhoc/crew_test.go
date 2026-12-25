@@ -12,6 +12,19 @@ func (b *bench) dials() int {
 	return len(b.inside.dials)
 }
 
+// sized counts the sizes that terminals sent. A client sends one only once it
+// holds its socket, so keys typed after a new one reach the agent.
+func (b *bench) sized() (n int) {
+	b.inside.mu.Lock()
+	defer b.inside.mu.Unlock()
+	for _, frame := range b.inside.frames {
+		if frame["type"] == "resize" {
+			n++
+		}
+	}
+	return n
+}
+
 func TestOneTerminalForSeveralAgents(t *testing.T) {
 	b := newBench(t, echo)
 	p := newPerson(t, b)
@@ -39,9 +52,9 @@ func TestOneTerminalForSeveralAgents(t *testing.T) {
 	// Back to the first one, which waits.
 	p.types("\x1b[13~")
 	eventually(t, "its state", func() bool { return p.sees("waits for you") })
-	before := b.dials()
+	before, sized := b.dials(), b.sized()
 	p.types("1")
-	eventually(t, "the first agent again", func() bool { return b.dials() > before })
+	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
 	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 of 2") })
 
 	// One that is stopped starts again.
@@ -88,9 +101,9 @@ func TestAnAgentThatCannotBeShown(t *testing.T) {
 	p.types("nobody-gets-this")
 	time.Sleep(50 * time.Millisecond)
 	b.cloud.do(func() { b.cloud.silent, b.cloud.problem = false, "" })
-	before := b.dials()
+	before, sized := b.dials(), b.sized()
 	p.types("1")
-	eventually(t, "the first agent again", func() bool { return b.dials() > before })
+	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
 	eventually(t, "its heading", func() bool { return p.sees("F3 agent 1 of 2") })
 	if strings.Contains(strings.Join(b.inside.data(), ""), "nobody") {
 		t.Error("an agent got the keys of the pending screen")
@@ -127,9 +140,9 @@ func TestThePendingScreen(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 
 	// Back to the first one meanwhile: the new one goes on.
-	before := b.dials()
+	before, sized := b.dials(), b.sized()
 	choose("1")
-	eventually(t, "the first agent again", func() bool { return b.dials() > before })
+	eventually(t, "the first agent again", func() bool { return b.dials() > before && b.sized() > sized })
 	p.types("for-one")
 	eventually(t, "its keys", func() bool { return strings.Contains(strings.Join(b.inside.data(), ""), "for-one") })
 	if strings.Contains(strings.Join(b.inside.data(), ""), "lost-keys") {
