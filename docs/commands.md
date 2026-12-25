@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 275 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 278 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 88 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 369 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 372 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -102,6 +102,16 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `projects refinements` | `GET /projects/api/projects/{projectId}/refinements` | - | none | no | - | read | generated | - |
 | `projects agent-capabilities` | `GET /projects/api/agent-capabilities` | - | none | no | table: models joined in one cell | read | generated | - |
 | `projects reconcile` | `POST /projects/api/projects/{projectId}/reconcile` | - | none | no | - | write | generated | - |
+
+## images
+
+A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readable by the project's signed-in readers only. `GET /projects/api/images/{id}/content` serves the bytes and makes no command of its own.
+
+| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
+|---|---|---|---|---|---|---|---|---|
+| `images add` | `POST /projects/api/projects/{projectId}/images` | - | JSON body (`dataBase64`, `label`); schema when empty | no | - | write | generated | - |
+| `images show` | `GET /projects/api/images/{id}` | - | none | no | - | read | generated | - |
+| `images delete` | `DELETE /projects/api/images/{id}` | - | none | no | - | write | generated | - |
 
 ## repositories
 

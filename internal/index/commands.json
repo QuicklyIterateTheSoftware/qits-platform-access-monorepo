@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-25T08:57:35Z",
+ "madeAt": "2026-12-25T10:26:34Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"9d90e6df227816c24f9e3c2711e93a535a784f45da1b2afcadabf562809f1b13\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"db2d005276f24adac5f7e147a137f5cb27ecd2ab2d322e480796b21fa2ac3ff3\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "etag": "\"3d834f5a9f740edc43f4b73ca4cef6dd51320a3580a50f973879c33f99975e09\"",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -566,16 +566,16 @@
      "command": "deployments requests auto-resolve",
      "summary": "Let a held deployment start by itself, once a release request is FINALIZED or a toggle has a stated value.",
      "notes": [
-      "Give either --when-request, or --when-toggle with --value. It replaces what the deployment waited for before. If it is met already, the deployment starts at once.",
+      "Give either --when-request, or --when-toggle with --value: neither or both is refused before anything is sent, with exit 2. --value is `on` or `off`; `true` and `false` are taken as well. It replaces what the deployment waited for before. If it is met already, the deployment starts at once.",
       "It blocks nothing. Starting the deployment by hand always works, with `qits deployments requests approve`, and so does `decline`. `qits deployments requests auto-resolve off` takes it back.",
       "A release request that was replaced is followed to the one that took its place.",
       "A toggle is read as \"everybody else\": the value it has for people whom no rule names. A USER rule does not apply, so switching a toggle on for some people starts nothing. STATIC and TIME rules apply.",
       "If it can never be met any more, because the release request was withdrawn or the toggle is gone, the deployment stays held, `state` is IMPOSSIBLE, `detail` says why, and an issue asks somebody to decide.",
-      "HTTP 400: neither or both were given, --value is missing or stands without a toggle, or there is no such release request or toggle. HTTP 404: no deployment request of that id. HTTP 409: it is not held any more, its version is no longer the application's newest release, the release request was withdrawn, or the two would wait for each other; the message says how. HTTP 503: qits-release or qits-toggles could not be asked. Each is exit 1, and nothing was changed."
+      "HTTP 400: --value is missing or stands without a toggle, or there is no such release request or toggle. HTTP 404: no deployment request of that id. HTTP 409: it is not held any more, its version is no longer the application's newest release, the release request was withdrawn, or the two would wait for each other; the message says how. HTTP 503: qits-release or qits-toggles could not be asked. Each is exit 1, and nothing was changed."
      ],
      "examples": [
       "qits deployments requests auto-resolve --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f --when-request qits-ci-rr-141",
-      "qits deployments requests auto-resolve --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f --when-toggle new-ui --value true"
+      "qits deployments requests auto-resolve --request 6f1c2d3e-4a5b-6c7d-8e9f-0a1b2c3d4e5f --when-toggle new-ui --value on"
      ],
      "operationId": "setAutoResolve",
      "method": "PUT",
@@ -1274,7 +1274,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1339,14 +1339,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"4d24e2e06e3fb2c3faa74cfc3f2826433fc0fc58069ff0d65675da327ec946aa\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"65722ef5e11802dee36173cd9a9ca40e5e3e379f8a98de8cd43479e6163cbf57\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "commands": [
     {
      "command": "events names",
@@ -1416,7 +1416,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"542377dc41dc1144095e45eea9ab2ec57f77cd04c8cf73a07766af2d318c2320\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2358,7 +2358,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"a185491e302a6a42bafff31362ab9f8a5a01f345dfa015708b7d84201487bd7e\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2558,7 +2558,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"d1b565d91323067751907954b37b36b1959df5576bd4ca2fedda9443b4ab330a\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3260,7 +3260,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3461,7 +3461,7 @@
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"543b7efa22aed16d49e160fa8b38c784451ea689adfa0bea230e8175c7e3c1cb\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
@@ -4337,7 +4337,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -4974,7 +4974,7 @@
    "service": "onboarding",
    "specVersion": "1",
    "etag": "\"904a08a0e82d8d27c80d25a7ff1ddbcac522d00c27e33bd0e761487405ffea33\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -5162,7 +5162,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -5370,8 +5370,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"bef8a4ab4c004ee5e0b054fa5206c31f65ba9da2f16c177cd366d2ddb2dba02b\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "etag": "\"d134511c8fdc84c1f4920263b74ca0438752dbae16d751dd3abe5462d13623d8\"",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -6036,6 +6036,157 @@
        "priority",
        "title",
        "updatedAt"
+      ]
+     }
+    },
+    {
+     "command": "images add",
+     "summary": "Upload an image to a project's image store, and print its URL and the Markdown line to paste into a comment or a page.",
+     "notes": [
+      "Reads the payload, {\"dataBase64\":\"...\",\"label\":\"...\"}, on stdin and sends it unchanged. dataBase64 is the image's bytes, base64 without line breaks; label is optional, one line, and becomes the Markdown line's alt text.",
+      "PNG, JPEG, GIF and WebP only, read from the bytes, never from a name; at most 5 MiB. SVG, text and anything else are refused.",
+      "With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema.",
+      "Refusals: 400 not an image of those types, 403 another project, 404 no such project, 413 larger than 5 MiB."
+     ],
+     "examples": [
+      "jq -n --arg d \"$(base64 -w0 shot.png)\" '{label:\"Login page\", dataBase64:$d}' | qits images add --project qits",
+      "qits images add --project qits </dev/null"
+     ],
+     "operationId": "addImage",
+     "method": "POST",
+     "path": "/projects/api/projects/{projectId}/images",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "projectId",
+       "in": "path",
+       "name": "projectId",
+       "options": [
+        "--project"
+       ],
+       "type": "string",
+       "description": "The project: its slug, its name or its id.",
+       "required": true,
+       "completes": "projects list"
+      }
+     ],
+     "stdin": "body",
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "bodySchema": {
+      "properties": {
+       "dataBase64": {
+        "description": "The image's bytes, standard base64: padding optional, no line breaks.",
+        "type": "string"
+       },
+       "label": {
+        "description": "One line; blank is none.",
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "dataBase64"
+      ],
+      "type": "object"
+     },
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "mimeType",
+       "size",
+       "url"
+      ]
+     }
+    },
+    {
+     "command": "images delete",
+     "summary": "Delete an image you uploaded to the image store, bytes and all.",
+     "notes": [
+      "Only its uploader and qits:admin delete an image.",
+      "A comment, dossier page or prompt that links the image shows it as missing from then on: nothing rewrites the links.",
+      "A browser that already fetched the image may keep its copy for up to five minutes, the time its content may be cached.",
+      "Refusals: 403 an image someone else uploaded, 404 no such image or one of another project."
+     ],
+     "examples": [
+      "qits images delete --id 0194f3c2-..."
+     ],
+     "operationId": "deleteImage",
+     "method": "DELETE",
+     "path": "/projects/api/images/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--id"
+       ],
+       "type": "string",
+       "description": "The image: its id.",
+       "required": true
+      }
+     ]
+    },
+    {
+     "command": "images show",
+     "summary": "Show one image of the image store: its id, type, size and URL, and the Markdown line that shows it.",
+     "notes": [
+      "-o json adds its project, label, path and when it was uploaded.",
+      "Refusals: 404 no such image, or one of another project."
+     ],
+     "examples": [
+      "qits images show --id 0194f3c2-...",
+      "qits images show --id 0194f3c2-... -o json"
+     ],
+     "operationId": "getImage",
+     "method": "GET",
+     "path": "/projects/api/images/{id}",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "id",
+       "in": "path",
+       "name": "id",
+       "options": [
+        "--id"
+       ],
+       "type": "string",
+       "description": "The image: its id.",
+       "required": true
+      }
+     ],
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "id",
+       "mimeType",
+       "size",
+       "url",
+       "markdown"
       ]
      }
     },
@@ -9095,7 +9246,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"2740e462e71cffec87a259e353464a3e75a23904d300d672244707e94380913d\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -9622,8 +9773,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"e520b98ce838171c61f821e425aad4f7635df82e39d3caeb24461db1ebbcbd0b\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "etag": "\"17cfdff1cb4ac1c35cc558c18dcca4442ea3b96b91b0f5742fe03754249a5f65\"",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -11439,14 +11590,16 @@
       "Without --limit a list of the whole project shows every open request but at most the 200 newest ended ones (FINALIZED, OBSOLETE, WITHDRAWN): --limit, or --repository, reads further.",
       "--state asks for other ones in both forms. The first column shows the request's id, <repository>-rr-<n>, which `join` and `withdraw` take. -o json also has its uuid (id); the commands take that too.",
       "-o json also has the soft feature freeze (featureFreeze): the counted branches, the threshold in force, and whether the request takes no more new branches.",
-      "--last lists each repository's last release request instead, one per repository, as the Components page shows it: its open request, else its newest released one. With --repository it shows that repository's alone. It takes no --state."
+      "--last lists each repository's last release request instead, one per repository, as the Components page shows it: its open request, else its newest released one. With --repository it shows that repository's alone. It takes no --state.",
+      "--agent lists the requests an agent takes part in: it opened or joined them, or added a branch. Every ended one is there too, with --state all."
      ],
      "examples": [
       "qits release-request --project qits list",
       "qits release-request --project qits list --state all --limit 20",
       "qits release-request --project qits --repository qits-ci-service list",
       "qits release-request --project qits --repository qits-ci-service list --state all -o json",
-      "qits release-request --project qits list --last"
+      "qits release-request --project qits list --last",
+      "qits release-request --project qits list --state all --agent 01a2aa21-3f3d-7a48-bf37-e1b4e16ad0f8"
      ],
      "operationId": "listProjectReleaseRequests",
      "method": "GET",
@@ -11459,6 +11612,16 @@
       "qits:system"
      ],
      "args": [
+      {
+       "key": "agent",
+       "in": "query",
+       "name": "agent",
+       "options": [
+        "--agent"
+       ],
+       "type": "string",
+       "description": "Only the requests this agent takes part in: it opened or joined them, or added a branch. The agent's id at qits-workspaces, or the name of one of the project's long-running agents. An agent that takes part in none, or that nobody knows, has an empty list. Not with last."
+      },
       {
        "key": "last",
        "in": "query",
@@ -11477,7 +11640,7 @@
         "--limit"
        ],
        "type": "integer",
-       "description": "At most this many requests, the first of the list's order. Left out: all, except that a list of the whole project (no repository) answers at most the 200 newest ended requests (FINALIZED, OBSOLETE, WITHDRAWN), and every open one.",
+       "description": "At most this many requests, the first of the list's order. Left out: all, except that a list of the whole project (no repository, no agent) answers at most the 200 newest ended requests (FINALIZED, OBSOLETE, WITHDRAWN), and every open one.",
        "minimum": 1,
        "maximum": 2147483647
       },
@@ -12637,14 +12800,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"3e21c2d19e9c40bc488753ab997b78c7de4c83f22037b1f0a4ef686781fb49d9\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "etag": "\"1e4ca12a7b6882ab14d4089e5de235c3efa6733a78d1de914120236b15246d0f\"",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -15585,8 +15748,8 @@
   {
    "service": "toggles",
    "specVersion": "0",
-   "etag": "\"5cf9aa8cca6ef2ce7eecdcbe3ee9b274b53c66d4eedb6c075d45cf9b54527142\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "etag": "\"6b9950ed9c51515896a16ae83c0de09e420ac9a1afed056482784c23773fee2e\"",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -15600,7 +15763,7 @@
    "commands": [
     {
      "command": "toggles list",
-     "summary": "List every declared toggle, sorted as the service answers: its slug, its declared default, its rules' version and how many rules it has, when a deployed consumer's pact last used it, and the removal ticket filed once none has for three days.",
+     "summary": "List every declared toggle, sorted as the service answers: its slug, its declared default, its rules' version and how many rules it has, when it was last used (a deployed consumer's pact reads it, or a held deployment waits for it), and the removal ticket filed once nothing has used it for three days.",
      "examples": [
       "qits toggles list",
       "qits toggles list -o json"
@@ -15769,7 +15932,7 @@
    "service": "workspaces",
    "specVersion": "0",
    "etag": "\"ad5a9e1318945187d83297772f3b011be50f7f43bd6f12f9ead437dd9fe8d9e4\"",
-   "madeAt": "2026-12-25T08:57:35Z",
+   "madeAt": "2026-12-25T10:26:34Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
