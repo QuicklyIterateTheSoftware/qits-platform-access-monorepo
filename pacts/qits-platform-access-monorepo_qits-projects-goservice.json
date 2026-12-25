@@ -5730,7 +5730,6 @@
           "content": {
             "refinements": [
               {
-                "deskStatus": "QUEUED",
                 "id": 1,
                 "label": "refining-export-invoices-as-csv",
                 "qualifiedId": "contract-00000001-1",
@@ -5755,14 +5754,6 @@
                   "match": "type",
                   "max": 1,
                   "min": 1
-                }
-              ]
-            },
-            "$.refinements[*].deskStatus": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
                 }
               ]
             },
@@ -15092,7 +15083,6 @@
         "body": {
           "content": {
             "refinement": {
-              "deskStatus": "QUEUED",
               "id": 1,
               "label": "refining-export-invoices-as-csv",
               "qualifiedId": "contract-00000001-1",
@@ -15109,14 +15099,6 @@
         },
         "matchingRules": {
           "body": {
-            "$.refinement.deskStatus": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
             "$.refinement.id": {
               "combine": "AND",
               "matchers": [
@@ -15210,7 +15192,6 @@
         "body": {
           "content": {
             "refinement": {
-              "deskStatus": "STOPPED",
               "id": 1,
               "label": "refining-export-invoices-as-csv",
               "qualifiedId": "contract-00000001-1",
@@ -15227,14 +15208,6 @@
         },
         "matchingRules": {
           "body": {
-            "$.refinement.deskStatus": {
-              "combine": "AND",
-              "matchers": [
-                {
-                  "match": "type"
-                }
-              ]
-            },
             "$.refinement.id": {
               "combine": "AND",
               "matchers": [

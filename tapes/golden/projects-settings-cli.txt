@@ -13,6 +13,6 @@
 ==== $ qits projects refinements --project contract-00000001 (exit 0)
   # a refinement room named by its work item
   $ qits projects refinements --project contract-00000001
-  QUALIFIED ID         LABEL                            RUNTIME STATUS  DESK STATUS  RUNTIME ERROR
-  contract-00000001-1  refining-export-invoices-as-csv  STARTING        QUEUED       -
+  QUALIFIED ID         LABEL                            RUNTIME STATUS  RUNTIME ERROR
+  contract-00000001-1  refining-export-invoices-as-csv  STARTING        -
 

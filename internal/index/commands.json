@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-25T14:03:43Z",
+ "madeAt": "2026-12-25T18:04:21Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"9d90e6df227816c24f9e3c2711e93a535a784f45da1b2afcadabf562809f1b13\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"625a6e26e953c28e6cca64d8c930d9cfc3e581d8cf2e0b424468053625a5bbb7\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "etag": "\"f58842b98d2bafb24f4bcfc9026bd8019cdd6917817aa11b3c7730b47f6f99d1\"",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -1211,7 +1211,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1276,14 +1276,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"65722ef5e11802dee36173cd9a9ca40e5e3e379f8a98de8cd43479e6163cbf57\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "commands": [
     {
      "command": "events names",
@@ -1353,7 +1353,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"542377dc41dc1144095e45eea9ab2ec57f77cd04c8cf73a07766af2d318c2320\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2295,7 +2295,7 @@
    "service": "idp",
    "specVersion": "2026.1209.162656",
    "etag": "\"a185491e302a6a42bafff31362ab9f8a5a01f345dfa015708b7d84201487bd7e\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2495,7 +2495,7 @@
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
    "etag": "\"d1b565d91323067751907954b37b36b1959df5576bd4ca2fedda9443b4ab330a\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3197,7 +3197,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3398,7 +3398,7 @@
    "service": "nodes",
    "specVersion": "0",
    "etag": "\"543b7efa22aed16d49e160fa8b38c784451ea689adfa0bea230e8175c7e3c1cb\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
@@ -4274,7 +4274,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -4911,7 +4911,7 @@
    "service": "onboarding",
    "specVersion": "1",
    "etag": "\"8e724389d2c99b5e6f823e270ef28c59cfc84459624841c98d8f7fabedf2e3e6\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -5099,7 +5099,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -5307,8 +5307,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"6d31faf157d1ac60b60b976b5d777c7c13a2833bd285083edd66e90001d876f4\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "etag": "\"1dfa3681394dc0f1cdd90e857344be1147db6cf032d057395469dbb78fbe0f71\"",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -6968,7 +6968,7 @@
     },
     {
      "command": "projects refinements",
-     "summary": "List a project's open refinement rooms, as the Refinement page does: the work item, its label, the room's status and its desk session's status.",
+     "summary": "List a project's open refinement rooms, as the Refinement page does: the work item, its label and the room's status.",
      "notes": [
       "`qits work --entity <item> refinement` acts on one room."
      ],
@@ -7006,7 +7006,6 @@
        "qualifiedId",
        "label",
        "runtimeStatus",
-       "deskStatus",
        "runtimeError"
       ]
      }
@@ -8360,7 +8359,6 @@
        "refinement.qualifiedId",
        "refinement.label",
        "refinement.runtimeStatus",
-       "refinement.deskStatus",
        "refinement.runtimeError"
       ]
      }
@@ -8537,7 +8535,6 @@
        "refinement.qualifiedId",
        "refinement.label",
        "refinement.runtimeStatus",
-       "refinement.deskStatus",
        "refinement.runtimeError"
       ]
      }
@@ -8546,7 +8543,7 @@
      "command": "work refinement start",
      "summary": "Start the agent session in an epic's or a ticket's refinement room, as the room's Start button does. A session that already runs is kept.",
      "notes": [
-      "Shows the room with its status and its desk status. An item with no open room is HTTP 404."
+      "Shows the room with its status. An item with no open room is HTTP 404."
      ],
      "examples": [
       "qits work --entity qits-100 refinement start",
@@ -8580,7 +8577,6 @@
        "refinement.qualifiedId",
        "refinement.label",
        "refinement.runtimeStatus",
-       "refinement.deskStatus",
        "refinement.runtimeError"
       ]
      }
@@ -8589,7 +8585,7 @@
      "command": "work refinement stop",
      "summary": "Stop the agent session in an epic's or a ticket's refinement room, as the room's Stop button does. The room and its designs stay.",
      "notes": [
-      "Shows the room with its status and its desk status. An item with no open room is HTTP 404."
+      "Shows the room with its status. An item with no open room is HTTP 404."
      ],
      "examples": [
       "qits work --entity qits-100 refinement stop"
@@ -8622,7 +8618,6 @@
        "refinement.qualifiedId",
        "refinement.label",
        "refinement.runtimeStatus",
-       "refinement.deskStatus",
        "refinement.runtimeError"
       ]
      }
@@ -9186,7 +9181,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"99f041115193ebb525dfec4ee26556f932775833cde55687d1868d074bce0c28\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -9713,8 +9708,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"3eb4e5e69d1def3141c314a37860238c3e6c60ec2705f27e23579261c1395af6\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "etag": "\"20fb04a4599ff1bef566abb769eac43f9b614e2e9243ed3e7d17292197fe2141\"",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -12121,9 +12116,12 @@
      "command": "release-request rerun",
      "summary": "Rerun one phase of a release request's pipeline.",
      "notes": [
-      "QA and PUBLISH re-fire that phase's CI run. DEPLOY redeploys the request's already-released version, the remedy for a deployment that got rolled back.",
+      "QA builds the fold again, and PUBLISH runs the publish phase again. DEPLOY has qits-deployments deploy the released version again after its deployment failed or was rolled back by its health check.",
+      "DEPLOY starts one new deployment, or none when one of this version is queued, under way, held for a manual start or live already: then that one decides. A release with a held deploy is held in qits-deployments again, unless an earlier deployment of the version was approved. While the deployment has no verdict yet, also when it was declined there, nothing changes (HTTP 200). With `-o json`, `request.release.deployDetail` says what the release waits for.",
+      "DEPLOY is refused (HTTP 409) when the repository released a later version since; when the request is finalized, withdrawn or superseded (to put an earlier version back, use `qits deployments rollback`); and when the image of the failed deployment is still missing in the registry: run `--phase PUBLISH` then, which publishes it and deploys again.",
       "PUBLISH on a FAILED request that has not released (its release commit or tag failed, for example after a platform fault) tries the release again at the same fold: no new request, and no withdraw. Running `rerun-step` on its failed `checkout/release commit` step does the same. The request goes back to READY; no version is stamped twice. The platform also retries such a request by itself.",
-      "Otherwise the request's own state does not change here: the result of the rerun arrives later, on the event bus, the same way the first run did. This command only asks for it and prints the request as it stands now, which still shows the previous run's outcome.",
+      "PUBLISH on a release whose artifacts are missing in the registry (its deployment failed with IMAGE_MISSING, for example) publishes them again from its tag, at the same version, and then deploys it again. HTTP 409 when nothing is missing, or when the repository released a later version since; 503 when qits-artifacts does not say what it holds.",
+      "This command only asks for the rerun and prints the request as it stands now; the result arrives later. A FAILED request whose publish or deploy phase runs again is RELEASED again meanwhile.",
       "--phase is QA, PUBLISH or DEPLOY, in any case; the platform refuses anything else (HTTP 400).",
       "404 means the platform knows no such release request.",
       "409 means the platform, or qits-ci for a QA or PUBLISH rerun, refuses to run that phase now; the message says why.",
@@ -12740,14 +12738,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
    "etag": "\"1e4ca12a7b6882ab14d4089e5de235c3efa6733a78d1de914120236b15246d0f\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -15689,7 +15687,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"6b9950ed9c51515896a16ae83c0de09e420ac9a1afed056482784c23773fee2e\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -15871,8 +15869,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"1c47b9e0df40fcc5e2c7e0180819fcd2755e2fb3ff24835d39bc82ca0904289c\"",
-   "madeAt": "2026-12-25T14:03:43Z",
+   "etag": "\"1a1c54e7abda4bace43da898a66caefad1d43b242376134f503c751c7ca5fd2a\"",
+   "madeAt": "2026-12-25T18:04:21Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
@@ -16959,7 +16957,7 @@
       "A request WITHDRAWN or OBSOLETE, or one that does not exist, can have no outcome.",
       "A wait that can never fire is refused (exit 1, HTTP 409 WAIT_BROKEN) and the message says why.",
       "Prefer `wait branch` for your own work: a request id goes stale when it refolds or is superseded.",
-      "Give the whole id, in the case `qits release-request list` shows, or the whole uuid.",
+      "Give the whole id, in the case `qits release-request list` shows, or the whole uuid, for which qits-release is asked the id.",
       "The holder is --agent or --desk. With neither it is the one the caller's token belongs to: an agent, a project's desk, or a project's long-running agent. Any other caller names one."
      ],
      "examples": [
@@ -16984,7 +16982,7 @@
        "name": "releaseRequest",
        "position": 1,
        "type": "string",
-       "description": "Wait on this release request's outcome, by its whole id (qits-ci-service-rr-12) or its whole uuid.",
+       "description": "Wait on this release request's outcome, by its whole id (qits-ci-service-rr-12). A whole uuid is replaced by that id, which qits-release is asked for.",
        "required": true,
        "label": "id"
       },

@@ -56,6 +56,5 @@
   refinement.qualifiedId    contract-00000001-1
   refinement.label          refining-export-invoices-as-csv
   refinement.runtimeStatus  STARTING
-  refinement.deskStatus     QUEUED
   refinement.runtimeError   -
 
