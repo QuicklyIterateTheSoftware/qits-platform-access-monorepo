@@ -25,12 +25,18 @@ func TestThePersonUnblocksThePrompt(t *testing.T) {
 	p := newPerson(t, b)
 	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
 	go func() { _ = start(t.Context(), b.call) }()
-	eventually(t, "the heading", func() bool { return p.sees("notifications blocked: F12") })
+	eventually(t, "the heading", func() bool { return p.sees("notifications blocked") })
 	if p.sees(`"blocked"`) {
 		t.Error("the frame is shown as output")
 	}
 	p.types("\x1b[24~")
 	eventually(t, "the entry", func() bool { return p.sees("Unblock notifications") })
+	p.types("\x1b[B")
+	eventually(t, "the entry to be marked", func() bool {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return strings.Contains(styles.ReplaceAllString(p.seen.String(), ""), "▸ Unblock notifications")
+	})
 	p.types("\r")
 	said := func(kind string) bool {
 		b.inside.mu.Lock()
@@ -69,8 +75,10 @@ func TestTheHeadingOfABlockedPrompt(t *testing.T) {
 	if !a.layBlock() || a.layBlock() {
 		t.Error("not new once")
 	}
-	shows("notifications blocked: F12", true)
+	shows("notifications blocked", true)
 	a.press(t.Context(), []token{{key: "f12"}})
+	shows("▸ Update the workspace", true) // as always
+	a.press(t.Context(), []token{{key: "down"}})
 	shows("▸ Unblock notifications", true)
 	shows("only choose this when the prompt is empty", true)
 	a.press(t.Context(), []token{{raw: []byte("\r"), key: "enter"}})
@@ -78,7 +86,7 @@ func TestTheHeadingOfABlockedPrompt(t *testing.T) {
 		t.Error("the list stays open")
 	}
 	a.head.unheard = true
-	shows("message waits: send a prompt, or F12 if it is empty", true)
+	shows("message waits: send a prompt", true)
 	a.block = "MENU"
 	a.layBlock()
 	a.press(t.Context(), []token{{key: "f12"}})

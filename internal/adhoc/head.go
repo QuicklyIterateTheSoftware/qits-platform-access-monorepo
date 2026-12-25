@@ -124,9 +124,6 @@ func (h *head) toggle(tile int) {
 	h.open, h.selected, h.top = tile, 0, 0
 	if tile == systemTile {
 		h.selected = max(0, slices.IndexFunc(h.system, func(e entry) bool { return e.act }))
-		if h.blocked && unblockLine < len(h.system) {
-			h.selected = unblockLine
-		}
 	}
 }
 
@@ -243,12 +240,10 @@ func (h *head) render(width, height int) []string {
 		}
 	}
 	switch {
-	case h.unheard && h.blocked:
-		right, tone = "● message waits: send a prompt, or F12 if it is empty ", red
 	case h.unheard:
 		right, tone = "● message waits: send a prompt ", red
 	case h.blocked:
-		right, tone = "● notifications blocked: F12 ", red
+		right, tone = "● notifications blocked ", red
 	}
 	if h.offline {
 		right = "platform not reachable "
