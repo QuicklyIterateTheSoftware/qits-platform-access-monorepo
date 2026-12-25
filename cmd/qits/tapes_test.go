@@ -50,6 +50,8 @@ var unrecorded = map[string]string{
 	"onboarding":             onTheMachine,
 	"offboarding":            onTheMachine,
 
+	"release-request report": "no released golden master of qits-release has a test report yet (qits-5225); internal/releases tests it",
+
 	"users register": "it calls without a token, which a tape's platform refuses; internal/users tests it",
 }
 

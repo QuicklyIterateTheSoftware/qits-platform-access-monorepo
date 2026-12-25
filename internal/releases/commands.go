@@ -6,8 +6,8 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 )
 
-// requestOfComments may be left out when --repository has one open request.
-var requestOfComments = index.Arg{Key: "request", Options: []string{"--request"}, Type: "string", Label: "id", Filled: true,
+// requestOrOpen may be left out when --repository has one open request.
+var requestOrOpen = index.Arg{Key: "request", Options: []string{"--request"}, Type: "string", Label: "id", Filled: true,
 	Completes: "release-request list", Description: "The request: its id as list shows it (qits-ci-service-rr-12), in any case, its uuid or the start of the uuid. Default, with --repository: the repository's one open request."}
 
 // Commands are the ones that stay written in Go; docs/commands.md says why.
@@ -33,7 +33,7 @@ var Commands = []handwritten.Command{
 				"Used wrongly (for example neither --repository nor --request), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
-				requestOfComments,
+				requestOrOpen,
 				{Key: "include-read", Options: []string{"--include-read"}, Type: "boolean",
 					Description: "List every thread with every comment, read or not. Default: only the threads with comments you have not read, and only those comments."},
 				resolve.ProjectArg,
@@ -72,7 +72,7 @@ var Commands = []handwritten.Command{
 					Description: "Reply to this thread (its id) instead of starting a new one."},
 				{Key: "anchor", Options: []string{"--anchor"}, Type: "string", Label: "path:start[:end]",
 					Description: "Anchor the new thread to these lines of a file: path:line or path:start:end. Only without --thread. Default: the request as a whole."},
-				requestOfComments,
+				requestOrOpen,
 				resolve.ProjectArg,
 				resolve.Optional(resolve.RepositoryArg),
 			},
@@ -114,6 +114,49 @@ var Commands = []handwritten.Command{
 		},
 		Reads: true,
 		Run:   step,
+	},
+	{
+		Command: index.Command{
+			Command: "release-request report",
+			Summary: "Show a release request's test report: its numbers, the change against the newest released version, and the tests that failed. --test prints one test whole, with its message, stack trace and output.",
+			Notes: []string{
+				"The report is the newest one a build of the request stored. OUTDATED says that it was made from another commit than the request's current one.",
+				"Failed tests are those that failed or ended with an error, each with the first line of its message. --tests lists every test, the failed ones first.",
+				"--test takes a position, as the lists show it, or a text: the exact name of one test, else a part of the suite or name of one, in any case. When several tests fit, it lists them with their positions and exits with 1. A newer report counts its tests anew.",
+				"Terminal control characters are taken out of every line.",
+				"The tests of an ended request are pruned after a while; the numbers stay.",
+				"-o json prints the service's answer: the numbers, with --tests the list, with --test the one test. For the failed tests as JSON: --status failed -o json.",
+				"Without --repository, --request is needed; with --repository and no --request it takes the repository's one open request.",
+			},
+			Examples: []string{
+				"qits release-request --project qits report --request qits-ci-service-rr-12",
+				"qits release-request --project qits --repository qits-ci-service report",
+				"qits release-request --project qits report --request qits-ci-service-rr-12 --test 3",
+				"qits release-request --project qits report --request qits-ci-service-rr-12 --test TestTick",
+				"qits release-request --project qits report --request qits-ci-service-rr-12 --tests --status skipped",
+				"qits release-request --project qits report --request qits-ci-service-rr-12 --text clock -o json",
+			},
+			ExitCodes: []string{
+				"Done, whether tests failed or not, and also when the request has no report or its tests were pruned.",
+				"--test found no test or several, the platform refused (for example a request it does not know, HTTP 404), or cannot be reached.",
+				"Used wrongly (for example neither --repository nor --request, or --test with --tests), not signed in, or the session ended.",
+			},
+			Args: []index.Arg{
+				requestOrOpen,
+				{Key: "test", Options: []string{"--test"}, Type: "string", Label: "position or text", Filled: true,
+					Description: "Print this one test whole: its position, its name, or a part of its suite or name."},
+				{Key: "tests", Options: []string{"--tests"}, Type: "boolean",
+					Description: "List every test in place of the report."},
+				{Key: "status", Options: []string{"--status"}, Type: "string", Enum: []any{"failed", "skipped", "passed"},
+					Description: "List only the tests that failed (or ended with an error), were skipped or passed. It works without --tests."},
+				{Key: "text", Options: []string{"--text"}, Type: "string", Label: "text",
+					Description: "List only the tests with this text in their suite or name, in any case. It works without --tests."},
+				resolve.ProjectArg,
+				resolve.Optional(resolve.RepositoryArg),
+			},
+		},
+		Reads: true,
+		Run:   report,
 	},
 	{
 		Command: index.Command{

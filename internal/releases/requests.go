@@ -1,5 +1,5 @@
 // Package releases is what `qits release-request` and `qits signing-keys` have
-// written in Go: a step with its log, the review threads, the key's export.
+// written in Go: a step with its log, the test report, the review threads, the key's export.
 package releases
 
 import (

@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 277 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 90 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 373 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 374 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -242,6 +242,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `release-request comments unresolve` | `PUT /release/api/repositories/{repoId}/release-requests/{requestId}/threads/{threadId}/resolved` | `--request` alone, or `--repository` alone: its only open request; fixed body value resolved=false | none | no | - | write | generated | as update |
 | `release-request steps` | `GET /release/api/projects/{projectId}/steps` | - | none | no | - | read | generated | the service takes the project's name, and the states in any case |
 | `release-request step` | `GET /release/api/projects/{projectId}/steps/{stepRunId}`; `GET /release/api/repositories/-/release-requests/-/steps/{stepRunId}/log` (repeated) | step id is positional; `--logs`, `--follow`; `--follow` excludes `-o json` | none | with `--logs`: a field log `{source, text, cut}` joined from all pages is added | table: more than plain columns; a failed step prints its last 20 lines; stderr note when that log cannot be read; `--follow` is refused in MCP | read | hand-written | reads log pages in a loop, polls and removes repeated lines with `--follow`, shows a tail that depends on the state |
+| `release-request report` | `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report`; `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report/tests` (failed tests, `--tests`, `--test` with a text); `GET /release/api/repositories/{repoId}/release-requests/{requestId}/test-report/tests/{position}` (`--test`) | `--request` alone, or `--repository` alone: its only open request; `--test` is a position or a text, and excludes `--tests`, `--status` and `--text` | none | no | table: more than plain columns; `--test` exits with 1 for no test, several tests or no report; read again once when a newer report came in between | read | hand-written | puts two answers together, compares the numbers, and finds one test by a text |
 | `release-request cancel-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/cancel` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
 | `release-request rerun-step` | `POST /release/api/repositories/{repoId}/release-requests/{requestId}/steps/{stepRunId}/rerun` | step id is positional; the repository and request are not named | none | no | - | write | generated | both are `-`: the step's own |
 | `release-request preparers` | `GET /release/api/preparers` | - | none | no | - | read | generated | no name in it |
