@@ -50,26 +50,22 @@
 ==== $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001 --logs (exit 0)
   # a mirrored release request whose build failed
   $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001 --logs
-  Step 322  build/npm test
-  queue            NEXT #1
-  waits for        Waiting: target lab has 4000 of 10000 MB free
-  state            LEASED
-  detail           Waiting: target lab has 4000 of 10000 MB free
-  request          csa-rr-3 FOLDED
-  repository       contract-suite-app
-  worktree         FOLD rel/csa-rr-3/fold (move 1)
-  job              332 fold in container
-  position         1
-  owner            archetype
-  commit           0000000000000000000000000000000000000001
-  target           lab
-  memory MB        0/6000 (held/asked)
-  queued           2026-01-01 00:00:00 UTC
-  took             ~5m00s usually
-  predicted start  2026-01-01 00:00:00 UTC
-  predicted end    2026-01-01 00:00:00 UTC
-  log              /release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000
-  -4000-8000-000000000023/steps/322/log
+  Step 104  build/npm test
+  queue       RUNNING
+  state       RUNNING
+  request     csa-rr-1 FOLDED
+  repository  contract-suite-app
+  worktree    FOLD rel/csa-rr-1/fold (move 2)
+  position    2
+  owner       archetype
+  commit      0000000000000000000000000000000000000001
+  target      lab
+  memory MB   2048/2048 (held/asked)
+  queued      2026-01-01 00:00:00 UTC
+  started     2026-01-01 00:00:00 UTC
+  took        35s so far
+  log         /release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000
+  -8000-000000000011/steps/104/log
 
   --- log of step 104 ---
   2026-01-01T00:00:00Z > npm test
