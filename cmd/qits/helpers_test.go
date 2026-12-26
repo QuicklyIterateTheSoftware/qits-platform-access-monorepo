@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/session"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit"
 )
 
@@ -184,7 +185,11 @@ func daemons(t *testing.T, first, second string) {
 		}
 		time.Sleep(400 * time.Millisecond)
 	}
-	os.Remove(w.config() + "/qits/t.json")
+	// Under the lock: a refresh on its way would write the file back, and the
+	// daemon would never wait for a login.
+	if err := (session.Store{Dir: w.config() + "/qits"}).Delete(); err != nil {
+		t.Fatal(err)
+	}
 	log.Wait(t, "waiting for `qits login`")
 	daemon.Process.Signal(syscall.SIGTERM)
 	if err := daemon.Wait(); err != nil {
