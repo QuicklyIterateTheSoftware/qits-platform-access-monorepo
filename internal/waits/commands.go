@@ -11,8 +11,8 @@ import (
 // holder are the options for whose wait it is.
 var holder = []index.Arg{
 	{Key: "agent", Options: []string{"--agent"}, Type: "string", Label: "id", Description: "The agent whose wait it is. Not with --desk. Default: QITS_AGENT_ID, unless QITS_DESK_PROJECT is set (on the MCP server, from the caller's token's agent claim)."},
-	{Key: "desk", Options: []string{"--desk"}, Type: "string", Label: "project", Completes: "projects list", Description: "The project whose desk's wait it is: its id, slug or name. Not with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token's project claim, when the token names no agent and is a desk's)."},
-	{Key: "work", Options: []string{"--work"}, Type: "string", Label: "item", Description: "The work item this wait is for, of the agent's project: its qualified id (qits-123) or its id. Lists and the turn that ends the wait name it. A project's long-running agent names one on every wait. Not for a desk."},
+	{Key: "desk", Options: []string{"--desk"}, Type: "string", Label: "project", Completes: "projects list", Description: "The project whose desk's wait it is: its id, slug or name. Not with --agent. Default: QITS_DESK_PROJECT (on the MCP server, from the caller's token, when it names no agent and is a desk's: its project claim, or without one the platform's own project)."},
+	{Key: "work", Options: []string{"--work"}, Type: "string", Label: "item", Description: "The work item this wait is for, of the agent's project, or of any for a long-running agent whose token names no project: its qualified id (qits-123) or its id. Lists and the turn that ends the wait name it. A project's long-running agent names one on every wait. Not for a desk."},
 }
 
 var declaration = []index.Arg{

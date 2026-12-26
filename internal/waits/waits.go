@@ -15,8 +15,8 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// owner is who the wait belongs to: an agent, a project's desk, or the project
-// agent that the token is, which no path names.
+// owner is who the wait belongs to: an agent, a project's desk, or the desk or
+// the project agent that the token is, which no path names.
 type owner struct {
 	path         string
 	projectAgent bool
@@ -24,6 +24,8 @@ type owner struct {
 }
 
 const noHolder = "No holder: give --agent <id> or --desk <project>, or --work <item> as a project's long-running agent. The harness sets QITS_AGENT_ID in an agent's environment and QITS_DESK_PROJECT in a project's kept front-desk session, and the MCP server sets either from the caller's token."
+
+const noDeskItem = "--work names the item an agent's wait is for; the wait of a project's desk is held for none. Leave out --work."
 
 // ownerOf is --agent or --desk, else the variables, else the project agent.
 func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
@@ -37,13 +39,20 @@ func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
 			return owner{}, err
 		}
 	case agent == "":
-		agent, desk = caller(call.Platform)
+		var ofToken bool
+		agent, desk, ofToken = caller(call.Platform)
+		if ofToken && work != "" {
+			return owner{}, failure.Usagef(noDeskItem)
+		}
+		if ofToken {
+			return owner{path: "/workspaces/api/waits"}, nil
+		}
 	}
 	switch {
 	case agent != "":
 		return owner{path: answer.Path("/workspaces/api/agents/{}/waits", agent), work: work}, nil
 	case desk != "" && work != "":
-		return owner{}, failure.Usagef("--work names the item an agent's wait is for; the wait of a project's desk is held for none. Leave out --work.")
+		return owner{}, failure.Usagef(noDeskItem)
 	case desk != "":
 		return owner{path: answer.Path("/workspaces/api/desks/{}/waits", desk)}, nil
 	}
@@ -55,15 +64,17 @@ func ownerOf(ctx context.Context, call *handwritten.Call) (owner, error) {
 var oneProject = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*$`)
 
 // caller is the agent or the desk's project that calls: from the environment of
-// its harness, or on the MCP server from its token.
-func caller(p *platform.Platform) (agent, desk string) {
+// its harness, or on the MCP server from its token. ofToken is a desk whose token
+// names no project (qits-5427): qits-workspaces knows whose waits those are, and
+// decides what the token may do with them.
+func caller(p *platform.Platform) (agent, desk string, ofToken bool) {
 	if p.Handed == "" {
 		// A desk is an agent of qits-workspaces too (qits-4851). Its waits are the
 		// desk's, as its token says on the MCP server.
 		if desk = strings.TrimSpace(p.Env["QITS_DESK_PROJECT"]); desk == "" {
 			agent = strings.TrimSpace(p.Env["QITS_AGENT_ID"])
 		}
-		return agent, desk
+		return agent, desk, false
 	}
 	claims := p.Claims()
 	uuid := func(name string) string {
@@ -74,15 +85,18 @@ func caller(p *platform.Platform) (agent, desk string) {
 	}
 	groups, _ := claims["groups"].([]any)
 	if agent = uuid("agent"); agent != "" {
-		return agent, ""
+		return agent, "", false
 	}
-	if slices.Contains([]any{"desk-session", "desk-delivery"}, claims["context_kind"]) || slices.Contains(groups, any("qits:desk-admin")) {
-		if project, _ := claims["project"].(string); oneProject.MatchString(project) {
-			return "", project
+	ofDesk := slices.Contains([]any{"desk-session", "desk-delivery"}, claims["context_kind"])
+	if ofDesk || slices.Contains(groups, any("qits:desk-admin")) {
+		project, isText := claims["project"].(string)
+		if oneProject.MatchString(project) {
+			return "", project, false
 		}
-		return "", ""
+		// Absent, null or blank is no claim; "*" and what is no text are one.
+		return "", "", ofDesk && (claims["project"] == nil || isText && strings.TrimSpace(project) == "")
 	}
-	return "", ""
+	return "", "", false
 }
 
 // declaring is ownerOf for a new wait, which a project agent holds for an item.

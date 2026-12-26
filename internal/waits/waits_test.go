@@ -90,6 +90,15 @@ func TestTheHolderOfAToken(t *testing.T) {
 		`{"project":"qits","context_kind":"desk-delivery"}`:                  "/workspaces/api/desks/qits/waits",
 		`{"project":"*","groups":["qits:desk-admin"]}`:                       project,
 		`{"project":"` + id + `","groups":["qits:agent"],"agent":"no uuid"}`: project,
+		// Without a project claim the service says whose waits a desk's are (qits-5427).
+		`{"context_kind":"desk-delivery","groups":["qits:agent","qits:desk","qits:desk-admin"]}`: "/workspaces/api/waits",
+		`{"context_kind":"desk-session","project":null}`:                                         "/workspaces/api/waits",
+		`{"context_kind":"desk-delivery","project":" "}`:                                         "/workspaces/api/waits",
+		`{"context_kind":"desk-delivery","agent":"` + id + `"}`:                                  "/workspaces/api/agents/" + id + "/waits",
+		`{"context_kind":"desk-delivery","project":"*"}`:                                         project,
+		`{"context_kind":"desk-delivery","project":[]}`:                                          project,
+		`{"context_kind":"project-agent","agent_id":"` + id + `"}`:                               project,
+		`{"groups":["qits:desk-admin"]}`:                                                         project,
 	} {
 		s := testkit.NewServices(t)
 		env := s.Env()
@@ -98,11 +107,16 @@ func TestTheHolderOfAToken(t *testing.T) {
 		p := &platform.Platform{Env: env, Err: &out, Handed: "x." + base64.RawURLEncoding.EncodeToString([]byte(claims)) + ".y"}
 		app := &cli.App{In: strings.NewReader(""), Out: &out, Err: &out, Platform: p, HandWritten: Commands, Store: &index.Store{Platform: p, Dir: t.TempDir()}}
 		line := []string{"wait", "--event", "X"}
-		if !strings.Contains(want, "/desks/") { // whose waits take no item
-			line = append(line, "--work", "qits-1")
+		item := append(slices.Clone(line), "--work", "qits-1")
+		if strings.Contains(want, "/desks/") || want == "/workspaces/api/waits" { // whose waits take no item
+			if code := app.Run(context.Background(), item); code != 2 || !strings.Contains(out.String(), "Leave out --work") || len(s.Asked()) != 0 {
+				t.Error(claims, code, out.String())
+			}
+		} else {
+			line = item
 		}
 		app.Run(context.Background(), line)
-		if asked := s.Asked(); !slices.ContainsFunc(asked, func(a string) bool { return strings.HasPrefix(a, "POST "+want) }) {
+		if asked := s.Asked(); !slices.ContainsFunc(asked, func(a string) bool { return strings.HasPrefix(a, "POST "+want+" ") }) {
 			t.Error(claims, asked)
 		}
 	}
@@ -120,7 +134,7 @@ func TestTheHolderInAHarness(t *testing.T) {
 		"a desk":              {map[string]string{"QITS_DESK_PROJECT": desk}, "/workspaces/api/desks/" + desk + "/waits"},
 		"a desk and an agent": {map[string]string{"QITS_DESK_PROJECT": desk, "QITS_AGENT_ID": agent}, "/workspaces/api/desks/" + desk + "/waits"},
 	} {
-		gotAgent, gotDesk := caller(&platform.Platform{Env: c.env})
+		gotAgent, gotDesk, _ := caller(&platform.Platform{Env: c.env})
 		got := "/workspaces/api/desks/" + gotDesk + "/waits"
 		if gotAgent != "" {
 			got = "/workspaces/api/agents/" + gotAgent + "/waits"
