@@ -11,3 +11,6 @@ state nodes, asked by an admin
 $ qits nodes update show
 state an update of the agents that has stopped, asked by an admin
 $ qits nodes update show
+state the resources of nodes, asked by an agent of the platform
+$ qits nodes resources
+$ qits nodes resources -o json | head -n 28

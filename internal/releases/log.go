@@ -134,7 +134,7 @@ func follow(ctx context.Context, r *run) error {
 	defer stop()
 	f := &follower{run: r}
 	r.print("", "--- following the log of step "+r.id+"; Ctrl-C stops ---")
-	state := r.step().Text("state")
+	state, count := r.step().Text("state"), tests(r.step())
 	for {
 		over := ended(r.step()) // asked before the log, so that none is missed
 		if err := f.drain(ctx); err != nil {
@@ -142,7 +142,7 @@ func follow(ctx context.Context, r *run) error {
 		}
 		if over {
 			exit := about("", ", exit ", r.step().Text("exitCode"))
-			r.print(fmt.Sprintf("--- step %s ended: %s%s, took %s ---", r.id, stepState(r.step()), exit, took(r.step())))
+			r.print(fmt.Sprintf("--- step %s ended: %s%s, took %s%s ---", r.id, stepState(r.step()), exit, took(r.step()), about("", ", ", tests(r.step()))))
 			return nil
 		}
 		select {
@@ -156,6 +156,10 @@ func follow(ctx context.Context, r *run) error {
 		if now := r.step().Text("state"); now != state && !ended(r.step()) {
 			r.print(fmt.Sprintf("--- step %s is %s%s ---", r.id, stepState(r.step()), about("", " on ", r.step().Text("targetName"))))
 			state = now
+		}
+		if now := tests(r.step()); now != "" && now != count && !ended(r.step()) {
+			r.print("--- " + now + " ---")
+			count = now
 		}
 	}
 }

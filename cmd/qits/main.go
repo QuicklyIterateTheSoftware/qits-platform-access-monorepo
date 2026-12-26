@@ -50,6 +50,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	platform.Version = version
 	env := platform.ProcessEnv()
 	var app *cli.App
 	commands := func() (*catalog.Command, error) { return app.Catalog() }

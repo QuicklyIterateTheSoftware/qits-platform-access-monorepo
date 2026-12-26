@@ -23,7 +23,7 @@ func shown(t *testing.T, width int, o index.Output, answer string) (string, stri
 		t.Fatal(err)
 	}
 	var out, errs strings.Builder
-	(&App{Out: &out, Err: &errs, Width: width}).show(o, v)
+	(&App{Out: &out, Err: &errs, Width: width}).show(o, "", v)
 	return out.String(), errs.String()
 }
 
@@ -73,6 +73,40 @@ func TestShow(t *testing.T) {
 		out, err := shown(t, c.width, c.output, c.answer)
 		if out != c.out || err != c.err {
 			t.Errorf("%s\n got %q %q\nwant %q %q", name, out, err, c.out, c.err)
+		}
+	}
+}
+
+// The service cannot name the test counts of release steps as a column.
+func TestTheTestCountsOfSteps(t *testing.T) {
+	const operation = "listProjectReleaseSteps"
+	for name, c := range map[string]struct {
+		width             int
+		columns           []string
+		operation, answer string
+		out               string
+	}{
+		"counted": {0, []string{"id", "state", "detail"}, operation,
+			`[{"id":1,"state":"RUNNING","tests":{"run":1812,"failed":2,"expected":4019}},{"id":2,"state":"FAILED","finishedAt":"x","tests":{"run":7,"failed":1,"expected":9}},{"id":3,"state":"QUEUED","tests":null}]`,
+			"ID  STATE    TESTS                   DETAIL\n1   RUNNING  1812 / ~4019, 2 failed  -\n2   FAILED   7 tests, 1 failed       -\n3   QUEUED   -                       -\n"},
+		"never cut": {52, []string{"id", "state", "detail"}, operation,
+			`[{"id":1,"state":"RUNNING","detail":"a long text that says why","tests":{"run":1812,"failed":2,"expected":4019}}]`,
+			"ID  STATE    TESTS                   DETAIL\n1   RUNNING  1812 / ~4019, 2 failed  a long text th…\n"},
+		"none counted":     {0, []string{"id", "state"}, operation, `[{"id":1,"state":"RUNNING","tests":null}]`, "ID  STATE\n1   RUNNING\n"},
+		"an older service": {0, []string{"id", "state"}, operation, `[{"id":1,"state":"RUNNING"}]`, "ID  STATE\n1   RUNNING\n"},
+		"another command":  {0, []string{"id"}, "other", `[{"id":1,"tests":{"run":1}}]`, "ID\n1\n"},
+		"named by the service": {0, []string{"id", "tests", "state"}, operation, `[{"id":1,"state":"RUNNING","tests":{"run":1}},{"id":2}]`,
+			"ID  TESTS   STATE\n1   1 test  RUNNING\n2   -       -\n"},
+		"without its neighbour": {0, []string{"id"}, operation, `[{"id":1,"tests":{"run":2}}]`, "ID  TESTS\n1   2 tests\n"},
+	} {
+		var out strings.Builder
+		var v any
+		if err := json.Unmarshal([]byte(c.answer), &v); err != nil {
+			t.Fatal(err)
+		}
+		(&App{Out: &out, Err: io.Discard, Width: c.width}).show(index.Output{Columns: c.columns}, c.operation, v)
+		if out.String() != c.out {
+			t.Errorf("%s\n got %q\nwant %q", name, out.String(), c.out)
 		}
 	}
 }

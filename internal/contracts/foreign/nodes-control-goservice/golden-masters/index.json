@@ -206,6 +206,50 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "putAgentResources",
+          "method": "PUT",
+          "path": "/nodes/api/agent/resources",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "memory": {
+              "totalBytes": 8331116544,
+              "availableBytes": 5368709120,
+              "usedBytes": 2962407424
+            },
+            "cpu": {
+              "cores": 4,
+              "busyPercent": 12.5
+            },
+            "fileSystems": [
+              {
+                "mountPoint": "/",
+                "sizeBytes": 250375106560,
+                "usedBytes": 98784247808,
+                "availableBytes": 138826170368
+              },
+              {
+                "mountPoint": "/boot/efi",
+                "sizeBytes": 535805952,
+                "usedBytes": 6418432,
+                "availableBytes": 529387520
+              }
+            ],
+            "unmeasurableMountPoints": [
+              "/home"
+            ]
+          },
+          "status": 401,
+          "file": "a-node-that-was-removed-asked-by-its-agent/putAgentResources.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -943,6 +987,50 @@
               }
             }
           ]
+        },
+        {
+          "operationId": "putAgentResources",
+          "method": "PUT",
+          "path": "/nodes/api/agent/resources",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "memory": {
+              "totalBytes": 8331116544,
+              "availableBytes": 5368709120,
+              "usedBytes": 2962407424
+            },
+            "cpu": {
+              "cores": 4,
+              "busyPercent": 12.5
+            },
+            "fileSystems": [
+              {
+                "mountPoint": "/",
+                "sizeBytes": 250375106560,
+                "usedBytes": 98784247808,
+                "availableBytes": 138826170368
+              },
+              {
+                "mountPoint": "/boot/efi",
+                "sizeBytes": 535805952,
+                "usedBytes": 6418432,
+                "availableBytes": 529387520
+              }
+            ],
+            "unmeasurableMountPoints": [
+              "/home"
+            ]
+          },
+          "status": 204,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -1446,6 +1534,19 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "listNodeResources",
+          "method": "GET",
+          "path": "/nodes/api/resources",
+          "status": 401,
+          "file": "nodes-asked-without-a-sign-in/listNodeResources.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -1794,6 +1895,22 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "listNodeResources",
+          "method": "GET",
+          "path": "/nodes/api/resources",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 403,
+          "file": null,
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -1941,6 +2058,36 @@
           "frozen": {
             "ids": [],
             "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "the resources of nodes, asked by an agent of the platform",
+      "slug": "the-resources-of-nodes-asked-by-an-agent-of-the-platform",
+      "params": {
+        "authorization": "Bearer contract-qits-agent"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listNodeResources",
+          "method": "GET",
+          "path": "/nodes/api/resources",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "the-resources-of-nodes-asked-by-an-agent-of-the-platform/listNodeResources.json",
+          "frozen": {
+            "ids": [
+              "$[*].nodeId"
+            ],
+            "instants": [
+              "$[*].receivedAt"
+            ],
             "strings": [],
             "listFilteredTo": null
           }
@@ -2518,6 +2665,50 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "putAgentResources",
+          "method": "PUT",
+          "path": "/nodes/api/agent/resources",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "memory": {
+              "totalBytes": 8331116544,
+              "availableBytes": 5368709120,
+              "usedBytes": 2962407424
+            },
+            "cpu": {
+              "cores": 4,
+              "busyPercent": 150
+            },
+            "fileSystems": [
+              {
+                "mountPoint": "/",
+                "sizeBytes": 250375106560,
+                "usedBytes": 98784247808,
+                "availableBytes": 138826170368
+              },
+              {
+                "mountPoint": "/boot/efi",
+                "sizeBytes": 535805952,
+                "usedBytes": 6418432,
+                "availableBytes": 529387520
+              }
+            ],
+            "unmeasurableMountPoints": [
+              "/home"
+            ]
+          },
+          "status": 400,
+          "file": "nodes-asked-by-the-agent-of-one-with-wrong-values/putAgentResources.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -2569,6 +2760,52 @@
           },
           "status": 401,
           "file": "nodes-asked-by-the-agent-of-one-whose-clock-is-ten-minutes-slow/putAgentReport.json",
+          "frozen": {
+            "ids": [],
+            "instants": [
+              "$.serverTime"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putAgentResources",
+          "method": "PUT",
+          "path": "/nodes/api/agent/resources",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "memory": {
+              "totalBytes": 8331116544,
+              "availableBytes": 5368709120,
+              "usedBytes": 2962407424
+            },
+            "cpu": {
+              "cores": 4,
+              "busyPercent": 12.5
+            },
+            "fileSystems": [
+              {
+                "mountPoint": "/",
+                "sizeBytes": 250375106560,
+                "usedBytes": 98784247808,
+                "availableBytes": 138826170368
+              },
+              {
+                "mountPoint": "/boot/efi",
+                "sizeBytes": 535805952,
+                "usedBytes": 6418432,
+                "availableBytes": 529387520
+              }
+            ],
+            "unmeasurableMountPoints": [
+              "/home"
+            ]
+          },
+          "status": 401,
+          "file": "nodes-asked-by-the-agent-of-one-whose-clock-is-ten-minutes-slow/putAgentResources.json",
           "frozen": {
             "ids": [],
             "instants": [
@@ -2632,6 +2869,50 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "putAgentResources",
+          "method": "PUT",
+          "path": "/nodes/api/agent/resources",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "memory": {
+              "totalBytes": 8331116544,
+              "availableBytes": 5368709120,
+              "usedBytes": 2962407424
+            },
+            "cpu": {
+              "cores": 4,
+              "busyPercent": 12.5
+            },
+            "fileSystems": [
+              {
+                "mountPoint": "/",
+                "sizeBytes": 250375106560,
+                "usedBytes": 98784247808,
+                "availableBytes": 138826170368
+              },
+              {
+                "mountPoint": "/boot/efi",
+                "sizeBytes": 535805952,
+                "usedBytes": 6418432,
+                "availableBytes": 529387520
+              }
+            ],
+            "unmeasurableMountPoints": [
+              "/home"
+            ]
+          },
+          "status": 401,
+          "file": "nodes-asked-by-the-agent-of-one-with-a-token-that-was-used/putAgentResources.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
         }
       ]
     },
@@ -2687,6 +2968,53 @@
             "Retry-After": "5"
           },
           "file": "nodes-asked-too-often-by-the-agent-of-one/putAgentReport.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "putAgentResources",
+          "method": "PUT",
+          "path": "/nodes/api/agent/resources",
+          "headers": {
+            "Nodes-Agent-Token": "{agentToken}"
+          },
+          "body": {
+            "memory": {
+              "totalBytes": 8331116544,
+              "availableBytes": 5368709120,
+              "usedBytes": 2962407424
+            },
+            "cpu": {
+              "cores": 4,
+              "busyPercent": 12.5
+            },
+            "fileSystems": [
+              {
+                "mountPoint": "/",
+                "sizeBytes": 250375106560,
+                "usedBytes": 98784247808,
+                "availableBytes": 138826170368
+              },
+              {
+                "mountPoint": "/boot/efi",
+                "sizeBytes": 535805952,
+                "usedBytes": 6418432,
+                "availableBytes": 529387520
+              }
+            ],
+            "unmeasurableMountPoints": [
+              "/home"
+            ]
+          },
+          "status": 429,
+          "responseHeaders": {
+            "Retry-After": "5"
+          },
+          "file": "nodes-asked-too-often-by-the-agent-of-one/putAgentResources.json",
           "frozen": {
             "ids": [],
             "instants": [],

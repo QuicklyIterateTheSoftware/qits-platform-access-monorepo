@@ -24,12 +24,14 @@ func Table(out io.Writer, width int, headings []string, rows [][]string) (hidden
 	all := append([][]string{headings}, rows...)
 	columns := make([]column, len(headings))
 	for i, heading := range headings {
-		c := column{heading: safetext.Cells(heading), time: true}
+		c := column{heading: safetext.Cells(heading), time: true, whole: true}
 		for _, row := range rows {
 			c.cells = max(c.cells, safetext.Cells(row[i]))
 			c.time = c.time && (row[i] == "-" || instant.MatchString(row[i]))
+			c.whole = c.whole && (row[i] == "-" || count.MatchString(row[i]))
 		}
 		c.time = c.time && c.cells > 1
+		c.whole = i == 0 || c.whole && c.cells > 1
 		columns[i] = c
 	}
 	widths := fit(columns, width)
@@ -46,6 +48,10 @@ func Table(out io.Writer, width int, headings []string, rows [][]string) (hidden
 	}
 	return headings[len(widths):]
 }
+
+// count is a test count as the package testcount writes it. It is never cut:
+// the failures stand at its end.
+var count = regexp.MustCompile(`^\d+( / ~\d+| tests?)(, \d+ failed)?$`)
 
 // instant is a time as Line writes it. It is cut to the minute, then to
 // the day.
@@ -74,6 +80,7 @@ func shorter(cell string, room int) string {
 type column struct {
 	heading, cells int
 	time           bool
+	whole          bool // is never cut
 }
 
 func (c column) full() int { return max(c.heading, c.cells) }
@@ -86,7 +93,7 @@ func Hidden(errs io.Writer, headings []string) {
 }
 
 // fit is the width of each column. The first one stays whole, because it is
-// what the next command asks for. What does not fit is taken from the long
+// what the next command asks for, and so does a test count. What does not fit is taken from the long
 // texts first, then from the times, then from the headings. When that is not
 // enough, the last columns are left out.
 func fit(columns []column, terminal int) []int {
@@ -110,7 +117,7 @@ func fit(columns []column, terminal int) []int {
 		for total > terminal {
 			widest := 0
 			for i := 1; i < len(widths); i++ {
-				if c := columns[i]; (step > 2 || c.time == times) && widths[i] > least(c) && (widest == 0 || widths[i] > widths[widest]) {
+				if c := columns[i]; !c.whole && (step > 2 || c.time == times) && widths[i] > least(c) && (widest == 0 || widths[i] > widths[widest]) {
 					widest = i
 				}
 			}

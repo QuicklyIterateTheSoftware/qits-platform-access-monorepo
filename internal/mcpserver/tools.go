@@ -126,8 +126,8 @@ func describe(c *index.Command) string {
 	if len(c.Examples) > 0 {
 		parts = append(parts, "Examples:\n  "+strings.Join(c.Examples, "\n  "))
 	}
-	if len(c.Notes) > 0 {
-		parts = append(parts, "- "+strings.Join(c.Notes, "\n- "))
+	if notes := command.OwnNotes(c); len(notes) > 0 {
+		parts = append(parts, "- "+strings.Join(notes, "\n- "))
 	}
 	if c.Stdin == "body" {
 		parts = append(parts, payloadHint)

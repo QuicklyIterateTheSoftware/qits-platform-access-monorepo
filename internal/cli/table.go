@@ -5,21 +5,23 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"unicode"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testcount"
 )
 
 // show writes the answer for people: its rows as a table or its fields one
 // per line, then its text.
-func (a *App) show(o index.Output, value any) {
+func (a *App) show(o index.Output, operation string, value any) {
 	empty := true
 	if len(o.Columns) > 0 {
 		data := at(value, o.Rows)
 		if rows, isList := data.([]any); isList && len(rows) > 0 {
-			a.table(o.Columns, rows)
+			a.table(o.Columns, operation, rows)
 			empty = false
 		} else if !isList && data != nil {
 			a.fields(o.Columns, data)
@@ -38,7 +40,7 @@ func (a *App) show(o index.Output, value any) {
 	}
 }
 
-func (a *App) table(columns []string, rows []any) {
+func (a *App) table(columns []string, operation string, rows []any) {
 	var headings []string
 	var lines [][]string
 	for _, column := range columns {
@@ -51,7 +53,37 @@ func (a *App) table(columns []string, rows []any) {
 		}
 		lines = append(lines, line)
 	}
+	if column, ok := testcount.ColumnOf(operation); ok {
+		headings = counted(column, columns, headings, rows, lines)
+	}
 	answer.Hidden(a.Err, answer.Table(a.Out, a.Width, headings, lines))
+}
+
+// counted puts the test counts of the rows into the table, if there are any,
+// and returns its headings. A service that names the column itself keeps its place.
+func counted(column testcount.Column, columns, headings []string, rows []any, lines [][]string) []string {
+	counts, any := make([]string, len(rows)), false
+	for i, row := range rows {
+		counts[i] = column.Cell(answer.Of(row))
+		any = any || counts[i] != ""
+	}
+	if i := slices.Index(columns, column.Path); i >= 0 {
+		for n := range lines {
+			lines[n][i] = answer.Dash(counts[n])
+		}
+		return headings
+	}
+	if !any {
+		return headings
+	}
+	at := slices.Index(columns, column.After) + 1
+	if at == 0 {
+		at = len(columns)
+	}
+	for n := range lines {
+		lines[n] = slices.Insert(lines[n], at, answer.Dash(counts[n]))
+	}
+	return slices.Insert(headings, at, testcount.Heading)
 }
 
 // fields are never cut: a long line wraps and stays readable.

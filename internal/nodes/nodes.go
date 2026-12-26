@@ -1,10 +1,16 @@
-// Package nodes has the command of `qits nodes` that is not generated: it
-// prints a secret.
+// Package nodes has the commands of `qits nodes` that are not generated: one
+// prints a secret, and the spec of the other asks for no command.
 package nodes
 
 import (
 	"context"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
 
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
@@ -13,7 +19,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// Commands is `nodes invite`.
+// Commands are `nodes invite` and `nodes resources`.
 var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: invite, Command: index.Command{
 	Command: "nodes invite",
 	Summary: "Print the line that joins the machine of a target to the network of the nodes: paste it there.",
@@ -35,7 +41,87 @@ var Commands = []handwritten.Command{{NoMCP: "it prints a one-time token", Run: 
 		{Key: "memory", In: "body", Name: "memoryLimitMb", Options: []string{"--memory"}, Type: "integer", Label: "MB", Minimum: new(64.0), Maximum: new(4096.0), Description: "The memory in MiB that the node's agent may use, from this join on. Default: what the node has, at first 128."},
 		{Key: "outside", In: "body", Name: "outside", Options: []string{"--outside"}, Type: "boolean", Description: "The machine has no way to the private network: the line joins at the public address."},
 	},
-}}}
+}}, operation.Command(platform.Nodes, index.Command{
+	Command: "nodes resources",
+	Summary: "Show the memory, the CPU and the file systems of every node, as its agent last measured them.",
+	Notes: []string{
+		"Each agent sends its values every 15 seconds. They are current for one minute, then out-of-date: the agent may be down, or not reach the service. AGE counts from when the service received them.",
+		"missing: the service received none since the node's last join, or the node has not joined. A - is a value that is not there, never zero.",
+		"MEM USED is the used and the total memory. Used is the total minus the available memory.",
+		"CPU BUSY is the busy share of all cores, and the number of cores.",
+		"One row for each file system of each node; the node's own values are the same in each of its rows. A file system counts when it can be written and is on a block device, once for each device.",
+		"On a WSL2 node the storage is that of its virtual disk: Windows may have less free.",
+		"A mount point with - for its sizes is one that the agent could not measure, because another mount covers it where the agent runs. -o json lists these in unmeasurableMountPoints.",
+		"-o json has the service's answer, with every size in bytes.",
+	},
+	Examples: []string{"qits nodes resources", "qits nodes resources -o json"},
+	Method:   "GET", Path: "/nodes/api/resources",
+	Roles: []string{"qits:admin", "qits:admin-agent", "qits:desk-admin", "qits:desk", "qits:agent"},
+}, nil, resources)}
+
+// resources is one table of all nodes: a row for each file system, and one for
+// a node that has none.
+func resources(call *handwritten.Call, v *answer.Value) {
+	var rows [][]string
+	for _, node := range v.Elements() {
+		of := []string{node.Cell("target"), node.Cell("state"), age(node), memory(node), cpu(node)}
+		row := func(cells ...string) { rows = append(rows, append(slices.Clone(of), cells...)) }
+		systems, unmeasurable := node.Items("fileSystems"), node.Texts("unmeasurableMountPoints")
+		for _, system := range systems {
+			row(system.Cell("mountPoint"), size(system, "usedBytes"), size(system, "sizeBytes"), size(system, "availableBytes"))
+		}
+		for _, mountPoint := range unmeasurable {
+			row(answer.Dash(answer.Line(mountPoint)), "-", "-", "-")
+		}
+		if len(systems)+len(unmeasurable) == 0 {
+			row("-", "-", "-", "-")
+		}
+	}
+	call.Table([]string{"NODE", "STATE", "AGE", "MEM USED", "CPU BUSY", "MOUNT", "USED", "SIZE", "AVAIL"}, rows)
+}
+
+// A value that is not there is "-", for a zero would say that it was measured.
+
+func size(v *answer.Value, path string) string {
+	if v.At(path).Null() {
+		return "-"
+	}
+	return operation.Bytes(v.Int(path))
+}
+
+func age(node *answer.Value) string {
+	if node.At("ageSeconds").Null() {
+		return "-"
+	}
+	return (time.Duration(node.Int("ageSeconds")) * time.Second).String()
+}
+
+// memory and cpu are one column each, so that the table has room for the file
+// systems.
+
+// memory is "2.8/7.8 GiB": used and total, the unit once when both have it.
+func memory(node *answer.Value) string {
+	if node.At("memory").Null() {
+		return "-"
+	}
+	used, total := size(node, "memory.usedBytes"), size(node, "memory.totalBytes")
+	if _, unit, found := strings.Cut(total, " "); found {
+		used = strings.TrimSuffix(used, " "+unit)
+	}
+	return used + "/" + total
+}
+
+// cpu is "12.5% of 4": the busy share and the number of cores.
+func cpu(node *answer.Value) string {
+	if node.At("cpu").Null() {
+		return "-"
+	}
+	busy := "-"
+	if percent, err := strconv.ParseFloat(node.Text("cpu.busyPercent"), 64); err == nil {
+		busy = fmt.Sprintf("%.1f%%", percent)
+	}
+	return busy + " of " + node.Cell("cpu.cores")
+}
 
 func invite(ctx context.Context, call *handwritten.Call) error {
 	made, err := operation.Ask(ctx, call, platform.Nodes)

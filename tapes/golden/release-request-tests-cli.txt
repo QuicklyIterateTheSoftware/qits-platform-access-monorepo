@@ -1,0 +1,69 @@
+==== $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a release request whose running build step counted failed tests
+  $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001
+  Step 104  build/npm test
+  queue       RUNNING
+  state       RUNNING
+  tests       1812 / ~4019, 2 failed
+  request     csa-rr-1 FOLDED
+  repository  contract-suite-app
+  worktree    FOLD rel/csa-rr-1/fold (move 2)
+  position    2
+  owner       archetype
+  commit      0000000000000000000000000000000000000001
+  target      lab
+  memory MB   2048/2048 (held/asked)
+  queued      2026-01-01 00:00:00 UTC
+  started     2026-01-01 00:00:00 UTC
+  took        35s so far
+  log         /release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000
+  -8000-000000000011/steps/104/log
+
+  Failed tests:
+    src/app/page.spec.ts > shows the count
+    qits.wohlben.eu/contract-suite/internal/server TestLease/a_waiting_lease_is_ended
+
+==== $ qits release-request list --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits release-request list --project 00000000-0000-4000-8000-000000000001
+  QUALIFIED ID  REPO NAME   STATE   NOW         TESTS                   PLACEMENT N…  QUEUE POSIT…  QUEUE PREDI…
+  csa-rr-1      contract-…  FOLDED  build/npm…  1812 / ~4019, 2 failed  lab           -             -
+  Not shown, for the terminal is too narrow: APPROVAL STATE, PRIORITY, VERSION.
+
+==== $ qits release-request steps --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a release request whose running build step counted a part of its tests
+  $ qits release-request steps --project 00000000-0000-4000-8000-000000000001
+  ID   REQUEST QU…  REPOSITORY  PHASE       STEP        STATE      TESTS         ATTEMPT  EXIT CODE  TARGET NAME
+  104  csa-rr-1     contract-…  build       npm test    RUNNING    1812 / ~4019  1        -          lab
+  105  csa-rr-1     contract-…  build       submit re…  QUEUED     -             1        -          -
+  103  csa-rr-1     contract-…  dependenc…  npm ci      SUCCEEDED  -             1        0          lab
+  102  csa-rr-1     contract-…  checkout    checkout    SUCCEEDED  -             1        0          lab
+  90   csa-rr-1     contract-…  checkout    checkout    SUCCEEDED  -             1        0          lab
+  Not shown, for the terminal is too narrow: MEMORY MB, STARTED AT, FINISHED AT, DETAIL.
+
+==== $ qits release-request list --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  $ qits release-request list --project 00000000-0000-4000-8000-000000000001
+  QUALIFIED ID  REPO NAME   STATE   NOW         TESTS         PLACEMENT…   QUEUE POSI…  QUEUE PRED…  APPROVAL S…
+  csa-rr-1      contract-…  FOLDED  build/npm…  1812 / ~4019  lab          -            -            -
+  Not shown, for the terminal is too narrow: PRIORITY, VERSION.
+
+==== $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001 (exit 0)
+  # a release request whose running build step counts the tests of its repository for the first time
+  $ qits release-request step 104 --project 00000000-0000-4000-8000-000000000001
+  Step 104  build/npm test
+  queue       RUNNING
+  state       RUNNING
+  tests       1812 tests
+  request     csa-rr-1 FOLDED
+  repository  contract-suite-app
+  worktree    FOLD rel/csa-rr-1/fold (move 2)
+  position    2
+  owner       archetype
+  commit      0000000000000000000000000000000000000001
+  target      lab
+  memory MB   2048/2048 (held/asked)
+  queued      2026-01-01 00:00:00 UTC
+  started     2026-01-01 00:00:00 UTC
+  took        35s so far
+  log         /release/api/repositories/00000000-0000-4000-8000-000000000002/release-requests/00000000-0000-4000
+  -8000-000000000011/steps/104/log
+

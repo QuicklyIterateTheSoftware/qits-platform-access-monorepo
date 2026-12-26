@@ -121,16 +121,23 @@ func TestOneRefreshAtATime(t *testing.T) {
 	}
 }
 
-// A program that takes the place of this process waits for a refresh: only its
-// answer has the new token.
-func TestStillWaitsForARefresh(t *testing.T) {
-	idp := testkit.NewIdp(t)
-	asked, answer := make(chan struct{}), make(chan struct{})
+// heldIdp is an idp that holds a refresh: asked closes when the request is there,
+// and the answer goes out once answer is closed.
+func heldIdp(t *testing.T) (idp *testkit.Idp, asked, answer chan struct{}) {
+	idp = testkit.NewIdp(t)
+	asked, answer = make(chan struct{}), make(chan struct{})
 	idp.Answer = func(w http.ResponseWriter, _ *http.Request) {
 		close(asked)
 		<-answer
 		fmt.Fprint(w, `{"access_token":"access-1","expires_in":900,"refresh_token":"refresh-1","refresh_expires_in":86400}`)
 	}
+	return idp, asked, answer
+}
+
+// A program that takes the place of this process waits for a refresh: only its
+// answer has the new token.
+func TestStillWaitsForARefresh(t *testing.T) {
+	idp, asked, answer := heldIdp(t)
 	home := testkit.SignIn(t, idp.URL+"/idp", -time.Minute, time.Hour)
 	go func() { _, _ = current(home) }()
 	<-asked
@@ -154,6 +161,36 @@ func TestStillWaitsForARefresh(t *testing.T) {
 	close(answer)
 	if got := <-found; got != "refresh-1" {
 		t.Error("the new token is not written:", got)
+	}
+}
+
+// A session that ends during a refresh stays ended: the refresh does not write
+// the file back.
+func TestDeleteWaitsForARefresh(t *testing.T) {
+	idp, asked, answer := heldIdp(t)
+	home := testkit.SignIn(t, idp.URL+"/idp", -time.Minute, time.Hour)
+	refreshed := make(chan Outcome, 1)
+	go func() {
+		refreshed <- storeAt(home).RefreshIfDue(context.Background(), http.DefaultClient, time.Now, Margin)
+	}()
+	<-asked
+	deleted := make(chan error, 1)
+	go func() { deleted <- storeAt(home).Delete() }()
+	select {
+	case err := <-deleted:
+		close(answer)
+		t.Fatal("it did not wait:", err)
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(answer)
+	if outcome := <-refreshed; outcome.State != Refreshed {
+		t.Error("not refreshed:", outcome.State, outcome.Why)
+	}
+	if err := <-deleted; err != nil {
+		t.Error(err)
+	}
+	if read, err := storeAt(home).Read(); read != nil || err != nil {
+		t.Error("a session is left:", read, err)
 	}
 }
 

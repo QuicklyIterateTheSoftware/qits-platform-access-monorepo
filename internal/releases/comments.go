@@ -16,8 +16,8 @@ import (
 // threadsPath is how the spec names it.
 const threadsPath = "/release/api/repositories/{repoId}/release-requests/{requestId}/threads"
 
-// requested is the path of the request's threads, and what the messages call
-// the request: the one of --request, else the only open one of --repository.
+// requested is a path below the request, and what the messages call the
+// request: the one of --request, else the only open one of --repository.
 func requested(call *handwritten.Call, below string, query ...string) (path, name string, err error) {
 	repository, request := call.Text("repository"), call.Text("request")
 	name = request
@@ -29,7 +29,7 @@ func requested(call *handwritten.Call, below string, query ...string) (path, nam
 	case request == "":
 		request, name = "open", "the open request of "+repository
 	}
-	return answer.Path("/release/api/repositories/{}/release-requests/{}/threads", repository, request) + below +
+	return answer.Path("/release/api/repositories/{}/release-requests/{}", repository, request) + below +
 		answer.Query(append(query, "project", call.Text("project"))...), clean(name), nil
 }
 
@@ -44,7 +44,7 @@ func payload(ctx context.Context, call *handwritten.Call, method, path string) (
 
 func comments(ctx context.Context, call *handwritten.Call) error {
 	all := call.On("include-read")
-	path, name, err := requested(call, "", "includeRead", strconv.FormatBool(all))
+	path, name, err := requested(call, "/threads", "includeRead", strconv.FormatBool(all))
 	if err != nil {
 		return err
 	}
@@ -119,9 +119,9 @@ func commentsCreate(ctx context.Context, call *handwritten.Call) error {
 			return err
 		}
 	}
-	spec, below := threadsPath, ""
+	spec, below := threadsPath, "/threads"
 	if thread != "" {
-		spec, below = threadsPath+"/{threadId}/comments", answer.Path("/{}/comments", thread)
+		spec, below = threadsPath+"/{threadId}/comments", answer.Path("/threads/{}/comments", thread)
 	}
 	sent, err := payload(ctx, call, http.MethodPost, spec)
 	if sent == nil {

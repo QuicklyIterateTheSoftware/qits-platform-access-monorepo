@@ -28,6 +28,20 @@ const (
 	refusalLimit  = 64 << 10
 )
 
+// Version is this program's; main sets it.
+var Version = "unknown"
+
+// named tells the services which qits asks, so that they can tell an old one.
+type named struct{ http.RoundTripper }
+
+func (n named) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Header.Get("User-Agent") == "" {
+		r = r.Clone(r.Context())
+		r.Header.Set("User-Agent", "qits/"+Version)
+	}
+	return n.RoundTripper.RoundTrip(r)
+}
+
 // Platform is one caller's view of the platform.
 type Platform struct {
 	Env Env
@@ -70,7 +84,7 @@ func (p *Platform) client(answer time.Duration) *http.Client {
 	if p.companion != nil {
 		transport.Proxy = p.companion.choose
 	}
-	return &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error {
+	return &http.Client{Transport: named{transport}, CheckRedirect: func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}}
 }
