@@ -291,7 +291,7 @@ func (a *agent) put(raw []byte) {
 // keyed takes a token that is for the harness.
 func (a *agent) keyed(ctx context.Context, raw []byte) {
 	switch {
-	case a.crew == nil || a.crew.term == nil || a.term != terminal(a.crew.term): // on this machine it reads the clipboard itself
+	case a.crew == nil || a.crew.term == nil || a.term != terminal(a.crew.term): // no agent of a workspace is shown
 		a.put(raw)
 	case a.pasting:
 		a.waited = append(a.waited, raw)

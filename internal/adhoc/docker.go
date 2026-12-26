@@ -31,9 +31,6 @@ type engine struct {
 	secrets []string // never in an error
 }
 
-// withoutDocker is the way on without a container.
-const withoutDocker = "Or run the agent directly on this machine, without a workspace: `qits agents adhoc new --no-workspace`."
-
 const (
 	engineLimit = time.Minute
 	stopSeconds = 15
@@ -56,7 +53,7 @@ func missing(err error) bool {
 // engineOf is the Docker that the docker command uses, if it runs here.
 func engineOf(ctx context.Context, env platform.Env) (*engine, error) {
 	if program.Find(env, "docker") == "" {
-		return nil, failure.Failedf("There is no docker on the PATH. An ad-hoc agent runs in a container: install Docker. %s", withoutDocker)
+		return nil, failure.Failedf("There is no docker on the PATH. An ad-hoc agent runs in a container: install Docker.")
 	}
 	address := env["DOCKER_HOST"]
 	if address == "" {
@@ -70,14 +67,14 @@ func engineOf(ctx context.Context, env platform.Env) (*engine, error) {
 	}
 	socket, ok := strings.CutPrefix(address, "unix://")
 	if !ok {
-		return nil, failure.Failedf("Docker is at %s, not on this machine. An ad-hoc agent needs the Docker of this machine. %s", safetext.Line(address), withoutDocker)
+		return nil, failure.Failedf("Docker is at %s, not on this machine. An ad-hoc agent needs the Docker of this machine.", safetext.Line(address))
 	}
 	e := &engine{socket: socket, client: &http.Client{Transport: &http.Transport{DisableKeepAlives: true,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, "unix", socket)
 		}}}}
 	if err := e.call(ctx, http.MethodGet, "/version", nil, nil); err != nil {
-		return nil, failure.Failedf("Docker does not answer: %v. Start Docker. %s", err, withoutDocker)
+		return nil, failure.Failedf("Docker does not answer: %v. Start Docker.", err)
 	}
 	return e, nil
 }

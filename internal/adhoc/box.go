@@ -57,10 +57,14 @@ func (g glyph) shown() string {
 func (g glyph) cells() int { return safetext.Cells(g.shown()) }
 
 // clean leaves out what a terminal could take for a key or a command, and what
-// the person would not see. The joiners make emoji and some scripts.
+// the person would not see. The joiners and U+FE0E/F make emoji and some scripts.
 func clean(text string) string {
 	return strings.Map(func(r rune) rune {
-		if r != '\n' && r != '\t' && unicode.IsControl(r) || r != '\u200c' && r != '\u200d' && unicode.Is(unicode.Cf, r) {
+		switch r {
+		case '\n', '\t', '\u200c', '\u200d', '\ufe0e', '\ufe0f':
+			return r
+		}
+		if unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Variation_Selector, unicode.Other_Default_Ignorable_Code_Point) {
 			return -1
 		}
 		return r

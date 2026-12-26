@@ -457,7 +457,7 @@ func (w *workspace) way(ctx context.Context, s *spec) (string, error) {
 			return companion, err
 		}
 	}
-	return "", failure.Failedf("A container on this machine does not reach the platform (%s), neither by itself nor through the network-access companion. Run `qits network-access up`. %s", at.Host, withoutDocker)
+	return "", failure.Failedf("A container on this machine does not reach the platform (%s), neither by itself nor through the network-access companion. Run `qits network-access up`.", at.Host)
 }
 
 // companion is its address on Docker's own network, or "". The port that it

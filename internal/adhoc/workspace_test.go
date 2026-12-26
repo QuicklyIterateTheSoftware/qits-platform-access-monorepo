@@ -159,7 +159,7 @@ func TestTheWayThroughTheCompanion(t *testing.T) {
 		}
 		b.docker.probe = func([]string) int { return 6 }
 	})
-	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "network-access up") || !strings.Contains(err.Error(), "--no-workspace") {
+	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "network-access up") {
 		t.Error(err)
 	}
 }
@@ -429,7 +429,7 @@ func TestDockerIsMissing(t *testing.T) {
 		"elsewhere": {env["PATH"], "ssh://box", "not on this machine"},
 	} {
 		env["PATH"], env["DOCKER_HOST"] = c.path, c.host
-		if _, err := engineOf(t.Context(), env); err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "--no-workspace") {
+		if _, err := engineOf(t.Context(), env); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Error(name, err)
 		}
 	}

@@ -294,7 +294,7 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 	at.Command = command
 	shown, leave := context.WithCancel(ctx)
 	defer leave()
-	a := &agent{call: call, in: in, out: out, source: from, placed: true, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: newCrew(shown, l)}
+	a := &agent{call: call, in: in, out: out, source: from, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: newCrew(shown, l)}
 	if made && at.Harness != "" {
 		a.crew.lastHarness = at.Harness
 	}
@@ -304,7 +304,7 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 		a.goesOn, a.goesOnUntil = w.id, time.Now().Add(goOnWithin)
 	}
 	a.turn(opened{at: at, site: w, source: from})
-	if err := a.show(shown, nil); err != nil {
+	if err := a.show(shown); err != nil {
 		return err
 	}
 	leave()
@@ -538,5 +538,5 @@ func titled(at placed) session {
 	if len(at.Work) > 0 {
 		title += " · " + strings.Join(at.Work, " · ")
 	}
-	return session{id: at.ID, title: title, folder: where, used: at.Used, placed: &at}
+	return session{title, where, at}
 }

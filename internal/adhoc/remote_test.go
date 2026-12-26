@@ -418,9 +418,6 @@ func TestHowItIsCalled(t *testing.T) {
 		want   string
 	}{
 		{map[string]any{"name": "Bad"}, "no name for an agent"},
-		{map[string]any{"claude": []any{"--model"}}, "--no-workspace only"},
-		{map[string]any{"noWorkspace": true, "memory": "4g"}, "do not go with"},
-		{map[string]any{"noWorkspace": true, "admin": true}, "--admin do not go with --no-workspace"},
 		{map[string]any{"memory": "much"}, "--memory"},
 		{map[string]any{"memory": "100m"}, "at least 512 MB"},
 		{map[string]any{}, "interactive terminal"},

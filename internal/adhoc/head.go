@@ -31,7 +31,6 @@ type head struct {
 	offline    bool
 	note       string  // in place of all other news
 	login      string  // what is wrong with Claude's login
-	waiting    int     // notices the harness has not had
 	unheard    bool    // a message waits until the person sends their prompt
 	blocked    bool    // the next message would wait, for what the person did at the prompt
 	old        string  // that the workspace's daemon is outdated, and what comes of it
@@ -228,9 +227,6 @@ func (h *head) render(width, height int) []string {
 		}
 	}
 	right, tone := "", faint
-	if h.waiting > 0 {
-		right = fmt.Sprintf("● %d for the agent ", h.waiting)
-	}
 	if h.old != "" {
 		right = "● " + h.old + " "
 		if safetext.Cells(right) > width-line.used-1 { // the versions give way
