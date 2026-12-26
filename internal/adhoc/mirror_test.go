@@ -94,7 +94,7 @@ func TestANewWorkspaceIsLinkedFromTheMirror(t *testing.T) {
 	b.docker.do(func() { delete(b.docker.boxes, mirrorBox) })
 	helped := len(b.docker.helped)
 	again := b.workspace(t, "ws-7", "l2")
-	if err := again.up(t.Context(), b.call, 0); err != nil || len(b.docker.helped) != helped || !b.has(files+"/base/qits/work") {
+	if err := again.up(t.Context(), b.call, 0); err != nil || has(b.docker.helped[helped:], "-fill") || !b.has(files+"/base/qits/work") {
 		t.Error(err, b.docker.helped)
 	}
 	if here, err := again.here(t.Context()); !here || err != nil {
@@ -269,5 +269,114 @@ func TestASubmoduleThatTheMirrorLacks(t *testing.T) {
 	w := b.workspace(t, "ws-7", "l1")
 	if err := w.up(t.Context(), b.call, 0); err != nil || !strings.Contains(b.errs.String(), "does not hold p1/a") {
 		t.Error(err, b.errs)
+	}
+}
+
+// The directory went, for example with the virtual machine of Docker Desktop.
+func TestFilesThatAreGone(t *testing.T) {
+	const files = "/srv/qits/workspaces/ws-7"
+	for name, volumeToo := range map[string]bool{"the directory": false, "its volume too": true} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t, nobody)
+			b.moved(t)
+			w := b.workspace(t, "ws-7", "l1")
+			if err := w.up(t.Context(), b.call, 0); err != nil {
+				t.Fatal(err)
+			}
+			w.away(t.Context())
+			if err := os.RemoveAll(b.host(files)); err != nil {
+				t.Fatal(err)
+			}
+			if volumeToo {
+				b.docker.do(func() { delete(b.docker.volumes, w.filesVolume()); delete(b.docker.named, w.filesVolume()) })
+			}
+			for _, lease := range []string{"l2", "l3"} { // it does not forget
+				err := b.workspace(t, "ws-7", lease).up(t.Context(), b.call, 0)
+				if err == nil || !strings.Contains(err.Error(), "not pushed is lost") || !strings.Contains(err.Error(), "--refill") || !strings.Contains(err.Error(), "remove <agent> --force") || b.has(files) {
+					t.Fatal(err)
+				}
+			}
+			// Without a mirror a wish for new files changes nothing.
+			b.docker.do(func() { delete(b.docker.boxes, mirrorBox) })
+			again := b.workspace(t, "ws-7", "l4")
+			again.refill = true
+			if err := again.up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "no git mirror") {
+				t.Error(err)
+			}
+			b.docker.do(b.docker.mirror)
+			if err := b.workspace(t, "ws-7", "l5").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "--refill") {
+				t.Error("it is filled anew without a word", err)
+			}
+			last := b.workspace(t, "ws-7", "l6")
+			last.refill = true
+			if err := last.up(t.Context(), b.call, 0); err != nil || !b.has(files+"/base/qits/.git") || b.docker.named[w.filesVolume()] != files || !strings.Contains(b.errs.String(), "are gone from this machine") {
+				t.Error(err, b.errs)
+			}
+			if last.refill {
+				t.Error("the next loss would not be said")
+			}
+			if err := os.RemoveAll(b.host(files)); err != nil {
+				t.Fatal(err)
+			}
+			if err := last.clear(t.Context()); err != nil || len(b.docker.volumes) != 0 {
+				t.Error("it cannot be removed", err)
+			}
+		})
+	}
+}
+
+// A volume that was pruned is made again, also without a mirror.
+func TestOnlyTheVolumeIsGone(t *testing.T) {
+	b := newBench(t, nobody)
+	b.moved(t)
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.up(t.Context(), b.call, 0); err != nil {
+		t.Fatal(err)
+	}
+	w.away(t.Context())
+	b.docker.do(func() {
+		delete(b.docker.volumes, w.filesVolume())
+		delete(b.docker.named, w.filesVolume())
+		delete(b.docker.boxes, mirrorBox)
+	})
+	if err := b.workspace(t, "ws-7", "l2").up(t.Context(), b.call, 0); err != nil || b.docker.named[w.filesVolume()] != "/srv/qits/workspaces/ws-7" {
+		t.Error(err, b.docker.named)
+	}
+}
+
+func TestRestoreWithNewFiles(t *testing.T) {
+	b := newBench(t, nobody)
+	newPerson(t, b)
+	b.line(map[string]any{"refill": true})
+	l, err := localOf(t.Context(), b.call, "")
+	if err != nil || !l.refill {
+		t.Fatal(err)
+	}
+	b.moved(t)
+	if l.store, err = storeOf(b.call.Platform.Env); err != nil {
+		t.Fatal(err)
+	}
+	w := b.workspace(t, "ws-7", "l1")
+	if err := w.keep(kept{Filled: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := l.place(t.Context(), placed{ID: "a", Workspace: "ws-7", Lease: "l1"}); err != nil || !b.has("/srv/qits/workspaces/ws-7/base") {
+		t.Error(err)
+	}
+}
+
+func TestAnotherFillingTakesLong(t *testing.T) {
+	for _, exits := range [][]int{{4}, {4, 4}} {
+		b := newBench(t, nobody)
+		b.moved(t)
+		b.docker.exits = exits
+		w := b.workspace(t, "ws-7", "l1")
+		err := w.up(t.Context(), b.call, 0)
+		if !strings.Contains(b.errs.String(), "Waiting once more") {
+			t.Error(b.errs)
+		}
+		if one := len(exits) == 1; one && err != nil || !one && (err == nil || !strings.Contains(err.Error(), "another workspace is being filled")) {
+			t.Error(exits, err)
+		}
 	}
 }

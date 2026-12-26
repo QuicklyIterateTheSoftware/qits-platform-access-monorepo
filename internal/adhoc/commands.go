@@ -120,6 +120,7 @@ var Commands = []handwritten.Command{
 				memoryArg,
 				dockerArg,
 				kvmArg,
+				{Key: "refill", Options: []string{"--refill"}, Type: "boolean", Description: "When the files of the agent's workspace are gone from this machine, begin with new ones. Work that was not pushed is lost then. Files that are still there stay."},
 				{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Only the agents that ran directly on this machine."},
 				{Key: "update", Options: []string{"--update"}, Type: "boolean", Hidden: true}, // F12 begins with qits itself
 			},

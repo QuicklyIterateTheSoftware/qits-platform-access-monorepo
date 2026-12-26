@@ -34,6 +34,9 @@ const (
 	helperLimit = 5 * time.Minute
 	fillMemory  = 2 << 30
 
+	// fillWaited is the exit code of a filling that waited in vain for another one.
+	fillWaited = 4
+
 	// The exit codes of lookScript.
 	lookLacks = 3
 	lookOld   = 4
@@ -200,45 +203,73 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	failed := func(what any) error {
 		return failure.Failedf("Cannot prepare the files of workspace %s: %v", w.id, what)
 	}
+	refill := w.refill
+	w.refill = false // a later start asks again
 	there, path, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
 		return failed(err)
 	}
-	if there {
-		if path == "" {
-			return nil
+	if there && path == "" {
+		return nil
+	}
+	if there || w.about().Filled { // the volume may be gone, and the directory still there
+		_, _, err := w.engine.asRoot(ctx, w.name+"-look", s.image, []any{directory("", workspacefill.Directory(w.id), "/files", true)}, "true")
+		switch {
+		case err == nil:
+			return w.filled(ctx, s.image, there)
+		case !errors.Is(err, errNoDirectory):
+			return failed(err)
+		case !refill:
+			return failure.Failedf("The files of workspace %s are no longer on this machine: %s is gone. Work in it that was not pushed is lost, for all agents of the workspace. Nothing was started. You can go on in two ways:\n"+
+				"  - `qits agents adhoc restore <agent> --refill` starts the workspace with new checkouts.\n"+
+				"  - `qits agents adhoc remove <agent> --force` deletes the agent, and the workspace with its last one.", w.id, workspacefill.Directory(w.id))
 		}
-		return w.keepFiller(s.image)
+		call.Warn("The files of workspace %s are gone from this machine, so it gets new ones. Work that was not pushed is lost.", w.id)
 	}
 	projects, err := w.engine.mirrored(ctx, w.lease.p)
 	if err != nil {
 		return err
 	}
+	if there { // it names the directory that is gone
+		if err := w.engine.call(ctx, http.MethodDelete, "/volumes/"+w.filesVolume(), nil, nil); err != nil && !missing(err) {
+			return failed(err)
+		}
+	}
 	if projects == nil { // Docker makes the volume with the container
+		if err := w.keepFiller("", false); err != nil {
+			return err
+		}
 		call.Warn("The git mirror of this machine is of an older runner, so the workspace gets its repositories from the platform. That takes longer.")
 		return nil
 	}
-	path = workspacefill.Directory(w.id)
 	command, err := workspacefill.Command(w.id, s.env["QITS_WORKSPACE_DAEMON_GIT_BASE_URL"], projects)
 	if err != nil {
 		return failed(err)
 	}
-	if err := w.keepFiller(s.image); err != nil { // first, so that clear finds what a broken filling leaves
+	if err := w.keepFiller(s.image, false); err != nil { // first, so that clear finds what a broken filling leaves
 		return err
 	}
 	call.Warn("Linking the repositories from the git mirror of this machine.")
 	var exit int
 	var said string
-	if err := w.alive(ctx, func() (err error) {
-		exit, said, err = w.engine.asRoot(ctx, w.name+"-fill", s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
-		return err
-	}); err != nil {
-		return failed(err)
+	for try := 1; ; try++ {
+		if err := w.alive(ctx, func() (err error) {
+			exit, said, err = w.engine.asRoot(ctx, w.name+"-fill", s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
+			return err
+		}); err != nil {
+			return failed(err)
+		}
+		if exit != fillWaited || try == 2 {
+			break
+		}
+		call.Warn("Another workspace is being filled on this machine. Waiting once more.")
 	}
 	switch exit {
 	case 0:
 	case workspacefill.NotInMirror:
 		return errMirrorFills
+	case fillWaited:
+		return failure.Failedf("Workspace %s did not start: another workspace is being filled on this machine, and that takes long. Try again in a few minutes.", w.id)
 	default:
 		return failed(safetext.Line(said))
 	}
@@ -247,17 +278,25 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 			call.Warn("%s. The workspace gets it from the platform.", safetext.Line(strings.TrimSpace(line)))
 		}
 	}
-	// Last: a volume that is there has its files.
-	if err := w.engine.call(ctx, http.MethodPost, "/volumes/create", map[string]any{"Name": w.filesVolume(), "Driver": "local", "DriverOpts": bound(path),
+	return w.filled(ctx, s.image, false)
+}
+
+// filled keeps that the directory is complete, and makes the volume that names
+// it, unless it is there.
+func (w *workspace) filled(ctx context.Context, image string, there bool) error {
+	if err := w.keepFiller(image, true); err != nil || there {
+		return err
+	}
+	if err := w.engine.call(ctx, http.MethodPost, "/volumes/create", map[string]any{"Name": w.filesVolume(), "Driver": "local", "DriverOpts": bound(workspacefill.Directory(w.id)),
 		"Labels": map[string]string{labelWorkspace: w.id}}, nil); err != nil {
-		return failed(err)
+		return failure.Failedf("Cannot prepare the files of workspace %s: %v", w.id, err)
 	}
 	return nil
 }
 
-func (w *workspace) keepFiller(image string) error {
+func (w *workspace) keepFiller(image string, filled bool) error {
 	a := w.about()
-	a.Filler = image
+	a.Filler, a.Filled = image, filled
 	if err := w.keep(a); err != nil {
 		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
 	}

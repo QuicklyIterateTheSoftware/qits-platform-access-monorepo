@@ -62,6 +62,7 @@ type workspace struct {
 	uid, gid int
 	daemon   daemon
 	has      extras
+	refill   bool // the person knows that the files are gone, and wants new ones
 
 	// For the replacement of an outdated daemon; nil replaces nothing.
 	call *handwritten.Call
@@ -83,6 +84,8 @@ type kept struct {
 	// Filler is the image that can work on the workspace's directory; "" when
 	// the files are in a volume of Docker's own.
 	Filler string `json:"filler,omitempty"`
+	// Filled says that the directory was complete once: if it is gone, so is work.
+	Filled bool `json:"filled,omitempty"`
 
 	// The platform was asked for the next lease. Whoever holds the workspace
 	// when this one ends goes on with that: the terminal that asked may be closed.
@@ -281,7 +284,7 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	}
 	s.limit(memory)
 	w.has = w.has.and(before.extras)
-	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: memory, Filler: before.Filler}); err != nil {
+	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: memory, Filler: before.Filler, Filled: before.Filled}); err != nil {
 		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
 	}
 	if err := w.launch(ctx, call, s); err != nil {
@@ -339,7 +342,7 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 		return refused(err)
 	}
 	before := w.about()
-	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: before.Memory, Filler: before.Filler}
+	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: before.Memory, Filler: before.Filler, Filled: before.Filled}
 	if known, err := w.engine.exists(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
 		return refused(err)
 	} else if !known {

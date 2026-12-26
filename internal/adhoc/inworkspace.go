@@ -29,10 +29,11 @@ type local struct {
 	memory int64
 	asked  extras
 	wide   bool // the platform's own agents too
+	refill bool // of the workspace that is opened first
 }
 
 func localOf(ctx context.Context, call *handwritten.Call, s store) (*local, error) {
-	l := &local{call: call, store: s, all: service{call.Platform}, asked: extras{Docker: call.On("docker"), Kvm: call.On("kvm")}, wide: true}
+	l := &local{call: call, store: s, all: service{call.Platform}, asked: extras{Docker: call.On("docker"), Kvm: call.On("kvm")}, wide: true, refill: call.On("refill")}
 	if text := call.Text("memory"); text != "" {
 		var err error
 		if l.memory, err = size(text); err != nil {
@@ -227,6 +228,7 @@ func (l *local) place(ctx context.Context, at placed) (*workspace, placed, error
 			if err != nil {
 				return nil, at, err
 			}
+			w.refill = l.refill
 			if err = w.up(ctx, l.call, l.memory); !errors.Is(err, errAgain) {
 				return w, at, err
 			}

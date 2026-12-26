@@ -61,6 +61,7 @@ type docker struct {
 	host    string            // the file system of the machine that Docker runs on
 	named   map[string]string // the directory that a volume names
 	helped  []string          // the containers that ran as root
+	exits   []int             // of the next fillings, which then do nothing
 }
 
 func newDocker(t *testing.T) (*docker, string) {
@@ -119,11 +120,15 @@ func (d *docker) help(name string, b *box) string {
 	for i := range words {
 		words[i] = strings.NewReplacer(swap...).Replace(words[i])
 	}
+	d.helped = append(d.helped, name)
+	if strings.HasSuffix(name, "-fill") && len(d.exits) > 0 {
+		b.exit, d.exits = d.exits[0], d.exits[1:]
+		return ""
+	}
 	command := exec.Command(words[0], words[1:]...)
 	command.Env = append(os.Environ(), fmt.Sprintf("QITS_FILL_OWNER=%d:%d", os.Getuid(), os.Getgid()))
 	said, _ := command.CombinedOutput()
 	b.said, b.exit = string(said), command.ProcessState.ExitCode()
-	d.helped = append(d.helped, name)
 	return ""
 }
 
