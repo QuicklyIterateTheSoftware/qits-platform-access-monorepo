@@ -109,6 +109,14 @@ allowed:
     why: a 204 has no body, so nothing is printed
     ticket: qits-4393
   - command: work list
+    is: 'request: Go .*GET /projects/api/work\?.*, Java .*'
+    why: --assigned-to-me lists what the agent holds in every project
+    ticket: qits-5428
+  - command: work details
+    is: 'request: Go .* \+ GET /projects/api/projects( \+ GET /projects/api/projects/\S+/work\?supersededBy=\S+)*, Java .*'
+    why: an item of any project can name this one as its supersededBy, so each project is asked
+    ticket: qits-5428
+  - command: work list
     is: '(help: only Java has --entity=|mcp: only Java has entity: string|mcp: only (Go|Java) has outcome: string.*)'
     why: the group's --entity did nothing; Go's schema names the allowed outcomes
     ticket: qits-4393

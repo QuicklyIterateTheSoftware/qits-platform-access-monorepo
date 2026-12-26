@@ -5308,8 +5308,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"b25fd6a35d0f6c56d291917ca2cf50a948cb86af61343af6ca6f123a3abe4bc7\"",
-   "madeAt": "2026-12-26T12:00:22Z",
+   "etag": "\"4f6300f4efd41a57d87ae415c61efd56217672a7c373cb7125638be590daa018\"",
+   "madeAt": "2026-12-26T22:56:00Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -5341,8 +5341,8 @@
       "A pitch names the repository, route and screenshot of the freeze it was drawn over, its kind (DATA, NO_DATA, PENDING or ERROR), viewport (PHONE, TABLET or DESKTOP), color scheme (LIGHT, DARK, or none) and the freeze's manifest version. Versions are never rewritten: each change is a new one.",
       "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
       "--pitch is the pitch's id, as list and create print it.",
-      "Reading takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:agent or qits:system. An agent reads only in its own project; the platform's delivery desk in every one.",
-      "Only a named agent creates a pitch, in its own project, and only the pitch's agent adds a version; everybody else is refused (HTTP 403), an admin included. The pitch's agent, qits:admin, qits:admin-agent or qits:desk-admin may archive it.",
+      "Reading takes qits:admin, qits:admin-agent, qits:desk-admin, qits:desk, qits:agent or qits:system. An agent reads only in the project its token names, or in every one when it names none; the platform's delivery desk in every one.",
+      "Only a named agent creates a pitch, in the project its token names, or in every one when it names none, and only the pitch's agent adds a version; everybody else is refused (HTTP 403), an admin included. The pitch's agent, qits:admin, qits:admin-agent or qits:desk-admin may archive it.",
       "The HTML is not cleaned by the service: show it only in a sandboxed frame with no scripts."
      ]
     },
@@ -5368,12 +5368,12 @@
      "notes": [
       "list shows a project's items, details shows one with its comments and children, create files one, update edits its fields, replace writes its whole state, transition reshapes it into another archetype, status moves it along its lifecycle, block and unblock flag that its phase cannot go on, rank moves it above or below a sibling, delete removes it, dispatch puts an agent on it, and comment writes to its thread.",
       "An epic's or a ticket's dossier (dossier), its refinement room itself (refinement: open, show, discard) and the HTML designs of a refinement (design) are here too.",
-      "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. It can also need a release request ({\"releaseRequest\":\"qits-ci-service-rr-12\"}, met at FINALIZED), a branch ({\"repository\":\"qits-ci-service\",\"branch\":\"ticket/qits-12\"}, met when it is live) and a date ({\"at\":\"2026-12-25T11:34:00Z\"}, with its zone, met when it has passed). A request or a branch may be of another project; name a branch's with \"project\". An item whose needs are not all met is not dispatched from REFINED or READY_FOR_DEV. Its holder is told when the last one is met. A need whose request was withdrawn or whose branch was dropped can no longer be met: it is shown so, the holder and the desk are told, and it still holds the item. create and update write the whole list, like tags.",
+      "An item can need other items: \"needs\" names each one and the status it must reach, such as qits-1897 at VERIFIED. It can also need a release request ({\"releaseRequest\":\"qits-ci-service-rr-12\"}, met at FINALIZED), a branch ({\"repository\":\"qits-ci-service\",\"branch\":\"ticket/qits-12\"}, met when it is live) and a date ({\"at\":\"2026-12-25T11:34:00Z\"}, with its zone, met when it has passed). An item, a request or a branch may be of another project; name a branch's with \"project\". An item whose needs are not all met is not dispatched from REFINED or READY_FOR_DEV. Its holder is told when the last one is met. A need whose request was withdrawn or whose branch was dropped can no longer be met: it is shown so, the holder and the desk are told, and it still holds the item. create and update write the whole list, like tags.",
       "A write reads its payload, a JSON document, on stdin. With nothing on stdin (a terminal, or empty) it sends nothing and prints the payload's JSON schema instead.",
       "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. `status` names the moves open from where an item stands.",
       "--entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
-      "Reading takes qits:admin or qits:agent; so does writing. An agent writes only in its own project.",
-      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. While the project qits sets front_desk.delivery.start_refined, the platform's delivery desk may do it too, on an item of any project. A project agent may do it on an item of its project assigned to it while its own project sets that. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. Any other agent credential is refused (HTTP 409).",
+      "Reading takes qits:admin or qits:agent; so does writing. An agent writes only in the project its token names. One whose token names no project comments and creates in every project, and changes only the items it holds: those assigned to it and what is below them. It takes an epic or a ticket that nobody holds with a patch that states only the assignee, itself.",
+      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. While the project qits sets front_desk.delivery.start_refined, the platform's delivery desk may do it too, on an item of any project. A project agent may do it on an item of its project assigned to it while its own project sets that; one whose token names no project on an item of any project assigned to it while the item's project sets that. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name, or, when its token names no project, on one of any project. Any other agent credential is refused (HTTP 409).",
       "An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: `qits work list --project <project> --archetype ISSUE --status OPEN`. Comment with `qits work comment create`."
      ]
     },
@@ -5400,7 +5400,7 @@
       "The item's description is the short form: an epic's is the pitch, a ticket's is what refinement concluded. The dossier is what the implementer builds from, a page per part: what changes and how it works, with paths, names, exact values, examples and figures.",
       "--page is a page's slug (as list shows it) or its id.",
       "Nobody accepts a write: a page is live the moment it lands. An epic's dossier is writable while the epic is REPORTED; a ticket's at every status.",
-      "Reading and writing take qits:admin or qits:agent; an agent writes only in its own project."
+      "Reading and writing take qits:admin or qits:agent; an agent writes only in the project its token names, or, when it names none, on the items it holds."
      ]
     },
     "work refinement": {
@@ -5619,7 +5619,7 @@
         "type": "string"
        },
        "enabledBy": {
-        "description": "The one idea of the same project enabling this one, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); it must not itself be enabled by another.",
+        "description": "The one idea of the same project enabling this one, by its id or its logical id (<project slug>-i-<n>); it must not itself be enabled by another.",
         "type": "string"
        },
        "project": {
@@ -5944,7 +5944,7 @@
         ]
        },
        "enabledBy": {
-        "description": "The enabling idea, by its id or its logical id (\u003cproject slug\u003e-i-\u003cn\u003e); null clears it.",
+        "description": "The enabling idea, by its id or its logical id (<project slug>-i-<n>); null clears it.",
         "type": [
          "string",
          "null"
@@ -6259,7 +6259,7 @@
       "Reads the payload, a JSON object, on stdin and sends it unchanged: {\"project\", \"repository\", \"route\", \"screenshot\", \"kind\", \"viewport\", \"colorScheme\"?, \"manifestVersion\", \"title\", \"note\"?, \"html\", \"versionNote\"?}.",
       "\"project\" is the project's slug, name or id and \"repository\" the repository's id or name; \"route\", \"screenshot\" (the file in the freeze's manifest), \"kind\", \"viewport\", \"colorScheme\" and \"manifestVersion\" are the freeze's. \"html\" is a complete HTML document with inline styles and no scripts; \"versionNote\" says what version 1 is.",
       "The command prints the pitch, its id first.",
-      "Only a named agent may create a pitch, in its own project; it becomes the pitch's owner.",
+      "Only a named agent may create a pitch, in the project its token names, or in every one when it names none; it becomes the pitch's owner.",
       "With nothing on stdin (a terminal, or empty) it sends nothing, prints the payload's JSON schema with the required fields named, and exits with 0.",
       "Refusals: 400 a field it does not take or an empty html, 403 a caller that is not a named agent of the project, 404 a project or repository it does not know, 413 html too large."
      ],
@@ -7319,7 +7319,7 @@
      "command": "work delete",
      "summary": "Delete a work item, its children and their comment threads. The audit log keeps them.",
      "notes": [
-      "An agent may delete a feature or a task of its own project while the epic is REPORTED; deleting an epic or a ticket takes qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk.",
+      "An agent may delete a feature or a task of its own project, or one it holds when its token names no project, while the epic is REPORTED; deleting an epic or a ticket takes qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk.",
       "Refusals: 403 an epic or a ticket for an agent, or another project, 404 an item it does not know, 409 a feature or a task of an epic past REPORTED, or an issue (move it to OBSOLETE instead)."
      ],
      "examples": [
@@ -8691,7 +8691,7 @@
         "type": "string"
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent of the project; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. The present holder restated is never refused.",
         "type": "string"
        },
        "assigneeId": {
@@ -8711,7 +8711,7 @@
         "type": "string"
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -8980,7 +8980,7 @@
      "bodyType": "application/merge-patch+json",
      "bodyRequired": true,
      "bodySchema": {
-      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity \u003cid\u003e` shows the item's type, and `qits work schema --archetype \u003ctype\u003e --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
+      "description": "A JSON merge patch (RFC 7396) of one work item. The fields differ for each type: `qits work details --entity <id>` shows the item's type, and `qits work schema --archetype <type> --for update` its fields. An absent property is left as it is; an explicit null clears it. At least one property must be named. status, archetype, membership, supersededBy and blocked are refused with the API that moves them; slug and createdBy are server-owned; any other property is refused as unknown. A property the entity's archetype has no slot for is refused (impetus on an epic).",
       "properties": {
        "acceptanceCriteria": {
         "description": "An epic's or ticket's acceptance criteria, the whole list in order; null or an empty list clears them. Each item is one line of Markdown: not blank, no line break, at most one '.', and fewer than 20 whitespace characters. Editable at REFINED (outside an epic's scope freeze); from READY_FOR_DEV on a changed list is a 409, and restating the same list passes.",
@@ -8993,7 +8993,7 @@
         ]
        },
        "assignee": {
-        "description": "Who holds an epic or a ticket: the name of a user or of a live agent of the project; user:\u003cname\u003e or agent:\u003cname\u003e where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
+        "description": "Who holds an epic or a ticket: the name of a user or of a live agent, of the item's project first and else of any; user:<name> or agent:<name> where both have the name. Null or blank clears the assignee. The present holder restated is never refused.",
         "type": [
          "string",
          "null"
@@ -9035,7 +9035,7 @@
         ]
        },
        "expectedAssignee": {
-        "description": "Who holds the item now, by name, as you know it; user:\u003cname\u003e and agent:\u003cname\u003e say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
+        "description": "Who holds the item now, by name, as you know it; user:<name> and agent:<name> say which of the two. For a holder without an id; else state expectedAssigneeId. Null is nobody. Ignored when the write does not change the assignee. When both are stated, both must fit.",
         "type": [
          "string",
          "null"
@@ -9075,14 +9075,14 @@
         "x-qits-raw": true
        },
        "inspiredBy": {
-        "description": "The work's inspiration, on every archetype: the id or the logical id (\u003cproject slug\u003e-i-\u003cn\u003e) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
+        "description": "The work's inspiration, on every archetype: the id or the logical id (<project slug>-i-<n>) of an idea of the same project; null clears it. Editable at every status. Setting, changing or clearing it re-derives the ideas' status.",
         "type": [
          "string",
          "null"
         ]
        },
        "needs": {
-        "description": "What an epic, a ticket, a feature or a task waits for (qits-1903), the whole list: each entry a work item of the same project and the status it must reach. Editable at every status, outside every scope freeze; an empty array or null clears them. A transition never changes them.",
+        "description": "What an epic, a ticket, a feature or a task waits for (qits-1903), the whole list: each entry a work item of any project and the status it must reach. Editable at every status, outside every scope freeze; an empty array or null clears them. A transition never changes them.",
         "items": {
          "description": "One thing this work waits for, of one of four kinds (qits-5194). A work item: item and status, met once the item is at or past the status on the walk; a DROPPED need is met by DROPPED alone. A release request: releaseRequest, met once it is FINALIZED. A branch: repository and branch, and project when it is another one, met once the branch is live. A date: at, met once it has passed.",
          "properties": {
@@ -9096,7 +9096,7 @@
            "type": "string"
           },
           "item": {
-           "description": "The needed work item of the same project — an epic, a ticket, a feature or a task — by qualified id or UUID; never the item itself.",
+           "description": "The needed work item, of any project — an epic, a ticket, a feature or a task — by qualified id or UUID; never the item itself.",
            "type": "string"
           },
           "project": {

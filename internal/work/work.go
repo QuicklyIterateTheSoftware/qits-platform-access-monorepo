@@ -3,7 +3,6 @@
 package work
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -42,8 +41,10 @@ func get(ctx context.Context, call *handwritten.Call, path string) (*answer.Valu
 func list(ctx context.Context, call *handwritten.Call) error {
 	project, assignee := call.Text("project"), call.Text("assignee")
 	mine, unassigned := call.On("assigned-to-me"), call.On("unassigned")
-	// The issues are read across all projects; the other archetypes of one.
-	everywhere := project == "" && !mine && !unassigned && upper(call, "archetype") == "ISSUE"
+	// Without a project, the issues and what the caller holds are read across
+	// all projects; anything else of one.
+	held := mine && project == ""
+	issues := project == "" && !mine && !unassigned && upper(call, "archetype") == "ISSUE"
 	switch {
 	case mine && assignee != "":
 		return failure.Usagef("--assigned-to-me and --assignee exclude each other.")
@@ -51,11 +52,11 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		return failure.Usagef("--assigned-to-me and --unassigned exclude each other.")
 	case assignee != "" && unassigned:
 		return failure.Usagef("--assignee and --unassigned exclude each other.")
-	case project == "" && !mine && !unassigned && !everywhere:
+	case project == "" && !mine && !unassigned && !issues:
 		return failure.Usagef(nameTheProject)
 	}
 	active, holder := "", ""
-	if mine || project == "" && !everywhere {
+	if mine || project == "" && !issues {
 		me, err := resolve.Me(ctx, call.Platform)
 		var refused *failure.Error
 		switch {
@@ -64,16 +65,15 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		case mine && err != nil:
 			return err
 		}
-		project = cmp.Or(project, strings.TrimSpace(me.Text("project")))
 		if mine {
 			active, holder = "true", strings.TrimSpace(me.Text("id"))
+		} else {
+			project = strings.TrimSpace(me.Text("project"))
 		}
 		switch {
 		case mine && holder == "":
 			return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's id.")
-		case mine && project == "":
-			return failure.Usagef("GET /workspaces/api/agents/me answered without the agent's project.")
-		case project == "":
+		case !mine && project == "":
 			return failure.Usagef(nameTheProject + " Without it, --unassigned is for a project's long-running agent, and GET /workspaces/api/agents/me does not know this caller.")
 		}
 	}
@@ -84,21 +84,27 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	if unassigned {
 		free = "true"
 	}
-	path := root
-	if !everywhere {
-		path = answer.Path("/projects/api/projects/{}/work", project)
-	}
-	found, err := get(ctx, call, path+answer.Query(
+	query := answer.Query(
 		"archetype", upper(call, "archetype"), "status", upper(call, "status"), "parent", call.Text("parent"),
 		"outcome", call.Text("outcome"), "tag", call.Text("tag"), "assignee", assignee, "assigneeId", holder,
-		"unassigned", free, "active", active, "order", order, "limit", call.Text("limit")))
+		"unassigned", free, "active", active, "order", order, "limit", call.Text("limit"))
+	var found *answer.Value
+	var err error
+	switch {
+	case held:
+		found, err = resolve.Held(ctx, call.Platform, query)
+	case issues:
+		found, err = get(ctx, call, root+query)
+	default:
+		found, err = get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+query)
+	}
 	if err != nil {
 		return err
 	}
 	return call.Print(found, func() { table(call, found.Items("entities")) })
 }
 
-const nameTheProject = "Name the project: --project <id, slug or name>. Only --archetype ISSUE lists all projects without it."
+const nameTheProject = "Name the project: --project <id, slug or name>. Only --archetype ISSUE and --assigned-to-me list all projects without it."
 
 func upper(call *handwritten.Call, key string) string { return strings.ToUpper(call.Text(key)) }
 
@@ -135,15 +141,14 @@ func details(ctx context.Context, call *handwritten.Call) error {
 	return call.Print(whole, func() { show(call, entity, thread, children.Items("children"), closes, known) })
 }
 
-// closed are the items naming this one as their supersededBy. A refusal is
-// said on stderr, and the rest of the item is still shown.
+// closed are the items of any project naming this one as their supersededBy.
+// A refusal is said on stderr, and the rest of the item is still shown.
 func closed(ctx context.Context, call *handwritten.Call, entity *answer.Value) (closes []*answer.Value, known bool, err error) {
 	project, id := entity.Text("projectSlug"), entity.Text("qualifiedId")
 	if project == "" || id == "" {
 		return nil, false, nil
 	}
-	found, err := get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+
-		answer.Query("supersededBy", id))
+	closes, err = closing(ctx, call, project, id)
 	var refused *failure.Error
 	switch {
 	case errors.As(err, &refused) && refused.Exit != failure.Usage:
@@ -152,12 +157,39 @@ func closed(ctx context.Context, call *handwritten.Call, entity *answer.Value) (
 	case err != nil:
 		return nil, false, err
 	}
-	for _, i := range found.Items("entities") {
-		if i.Text("supersededByQualifiedId") == id {
-			closes = append(closes, i)
+	return closes, true, nil
+}
+
+// closing asks the item's own project first, then each other one: the service
+// lists by project. One that cannot be read makes the whole answer unknown.
+func closing(ctx context.Context, call *handwritten.Call, own, id string) (closes []*answer.Value, err error) {
+	ask := func(project string) error {
+		found, err := get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+answer.Query("supersededBy", id))
+		for _, i := range found.Items("entities") {
+			if i.Text("supersededByQualifiedId") == id {
+				closes = append(closes, i)
+			}
+		}
+		return err
+	}
+	if err := ask(own); err != nil {
+		return nil, err
+	}
+	all, err := get(ctx, call, "/projects/api/projects")
+	switch {
+	case err != nil:
+		return nil, err
+	case !all.At("entries").IsList():
+		return nil, failure.Failedf("GET /projects/api/projects answered without a list of projects.")
+	}
+	for _, entry := range all.Items("entries") {
+		if slug := entry.Text("project.slug"); slug != "" && slug != own {
+			if err := ask(slug); err != nil {
+				return nil, err
+			}
 		}
 	}
-	return closes, true, nil
+	return closes, nil
 }
 
 func putPage(ctx context.Context, call *handwritten.Call) error {
