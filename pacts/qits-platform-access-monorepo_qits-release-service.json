@@ -2341,6 +2341,525 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "getProjectReleaseStep"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request step: getProjectReleaseStep",
+      "key": "6060c77a",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request whose running build step counted failed tests",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "104"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps/${stepRunId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps/104"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "step": {
+              "finishedAt": null,
+              "id": 104,
+              "phase": "build",
+              "queue": {
+                "group": "RUNNING"
+              },
+              "state": "RUNNING",
+              "step": "npm test",
+              "tests": {
+                "expected": 4019,
+                "failed": 2,
+                "failedTests": [
+                  "src/app/page.spec.ts > shows the count"
+                ],
+                "run": 1812
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.step.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.tests.expected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.tests.failed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.tests.failedTests": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.step.tests.failedTests[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.tests.run": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getProjectReleaseStep"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request step",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request step: getProjectReleaseStep",
+      "key": "d43d84a8",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request whose running build step counts the tests of its repository for the first time",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "104"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps/${stepRunId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps/104"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "step": {
+              "finishedAt": null,
+              "id": 104,
+              "phase": "build",
+              "queue": {
+                "group": "RUNNING"
+              },
+              "state": "RUNNING",
+              "step": "npm test",
+              "tests": {
+                "expected": null,
+                "failed": 0,
+                "failedTests": [],
+                "run": 1812
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.step.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.step.phase": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.step": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.step.tests.run": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listProjectReleaseRequests"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request list",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request list: listProjectReleaseRequests",
+      "key": "ca39106c",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request whose running build step counted failed tests",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "104"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/release-requests",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/release-requests"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "requests": [
+              {
+                "now": "build/npm test",
+                "placement": {
+                  "tests": {
+                    "expected": 4019,
+                    "failed": 2,
+                    "run": 1812
+                  }
+                },
+                "qualifiedId": "csa-rr-1"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.requests[0].now": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requests[0].placement.tests.expected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.requests[0].placement.tests.failed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.requests[0].placement.tests.run": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.requests[0].qualifiedId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "listProjectReleaseSteps"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request steps",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request steps: listProjectReleaseSteps",
+      "key": "28670043",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request whose running build step counted a part of its tests",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "104"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/projects/${projectId}/steps",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/projects/00000000-0000-4000-8000-000000000001/steps",
+        "query": {
+          "state": [
+            "RUNNING"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "steps": [
+              {
+                "id": 104,
+                "queue": {
+                  "group": "RUNNING"
+                },
+                "state": "RUNNING",
+                "tests": {
+                  "expected": 4019,
+                  "failed": 0,
+                  "run": 1812
+                }
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.steps[0].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[0].tests.expected": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[0].tests.failed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.steps[0].tests.run": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "getReleaseRequestStepLog"
           },
           "qits-trigger": {

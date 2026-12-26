@@ -82,8 +82,9 @@ var Commands = []handwritten.Command{
 	{
 		Command: index.Command{
 			Command: "release-request step",
-			Summary: "Show one release step with every field: its place in the queue and what it waits for, its state, exit code and failure, its request, repository, worktree, job and commit, the target and memory, its times and how long it usually takes.",
+			Summary: "Show one release step with every field: its place in the queue and what it waits for, its state, how many tests it ran, exit code and failure, its request, repository, worktree, job and commit, the target and memory, its times and how long it usually takes.",
 			Notes: []string{
+				"`tests` is how many tests the step ran: `1812 / ~4019, 2 failed` while it runs, where ~4019 is a guess from an earlier run, and `4021 tests, 2 failed` once it ended. The service counts them from the log about every 10 seconds, and names the first 20 that failed. --follow prints each new count between the log lines. The line is missing when nothing was counted.",
 				"A FAILED step also shows the last lines of its log, enough to see why. --logs prints the whole log instead. --follow prints the log as it is written, until the step ends; a step that waits is followed from its start. Terminal control characters are taken out of every line.",
 				"While the step runs, its log comes from its container, page after page. Once the container is gone, the log kept when the step ended is read instead: every step that ended, cancelled ones too, keeps its whole log up to 8 MiB; past that its head, its error lines and its end, a line marking each cut. A step from before qits-4008 keeps only the end of a failed one. --follow prints the kept log once the container is gone, under a line that says so, from after the lines it already printed where it can tell.",
 				"The exit code says whether the read worked, not whether the step passed. Read its state.",
