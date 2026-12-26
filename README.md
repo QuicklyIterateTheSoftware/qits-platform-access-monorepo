@@ -76,6 +76,10 @@ token (`qits:agent`) reads much and writes little: a 403 is then the right answe
     qits work details --entity qits-123 -o json | jq .title
     qits release-request list --project qits
 
+**A branch that is never released:** `qits work branch give-up --entity qits-123 --repository qits-ci-service
+--reason "…"` deletes it, and the git host keeps its last commit. `qits work details` lists such branches, and
+`qits worktree finish` counts them as done. A branch that is pushed again is open work again.
+
 - **For people** the answer is a table or a list of fields. A terminal gets a table cut to its width: long
   texts first, then the end of the times. Columns that find no room are named below it. A pipe gets all.
 - **For scripts** `-o json` prints the service's answer.

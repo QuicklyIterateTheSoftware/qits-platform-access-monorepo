@@ -162,6 +162,14 @@ func show(call *handwritten.Call, i *answer.Value, comments, children, closes []
 			rest.Say(call, "  %d. %s", n+1, text)
 		}
 	}
+	if given := i.Items("givenUpBranches"); len(given) > 0 {
+		rest.Say(call, "Given-up branches (%d):", len(given))
+		var rows [][]string
+		for _, b := range given {
+			rows = append(rows, []string{b.Text("repository"), b.Text("branch"), b.Text("commit"), b.Text("by"), b.Text("at"), b.Text("reason")})
+		}
+		rest.Table(call, []string{"REPOSITORY", "BRANCH", "COMMIT", "BY", "AT", "REASON"}, rows)
+	}
 	if len(comments) == 0 {
 		fmt.Fprintln(call.Out, "Comments: none.")
 	} else {

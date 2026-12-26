@@ -86,6 +86,11 @@
    "- An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones, of all projects: qits work list --archetype ISSUE --status OPEN. Comment with qits work comment create."
   ]
  },
+ "work branch": {
+  "description": [
+   "The branches of an epic or a ticket: give-up says that the work of one is never released. The git host deletes the branch and keeps its last commit."
+  ]
+ },
  "work comment": {
   "description": [
    "The comment thread of a work entity: create adds a comment, update edits one, delete removes one.",

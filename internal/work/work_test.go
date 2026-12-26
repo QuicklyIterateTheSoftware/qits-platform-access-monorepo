@@ -125,6 +125,45 @@ func TestDetails(t *testing.T) {
 	clitest.New(t, Commands).Want("", "work details", 2, "--entity=<entity>")
 }
 
+func TestDetailsOfAGivenUpBranch(t *testing.T) {
+	const row = `{"repository":"a-service","branch":"ticket/qits-1","commit":"0123456789abcdef0123456789abcdef01234567","keptRef":"refs/x","reason":"Not\u001b[31m wanted.","by":null,"at":"2026-01-02T03:04:05Z"}`
+	for more, texts := range map[string][]string{
+		``: {"!Given-up"}, `,"givenUpBranches":[]`: {"!Given-up"}, // a server that has none, or does not know them
+		`,"givenUpBranches":[` + row + `]`: {"Given-up branches (1):\nREPOSITORY  BRANCH", "\na-service   ticket/qits-1  0123456789abcdef0123456789abcdef01234567  -   2026-01-02 03:04:05 UTC  Not", "!\x1b"},
+	} {
+		w := clitest.New(t, Commands, "GET "+one, `{"qualifiedId":"qits-1"`+more+`}`, "GET "+one+"/comments", `{}`, "GET "+one+"/children", `{}`)
+		w.Want("", "work details --entity qits-1", 0, texts...)
+	}
+}
+
+// The command comes from the service's spec. What it refuses must reach the reader.
+func TestGiveUpABranch(t *testing.T) {
+	const door, line = "POST " + one + "/given-up-branches", "work branch give-up --entity qits-1 --repository a-service --reason Unwanted"
+	run := func(answer string) *clitest.World {
+		w := clitest.New(t, Commands, door, answer)
+		w.Shipped = true
+		return w
+	}
+	w := run(`{"givenUp":{"repository":"a-service","branch":"ticket/qits-1","commit":"abc","keptRef":"refs/x","reason":"Unwanted","by":"dev","at":"2026-01-02T03:04:05Z"}}`)
+	asked(t, w, "", line, []string{door + ` {"reason":"Unwanted","repository":"a-service"}`}, "ticket/qits-1", "abc", "dev")
+	asked(t, w, "", line+" --branch ticket/qits-1-x -o json", []string{door + ` {"branch":"ticket/qits-1-x","reason":"Unwanted","repository":"a-service"}`}, `"keptRef" : "refs/x"`)
+	w.Want("", "work branch give-up --entity qits-1 --repository a-service", 2, "--reason")
+	w.Want("", "work branch give-up --entity qits-1 --reason x", 2, "--repository")
+	for status, code := range map[string]string{"403": "", "404": "", "409": "BRANCH_IN_RELEASE", "409 ": "BRANCH_MOVED", "502": "COMMIT_NOT_KEPT", "503": ""} {
+		answer := strings.TrimSpace(status) + ` {"message":"This is why, at commit abc."}`
+		if code != "" {
+			answer = strings.TrimSpace(status) + ` {"error":"` + code + `","message":"This is why, at commit abc."}`
+		}
+		w := run(answer)
+		sent := slices.DeleteFunc(w.Want("", line, 1, "This is why, at commit abc.", strings.TrimSpace(status)), func(asked string) bool {
+			return !strings.HasPrefix(asked, door) // a 404 also asks whether the spec is newer
+		})
+		if len(sent) != 1 {
+			t.Errorf("%s is sent %d times", status, len(sent)) // a person sends it again, not the command
+		}
+	}
+}
+
 func TestBlocks(t *testing.T) {
 	for more, want := range map[string]string{
 		`"blocked":true`: "blocked     yes\n", `"blocked":true,"blockSource":"AGENT_WAITING"`: "blocked     yes (agent waiting)\n", `"blocked":null`: "!blocked"} {
