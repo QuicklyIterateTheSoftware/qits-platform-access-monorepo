@@ -61,7 +61,7 @@
    $ qits orchestrator processes
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
    │ KIND        NAME                DRY RUNNABLE  STEPS                                                       │
-   │ gc          Garbage collection  yes           22                                                          │
+   │ gc          Garbage collection  yes           23                                                          │
    │ sbom-check  SBOM check          no            1                                                           │
    │ scan        Manifest scan       no            4                                                           │
    │                                                                                                           │
