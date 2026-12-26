@@ -368,7 +368,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 
 ## wait
 
-The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller's token belongs to: an agent, a desk or a project's long-running agent. The service works it out. Only the bare `wait` chooses one of the three older routes itself, and it alone reads `QITS_AGENT_ID` and `QITS_DESK_PROJECT`: `/workspaces/api/agents/{agentId}/waits`, `/workspaces/api/desks/{projectId}/waits` or `/workspaces/api/project-agent/waits`.
+The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller's token belongs to: an agent, a desk or a project's long-running agent. The service works it out. Only the bare `wait` chooses one of the three older routes itself, and it alone reads `QITS_AGENT_ID` and `QITS_DESK_PROJECT`: `/workspaces/api/agents/{agentId}/waits`, `/workspaces/api/desks/{projectId}/waits` or `/workspaces/api/project-agent/waits`. For a desk whose token names no project it takes `/workspaces/api/waits`, where the service knows the project (qits-5427).
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
