@@ -8,6 +8,1110 @@
         "references": {
           "qits-call": {
             "app": "qits-workspaces-goservice",
+            "operationId": "reportAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a claimed adhoc lease",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/report",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "reportAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc lease claimed by another installation",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/report",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_CLAIMED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "reportAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc lease waiting for its claim",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/report",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_NOT_CLAIMED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "reportAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ended adhoc lease",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/report",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "content": {
+            "code": "LEASE_ENDED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "reportAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ending adhoc lease",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/report",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "state": "ENDING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "reportAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc hold",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc hold: reportAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "no adhoc lease with that id",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/report",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "content": {
+            "code": "NO_SUCH_LEASE"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "claimAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a claimed adhoc lease",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "host": "contract-laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "spec": {
+              "image": "registry.qits.example.test/qits/workspace:2026.101.120000",
+              "env": {
+                "QITS_TOKEN": "contract-token"
+              },
+              "user": "1000:1000",
+              "limits": {
+                "memory": "6g",
+                "memorySwap": "8g",
+                "pidsLimit": 4096,
+                "cpus": "2",
+                "oomScoreAdj": 600
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.spec.image": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.env.QITS_TOKEN": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.user": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memory": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memorySwap": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.pidsLimit": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.spec.limits.cpus": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.oomScoreAdj": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "claimAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc lease claimed by another installation",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "host": "contract-laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_CLAIMED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "claimAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc lease waiting for its claim",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "host": "contract-laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "content": {
+            "spec": {
+              "image": "registry.qits.example.test/qits/workspace:2026.101.120000",
+              "env": {
+                "QITS_TOKEN": "contract-token"
+              },
+              "user": "1000:1000",
+              "limits": {
+                "memory": "6g",
+                "memorySwap": "8g",
+                "pidsLimit": 4096,
+                "cpus": "2",
+                "oomScoreAdj": 600
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.spec.image": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.env.QITS_TOKEN": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.user": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memory": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memorySwap": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.pidsLimit": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.spec.limits.cpus": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.oomScoreAdj": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "claimAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ended adhoc lease",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "host": "contract-laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 410,
+        "body": {
+          "content": {
+            "code": "LEASE_ENDED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "claimAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ending adhoc lease",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "host": "contract-laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "content": {
+            "code": "LEASE_ENDING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "claimAdhocLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents adhoc new",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents adhoc new: claimAdhocLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "no adhoc lease with that id",
+          "params": {
+            "leaseId": "00000000-0000-4000-8000-000000000023"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "path": "/workspaces/api/adhoc/leases/00000000-0000-4000-8000-000000000023/claim",
+        "body": {
+          "content": {
+            "claimant": "contract-installation",
+            "host": "contract-laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/adhoc/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "body": {
+          "content": {
+            "code": "NO_SUCH_LEASE"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {},
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
             "operationId": "createAdhocAgent"
           },
           "qits-trigger": {
