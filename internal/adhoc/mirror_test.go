@@ -246,16 +246,19 @@ func TestAFillingThatFails(t *testing.T) {
 	b := newBench(t, nobody)
 	newPerson(t, b)
 	b.moved(t)
-	packs, _ := filepath.Glob(b.host("/srv/qits/mirror/githost/p1/qits-qits.git/objects/pack/*"))
-	for _, one := range packs {
-		_ = os.Remove(one)
+	// The mirror has the commit, but not its files.
+	damage := `cd "$1" && mv objects/pack/*.pack p && rm -f objects/pack/* && git unpack-objects -q < p && rm p &&
+tree=$(git rev-parse 'HEAD^{tree}') && rm -f "objects/$(echo "$tree" | cut -c1-2)/$(echo "$tree" | cut -c3-)"`
+	if out, err := exec.Command("/bin/sh", "-c", damage, "break", b.host("/srv/qits/mirror/githost/p1/qits-qits.git")).CombinedOutput(); err != nil {
+		t.Fatal(err, string(out))
 	}
 	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
-	if err := start(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), "attempt 3 of 3") {
+	if err := start(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), "attempt 5 of 5") {
 		t.Error(err)
 	}
-	left, _ := os.ReadDir(b.host("/srv/qits/workspaces"))
-	if len(b.cloud.agents) != 0 || len(b.docker.volumes) != 0 || len(left) != 1 { // the lock
+	left, _ := filepath.Glob(b.host("/srv/qits/workspaces/*ws-*"))
+	hidden, _ := filepath.Glob(b.host("/srv/qits/workspaces/.*.part"))
+	if left = append(left, hidden...); len(b.cloud.agents) != 0 || len(b.docker.volumes) != 0 || len(left) != 0 {
 		t.Error("something of it stays:", b.docker.volumes, left)
 	}
 }
@@ -378,5 +381,26 @@ func TestAnotherFillingTakesLong(t *testing.T) {
 		if one := len(exits) == 1; one && err != nil || !one && (err == nil || !strings.Contains(err.Error(), "another workspace is being filled")) {
 			t.Error(exits, err)
 		}
+	}
+}
+
+// A filling clears what an earlier one left, and may do so while it is deleted.
+func TestADirectoryThatGoesMeanwhile(t *testing.T) {
+	mounted, beside := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(mounted+"/file", nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	erase := func(before string) error {
+		script := before + strings.NewReplacer("/gone", mounted, "/beside", beside).Replace(eraseScript)
+		return exec.Command("/bin/sh", "-c", script, "erase", ".ws-7.part").Run()
+	}
+	if err := erase("find() { command find \"$@\"; return 1; }\n"); err != nil { // as it says of a file that vanished
+		t.Error("it is gone, so all is well:", err)
+	}
+	if err := os.MkdirAll(beside+"/.ws-7.part/base", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := erase(""); err == nil {
+		t.Error("something is left, and nobody says so")
 	}
 }

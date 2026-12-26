@@ -32,10 +32,8 @@ import (
 const (
 	mirrorData  = "/var/lib/qits-mirror-node" // where the mirror mounts its git repositories, if it has any
 	helperLimit = 5 * time.Minute
+	fillLimit   = 8 * time.Minute // up to 4 of them it waits for another filling
 	fillMemory  = 2 << 30
-
-	// fillWaited is the exit code of a filling that waited in vain for another one.
-	fillWaited = 4
 
 	// The exit codes of lookScript.
 	lookLacks = 3
@@ -47,10 +45,10 @@ for one; do [ -d "$one.git/objects" ] || exit 3; done`
 
 	// eraseScript empties the one directory that is mounted at /gone, and then
 	// takes its name away. rmdir removes only what is empty, so nothing else
-	// beside it can go, whatever $1 is.
-	eraseScript = `set -e
-find /gone -xdev -mindepth 1 -delete
-rmdir "/beside/$1"`
+	// beside it can go, whatever $1 is. A filling may clear away the same one at
+	// this moment, so only what is left at the end counts.
+	eraseScript = `find /gone -xdev -mindepth 1 -delete
+rmdir "/beside/$1" || [ ! -e "/beside/$1" ]`
 )
 
 var (
@@ -105,7 +103,7 @@ func (e *engine) mirrored(ctx context.Context, p *platform.Platform) ([]workspac
 	for _, one := range projects {
 		command = append(command, one.ID+"/"+one.Wrapper)
 	}
-	exit, said, err := e.asRoot(ctx, fmt.Sprintf("%slook-%d", prefix, os.Getpid()), image, []any{directory("", workspacefill.Root, workspacefill.Root, true)}, command...)
+	exit, said, err := e.asRoot(ctx, helperLimit, fmt.Sprintf("%slook-%d", prefix, os.Getpid()), image, []any{directory("", workspacefill.Root, workspacefill.Root, true)}, command...)
 	switch {
 	case errors.Is(err, errNoDirectory) || err == nil && exit == lookOld:
 		return nil, nil
@@ -156,7 +154,7 @@ func directory(volume, path, target string, readOnly bool) any {
 
 // asRoot runs a command as root in a container of its own, without a network
 // and with these mounts only.
-func (e *engine) asRoot(ctx context.Context, name, image string, mounts []any, command ...string) (exit int, said string, err error) {
+func (e *engine) asRoot(ctx context.Context, limit time.Duration, name, image string, mounts []any, command ...string) (exit int, said string, err error) {
 	gone := func() {
 		// v=true removes the volumes without a name. The directories stay.
 		_ = e.call(context.WithoutCancel(ctx), http.MethodDelete, "/containers/"+name+"?force=true&v=true", nil, nil)
@@ -175,7 +173,7 @@ func (e *engine) asRoot(ctx context.Context, name, image string, mounts []any, c
 		return 0, "", err
 	}
 	var ended struct{ StatusCode int }
-	if err := e.within(ctx, helperLimit, http.MethodPost, "/containers/"+name+"/wait", nil, &ended); err != nil {
+	if err := e.within(ctx, limit, http.MethodPost, "/containers/"+name+"/wait", nil, &ended); err != nil {
 		return 0, "", err
 	}
 	response, err := e.send(ctx, http.MethodGet, "/containers/"+name+"/logs?stdout=true&stderr=true", "", nil)
@@ -213,7 +211,7 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 		return nil
 	}
 	if there || w.about().Filled { // the volume may be gone, and the directory still there
-		_, _, err := w.engine.asRoot(ctx, w.name+"-look", s.image, []any{directory("", workspacefill.Directory(w.id), "/files", true)}, "true")
+		_, _, err := w.engine.asRoot(ctx, helperLimit, w.name+"-look", s.image, []any{directory("", workspacefill.Directory(w.id), "/files", true)}, "true")
 		switch {
 		case err == nil:
 			return w.filled(ctx, s.image, there)
@@ -254,12 +252,12 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	var said string
 	for try := 1; ; try++ {
 		if err := w.alive(ctx, func() (err error) {
-			exit, said, err = w.engine.asRoot(ctx, w.name+"-fill", s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
+			exit, said, err = w.engine.asRoot(ctx, fillLimit, w.name+"-fill", s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
 			return err
 		}); err != nil {
 			return failed(err)
 		}
-		if exit != fillWaited || try == 2 {
+		if exit != workspacefill.Busy || try == 2 {
 			break
 		}
 		call.Warn("Another workspace is being filled on this machine. Waiting once more.")
@@ -268,7 +266,7 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	case 0:
 	case workspacefill.NotInMirror:
 		return errMirrorFills
-	case fillWaited:
+	case workspacefill.Busy:
 		return failure.Failedf("Workspace %s did not start: another workspace is being filled on this machine, and that takes long. Try again in a few minutes.", w.id)
 	default:
 		return failed(safetext.Line(said))
@@ -314,7 +312,7 @@ func (w *workspace) erase(ctx context.Context, image string) error {
 		}
 		// The other one is what a filling that broke off leaves.
 		for _, name := range []string{w.id, "." + w.id + ".part"} {
-			exit, said, err := w.engine.asRoot(ctx, w.name+"-erase", image, []any{
+			exit, said, err := w.engine.asRoot(ctx, helperLimit, w.name+"-erase", image, []any{
 				directory("", workspacefill.Workspaces+"/"+name, "/gone", false), directory("", workspacefill.Workspaces, "/beside", false),
 			}, "/bin/sh", "-c", eraseScript, "erase", name)
 			if errors.Is(err, errNoDirectory) {
