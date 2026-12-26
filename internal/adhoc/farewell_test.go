@@ -191,11 +191,15 @@ func TestADraftCountsBehindAnotherAgent(t *testing.T) {
 	a.draft([]byte("half"))
 	a.crew.w, a.crew.at = nil, placed{ID: "far", Workspace: "ws-9", Platform: true}
 	a.draft([]byte("text")) // the platform's own
+	eventually(t, "the marker", w.typing)
 	if err := os.Remove(w.file(".typing")); err != nil {
 		t.Fatal(err)
 	}
 	a.crew.touched = time.Time{}
-	if a.tellDrafts(); !w.typing() || len(a.crew.drafts) != 1 {
+	clear(a.crew.marked)
+	a.tellDrafts()
+	eventually(t, "the marker of the draft", w.typing)
+	if len(a.crew.drafts) != 1 {
 		t.Error("the draft is forgotten", a.crew.drafts)
 	}
 	a.crew.parting = "x"
@@ -204,7 +208,8 @@ func TestADraftCountsBehindAnotherAgent(t *testing.T) {
 	a.parted(t.Context(), parted{of: placed{ID: "x", Workspace: "ws-7"}, stopped: true})
 	_ = os.Remove(w.file(".typing"))
 	a.crew.touched = time.Time{}
-	if a.tellDrafts(); w.typing() {
+	clear(a.crew.marked)
+	if a.tellDrafts(); len(a.crew.marked) != 0 {
 		t.Error("the agent is stopped, its draft still counts")
 	}
 }

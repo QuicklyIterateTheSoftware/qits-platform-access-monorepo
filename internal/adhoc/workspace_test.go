@@ -34,7 +34,7 @@ func TestTheContainerHasOnlyWhatIsAllowed(t *testing.T) {
 	host := box.body["HostConfig"].(map[string]any)
 	raw, _ := json.Marshal(host)
 	want := `{"Init":true,"Memory":4294967296,"MemorySwap":5368709120,"Mounts":[{"Source":"qits-adhoc-ws-7-files","Target":"/workspace","Type":"volume"},{"Source":"qits-adhoc-ws-7-home","Target":"/claude-home","Type":"volume"}],` +
-		`"NanoCpus":2000000000,"NetworkMode":"bridge","OomScoreAdj":0,"PidsLimit":100,"PortBindings":{"13338/tcp":[{"HostIp":"127.0.0.1","HostPort":""}]},"Privileged":false,"RestartPolicy":{"Name":"no"}}`
+		`"NanoCpus":2000000000,"NetworkMode":"bridge","OomScoreAdj":0,"PidsLimit":100,"PortBindings":{"13338/tcp":[{"HostIp":"127.0.0.1","HostPort":""}]},"Privileged":false,"RestartPolicy":{"Name":"no"},"ShmSize":1073741824}`
 	if string(raw) != want {
 		t.Errorf("%s", raw)
 	}
@@ -159,7 +159,7 @@ func TestTheWayThroughTheCompanion(t *testing.T) {
 		}
 		b.docker.probe = func([]string) int { return 6 }
 	})
-	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "network-access up") || !strings.Contains(err.Error(), "--no-workspace") {
+	if err := b.workspace(t, "ws-8", "l2").up(t.Context(), b.call, 0); err == nil || !strings.Contains(err.Error(), "network-access up") {
 		t.Error(err)
 	}
 }
@@ -429,7 +429,7 @@ func TestDockerIsMissing(t *testing.T) {
 		"elsewhere": {env["PATH"], "ssh://box", "not on this machine"},
 	} {
 		env["PATH"], env["DOCKER_HOST"] = c.path, c.host
-		if _, err := engineOf(t.Context(), env); err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "--no-workspace") {
+		if _, err := engineOf(t.Context(), env); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Error(name, err)
 		}
 	}

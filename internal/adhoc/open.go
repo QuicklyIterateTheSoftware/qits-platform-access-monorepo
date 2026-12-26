@@ -46,7 +46,7 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	a := &agent{call: call, in: in, out: out, source: from, placed: true, width: width, height: height, term: idle{},
+	a := &agent{call: call, in: in, out: out, source: from, width: width, height: height, term: idle{},
 		save: func() {}, record: &record{}, head: head{name: noAgent, landing: from.landing}, crew: crew}
 	a.gather(all, false)
 	if len(crew.places) == 0 {
@@ -69,7 +69,7 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 		a.head.toggle(placeTile)
 		a.head.render(width, height)
 	}
-	if err := a.show(shown, nil); err != nil {
+	if err := a.show(shown); err != nil {
 		return err
 	}
 	leave()

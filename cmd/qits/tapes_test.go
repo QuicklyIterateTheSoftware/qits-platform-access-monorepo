@@ -19,14 +19,13 @@ const tapeFolder = "../../tapes"
 var unrecorded = map[string]string{
 	"mcp": "a service: it shows no screen",
 
-	"agents adhoc new":         "runs a container and Claude Code",
-	"agents open":              "shows a live terminal of an agent",
-	"agents adhoc list":        "it lists what is on this machine too: internal/adhoc tests it",
-	"agents adhoc restore":     "runs a container and Claude Code",
-	"agents adhoc stop":        "needs a container",
-	"agents adhoc remove":      "needs a container",
-	"agents adhoc hold":        "`qits agents adhoc` runs it",
-	"agents claude hook adhoc": "Claude Code runs it",
+	"agents adhoc new":     "runs a container and Claude Code",
+	"agents open":          "shows a live terminal of an agent",
+	"agents adhoc list":    "it lists what is on this machine too: internal/adhoc tests it",
+	"agents adhoc restore": "runs a container and Claude Code",
+	"agents adhoc stop":    "needs a container",
+	"agents adhoc remove":  "needs a container",
+	"agents adhoc hold":    "`qits agents adhoc` runs it",
 
 	"login":                  onTheMachine,
 	"git-login":              onTheMachine,

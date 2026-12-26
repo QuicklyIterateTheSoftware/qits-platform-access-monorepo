@@ -269,6 +269,35 @@ func TestNoReplacementWithoutTheNewImage(t *testing.T) {
 	}
 }
 
+// The keys go to the harness while the disk is slow (qits-5435).
+func TestAKeyDoesNotWaitForTheDisk(t *testing.T) {
+	b := newBench(t, nobody)
+	w := b.workspace(t, "ws-7", "l1")
+	before, disk, touches := touch, make(chan struct{}), make(chan string, 8)
+	touch = func(path string) { touches <- path; <-disk }
+	t.Cleanup(func() { close(disk); touch = before })
+	a := &agent{crew: newCrew(t.Context(), nil), input: make(chan []byte, 8)}
+	a.crew.w, a.crew.at = w, placed{ID: "x", Workspace: "ws-7"}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for _, key := range []string{"a", "b", "c"} {
+			a.put([]byte(key))
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("a key waits for the disk")
+	}
+	if len(a.input) != 3 {
+		t.Error("keys that reached the harness:", len(a.input))
+	}
+	if path := <-touches; path != w.file(".typing") || len(touches) != 0 {
+		t.Error("touched:", path, "and", len(touches), "more")
+	}
+}
+
 func TestAnyKeyHoldsTheReplacementBack(t *testing.T) {
 	quick(t)
 	b := newBench(t, echo)
@@ -284,7 +313,7 @@ func TestAnyKeyHoldsTheReplacementBack(t *testing.T) {
 	// ↑ recalls a prompt, Enter sends it: neither is a text, both are told.
 	var told time.Time
 	for _, key := range []string{"\x1b[A", "\r"} {
-		time.Sleep(20 * time.Millisecond)
+		time.Sleep(2 * touchEvery) // one touch counts that long
 		p.types(key)
 		eventually(t, "the key is told", func() bool {
 			info, err := os.Stat(typing)

@@ -6,20 +6,13 @@
 // qits-workspaces gives a lease (lease.go, workspace.go) and in which the
 // workspace's daemon runs the harness (remote.go). qits-workspaces also knows
 // the agent and tells it the news (service.go).
-//
-// With --no-workspace Claude Code runs directly on this machine (run.go). Then
-// qits-workspaces does not know the agent: it is the name its work items are
-// assigned to, it acts with the person's credential, and this program tells it
-// the news from the event stream (platform.go, hooks.go).
 package adhoc
 
 import (
 	"context"
-	"encoding/json"
 	"os"
 	"slices"
 	"strings"
-	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
@@ -28,11 +21,10 @@ import (
 )
 
 var (
-	keysNote  = "F1 shows the work items assigned to the agent, F2 its release requests, and below them the branches it pushed that are in no open one, as -behind +ahead of main; F5 what it waits for, such as a release: how that stands, since when, and how long it waits at most. F3 and F4 are below. While a list is open it has the keys: arrows choose, Enter opens the entry in the browser, as a click on its id does, Space puts the id into the prompt, and the same key or Esc closes the list. F3 shows the agents of the workspace: 1 to 9 and 0 show an agent, start a stopped one, or start a new one at the next free number, and an admin agent (see --admin of `qits agents adhoc new`) at the one after it. Delete ends the one that is marked: qits asks first whether to delete it or only stop it. The others go on working. F4 shows the workspaces, on this machine and on others: the same keys go to one. Ctrl-V, or Alt-V where the terminal keeps Ctrl-V for itself, pastes an image from the clipboard of this machine, wherever the agent runs. F12 shows the workspace of the agent: its version, the current one, and an update to that one when it is newer. It updates qits first when a newer one is released: qits then starts again in this terminal. With a current workspace only qits is updated, and the agents go on. The update of the workspace does not wait for the agents to be idle, so qits asks first: a step in work is lost, files and conversations stay, and the agents go on. The heading says `notifications blocked` when the platform's messages would wait: something was typed and not sent, or a key such as Esc or an arrow may have changed the prompt. Sending a prompt ends that, and so does `Unblock notifications` under F12, for a prompt that is empty. While no list is open, every other key goes to Claude."
+	keysNote  = "F1 shows the work items assigned to the agent, F2 its release requests, and below them the branches it pushed that are in no open one, as -behind +ahead of main; F5 what it waits for, such as a release: how that stands, since when, and how long it waits at most. F3 and F4 are below. While a list is open it has the keys: arrows choose, Enter opens the entry in the browser, as a click on its id does, Space puts the id into the prompt, and the same key or Esc closes the list. F3 shows the agents of the workspace: 1 to 9 and 0 show an agent, start a stopped one, or start a new one at the next free number, and an admin agent (see --admin of `qits agents adhoc new`) at the one after it. Delete ends the one that is marked: qits asks first whether to delete it or only stop it. The others go on working. F4 shows the workspaces, on this machine and on others: the same keys go to one. Ctrl-V, or Alt-V where the terminal keeps Ctrl-V for itself, pastes an image from the clipboard of this machine, wherever the agent runs. F12 shows the workspace of the agent: its version, the current one, and an update to that one when it is newer. It updates qits first when a newer one is released: qits then starts again in this terminal. With a current workspace only qits is updated, and the agents go on. The update of the workspace does not wait for the agents to be idle, so qits asks first: a step in work is lost, files and conversations stay, and the agents go on. F6 opens a box below the agent to write in, and closes it; what is in it stays. Enter types the message into the agent's prompt and sends it at once, also while the agent works. Shift-Enter or Alt-Enter breaks the line, and an image can be pasted. The agent's own prompt stays empty meanwhile, so the platform's messages get in. Commands with / or ! go into the agent's own prompt. The heading says `notifications blocked` when the platform's messages would wait: something was typed and not sent, or a key such as Esc or an arrow may have changed the prompt. Sending a prompt ends that, and so does `Unblock notifications` under F12, for a prompt that is empty. While no list and no box is open, every other key goes to Claude."
 	leaveNote = "F4 and then q closes qits, and so does closing the terminal: every agent keeps running. Quitting Claude (/exit, or Ctrl-C twice) stops the agent that is shown; qits closes when no other one runs in the workspace. The container stops with its last agent. Its files and Claude's sessions stay on this machine."
 	placeNote = "The agent runs in an ad-hoc workspace: a container of this machine's Docker with a checkout of the project. A new one links its repositories from the git mirror that the platform's runner keeps on this machine, and does not start without a mirror. Several agents can share one, each with its own worktree. It uses the Claude login of this machine and cannot renew it: Claude here does that, or qits lets it do so."
-	newsNote  = "The platform tells the agent of failed builds, conflicts and releases of its branches, and of comments on its items. With --no-workspace this program does, while it runs; news of the last 24 hours that came while it was closed waits for it."
-	hereNote  = "--no-workspace needs no Docker: Claude Code then runs in the current folder, with your rights and your sign-in, and ends when the terminal closes."
+	newsNote  = "The platform tells the agent of failed builds, conflicts and releases of its branches, and of comments on its items."
 	endsCodes = []string{"The agent ended, or you closed qits.", "The platform, Docker or Claude Code failed, or the agent runs in another terminal.", "Used wrongly, not signed in, or there is no interactive terminal."}
 
 	memoryArg = index.Arg{Key: "memory", Options: []string{"--memory"}, Type: "string", Label: "size", Offers: []string{"4g", "8g", "12g"}, Description: "The memory limit of the workspace's container, such as 8g. Default: the platform's. The workspace keeps it."}
@@ -70,9 +62,9 @@ var Commands = []handwritten.Command{
 		Command: index.Command{
 			Command: "agents adhoc new",
 			Summary: "Start an ad-hoc agent in this terminal: Claude Code in a workspace on this machine, led by you, with its work items and release requests in a heading above it.",
-			Notes: []string{keysNote, leaveNote, placeNote, extrasHelp, adminHelp, newsNote, hereNote,
+			Notes: []string{keysNote, leaveNote, placeNote, extrasHelp, adminHelp, newsNote,
 				"The agent's name is the assignee of its items. A release request is the agent's when it has a branch named for one of its items (external/qits-123-...) or for the agent (external/<name>-...)."},
-			Examples:  []string{"qits agents adhoc new", "qits agents adhoc new --name adhoc-login --memory 8g", "qits agents adhoc new --kvm --memory 14g", "qits agents adhoc new --admin", "qits agents adhoc new --no-workspace -- --model opus"},
+			Examples:  []string{"qits agents adhoc new", "qits agents adhoc new --name adhoc-login --memory 8g", "qits agents adhoc new --kvm --memory 14g", "qits agents adhoc new --admin"},
 			ExitCodes: endsCodes,
 			Args: []index.Arg{
 				{Key: "name", Options: []string{"--name"}, Type: "string", Label: "name", Description: "The agent's name: small letters, digits and dashes. Default: a made-up one, such as adhoc-amber-fox."},
@@ -84,8 +76,6 @@ var Commands = []handwritten.Command{
 				dockerArg,
 				kvmArg,
 				adminArg,
-				{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Run Claude Code directly on this machine, in the current folder."},
-				{Key: "claude", Position: 1, Type: "array", Items: "string", Raw: true, Label: "claude options", Description: "With --no-workspace, after --: options for claude, as they are."},
 			},
 			NoOutput: true,
 		},
@@ -95,33 +85,29 @@ var Commands = []handwritten.Command{
 	{
 		Command: index.Command{
 			Command: listCommand,
-			Summary: "List your ad-hoc agents, the last used first: those in workspaces, on every machine, and those that ran with --no-workspace.",
+			Summary: "List your ad-hoc agents, on every machine, the last used first.",
 			Notes: []string{
-				"WHERE is the machine of the workspace, or the folder an agent without a workspace ran in. Of such an agent it is not known whether it runs.",
-				"`qits agents adhoc restore` opens one again. Without a name it also shows your other Claude Code sessions, which are not listed here."},
+				"WHERE is the machine of the workspace.",
+				"`qits agents adhoc restore` opens one again."},
 			Examples:  []string{"qits agents adhoc list", "qits agents adhoc list -o json"},
-			ExitCodes: []string{"Listed. When the platform cannot be asked, that is said on stderr and only the agents without a workspace are listed.", "This machine's files cannot be read.", "Used wrongly, or not signed in."},
-			Args:      []index.Arg{{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Only the agents that ran directly on this machine."}},
+			ExitCodes: []string{"Listed.", "The platform refused, or cannot be reached.", "Used wrongly, or not signed in."},
 		},
 		Reads: true, NoMCP: "it is for the caller's machine",
 		Run: listAgents,
 	},
 	{
 		Command: index.Command{
-			Command: "agents adhoc restore",
-			Summary: "Open an earlier ad-hoc agent again, with its files and its conversation. Without a name it shows a list to pick from.",
-			Notes: []string{keysNote, leaveNote, newsNote,
-				"The list has your agents in workspaces, those that ran with --no-workspace, and your other Claude Code sessions, marked (claude). One of these that you pick becomes an ad-hoc agent without a workspace. --no-workspace leaves out the agents in workspaces."},
+			Command:   "agents adhoc restore",
+			Summary:   "Open an earlier ad-hoc agent again, with its files and its conversation. Without a name it shows a list to pick from.",
+			Notes:     []string{keysNote, leaveNote, newsNote},
 			Examples:  []string{"qits agents adhoc restore", "qits agents adhoc restore adhoc-amber-fox"},
 			ExitCodes: endsCodes,
 			Args: []index.Arg{
-				{Key: "agent", Position: 1, Type: "string", Label: "agent", Description: "The agent's name, or the id of a Claude Code session.", Completes: listCommand},
-				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Default: "qits", Description: "The project of a session that was no ad-hoc agent yet.", Completes: "projects list"},
+				{Key: "agent", Position: 1, Type: "string", Label: "agent", Description: "The agent's name or id.", Completes: listCommand},
 				memoryArg,
 				dockerArg,
 				kvmArg,
 				{Key: "refill", Options: []string{"--refill"}, Type: "boolean", Description: "When the files of the agent's workspace are gone from this machine, begin with new ones. Work that was not pushed is lost then. Files that are still there stay."},
-				{Key: "noWorkspace", Options: []string{"--no-workspace"}, Type: "boolean", Description: "Only the agents that ran directly on this machine."},
 				{Key: "update", Options: []string{"--update"}, Type: "boolean", Hidden: true}, // F12 begins with qits itself
 			},
 			NoOutput: true,
@@ -172,34 +158,11 @@ var Commands = []handwritten.Command{
 		Behaves: handwritten.Local, NoMCP: "it is for the caller's machine", NoTUI: "`qits agents adhoc` starts it",
 		Run: holdLease,
 	},
-	{
-		Command: index.Command{
-			Command: "agents claude hook adhoc",
-			Summary: "The hooks of an ad-hoc agent (`qits agents adhoc`), which registers them itself. Claude runs them; a person does not.",
-			Notes: []string{
-				"started tells the terminal which session runs, used which release requests a tool call opened or joined, and await waits for news: it then prints it and exits 2, with which Claude Code wakes the session. Outside an ad-hoc agent it does nothing."},
-			ExitCodes: []string{"Nothing to say.", "Not used.", "await: there is news, on stderr."},
-			Args: []index.Arg{
-				{Key: "kind", Position: 1, Type: "string", Label: "kind", Required: true, Enum: []any{started, used, await}, Description: "Which hook runs."},
-			},
-			NoOutput: true,
-		},
-		Behaves: handwritten.Local, NoMCP: "Claude Code runs it on the caller's machine", NoTUI: "Claude Code runs it",
-		Run: runHook,
-	},
 }
 
 // Groups are the texts of the words above the commands.
 var Groups = map[string]index.Group{
 	"agents adhoc": {Summary: "Ad-hoc agents: Claude Code in this terminal as an agent that you lead, in a workspace on this machine, with its work items and release requests above it."},
-}
-
-func sessionOf(event json.RawMessage) string {
-	var e struct {
-		Session string `json:"session_id"`
-	}
-	_ = json.Unmarshal(event, &e)
-	return e.Session
 }
 
 // prepare finds what a run needs of the platform.
@@ -220,108 +183,56 @@ func start(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	name, here := call.Text("name"), call.On("noWorkspace")
-	if name == "" && here { // else qits-workspaces makes one up
-		name = s.free()
-	}
+	name := call.Text("name") // else qits-workspaces makes one up
 	if name != "" && (!goodName.MatchString(name) || len(name) > longestName) {
 		return failure.Usagef("'%s' is no name for an agent: it takes words of small letters and digits with single dashes between them, at most %d characters.", name, longestName)
 	}
-	if slices.ContainsFunc(s.all(), func(r *record) bool { return r.Name == name }) {
-		return failure.Usagef("%s exists: `qits agents adhoc restore %s` opens it.", name, name)
-	}
-	if !here {
-		if len(call.Texts("claude")) > 0 {
-			return failure.Usagef("Options for claude work with --no-workspace only.")
-		}
-		l, err := localOf(ctx, call, s)
-		if err != nil {
-			return err
-		}
-		return l.new(ctx, name)
-	}
-	if call.Text("workspace") != "" || call.Text("memory") != "" || call.Text("work") != "" || call.On("docker") || call.On("kvm") || call.On("admin") {
-		return failure.Usagef("--workspace, --work, --memory, --docker, --kvm and --admin do not go with --no-workspace.")
-	}
-	folder, err := os.Getwd()
-	if err != nil {
-		return failure.Failedf("%v", err)
-	}
-	return begin(ctx, call, s, &record{Name: name, Session: newUUID(), Project: call.Text("project"), Folder: folder}, call.Texts("claude"))
-}
-
-// begin runs an agent that is new here.
-func begin(ctx context.Context, call *handwritten.Call, s store, r *record, more []string) error {
-	source, err := prepare(ctx, call, r.Name, r.Project)
+	l, err := localOf(ctx, call, s)
 	if err != nil {
 		return err
 	}
-	now := time.Now()
-	r.Project, r.Created, r.Seen = source.slug, now, now
-	return run(ctx, call, s, r, source, more)
+	return l.new(ctx, name)
 }
 
 func restore(ctx context.Context, call *handwritten.Call) error {
-	env := call.Platform.Env
-	s, err := storeOf(env)
+	s, err := storeOf(call.Platform.Env)
 	if err != nil {
 		return err
 	}
-	all := sessions(env, s)
-	if !call.On("noWorkspace") {
-		agents, err := service{call.Platform}.list(ctx)
-		if err != nil {
-			call.Warn("The agents in workspaces are not known: %v", err)
-		}
-		for i, one := range agents {
-			all = slices.Insert(all, i, titled(one))
-		}
-		slices.SortStableFunc(all, func(a, b session) int { return b.used.Compare(a.used) })
+	agents, err := service{call.Platform}.list(ctx)
+	if err != nil {
+		return err
 	}
-	var chosen *session
+	slices.SortStableFunc(agents, func(a, b placed) int { return b.Used.Compare(a.Used) })
+	var at placed
 	if wanted := call.Text("agent"); wanted != "" {
-		at := slices.IndexFunc(all, func(one session) bool {
-			return one.id == wanted || one.name() == wanted
-		})
-		if at < 0 && resolve.IsUUID(wanted) { // an older one than the list has
-			if file := transcript(env, wanted); file != "" {
-				folder, title := about(file, "")
-				all, at = append(all, session{id: wanted, title: title, folder: folder}), len(all)
-			}
+		i := slices.IndexFunc(agents, func(one placed) bool { return one.ID == wanted || one.Name == wanted })
+		if i < 0 {
+			return failure.Failedf("There is no ad-hoc agent '%s'. `qits agents adhoc list` shows them.", wanted)
 		}
-		if at < 0 {
-			return failure.Failedf("There is no ad-hoc agent and no Claude Code session '%s'. `qits agents adhoc restore` lists them.", wanted)
-		}
-		chosen = &all[at]
+		at = agents[i]
 	} else {
 		in, inOK := call.In.(*os.File)
 		out, outOK := call.Out.(*os.File)
 		if !inOK || !outOK || !call.Terminal || call.Width == 0 {
 			return failure.Usagef("The list needs an interactive terminal. Else name the agent.")
 		}
-		if len(all) == 0 {
+		if len(agents) == 0 {
 			return failure.Failedf("There is nothing to restore. `qits agents adhoc new` starts an agent.")
 		}
-		if chosen, err = choose(in, out, env["HOME"], all); err != nil || chosen == nil {
+		var all []session
+		for _, one := range agents {
+			all = append(all, titled(one))
+		}
+		chosen, err := choose(in, out, all)
+		if err != nil || chosen == nil {
 			return err
 		}
+		at = chosen.at
 	}
-	if chosen.placed != nil {
-		l, err := localOf(ctx, call, s)
-		if err != nil {
-			return err
-		}
-		return l.restore(ctx, *chosen.placed)
+	l, err := localOf(ctx, call, s)
+	if err != nil {
+		return err
 	}
-	if info, err := os.Stat(chosen.folder); err != nil || !info.IsDir() {
-		return failure.Failedf("The folder of this session is gone: %s", chosen.folder)
-	}
-	if r := chosen.record; r != nil {
-		source, err := prepare(ctx, call, r.Name, r.Project)
-		if err != nil {
-			return err
-		}
-		return run(ctx, call, s, r, source, nil)
-	}
-	return begin(ctx, call, s, &record{Name: s.free(), Session: chosen.id, Project: call.Text("project"), Folder: chosen.folder}, nil)
+	return l.restore(ctx, at)
 }

@@ -60,8 +60,9 @@ var (
 		"The mirror comes with the platform's runner. An admin of the platform sets it up:\n" +
 		"  1. `qits targets create --name <name of this machine>` prints a line. Run that line on this machine; it installs the runner.\n" +
 		"  2. `qits targets update --target <name of this machine> --git-mirror on` starts the mirror. The first time it takes some minutes to fill.\n" +
-		"If the runner is here already, the second step is enough. If it is being updated just now, try again in a few minutes.\n" + withoutDocker)
-	errMirrorFills = failure.Failedf("The git mirror of this machine does not have all projects yet, and a new workspace gets its repositories from it. A new mirror takes some minutes to fill: try again then. %s", withoutDocker)
+		"If the runner is here already, the second step is enough. If it is being updated just now, try again in a few minutes.\n" +
+		"Workspaces that are on this machine already need no mirror: `qits agents adhoc restore` opens their agents.\n" + elsewhere)
+	errMirrorFills = failure.Failedf("The git mirror of this machine does not have all projects yet, and a new workspace gets its repositories from it. A new mirror takes some minutes to fill: try again then.\n%s", elsewhere)
 )
 
 // mirrorImage is the image of this machine's git mirror, "" without a mirror.

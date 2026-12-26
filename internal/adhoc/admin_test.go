@@ -1,12 +1,9 @@
 package adhoc
 
 import (
-	"errors"
 	"strings"
 	"testing"
 	"time"
-
-	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 )
 
 // An admin agent shares a workspace with the others (qits-5390), and --admin
@@ -170,13 +167,7 @@ func TestNoAdminAgentWithAnOldService(t *testing.T) {
 	}
 }
 
-func TestAnAdminAgentNeedsAWorkspace(t *testing.T) {
-	b := newBench(t, nobody)
-	b.line(map[string]any{"noWorkspace": true, "admin": true})
-	var refused *failure.Error
-	if err := start(t.Context(), b.call); !errors.As(err, &refused) || refused.Exit != failure.Usage || len(b.cloud.calls) != 0 {
-		t.Error(err, b.cloud.calls)
-	}
+func TestNoToolStartsAnAdhocAgent(t *testing.T) {
 	for _, one := range Commands {
 		if strings.HasPrefix(one.Command.Command, "agents adhoc") && one.NoMCP == "" {
 			t.Error("a tool of the MCP service:", one.Command.Command)

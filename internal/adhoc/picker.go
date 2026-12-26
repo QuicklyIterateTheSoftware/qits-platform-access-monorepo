@@ -19,14 +19,13 @@ import (
 // picker is the list `restore` shows.
 type picker struct {
 	all           []session
-	home          string
 	filter        string
 	selected, top int
 }
 
 func (p *picker) shown() (out []session) {
 	for _, one := range p.all {
-		text := strings.ToLower(one.name() + " " + one.title + " " + one.folder + " " + one.id)
+		text := strings.ToLower(one.at.Name + " " + one.title + " " + one.where + " " + one.at.ID)
 		if !strings.Contains(text, strings.ToLower(p.filter)) {
 			continue
 		}
@@ -63,31 +62,18 @@ func (p *picker) render(width, height int) []string {
 	}
 	names := 0
 	for _, one := range p.all {
-		names = max(names, len(one.name()))
+		names = max(names, len(one.at.Name))
 	}
-	names = max(names, len("(claude)"))
 	for i := p.top; i < min(len(list), p.top+room); i++ {
 		one, line := list[i], &strip{width: width}
 		base, mark := reset, "  "
 		if i == p.selected {
 			base, mark = reset+"\x1b[48;5;238m", "▸ "
 		}
-		name, style := "(claude)", faint
-		if one.name() != "" {
-			name, style = one.name(), blue
-		}
-		folder := one.folder
-		if rest, ok := strings.CutPrefix(folder, p.home); ok {
-			folder = "~" + rest
-		}
-		line.put(base+style, fmt.Sprintf("%s%-*s  ", mark, names, name))
-		line.put(base+faint, fmt.Sprintf("%8s  ", ago(one.used)))
-		title := one.title
-		if title == "" {
-			title = "(no title)"
-		}
-		line.put(base, title+"  ")
-		line.put(base+faint, folder)
+		line.put(base+blue, fmt.Sprintf("%s%-*s  ", mark, names, one.at.Name))
+		line.put(base+faint, fmt.Sprintf("%8s  ", ago(one.at.Used)))
+		line.put(base, one.title+"  ")
+		line.put(base+faint, one.where)
 		line.fill(base, 0)
 		out = append(out, line.end())
 	}
@@ -132,8 +118,8 @@ func (p *picker) press(t token) (chosen *session, done bool) {
 	return nil, false
 }
 
-// choose shows the sessions until one is chosen; nil is none.
-func choose(in, out *os.File, home string, all []session) (*session, error) {
+// choose shows the agents until one is chosen; nil is none.
+func choose(in, out *os.File, all []session) (*session, error) {
 	before, err := term.MakeRaw(int(in.Fd()))
 	if err != nil {
 		return nil, failure.Usagef("This needs an interactive terminal. (%v)", err)
@@ -146,7 +132,7 @@ func choose(in, out *os.File, home string, all []session) (*session, error) {
 	resized := make(chan os.Signal, 1)
 	signal.Notify(resized, syscall.SIGWINCH)
 	defer signal.Stop(resized)
-	p, keys, buffer := &picker{all: all, home: home}, &reader{}, make([]byte, 4096)
+	p, keys, buffer := &picker{all: all}, &reader{}, make([]byte, 4096)
 	paint := func() {
 		width, height, err := term.GetSize(int(out.Fd()))
 		if err == nil {

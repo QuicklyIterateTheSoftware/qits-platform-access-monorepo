@@ -196,7 +196,7 @@ func TestNoMirrorNoWorkspace(t *testing.T) {
 			b.moved(t)
 			b.docker.do(func() { c.do(b) })
 			b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
-			if err := start(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "--no-workspace") {
+			if err := start(t.Context(), b.call); err == nil || !strings.Contains(err.Error(), c.want) || !strings.Contains(err.Error(), "`qits agents open`") {
 				t.Error(err)
 			}
 			if has(b.cloud.calls, "POST") || len(b.docker.volumes) != 0 || b.has("/srv/qits/workspaces/ws-7") {
