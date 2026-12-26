@@ -1,6 +1,8 @@
 package nodes
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testkit/clitest"
@@ -41,5 +43,48 @@ func TestInvite(t *testing.T) {
 	}
 	if Commands[0].NoMCP == "" {
 		t.Error("the MCP server offers it")
+	}
+}
+
+func TestResources(t *testing.T) {
+	const resources = "GET /nodes/api/resources"
+	const current = `{"nodeId":"1","target":"laptop","state":"current","receivedAt":"2026-01-01T00:00:00Z","ageSeconds":5,` +
+		`"memory":{"totalBytes":8589934592,"availableBytes":5368709120,"usedBytes":3221225472},"cpu":{"cores":4,"busyPercent":12.5},` +
+		`"fileSystems":[{"mountPoint":"/","sizeBytes":107374182400,"usedBytes":0,"availableBytes":53687091200},` +
+		`{"mountPoint":"/a\u001b[2J","sizeBytes":1048576,"usedBytes":1048576,"availableBytes":0}],"unmeasurableMountPoints":["/home"]}`
+	const old = `{"nodeId":"2","target":"old","state":"out-of-date","receivedAt":"2026-01-01T00:00:00Z","ageSeconds":120,` +
+		`"memory":{"totalBytes":8589934592,"availableBytes":5368709120,"usedBytes":3221225472},"cpu":{"cores":8,"busyPercent":null},` +
+		`"fileSystems":[{"mountPoint":"/","sizeBytes":107374182400,"usedBytes":1073741824,"availableBytes":53687091200}],"unmeasurableMountPoints":[]}`
+	const missing = `{"nodeId":"3","target":"spare","state":"missing","receivedAt":null,"ageSeconds":null,"memory":null,"cpu":null,"fileSystems":[],"unmeasurableMountPoints":[]}`
+	const all = "[" + current + "," + old + "," + missing + "]"
+	w := clitest.New(t, Commands, resources, "200 "+all, resources, "200 "+all, resources, "200 []", resources, "200 []", resources, "403 ")
+
+	out, errs, exit := w.Run("", "nodes resources")
+	var rows []string
+	for _, row := range strings.Split(strings.TrimSpace(out), "\n") {
+		rows = append(rows, strings.Join(strings.Fields(row), " "))
+	}
+	want := []string{
+		"NODE STATE AGE MEM USED CPU BUSY MOUNT USED SIZE AVAIL",
+		"laptop current 5s 3.0/8.0 GiB 12.5% of 4 / 0 B 100.0 GiB 50.0 GiB",
+		`laptop current 5s 3.0/8.0 GiB 12.5% of 4 /a\u001B[2J 1.0 MiB 1.0 MiB 0 B`,
+		"laptop current 5s 3.0/8.0 GiB 12.5% of 4 /home - - -",
+		"old out-of-date 2m0s 3.0/8.0 GiB - of 8 / 1.0 GiB 100.0 GiB 50.0 GiB",
+		"spare missing - - - - - - -",
+	}
+	if exit != 0 || errs != "" || !slices.Equal(rows, want) {
+		t.Errorf("exit %d\n%s%s", exit, out, errs)
+	}
+	// The service's answer as it is, in bytes.
+	w.Want("", "nodes resources -o json", 0, `"usedBytes" : 3221225472`, `"busyPercent" : null`, `"unmeasurableMountPoints" : [ "/home" ]`)
+	w.Want("", "nodes resources", 0, "Nothing to show.", "!NODE")
+	if out, _, _ := w.Run("", "nodes resources -o json"); out != "[ ]\n" {
+		t.Errorf("%q", out)
+	}
+	w.Want("", "nodes resources", 1, "HTTP 403")
+
+	// A read-only MCP connection offers it.
+	if c := Commands[1]; !c.Reads || c.NoMCP != "" || c.NoTUI != "" {
+		t.Error(c.Reads, c.NoMCP, c.NoTUI)
 	}
 }

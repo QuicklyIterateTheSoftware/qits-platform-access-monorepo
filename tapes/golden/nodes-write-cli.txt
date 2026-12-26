@@ -1,18 +1,22 @@
 ==== $ qits nodes invite --node spare --ttl 60 --memory 256 (exit 0)
   # a target that has not joined, asked by an admin
   $ qits nodes invite --node spare --ttl 60 --memory 256
-  curl --proto '=https' -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_AwMDAwMDA
-  wMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ' sh
+  curl --proto '=https' -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_node_qk1.k5nC4
+  XPuYsk.AwMDAwMDAwMDAwMDAwMDAwAAAABpW32Q.gPgMsbP8t9p2DDBC1-0wLi22vq6wOIfhYsZjEV8pGzHv1fSXB6iERn3iOFwf70H_BmYHtq
+  bu_hiUKE7nK4gyDA~AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ' sh
   Paste this line on the machine of node spare: shown only this once. It works once, until 2026-01-01T00:00:00Z.
    Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.
 
 ==== $ qits nodes invite --node spare --ttl 60 --memory 256 -o json | head -n 8 (exit 0)
   $ qits nodes invite --node spare --ttl 60 --memory 256 -o json | head -n 8
   {
-    "token" : "qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ
-  ",
+    "token" : "qits_node_qk1.k5nC4XPuYsk.AwMDAwMDAwMDAwMDAwMDAwAAAABpW32Q.gPgMsbP8t9p2DDBC1-0wLi22vq6wOIfhYsZjEV
+  8pGzHv1fSXB6iERn3iOFwf70H_BmYHtqbu_hiUKE7nK4gyDA~AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19Dn
+  zZt_GB601qY-lPiQ6noh8N85mQ",
     "line" : "curl --proto '=https' -fsSL https://nodes.example.org/join/sh | sudo env QITS_NODES_TOKEN='qits_no
-  de_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ' sh",
+  de_qk1.k5nC4XPuYsk.AwMDAwMDAwMDAwMDAwMDAwAAAABpW32Q.gPgMsbP8t9p2DDBC1-0wLi22vq6wOIfhYsZjEV8pGzHv1fSXB6iERn3iOF
+  wf70H_BmYHtqbu_hiUKE7nK4gyDA~AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh
+  8N85mQ' sh",
     "expiresAt" : "2026-01-01T00:00:00Z",
     "node" : {
       "id" : "00000000-0000-4000-8000-000000000001",
@@ -22,10 +26,12 @@
 ==== $ qits nodes invite --node spare --outside (exit 0)
   # a target that has not joined, asked by an admin for a machine outside
   $ qits nodes invite --node spare --outside
-  curl --proto '=https' -fsSL https://public.qits.example.org/artifacts/public/cli/nodes-join/latest | sudo env
-  QITS_NODES_TOKEN='qits_node_AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8
-  N85mQ' QITS_NODES_URL='https://nodes.public.example.org:8443' QITS_NODES_AUDIENCE='nodes-control.example.org'
-  QITS_NODES_FILES='https://public.qits.example.org/artifacts/public/cli' sh
+  curl --proto '=https' -fsSL -H 'Qits-Key: qk1.k5nC4XPuYsk.AwMDAwMDAwMDAwMDAwMDAwAAAABpW32Q.gPgMsbP8t9p2DDBC1-0
+  wLi22vq6wOIfhYsZjEV8pGzHv1fSXB6iERn3iOFwf70H_BmYHtqbu_hiUKE7nK4gyDA' https://nodes.public.example.org:8443/joi
+  n/sh | sudo env QITS_NODES_TOKEN='qits_node_qk1.k5nC4XPuYsk.AwMDAwMDAwMDAwMDAwMDAwAAAABpW32Q.gPgMsbP8t9p2DDBC1
+  -0wLi22vq6wOIfhYsZjEV8pGzHv1fSXB6iERn3iOFwf70H_BmYHtqbu_hiUKE7nK4gyDA~AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
+  AwM.MStQhjcN9gZFt19DnzZt_GB601qY-lPiQ6noh8N85mQ' QITS_NODES_URL='https://nodes.public.example.org:8443' QITS_N
+  ODES_AUDIENCE='nodes-control.example.org' QITS_NODES_FILES='https://nodes.public.example.org:8443/join' sh
   Paste this line on the machine of node spare: shown only this once. It works once, until 2026-01-01T00:00:00Z.
    Lost, `qits nodes invite` makes a new one; `qits nodes revoke-invite` takes it back.
 

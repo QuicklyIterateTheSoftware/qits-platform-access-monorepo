@@ -70,3 +70,45 @@
   nodes                  2
   build                  0ddc168365351843108c01fd0d22800366b9c51c6ebd1e86edfcf10203b70614
 
+==== $ qits nodes resources (exit 0)
+  # the resources of nodes, asked by an agent of the platform
+  $ qits nodes resources
+  NODE      STATE        AGE   MEM USED     CPU BUSY    MOUNT      USED      SIZE       AVAIL
+  laptop    current      5s    2.8/7.8 GiB  12.5% of 4  /          92.0 GiB  233.2 GiB  129.3 GiB
+  laptop    current      5s    2.8/7.8 GiB  12.5% of 4  /boot/efi  6.1 MiB   511.0 MiB  504.9 MiB
+  laptop    current      5s    2.8/7.8 GiB  12.5% of 4  /home      -         -          -
+  platform  out-of-date  2m0s  2.8/7.8 GiB  - of 4      /          92.0 GiB  233.2 GiB  129.3 GiB
+  platform  out-of-date  2m0s  2.8/7.8 GiB  - of 4      /boot/efi  6.1 MiB   511.0 MiB  504.9 MiB
+  spare     missing      -     -            -           -          -         -          -
+
+==== $ qits nodes resources -o json | head -n 28 (exit 0)
+  $ qits nodes resources -o json | head -n 28
+  [ {
+    "nodeId" : "00000000-0000-4000-8000-000000000001",
+    "target" : "laptop",
+    "state" : "current",
+    "receivedAt" : "2026-01-01T00:00:00Z",
+    "ageSeconds" : 5,
+    "memory" : {
+      "totalBytes" : 8331116544,
+      "availableBytes" : 5368709120,
+      "usedBytes" : 2962407424
+    },
+    "cpu" : {
+      "cores" : 4,
+      "busyPercent" : 12.5
+    },
+    "fileSystems" : [ {
+      "mountPoint" : "/",
+      "sizeBytes" : 250375106560,
+      "usedBytes" : 98784247808,
+      "availableBytes" : 138826170368
+    }, {
+      "mountPoint" : "/boot/efi",
+      "sizeBytes" : 535805952,
+      "usedBytes" : 6418432,
+      "availableBytes" : 529387520
+    } ],
+    "unmeasurableMountPoints" : [ "/home" ]
+  }, {
+

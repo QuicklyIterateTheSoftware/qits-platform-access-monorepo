@@ -11,12 +11,12 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 | Verdict | Meaning | Commands |
 |---|---|---|
 | generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 277 |
-| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
+| hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 92 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 374 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 375 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -457,6 +457,7 @@ The service answers at nodes.<domain>, not below qits.<domain>.
 | `nodes list` | `GET /nodes/api/nodes` | - | none | no | - | read | generated | - |
 | `nodes show` | `GET /nodes/api/nodes/{node}` | - | none | no | - | read | generated | - |
 | `nodes paths` | `GET /nodes/api/nodes/{node}/paths` | - | none | no | - | read | generated | - |
+| `nodes resources` | `GET /nodes/api/resources` | - | none | no | the table has a row for each file system of each node, sizes in GiB and MiB | read | hand-written | the spec asks for no command (`x-qits-no-action`); one table of nested lists |
 | `nodes remove` | `DELETE /nodes/api/nodes/{node}` | - | none | no | - | write | generated | - |
 | `nodes revoke-invite` | `DELETE /nodes/api/nodes/{node}/join-token` | - | none | no | - | write | generated | - |
 | `nodes address` | `PUT /nodes/api/nodes/{node}/public-addresses` | - | JSON body, the whole list; schema when empty | no | - | write | generated | - |
