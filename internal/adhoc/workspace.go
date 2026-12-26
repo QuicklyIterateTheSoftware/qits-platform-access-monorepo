@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -99,7 +100,7 @@ func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (
 	if err != nil {
 		return nil, err
 	}
-	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname()}, env: p.Env, folder: folder, id: id, name: prefix + id}, nil
+	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname(), &sync.Map{}}, env: p.Env, folder: folder, id: id, name: prefix + id}, nil
 }
 
 func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.id+kind) }
@@ -275,7 +276,7 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	return nil
 }
 
-// failed tells qits-system that the container did not start.
+// failed tells the platform that the container did not start.
 func (w *workspace) failed(ctx context.Context, why error) error {
 	_, _ = w.lease.report(ctx, stateFailed, "its machine could not start it", nil)
 	return why
@@ -404,7 +405,7 @@ func (w *workspace) away(ctx context.Context) {
 	_ = w.engine.remove(ctx, w.name)
 }
 
-// finish ends the workspace's run and tells qits-system. It does nothing when
+// finish ends the workspace's run and tells the platform. It does nothing when
 // another run has taken its place. With gone, the container was seen ended or
 // removed: one that runs by now is another one.
 func (w *workspace) finish(ctx context.Context, state, why string, exit *int, gone bool) error {
@@ -445,7 +446,7 @@ func (w *workspace) way(ctx context.Context, s *spec) (string, error) {
 		scheme = map[string]string{"wss": "https", "ws": "http"}[at.Scheme]
 	}
 	if scheme == "" || at.Host == "" {
-		return "", failure.Failedf("qits-system gave a container spec without the platform's address.")
+		return "", failure.Failedf("The platform gave a container spec without the platform's address.")
 	}
 	page := scheme + "://" + at.Host + "/"
 	if reached, err := w.reaches(ctx, s, page, ""); err != nil || reached {
@@ -628,7 +629,7 @@ func (w *workspace) watch(ctx context.Context) {
 		case code == codeClaimed:
 			_ = w.finish(ctx, "", "another machine has its lease now", nil, false)
 			continue
-		case err != nil: // no network, or qits-system is down
+		case err != nil: // no network, or a service is down
 			next = now.Add(waitRetry)
 			continue
 		case state == stateEnding:
