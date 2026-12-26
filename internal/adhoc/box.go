@@ -27,8 +27,9 @@ type draftBox struct {
 
 // glyph is a character as the person sees it, a line break, or an image.
 type glyph struct {
-	text  string
-	image *picked
+	text   string
+	image  *picked
+	pasted bool // the person may not have written it
 }
 
 // picked is an image of the message. path is empty while it is on its way.
@@ -55,17 +56,20 @@ func (g glyph) shown() string {
 
 func (g glyph) cells() int { return safetext.Cells(g.shown()) }
 
-// clean leaves out what a terminal could take for a key or a command.
+// clean leaves out what a terminal could take for a key or a command, and what
+// the person would not see. The joiners make emoji and some scripts.
 func clean(text string) string {
 	return strings.Map(func(r rune) rune {
-		if r != '\n' && r != '\t' && unicode.IsControl(r) {
+		if r != '\n' && r != '\t' && unicode.IsControl(r) || r != '\u200c' && r != '\u200d' && unicode.Is(unicode.Cf, r) {
 			return -1
 		}
 		return r
 	}, strings.ToValidUTF8(text, ""))
 }
 
-func (b *draftBox) insert(text string) {
+func (b *draftBox) insert(text string) { b.add(text, false) }
+
+func (b *draftBox) add(text string, pasted bool) {
 	var in []glyph
 	for text = clean(text); text != ""; {
 		one, _ := ansi.FirstGraphemeCluster(text, ansi.GraphemeWidth)
@@ -73,12 +77,13 @@ func (b *draftBox) insert(text string) {
 			break
 		}
 		text = text[len(one):]
-		if g := (glyph{text: one}); g.cells() > 0 || g.newline() {
+		if g := (glyph{text: one, pasted: pasted}); g.cells() > 0 || g.newline() {
 			in = append(in, g)
 		} else if len(in) > 0 { // it belongs to the one before
 			in[len(in)-1].text += one
 		} else if b.at > 0 && b.glyphs[b.at-1].image == nil && !b.glyphs[b.at-1].newline() {
 			b.glyphs[b.at-1].text += one
+			b.glyphs[b.at-1].pasted = pasted || b.glyphs[b.at-1].pasted
 		}
 	}
 	b.put(in...)
@@ -428,7 +433,7 @@ func (b *draftBox) paste(raw []byte) boxKey {
 		text = strings.TrimPrefix(text, "\n")
 	}
 	b.cr = strings.HasSuffix(text, "\r")
-	b.insert(strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n"))
+	b.add(strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n"), true)
 	return forBox
 }
 

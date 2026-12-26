@@ -56,6 +56,7 @@ func TestWritingInTheBox(t *testing.T) {
 		"a pasted text":            {[]string{"\x1b[200~a\r\nb\rc\td\x1b[201~"}, "a\nb\nc\td|"},
 		"pasted in pieces":         {[]string{"\x1b[200~a\r", "\nb", "\x1b[201~", "c"}, "a\nbc|"},
 		"no pasted keys":           {[]string{"\x1b[200~a\x1b[31mb\u009bc\x1b[201~"}, "a[31mbc|"},
+		"nothing invisible":        {[]string{"\x1b[200~a\u200bb\u202ec\U000e0041d\x1b[201~", "👩\u200d💻"}, "abcd👩\u200d💻|"},
 		"a character of two parts": {[]string{"e", "\u0301", "x", "\x7f", "\x7f"}, "|"},
 		"another key":              {[]string{"a", "\x1b", "\x0f", "\x1b[20~"}, "a|"},
 	} {
@@ -130,6 +131,57 @@ func TestTheMessageIsTyped(t *testing.T) {
 	b.drop(two)
 	if len(b.images()) != 1 || b.at != 0 {
 		t.Error("the mark stays")
+	}
+}
+
+// What the person pasted goes on as a paste, as in the harness's own prompt.
+func TestAPasteStaysOne(t *testing.T) {
+	b := &draftBox{}
+	written(t, b, 80, "see ", "\x1b[200~a\tb\r\n", strings.Repeat("x", mostTyped), "\x1b[201~", " ok")
+	want := []bite{{text: "see "}, {text: "a\tb\n" + strings.Repeat("x", mostTyped), paste: true}, {text: " ok "}, {enter: true}}
+	if got := typing(b); !slices.Equal(got, want) {
+		t.Errorf("%+v", got)
+	}
+	b.clear()
+	written(t, b, 80, "\x1b[200~all\x1b[201~")
+	if got := typing(b); !slices.Equal(got, []bite{{text: "all", paste: true}, {text: " "}, {enter: true}}) {
+		t.Errorf("%+v", got)
+	}
+}
+
+// Once a part is in the prompt, no more goes there when a dialog opens, or when
+// the connection is another one.
+func TestAMessageStopsOnItsWay(t *testing.T) {
+	for name, c := range map[string]struct {
+		change func(*agent, *remote)
+		parts  int // that have gone
+		note   string
+		stays  bool
+	}{
+		"a dialog in the text":      {func(a *agent, _ *remote) { a.dialog = true }, 1, "a part of the message is in its prompt", true},
+		"a dialog before the Enter": {func(a *agent, _ *remote) { a.dialog = true }, 3, "press Enter there", false},
+		"another connection":        {func(_ *agent, r *remote) { r.socket = &websocket.Conn{} }, 1, "connection was lost", true},
+		"no connection":             {func(_ *agent, r *remote) { r.socket = nil }, 3, "connection was lost", true},
+		"nothing known":             {func(a *agent, _ *remote) { a.dialogKnown = false }, 1, "connection was lost", true},
+	} {
+		line := &remote{socket: &websocket.Conn{}}
+		a := &agent{crew: newCrew(t.Context(), nil), input: make(chan []byte, 8), width: 80, term: line, blockKnown: true, dialogKnown: true}
+		a.crew.at, a.boxOpen = placed{ID: "a"}, true
+		b := a.box()
+		b.insert(strings.Repeat("x", 3*mostTyped-1))
+		text := b.text()
+		a.post(b)
+		for range c.parts {
+			a.stepped()
+		}
+		if len(a.input) != c.parts {
+			t.Fatalf("%s: %d parts went", name, len(a.input))
+		}
+		c.change(a, line)
+		a.stepped()
+		if len(a.input) != c.parts || a.sending != nil || !strings.Contains(a.boxNote, c.note) || (b.text() == text) != c.stays {
+			t.Errorf("%s: %d parts, %q", name, len(a.input), a.boxNote)
+		}
 	}
 }
 

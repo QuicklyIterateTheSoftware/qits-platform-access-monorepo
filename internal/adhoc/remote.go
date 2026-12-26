@@ -289,10 +289,13 @@ func (r *remote) resize(width, height int) {
 	}()
 }
 
-func (r *remote) connected() bool {
+func (r *remote) connected() bool { return r.connection() != nil }
+
+// connection is the one of now, nil without one.
+func (r *remote) connection() *websocket.Conn {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.socket != nil
+	return r.socket
 }
 
 // write sends one token, of whole characters. The daemon tells the person's keys from what a

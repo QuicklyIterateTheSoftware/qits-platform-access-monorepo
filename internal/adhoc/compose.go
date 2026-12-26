@@ -7,14 +7,16 @@ import (
 	"strings"
 	"time"
 
+	"github.com/coder/websocket"
+
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 // The box (F6) sends its message into the harness's prompt as if the person had
 // typed it there, also in the middle of a turn (qits-5436). Claude Code hands on
 // a pasted text as one that the person may not have written, so the text is
-// typed, in pieces that are too short to pass for a paste. Only the path of an
-// image is pasted.
+// typed, in pieces that are too short to pass for a paste. What the person did
+// paste goes on as a paste, and so does the path of an image.
 
 const (
 	mostTyped  = 512 // characters: Claude Code takes 800 at once for a paste
@@ -31,6 +33,7 @@ type sending struct {
 	to     *draftBox
 	glyphs []glyph // to put back when it cannot go
 	term   terminal
+	line   *websocket.Conn // the connection that it began on
 	parts  []bite
 	images int  // marks on the screen before the last paste of one
 	begun  bool // something of it is in the prompt
@@ -40,25 +43,34 @@ type sending struct {
 // bite goes to the harness at once.
 type bite struct {
 	text  string
-	image bool
+	paste bool
+	image bool // the path of one, pasted too
 	enter bool
 }
 
 // typing cuts the message into parts.
 func typing(b *draftBox) (out []bite) {
-	text := []rune{}
+	text, pasted := []rune{}, false
 	flush := func() {
-		for one := range slices.Chunk(text, mostTyped) {
-			out = append(out, bite{text: string(one)})
+		if pasted && len(text) > 0 {
+			out = append(out, bite{text: string(text), paste: true})
+		} else {
+			for one := range slices.Chunk(text, mostTyped) {
+				out = append(out, bite{text: string(one)})
+			}
 		}
 		text = nil
 	}
 	for _, g := range b.message() {
+		if g.pasted != pasted {
+			flush()
+			pasted = g.pasted
+		}
 		switch {
 		case g.image != nil:
 			flush()
-			out = append(out, bite{text: g.image.path, image: true})
-		case g.text == "\t": // the harness would take the key
+			out = append(out, bite{text: g.image.path, paste: true, image: true})
+		case g.text == "\t" && !pasted: // the harness would take the key
 			text = append(text, []rune("    ")...)
 		default:
 			text = append(text, []rune(g.text)...)
@@ -66,6 +78,10 @@ func typing(b *draftBox) (out []bite) {
 	}
 	// The space closes the list of files that an @ opens, which would take the
 	// Enter, and keeps a \ from breaking the line.
+	if pasted {
+		flush()
+		pasted = false
+	}
 	text = append(text, ' ')
 	flush()
 	return append(out, bite{enter: true})
@@ -178,16 +194,27 @@ func (a *agent) stepped() {
 		return
 	}
 	next := s.parts[0]
-	if to, ok := s.term.(*remote); s.begun && ok && !to.connected() {
+	var line *websocket.Conn
+	if to, ok := s.term.(*remote); ok {
+		line = to.connection()
+	}
+	switch {
+	case s.begun && (line == nil || line != s.line || !a.blockKnown || !a.dialogKnown): // nobody knows what is open there now
 		a.back(s, "the connection was lost: a part of the message may be in the prompt above")
 		return
-	}
-	if !s.begun {
+	case s.begun && a.dialog && next.enter:
+		a.sending = nil
+		a.boxNote = "the agent asks something: your message is in its prompt, press Enter there afterwards"
+		return
+	case s.begun && a.dialog: // the text would answer it
+		a.back(s, "the agent asks something: a part of the message is in its prompt")
+		return
+	case !s.begun:
 		if why := a.refuses(); why != "" {
 			a.back(s, why)
 			return
 		}
-		s.begun = true
+		s.begun, s.line = true, line
 	}
 	a.typedAt = time.Now() // so that the heading does not call the message unsent text
 	if !s.until.IsZero() && time.Now().Before(s.until) && a.screen.count("[Image #") <= s.images {
@@ -195,19 +222,16 @@ func (a *agent) stepped() {
 		return
 	}
 	s.until = time.Time{}
-	if next.enter && a.dialog { // it opened since
-		a.sending = nil
-		a.boxNote = "the agent asks something: your message is in its prompt, press Enter there afterwards"
-		return
-	}
 	s.parts = s.parts[1:]
 	switch {
 	case next.enter:
 		a.put([]byte("\r"))
 		a.sending = nil
 		return
-	case next.image:
-		s.images, s.until = a.screen.count("[Image #"), time.Now().Add(imagePause)
+	case next.paste:
+		if next.image {
+			s.images, s.until = a.screen.count("[Image #"), time.Now().Add(imagePause)
+		}
 		for _, raw := range [][]byte{pasteStart, []byte(next.text), pasteEnd} {
 			a.put(raw)
 		}

@@ -442,6 +442,8 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			}
 			if piece.fresh {
 				a.head.note = ""
+				a.block, a.blockKnown, a.dialog, a.dialogKnown = "", false, false, false // the daemon tells it anew
+				a.layBlock()
 				a.renew()
 			}
 			if piece.note != nil {
