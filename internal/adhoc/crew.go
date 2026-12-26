@@ -54,6 +54,7 @@ type crew struct {
 	holds    sync.WaitGroup        // the background processes that are replaced now
 	drafts   map[string]*workspace // of the agents whose prompt has the person's unsent text
 	touched  time.Time             // when the workspaces were last told of them
+	marked   map[string]time.Time  // when the marker of each workspace was last touched, by its path
 	parting  string                // the agent that is to go
 	deletes  bool                  // and not only stops
 	asks     *question             // before it does
@@ -91,7 +92,7 @@ type opened struct {
 }
 
 func newCrew(ctx context.Context, l *local) *crew {
-	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
+	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
 }
 
 // Of the released qits.

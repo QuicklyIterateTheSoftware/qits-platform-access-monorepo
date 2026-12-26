@@ -796,7 +796,7 @@ func (a *agent) draft(raw []byte) {
 	if a.crew == nil || a.crew.w == nil || len(raw) == 0 {
 		return
 	}
-	a.crew.w.typed()
+	a.crew.typed(a.crew.w)
 	switch text := string(raw); {
 	case text == "\r" || text == "\x03":
 		delete(a.crew.drafts, a.crew.at.ID)
@@ -811,7 +811,7 @@ func (a *agent) tellDrafts() {
 	if c := a.crew; c != nil && len(c.drafts) > 0 && time.Since(c.touched) >= touchEvery {
 		c.touched = time.Now()
 		for _, w := range c.drafts {
-			w.typed()
+			c.typed(w)
 		}
 	}
 }

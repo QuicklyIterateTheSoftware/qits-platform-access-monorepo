@@ -6,9 +6,11 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -73,8 +75,33 @@ func (w *workspace) typing() bool {
 	return err == nil && time.Since(info.ModTime()) < typingFor
 }
 
-// typed is said by a terminal, again and again while the draft is there.
-func (w *workspace) typed() { _ = private.Write(w.file(".typing"), nil) }
+// typed is said by a terminal at each key, and again and again while the draft
+// is there.
+func (w *workspace) typed() { touch(w.file(".typing")) }
+
+// typed says so beside the loop: the person's keys and the screen never wait
+// for the disk (qits-5435). One touch counts for touchEvery.
+func (c *crew) typed(w *workspace) {
+	if path := w.file(".typing"); time.Since(c.marked[path]) >= touchEvery {
+		c.marked[path] = time.Now()
+		go touch(path)
+	}
+}
+
+// touch makes the file, or makes it new again. It is not synced: only its time
+// counts, and only for typingFor.
+var touch = func(path string) {
+	if private.Folder(filepath.Dir(path)) != nil {
+		return
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|syscall.O_NOFOLLOW, 0o600)
+	if err != nil {
+		return
+	}
+	file.Close()
+	now := time.Now()
+	_ = os.Chtimes(path, now, now)
+}
 
 // mayReplace replaces the daemon when it is outdated and nobody is in the
 // middle of something. running is the image of the container now. It says
