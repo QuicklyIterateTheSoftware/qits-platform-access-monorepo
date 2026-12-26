@@ -1,6 +1,7 @@
 package releases
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -89,6 +90,22 @@ func TestStep(t *testing.T) {
 	world(t, at, aStep+`}}`, log, `{"text":""}`).Want("", of+" --logs", 0, "(no output yet)")
 }
 
+func TestStepTests(t *testing.T) {
+	const at, of = "GET " + inP + "/steps/7", "release-request step 7 --project qits"
+	counted := func(rest string) string {
+		return aStep + rest + `,"tests":{"run":1812,"failed":5,"skipped":0,"expected":4019,"failedTests":["TestA","a \u001b[1mb"]}}}`
+	}
+	const names = "\n\nFailed tests:\n  TestA\n  a b\n  and 3 more\n"
+	w := world(t, at, counted(`,"state":"RUNNING"`), log, `{"text":"one\n"}`)
+	w.Want("", of+" --logs", 0, "tests       1812 / ~4019, 5 failed\n", names+"\n--- log of step 7 ---\none\n")
+	w.Want("", of+" -o json", 0, `"expected" : 4019`, "!Failed tests:")
+	world(t, at, counted(`,"state":"FAILED","finishedAt":"x"`), log, `{"text":"one\n"}`).
+		Want("", of, 0, "tests       1812 tests, 5 failed\n", names+"\n--- its last 1 line ---\none\n")
+	world(t, at, aStep+`,"state":"RUNNING","tests":null}}`).Want("", of, 0, "!tests", "!Failed")
+	world(t, at, aStep+`,"state":"RUNNING","tests":{"run":3,"failed":0,"expected":null,"failedTests":[]}}}`).
+		Want("", of, 0, "tests       3 tests\n", "!Failed")
+}
+
 func TestExport(t *testing.T) {
 	const path = signingKey
 	good := `{"keystore":"a2V5\nc3RvcmU=","password":"s3cret"}`
@@ -146,6 +163,13 @@ func TestFollow(t *testing.T) {
 		}
 		return v.JSON()
 	}
+	counted := func(state string, run int) string {
+		group := "RUNNING"
+		if state == "FAILED" {
+			group = "FINISHED"
+		}
+		return fmt.Sprintf(aStep+`,"state":%q,"queue":{"group":%q},"tests":{"run":%d,"failed":1,"expected":9}}}`, state, group, run)
+	}
 	const begin = "--- following the log of step 7; Ctrl-C stops ---\n"
 	for name, c := range map[string]struct {
 		answers []string
@@ -159,7 +183,9 @@ func TestFollow(t *testing.T) {
 		"without time stamps, whole":        {[]string{at, running, at, over, log, page("LIVE", "c1", "", "a", "b"), log + "?after=c1", page("STORED", "", "", "a", "b", "c")}, "a\nb\n" + remainder + "\nc\n" + end},
 		"without time stamps, only the end": {[]string{at, running, at, over, log, page("LIVE", "c1", "", "a", "b", "c"), log + "?after=c1", page("STORED", "", "", "b", "c", "d")}, "a\nb\nc\n" + remainder + "\nd\n" + end},
 		"without time stamps, all printed":  {[]string{at, running, at, over, log, page("LIVE", "c1", "", "a", "b"), log + "?after=c1", page("STORED", "", "", "a", "b")}, "a\nb\n" + end},
-		"nothing in common":                 {[]string{at, running, at, over, log, page("LIVE", "c1", "", "a", "b"), log + "?after=c1", page("STORED", "", "", "x", "y")}, "a\nb\n--- the container is gone; the log, as kept when the step ended (it may repeat lines above) ---\nx\ny\n" + end},
+		"with a test count": {[]string{at, counted("RUNNING", 1), at, counted("RUNNING", 1), at, counted("RUNNING", 2), at, counted("FAILED", 3), log, page("LIVE", "", "", "a"), log, page("LIVE", "", ""), log, page("LIVE", "", "", "b"), log, page("LIVE", "", "")},
+			"a\n--- 2 / ~9, 1 failed ---\nb\n--- step 7 ended: FAILED, took -, 3 tests, 1 failed ---\n"},
+		"nothing in common": {[]string{at, running, at, over, log, page("LIVE", "c1", "", "a", "b"), log + "?after=c1", page("STORED", "", "", "x", "y")}, "a\nb\n--- the container is gone; the log, as kept when the step ended (it may repeat lines above) ---\nx\ny\n" + end},
 	} {
 		out, errs, exit := world(t, c.answers...).Run("", line)
 		if _, got, _ := strings.Cut(out, begin); got != c.want || exit != 0 {

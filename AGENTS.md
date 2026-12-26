@@ -56,6 +56,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/private   0600 files and the fcntl lock
     internal/handwritten  what a command written in Go states
     internal/answer    a service's JSON for a command written in Go: get, read, change, print
+    internal/testcount the tests a release step ran, in words; the TESTS column of two generated commands
     internal/operation a command of one call that needs a lookup or a check; durations, time windows
     internal/stream    a command that prints until Ctrl-C, and connects again
     internal/resolve   a project, repository, release request or target from what the user typed

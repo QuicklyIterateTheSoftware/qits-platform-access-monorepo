@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -24,6 +25,14 @@ func report(ctx context.Context, call *handwritten.Call) error {
 	if test != "" && list {
 		return failure.Usagef("--test prints one test; it cannot go with --tests, --status or --text, which list them.")
 	}
+	switch lines, contracts := call.On("coverage"), call.On("contracts"); {
+	case lines && contracts, (lines || contracts) && (list || test != ""):
+		return failure.Usagef("--coverage and --contracts print one thing each; give one of them, without the options for tests.")
+	case lines:
+		return inFull(ctx, call, coverageBelow, showLines)
+	case contracts:
+		return inFull(ctx, call, contractsBelow, showContracts)
+	}
 	path, name, err := requested(call, "/test-report")
 	if err != nil {
 		return err
@@ -38,21 +47,63 @@ func report(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	var failed []*answer.Value
-	if made := said.At("report"); !call.Line.JSON && made.At("prunedAt").Null() && made.Int("numbers.failed") > 0 {
-		tests, err := readTests(ctx, call, "failed", "")
-		if err != nil {
-			return err
-		}
-		// A newer report may have come in between: show the one of the tests.
-		said.Set("report", tests.At("report"))
-		for _, t := range tests.Items("tests") {
-			if state := t.Text("status"); state == "failed" || state == "error" {
-				failed = append(failed, t)
+	if call.Line.JSON {
+		return call.Print(said, nil)
+	}
+	short, cancel := context.WithTimeout(ctx, glance)
+	defer cancel()
+	made, more := said.At("report"), extra{}
+	var reads sync.WaitGroup
+	reads.Go(func() { more.contracts.read(short, call, contractsBelow, "--contracts", contractsText) })
+	switch {
+	case made.Null() || !made.At("prunedAt").Null(): // the report says it
+	case made.Int("numbers.lines") <= 0:
+		more.lines.text = nothingMeasured
+	default:
+		reads.Go(func() { more.lines.read(short, call, coverageBelow, "--coverage", linesText) })
+	}
+	if made.At("prunedAt").Null() && made.Int("numbers.failed") > 0 {
+		var tests *answer.Value
+		if tests, err = readTests(ctx, call, "failed", ""); err == nil {
+			// A newer report may have come in between: show the one of the tests.
+			said.Set("report", tests.At("report"))
+			for _, t := range tests.Items("tests") {
+				if state := t.Text("status"); state == "failed" || state == "error" {
+					more.failed = append(more.failed, t)
+				}
 			}
 		}
+	} else if !made.Null() && !made.True("outdated") && made.Int("numbers.failed") == 0 {
+		more.readBuild(ctx, call)
 	}
-	return call.Print(said, func() { showReport(call, cmp.Or(clean(said.Text("request")), name), said, failed) })
+	reads.Wait()
+	if err != nil {
+		return err
+	}
+	showReport(call, cmp.Or(clean(said.Text("request")), name), said, &more)
+	return nil
+}
+
+// extra is what the report shows besides its own answer.
+type extra struct {
+	failed           []*answer.Value // tests
+	lines, contracts line
+	red              *answer.Value // the verdict of a build that failed though no test did
+	unknown          string        // why there is no verdict
+}
+
+// readBuild asks how the build ended: it may fail without a failed test.
+func (e *extra) readBuild(ctx context.Context, call *handwritten.Call) {
+	path, _, err := requested(call, "")
+	var said *answer.Value
+	if err == nil {
+		said, err = get(ctx, call, path)
+	}
+	if err != nil {
+		e.unknown = clean(err.Error())
+	} else if verdict := said.At("request.buildVerdict"); verdict.Text("state") == "RED" {
+		e.red = verdict
+	}
 }
 
 func readTests(ctx context.Context, call *handwritten.Call, status, text string) (*answer.Value, error) {
@@ -81,10 +132,11 @@ func madeFrom(call *handwritten.Call, report *answer.Value, now string) {
 	}
 }
 
-func showReport(call *handwritten.Call, name string, said *answer.Value, failed []*answer.Value) {
+func showReport(call *handwritten.Call, name string, said *answer.Value, more *extra) {
 	made := said.At("report")
 	if made.Null() {
 		call.Println(none(name))
+		more.contracts.print(call, "Contracts", contractsOf)
 		return
 	}
 	call.Println("Test report of " + name)
@@ -98,16 +150,46 @@ func showReport(call *handwritten.Call, name string, said *answer.Value, failed 
 	switch gone := pruned(made); {
 	case gone != "":
 		call.Println(gone)
-	case made.Int("numbers.failed") == 0:
+	case made.Int("numbers.failed") == 0 && more.red == nil:
 		call.Println("No test failed.")
+	case made.Int("numbers.failed") == 0: // showRed says it
 	default:
 		call.Println("Failed tests:")
-		rows := make([][]string, len(failed))
-		for i, t := range failed {
+		rows := make([][]string, len(more.failed))
+		for i, t := range more.failed {
 			rows[i] = []string{t.Cell("position"), t.Cell("suite"), t.Cell("name"), t.Cell("message")}
 		}
 		call.Table([]string{"POSITION", "SUITE", "NAME", "MESSAGE"}, rows)
 		call.Printf("One of them whole: qits release-request --project %s report --request %s --test <position>\n", clean(call.Text("project")), name)
+	}
+	if more.red != nil {
+		showRed(call, more.red, made.Int("warnings") > 0)
+	}
+	if more.unknown != "" {
+		call.Warn("Whether the build failed all the same could not be read: %s", more.unknown)
+	}
+	if more.lines.text+more.contracts.text != "" {
+		call.Println()
+	}
+	more.lines.print(call, "Changed lines", "The changed lines no test ran")
+	more.contracts.print(call, "Contracts", contractsOf)
+}
+
+const contractsOf = "The contract changes of this request"
+
+// showRed names the step that made the build red although no test failed.
+// Without it, a red build below a report without failures reads as a mistake.
+func showRed(call *handwritten.Call, verdict *answer.Value, unread bool) {
+	if unread {
+		call.Println("The build failed, but no test in this report did: it failed outside its tests, or in one that could not be read.")
+	} else {
+		call.Println("The build failed outside its tests: every test in this report passed or was skipped.")
+	}
+	if detail := clean(verdict.Text("detail")); detail != "" {
+		call.Println(detail)
+	}
+	if step := clean(verdict.Text("stepRunId")); step != "" { // none when the build could not be planned
+		call.Printf("Its log: qits release-request --project %s step %s --logs\n", clean(call.Text("project")), step)
 	}
 }
 

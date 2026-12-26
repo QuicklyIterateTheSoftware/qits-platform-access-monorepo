@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testcount"
 )
 
 const (
@@ -113,9 +114,18 @@ func (n *Node) Usage(w io.Writer) {
 	fmt.Fprintf(w, "`%s --help` says more.\n", n.Name())
 }
 
-// Notes are the command's own, and what follows from its other fields.
-func Notes(c *index.Command) []string {
+// OwnNotes are the command's, and what this program adds to its table.
+func OwnNotes(c *index.Command) []string {
 	notes := slices.Clone(c.Notes)
+	if column, ok := testcount.ColumnOf(c.OperationID); ok {
+		notes = append(notes, column.Note)
+	}
+	return notes
+}
+
+// Notes are OwnNotes, and what follows from the command's other fields.
+func Notes(c *index.Command) []string {
+	notes := OwnNotes(c)
 	if c.Stdin == "body" {
 		notes = append(notes, "Reads the body on stdin, as JSON. With nothing on stdin it sends nothing, prints the body's JSON schema and exits with 0.")
 	} else if field, ok := strings.CutPrefix(c.Stdin, "body."); ok {

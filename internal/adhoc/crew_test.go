@@ -199,7 +199,7 @@ func TestTheListOfAgents(t *testing.T) {
 	}
 	all[1].Activity = "BUSY"
 	a.gather(all[:9], true)
-	if a.head.crew[9].id != "0 new agent" || a.head.crew[1].status != "working" || a.head.crew[0].status != "waits for you" || a.head.calls {
+	if len(a.head.crew) != 11 || a.head.crew[9].id != "0 new agent" || a.head.crew[10].id != "· new agent (admin)" || a.head.crew[1].status != "working" || a.head.crew[0].status != "waits for you" || a.head.calls {
 		t.Errorf("%+v", a.head.crew)
 	}
 	a.gather(all, true)

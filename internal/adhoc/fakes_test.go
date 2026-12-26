@@ -453,7 +453,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if body.Name == "" {
 			body.Name = "made-up"
 			if c.agents["agent-made-up"] != nil {
-				body.Name = fmt.Sprintf("made-up-%d", len(c.agents)+1)
+				body.Name = "made-up-" + strings.Repeat("again", len(c.agents)-1) // no digits: goodName
 			}
 		}
 		c.created = append(c.created, body.Harness)
@@ -467,10 +467,6 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, other := range c.agents {
 			if other.Workspace == at.Workspace {
-				if other.Admin != at.Admin {
-					answer(409, map[string]string{"code": "ADHOC_ADMIN_APART", "message": "Workspace " + at.Workspace + " is of the other kind."})
-					return
-				}
 				at.Lease = other.Lease
 			}
 		}

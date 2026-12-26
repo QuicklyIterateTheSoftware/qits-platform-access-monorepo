@@ -32,6 +32,8 @@ type pending struct {
 // pendingTitle says what the choice does.
 func pendingTitle(want placed) string {
 	switch {
+	case want.ID == "" && want.Admin:
+		return "A new admin agent starts in workspace " + want.Workspace
 	case want.ID == "":
 		return "A new agent starts in workspace " + want.Workspace
 	case want.Platform:

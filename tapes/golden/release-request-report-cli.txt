@@ -1,5 +1,5 @@
 ==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
-  # a release request with a test report
+  # a release request with a test report + a release request that changes the contracts of its repository
   $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
   Test report of csa-rr-1
   commit 0000000000000000000000000000000000000001
@@ -20,6 +20,9 @@
   3         src/app/clock.spec.ts  shows <b>12:00</b>  Error: expected 12:00
   One of them whole: qits release-request --project 00000000-0000-4000-8000-000000000001 report --request csa-rr
   -1 --test <position>
+
+  Changed lines: 4 changed lines in 1 file ran in no test. More: --coverage
+  Contracts: 1 pact removed, 1 changed, 1 new; 1 provider state removed, 1 new. More: --contracts
 
 ==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --tests (exit 0)
   $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --tests
@@ -57,8 +60,80 @@
     2  skipped  example.test/x/clock  TestZone
     0  passed  example.test/x/clock  TestReads
 
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --coverage (exit 0)
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --coverage
+  Changed lines of csa-rr-1 that no test ran
+  commit 0000000000000000000000000000000000000001
+  4 changed lines in 1 file ran in no test.
+  1 of 2 changed files was measured. Nothing is known of the other one: coverage names no test, no document and
+  no file that no test loads.
+  Compared with 2026.1209.104500.
+
+  clock/clock.go  4 lines: 6-8, 21
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --contracts (exit 0)
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --contracts
+  Contracts that csa-rr-1 changes
+  commit 0000000000000000000000000000000000000001
+  1 pact removed, 1 changed, 1 new; 1 provider state removed, 1 new.
+  Compared with 2026.1208.170000.
+
+  Provider states of this repository, which the pacts of others ask for by name
+    removed (1)
+      a closed day
+    new (1)
+      a holiday
+
+  Pacts of this repository: what it asks of others
+  REMOVED  contract-suite-app with mail-service: 1 interaction before, none now
+    pacts/contract-suite-app_mail-service.json
+    provider states no longer asked for (1)
+      two bookings
+  CHANGED  contract-suite-app with bookings-service: 3 interactions before, 3 now: 1 removed, 1 changed, 1 new
+    pacts/contract-suite-app_bookings-service.json
+    provider states no longer asked for (1)
+      a free week
+    provider states now asked for (1)
+      a free day
+  NEW  contract-suite-app with calendar-service: 2 interactions, none before
+    pacts/contract-suite-app_calendar-service.json
+    provider states now asked for (2)
+      a free day
+      two bookings
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --coverage (exit 0)
+  # a release request whose changed lines are compared in part + a release request whose contract changes are co
+  mpared in part
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --coverage
+  Changed lines of csa-rr-1 that no test ran
+  commit 0000000000000000000000000000000000000001
+  No measured file could be compared, so nothing is known of the changed lines.
+  1 of 2 changed files was measured. Nothing is known of the other one: coverage names no test, no document and
+  no file that no test loads.
+  Compared with 2026.1209.104500.
+
+  Not compared: 1 file with lines no test ran
+    clock/clock.go: its diff is too large
+
+==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --contracts (exit 0)
+  $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 --contracts
+  Contracts that csa-rr-1 changes
+  commit 0000000000000000000000000000000000000001
+  At least 1 pact changed.
+  Compared with 2026.1208.170000.
+
+  Not compared, or not in full: 1
+    pacts/contract-suite-app_mail-service.json: it is not valid JSON
+
+  Pacts of this repository: what it asks of others
+  CHANGED  contract-suite-app with bookings-service: 1 interaction before, 2 now: 1 new
+    pacts/contract-suite-app_bookings-service.json
+    provider states now asked for (1)
+      a free day
+
 ==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
-  # a release request whose test report was pruned
+  # a release request whose test report was pruned + a release request that changes no contract of its repositor
+  y
   $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
   Test report of csa-rr-1
   commit 0000000000000000000000000000000000000001
@@ -74,8 +149,11 @@
 
   The tests of this report were pruned on 2026-01-01 00:00:00 UTC; only its numbers are kept.
 
+  Contracts: No pact and no provider state changed.
+
 ==== $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1 (exit 0)
-  # a release request without a test report
+  # a release request without a test report + a folded release request on a released version
   $ qits release-request report --project 00000000-0000-4000-8000-000000000001 --request csa-rr-1
   csa-rr-1 has no test report.
+  Contracts: This repository commits no contracts: no pact and no provider state.
 

@@ -263,6 +263,10 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		now.syncIfRunning(ctx)
 		show.says("The platform registers it")
 		if at, err = c.l.all.create(ctx, wanted{Project: from.slug, Workspace: want.Workspace, Harness: want.Harness, Admin: want.Admin}); err == nil {
+			if want.Admin && !at.Admin { // a service of before qits-5065
+				c.l.forget(context.WithoutCancel(ctx), at, true)
+				return fail(errNoAdmin)
+			}
 			show.made(at)
 		}
 	} else if !want.Running || want.Command == "" {
@@ -486,11 +490,13 @@ func (a *agent) gather(all []placed, now bool) {
 		a.head.crew = append(a.head.crew, e)
 	}
 	if n := len(all); n > 0 && n < mostAgents && c.w != nil {
-		label := numbered(n) + " new agent"
+		more := ""
 		if len(c.harnesses) > 0 {
-			label += " ›"
+			more = " ›"
 		}
-		a.head.crew = append(a.head.crew, entry{id: label, text: "starts one with a checkout of its own"})
+		a.head.crew = append(a.head.crew,
+			entry{id: numbered(n) + " new agent" + more, text: "starts one with a checkout of its own"},
+			entry{id: numbered(n+1) + " new agent (admin)" + more, text: "starts one that may also do admin work, such as creating a project"})
 	}
 }
 
@@ -651,7 +657,8 @@ func (a *agent) enter(ctx context.Context, line int) {
 }
 
 // pick shows the agent of a line in the list, and starts it if it does not run.
-// Picking `new agent` opens the harness submenu to its right when harnesses are known.
+// Picking `new agent`, or the one for an admin agent below it, opens the harness
+// submenu to its right when harnesses are known.
 func (a *agent) pick(ctx context.Context, line int) {
 	c := a.crew
 	if line >= len(a.head.crew) {
@@ -666,8 +673,7 @@ func (a *agent) pick(ctx context.Context, line int) {
 		a.openHarnessMenu(line)
 		return
 	}
-	want := placed{Workspace: c.at.Workspace, Admin: c.at.Admin} // the agents of a workspace are of one kind
-	a.open(ctx, want, "", false)
+	a.open(ctx, placed{Workspace: c.at.Workspace, Admin: line > len(c.agents)}, "", false)
 }
 
 func (a *agent) openHarnessMenu(line int) {
@@ -678,6 +684,7 @@ func (a *agent) openHarnessMenu(line int) {
 	a.head.selected = line
 	a.head.harnesses = c.harnesses
 	a.head.subAnchor = line
+	a.head.subAdmin = line > len(c.agents)
 	a.head.subSelected = c.defaultHarnessIndex(c.harnesses)
 	a.head.subOpen = true
 }
@@ -690,6 +697,6 @@ func (a *agent) pickHarness(ctx context.Context, idx int) {
 	chosen := a.head.harnesses[idx]
 	c.lastHarness = chosen.ID
 	a.head.subOpen = false
-	want := placed{Workspace: c.at.Workspace, Admin: c.at.Admin, Harness: chosen.ID}
+	want := placed{Workspace: c.at.Workspace, Admin: a.head.subAdmin, Harness: chosen.ID}
 	a.open(ctx, want, "", false)
 }

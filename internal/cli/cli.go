@@ -279,7 +279,7 @@ func (a *App) print(line *command.Line, request platform.Request, response *http
 	if line.JSON || len(c.Output.Columns) == 0 && c.Output.Text == "" {
 		fmt.Fprintln(a.Out, parsed.JSON())
 	} else {
-		a.show(c.Output, value)
+		a.show(c.Output, c.OperationID, value)
 	}
 	for _, path := range slices.Sorted(maps.Keys(c.Output.Warn)) {
 		if at(value, path) == true {

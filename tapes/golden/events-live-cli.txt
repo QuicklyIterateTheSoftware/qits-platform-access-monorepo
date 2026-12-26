@@ -40,13 +40,14 @@
   window: 2026-01-01T00:00:00Z .. 2026-01-01T01:00:00Z
   {"id":"00000000-0000-4000-8000-000000000003","name":"TicketReported","occurredAt":"2026-01-01T00:00:00Z","payl
   oad":{"ticket":"qits-1"},"description":"Ticket qits-1 was reported","parentId":null,"environment":null,"publis
-  her":"eu.wohlben.qits:qits-projects-service","originTraceId":null,"onBehalfOf":null,"sender":"qits-ci"}
+  her":"eu.wohlben.qits:qits-projects-service","originTraceId":null,"onBehalfOf":null,"sender":"qits-ci","keep":
+  null}
   {"id":"00000000-0000-4000-8000-000000000002","name":"ReleaseRequestChanged","occurredAt":"2026-01-01T00:00:00Z
   ","payload":{"state":"PENDING"},"description":"A release request is waiting for its checks","parentId":"000000
   00-0000-4000-8000-000000000003","environment":null,"publisher":"eu.wohlben.qits:qits-projects-service","origin
-  TraceId":null,"onBehalfOf":null,"sender":"qits-ci"}
+  TraceId":null,"onBehalfOf":null,"sender":"qits-ci","keep":null}
   {"id":"00000000-0000-4000-8000-000000000001","name":"DeploymentActive","occurredAt":"2026-01-01T00:00:00Z","pa
   yload":{"application":"qits-projects"},"description":"qits-projects is deployed","parentId":null,"environment"
   :null,"publisher":"eu.wohlben.qits:qits-deployments-service","originTraceId":null,"onBehalfOf":null,"sender":"
-  qits-ci"}
+  qits-ci","keep":null}
 

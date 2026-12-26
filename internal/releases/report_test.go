@@ -7,10 +7,13 @@ import (
 )
 
 const (
-	reportAt = "GET /release/api/repositories/-/release-requests/ci-rr-2/test-report"
-	testsAt  = reportAt + "/tests"
-	inQits   = "?project=qits"
-	ofReport = "release-request report --project qits --request ci-rr-2"
+	reportAt    = "GET /release/api/repositories/-/release-requests/ci-rr-2/test-report"
+	testsAt     = reportAt + "/tests"
+	linesAt     = reportAt + "/changed-coverage"
+	requestAt   = "GET /release/api/repositories/-/release-requests/ci-rr-2"
+	contractsAt = requestAt + "/changes/contracts"
+	inQits      = "?project=qits"
+	ofReport    = "release-request report --project qits --request ci-rr-2"
 
 	numbers  = `{"tests":4,"failed":2,"skipped":1,"durationMs":1320,"lines":40,"covered":31}`
 	released = `{"request":"ci-rr-1","version":"1.2.3","sha":"r","at":"2026-12-01T00:00:00Z","numbers":{"tests":3,"failed":0,"skipped":1,"durationMs":1900,"lines":38,"covered":30}}`
@@ -39,7 +42,7 @@ func TestReport(t *testing.T) {
 	asked := w.Want("", ofReport, 0, "Test report of ci-rr-2\ncommit abc\nstored 2026-12-22 10:00:00 UTC by step 105\n",
 		"NUMBER     REPORT  RELEASED  CHANGE\ntests      4       3         +1\nfailed     2       0         +2\nskipped    1       1         0\ntest time  1.32s   1.9s      -580ms\ncoverage   77.5%   78.9%     -1.4 points\nRELEASED is 1.2.3 (ci-rr-1)",
 		"Failed tests:\nPOSITION  SUITE", "1         pkg/clock      TestTick            want 1", "3         clock.spec.ts  shows TestTick <b>  Error: expected 12:00\n", "--request ci-rr-2 --test <position>", "!OUTDATED", "!TestZone", "!\x1b")
-	if len(asked) != 2 {
+	if len(asked) != 4 { // with the two lines, which this service does not have
 		t.Error(asked)
 	}
 	// The JSON is the service's answer, by one call.
@@ -64,6 +67,7 @@ func TestReport(t *testing.T) {
 
 	for line, want := range map[string]string{
 		"release-request report --project qits": "Name the request", ofReport + " --test 1 --tests": "--test prints one test", ofReport + " --test 1 --text x": "--test prints one test",
+		ofReport + " --coverage --contracts": "give one of them", ofReport + " --coverage --test 1": "give one of them", ofReport + " --contracts --status failed": "give one of them",
 		ofReport + " --test=": "--test", ofReport + " --status error": "error",
 	} {
 		w.Want("", line, 2, want)
@@ -80,7 +84,11 @@ func TestReportWithoutTests(t *testing.T) {
 	const were = "The tests of this report were pruned on 2026-12-24 10:00:00 UTC; only its numbers are kept.\n"
 	for line, exit := range map[string]int{"": 0, " --tests": 0, " --test 3": 1, " --test Tick": 1} {
 		none.Want("", ofReport+line, exit, "ci-rr-2 has no test report.\n")
-		if asked := pruned.Want("", ofReport+line, exit, were); len(asked) != 1 {
+		calls := 1
+		if line == "" {
+			calls = 2 // with the contracts
+		}
+		if asked := pruned.Want("", ofReport+line, exit, were); len(asked) != calls {
 			t.Error(asked)
 		}
 	}

@@ -10,6 +10,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/testcount"
 )
 
 // queue is where a request or a step stands: RUNNING, NEXT #n, WAITING, FINISHED.
@@ -26,12 +27,10 @@ func stepName(step *answer.Value) string {
 	return strings.Trim(step.Text("phase")+"/"+step.Text("step"), "/")
 }
 
-func ended(step *answer.Value) bool {
-	if group := step.Text("queue.group"); group != "" {
-		return strings.EqualFold(group, "FINISHED")
-	}
-	return step.Text("finishedAt") != ""
-}
+func ended(step *answer.Value) bool { return !testcount.Live(step) }
+
+// tests is how many tests the step ran, "" when none were counted.
+func tests(step *answer.Value) string { return testcount.Text(step.At("tests"), !ended(step)) }
 
 func stepState(step *answer.Value) string {
 	if attempt := step.Int("attempt"); attempt > 1 {
@@ -153,13 +152,24 @@ func showStep(call *handwritten.Call, s *answer.Value) {
 	if move := s.Text("generation"); move != "" {
 		worktree += " (move " + move + ")"
 	}
-	rest.Given(call, "queue", strings.TrimPrefix(queue(s.At("queue")), "-"), "waits for", s.Text("queue.reason"), "state", stepState(s), "exit code", s.Text("exitCode"),
+	rest.Given(call, "queue", strings.TrimPrefix(queue(s.At("queue")), "-"), "waits for", s.Text("queue.reason"), "state", stepState(s), "tests", tests(s), "exit code", s.Text("exitCode"),
 		"killed for memory", killed, "failure", s.Text("failure"), "detail", s.Text("detail"),
 		"request", strings.TrimSpace(s.Text("requestQualifiedId")+" "+s.Text("requestState")),
 		"repository", s.Text("repository"), "worktree", worktree, "job", strings.TrimPrefix(job(s), "-"), "position", s.Text("position"), "owner", s.Text("owner"),
 		"commit", s.Text("sha"), "target", s.Text("targetName"), "memory MB", held, "queued", when(s, "queuedAt"), "started", when(s, "startedAt"),
 		"finished", when(s, "finishedAt"), "took", strings.TrimPrefix(took(s), "-"), "predicted start", when(s, "queue.predictedStartAt"),
 		"predicted end", when(s, "queue.predictedFinishAt"), "log", s.Text("logPath"))
+	names, more := testcount.Failed(s.At("tests"))
+	if len(names) == 0 {
+		return
+	}
+	fmt.Fprintln(call.Out, "\nFailed tests:")
+	for _, name := range names {
+		fmt.Fprintln(call.Out, "  "+clean(name))
+	}
+	if more > 0 {
+		fmt.Fprintf(call.Out, "  and %d more\n", more)
+	}
 }
 
 func step(ctx context.Context, call *handwritten.Call) error {
