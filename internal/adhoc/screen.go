@@ -27,6 +27,8 @@ type screen struct {
 	replay   bool            // what comes was shown before: no question of it counts
 	holding  time.Time       // since when it holds back an unfinished picture
 	lines    []string        // on the person's terminal now
+	foot     []string        // the lines below the harness
+	caret    *[2]int         // the column and the line in foot that has the cursor instead of the harness
 	begun    []byte          // the start of a sequence that may ask for a repeat
 }
 
@@ -295,6 +297,7 @@ func (s *screen) paint(out io.Writer, head []string, hidden bool) {
 	for y := range s.Height() {
 		next = append(next, s.row(y))
 	}
+	next = append(next, s.foot...)
 	var changed strings.Builder
 	for i, line := range next {
 		if i >= len(s.lines) || s.lines[i] != line {
@@ -304,7 +307,12 @@ func (s *screen) paint(out io.Writer, head []string, hidden bool) {
 	s.lines = next
 	at := s.CursorPosition()
 	cursor := "\x1b[?25l"
-	if !hidden && !s.CursorHidden() {
+	if s.caret != nil {
+		at.X, at.Y = s.caret[0], s.Height()+s.caret[1]
+		if !hidden {
+			cursor = "\x1b[5 q\x1b[?25h"
+		}
+	} else if !hidden && !s.CursorHidden() {
 		style, blink := s.CursorStyle()
 		shape := int(style)*2 + 2
 		if blink {

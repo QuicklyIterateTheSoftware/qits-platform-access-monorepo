@@ -137,7 +137,7 @@ func (a *agent) updateQuestion() *question {
 		if other.Running && other.Activity == "BUSY" {
 			busy = append(busy, other.Name)
 		}
-		if c.drafts[other.ID] != nil {
+		if b := a.boxes[other.ID]; c.drafts[other.ID] != nil || b != nil && len(b.glyphs) > 0 {
 			drafts = append(drafts, other.Name)
 		}
 	}

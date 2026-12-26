@@ -132,6 +132,10 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
 - **The update** replaces the file of `/proc/self/exe`. Installed versions, the Java ones
   too, run a downloaded file with `-V` and want exactly the version: do not change that, nor
   `update.json`.
+- **F6 of an ad-hoc agent** is the box to write in (box.go the text, compose.go the sending). It types the
+  message, in pieces of 512 characters: Claude Code hands on a pasted text, even a short one, inside
+  `<pasted_content>`, as words that the person may not have written. Only the path of an image is pasted. It sends
+  nothing while the daemon says that a dialog is open or that the prompt has unsent text.
 - **F12 of an ad-hoc agent** updates qits the same way, and becomes the new one by exec. All that ends with the
   process must be over by then: the terminal is given back, `agents adhoc hold` runs, and no refresh of `t.json`
   is on its way (`session.Store.Still`).
