@@ -20,6 +20,7 @@ type piece struct {
 	fresh  bool    // from here on it is another terminal, which begins empty
 	note   *string // for the heading, until the next fresh one
 	block  *string // why no message is typed into the prompt; empty when nothing the person did is in the way
+	dialog *bool   // with block: whether a dialog is open; nil when the daemon does not know
 }
 
 // here is a terminal on this machine.

@@ -93,6 +93,7 @@ type remote struct {
 	width   int
 	height  int
 	failure error // why it ended, when the agent did not
+	sizing  sync.Mutex
 }
 
 const (
@@ -230,19 +231,24 @@ func (r *remote) connect(ctx context.Context) (ended, connected bool, err error)
 		if kind == websocket.MessageText {
 			r.pass(ctx, piece{raw: text, replay: replay})
 			replay = false
-		} else if block, ok := promptBlock(text); ok {
-			r.pass(ctx, piece{block: &block})
+		} else if block, dialog, ok := promptBlock(text); ok {
+			r.pass(ctx, piece{block: &block, dialog: dialog})
 		}
 	}
 }
 
-// promptBlock reads the daemon's frame about the prompt (qits-5324).
-func promptBlock(raw []byte) (block string, ok bool) {
+// promptBlock reads the daemon's frame about the prompt (qits-5324). An older
+// daemon does not say whether a dialog is open (qits-5436).
+func promptBlock(raw []byte) (block string, dialog *bool, ok bool) {
 	said, err := answer.Parse(raw)
 	if err != nil || said.Text("type") != "prompt" {
-		return "", false
+		return "", nil, false
 	}
-	return said.Text("blocked"), true
+	if one := said.At("dialog"); !one.Null() {
+		open := said.True("dialog")
+		dialog = &open
+	}
+	return said.Text("blocked"), dialog, true
 }
 
 // freePrompt says that the prompt is empty and no menu is open.
@@ -268,12 +274,25 @@ func (r *remote) size(socket *websocket.Conn, width, height int) {
 	r.frame(socket, map[string]any{"type": "resize", "cols": width, "rows": max(1, height), "viewer": "terminal"})
 }
 
+// resize does not wait for the network: the box resizes while the person types.
 func (r *remote) resize(width, height int) {
 	r.mu.Lock()
 	r.width, r.height = width, height
-	socket := r.socket
 	r.mu.Unlock()
-	r.size(socket, width, height)
+	go func() {
+		r.sizing.Lock() // so that the last one to go has the last size
+		defer r.sizing.Unlock()
+		r.mu.Lock()
+		width, height, socket := r.width, r.height, r.socket
+		r.mu.Unlock()
+		r.size(socket, width, height)
+	}()
+}
+
+func (r *remote) connected() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.socket != nil
 }
 
 // write sends one token, of whole characters. The daemon tells the person's keys from what a

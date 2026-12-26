@@ -401,7 +401,7 @@ func (a *agent) turn(next opened) {
 	a.head.render(a.width, a.height)
 	var ctx context.Context
 	ctx, c.leave = context.WithCancel(c.ctx)
-	c.term = attachTo(ctx, next.site, at.ID, at.Command, a.width, a.height-a.head.height)
+	c.term = attachTo(ctx, next.site, at.ID, at.Command, a.width, max(1, a.height-a.head.height-a.footHeight()))
 	a.term = c.term
 }
 

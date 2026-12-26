@@ -102,6 +102,16 @@ type agent struct {
 	pasting       bool        // an image is on its way
 	waited        [][]byte    // typed since
 	began         bool        // a paste has begun, and nothing of it came yet
+
+	// The box below the harness, see compose.go.
+	boxOpen     bool
+	boxes       map[string]*draftBox // by agent
+	boxNote     string               // why the message was not sent, until the next key
+	gets        chan gotten
+	sending     *sending
+	steps       <-chan time.Time
+	dialog      bool // the harness asks something, as the daemon says
+	dialogKnown bool // it said something: an older one does not
 }
 
 // open is a new pseudo terminal: ours, and the harness's end of it.
@@ -292,8 +302,9 @@ func (a *agent) show(ctx context.Context, hooks <-chan hooked) error {
 // renew begins an empty screen for the harness.
 func (a *agent) renew() {
 	a.block, a.blockKnown = "", false // of the terminal before
+	a.dialog, a.dialogKnown = false, false
 	a.layBlock()
-	next, to := newScreen(a.width, a.height-a.head.height), a.term
+	next, to := newScreen(a.width, max(1, a.height-a.head.height-a.footHeight())), a.term
 	if a.screen != nil {
 		a.screen.quiet(a.out)
 		a.screen.Close()
@@ -438,6 +449,9 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			}
 			if piece.block != nil {
 				a.block, a.blockKnown = *piece.block, true
+				if a.dialogKnown = piece.dialog != nil; a.dialogKnown {
+					a.dialog = *piece.dialog
+				}
 				a.layBlock()
 				paint()
 				continue
@@ -514,6 +528,12 @@ func (a *agent) loop(ctx context.Context, hooks <-chan hooked) {
 			paint()
 		case one := <-a.images:
 			a.pasted(one)
+			paint()
+		case one := <-a.gets:
+			a.got(one)
+			paint()
+		case <-a.steps:
+			a.stepped()
 			paint()
 		case raw := <-typed:
 			if a.crew != nil && !a.crew.opening && !a.pasting {
@@ -725,13 +745,28 @@ func (a *agent) deliver() bool {
 	return true
 }
 
+// footHeight is what the box takes below the harness.
+func (a *agent) footHeight() int {
+	if a.screen == nil {
+		return 0
+	}
+	return len(a.screen.foot)
+}
+
 func (a *agent) paint() {
 	width, height, err := term.GetSize(int(a.out.Fd()))
 	if err != nil || width < 2 || height < 4 {
 		return
 	}
 	lines := a.head.render(width, height)
-	if h := max(1, height-len(lines)); width != a.screen.Width() || h != a.screen.Height() {
+	a.screen.foot, a.screen.caret = nil, nil
+	if b := a.box(); b != nil {
+		foot, x, y := b.render(width, height, a.boxNote)
+		if len(lines)+len(foot) < height {
+			a.screen.foot, a.screen.caret = foot, &[2]int{x, y}
+		}
+	}
+	if h := max(1, height-len(lines)-len(a.screen.foot)); width != a.screen.Width() || h != a.screen.Height() {
 		a.screen.Resize(width, h)
 		a.draw() // the pending screen fits the size before
 		a.term.resize(width, h)
@@ -768,6 +803,8 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.showCrew(ctx)
 		case t.key == "f4" && a.crew != nil:
 			a.showPlaces(ctx)
+		case t.key == "f6" && a.crew != nil:
+			a.boxOpen, a.boxNote = !a.boxOpen, ""
 		case t.key == "ctrl-]" && a.placed, (a.head.open == agentTile || a.head.open == placeTile) && isKey(t.raw, 'q'): // many keyboards have no key for ]
 			a.detached = true
 			return
@@ -778,6 +815,8 @@ func (a *agent) press(ctx context.Context, tokens []token) {
 			a.head.open = noTile
 		case a.head.open != noTile:
 			a.choose(ctx, t)
+		case a.box() != nil:
+			a.compose(ctx, a.box(), t)
 		case a.head.pending: // nobody is there to take it
 		case a.guards(t):
 		default:
@@ -808,8 +847,13 @@ func (a *agent) draft(raw []byte) {
 // tellDrafts says to the holder of each workspace, again and again, that a
 // prompt in it has the person's text: also when another agent is shown.
 func (a *agent) tellDrafts() {
-	if c := a.crew; c != nil && len(c.drafts) > 0 && time.Since(c.touched) >= touchEvery {
+	if c := a.crew; c != nil && len(c.drafts)+len(a.boxes) > 0 && time.Since(c.touched) >= touchEvery {
 		c.touched = time.Now()
+		for _, b := range a.boxes {
+			if b.w != nil && len(b.images()) > 0 { // they would go with the container
+				c.typed(b.w)
+			}
+		}
 		for _, w := range c.drafts {
 			c.typed(w)
 		}
@@ -884,7 +928,11 @@ func (a *agent) choose(ctx context.Context, t token) {
 		a.browse(a.head.selected)
 	case "":
 		if list := a.head.entries(); string(t.raw) == " " && a.head.selected < len(list) && list[a.head.selected].named() {
-			a.send([]byte(list[a.head.selected].id + " "))
+			if b := a.box(); b != nil {
+				b.insert(list[a.head.selected].id + " ")
+			} else {
+				a.send([]byte(list[a.head.selected].id + " "))
+			}
 			a.head.open = noTile // the person goes on typing there
 		}
 	}
@@ -897,10 +945,15 @@ func (a *agent) browse(entry int) {
 }
 
 func (a *agent) mouse(ctx context.Context, m mouse) {
-	above := m.row <= a.head.height
+	above, below := m.row <= a.head.height, false
+	last := m.row // of the harness
+	if a.footHeight() > 0 {
+		last = a.head.height + a.screen.Height()
+		below = m.row > last
+	}
 	switch {
 	case m.press():
-		a.owner = !above
+		a.owner = !above && !below
 	case m.wheel() != 0 && above:
 		a.head.scroll(m.wheel())
 		a.head.move(m.wheel())
@@ -928,9 +981,9 @@ func (a *agent) mouse(ctx context.Context, m mouse) {
 			}
 		}
 	case m.wheel() == 0 && !a.owner && (m.released || m.button&3 != 3): // it began in the heading
-	case above && !a.owner:
+	case (above || below) && !a.owner:
 	case a.screen.mouse(m):
-		m.row = max(1, m.row-a.head.height)
+		m.row = max(1, min(m.row, last)-a.head.height)
 		a.send(m.bytes())
 	}
 }
