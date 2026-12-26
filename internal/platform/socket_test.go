@@ -19,6 +19,9 @@ func TestSocket(t *testing.T) {
 		if r.Header.Get("Authorization") != "Bearer x" {
 			t.Error("no token")
 		}
+		if r.Header.Get("User-Agent") != "qits/unknown" {
+			t.Error(r.Header.Get("User-Agent"))
+		}
 		if status != 101 {
 			w.WriteHeader(status)
 			_, _ = w.Write([]byte(`{"message":"why"}`))

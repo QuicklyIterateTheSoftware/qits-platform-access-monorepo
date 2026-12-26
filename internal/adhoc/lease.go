@@ -19,11 +19,11 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
-// The lease of an ad-hoc workspace is qits-system's (qits-4754): this
+// The lease of an ad-hoc workspace is qits-workspaces' (qits-5350): this
 // installation claims it, gets the container's spec, and then says about every
 // minute that the container runs.
 
-// What qits-system calls the states and its refusals.
+// What the platform calls the states and its refusals.
 const (
 	stateRunning = "RUNNING"
 	stateExited  = "EXITED"
@@ -89,7 +89,23 @@ func hostname() string {
 }
 
 func (l lease) call(ctx context.Context, verb string, body any) (*answer.Value, error) {
-	return answer.Call(ctx, l.p, platform.Request{App: "system", Method: http.MethodPost, Path: answer.Path("/system/api/leases/{}/"+verb, l.id)}, body)
+	ask := func(app, path string) (*answer.Value, error) {
+		return answer.Call(ctx, l.p, platform.Request{App: app, Method: http.MethodPost, Path: answer.Path(path+"/{}/"+verb, l.id)}, body)
+	}
+	said, err := ask("workspaces", "/workspaces/api/adhoc/leases")
+	if !unknown(err) {
+		return said, err
+	}
+	// Until no lease is left in qits-system (qits-5350).
+	return ask("system", "/system/api/leases")
+}
+
+// unknown says whether the service does not have the lease, or, as one of
+// before qits-5350, no such operation. A service that is away says neither.
+func unknown(err error) bool {
+	var refused *failure.Error
+	return errors.As(err, &refused) && (refused.Code == codeNoLease ||
+		refused.Status == http.StatusNotFound || refused.Status == http.StatusMethodNotAllowed)
 }
 
 // claim takes the lease, or takes it again, and gets its spec. Each claim also
@@ -139,7 +155,7 @@ var (
 // environment.
 func specOf(said *answer.Value) (*spec, error) {
 	unusable := func(what string) error {
-		return failure.Failedf("qits-system gave a container spec that this qits does not start: %s.", what)
+		return failure.Failedf("The platform gave a container spec that this qits does not start: %s.", what)
 	}
 	s := &spec{image: said.Text("image"), env: map[string]string{}}
 	if !imageForm.MatchString(s.image) {

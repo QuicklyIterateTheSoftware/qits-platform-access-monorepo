@@ -130,7 +130,7 @@ func get(env Env, app, path string) (string, error) {
 func TestDoSendsTheRequest(t *testing.T) {
 	env := service(t, "parts", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		fmt.Fprint(w, r.Method, " ", r.RequestURI, " ", r.Header.Get("Authorization"), " ", r.Header.Get("Accept"), " ", r.Header.Get("X-A"), " ", string(body))
+		fmt.Fprint(w, r.Method, " ", r.RequestURI, " ", r.Header.Get("Authorization"), " ", r.Header.Get("Accept"), " ", r.Header.Get("X-A"), " ", r.Header.Get("User-Agent"), " ", string(body))
 	})
 	response, err := (&Platform{Env: env}).Do(context.Background(), Request{App: "parts", Method: "PUT", Path: "/a%2Fb?x=1",
 		Header: http.Header{"X-A": {"1"}, "Authorization": {"Basic no"}}, Body: []byte("{}")})
@@ -138,7 +138,7 @@ func TestDoSendsTheRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer response.Body.Close()
-	if got, _ := io.ReadAll(response.Body); string(got) != "PUT /a%2Fb?x=1 Bearer secret-token application/json 1 {}" {
+	if got, _ := io.ReadAll(response.Body); string(got) != "PUT /a%2Fb?x=1 Bearer secret-token application/json 1 qits/unknown {}" {
 		t.Errorf("%s", got)
 	}
 }

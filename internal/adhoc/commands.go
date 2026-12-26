@@ -3,9 +3,9 @@
 // requests.
 //
 // The agent runs in a workspace: a container on this machine, for which
-// qits-system gives a lease (lease.go, workspace.go) and in which the
-// workspace's daemon runs the harness (remote.go). qits-workspaces knows the
-// agent and tells it the news (service.go).
+// qits-workspaces gives a lease (lease.go, workspace.go) and in which the
+// workspace's daemon runs the harness (remote.go). qits-workspaces also knows
+// the agent and tells it the news (service.go).
 //
 // With --no-workspace Claude Code runs directly on this machine (run.go). Then
 // qits-workspaces does not know the agent: it is the name its work items are
