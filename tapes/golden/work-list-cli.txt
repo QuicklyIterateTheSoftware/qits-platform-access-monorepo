@@ -79,6 +79,13 @@
   $ qits work list --project 00000000-0000-4000-8000-000000000001
   Nothing to show.
 
+==== $ qits work list --archetype ISSUE --status OPEN (exit 0)
+  # two projects with open issues
+  $ qits work list --archetype ISSUE --status OPEN
+  ID                   ARCHETYPE  STATUS  TITLE                             UPDATED
+  contract-00000001-1  ISSUE      OPEN    Lift the runner lease             2026-01-01 00:00:00 UTC
+  contract-00000002-2  ISSUE      OPEN    Decide the retention of the logs  2026-01-01 00:00:00 UTC
+
 ==== $ qits work details --entity 00000000-0000-4000-8000-000000000001 (exit 1)
   # no entity with the given id
   $ qits work details --entity 00000000-0000-4000-8000-000000000001
