@@ -61,6 +61,7 @@ type head struct {
 	subOpen     bool            // harness submenu is open to the right of `new agent`
 	subSelected int             // highlighted index in `harnesses`
 	subAnchor   int             // entry index in `crew` that owns the submenu
+	subAdmin    bool            // and it is the one for an admin agent
 
 	spots  []spot // where the tiles are on the first line
 	links  []spot // where the ids are, below it

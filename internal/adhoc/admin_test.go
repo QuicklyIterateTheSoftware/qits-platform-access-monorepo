@@ -4,11 +4,13 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 )
 
-// An admin agent and another one never share a workspace (qits-5065).
+// An admin agent shares a workspace with the others (qits-5390), and --admin
+// brings the role alone.
 func TestAnAdminAgent(t *testing.T) {
 	b := newBench(t, echo)
 	var p *person
@@ -43,38 +45,13 @@ func TestAnAdminAgent(t *testing.T) {
 	}
 	detach(done)
 
-	// The workspace that runs is not for it, although it has Docker.
+	// It joins the workspace that runs.
 	done = begins(map[string]any{"name": "adhoc-two", "docker": true, "admin": true})
 	eventually(t, "an admin agent", func() bool { return p.sees("ready-command-agent-adhoc-two") && p.sees(" admin ") })
-	if two := at("adhoc-two"); !two.Admin || two.Workspace == at("adhoc-one").Workspace {
+	if two := at("adhoc-two"); !two.Admin || two.Workspace != at("adhoc-one").Workspace {
 		t.Errorf("%+v", two)
 	}
-	// One that is started from the list is of the same kind.
-	p.types("\x1bOR")
-	eventually(t, "the list", func() bool { return p.sees("1 adhoc-two (admin) ◂") && p.sees("2 new agent") })
-	p.types("2")
-	eventually(t, "another admin agent", func() bool { return p.sees("ready-command-agent-made-up") })
-	if !at("made-up").Admin {
-		t.Error("the list started a normal agent")
-	}
 	detach(done)
-
-	// The next ones join the workspace of their kind.
-	done = begins(map[string]any{"name": "adhoc-three", "docker": true, "admin": true})
-	eventually(t, "the third", func() bool { return p.sees("ready-command-agent-adhoc-three") })
-	detach(done)
-	done = begins(map[string]any{"name": "adhoc-four", "docker": true})
-	eventually(t, "the fourth", func() bool { return p.sees("ready-command-agent-adhoc-four") })
-	detach(done)
-	if at("adhoc-three").Workspace != at("adhoc-two").Workspace || at("adhoc-four").Workspace != at("adhoc-one").Workspace {
-		t.Error("a workspace of the other kind")
-	}
-
-	// A wrong choice gets the platform's answer.
-	err := <-begins(map[string]any{"name": "adhoc-five", "docker": true, "admin": true, "workspace": at("adhoc-one").Workspace})
-	if codeOf(err) != "ADHOC_ADMIN_APART" || !strings.Contains(err.Error(), "of the other kind") {
-		t.Error(err)
-	}
 
 	// Its container has no Docker unless that is asked for.
 	done = begins(map[string]any{"name": "adhoc-six", "admin": true})
@@ -85,6 +62,77 @@ func TestAnAdminAgent(t *testing.T) {
 	}
 	if title := titled(at("adhoc-six")).title; title != "admin agent · runs" {
 		t.Error(title)
+	}
+}
+
+// F3 starts an agent of either kind, whichever kind is shown (qits-5390).
+func TestTheListStartsAnAdminAgent(t *testing.T) {
+	for _, menu := range []bool{false, true} {
+		t.Run(map[bool]string{false: "at once", true: "with the harness menu"}[menu], func(t *testing.T) {
+			b := newBench(t, echo)
+			enter, chevron := "", ""
+			if menu {
+				b.cloud.do(func() { b.cloud.harnesses = []map[string]any{{"harness": "CLAUDE", "displayName": "Claude Code"}} })
+				enter, chevron = "\r", " ›"
+			}
+			p := newPerson(t, b)
+			b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+			done := make(chan error, 1)
+			go func() { done <- start(t.Context(), b.call) }()
+			eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
+			choose := func(key string, sees ...string) {
+				t.Helper()
+				p.types("\x1bOR")
+				for _, text := range sees {
+					eventually(t, text, func() bool { return p.sees(text) })
+				}
+				time.Sleep(50 * time.Millisecond) // else the keys are one text
+				p.types(key)
+				if menu {
+					eventually(t, "the menu", func() bool { return p.sees("▸ Claude Code") })
+					time.Sleep(50 * time.Millisecond)
+					p.types(enter)
+				}
+			}
+			choose("3", "2 new agent"+chevron, "3 new agent (admin)"+chevron)
+			eventually(t, "the admin agent", func() bool { return p.sees("ready-command-agent-made-up") && p.sees(" admin ") })
+			choose("3", "2 made-up (admin) ◂", "3 new agent"+chevron, "4 new agent (admin)"+chevron)
+			eventually(t, "a normal agent", func() bool { return p.sees("ready-command-agent-made-up-again") })
+			b.cloud.do(func() {
+				one, admin, normal := b.cloud.agents["agent-adhoc-one"], b.cloud.agents["agent-made-up"], b.cloud.agents["agent-made-up-again"]
+				if !admin.Admin || normal.Admin || admin.Workspace != one.Workspace || normal.Workspace != one.Workspace {
+					t.Errorf("%+v %+v", admin, normal)
+				}
+			})
+			p.types("\x1d")
+			if err := <-done; err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
+
+// With a service of before qits-5065 the normal agent it makes goes again.
+func TestTheListWithAnOldService(t *testing.T) {
+	b := newBench(t, echo)
+	b.cloud.before = true
+	p := newPerson(t, b)
+	b.line(map[string]any{"name": "adhoc-one", "project": "qits"})
+	done := make(chan error, 1)
+	go func() { done <- start(t.Context(), b.call) }()
+	eventually(t, "the first agent", func() bool { return p.sees("ready-command-agent-adhoc-one") })
+	p.types("\x1bOR")
+	eventually(t, "the list", func() bool { return p.sees("3 new agent (admin)") })
+	p.types("3")
+	eventually(t, "the refusal", func() bool { return p.sees("cannot start admin agents yet") })
+	b.cloud.do(func() {
+		if len(b.cloud.agents) != 1 {
+			t.Error("the normal agent is still there")
+		}
+	})
+	p.types("q")
+	if err := <-done; err != nil {
+		t.Error(err)
 	}
 }
 

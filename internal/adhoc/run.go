@@ -840,7 +840,7 @@ func (a *agent) choose(ctx context.Context, t token) {
 			a.pick(ctx, n-1)
 			return
 		}
-		if t.key == "right" && a.head.selected == len(a.crew.agents) && a.head.selected < len(a.head.crew) && len(a.crew.harnesses) > 0 {
+		if t.key == "right" && a.head.selected >= len(a.crew.agents) && a.head.selected < len(a.head.crew) && len(a.crew.harnesses) > 0 {
 			a.openHarnessMenu(a.head.selected)
 			return
 		}

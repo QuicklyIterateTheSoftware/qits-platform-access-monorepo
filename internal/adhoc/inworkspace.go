@@ -53,6 +53,8 @@ func localOf(ctx context.Context, call *handwritten.Call, s store) (*local, erro
 	return l, err
 }
 
+var errNoAdmin = failure.Failedf("This platform cannot start admin agents yet: it made a normal one, which qits does not open. Try again when qits-workspaces is updated.")
+
 // new starts a new agent, in the workspace that is wanted.
 func (l *local) new(ctx context.Context, name string) error {
 	from, err := prepare(ctx, l.call, name, l.call.Text("project"))
@@ -101,7 +103,7 @@ func (l *local) new(ctx context.Context, name string) error {
 	}
 	if l.call.On("admin") && !at.Admin { // a service of before qits-5065 ignores the wish
 		l.forget(context.WithoutCancel(ctx), at, true)
-		return failure.Failedf("This platform cannot start admin agents yet: it made a normal one, which qits does not open. Try again when qits-workspaces is updated.")
+		return errNoAdmin
 	}
 	from.name = at.Name
 	if mine { // the tile and the notices follow the assignee
@@ -158,14 +160,14 @@ func (l *local) known(ctx context.Context, id string) (string, error) {
 }
 
 // running is a workspace of the project that runs here, with what is asked
-// for and for the same kind of agents, or "".
+// for, or "".
 func (l *local) running(ctx context.Context, project string) (string, error) {
 	agents, err := l.all.list(ctx)
 	if err != nil {
 		return "", err
 	}
 	for _, one := range agents {
-		if !one.Running || one.Project != project || one.Lease == "" || one.Admin != l.call.On("admin") {
+		if !one.Running || one.Project != project || one.Lease == "" {
 			continue
 		}
 		w, err := l.workspace(one)
