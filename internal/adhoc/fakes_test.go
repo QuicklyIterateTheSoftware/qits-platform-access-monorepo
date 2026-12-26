@@ -264,15 +264,13 @@ const (
 	secret    = "made-up-secret"
 )
 
-// cloud is qits-system, qits-workspaces and all else that the platform has,
+// cloud is qits-workspaces and all else that the platform has,
 // with one lease after the other.
 type cloud struct {
 	*httptest.Server
 	mu       sync.Mutex
 	leases   map[string]string // id to state
-	inSystem bool              // qits-system has the leases, and qits-workspaces does not
 	lacks    int               // qits-workspaces refuses each call for a lease with this status and no code
-	mute     bool              // qits-system does the same with 404
 	claimant string
 	agents   map[string]*placed
 	commands map[string]string // agent to command, once its harness runs
@@ -388,19 +386,11 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	switch {
-	case strings.HasPrefix(r.URL.Path, "/system/api/leases/"), strings.HasPrefix(r.URL.Path, "/workspaces/api/adhoc/leases/"):
-		id, verb, system := parts[len(parts)-2], parts[len(parts)-1], parts[0] == "system"
-		if !system && c.lacks != 0 || system && c.mute {
-			status := c.lacks
-			if system {
-				status = 404
-			}
-			w.WriteHeader(status)
+	case strings.HasPrefix(r.URL.Path, "/workspaces/api/adhoc/leases/"):
+		id, verb := parts[len(parts)-2], parts[len(parts)-1]
+		if c.lacks != 0 {
+			w.WriteHeader(c.lacks)
 			_, _ = io.WriteString(w, "404 page not found")
-			return
-		}
-		if system != c.inSystem {
-			answer(404, map[string]string{"code": codeNoLease, "message": "no such lease"})
 			return
 		}
 		var body struct {

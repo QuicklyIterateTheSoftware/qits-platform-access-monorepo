@@ -15,7 +15,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"time"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -100,7 +99,7 @@ func workspaceOf(p *platform.Platform, e *engine, s store, id, leaseID string) (
 	if err != nil {
 		return nil, err
 	}
-	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname(), &sync.Map{}}, env: p.Env, folder: folder, id: id, name: prefix + id}, nil
+	return &workspace{engine: e, lease: lease{p, leaseID, claimant, hostname()}, env: p.Env, folder: folder, id: id, name: prefix + id}, nil
 }
 
 func (w *workspace) file(kind string) string { return filepath.Join(w.folder, w.id+kind) }
