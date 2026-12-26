@@ -21,7 +21,7 @@ require (
 	qits.wohlben.eu/qits-artifacts-goservice-golden-masters v0.20261226.122213
 	qits.wohlben.eu/qits-deployments-goservice-golden-masters v0.20261225.223029
 	qits.wohlben.eu/qits-egress-golden-masters v0.20261225.111327
-	qits.wohlben.eu/qits-events-golden-masters v0.20261223.61331
+	qits.wohlben.eu/qits-events-golden-masters v0.20261226.133632
 	qits.wohlben.eu/qits-githost-golden-masters v0.20261226.120105
 	qits.wohlben.eu/qits-idp-golden-masters v0.20261225.182454
 	qits.wohlben.eu/qits-integrations-golib v0.20261225.180934
@@ -35,7 +35,7 @@ require (
 	qits.wohlben.eu/qits-system-golden-masters v0.20261225.132024
 	qits.wohlben.eu/qits-toggles-golden-masters v0.20261225.75647
 	qits.wohlben.eu/qits-workspace-daemon-golden-masters v0.20261224.160051
-	qits.wohlben.eu/qits-workspaces-golden-masters v0.20261226.14952
+	qits.wohlben.eu/qits-workspaces-golden-masters v0.20261226.135111
 )
 
 require (
