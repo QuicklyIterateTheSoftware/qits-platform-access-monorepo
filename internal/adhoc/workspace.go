@@ -138,6 +138,10 @@ func (w *workspace) body(s *spec, companion string) map[string]any {
 		"Init":          true,
 		"Privileged":    false,
 		"Memory":        s.memory, "MemorySwap": s.swap, "NanoCpus": s.cpus, "OomScoreAdj": s.oomScore,
+		// As the platform's workspaces have (qits-5442): the test databases of
+		// pgtest live there. A bound, not a share: what is used counts towards
+		// the memory limit.
+		"ShmSize": 1 << 30,
 	}
 	if s.pids > 0 {
 		host["PidsLimit"] = s.pids
