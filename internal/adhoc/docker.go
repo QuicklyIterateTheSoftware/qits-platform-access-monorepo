@@ -124,7 +124,11 @@ func (e *engine) masked(text string) string {
 }
 
 func (e *engine) call(ctx context.Context, method, path string, body, into any) error {
-	ctx, cancel := context.WithTimeout(ctx, engineLimit)
+	return e.within(ctx, engineLimit, method, path, body, into)
+}
+
+func (e *engine) within(ctx context.Context, limit time.Duration, method, path string, body, into any) error {
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	var content io.Reader
 	if body != nil {
@@ -184,14 +188,6 @@ func (e *engine) inspect(ctx context.Context, name string) (*inspected, error) {
 
 func (e *engine) hasImage(ctx context.Context, image string) (bool, error) {
 	err := e.call(ctx, http.MethodGet, "/images/"+image+"/json", nil, nil)
-	if missing(err) {
-		return false, nil
-	}
-	return err == nil, err
-}
-
-func (e *engine) hasVolume(ctx context.Context, name string) (bool, error) {
-	err := e.call(ctx, http.MethodGet, "/volumes/"+name, nil, nil)
 	if missing(err) {
 		return false, nil
 	}

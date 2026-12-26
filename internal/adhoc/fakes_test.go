@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
@@ -35,6 +36,7 @@ type box struct {
 	exit    int
 	oom     bool
 	ip      string
+	said    string // its output
 }
 
 // docker is a fake Docker on a socket of its own. A volume is a folder of
@@ -56,11 +58,15 @@ type docker struct {
 	runs    []string          // the command lines in each container
 	came    int64             // the bytes each container received
 	loose   map[string][]byte // files in no volume
+	host    string            // the file system of the machine that Docker runs on
+	named   map[string]string // the directory that a volume names
+	helped  []string          // the containers that ran as root
 }
 
 func newDocker(t *testing.T) (*docker, string) {
 	t.Helper()
-	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}}
+	d := &docker{boxes: map[string]*box{}, volumes: map[string]map[string][]byte{}, images: map[string]bool{testImage: true}, refuse: map[string]string{}, port: "1", loose: map[string][]byte{}, host: t.TempDir(), named: map[string]string{}}
+	d.mirror() // of an older runner, for there is no /srv/qits
 	folder, err := os.MkdirTemp("", "adhoc") // a socket's path is short
 	if err != nil {
 		t.Fatal(err)
@@ -74,6 +80,51 @@ func newDocker(t *testing.T) (*docker, string) {
 	server.Start()
 	t.Cleanup(server.Close)
 	return d, "unix://" + listener.Addr().String()
+}
+
+const mirrorBox, mirrorOf = "qits-system-runner-mirror-0a1b2c3d", "registry.test/qits/mirror:1"
+
+// mirror runs a git mirror.
+func (d *docker) mirror() {
+	d.boxes[mirrorBox] = &box{running: true, body: map[string]any{"Image": mirrorOf, "HostConfig": map[string]any{"Mounts": []any{map[string]any{"Source": "state", "Target": mirrorData}}}}}
+}
+
+func mountsOf(b *box) (out []map[string]any) {
+	host, _ := b.body["HostConfig"].(map[string]any)
+	all, _ := host["Mounts"].([]any)
+	for _, one := range all {
+		out = append(out, one.(map[string]any))
+	}
+	return out
+}
+
+// help runs the command of a container that has directories of the machine,
+// for real, on those of the test. It says what Docker does when one is missing.
+func (d *docker) help(name string, b *box) string {
+	words := []string{}
+	for _, word := range b.body["Entrypoint"].([]any) {
+		words = append(words, word.(string))
+	}
+	var swap []string
+	for _, m := range mountsOf(b) {
+		options, _ := m["VolumeOptions"].(map[string]any)
+		driver, _ := options["DriverConfig"].(map[string]any)
+		of, _ := driver["Options"].(map[string]any)
+		path := d.host + of["device"].(string)
+		if _, err := os.Stat(path); err != nil {
+			return "error while mounting volume '/v': failed to mount local volume: mount " + of["device"].(string) + ":/v, flags: 0x1000: no such file or directory"
+		}
+		swap = append(swap, m["Target"].(string), path)
+	}
+	for i := range words {
+		words[i] = strings.NewReplacer(swap...).Replace(words[i])
+	}
+	command := exec.Command(words[0], words[1:]...)
+	command.Env = append(os.Environ(), fmt.Sprintf("QITS_FILL_OWNER=%d:%d", os.Getuid(), os.Getgid()))
+	said, _ := command.CombinedOutput()
+	b.said, b.exit = string(said), command.ProcessState.ExitCode()
+	d.helped = append(d.helped, name)
+	return ""
 }
 
 // at is the volume a path is in, and its files.
@@ -119,11 +170,35 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	case parts[0] == "volumes":
-		if d.volumes[parts[1]] == nil {
+		if r.Method == http.MethodPost {
+			var body struct {
+				Name       string
+				DriverOpts map[string]string
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			d.volumes[body.Name], d.named[body.Name] = map[string][]byte{}, body.DriverOpts["device"]
+			answer(map[string]string{"Name": body.Name})
+		} else if d.volumes[parts[1]] == nil {
 			fail(404, "no such volume")
 		} else if r.Method == http.MethodDelete {
 			delete(d.volumes, parts[1])
+			delete(d.named, parts[1])
+		} else if path := d.named[parts[1]]; path != "" {
+			answer(map[string]any{"Name": parts[1], "Options": map[string]string{"device": path}})
+		} else {
+			answer(map[string]any{"Name": parts[1], "Options": nil})
 		}
+		return
+	case r.URL.Path == "/containers/json":
+		all := []any{}
+		for name, b := range d.boxes {
+			var mounts []any
+			for _, m := range mountsOf(b) {
+				mounts = append(mounts, map[string]any{"Destination": m["Target"]})
+			}
+			all = append(all, map[string]any{"Names": []string{"/" + name}, "Image": b.body["Image"], "Mounts": mounts})
+		}
+		answer(all)
 		return
 	case r.URL.Path == "/containers/create":
 		name := r.URL.Query().Get("name")
@@ -134,8 +209,10 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b := &box{ip: "172.17.0.9"}
 		_ = json.NewDecoder(r.Body).Decode(&b.body)
 		d.boxes[name] = b
-		d.at(b, workspaceFolder)
-		d.at(b, claudeHome)
+		if b.body["User"] != "0:0" {
+			d.at(b, workspaceFolder)
+			d.at(b, claudeHome)
+		}
 		w.WriteHeader(201)
 		answer(map[string]string{"Id": name})
 		return
@@ -164,6 +241,12 @@ func (d *docker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(map[string]any{"Id": parts[1], "State": map[string]any{"Running": b.running, "ExitCode": b.exit, "OOMKilled": b.oom}, "Config": map[string]any{"Image": b.body["Image"], "Labels": labels, "Env": b.body["Env"]}, "HostConfig": map[string]any{"Memory": size("Memory"), "MemorySwap": size("MemorySwap")},
 			"NetworkSettings": map[string]any{"Networks": map[string]any{"bridge": map[string]string{"IPAddress": b.ip}},
 				"Ports": map[string]any{daemonPort: []any{map[string]string{"HostIp": "127.0.0.1", "HostPort": d.port}}}}})
+	case verb == "start" && b.body["User"] == "0:0":
+		if refused := d.help(parts[1], b); refused != "" {
+			fail(500, refused)
+		}
+	case verb == "logs":
+		_, _ = w.Write(append(binary.BigEndian.AppendUint32([]byte{1, 0, 0, 0}, uint32(len(b.said))), b.said...))
 	case verb == "start":
 		b.running = true
 		d.started++
@@ -262,6 +345,7 @@ func (d *docker) file(volume, name string) string {
 const (
 	testImage = "registry.test/qits/workspace:1"
 	secret    = "made-up-secret"
+	gitBase   = "https://githost.test/git"
 )
 
 // cloud is qits-workspaces and all else that the platform has,
@@ -312,7 +396,7 @@ type cloud struct {
 func newCloud(t *testing.T) *cloud {
 	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, status: 409, machine: "ws-proof",
 		spec: map[string]any{"image": testImage, "user": "1000", "limits": map[string]any{"memory": "4g", "memorySwap": "5g", "pidsLimit": 100, "cpus": "2", "oomScoreAdj": 5},
-			"env": map[string]any{"QITS_TOKEN": secret, "QITS_WORKSPACE_DAEMON_URL": "wss://workspaces.test/x", "QITS_TRUST_ANCHORS": "two\nlines",
+			"env": map[string]any{"QITS_TOKEN": secret, "QITS_WORKSPACE_DAEMON_URL": "wss://workspaces.test/x", "QITS_TRUST_ANCHORS": "two\nlines", "QITS_WORKSPACE_DAEMON_GIT_BASE_URL": gitBase,
 				"QITS_WORKSPACE_DAEMON_API_TOKEN": "local-token", "QITS_WORKSPACE_DAEMON_API_BASE_PATH": "/workspaces/container/7/"}}}
 	c.Server = httptest.NewServer(c)
 	t.Cleanup(c.Close)
@@ -562,6 +646,8 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			state = "RUNNING"
 		}
 		answer(200, map[string]any{"agentId": parts[3], "runState": state})
+	case r.URL.Path == "/githost/api/projects/qits/repositories":
+		answer(200, map[string]any{"entries": []any{}, "wrapper": map[string]string{"repositoryName": "qits-qits"}})
 	case strings.HasPrefix(r.URL.Path, "/githost/api/repositories/"):
 		if parts[3] == "service-b" {
 			answer(503, map[string]string{"message": "later"})
@@ -601,7 +687,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.patched = append(c.patched, parts[3]+" "+string(raw))
 		answer(200, map[string]any{})
 	case strings.HasPrefix(r.URL.Path, "/projects/api/projects"):
-		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"slug": "qits", "name": "qits"}}}})
+		answer(200, map[string]any{"entries": []any{map[string]any{"project": map[string]string{"id": "p1", "slug": "qits", "name": "qits"}}}})
 	case strings.HasPrefix(r.URL.Path, "/release/") && !strings.HasPrefix(r.URL.Path, "/release/api/projects/qits/"): // a project is its slug
 		answer(501, map[string]string{"message": r.URL.Path})
 	case strings.Contains(r.URL.Path, "/release-requests/"): // one is wrapped, those of a list are not

@@ -80,6 +80,10 @@ type kept struct {
 	Memory int64  `json:"memory,omitempty"` // the limit the person asked for; 0 is the platform's
 	Ended  string `json:"ended,omitempty"`  // why there is no container
 
+	// Filler is the image that can work on the workspace's directory; "" when
+	// the files are in a volume of Docker's own.
+	Filler string `json:"filler,omitempty"`
+
 	// The platform was asked for the next lease. Whoever holds the workspace
 	// when this one ends goes on with that: the terminal that asked may be closed.
 	Replacing bool `json:"replacing,omitempty"`
@@ -167,14 +171,15 @@ func (w *workspace) here(ctx context.Context) (bool, error) {
 	if w.about().Lease != "" {
 		return true, nil
 	}
-	there, err := w.engine.hasVolume(ctx, w.filesVolume())
+	there, _, err := w.engine.volume(ctx, w.filesVolume())
 	if err != nil {
 		return false, failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
 	}
 	return there, nil
 }
 
-// clear removes all that this machine has of a workspace that is gone.
+// clear removes all that this machine has of a workspace that is gone: the
+// container, the volumes, and the directory if its files are in one.
 func (w *workspace) clear(ctx context.Context) error {
 	lock, err := private.Acquire(w.file(".start.lock"))
 	if err != nil {
@@ -182,9 +187,20 @@ func (w *workspace) clear(ctx context.Context) error {
 	}
 	defer lock.Release()
 	w.away(ctx)
+	filler := w.about().Filler
+	_, path, err := w.engine.volume(ctx, w.filesVolume())
+	if err != nil {
+		return failure.Failedf("Cannot look for the files of workspace %s: %v", w.id, err)
+	}
+	// The volumes first: Docker keeps one that another container still uses.
 	for _, volume := range []string{w.filesVolume(), w.homeVolume()} {
 		if err := w.engine.call(ctx, http.MethodDelete, "/volumes/"+volume, nil, nil); err != nil && !missing(err) {
 			return failure.Failedf("Cannot remove the volume %s: %v", volume, err)
+		}
+	}
+	if filler != "" || path != "" {
+		if err := w.erase(ctx, filler); err != nil {
+			return err
 		}
 	}
 	if err := os.Remove(w.file(".json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -265,7 +281,7 @@ func (w *workspace) upLocked(ctx context.Context, call *handwritten.Call, memory
 	}
 	s.limit(memory)
 	w.has = w.has.and(before.extras)
-	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: memory}); err != nil {
+	if err := w.keep(kept{Lease: w.lease.id, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: memory, Filler: before.Filler}); err != nil {
 		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
 	}
 	if err := w.launch(ctx, call, s); err != nil {
@@ -313,13 +329,17 @@ func (w *workspace) launch(ctx context.Context, call *handwritten.Call, s *spec)
 	if companion != "" {
 		call.Warn("The container reaches the platform through the network-access companion.")
 	}
+	if err := w.prepareFiles(ctx, call, s); err != nil {
+		return err
+	}
 	refused := func(err error) error {
 		return failure.Failedf("Cannot start the container of workspace %s: %v", w.id, err)
 	}
 	if err := w.engine.create(ctx, w.name, w.body(s, companion)); err != nil {
 		return refused(err)
 	}
-	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: w.about().Memory}
+	before := w.about()
+	a := kept{Lease: w.lease.id, Companion: companion, Uid: s.uid, Gid: s.gid, extras: w.has, Memory: before.Memory, Filler: before.Filler}
 	if known, err := w.engine.exists(ctx, w.name, claudeFolder+"/.claude.json"); err != nil {
 		return refused(err)
 	} else if !known {
@@ -392,7 +412,7 @@ func (w *workspace) resize(ctx context.Context, call *handwritten.Call, memory i
 	return nil
 }
 
-// away stops and removes the container. The volumes stay.
+// away stops and removes the container. The files stay.
 func (w *workspace) away(ctx context.Context) {
 	found, err := w.engine.inspect(ctx, w.name)
 	if err != nil || found == nil {

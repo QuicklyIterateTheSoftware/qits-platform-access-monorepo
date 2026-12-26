@@ -1,0 +1,312 @@
+package adhoc
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"qits.wohlben.eu/qits-integrations-golib/workspacefill"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
+)
+
+// The files of a new workspace are a directory of this machine, filled with
+// hard links from the git mirror of the platform's runner (qits-5400). The
+// workspace mounts it by a volume of the usual name that only names the
+// directory. A workspace of before has a volume of Docker's own, and keeps it.
+//
+// Every directory is mounted like that, never by its path: with Docker Desktop
+// a path may mean the person's file system, and this is the one of Docker.
+
+const (
+	mirrorData  = "/var/lib/qits-mirror-node" // where the mirror mounts its git repositories, if it has any
+	helperLimit = 5 * time.Minute
+	fillMemory  = 2 << 30
+
+	// The exit codes of lookScript.
+	lookLacks = 3
+	lookOld   = 4
+	// lookScript says whether the mirror's directory is there and holds the wrappers.
+	lookScript = `cd "$1" 2>/dev/null || exit 4
+shift
+for one; do [ -d "$one.git/objects" ] || exit 3; done`
+
+	// eraseScript empties the one directory that is mounted at /gone, and then
+	// takes its name away. rmdir removes only what is empty, so nothing else
+	// beside it can go, whatever $1 is.
+	eraseScript = `set -e
+find /gone -xdev -mindepth 1 -delete
+rmdir "/beside/$1"`
+)
+
+var (
+	mirrorName = regexp.MustCompile(`^/qits-system-runner-mirror-[0-9a-f]+$`)
+
+	errNoDirectory = errors.New("the directory is not there")
+
+	errNoMirror = failure.Failedf("This machine has no git mirror yet, and a new workspace gets its repositories from it. So nothing was started.\n" +
+		"The mirror comes with the platform's runner. An admin of the platform sets it up:\n" +
+		"  1. `qits targets create --name <name of this machine>` prints a line. Run that line on this machine; it installs the runner.\n" +
+		"  2. `qits targets update --target <name of this machine> --git-mirror on` starts the mirror. The first time it takes some minutes to fill.\n" +
+		"If the runner is here already, the second step is enough. If it is being updated just now, try again in a few minutes.\n" + withoutDocker)
+	errMirrorFills = failure.Failedf("The git mirror of this machine does not have all projects yet, and a new workspace gets its repositories from it. A new mirror takes some minutes to fill: try again then. %s", withoutDocker)
+)
+
+// mirrorImage is the image of this machine's git mirror, "" without a mirror.
+func (e *engine) mirrorImage(ctx context.Context) (string, error) {
+	var all []struct {
+		Names  []string
+		Image  string
+		Mounts []struct{ Destination string }
+	}
+	if err := e.call(ctx, http.MethodGet, "/containers/json?all=true&filters="+url.QueryEscape(`{"name":["qits-system-runner-mirror-"]}`), nil, &all); err != nil {
+		return "", failure.Failedf("Cannot look for the git mirror of this machine: %v", err)
+	}
+	for _, one := range all {
+		// The same container may cache only images and packages.
+		git := slices.ContainsFunc(one.Mounts, func(m struct{ Destination string }) bool { return m.Destination == mirrorData })
+		if git && slices.ContainsFunc(one.Names, mirrorName.MatchString) {
+			return one.Image, nil
+		}
+	}
+	return "", nil
+}
+
+// mirrored are the projects to link from this machine's mirror. None without an
+// error: the runner is older than the CLI, and its mirror still is in a volume of
+// Docker, from which nothing can be linked.
+func (e *engine) mirrored(ctx context.Context, p *platform.Platform) ([]workspacefill.Project, error) {
+	image, err := e.mirrorImage(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if image == "" {
+		return nil, errNoMirror
+	}
+	projects, err := wrappers(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	command := []string{"/bin/sh", "-c", lookScript, "look", workspacefill.Mirror}
+	for _, one := range projects {
+		command = append(command, one.ID+"/"+one.Wrapper)
+	}
+	exit, said, err := e.asRoot(ctx, fmt.Sprintf("%slook-%d", prefix, os.Getpid()), image, []any{directory("", workspacefill.Root, workspacefill.Root, true)}, command...)
+	switch {
+	case errors.Is(err, errNoDirectory) || err == nil && exit == lookOld:
+		return nil, nil
+	case err != nil:
+		return nil, failure.Failedf("Cannot look into the git mirror of this machine: %v", err)
+	case exit == lookLacks:
+		return nil, errMirrorFills
+	case exit != 0:
+		return nil, failure.Failedf("Cannot look into the git mirror of this machine: %s", said)
+	}
+	return projects, nil
+}
+
+// wrappers are all projects, each with the repository that has the others as
+// its submodules.
+func wrappers(ctx context.Context, p *platform.Platform) (out []workspacefill.Project, err error) {
+	all, err := answer.Get(ctx, p, "projects", "/projects/api/projects")
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range all.Items("entries") {
+		one := workspacefill.Project{ID: entry.Text("project.id"), Slug: entry.Text("project.slug")}
+		repositories, err := answer.Get(ctx, p, "githost", answer.Path("/githost/api/projects/{}/repositories", one.Slug))
+		if err != nil {
+			return nil, err
+		}
+		if one.Wrapper = repositories.Text("wrapper.repositoryName"); one.Wrapper != "" {
+			out = append(out, one)
+		}
+	}
+	if len(out) == 0 {
+		return nil, failure.Failedf("The platform names no project with a repository, so there is nothing to put into a workspace.")
+	}
+	return out, nil
+}
+
+// bound are the options of a volume that is a directory of the machine that
+// Docker runs on. Docker makes no directory for it.
+func bound(path string) map[string]string {
+	return map[string]string{"type": "none", "o": "bind", "device": path}
+}
+
+// directory is a mount of one. Without a name the volume goes with its container.
+func directory(volume, path, target string, readOnly bool) any {
+	return map[string]any{"Type": "volume", "Source": volume, "Target": target, "ReadOnly": readOnly,
+		"VolumeOptions": map[string]any{"NoCopy": true, "DriverConfig": map[string]any{"Name": "local", "Options": bound(path)}}}
+}
+
+// asRoot runs a command as root in a container of its own, without a network
+// and with these mounts only.
+func (e *engine) asRoot(ctx context.Context, name, image string, mounts []any, command ...string) (exit int, said string, err error) {
+	gone := func() {
+		// v=true removes the volumes without a name. The directories stay.
+		_ = e.call(context.WithoutCancel(ctx), http.MethodDelete, "/containers/"+name+"?force=true&v=true", nil, nil)
+	}
+	gone()
+	defer gone()
+	err = e.create(ctx, name, map[string]any{"Image": image, "User": "0:0", "Entrypoint": command, "WorkingDir": "/",
+		"HostConfig": map[string]any{"Mounts": mounts, "NetworkMode": "none", "Memory": fillMemory}})
+	if err == nil {
+		err = e.start(ctx, name)
+	}
+	if err != nil {
+		if text := err.Error(); strings.Contains(text, "failed to mount local volume") && strings.Contains(text, "no such file or directory") {
+			err = errNoDirectory
+		}
+		return 0, "", err
+	}
+	var ended struct{ StatusCode int }
+	if err := e.within(ctx, helperLimit, http.MethodPost, "/containers/"+name+"/wait", nil, &ended); err != nil {
+		return 0, "", err
+	}
+	response, err := e.send(ctx, http.MethodGet, "/containers/"+name+"/logs?stdout=true&stderr=true", "", nil)
+	if err != nil {
+		return ended.StatusCode, "", err
+	}
+	defer response.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(response.Body, 64<<10))
+	return ended.StatusCode, strings.TrimSpace(unframed(raw)), nil
+}
+
+// volume says whether it is there, and the directory that it names, if any.
+func (e *engine) volume(ctx context.Context, name string) (there bool, path string, err error) {
+	var said struct{ Options map[string]string }
+	err = e.call(ctx, http.MethodGet, "/volumes/"+name, nil, &said)
+	if missing(err) {
+		return false, "", nil
+	}
+	return err == nil, said.Options["device"], err
+}
+
+// prepareFiles makes the files of a workspace that has none. One that has some
+// starts without a mirror.
+func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s *spec) error {
+	failed := func(what any) error {
+		return failure.Failedf("Cannot prepare the files of workspace %s: %v", w.id, what)
+	}
+	there, path, err := w.engine.volume(ctx, w.filesVolume())
+	if err != nil {
+		return failed(err)
+	}
+	if there {
+		if path == "" {
+			return nil
+		}
+		return w.keepFiller(s.image)
+	}
+	projects, err := w.engine.mirrored(ctx, w.lease.p)
+	if err != nil {
+		return err
+	}
+	if projects == nil { // Docker makes the volume with the container
+		call.Warn("The git mirror of this machine is of an older runner, so the workspace gets its repositories from the platform. That takes longer.")
+		return nil
+	}
+	path = workspacefill.Directory(w.id)
+	command, err := workspacefill.Command(w.id, s.env["QITS_WORKSPACE_DAEMON_GIT_BASE_URL"], projects)
+	if err != nil {
+		return failed(err)
+	}
+	if err := w.keepFiller(s.image); err != nil { // first, so that clear finds what a broken filling leaves
+		return err
+	}
+	call.Warn("Linking the repositories from the git mirror of this machine.")
+	var exit int
+	var said string
+	if err := w.alive(ctx, func() (err error) {
+		exit, said, err = w.engine.asRoot(ctx, w.name+"-fill", s.image, []any{directory("", workspacefill.Root, workspacefill.Root, false)}, command...)
+		return err
+	}); err != nil {
+		return failed(err)
+	}
+	switch exit {
+	case 0:
+	case workspacefill.NotInMirror:
+		return errMirrorFills
+	default:
+		return failed(safetext.Line(said))
+	}
+	for line := range strings.Lines(said) {
+		if strings.HasPrefix(line, "left out: ") {
+			call.Warn("%s. The workspace gets it from the platform.", safetext.Line(strings.TrimSpace(line)))
+		}
+	}
+	// Last: a volume that is there has its files.
+	if err := w.engine.call(ctx, http.MethodPost, "/volumes/create", map[string]any{"Name": w.filesVolume(), "Driver": "local", "DriverOpts": bound(path),
+		"Labels": map[string]string{labelWorkspace: w.id}}, nil); err != nil {
+		return failed(err)
+	}
+	return nil
+}
+
+func (w *workspace) keepFiller(image string) error {
+	a := w.about()
+	a.Filler = image
+	if err := w.keep(a); err != nil {
+		return failure.Failedf("Cannot keep workspace %s: %v", w.id, err)
+	}
+	return nil
+}
+
+// erase deletes the workspace's directory. The files are root's, and may be on
+// another file system than the person's, so a container does it.
+func (w *workspace) erase(ctx context.Context, image string) error {
+	path := workspacefill.Directory(w.id)
+	err := func() error {
+		image, err := w.helperImage(ctx, image)
+		if err != nil {
+			return err
+		}
+		// The other one is what a filling that broke off leaves.
+		for _, name := range []string{w.id, "." + w.id + ".part"} {
+			exit, said, err := w.engine.asRoot(ctx, w.name+"-erase", image, []any{
+				directory("", workspacefill.Workspaces+"/"+name, "/gone", false), directory("", workspacefill.Workspaces, "/beside", false),
+			}, "/bin/sh", "-c", eraseScript, "erase", name)
+			if errors.Is(err, errNoDirectory) {
+				continue
+			}
+			if err == nil && exit != 0 {
+				err = errors.New(safetext.Line(said))
+			}
+			return err
+		}
+		return nil
+	}()
+	if err != nil {
+		return failure.Failedf("Cannot delete %s, the files of workspace %s: %v", path, w.id, err)
+	}
+	return nil
+}
+
+// helperImage is one on this machine, if possible: that of the workspace, or
+// the mirror's.
+func (w *workspace) helperImage(ctx context.Context, image string) (string, error) {
+	if image != "" {
+		if there, err := w.engine.hasImage(ctx, image); err != nil || there {
+			return image, err
+		}
+	}
+	if mirror, err := w.engine.mirrorImage(ctx); err != nil || mirror != "" {
+		return mirror, err
+	}
+	if image == "" {
+		return "", errors.New("there is no image to do it with")
+	}
+	return image, obtain(ctx, w.lease.p, io.Discard, image)
+}

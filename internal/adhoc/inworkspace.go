@@ -90,7 +90,11 @@ func (l *local) new(ctx context.Context, name string) error {
 			return err
 		}
 	}
-	if where != "" {
+	if where == "" { // before the platform makes a workspace that cannot start
+		if _, err := l.engine.mirrored(ctx, l.call.Platform); err != nil {
+			return err
+		}
+	} else {
 		if w, err := workspaceOf(l.call.Platform, l.engine, l.store, where, ""); err == nil {
 			w.syncIfRunning(ctx)
 		}
@@ -428,7 +432,7 @@ func removeAgent(ctx context.Context, call *handwritten.Call) error {
 	if err := w.clear(ctx); err != nil {
 		return failure.Failedf("%s is removed, but this machine still has something of it. %v", at.Name, err)
 	}
-	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its volumes on this machine.", at.Name, at.Workspace)
+	call.Warn("%s was the last agent of workspace %s: both are removed, with the container and its files on this machine.", at.Name, at.Workspace)
 	return nil
 }
 
