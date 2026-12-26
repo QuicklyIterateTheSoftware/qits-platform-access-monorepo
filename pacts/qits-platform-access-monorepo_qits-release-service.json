@@ -623,6 +623,627 @@
         "references": {
           "qits-call": {
             "app": "qits-release-service",
+            "operationId": "getReleaseRequest"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request report",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request report: getReleaseRequest",
+      "key": "e1abd02f",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a mirrored release request whose build failed",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "104"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/-/release-requests/${requestId}",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/-/release-requests/00000000-0000-4000-8000-000000000011",
+        "query": {
+          "project": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "request": {
+              "buildVerdict": {
+                "detail": "build/npm test failed: The kernel stopped the step: it used more than 2048 MB.",
+                "state": "RED",
+                "stepRunId": 104
+              }
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.request.buildVerdict.detail": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.request.buildVerdict.stepRunId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getReleaseRequestChangedCoverage"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request report",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request report: getReleaseRequestChangedCoverage",
+      "key": "0da8e58f",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request with a test report",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-1",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011",
+            "stepRunId": "105"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/-/release-requests/${requestId}/test-report/changed-coverage",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/-/release-requests/00000000-0000-4000-8000-000000000011/test-report/changed-coverage",
+        "query": {
+          "project": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "base": "0000000000000000000000000000000000000002",
+            "baseTag": "2026.1209.104500",
+            "changedFiles": 2,
+            "files": [
+              {
+                "path": "clock/clock.go",
+                "uncovered": [
+                  [
+                    6,
+                    8
+                  ]
+                ]
+              }
+            ],
+            "leftOut": [],
+            "measuredFiles": 1,
+            "report": {
+              "outdated": false,
+              "sha": "0000000000000000000000000000000000000001"
+            },
+            "state": "UNCOVERED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.base": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.baseTag": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.changedFiles": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.files": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.files[*].path": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.files[*].uncovered": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.files[*].uncovered[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.files[*].uncovered[*][*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.measuredFiles": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.report.outdated": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.report.sha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
+            "operationId": "getReleaseRequestContractChanges"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits release-request report",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits release-request report: getReleaseRequestContractChanges",
+      "key": "136651ce",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a release request that changes the contracts of its repository",
+          "params": {
+            "projectId": "00000000-0000-4000-8000-000000000001",
+            "qualifiedId": "csa-rr-2",
+            "repoId": "00000000-0000-4000-8000-000000000002",
+            "requestId": "00000000-0000-4000-8000-000000000011"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/release/api/repositories/-/release-requests/${requestId}/changes/contracts",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/release/api/repositories/-/release-requests/00000000-0000-4000-8000-000000000011/changes/contracts",
+        "query": {
+          "project": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "base": "0000000000000000000000000000000000000002",
+            "baseTag": "2026.1208.170000",
+            "leftOut": [],
+            "leftOutTotal": 0,
+            "mergedSha": "0000000000000000000000000000000000000001",
+            "pacts": [
+              {
+                "change": "CHANGED",
+                "consumer": "contract-suite-app",
+                "interactionsAdded": 1,
+                "interactionsAfter": 3,
+                "interactionsBefore": 3,
+                "interactionsChanged": 1,
+                "interactionsRemoved": 1,
+                "path": "pacts/contract-suite-app_bookings-service.json",
+                "provider": "bookings-service",
+                "providerStates": {
+                  "added": [
+                    "a free day"
+                  ],
+                  "addedTotal": 1,
+                  "removed": [
+                    "a free week"
+                  ],
+                  "removedTotal": 1
+                }
+              }
+            ],
+            "providerStates": {
+              "added": [
+                "a holiday"
+              ],
+              "addedTotal": 1,
+              "removed": [
+                "a closed day"
+              ],
+              "removedTotal": 1
+            },
+            "state": "CHANGED"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.base": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.baseTag": {
+              "combine": "OR",
+              "matchers": [
+                {
+                  "match": "type"
+                },
+                {
+                  "match": "null"
+                }
+              ]
+            },
+            "$.leftOutTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.mergedSha": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.pacts": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.pacts[*].change": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "ADDED|CHANGED|REMOVED"
+                }
+              ]
+            },
+            "$.pacts[*].consumer": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.pacts[*].interactionsAdded": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pacts[*].interactionsAfter": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pacts[*].interactionsBefore": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pacts[*].interactionsChanged": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pacts[*].interactionsRemoved": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pacts[*].path": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.pacts[*].provider": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.pacts[*].providerStates.added": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.pacts[*].providerStates.addedTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pacts[*].providerStates.added[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.pacts[*].providerStates.removed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 0
+                }
+              ]
+            },
+            "$.pacts[*].providerStates.removedTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.pacts[*].providerStates.removed[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.providerStates.added": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.providerStates.addedTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.providerStates.added[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.providerStates.removed": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.providerStates.removedTotal": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.providerStates.removed[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-release-service",
             "operationId": "getReleaseRequestTest"
           },
           "qits-trigger": {

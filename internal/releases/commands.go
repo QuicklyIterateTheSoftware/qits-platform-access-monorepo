@@ -118,14 +118,18 @@ var Commands = []handwritten.Command{
 	{
 		Command: index.Command{
 			Command: "release-request report",
-			Summary: "Show a release request's test report: its numbers, the change against the newest released version, and the tests that failed. --test prints one test whole, with its message, stack trace and output.",
+			Summary: "Show a release request's test report: its numbers, the change against the newest released version, and the tests that failed. --test prints one test whole, with its message, stack trace and output; --coverage the changed lines no test ran; --contracts the contracts the request changes.",
 			Notes: []string{
 				"The report is the newest one a build of the request stored. OUTDATED says that it was made from another commit than the request's current one.",
 				"Failed tests are those that failed or ended with an error, each with the first line of its message. --tests lists every test, the failed ones first.",
 				"--test takes a position, as the lists show it, or a text: the exact name of one test, else a part of the suite or name of one, in any case. When several tests fit, it lists them with their positions and exits with 1. A newer report counts its tests anew.",
+				"When the build failed though no test did, the report says so, with the step that failed and how to read its log.",
+				"The report ends with a line on the changed lines and one on the contracts. A line that cannot be read within 5 seconds is missing, and stderr says why. --coverage and --contracts wait for the whole answer; the service may take 10 seconds.",
+				"--coverage names each file with the lines the request changed and no test ran, against the last release. Only files the build measured count. Generated files stand apart. The line numbers are those of the report's commit. \"At least\" says that some files could not be compared; they are named with the reason.",
+				"--contracts compares the pacts the repository commits (pacts/*.json) and the provider states of its golden masters with the last release: what is removed, changed and new, by name. It needs no build.",
 				"Terminal control characters are taken out of every line.",
 				"The tests of an ended request are pruned after a while; the numbers stay.",
-				"-o json prints the service's answer: the numbers, with --tests the list, with --test the one test. For the failed tests as JSON: --status failed -o json.",
+				"-o json prints the service's answer: the numbers, with --tests the list, with --test the one test, with --coverage or --contracts that read. For the failed tests as JSON: --status failed -o json.",
 				"Without --repository, --request is needed; with --repository and no --request it takes the repository's one open request.",
 			},
 			Examples: []string{
@@ -133,13 +137,15 @@ var Commands = []handwritten.Command{
 				"qits release-request --project qits --repository qits-ci-service report",
 				"qits release-request --project qits report --request qits-ci-service-rr-12 --test 3",
 				"qits release-request --project qits report --request qits-ci-service-rr-12 --test TestTick",
+				"qits release-request --project qits report --request qits-ci-service-rr-12 --coverage",
+				"qits release-request --project qits report --request qits-ci-service-rr-12 --contracts",
 				"qits release-request --project qits report --request qits-ci-service-rr-12 --tests --status skipped",
 				"qits release-request --project qits report --request qits-ci-service-rr-12 --text clock -o json",
 			},
 			ExitCodes: []string{
 				"Done, whether tests failed or not, and also when the request has no report or its tests were pruned.",
 				"--test found no test or several, the platform refused (for example a request it does not know, HTTP 404), or cannot be reached.",
-				"Used wrongly (for example neither --repository nor --request, or --test with --tests), not signed in, or the session ended.",
+				"Used wrongly (for example neither --repository nor --request, or --test with --tests, or --coverage with --contracts), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
 				requestOrOpen,
@@ -151,6 +157,10 @@ var Commands = []handwritten.Command{
 					Description: "List only the tests that failed (or ended with an error), were skipped or passed. It works without --tests."},
 				{Key: "text", Options: []string{"--text"}, Type: "string", Label: "text",
 					Description: "List only the tests with this text in their suite or name, in any case. It works without --tests."},
+				{Key: "coverage", Options: []string{"--coverage"}, Type: "boolean",
+					Description: "Print the changed lines no test ran in place of the report."},
+				{Key: "contracts", Options: []string{"--contracts"}, Type: "boolean",
+					Description: "Print the pacts and provider states the request changes in place of the report."},
 				resolve.ProjectArg,
 				resolve.Optional(resolve.RepositoryArg),
 			},
