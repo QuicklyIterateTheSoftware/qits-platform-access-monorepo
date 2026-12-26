@@ -4,6 +4,8 @@ $ qits work list --project 00000000-0000-4000-8000-00000000000e --archetype epic
 $ qits work details --entity contract-00000001-1
 state a project with no work
 $ qits work list --project 00000000-0000-4000-8000-000000000001
+state two projects with open issues
+$ qits work list --archetype ISSUE --status OPEN
 state no entity with the given id
 $ qits work details --entity 00000000-0000-4000-8000-000000000001
 # Work whose holder is gone.

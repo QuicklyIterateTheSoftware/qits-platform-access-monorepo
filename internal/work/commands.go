@@ -17,18 +17,19 @@ var Commands = []handwritten.Command{
 			Notes: []string{
 				"Each filter narrows the list; without one it shows everything.",
 				"A project's long-running agent finds its work with --unassigned --by-priority (what it could take next, in the backlog order) and --assigned-to-me (what it holds). Both may leave out --project: --assigned-to-me always, --unassigned when GET /workspaces/api/agents/me knows the caller; the project is then the agent's own.",
+				"--archetype ISSUE without --project lists the issues of all projects, oldest first: the id begins with the project's slug. Every other archetype needs --project.",
 				"--archetype, --status and --outcome are case-insensitive. --parent lists the children of one item. --tag takes the tag's display form (reserved-for-human) or its enum name (RESERVED_FOR_HUMAN), either case.",
 				"--assigned-to-me asks GET /workspaces/api/agents/me for the agent's id and project, then lists the items assigned to that agent that are not at an end. It is for a project's long-running agent; any other caller gets exit 2.",
 				"--assigned-to-me, --assignee and --unassigned exclude each other.",
 			},
-			Examples: []string{"qits work list --project qits", "qits work list --project qits --archetype epic --status REFINED", "qits work list --project qits --parent qits-120 -o json", "qits work list --project qits --status DROPPED --outcome duplicate", "qits work list --project qits --tag reserved-for-human", "qits work list --project qits --assignee developer", "qits work list --unassigned --by-priority --limit 10", "qits work list --assigned-to-me"},
+			Examples: []string{"qits work list --project qits", "qits work list --project qits --archetype epic --status REFINED", "qits work list --project qits --parent qits-120 -o json", "qits work list --project qits --status DROPPED --outcome duplicate", "qits work list --project qits --tag reserved-for-human", "qits work list --project qits --assignee developer", "qits work list --archetype ISSUE --status OPEN", "qits work list --unassigned --by-priority --limit 10", "qits work list --assigned-to-me"},
 			ExitCodes: []string{
 				"Done.",
 				"The platform refused (for example an unknown archetype or status, HTTP 400, or a project it does not know, HTTP 404), or cannot be reached.",
 				"Used wrongly (for example no --project, two filters that exclude each other, a --limit outside 1..200, or --assigned-to-me for a caller that is no project's long-running agent), not signed in, or the session ended.",
 			},
 			Args: []index.Arg{
-				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Completes: "projects list", Needed: true, Description: "The project: its id or its slug. Required, except with --assigned-to-me, and with --unassigned for a project's long-running agent: then the agent's own project."},
+				{Key: "project", Options: []string{"--project"}, Type: "string", Label: "project", Completes: "projects list", Needed: true, Description: "The project: its id or its slug. Required, except with --archetype ISSUE: then the issues of all projects; with --assigned-to-me, and with --unassigned for a project's long-running agent: then the agent's own project."},
 				{Key: "archetype", Options: []string{"--archetype"}, Type: "string", Label: "archetype", Offers: []string{"EPIC", "TICKET", "FEATURE", "TASK", "ISSUE"}, Description: "Only items of this archetype: EPIC, TICKET, FEATURE, TASK or ISSUE."},
 				{Key: "status", Options: []string{"--status"}, Type: "string", Label: "status", Offers: []string{"REPORTED", "REFINED", "READY_FOR_DEV", "IMPLEMENTING", "IMPLEMENTED", "VERIFYING", "VERIFIED", "DONE", "DROPPED", "OPEN", "RESOLVED", "OBSOLETE"}, Description: "Only items in this status, such as REFINED or OPEN."},
 				{Key: "parent", Options: []string{"--parent"}, Type: "string", Label: "entity", Completes: "work list", Within: "--project", Description: "Only the children of this item: its id or its qualified id."},

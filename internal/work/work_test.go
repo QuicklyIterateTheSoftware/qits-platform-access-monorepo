@@ -46,8 +46,17 @@ func TestList(t *testing.T) {
 	asked(t, w, "", "work list --assigned-to-me", []string{me, "GET /projects/api/projects/qits/work?assigneeId=a1&active=true"}, "qits-22")
 	asked(t, w, "", "work list --unassigned", []string{me, "GET /projects/api/projects/qits/work?unassigned=true"})
 	asked(t, w, "", "work list --assignee x --project qits -o json", []string{"GET /projects/api/projects/qits/work?assignee=x"}, `"title" : "First"`, `\u001B[31m`)
+	// The issues of all projects (qits-5417); no other archetype, and not with a filter that means the agent's own project.
+	all := clitest.New(t, Commands, "GET /projects/api/work", `{"entities":[`+strings.ReplaceAll(plain, "EPIC", "ISSUE")+`]}`,
+		"GET /projects/api/projects/qits/work", `{"entities":[]}`, me, `{"id":"a1","project":"qits"}`)
+	asked(t, all, "", "work list --archetype issue --status open --limit 5", []string{"GET /projects/api/work?archetype=ISSUE&status=OPEN&limit=5"}, "qits-22  ISSUE")
+	asked(t, all, "", "work list --archetype ISSUE --assignee x", []string{"GET /projects/api/work?archetype=ISSUE&assignee=x"})
+	asked(t, all, "", "work list --archetype ISSUE --project qits", []string{"GET /projects/api/projects/qits/work?archetype=ISSUE"})
+	asked(t, all, "", "work list --archetype ISSUE --unassigned", []string{me, "GET /projects/api/projects/qits/work?archetype=ISSUE&unassigned=true"})
 	for line, says := range map[string]string{
-		"":                               "Name the project: --project <id, slug or name>.\n",
+		"--archetype ticket":             "Name the project",
+		"--status OPEN":                  "Name the project",
+		"":                               "Name the project: --project <id, slug or name>. Only --archetype ISSUE lists all projects without it.\n",
 		"--assigned-to-me --assignee x":  "exclude each other",
 		"--assigned-to-me --unassigned":  "exclude each other",
 		"--assignee x --unassigned":      "exclude each other",

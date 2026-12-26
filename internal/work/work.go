@@ -42,6 +42,8 @@ func get(ctx context.Context, call *handwritten.Call, path string) (*answer.Valu
 func list(ctx context.Context, call *handwritten.Call) error {
 	project, assignee := call.Text("project"), call.Text("assignee")
 	mine, unassigned := call.On("assigned-to-me"), call.On("unassigned")
+	// The issues are read across all projects; the other archetypes of one.
+	everywhere := project == "" && !mine && !unassigned && upper(call, "archetype") == "ISSUE"
 	switch {
 	case mine && assignee != "":
 		return failure.Usagef("--assigned-to-me and --assignee exclude each other.")
@@ -49,11 +51,11 @@ func list(ctx context.Context, call *handwritten.Call) error {
 		return failure.Usagef("--assigned-to-me and --unassigned exclude each other.")
 	case assignee != "" && unassigned:
 		return failure.Usagef("--assignee and --unassigned exclude each other.")
-	case project == "" && !mine && !unassigned:
+	case project == "" && !mine && !unassigned && !everywhere:
 		return failure.Usagef(nameTheProject)
 	}
 	active, holder := "", ""
-	if mine || project == "" {
+	if mine || project == "" && !everywhere {
 		me, err := resolve.Me(ctx, call.Platform)
 		var refused *failure.Error
 		switch {
@@ -82,7 +84,11 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	if unassigned {
 		free = "true"
 	}
-	found, err := get(ctx, call, answer.Path("/projects/api/projects/{}/work", project)+answer.Query(
+	path := root
+	if !everywhere {
+		path = answer.Path("/projects/api/projects/{}/work", project)
+	}
+	found, err := get(ctx, call, path+answer.Query(
 		"archetype", upper(call, "archetype"), "status", upper(call, "status"), "parent", call.Text("parent"),
 		"outcome", call.Text("outcome"), "tag", call.Text("tag"), "assignee", assignee, "assigneeId", holder,
 		"unassigned", free, "active", active, "order", order, "limit", call.Text("limit")))
@@ -92,7 +98,7 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	return call.Print(found, func() { table(call, found.Items("entities")) })
 }
 
-const nameTheProject = "Name the project: --project <id, slug or name>."
+const nameTheProject = "Name the project: --project <id, slug or name>. Only --archetype ISSUE lists all projects without it."
 
 func upper(call *handwritten.Call, key string) string { return strings.ToUpper(call.Text(key)) }
 
