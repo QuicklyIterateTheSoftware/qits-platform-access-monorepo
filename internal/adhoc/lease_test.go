@@ -2,9 +2,7 @@ package adhoc
 
 import (
 	"io"
-	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -28,12 +26,16 @@ const (
 	atWorkspaces = "/workspaces/api/adhoc/leases/"
 )
 
-func TestALeaseOfWorkspacesIsNoneOfSystem(t *testing.T) {
+// qits-system has no part in an ad-hoc lease: not while all is well, not while
+// qits-workspaces refuses, and not once it has no such lease.
+func TestNoLeaseIsAskedForAtSystem(t *testing.T) {
 	b := newBench(t, nobody)
 	w, gone := b.up(t)
 	b.cloud.do(func() { b.cloud.code = codeNotClaimed }) // and claims again
 	eventually(t, "a second claim", func() (is bool) { b.cloud.do(func() { is = b.cloud.claims > 1 }); return })
-	b.cloud.do(func() { b.cloud.leases["l1"] = stateEnded })
+	b.cloud.do(func() { b.cloud.lacks, b.cloud.calls = 404, nil })
+	eventually(t, "tries", func() bool { return b.cloud.asked(atWorkspaces) > 2 })
+	b.cloud.do(func() { b.cloud.lacks, b.cloud.code, b.cloud.status = 0, codeNoLease, 404 })
 	<-gone
 	if w.about().Ended != "the platform ended its lease" {
 		t.Error(w.about().Ended)
@@ -43,47 +45,27 @@ func TestALeaseOfWorkspacesIsNoneOfSystem(t *testing.T) {
 	}
 }
 
-// A lease from before qits-5350, with a qits-workspaces that does not have it,
-// or that is of before too.
-func TestALeaseOfSystemGoesOn(t *testing.T) {
-	for name, lacks := range map[string]int{"no such lease": 0, "no operation": 404, "no method": 405} {
-		t.Run(name, func(t *testing.T) {
-			b := newBench(t, nobody)
-			b.cloud.inSystem, b.cloud.lacks = true, lacks
-			w, gone := b.up(t)
-			b.cloud.do(func() { b.cloud.code = codeNotClaimed })
-			eventually(t, "a second claim", func() (is bool) { b.cloud.do(func() { is = b.cloud.claims > 1 }); return })
-			if a := w.about(); a.Ended != "" || !b.docker.box(w.name).running {
-				t.Fatal(a.Ended)
-			}
-			b.cloud.do(func() { b.cloud.leases["l1"] = stateEnding })
-			<-gone
-			if w.about().Ended != "the platform stopped it" || b.cloud.state("l1") != stateEnded {
-				t.Error(w.about().Ended, b.cloud.state("l1"))
-			}
-		})
+func TestAnEndedLeaseEndsTheContainer(t *testing.T) {
+	b := newBench(t, nobody)
+	w, gone := b.up(t)
+	b.cloud.do(func() { b.cloud.leases["l1"] = stateEnded })
+	<-gone
+	if w.about().Ended != "the platform ended its lease" {
+		t.Error(w.about().Ended)
 	}
 }
 
-// Only a service that has no such lease ends a container: not one that is
-// away, nor one of before qits-5350, whatever qits-system says.
+// A refusal without a code does not end a container: the service is away, or
+// does not know the operation for now.
 func TestAServiceIsAway(t *testing.T) {
-	for name, c := range map[string]struct {
-		lacks  int
-		mute   bool // qits-system does not know the operation, else not the lease
-		system bool // is asked
-	}{"502": {502, true, false}, "401": {401, true, false}, "403": {403, true, false},
-		"no operation at both": {404, true, true}, "an older version": {404, false, true}, "an older version, no method": {405, false, true}} {
+	for name, status := range map[string]int{"502": 502, "401": 401, "403": 403, "no operation": 404, "no method": 405} {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t, nobody)
 			w, _ := b.up(t)
-			b.cloud.do(func() { b.cloud.lacks, b.cloud.mute, b.cloud.calls = c.lacks, c.mute, nil })
+			b.cloud.do(func() { b.cloud.lacks, b.cloud.calls = status, nil })
 			eventually(t, "three tries", func() bool { return b.cloud.asked(atWorkspaces) > 2 })
 			if a, box := w.about(), b.docker.box(w.name); a.Ended != "" || box == nil || !box.running {
 				t.Fatal("it ended", a.Ended)
-			}
-			if asked := b.cloud.asked(atSystem) > 0; asked != c.system {
-				t.Error("qits-system was asked:", asked)
 			}
 			if _, err := w.lease.claim(t.Context()); err == nil || codeOf(err) != "" {
 				t.Error(err)
@@ -112,64 +94,4 @@ func TestWorkspacesCannotBeReached(t *testing.T) {
 	if _, err := w.lease.claim(t.Context()); err == nil || !strings.Contains(err.Error(), "Cannot reach") {
 		t.Error(err)
 	}
-	b.cloud.do(func() {
-		if slices.ContainsFunc(b.cloud.calls, func(call string) bool { return strings.Contains(call, atSystem) }) {
-			t.Error(b.cloud.calls)
-		}
-	})
-}
-
-// Once qits-system answered for a lease, qits-workspaces is not needed for it.
-func TestALeaseOfSystemNeedsNoWorkspaces(t *testing.T) {
-	b := newBench(t, nobody)
-	b.cloud.inSystem = true
-	w, gone := b.up(t)
-	b.cloud.do(func() { b.cloud.lacks, b.cloud.calls, b.cloud.reports = 502, nil, nil })
-	eventually(t, "reports", func() (is bool) { b.cloud.do(func() { is = len(b.cloud.reports) > 2 }); return })
-	if n := b.cloud.asked(atWorkspaces); n != 0 {
-		t.Error("qits-workspaces was asked", n, "times")
-	}
-	// The next lease has its own way, also in a copy.
-	next := w.lease
-	next.id = "l2"
-	before := b.cloud.asked(atSystem + "api/leases/l2/")
-	if _, err := next.claim(t.Context()); err == nil || b.cloud.asked(atSystem+"api/leases/l2/") != before {
-		t.Error("qits-system was asked for the next lease", err)
-	}
-	// qits-system does not have it any more, but qits-workspaces does.
-	b.cloud.do(func() { b.cloud.lacks, b.cloud.inSystem, b.cloud.reports = 0, false, nil })
-	eventually(t, "reports to qits-workspaces", func() (is bool) { b.cloud.do(func() { is = len(b.cloud.reports) > 0 }); return })
-	b.cloud.do(func() { b.cloud.calls, b.cloud.reports = nil, nil })
-	eventually(t, "more reports", func() (is bool) { b.cloud.do(func() { is = len(b.cloud.reports) > 1 }); return })
-	if n := b.cloud.asked(atSystem); n != 0 {
-		t.Error("qits-system was asked", n, "times")
-	}
-	if w.about().Ended != "" {
-		t.Error(w.about().Ended)
-	}
-	b.cloud.do(func() { b.cloud.code, b.cloud.status = codeNoLease, 404 }) // both
-	<-gone
-	if w.about().Ended != "the platform ended its lease" {
-		t.Error(w.about().Ended)
-	}
-}
-
-// alive and watch ask at the same time, each with its copy. For -race.
-func TestALeaseIsAskedForAtTheSameTime(t *testing.T) {
-	b := newBench(t, nobody)
-	b.cloud.inSystem = true
-	w := b.workspace(t, "ws-7", "l1")
-	var all sync.WaitGroup
-	for range 8 {
-		one := w.lease
-		all.Go(func() {
-			if _, err := one.claim(t.Context()); err != nil {
-				t.Error(err)
-			}
-			if _, err := one.report(t.Context(), stateRunning, "", nil); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	all.Wait()
 }
