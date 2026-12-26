@@ -56,7 +56,7 @@ func TestWritingInTheBox(t *testing.T) {
 		"a pasted text":            {[]string{"\x1b[200~a\r\nb\rc\td\x1b[201~"}, "a\nb\nc\td|"},
 		"pasted in pieces":         {[]string{"\x1b[200~a\r", "\nb", "\x1b[201~", "c"}, "a\nbc|"},
 		"no pasted keys":           {[]string{"\x1b[200~a\x1b[31mb\u009bc\x1b[201~"}, "a[31mbc|"},
-		"nothing invisible":        {[]string{"\x1b[200~a\u200bb\u202ec\U000e0041d\x1b[201~", "👩\u200d💻"}, "abcd👩\u200d💻|"},
+		"nothing invisible":        {[]string{"\x1b[200~a\u200bb\u202ec\U000e0041\U000e0101\u3164\u034fd\x1b[201~", "👩\u200d💻"}, "abcd👩\u200d💻|"},
 		"a character of two parts": {[]string{"e", "\u0301", "x", "\x7f", "\x7f"}, "|"},
 		"another key":              {[]string{"a", "\x1b", "\x0f", "\x1b[20~"}, "a|"},
 	} {

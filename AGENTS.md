@@ -84,7 +84,7 @@ Go. It replaced a Java CLI: the tag `2026.1222.95213` has its last source.
     internal/rest      what those four share: the payload on stdin, its schema, tables with optional columns
     internal/attach    a terminal over a WebSocket: raw mode, size, Ctrl-], reconnects
     internal/adhoc     `qits agents adhoc`: Claude Code below a heading, in an emulated terminal. It runs in a container on
-                       this machine (workspace.go), or directly on it with --no-workspace (run.go)
+                       this machine (workspace.go)
     internal/claude    `qits agents claude`: the hook and the status line of Claude Code
     internal/contracts checks pacts/ (tests only)
     internal/contracts/foreign  copies of the golden masters of services of other projects: no go.mod names those (qits-5163)

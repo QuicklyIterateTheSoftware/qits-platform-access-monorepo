@@ -42,7 +42,7 @@ type lists struct {
 type source struct {
 	p          *platform.Platform
 	name, slug string
-	id         string // of the agent at the platform; "" with --no-workspace
+	id         string // of the agent at the platform
 	landing    string
 	// Of an agent that the platform placed: the item it was made for.
 	item   string
@@ -91,9 +91,6 @@ func ids(entries []entry) (out []string) {
 // shown is what the last read made of them.
 func (s source) read(ctx context.Context, known []string, shown []entry) (out lists) {
 	path := answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assigneeId", s.id)
-	if s.id == "" { // the platform does not know it, so nothing is assigned to it
-		path = answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assignee", s.name)
-	}
 	if s.item != "" {
 		path = answer.Path("/projects/api/work/{}", s.item)
 	}
@@ -179,9 +176,8 @@ func (s source) request(r *answer.Value) entry {
 		ended: slices.Contains(endedRequests, state), alarm: slices.Contains(failedStates, state)}
 }
 
-// followed are the events an agent hears of.
-var followed = []string{"BranchDeliveryChanged", "ReleaseRequestStateChanged", "ReleaseRequestThreadCommented",
-	"EntityAssigned", "EntityCommented", "EntityTransitioned", "EntityBlockChanged"}
+// followed are the events that change what the heading shows.
+var followed = []string{"BranchDeliveryChanged", "ReleaseRequestStateChanged", "EntityAssigned", "EntityTransitioned", "EntityBlockChanged"}
 
 // event is one of the platform's.
 type event struct {
@@ -317,28 +313,11 @@ func (s source) takesPart(e event, items []string) string {
 	return ""
 }
 
-// notice is something the agent is told. about is the id that it need not
-// hear of when it did it itself.
-type notice struct{ about, text string }
-
 // qualified is the form of the id of a work item or a release request.
 var qualified = regexp.MustCompile(`^[a-z][a-z0-9-]{0,60}-[0-9]{1,12}$`)
 
-// What a notice may repeat of an event. A text in another form could speak to
-// the harness, so a neutral word stands in its place.
-var (
-	actorForm   = regexp.MustCompile(`^[A-Za-z0-9._-]{1,40}$`)
-	repoForm    = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,79}$`)
-	versionForm = regexp.MustCompile(`^v?[0-9]+(\.[0-9]+){1,3}(-[A-Za-z0-9.]{1,30})?$`)
-	branchForm  = regexp.MustCompile(`^[a-z]+/[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$`)
-)
-
-func formed(form *regexp.Regexp, text, or string) string {
-	if form.MatchString(text) {
-		return text
-	}
-	return or
-}
+// branchForm is that of a branch which is safe to give to the prompt.
+var branchForm = regexp.MustCompile(`^[a-z]+/[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$`)
 
 // under says whether the page is one of the platform whose landing app this
 // is: an https address of its host, or of one below that.
@@ -355,100 +334,23 @@ func under(landing, page string) bool {
 	return host == own || strings.HasSuffix(host, "."+own)
 }
 
-// notices says what the event means for the agent: whether its lists are old
-// now, and what it is told. The words for a branch are those that the
-// platform's own agents get.
-//
-// What is told wakes the harness as the platform's word. So it is fixed text,
-// with ids and names in their strict forms and nothing that somebody wrote: it
-// says what happened, and the agent reads the rest there.
-func (s source) notices(e event, items, requests []string) (changed bool, told []notice) {
+// changes says whether the lists are old after the event. The platform itself
+// tells the agent of it.
+func (s source) changes(e event, items, requests []string) bool {
 	p := e.payload
-	tell := func(about, text string) { told = append(told, notice{about, text}) }
-	by := ""
-	for _, name := range []string{"changedByName", "authorName"} {
-		if who := p.Text(name); actorForm.MatchString(who) {
-			by = " by " + who
-		}
-	}
-	item := func(id string) string { return formed(qualified, id, "a work item") }
-	release := func(id string) string { return formed(qualified, id, "a release request") }
 	switch e.name {
 	case "BranchDeliveryChanged":
-		branch, request := p.Text("branch"), p.Text("qualifiedId")
-		if !s.mine(branch, items) {
-			return slices.Contains(requests, request) || s.pushed(p.Text("repoName"), branch), nil
-		}
-		your, in := "your "+formed(branchForm, branch, "branch"), release(request)
-		switch attempt := p.Text("foldAttempt"); p.Text("step") {
-		case "FAILED":
-			switch p.Text("failure") {
-			case "CI", "AUTOMATION":
-				tell("", your+" failed its build in "+in)
-			case "FOLD":
-				if strings.HasPrefix(attempt, "missing:") && strings.Contains(attempt, " "+branch+" is not in the githost") {
-					tell("", your+" is missing on the git host; "+in+" cannot fold")
-				}
-			}
-		case "CONFLICTED":
-			tell("", your+" conflicts in "+in)
-		case "MOVED":
-			if before := p.Text("previousQualifiedId"); before != "" && before != request {
-				tell(request, your+" moved from "+release(before)+" to "+in)
-			}
-		}
-		return true, told
+		branch := p.Text("branch")
+		return s.mine(branch, items) || slices.Contains(requests, p.Text("qualifiedId")) || s.pushed(p.Text("repoName"), branch)
 	case "ReleaseRequestStateChanged":
-		id := p.Text("releaseRequestQualifiedId")
-		if !slices.Contains(requests, id) {
-			return slices.ContainsFunc(p.Texts("branches"), func(branch string) bool { return s.mine(branch, items) }), nil
-		}
-		switch state := p.Text("state"); state {
-		case "REJECTED", "FAILED", "CONFLICTED", "FINALIZED", "WITHDRAWN":
-			text := release(id)
-			if repo := p.Text("repoName"); repoForm.MatchString(repo) {
-				text += " (" + repo + ")"
-			}
-			text += " is " + state
-			if version := p.Text("version"); versionForm.MatchString(version) && state == "FINALIZED" {
-				text += ": " + version + " is released"
-			}
-			tell(id, text)
-		}
-		return true, told
-	case "ReleaseRequestThreadCommented":
-		if id := p.Text("releaseRequestQualifiedId"); slices.Contains(requests, id) {
-			tell(id, "new review comment on "+release(id)+by)
-		}
+		return slices.Contains(requests, p.Text("releaseRequestQualifiedId")) ||
+			slices.ContainsFunc(p.Texts("branches"), func(branch string) bool { return s.mine(branch, items) })
 	case "EntityTransitioned":
-		for _, one := range p.Items("entities") {
-			changed = changed || slices.Contains(items, one.Text("qualifiedId"))
-		}
-		return changed, nil
+		return slices.ContainsFunc(p.Items("entities"), func(one *answer.Value) bool { return slices.Contains(items, one.Text("qualifiedId")) })
 	case "EntityAssigned":
-		id := p.Text("qualifiedId")
-		switch now, before := p.Text("assignee") == s.name, slices.Contains(items, id); {
-		case now && !before:
-			tell(id, item(id)+" is assigned to you"+by)
-		case !now && before:
-			tell(id, item(id)+" is no longer assigned to you")
-		}
-		return told != nil, told
-	case "EntityCommented":
-		if id := p.Text("qualifiedId"); slices.Contains(items, id) {
-			tell(id, "new comment on "+item(id)+by)
-		}
+		return (p.Text("assignee") == s.name) != slices.Contains(items, p.Text("qualifiedId"))
 	case "EntityBlockChanged":
-		id := p.Text("qualifiedId")
-		if !slices.Contains(items, id) {
-			return false, nil
-		}
-		if p.True("blocked") {
-			tell(id, item(id)+" is blocked"+by)
-		} else {
-			tell(id, item(id)+" is not blocked any more")
-		}
-		return true, told
+		return slices.Contains(items, p.Text("qualifiedId"))
 	}
-	return false, told
+	return false
 }
