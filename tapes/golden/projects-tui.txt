@@ -22,7 +22,7 @@
 ==== type /projects, press Enter
    qits tui · qits.example.test · signed in as jordan
    ┌ projects ─────────────────────────────────────────────────────────────────────────────────────────────────┐
->  │   agent-capabilities  ▸ Show what each agent harness can do, as the agent containers last reported it: it │
+>  │   agent-capabilities  ▸ Show what each agent harness can do, as the workspaces' daemons last reported it: │
    │   agents                A project's named agents: list shows them, prompt types a turn into one's kept se │
    │   delivery              A project's delivery desk: whether its front desk holds the delivery rights, whet │
    │   desk                  A project's front desk: prompt types a turn into its kept front desk session, ans │

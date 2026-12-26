@@ -1,26 +1,26 @@
 {
  "format": 4,
- "madeAt": "2026-12-25T18:04:21Z",
+ "madeAt": "2026-12-26T12:00:22Z",
  "services": [
   {
    "service": "certificates",
    "specVersion": "0",
    "etag": "\"9d90e6df227816c24f9e3c2711e93a535a784f45da1b2afcadabf562809f1b13\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "commands": []
   },
   {
    "service": "database",
    "specVersion": "1",
    "etag": "\"9ffeae3b22b4ca6e4d2c18fe2c43d0760e02676461f4ce8a742f8ee9de9cfd34\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "commands": []
   },
   {
    "service": "deployments",
    "specVersion": "2026.1219.215302",
-   "etag": "\"f58842b98d2bafb24f4bcfc9026bd8019cdd6917817aa11b3c7730b47f6f99d1\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"b8a5dcdeabd7e5a9c25ad382e4e18c5e17df1e0a50a4b39ae1d11ca4cd499341\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "deployments": {
      "summary": "The deployer, qits-deployments.",
@@ -233,9 +233,9 @@
      "summary": "List the public endpoints the applications declare in .config/qits/endpoints.yml, and every port they publish: which are refused, and why.",
      "notes": [
       "STATE: allowed is what a release declares. It is reviewed on its release request, and public once it is deployed. undeclared is what is open or served and declared no more.",
-      "REFUSED says why the application does not have the endpoint, for example because another one has it, or because the public hosts would have too many cookie names or the table of the public ingress would be too large. It gets it by itself once that has changed.",
+      "REFUSED says why the application does not have the endpoint, for example because another one has it, or because the public hosts would have too many cookie names or the credential of the service cannot state it beside its others. It gets it by itself once that has changed.",
       "OPEN is what docker reports of a port. One that no deployed release publishes is listed too, with an id that begins with undeclared: deploying or retiring its application closes it.",
-      "STILL SERVED: the running public ingress serves the path although it should not any more, until it has its new table. A path that is declared no more is listed for that time.",
+      "STILL SERVED: the path is live at the public ingress although the application does not have it, by what the ingress last said. It ends with the process that registered it. A path that no deployed release declares is listed for that time.",
       "NOTE says when a public path serves a longer one of the same application that is refused.",
       "-o json also has openPortsKnown, false when docker did not say which ports are open, and the files that are invalid or could not be read: refusedFiles. Such an application keeps the endpoints it had."
      ],
@@ -361,6 +361,7 @@
       "DIFFERENCE: down is a path that is declared, deployed and not refused, but its service holds no session with the ingress. undeclared is a path that is live although it is not expected. none is no difference.",
       "unknown, with LIVE empty: the ingress could not be asked just now. The figures are those of its last good answer. -o json says why in state (unreachable, unsupported, absent) and the time of that answer in askedAt.",
       "A path that stays down or undeclared opens a ticket, which closes by itself once it is over.",
+      "Two services that claim one path are in conflicts of -o json. The first one keeps it, and a ticket opens.",
       "The ingress counts REQUESTS from its own start (edgeStartedAt). REQUESTS PER SECOND is over the last 5 minutes, and empty until it was asked twice."
      ],
      "examples": [
@@ -1211,7 +1212,7 @@
    "service": "dns",
    "specVersion": "1",
    "etag": "\"5e92df90e0cce7f3dd03fdbfb1f959cceb3685c9cb57a9365b35daa9f69590e1\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "dns": {
      "summary": "The platform's DNS records in qits-dns: every name with what it answers in the public zone and in its two views, and the shadow report of what it would change.",
@@ -1276,14 +1277,14 @@
    "service": "egress",
    "specVersion": "0",
    "etag": "\"52331aa3912aae249deb9ccf06b2c5aa1105207ac5c61c549d52cb352edab9a3\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "commands": []
   },
   {
    "service": "events",
    "specVersion": "2026.1208.151428",
    "etag": "\"65722ef5e11802dee36173cd9a9ca40e5e3e379f8a98de8cd43479e6163cbf57\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "commands": [
     {
      "command": "events names",
@@ -1353,7 +1354,7 @@
    "service": "githost",
    "specVersion": "2026.1026.181411",
    "etag": "\"542377dc41dc1144095e45eea9ab2ec57f77cd04c8cf73a07766af2d318c2320\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "repositories": {
      "summary": "The repositories of one project: list shows them, create stands a new one up, archive retires one, delete removes an archived one (or one with no history) for good, reconcile brings the rows in line with the wrapper.",
@@ -2294,8 +2295,8 @@
   {
    "service": "idp",
    "specVersion": "2026.1209.162656",
-   "etag": "\"a185491e302a6a42bafff31362ab9f8a5a01f345dfa015708b7d84201487bd7e\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"9d11af7fdd14df6187eaa61122a0806f5caeb6be22bdc6c3a404277e4179277a\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "remembered-devices": {
      "summary": "Your remembered browsers at the idp: the browsers that sign back in without a password. list shows them, and revoke forgets one and ends every session it opened.",
@@ -2494,8 +2495,8 @@
   {
    "service": "maintenance",
    "specVersion": "2026.1216.170033",
-   "etag": "\"d1b565d91323067751907954b37b36b1959df5576bd4ca2fedda9443b4ab330a\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"6274431c9fdcff34381e967aecfcfc0034f47805bc8300d6e02bcf1f8ef25b8c\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "maintenance": {
      "summary": "Jobs of qits-maintenance.",
@@ -3197,7 +3198,7 @@
    "service": "network-access",
    "specVersion": "0",
    "etag": "\"d2f0c054faf5ccd73f82172c25c81790ea3f609b9c0085fede4686b11593504b\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "network-access": {
      "summary": "Reach the platform's private apps from this workstation: `up` runs the network-access companion in Docker, a WireGuard tunnel to the platform's WireGuard gateway (qits-gateway) with a proxy on 127.0.0.1:47813, and from then on every qits command, and a browser too, dials the platform's hosts through it.",
@@ -3397,8 +3398,8 @@
   {
    "service": "nodes",
    "specVersion": "0",
-   "etag": "\"543b7efa22aed16d49e160fa8b38c784451ea689adfa0bea230e8175c7e3c1cb\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"f7b5fa057e2cf7c5f220a4a0111d7203502e0e612dceecd664a871af641ed59f\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "nodes": {
      "summary": "The machines of the network of the project nodes: list them, invite or remove one, and set its ports, public addresses and memory.",
@@ -4274,7 +4275,7 @@
    "service": "observability",
    "specVersion": "2026.1210.140655",
    "etag": "\"418dae3146aff190639cc25d19b3e47adebf96d898af3a392706b0eff783e9e6\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "observe issues": {
      "summary": "Stored error issues: every ERROR log of a platform service, folded by its fingerprint into one issue with a count, hourly counts, versions and a sample stack trace.",
@@ -4911,7 +4912,7 @@
    "service": "onboarding",
    "specVersion": "1",
    "etag": "\"8e724389d2c99b5e6f823e270ef28c59cfc84459624841c98d8f7fabedf2e3e6\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "onboarding tokens": {
      "summary": "The one-time onboarding tokens: mint one, list them, revoke one that is still active."
@@ -5099,7 +5100,7 @@
    "service": "orchestrator",
    "specVersion": "2026.1121.75621",
    "etag": "\"26fe0039705265ab7831edc8ac9fe3fa983c9dc85118507ce8958729ef9e50fe\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "commands": [
     {
      "command": "orchestrator processes",
@@ -5307,8 +5308,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"1dfa3681394dc0f1cdd90e857344be1147db6cf032d057395469dbb78fbe0f71\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"b25fd6a35d0f6c56d291917ca2cf50a948cb86af61343af6ca6f123a3abe4bc7\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -5351,14 +5352,14 @@
     "projects agents": {
      "summary": "A project's named agents: list shows them, prompt types a turn into one's kept session, answer shows that session's last answer.",
      "notes": [
-      "A named agent is a kept Claude session in the project's desk container: `desk` is the front desk, `ui-builder` the UI builder's agent. Each runs only when prompted and stops when idle; prompting one starts the desk container when it is stopped.",
+      "A named agent is a Claude session that qits-workspaces runs as an agent in the project's workspace: `desk` is the front desk, which runs while the project keeps it (ALWAYS_ON, or delivery on), `ui-builder` the UI builder's agent, which a prompt starts and which stops once nothing wants the project's agents any more.",
       "Every subcommand takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403), list and answer included, although neither writes."
      ]
     },
     "projects desk": {
      "summary": "A project's front desk: prompt types a turn into its kept front desk session, answer shows that session's last answer, triggers shows the messages its desk triggers sent it.",
      "notes": [
-      "The session is the one the project's front desk keeps running in its agent container. It runs only when a person prompts it; nothing prompts it on a schedule. It is not a session a person started from the desk panel.",
+      "The session is an agent that qits-workspaces runs in the project's workspace. A prompt or a desk trigger starts a turn; nothing prompts it on a schedule.",
       "prompt and answer take qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403). triggers is a plain read, open to qits:agent too."
      ]
     },
@@ -5372,7 +5373,7 @@
       "Every archetype has a lifecycle: REPORTED, REFINED, READY_FOR_DEV, IMPLEMENTING, IMPLEMENTED, VERIFYING, VERIFIED, DONE, and DROPPED for work a decision was taken not to do, with an outcome saying why (status names them). Features and tasks walk the same nine words as epics and tickets. A SKIP transition lets READY_FOR_DEV move straight to IMPLEMENTED, bypassing IMPLEMENTING, and IMPLEMENTED move straight to VERIFIED, bypassing VERIFYING. IMPLEMENTING only moves forward or drops; it never moves back. `status` names the moves open from where an item stands.",
       "--entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
       "Reading takes qits:admin or qits:agent; so does writing. An agent writes only in its own project.",
-      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. While the project sets front_desk.delivery.start_refined, its delivery desk may do it too, and a project agent on an item assigned to it. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. Any other agent credential is refused (HTTP 409).",
+      "REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. While the project qits sets front_desk.delivery.start_refined, the platform's delivery desk may do it too, on an item of any project. A project agent may do it on an item of its project assigned to it while its own project sets that. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. Any other agent credential is refused (HTTP 409).",
       "An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones: `qits work list --project <project> --archetype ISSUE --status OPEN`. Comment with `qits work comment create`."
      ]
     },
@@ -5403,9 +5404,10 @@
      ]
     },
     "work refinement": {
-     "summary": "An epic's or a ticket's refinement room: the workspace with its own container and its own refining/<slug> branch where the item's scope is worked out, and where its designs live.",
+     "summary": "An epic's or a ticket's refinement room: the agent session in which the item's scope is worked out, with its unsent prompt, its images and its designs.",
      "notes": [
-      "open opens the room and brings its container up, show shows it, discard tears it down. start and stop start and stop the agent session in the room. prompt is the room's unsent prompt (show, save, discard), images the images it carries (list, add, replace, delete).",
+      "qits-workspaces runs the session as an agent in the project's workspace, beside the desk.",
+      "open opens the room and asks for its session, show shows it, discard deletes it with all it holds. start and stop start and stop the agent session in the room. prompt is the room's unsent prompt (show, save, discard), images the images it carries (list, add, replace, delete).",
       "An item has at most one room, opened only while the item is at REPORTED and never for a feature or a task. The move from REPORTED to REFINED is the gate on the plan; the room stays until it is discarded or the item reaches a final status.",
       "--entity is the epic or the ticket, not the room.",
       "show takes qits:admin, qits:admin-agent, qits:desk-admin or qits:agent. open and discard take qits:admin, qits:admin-agent, qits:desk-admin or the project's delivery desk; an agent with qits:agent alone is refused (HTTP 403)."
@@ -6479,7 +6481,7 @@
     },
     {
      "command": "projects agent-capabilities",
-     "summary": "Show what each agent harness can do, as the agent containers last reported it: its version, its models, whether it is signed in, and who reported it when.",
+     "summary": "Show what each agent harness can do, as the workspaces' daemons last reported it: its version, its models, whether it is signed in, and who reported it when.",
      "examples": [
       "qits projects agent-capabilities",
       "qits projects agent-capabilities -o json"
@@ -6613,8 +6615,8 @@
      "command": "projects agents prompt",
      "summary": "Type a turn into a named agent's kept session. The words after the options are joined with spaces into the turn's text.",
      "notes": [
-      "When the agent's session is idle the turn is typed at once (delivered). While it is busy, the turn waits in the agent's own queue and is typed once it is idle (queued, with its position). When the desk container is stopped, prompting it starts the container; the turn then waits and is delivered once the agent's session first comes up. Either way it prints the command id; `qits projects agents answer` shows what the agent answered.",
-      "A named agent is a kept Claude session in the project's desk container: `desk` is the front desk, `ui-builder` the UI builder's agent.",
+      "qits-workspaces keeps the turn until the agent's session takes it: at once when it is idle, when its turn ends while it is busy, and once it is up when it still starts. The answer comes before that, so it always says queued, with no position. `qits projects agents answer` shows what the agent answered.",
+      "A named agent is a Claude session that qits-workspaces runs as an agent in the project's workspace: `desk` is the front desk, which runs while the project keeps it (ALWAYS_ON, or delivery on), `ui-builder` the UI builder's agent, which a prompt starts.",
       "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
       "The turn goes to the named agent's own session, beside the desk's; prompting it never disturbs the front desk's session or queue.",
       "-o json prints the service's answer: commandId, state, delivered, queued, position."
@@ -6685,7 +6687,7 @@
      "summary": "A project's delivery desk: whether its front desk holds the delivery rights, whether it may move a REFINED item to READY_FOR_DEV itself, and the approvals it may give. The desk runs only when a person prompts it.",
      "notes": [
       "The project's wrapper declares it in .config/qits/project.yml under front_desk.delivery. A setting it does not declare has its default: false, or no approvals.",
-      "Only the settings of the project qits count: its desk serves every project, with these approvals. In any other project they are ignored and read as off."
+      "Only the settings of the project qits count: its desk serves every project, with these approvals, and startRefined of qits holds for the items of every project. In any other project they are ignored and read as off."
      ],
      "examples": [
       "qits projects delivery --project qits",
@@ -6774,7 +6776,7 @@
      "command": "projects desk prompt",
      "summary": "Type a turn into the project's front desk session. The words after the options are joined with spaces into the turn's text.",
      "notes": [
-      "When the session is idle the turn is typed at once (delivered). While it is busy or waiting on a permission prompt, the turn waits in the desk's queue and is typed in order once the session is idle (queued, with its position). Either way it prints the command id; `qits projects desk answer` shows what the desk answered.",
+      "qits-workspaces keeps the turn until the desk's session takes it: at once when it is idle, else when its turn ends. The answer comes before that, so it always says queued, with no position. `qits projects desk answer` shows what the desk answered.",
       "Takes qits:admin, qits:admin-agent or qits:desk-admin; an agent with qits:agent alone is refused (HTTP 403).",
       "The turn goes to the session the front desk keeps. While the turn runs the session is busy, and a later turn waits in the queue until it is idle again.",
       "A delivery pass runs only when prompted, as in the last example; nothing starts one on a schedule.",
@@ -7497,9 +7499,9 @@
      "command": "work dispatch",
      "summary": "Put an agent on an epic or a ticket: the Dispatch and Run the next phase buttons of the item's page.",
      "notes": [
-      "--mode FLOW runs the phase the item's status starts and every phase after it, until a status starts none. --mode PHASE runs that one phase, then stops. A machine at REFINED waits for a person to move it to READY_FOR_DEV, unless the project's delivery desk may start refined items (`qits projects delivery` shows whether it may).",
+      "--mode FLOW runs the phase the item's status starts and every phase after it, until a status starts none. --mode PHASE runs that one phase, then stops. A machine at REFINED waits for a person to move it to READY_FOR_DEV, unless it is the platform's delivery desk and the project qits lets it start refined items, which holds for the items of every project (`qits projects delivery --project qits` shows whether it may).",
       "It prints the item, the mode, the phase started, the agent's branch and the assignee.",
-      "Pressing takes qits:admin, or the project's delivery desk, which names the rule it presses under; a plain agent is answered HTTP 403.",
+      "Pressing takes qits:admin, or the platform's delivery desk, which names the rule it presses under; a plain agent is answered HTTP 403.",
       "The service refuses a status that starts no phase, a feature or a task, a blocked item, an item at REFINED or READY_FOR_DEV whose needs are not all met, or a project with no wrapper (HTTP 409), and says why.",
       "Refusals: 400 a mode it does not know, 403 your roles, 404 an item it does not know, 409 an item no phase can start from."
      ],
@@ -9181,7 +9183,7 @@
    "service": "registry",
    "specVersion": "2026.1207.43722",
    "etag": "\"99f041115193ebb525dfec4ee26556f932775833cde55687d1868d074bce0c28\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "artifacts": {
      "summary": "The platform's artifacts store, qits-artifacts."
@@ -9708,8 +9710,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"20fb04a4599ff1bef566abb769eac43f9b614e2e9243ed3e7d17292197fe2141\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"bb50849fec29497addd941ff9b89bd0ee9b61fc453aa932023e4c20b4c25f10b\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -12738,14 +12740,14 @@
    "service": "stt",
    "specVersion": "2026.812.171728",
    "etag": "\"d17e53562e4bf9c5e7c62b2af27190308da8814b0a9f40df50674b904e67f6c6\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "commands": []
   },
   {
    "service": "system",
    "specVersion": "2026.1217.114945",
-   "etag": "\"1e4ca12a7b6882ab14d4089e5de235c3efa6733a78d1de914120236b15246d0f\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"a1e34724873a6bb90de777bd47c397b57801154e1d430900c23bd5451163df4c\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "swarm": {
      "summary": "The platform's own docker swarm, read by qits-system: its nodes, services, configs and secrets, and the containers, images, networks and volumes of one node.",
@@ -15687,7 +15689,7 @@
    "service": "toggles",
    "specVersion": "0",
    "etag": "\"6b9950ed9c51515896a16ae83c0de09e420ac9a1afed056482784c23773fee2e\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "toggles": {
      "summary": "The platform's feature toggles in qits-toggles: list them, show one with its ordered rules, and replace a toggle's rules.",
@@ -15869,8 +15871,8 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"1a1c54e7abda4bace43da898a66caefad1d43b242376134f503c751c7ca5fd2a\"",
-   "madeAt": "2026-12-25T18:04:21Z",
+   "etag": "\"10c743f867a60c301c0b6d0e99cb246b0a459f404864017597d300a027e7e4c7\"",
+   "madeAt": "2026-12-26T12:00:22Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
