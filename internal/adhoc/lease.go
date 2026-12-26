@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
@@ -51,6 +52,9 @@ func codeOf(err error) string {
 type lease struct {
 	p                  *platform.Platform
 	id, claimant, host string
+	// inSystem has the ids of leases that qits-system answered for. Copies share
+	// it, and a copy may get another id.
+	inSystem *sync.Map
 }
 
 var claimantForm = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -92,12 +96,27 @@ func (l lease) call(ctx context.Context, verb string, body any) (*answer.Value, 
 	ask := func(app, path string) (*answer.Value, error) {
 		return answer.Call(ctx, l.p, platform.Request{App: app, Method: http.MethodPost, Path: answer.Path(path+"/{}/"+verb, l.id)}, body)
 	}
+	// All about qits-system goes when no lease is left there (qits-5350).
+	system := func() (*answer.Value, error) { return ask("system", "/system/api/leases") }
+	if _, there := l.inSystem.Load(l.id); there { // also while qits-workspaces is away
+		said, err := system()
+		if codeOf(err) != codeNoLease {
+			return said, err
+		}
+		l.inSystem.Delete(l.id)
+	}
 	said, err := ask("workspaces", "/workspaces/api/adhoc/leases")
 	if !unknown(err) {
 		return said, err
 	}
-	// Until no lease is left in qits-system (qits-5350).
-	return ask("system", "/system/api/leases")
+	old, refused := system()
+	switch {
+	case refused == nil:
+		l.inSystem.Store(l.id, true)
+	case codeOf(refused) == codeNoLease && codeOf(err) != codeNoLease:
+		return nil, err // qits-workspaces may have it, and be an older version for now
+	}
+	return old, refused
 }
 
 // unknown says whether the service does not have the lease, or, as one of
