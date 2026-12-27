@@ -317,7 +317,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
 | `users invite` | `POST /idp/api/register-tokens` | `--ttl` is read as a duration and sent in hours, minutes and seconds | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
-| `users register` | `POST /idp/api/auth/register` | the idp address works without a session | none | yes: only username and password | prints the password on stdout; calls without a sign-in; own texts for each refusal | no tool | hand-written | a secret on stdout, and no credential |
+| `users register` | (`POST /idp/api/auth/register-device`) `POST /idp/api/auth/register` | the idp address works without a session; shows the device that joined with the token, and `--keep-device` or a yes sends `keepDevice` | a terminal: yes or no, when a device joined | yes: only username and password | prints the password on stdout; calls without a sign-in; own texts for each refusal | no tool | hand-written | a secret on stdout, and no credential |
 | `users list` | `GET /idp/api/users` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users subjects` | `GET /idp/api/user-subjects` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users delete` | `DELETE /idp/api/users/{username}` | - | none | 204; prints a sentence for json too | adds a fixed sentence to a 403; own texts for 404 and 409 | write | generated | the service's messages replace the own texts |

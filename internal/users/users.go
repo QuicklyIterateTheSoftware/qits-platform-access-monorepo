@@ -3,9 +3,12 @@
 package users
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -44,15 +47,17 @@ var Commands = []handwritten.Command{
 		Notes: []string{
 			"THE PASSWORD IS SHOWN ONLY THIS ONCE: it is printed alone on stdout, never written to a file or a log, and nobody can show it again. Store it before you do anything else.",
 			"Needs no sign-in: the token is the credential. A refused username leaves the token unspent. The platform is the one of the session, else the one `qits login` uses.",
+			"A token can also have connected a device to the private network, and somebody else may have used the link first. qits then shows the device and asks whether it is yours. Without a yes, or without a terminal and --keep-device, it is disconnected after the registration.",
 			"-o json prints {\"username\": ..., \"password\": ...}. Then sign in with `qits login`.",
 		},
-		Examples: []string{"qits users register --token <token> jan", "qits users register --token <token> jan -o json"},
+		Examples: []string{"qits users register --token <token> jan", "qits users register --token <token> --keep-device jan", "qits users register --token <token> jan -o json"},
 		ExitCodes: []string{"Done.",
 			"The idp refused the token (unknown, spent, expired or revoked) or the username (taken, or not a valid one), or cannot be reached.",
 			"Used wrongly."},
 		Args: []index.Arg{
 			{Key: "username", Type: "string", Position: 1, Required: true, Label: "username", Description: "The new user's name."},
 			{Key: "token", Options: []string{"--token"}, Type: "string", Required: true, Label: "token", Description: "The register token `qits users invite` printed. This call spends it."},
+			{Key: "keep-device", Options: []string{"--keep-device"}, Type: "boolean", Description: "The device that was connected with this token is yours: keep it, and do not ask."},
 		},
 	}},
 }
@@ -93,31 +98,32 @@ func register(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	name := call.Text("username")
-	body, err := json.Marshal(map[string]string{"username": name, "token": call.Text("token")})
+	name, token := call.Text("username"), call.Text("token")
+	device, keep, err := joinedDevice(ctx, call, base, token)
 	if err != nil {
-		return failure.Failedf("cannot write the request body")
+		return err
+	}
+	body := map[string]any{"username": name, "token": token}
+	if device != "" {
+		body["keepDevice"] = keep
 	}
 	address := base + "/api/auth/register"
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, strings.NewReader(string(body)))
-	if err != nil || request.URL.Host == "" {
-		return failure.Usagef("'%s' is not a usable idp address.", base)
-	}
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Accept", "application/json")
-	response, err := call.Platform.HTTP(30 * time.Second).Do(request)
+	status, said, err := post(ctx, call, base, address, body)
 	if err != nil {
-		return failure.Failedf("Cannot reach %s: %v", address, errors.Unwrap(err))
+		return err
 	}
-	defer response.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(response.Body, 64<<10))
-	said, _ := answer.Parse(raw)
-	if status := response.StatusCode; status < 200 || status >= 300 {
+	if status < 200 || status >= 300 {
 		return refused(address, status, said)
+	}
+	switch {
+	case device != "" && keep:
+		call.Warn("The device %s stays connected and is yours now.", device)
+	case device != "":
+		call.Warn("The device %s is not kept: it is disconnected in a minute or two. If it is yours, connect it again with a new key: `qits network-access up` on a workstation, or a device token from an admin for any other device.", device)
 	}
 	password := said.Text("password")
 	if password == "" { // the body is not quoted: the password would be in it
-		return failure.Failedf("The idp registered the user, but its answer carries no password this command can read (POST %s, HTTP %d).", address, response.StatusCode)
+		return failure.Failedf("The idp registered the user, but its answer carries no password this command can read (POST %s, HTTP %d).", address, status)
 	}
 	if registered := said.Text("username"); registered != "" {
 		name = registered
@@ -129,6 +135,57 @@ func register(ctx context.Context, call *handwritten.Call) error {
 		call.Println(password)
 		call.Warn("Registered %s. The password on stdout is shown only this once: store it now. Then sign in with `qits login`.", safetext.Line(name))
 	})
+}
+
+// joinedDevice is the device that somebody connected with the token, or "", and whether the person says
+// that it is theirs. Somebody else may have used the link first, so only a yes keeps it.
+func joinedDevice(ctx context.Context, call *handwritten.Call, base, token string) (device string, keep bool, err error) {
+	address := base + "/api/auth/register-device"
+	status, said, err := post(ctx, call, base, address, map[string]any{"token": token})
+	switch {
+	case err != nil:
+		return "", false, err
+	case status == http.StatusNotFound: // an idp from before qits-5479 connects no device with a token
+		return "", false, nil
+	case status < 200 || status >= 300:
+		return "", false, refused(address, status, said)
+	case said.Text("name") == "":
+		return "", false, nil
+	}
+	device = "'" + safetext.Line(said.Text("name")) + "'"
+	call.Warn("The device %s was connected with this register token at %s.", device, answer.Line(said.Text("joinedAt")))
+	if call.On("keep-device") {
+		return device, true, nil
+	}
+	if !call.Terminal {
+		call.Warn("There is no terminal to ask whether it is yours. If it is, pass --keep-device.")
+		return device, false, nil
+	}
+	fmt.Fprint(call.Err, "If you did not connect it, somebody else used your token: say no, and tell an admin.\nIs it yours? Type yes to keep it [no]: ")
+	typed, _ := bufio.NewReader(call.In).ReadString('\n')
+	return device, strings.EqualFold(strings.TrimSpace(typed), "yes"), nil
+}
+
+// post calls the idp without a sign-in: the register token in the body is the credential.
+func post(ctx context.Context, call *handwritten.Call, base, address string, body map[string]any) (int, *answer.Value, error) {
+	sent, err := json.Marshal(body)
+	if err != nil {
+		return 0, nil, failure.Failedf("cannot write the request body")
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, address, bytes.NewReader(sent))
+	if err != nil || request.URL.Host == "" {
+		return 0, nil, failure.Usagef("'%s' is not a usable idp address.", base)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json")
+	response, err := call.Platform.HTTP(30 * time.Second).Do(request)
+	if err != nil {
+		return 0, nil, failure.Failedf("Cannot reach %s: %v", address, errors.Unwrap(err))
+	}
+	defer response.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(response.Body, 64<<10))
+	said, _ := answer.Parse(raw)
+	return response.StatusCode, said, nil
 }
 
 // idpBase is the idp with /idp. A registration needs no session.

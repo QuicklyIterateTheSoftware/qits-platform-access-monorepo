@@ -22,6 +22,8 @@ type World struct {
 	Handed string
 	// Shipped adds the generated commands of the shipped index.
 	Shipped bool
+	// Terminal: the stdin of a line is a person's.
+	Terminal bool
 }
 
 func New(t *testing.T, commands []handwritten.Command, answers ...string) *World {
@@ -39,7 +41,7 @@ func (w *World) Run(stdin, line string) (out, errs string, exit int) {
 			w.t.Fatal(err)
 		}
 	}
-	app := &cli.App{In: strings.NewReader(stdin), Out: &o, Err: &e, Platform: p, HandWritten: w.commands, Store: store}
+	app := &cli.App{In: strings.NewReader(stdin), Terminal: w.Terminal, Out: &o, Err: &e, Platform: p, HandWritten: w.commands, Store: store}
 	exit = app.Run(context.Background(), strings.Fields(line))
 	return o.String(), e.String(), exit
 }
