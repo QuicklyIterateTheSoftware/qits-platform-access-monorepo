@@ -12,9 +12,9 @@ import (
 func TestTheAgentOfALine(t *testing.T) {
 	const at = "/workspaces/agent/"
 	w := clitest.New(t, Commands, "GET "+at+"a1/log?channel=TRANSCRIPT", `{}`, "GET "+at+"qits-1/log?channel=TRANSCRIPT", `{}`,
-		"GET /workspaces/api/agents/qits-1/sessions/s1/transcript", `{}`, "GET "+at+"qits-2/log?channel=TRANSCRIPT", `404 {"message":"No active agent works on qits-2."}`)
+		"GET /workspaces/api/agents/qits-1/sessions/s1/transcript?limit=200", `{}`, "GET "+at+"qits-2/log?channel=TRANSCRIPT", `404 {"message":"No active agent works on qits-2."}`)
 	for line, want := range map[string]string{"chat a1": at + "a1/log?channel=TRANSCRIPT", "chat --work qits-1": at + "qits-1/log?channel=TRANSCRIPT",
-		"transcript --work qits-1 s1": "/workspaces/api/agents/qits-1/sessions/s1/transcript"} {
+		"transcript --work qits-1 s1": "/workspaces/api/agents/qits-1/sessions/s1/transcript?limit=200"} {
 		if got := w.Want("", "agents "+line, 0, "The conversation is empty."); !slices.Equal(got, []string{"GET " + want}) {
 			t.Error(line, got)
 		}
@@ -51,7 +51,7 @@ func TestTheDaemon(t *testing.T) {
 		lines = append([]string{`{"sequence":` + string(rune('1'+i)) + `,"content":"` + line + `"}`}, lines...)
 	}
 	w := clitest.New(t, Commands, "GET "+at+"/log?channel=TRANSCRIPT", `{"lines":[`+strings.Join(lines, ",")+`]}`,
-		"GET /workspaces/api/agents/a1/sessions/s%2F1/transcript", `{"lines":["`+strings.Join(talk, `","`)+`"]}`, "GET /workspaces/api/agents/a1/sessions/s2/transcript", `{}`,
+		"GET /workspaces/api/agents/a1/sessions/s%2F1/transcript?limit=200", `{"lines":["`+strings.Join(talk, `","`)+`"]}`, "GET /workspaces/api/agents/a1/sessions/s2/transcript?limit=200", `{}`,
 		"GET "+at+"/files", `{"paths":["a b"],"lazyDirs":[{"path":"node_modules","childCount":7}]}`)
 	for line, want := range map[string]string{"chat a1": said, "transcript a1 s/1": said, "transcript a1 s2": "The conversation is empty.\n",
 		"files list a1": "a b\nnode_modules/  (7 entries, not listed: --path node_modules)\n"} {
@@ -64,4 +64,30 @@ func TestTheDaemon(t *testing.T) {
 		t.Error(got)
 	}
 	clitest.New(t, Commands, "GET "+at+"/terminal", "404 {}").Want("", "agents attach a1", 1, "/workspaces/agent/a1/terminal answered HTTP 404")
+}
+
+// A part of a transcript is told with the way to the one before; an old service answers all and no way.
+func TestThePartsOfATranscript(t *testing.T) {
+	const at = "/workspaces/api/agents/a1/sessions/s1/transcript"
+	part := func(line, older string) string {
+		return `{"lines":[` + line + `],"older":` + older + `,"size":1234567}`
+	}
+	const user, cut = `"{\"type\":\"user\",\"message\":{\"content\":\"hi\"}}"`, `"{\"type\":\"qits_line_cut\",\"bytes\":5000000,\"start\":\"{\"}"`
+	w := clitest.New(t, Commands, "GET "+at+"?limit=200", part(user+","+cut, `"1200000"`), "GET "+at+"?limit=5&bytes=16384&before=1200000&subagent=x", part(user, "null"),
+		"GET "+at+"?limit=1", part("", `"7"`), "GET "+at+"?limit=0", `400 {"message":"limit is a number from 1 to 2000"}`)
+	out, errs, exit := w.Run("", "agents transcript a1 s1")
+	if out != "user: hi\n[a line of 5000000 bytes, too long for this answer]\n" || exit != 0 ||
+		!strings.Contains(errs, "the first 1200000 of 1234567 bytes") || !strings.Contains(errs, "Add --before 1200000 ") {
+		t.Errorf("%d %q %q", exit, out, errs)
+	}
+	if out, errs, _ := w.Run("", "agents transcript a1 s1 --limit 5 --bytes 16384 --before 1200000 --subagent x"); out != "user: hi\n" || errs != "" {
+		t.Errorf("%q %q", out, errs)
+	}
+	if out, errs, _ := w.Run("", "agents transcript a1 s1 --limit 1"); out != "" || !strings.Contains(errs, "--before 7 ") {
+		t.Errorf("a part of blank lines: %q %q", out, errs)
+	}
+	if out, errs, _ := w.Run("", "agents transcript a1 s1 -o json"); !strings.Contains(out, `"older" : "1200000"`) || !strings.Contains(errs, "--before 1200000") {
+		t.Errorf("%q %q", out, errs)
+	}
+	w.Want("", "agents transcript a1 s1 --limit 0", 1, "limit is a number from 1 to 2000")
 }

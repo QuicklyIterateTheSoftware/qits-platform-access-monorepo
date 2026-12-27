@@ -37,6 +37,8 @@ func turn(content string) string {
 	switch kind {
 	case "result":
 		return "result: " + safetext.Line(line.Text("result"))
+	case "qits_line_cut": // the service's, for a line that is longer than an answer may be
+		return "[a line of " + safetext.Line(line.Cell("bytes")) + " bytes, too long for this answer]"
 	case "user", "assistant":
 	default:
 		return ""

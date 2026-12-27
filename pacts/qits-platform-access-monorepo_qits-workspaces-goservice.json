@@ -5731,7 +5731,6 @@
         }
       },
       "description": "qits agents transcript: getAgentTranscript",
-      "key": "aecf3c4f",
       "pending": false,
       "providerStates": [
         {
@@ -5752,7 +5751,12 @@
           }
         },
         "method": "GET",
-        "path": "/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1/sessions/00000000-0000-4000-8000-0000000000d1/transcript"
+        "path": "/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1/sessions/00000000-0000-4000-8000-0000000000d1/transcript",
+        "query": {
+          "limit": [
+            "200"
+          ]
+        }
       },
       "response": {
         "body": {
@@ -5760,7 +5764,9 @@
             "lines": [
               "{\"type\":\"user\",\"gitBranch\":\"ticket/contract-00000001-9\",\"timestamp\":\"2026-01-01T00:05:00Z\",\"message\":{\"content\":\"Fix the rounding in the invoice totals.\"}}",
               "{\"type\":\"user\",\"gitBranch\":\"ticket/contract-00000001-9\",\"timestamp\":\"2026-01-01T00:05:00Z\",\"message\":{\"content\":\"Fix the rounding in the invoice totals.\"}}"
-            ]
+            ],
+            "older": null,
+            "size": 333
           },
           "contentType": "application/json",
           "encoded": false
@@ -5783,6 +5789,233 @@
               ]
             },
             "$.lines[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.size": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "getAgentTranscript"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents transcript",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents transcript: getAgentTranscript (the newest line)",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a resolved workspace slot with an archived agent session",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1",
+            "sessionId": "00000000-0000-4000-8000-0000000000d1",
+            "workspaceId": "1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/agents/${agentId}/sessions/${sessionId}/transcript",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1/sessions/00000000-0000-4000-8000-0000000000d1/transcript",
+        "query": {
+          "limit": [
+            "1"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "lines": [
+              "{\"type\":\"user\",\"gitBranch\":\"ticket/contract-00000001-9\",\"timestamp\":\"2026-01-01T00:05:00Z\",\"message\":{\"content\":\"Fix the rounding in the invoice totals.\"}}"
+            ],
+            "older": "156",
+            "size": 333
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.lines": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.lines[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.size": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.older": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-workspaces-goservice",
+            "operationId": "getAgentTranscript"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "command": "qits agents transcript",
+            "kind": "command"
+          }
+        }
+      },
+      "description": "qits agents transcript: getAgentTranscript (the line before)",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a resolved workspace slot with an archived agent session",
+          "params": {
+            "agentId": "00000000-0000-4000-8000-0000000000a1",
+            "sessionId": "00000000-0000-4000-8000-0000000000d1",
+            "workspaceId": "1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "path": {
+            "dataType": "RAW",
+            "expression": "/workspaces/api/agents/${agentId}/sessions/${sessionId}/transcript",
+            "type": "ProviderState"
+          }
+        },
+        "method": "GET",
+        "path": "/workspaces/api/agents/00000000-0000-4000-8000-0000000000a1/sessions/00000000-0000-4000-8000-0000000000d1/transcript",
+        "query": {
+          "before": [
+            "156"
+          ],
+          "limit": [
+            "1"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "lines": [
+              "{\"type\":\"user\",\"gitBranch\":\"ticket/contract-00000001-9\",\"timestamp\":\"2026-01-01T00:05:00Z\",\"message\":{\"content\":\"Fix the rounding in the invoice totals.\"}}"
+            ],
+            "older": null,
+            "size": 333
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.lines": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.lines[*]": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.size": {
               "combine": "AND",
               "matchers": [
                 {

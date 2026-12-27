@@ -13,6 +13,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/rest"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
 const api = "/workspaces/api/agents"
@@ -72,13 +73,32 @@ func proxied(path string, show view) func(context.Context, *handwritten.Call) er
 	return under("/workspaces/agent", path, show)
 }
 
+// transcript always sends a limit: the service takes a call without one for that of an older qits,
+// and tells its reader in a line of the transcript that there is more.
 func transcript(ctx context.Context, call *handwritten.Call) error {
 	id, session, err := named(ctx, call, "session", "Name the session: its id, as `qits agents sessions` shows it.")
 	if err != nil {
 		return err
 	}
-	return send(ctx, call, id, http.MethodGet, answer.Path(api+"/{}/sessions/{}/transcript", id, session), nil,
-		func(call *handwritten.Call, _ string, v *answer.Value) { turns(call, v.Texts("lines")) })
+	path := answer.Path(api+"/{}/sessions/{}/transcript", id, session) +
+		answer.Query("limit", call.Text("limit"), "bytes", call.Text("bytes"), "before", call.Text("before"), "subagent", call.Text("subagent"))
+	v, err := rest.Send(ctx, call, http.MethodGet, "workspaces", path, nil)
+	if err != nil {
+		return err
+	}
+	lines := v.Texts("lines")
+	if err := call.Print(v, func() {
+		if older := v.Text("older"); older == "" || len(lines) > 0 {
+			turns(call, lines)
+		}
+	}); err != nil {
+		return err
+	}
+	if older := v.Text("older"); older != "" {
+		call.Warn("There are older lines (the first %s of %s bytes). Add --before %s to read the part before this one, or --limit and --bytes for a longer part.",
+			safetext.Line(older), v.Cell("size"), safetext.Line(older))
+	}
+	return nil
 }
 
 func listFiles(ctx context.Context, call *handwritten.Call) error {

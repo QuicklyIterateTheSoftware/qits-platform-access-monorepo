@@ -1,6 +1,8 @@
 package agents
 
 import (
+	"encoding/json"
+
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 )
@@ -17,20 +19,27 @@ var Commands = []handwritten.Command{
 	{
 		Command: index.Command{
 			Command: "agents transcript",
-			Summary: "One of the agent's sessions, turn by turn: who said what, the tools it used named. A removed agent's sessions answer too.",
+			Summary: "The newest part of one of the agent's sessions, turn by turn: who said what, the tools it used named. A removed agent's sessions answer too.",
 			Notes: []string{
-				"GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript; {id} is the agent or the work item. With -o json, the session's raw JSON lines as the service answers them. qits:admin, qits:admin-agent, qits:system and the platform's delivery desk read any agent's; qits:agent and every other desk only those of their own project (else HTTP 403).",
+				"A long session has gigabytes, so one call reads a part: the newest 200 lines, or fewer when they take more than 256 KiB. When there are older ones, stderr names the --before that reads the part before this one. It stays valid while the session grows, and each line comes once.",
+				"The session's own transcript has no lines of its subagents: read those with --subagent. `qits agents sessions` lists them.",
+				"A line that does not fit in --bytes on its own, such as one with a large image, is only named with its length.",
+				"GET /workspaces/api/agents/{id}/sessions/{sessionId}/transcript; {id} is the agent or the work item. With -o json, the raw JSON lines as the service answers them, with `older`, the --before of the part before (null at the start), and `size`, the bytes of the whole transcript. qits:admin, qits:admin-agent, qits:system and the platform's delivery desk read any agent's; qits:agent and every other desk only those of their own project (else HTTP 403).",
 			},
-			Examples: []string{"qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1", "qits agents transcript --work qits-123 00000000-0000-4000-8000-0000000000d1 -o json"},
+			Examples: []string{"qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1", "qits agents transcript --work qits-123 00000000-0000-4000-8000-0000000000d1 -o json", "qits agents transcript --work qits-123 00000000-0000-4000-8000-0000000000d1 --limit 1000 --before 48213377"},
 			ExitCodes: []string{
 				"Done.",
-				"The platform refused (HTTP 404: no such agent, or a session that is not its; HTTP 403: an agent of another project), cannot be reached, or --work names an item with no active agent.",
+				"The platform refused (HTTP 404: no such agent, or a session or a subagent that is not its; HTTP 400: a --limit, --bytes or --before that it does not take; HTTP 403: an agent of another project), cannot be reached, or --work names an item with no active agent.",
 				"Used wrongly, not signed in, or the session ended (run `qits login`).",
 			},
 			Args: []index.Arg{
 				agent,
 				{Key: "session", Position: 2, Type: "string", Label: "session", Completes: "agents sessions", Description: "The session's id, as `qits agents sessions` shows it."},
 				work,
+				{Key: "limit", Options: []string{"--limit"}, Type: "integer", Label: "n", Default: json.Number("200"), Description: "How many lines at most, 1 to 2000."},
+				{Key: "bytes", Options: []string{"--bytes"}, Type: "integer", Label: "n", Description: "How many bytes of lines at most, 16384 to 3145728. Default: 262144."},
+				{Key: "before", Options: []string{"--before"}, Type: "string", Label: "older", Description: "Read the part before another one: what that one gave as `older`. Default: the newest part."},
+				{Key: "subagent", Options: []string{"--subagent"}, Type: "string", Label: "subagent", Description: "Read the transcript of this subagent of the session instead, by its id."},
 			},
 		},
 		Reads: true,

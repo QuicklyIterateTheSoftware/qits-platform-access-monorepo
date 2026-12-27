@@ -1568,6 +1568,7 @@ data: "line":"two"}
   agents transcript:
     - { line: 'agents transcript 00000000-0000-4000-8000-0000000000a1 s-1' }
     - { line: 'agents transcript --work qits-1 s-1' }
+    - { line: 'agents transcript 00000000-0000-4000-8000-0000000000a1 s-1 --limit 5 --bytes 16384 --before 7 --subagent x' }
     - { line: 'agents transcript 00000000-0000-4000-8000-0000000000a1' }
     - { line: 'agents transcript --work qits-1' }
     - { line: 'agents transcript 00000000-0000-4000-8000-0000000000a1 s-1 --work qits-1' }
