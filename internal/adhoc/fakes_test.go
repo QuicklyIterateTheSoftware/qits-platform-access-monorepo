@@ -275,6 +275,9 @@ type cloud struct {
 	claimant      string
 	agents        map[string]*placed
 	commands      map[string]string // agent to command, once its harness runs
+	runs          map[string]int    // how often it was started
+	nameless      bool              // the service is of before qits-5470: a stop ends any run
+	stops         []string          // the query of each stop that arrived
 	reports       []string
 	claims        int
 	code          string // refuses each call for a lease with this code
@@ -312,7 +315,7 @@ type cloud struct {
 }
 
 func newCloud(t *testing.T) *cloud {
-	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, status: 409, machine: "ws-proof",
+	c := &cloud{leases: map[string]string{}, agents: map[string]*placed{}, commands: map[string]string{}, runs: map[string]int{}, status: 409, machine: "ws-proof",
 		spec: map[string]any{"image": testImage, "user": "1000", "limits": map[string]any{"memory": "4g", "memorySwap": "5g", "pidsLimit": 100, "cpus": "2", "oomScoreAdj": 5},
 			"env": map[string]any{"QITS_TOKEN": secret, "QITS_WORKSPACE_DAEMON_URL": "wss://workspaces.test/x", "QITS_TRUST_ANCHORS": "two\nlines",
 				"QITS_WORKSPACE_DAEMON_API_TOKEN": "local-token", "QITS_WORKSPACE_DAEMON_API_BASE_PATH": "/workspaces/container/7/"}}}
@@ -360,6 +363,9 @@ func (c *cloud) ready(at *placed) {
 	at.Running = true
 	if !c.silent && c.commands[at.ID] == "" {
 		c.commands[at.ID] = "command-" + at.ID
+		if c.runs[at.ID]++; c.runs[at.ID] > 1 { // no two runs have the same
+			c.commands[at.ID] += fmt.Sprint("-", c.runs[at.ID])
+		}
 	}
 }
 
@@ -540,6 +546,12 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			at.Session = "a session"
 			answer(200, c.view(at))
 		case verb == "stop":
+			c.stops = append(c.stops, r.URL.RawQuery)
+			// One whose harness has just ended has no command here, and is still that run.
+			if command, now := r.URL.Query().Get("command"), c.commands[at.ID]; command != "" && now != "" && command != now && at.Running && !c.nameless {
+				answer(409, map[string]string{"code": codeOtherRun, "message": "The agent was started again."})
+				return
+			}
 			at.Running = false
 			delete(c.commands, at.ID)
 			answer(200, c.view(at))

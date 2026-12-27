@@ -3,6 +3,7 @@ package adhoc
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -168,7 +169,7 @@ func echo(b *bench, command string, s *websocket.Conn) {
 	tell(s, "\x1b[?2004h\x1b[c\x07ready-"+command)
 	if b.inside.read(s, "Q") {
 		b.cloud.do(func() {
-			delete(b.cloud.commands, strings.TrimPrefix(strings.TrimPrefix(command, "command-"), "resumed-"))
+			maps.DeleteFunc(b.cloud.commands, func(_, one string) bool { return one == command })
 		})
 		_ = s.Close(websocket.StatusNormalClosure, "")
 	}
