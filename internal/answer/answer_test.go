@@ -64,6 +64,9 @@ func TestReading(t *testing.T) {
 	if !v.At("none").Null() || !v.At("gone").Null() || v.At("n").Null() || !v.At("a").Object() || v.At("gone").Object() {
 		t.Error("Null, Object")
 	}
+	if !v.At("n").IsNumber() || !v.At("big").IsNumber() || v.At("a.b").IsNumber() || v.At("gone").IsNumber() {
+		t.Error("IsNumber")
+	}
 	if !slices.Equal(v.At("a").Names(), []string{"b"}) || v.At("gone").Names() != nil || v.At("gone").String() != "" {
 		t.Error("Names")
 	}
