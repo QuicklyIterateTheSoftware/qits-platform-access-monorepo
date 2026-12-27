@@ -35,6 +35,9 @@ const (
 	listLimit = 20 * time.Second
 )
 
+// now is the clock. A test has its own.
+var now = time.Now
+
 // Lists are the values that commands of this program list. Another process
 // runs each: it may take longer than TAB waits, and it is never stopped, since
 // it may be refreshing the session. Its answer is there for the next TAB.
@@ -69,7 +72,7 @@ func read(file string) (found stored, usable bool) {
 	if found.Failed {
 		lives = pause
 	}
-	age := time.Since(info.ModTime())
+	age := now().Sub(info.ModTime())
 	return found, age >= 0 && age < lives
 }
 
@@ -134,12 +137,14 @@ func (l *Lists) Fill(ctx context.Context, args []string, column string, run func
 	l.sweep()
 }
 
+// keep does not wait for the disk: TAB would wait too, and a list would be old
+// before anybody could read it (qits-5454).
 func keep(file string, s stored) error {
 	raw, err := json.Marshal(s)
 	if err != nil {
 		return err
 	}
-	return private.Write(file, raw)
+	return private.Cache(file, raw)
 }
 
 // sweep deletes the lists that nobody will use again.
@@ -147,7 +152,7 @@ func (l *Lists) sweep() {
 	entries, _ := os.ReadDir(l.Dir)
 	for _, entry := range entries {
 		info, err := entry.Info()
-		if err == nil && strings.Contains(entry.Name(), ".json") && time.Since(info.ModTime()) > 2*fresh {
+		if err == nil && strings.Contains(entry.Name(), ".json") && now().Sub(info.ModTime()) > 2*fresh {
 			_ = os.Remove(filepath.Join(l.Dir, entry.Name()))
 		}
 	}

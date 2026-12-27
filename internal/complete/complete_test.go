@@ -20,6 +20,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/handwritten"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/index"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/private"
 )
 
 func option(name, completes string) index.Arg {
@@ -251,7 +252,25 @@ func TestShell(t *testing.T) {
 	}
 }
 
+// aged stops the clock when the file is so old, whatever the test takes.
+func aged(t *testing.T, file string, age time.Duration) {
+	t.Helper()
+	info, err := os.Stat(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now = func() time.Time { return info.ModTime().Add(age) }
+}
+
+// quick refuses to wait for the disk, and gives the clock back after the test.
+func quick(t *testing.T) {
+	sync := private.Sync
+	private.Sync = func(*os.File) error { t.Error("it waits for the disk"); return nil }
+	t.Cleanup(func() { private.Sync, now = sync, time.Now })
+}
+
 func TestLists(t *testing.T) {
+	quick(t)
 	dir := filepath.Join(t.TempDir(), "lists")
 	of := func(token, url string) *Lists {
 		return &Lists{Dir: dir, Platform: &platform.Platform{Env: platform.Env{"QITS_TOKEN": token, "QITS_DOMAIN": "example.org", "QITS_PROJECTS_URL": url}}}
@@ -260,7 +279,10 @@ func TestLists(t *testing.T) {
 	fill := func(l *Lists, table string, err error) {
 		l.Fill(context.Background(), line, "", func(_ context.Context, out *bytes.Buffer) error { out.WriteString(table); return err })
 	}
+	fileOf := func(l *Lists) string { return l.file(l.Platform.Caller(), line, "") }
 	fill(of("a", "u"), "NAME\nx\n", nil)
+	file := fileOf(of("a", "u"))
+	aged(t, file, fresh-1)
 	if got := of("a", "u").Get(line, ""); len(got) != 1 || got[0].Value != "x" {
 		t.Error(got)
 	}
@@ -269,26 +291,31 @@ func TestLists(t *testing.T) {
 		if got := l.Get(line, ""); got != nil {
 			t.Error(got)
 		}
-		if _, usable := read(l.file(l.Platform.Caller(), line, "")); usable {
+		if _, usable := read(fileOf(l)); usable {
 			t.Error("a list of somebody else")
 		}
 	}
-	file := of("a", "u").file(of("a", "u").Platform.Caller(), line, "")
-	old := time.Now().Add(-fresh - time.Second)
-	if err := os.Chtimes(file, old, old); err != nil {
-		t.Fatal(err)
-	}
+	aged(t, file, fresh)
 	if _, usable := read(file); usable {
 		t.Error("an old list")
 	}
-	old = old.Add(-fresh)
-	_ = os.Chtimes(file, old, old)
+	aged(t, file, 0)
+	old := now().Add(-2*fresh - 1)
+	if err := os.Chtimes(file, old, old); err != nil {
+		t.Fatal(err)
+	}
 	fill(of("b", "u"), "", errors.New("no"))
 	if _, err := os.Stat(file); err == nil {
 		t.Error("the old list is still there")
 	}
-	if found, usable := read(of("b", "u").file(of("b", "u").Platform.Caller(), line, "")); !usable || !found.Failed {
+	failed := fileOf(of("b", "u"))
+	aged(t, failed, pause-1)
+	if found, usable := read(failed); !usable || !found.Failed {
 		t.Error("a failure is not kept")
+	}
+	aged(t, failed, pause)
+	if _, usable := read(failed); usable {
+		t.Error("a failure is kept too long")
 	}
 	names, _ := filepath.Glob(dir + "/*")
 	for _, name := range names {
@@ -306,6 +333,7 @@ func TestLists(t *testing.T) {
 // A list's own process asks for no list, whatever the program is: here a script
 // that counts its starts.
 func TestAListStartsOneProcess(t *testing.T) {
+	quick(t)
 	dir := t.TempDir()
 	program := filepath.Join(dir, "program")
 	if err := os.WriteFile(program, []byte("#!/bin/sh\necho \"$QITS_COMPLETE_LIST $*\" >> "+dir+"/starts\n"), 0o700); err != nil {
@@ -314,7 +342,8 @@ func TestAListStartsOneProcess(t *testing.T) {
 	line := []string{"projects", "list"}
 	of := func(env platform.Env) *Lists {
 		env["QITS_TOKEN"], env["QITS_DOMAIN"] = "a", "example.org"
-		return &Lists{Dir: dir + "/lists", Program: program, Platform: &platform.Platform{Env: env}}
+		// It waits for the process to end, however busy the machine is.
+		return &Lists{Dir: dir + "/lists", Program: program, Platform: &platform.Platform{Env: env}, until: time.Now().Add(time.Hour)}
 	}
 	get := func(env platform.Env) { of(env).Get(line, "ID") }
 	get(platform.Env{inner: "1"})
@@ -322,16 +351,19 @@ func TestAListStartsOneProcess(t *testing.T) {
 		t.Fatal("the inner process started another")
 	}
 	get(platform.Env{})
+	l := of(platform.Env{})
+	file := l.file(l.Platform.Caller(), line, "ID")
+	aged(t, file+".late", pause-1)
 	get(platform.Env{}) // no answer is remembered too
 	if starts, _ := os.ReadFile(dir + "/starts"); string(starts) != "1 complete! list ID projects list\n" {
 		t.Errorf("%q", starts)
 	}
 	// TAB writes nothing where the list goes: it may have come just now.
-	l := of(platform.Env{})
-	if _, err := os.Stat(l.file(l.Platform.Caller(), line, "ID")); err == nil {
+	if _, err := os.Stat(file); err == nil {
 		t.Error("TAB wrote the file of the list")
 	}
 	l.Fill(context.Background(), line, "ID", func(_ context.Context, out *bytes.Buffer) error { out.WriteString("ID\nx\n"); return nil })
+	aged(t, file, 0)
 	if got := l.Get(line, "ID"); len(got) != 1 {
 		t.Error("a late list is not used", got)
 	}
