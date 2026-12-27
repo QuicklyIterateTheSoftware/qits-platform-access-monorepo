@@ -82,6 +82,9 @@ func invite(ctx context.Context, call *handwritten.Call) error {
 			ends = ", until " + safetext.Line(at)
 		}
 		call.Warn("Register token %s: one registration, once%s. Hand it over privately; it is spent by `qits users register --token <token> <username>`. `qits users invitations revoke %s` takes it back.", id, ends, id)
+		if body != nil && ends == "" {
+			call.Warn("The idp did not say when it ends: it is older than --ttl and ignored it. The token may stay valid for longer than you asked.")
+		}
 	})
 }
 
