@@ -6,7 +6,7 @@ var routesText = index.Command{
 	Command: "ui-builder routes",
 	Summary: "A frontend repository's frozen routes: the manifest.json of the @routes/<application> site whose newest version was released from the repository. It holds the routes, every freeze (a screenshot's frozen HTML, its route, kind, viewport, color scheme and the provider states it recorded), the freezes by route, and the color schemes and outcomes.",
 	Notes: []string{
-		"The table shows the site, the version, and one line per freeze; -o json prints the site, the version and the manifest as it was published.",
+		"The table shows the site, the version, and one line per freeze; -o json prints the site, the version and the manifest as it was published, but a list that the manifest stores once and names by number is printed in full.",
 	},
 	Examples: []string{
 		"qits ui-builder routes --repository qits-landing-app",
