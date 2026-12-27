@@ -101,3 +101,46 @@ func TestWhatIsNotThere(t *testing.T) {
 		}
 	}
 }
+
+func manifest(t *testing.T, body string) *testkit.Services {
+	return services(t, "GET "+docs+"/@routes/b/-/3/manifest.json", body)
+}
+
+// A manifest that stores its lists once prints as one that repeats them.
+func TestSharedLists(t *testing.T) {
+	const records, marks = `[{"provider":"s","state":"st","operationId":"o"}]`, `[{"source":"s#o","item":null,"field":null,"derived":[]}]`
+	repeated := manifest(t, `{"routes":[],"freezes":[`+
+		`{"file":"a.html","records":`+records+`,"triggers":[],"dataMarks":`+marks+`,"kind":"k"},`+
+		`{"file":"b.html","records":`+records+`,"triggers":["t"]}],"byRoute":{},"outcomes":{}}`)
+	shared := manifest(t, `{"routes":[],"shared":{"records":[`+records+`],"triggers":[[],["t"]],"dataMarks":[`+marks+`]},"freezes":[`+
+		`{"file":"a.html","records":0,"triggers":0,"dataMarks":0,"kind":"k"},`+
+		`{"file":"b.html","records":0,"triggers":1}],"byRoute":{},"outcomes":{}}`)
+	for _, line := range []string{"routes", "freeze --screenshot a.html", "freeze --screenshot b.html"} {
+		for _, format := range []string{"", " -o json"} {
+			line := line + " --repository repo-b --bundle-version 3" + format
+			want, got := run(repeated, line), run(shared, line)
+			if want.Exit != 0 || got != want {
+				t.Errorf("%s: %+v, want %+v", line, got, want)
+			}
+		}
+	}
+}
+
+func TestSharedListNotThere(t *testing.T) {
+	for body, want := range map[string]string{
+		`{"shared":{"records":[[]]},"freezes":[{"file":"a","records":1}]}`:    "records list 1",
+		`{"shared":{"records":[[]]},"freezes":[{"file":"a","records":-1}]}`:   "records list -1",
+		`{"shared":{"records":[[]]},"freezes":[{"file":"a","records":0.5}]}`:  "records list 0.5",
+		`{"shared":{"records":[[]]},"freezes":[{"file":"a","triggers":0}]}`:   "triggers list 0",
+		`{"shared":{"dataMarks":[7]},"freezes":[{"file":"a","dataMarks":0}]}`: "dataMarks list 0",
+		`{"freezes":[{"file":"a","records":0}]}`:                              "records list 0",
+	} {
+		s := manifest(t, body)
+		for _, line := range []string{"routes -o json", "routes", "freeze --screenshot a"} {
+			got := run(s, line+" --repository repo-b --bundle-version 3")
+			if got.Exit != 1 || got.Out != "" || !strings.Contains(got.Err, "The manifest of @routes/b at 3 names shared "+want+", which it does not hold.") {
+				t.Errorf("%s %s: %+v", body, line, got)
+			}
+		}
+	}
+}

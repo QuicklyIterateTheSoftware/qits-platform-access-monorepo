@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
@@ -140,7 +141,33 @@ func routesOf(ctx context.Context, call *handwritten.Call) (bundle, *answer.Valu
 		return b, nil, failure.Failedf("No routes bundle names the repository %s: no @routes/ site's newest version was released from it.", repository)
 	}
 	manifest, err := b.read(ctx, call, "manifest.json", "manifest.json")
-	return b, manifest, err
+	if err != nil {
+		return b, nil, err
+	}
+	return b, manifest, b.expand(manifest)
+}
+
+// expand puts the shared lists back into the freezes. A manifest may store a
+// list once, in shared, and name it in a freeze by its number there. The
+// freezes then hold the same value, not copies of it.
+func (b bundle) expand(manifest *answer.Value) error {
+	shared := manifest.At("shared")
+	for _, freeze := range manifest.Items("freezes") {
+		for _, name := range []string{"records", "triggers", "dataMarks"} {
+			number := freeze.Field(name)
+			if !number.IsNumber() {
+				continue
+			}
+			lists := shared.Items(name)
+			i, err := strconv.Atoi(number.String())
+			if err != nil || i < 0 || i >= len(lists) || !lists[i].IsList() {
+				return failure.Failedf("The manifest of %s at %s names shared %s list %s, which it does not hold.", b.site, b.version, name, number.String())
+			}
+			freeze.Set(name, lists[i])
+		}
+	}
+	manifest.Drop("shared")
+	return nil
 }
 
 func contractsOf(ctx context.Context, call *handwritten.Call) (bundle, error) {

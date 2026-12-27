@@ -184,6 +184,9 @@ func (v *Value) Object() bool { return v != nil && v.kind == 'o' }
 // IsText says whether it is a text.
 func (v *Value) IsText() bool { return v != nil && v.kind == 's' }
 
+// IsNumber says whether it is a number.
+func (v *Value) IsNumber() bool { return v != nil && v.kind == 'n' }
+
 // IsList says whether it is an array.
 func (v *Value) IsList() bool { return v != nil && v.kind == 'a' }
 
