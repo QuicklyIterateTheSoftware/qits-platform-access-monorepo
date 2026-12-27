@@ -1,0 +1,10 @@
+state a queue with an item in work
+# The queue that gives work to the workers.
+$ qits work queue
+$ qits work queue set --help
+$ qits work queue set --mode DRY --open 5 --workers-per-workspace 2 -o json | head -n 14
+# The workers, and what each one holds.
+$ qits workers list
+$ qits workers create
+$ qits workers end --help
+$ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed."

@@ -186,6 +186,40 @@ func TestACleanUpIsADryRun(t *testing.T) {
 	}
 }
 
+// The queue and its workers can be read by a read-only connection, and only read. An end is orderly
+// unless force is asked for.
+func TestTheWorkersAreTools(t *testing.T) {
+	shipped, err := index.Shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	projects := shipped.Services[slices.IndexFunc(shipped.Services, func(p index.Part) bool { return p.Service == "projects" })]
+	w := newWorldOf(t, []index.Part{projects})
+	alice := w.alice()
+	reader := " " + names(t, w.connect("/mcp?agentReadOnly=true", w.token("alice", "qits-platform"), "")) + " "
+	const settings, workers = "/projects/api/work/queue", "/projects/api/workers"
+	for _, c := range []struct {
+		tool, arguments, want string
+		reads                 bool
+	}{
+		{"work_queue", `{}`, "GET " + settings, true},
+		{"work_queue_set", `{"mode":"DRY"}`, "PATCH " + settings + ` {"mode":"DRY"}`, false},
+		{"work_queue_set", `{"open":5,"workers-per-workspace":2}`, "PATCH " + settings + ` {"open":5,"workersPerWorkspace":2}`, false},
+		{"workers_list", `{}`, "GET " + workers, true},
+		{"workers_create", `{}`, "POST " + workers + ` {}`, false},
+		{"workers_end", `{"worker":"w-1"}`, "POST " + workers + `/w-1/end {}`, false},
+		{"workers_end", `{"worker":"w-1","force":true}`, "POST " + workers + `/w-1/end {"force":true}`, false},
+	} {
+		if got := strings.Contains(reader, " "+c.tool+" "); got != c.reads {
+			t.Errorf("%s: a read-only connection has it: %v", c.tool, got)
+		}
+		said, failed := call(t, alice, c.tool, c.arguments)
+		if got := w.seen(); got != "alice "+c.want || failed {
+			t.Errorf("%s %s: sent %q, said %q", c.tool, c.arguments, got, said)
+		}
+	}
+}
+
 // A word for null or a boolean, and a blank text, go through a tool as they do
 // on the command line. A property that takes a word is a string.
 func TestWordsForValues(t *testing.T) {

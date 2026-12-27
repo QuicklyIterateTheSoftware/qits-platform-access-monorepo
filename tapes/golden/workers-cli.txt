@@ -1,0 +1,140 @@
+==== $ qits work queue (exit 0)
+  # a queue with an item in work
+  $ qits work queue
+  QUALIFIED ID         ARCHETYPE  STATUS    PRIORITY  RETURNED  TITLE
+  contract-00000001-2  TICKET     REPORTED  0         no        Round the totals
+
+==== $ qits work queue set --help (exit 0)
+  Turn the queue off, on or to the trial, and set how many items it keeps in work.
+    -h, --help                Show this help message and exit.
+        --mode=<mode>         OFF: the platform assigns nothing by itself. DRY: a
+                                pass only says what it would do. ON: it does it.
+                                One of: OFF, DRY, ON.
+        --open=<n>            How many items the queue keeps in work, 1 to 50. A
+                                lower number takes nothing from anybody: the
+                                queue waits until fewer are open.
+    -o, --output=table|json   table (the default) is for people. json: the
+                                service's answer, pretty-printed.
+    -V, --version             Print version information and exit.
+        --workers-per-workspace=<n>
+                              How many workers may share one workspace, 1 to 10.
+
+  Notes:
+  - It counts from the next pass on, within half a minute. A lower number takes no
+  item from anybody.
+  - Needs qits:admin, qits:admin-agent or the platform's desk (HTTP 403
+  otherwise).
+  - Takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.
+
+  Exit codes:
+    0   Done.
+    1   The platform refused (the message names the status), or cannot be reached.
+    2   Used wrongly, not signed in, or the session ended (run `qits login`).
+
+  Examples:
+    qits work queue set --mode DRY
+    qits work queue set --open 5
+
+==== $ qits work queue set --mode DRY --open 5 --workers-per-workspace 2 -o json | head -n 14 (exit 0)
+  $ qits work queue set --mode DRY --open 5 --workers-per-workspace 2 -o json | head -n 14
+  {
+    "mode" : "DRY",
+    "passedAt" : null,
+    "settings" : {
+      "workersPerWorkspace" : 2,
+      "changedBy" : "dev",
+      "changedAt" : "2026-01-01T00:00:00Z",
+      "open" : 5,
+      "perWorker" : 10,
+      "startAt" : "REPORTED"
+    },
+    "open" : 0,
+    "note" : null,
+    "items" : [ ],
+
+==== $ qits workers list (exit 0)
+  $ qits workers list
+  ID                                    NAME      STATE    RUN STATE  ACTIVITY  NODE  CREATED AT  HELD BECAUSE
+  00000000-0000-4000-8000-000000000002  worker-1  STARTED  QUEUED     -         -     2026-01-01  -
+
+==== $ qits workers create (exit 0)
+  $ qits workers create
+  {
+    "id" : "00000000-0000-4000-8000-000000000003",
+    "name" : "worker-2",
+    "state" : "STARTED",
+    "runState" : "QUEUED",
+    "activity" : null,
+    "node" : null,
+    "createdAt" : "2026-01-01T00:00:00Z",
+    "createdBy" : "dev",
+    "endingAt" : null,
+    "endingBy" : null,
+    "heldBecause" : null,
+    "leftOver" : null,
+    "startRefusal" : null,
+    "lastActivityAt" : null,
+    "openItems" : [ ]
+  }
+
+==== $ qits workers end --help (exit 0)
+  $ qits workers end --help
+  Usage: qits workers end [-hV] [--force] [--reason=<reason>] --worker=<worker>
+         [-o=table|json]
+  End a worker of the platform; its open items go back to the queue.
+        --force              true: it goes at once, without a handover, and what
+                               it has not pushed is lost. Only for one that does
+                               not answer. Without it, the end is orderly.
+    -h, --help               Show this help message and exit.
+    -o, --output=table|json  table (the default) is for people. json: the
+                               service's answer, pretty-printed.
+        --reason=<reason>    Why, 500 characters at most.
+    -V, --version            Print version information and exit.
+        --worker=<worker>    The worker's id, as listWorkers has it.
+
+  Notes:
+  - It hands its items over first. --force ends one that does not answer at once,
+  and what it has not pushed is lost.
+  - Needs qits:admin, qits:admin-agent or the platform's desk (HTTP 403
+  otherwise).
+  - Takes one of the roles qits:admin, qits:admin-agent, qits:desk-admin.
+
+  Exit codes:
+    0   Done.
+    1   The platform refused (the message names the status), or cannot be reached.
+    2   Used wrongly, not signed in, or the session ended (run `qits login`).
+
+  Examples:
+    qits workers end --worker <id>
+    qits workers end --worker <id> --force --reason 'It does not answer.'
+
+==== $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed." (exit 0)
+  $ qits workers end --worker 00000000-0000-4000-8000-000000000002 --reason "It is not needed."
+  {
+    "id" : "00000000-0000-4000-8000-000000000002",
+    "name" : "worker-1",
+    "state" : "ENDING",
+    "runState" : "QUEUED",
+    "activity" : null,
+    "node" : null,
+    "createdAt" : "2026-01-01T00:00:00Z",
+    "createdBy" : null,
+    "endingAt" : "2026-01-01T00:00:00Z",
+    "endingBy" : "dev",
+    "heldBecause" : null,
+    "leftOver" : null,
+    "startRefusal" : null,
+    "lastActivityAt" : null,
+    "openItems" : [ {
+      "qualifiedId" : "contract-00000001-1",
+      "archetype" : "TICKET",
+      "title" : "Export the invoices as CSV",
+      "status" : "REPORTED",
+      "priority" : 0,
+      "returned" : false,
+      "holder" : "worker-1",
+      "holderId" : "00000000-0000-4000-8000-000000000002",
+      "note" : null
+    } ]
+  }
+

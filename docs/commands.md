@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 284 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 289 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 381 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 386 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -145,6 +145,8 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 |---|---|---|---|---|---|---|---|---|
 | `work list` | `GET /projects/api/projects/{project}/work`; `GET /projects/api/work` (`--assigned-to-me` or `--archetype ISSUE`, without `--project`); `GET /workspaces/api/agents/me` (`--assigned-to-me`, or no `--project` with `--unassigned`) | `--by-priority` sends order=priority; `--assigned-to-me` sends assigneeId=`<own id>` and active=true, and covers all projects; `--project` may be left out for an agent | none | no | a 404 of agents/me is reworded, exit 2; a 404 or 405 of the list of every project, or an answer without `entities`, is exit 1; table: columns appear only when used; stderr note when the answer says `truncated` | read | hand-written | which list, and which other options, depends on the caller, whom qits-workspaces knows; a filter for "me" would need an operation of its own in the service |
 | `work orphaned` | `GET /projects/api/projects/{project}/work/orphaned` | - | none | no | - | read | generated | - |
+| `work queue` | `GET /projects/api/work/queue` | - | none | no | the table has what comes next; the settings, the workers and what is left alone are in the JSON | read | generated | - |
+| `work queue set` | `PATCH /projects/api/work/queue` | - | none | no | sends only the options given | write | generated | - |
 | `work details` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/{qualifiedId}/comments`; `GET /projects/api/work/{qualifiedId}/children`; `GET /projects/api/projects/{project}/work?supersededBy=` (the item's project first, then each other one); `GET /projects/api/projects` | - | none | yes: `{entity, comments, children, supersedes}` built from several answers | stderr note and no "supersedes" when a project cannot be asked; table: sections | read | hand-written | several answers in one, shown as sections with the description and the comments: the format has no nested text, so a generated screen would lose them |
 | `work create` | `POST /projects/api/work`; `GET /projects/api/work/archetypes/{archetype}/schemas/create` (empty stdin) | `--archetype` is written into the stdin body; refused when the body names another one | json; empty prints the schema of that archetype from the service | no | the usage text is printed with the schema; table: more than plain columns | write | hand-written | empty stdin calls a second operation chosen by `--archetype`, and option and body are checked against each other. Sending alone would be generated |
 | `work schema` | `GET /projects/api/work/archetypes/{archetype}/schemas/{door}` | `--for` is door | none | no | prints the JSON schema | read | generated | the fields that `work create`, `work update` and `work transition` take differ for each type |
@@ -405,6 +407,14 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 | `workspaces agents sign-in open` | `POST /workspaces/container/{workspaceId}/agents/sign-in`; with `--attach` also the terminal WebSocket | `--attach` opens a terminal | text (the terminal, with `--attach`) | no | - | write | hand-written | `--attach` needs a terminal. Without that option it would be generated |
 | `workspaces agents plugins list` | `GET /workspaces/container/{workspaceId}/agent-plugins` | - | none | no | - | read | generated | in the spec of qits-workspace-godaemon |
 | `workspaces agents plugins install` | `POST /workspaces/container/{workspaceId}/agent-plugins/{pluginId}/install` | - | none | no | - | write | generated | in the spec of qits-workspace-godaemon |
+
+## workers
+
+| Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
+|---|---|---|---|---|---|---|---|---|
+| `workers list` | `GET /projects/api/workers` | - | none | no | the open items of each worker are in the JSON | read | generated | - |
+| `workers create` | `POST /projects/api/workers` | - | none | no | - | write | generated | `--request-key` makes a repeated call answer the same worker |
+| `workers end` | `POST /projects/api/workers/{workerId}/end` | `--worker` is workerId | none | no | the items that become unassigned are in the JSON | write | generated | - |
 
 ## targets
 
