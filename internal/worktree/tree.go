@@ -331,13 +331,32 @@ func (t *tree) localCommits(ctx context.Context, path string) ([]string, error) 
 	return repo.Lines(out), err
 }
 
-// upTo are those of the commits that the given one has in its history, itself
-// too. known is false when the clone does not have the given one.
-func (t *tree) upTo(ctx context.Context, path string, commits []string, last string) (held []string, known bool, _ error) {
+// onlyOnBranch are the commits on the local branch, the newest first, that
+// neither the worktree's HEAD nor a remote-tracking ref has; none when there is
+// no such branch. HEAD's own are localCommits.
+func (t *tree) onlyOnBranch(ctx context.Context, path, branch string) ([]string, error) {
+	if there, err := t.in(path).Has(ctx, branch); err != nil || !there {
+		return nil, err
+	}
+	args := []string{"rev-list", branch, "--not", "--remotes"}
+	switch head, err := t.head(ctx, path); {
+	case err != nil:
+		return nil, err
+	case head != "":
+		args = append(args, head)
+	}
+	out, err := t.in(path).Run(ctx, args...)
+	return repo.Lines(out), err
+}
+
+// upTo are those of the commits below tip that the given one has in its
+// history, itself too. known is false when the clone does not have the given
+// one.
+func (t *tree) upTo(ctx context.Context, path, tip string, commits []string, last string) (held []string, known bool, _ error) {
 	if known, err := t.in(path).Has(ctx, last); err != nil || !known {
 		return nil, false, err
 	}
-	out, err := t.in(path).Run(ctx, "rev-list", "HEAD", "^"+last)
+	out, err := t.in(path).Run(ctx, "rev-list", tip, "^"+last)
 	if err != nil {
 		return nil, true, err
 	}
