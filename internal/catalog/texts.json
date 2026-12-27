@@ -12,7 +12,7 @@
    "- Push only branches under refs/heads/external/, after `qits git-login`. Git gets the token from `qits git-credential`. The git host is a private app: on a workstation Git reaches it through the companion `qits network-access up` runs.",
    "- On a workstation, npm, Maven, Go and Docker get the platform's registries from `qits registry-login --configure`: npm, Maven and Go a token kept fresh by `qits session-daemon` (Go's GOPROXY and GONOSUMDB in its go env file, the token in ~/.netrc), Docker its helper `qits docker-credential`. Do not write registry tokens by hand. For scratch files, such as a private login for one build, drop --configure: `qits registry-login --maven-settings <file>` (or --npmrc, --netrc, --go-env, --docker-config) writes the token once into those files and records nothing. --configure with scratch paths would leave the real files stale.",
    "- In a CI step, Go is published like npm and Maven: `qits artifacts publish go --name <path below qits.<QITS_DOMAIN>/> --if-changed` publishes a module as v0.YYYYMMDD.HMMSS.",
-   "- qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, and `qits docker-credential get`, which Docker runs. Two commands print a secret meant for one person: `qits users invite` (a register token) and `qits users register` (the new password, once).",
+   "- qits never prints a token. The two exceptions are `qits git-credential get`, which Git runs, and `qits docker-credential get`, which Docker runs. Two commands print a secret meant for one person: `qits users invite` (a link that is worth an account) and `qits users register` (the new password, once).",
    "- To wait for something on the platform, declare it with `qits wait` and end your turn: you get a new turn when it happens. Never poll for it in a background loop.",
    "- A command that says `Not signed in` or `Session ended` exits with 2: run `qits login`.",
    "- For how to develop on the platform, run `qits help guide`: it prints the platform's current guide for where it runs (a workstation, or an agent, desk or refinement room inside). It leads with `guide-hash: <hash>` when the service sends one; `--hash-only` prints just that line, to check cheaply whether the guide changed."
@@ -259,7 +259,7 @@
  },
  "users": {
   "description": [
-   "The people who sign in to the platform, on the idp: invite mints a register token, register spends one on a new username and shows the generated password once, list shows the users and their roles, subjects shows each user's subject id (what a toggle's user rule names), and delete removes one.",
+   "The people who sign in to the platform, on the idp: invite prints a link that connects one person's first device and registers them, register spends one on a new username and shows the generated password once, list shows the users and their roles, subjects shows each user's subject id (what a toggle's user rule names), and delete removes one.",
    "invite, list and delete need qits:admin; subjects needs qits:admin or the delivery desk; register needs only the token, and no sign-in."
   ],
   "notesTitle": "Notes",

@@ -27,8 +27,8 @@
   $ qits onboarding tokens list
   Nothing to show.
 
-==== $ qits onboarding tokens mint --kind device --label phone (exit 0)
-  $ qits onboarding tokens mint --kind device --label phone
+==== $ qits onboarding tokens mint --kind workstation --label phone (exit 0)
+  $ qits onboarding tokens mint --kind workstation --label phone
   token    qits_onb_d_qk1.N9SmIXoRhTA.ICEiIyQlJicoKSorLC0uLwAAAABpVwqA.z7N-XkQ83kZMYfXvAJk332muHrSlpeazBCSTiXUW_
   Nzc2oXiUSityydAbOEoi4KlElUYRgph8c9jSmyxNxyhDw~AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8
   page     https://public.qits.example.test/onboarding/?k=qk1.N9SmIXoRhTA.ICEiIyQlJicoKSorLC0uLwAAAABpVwqA.z7N-X

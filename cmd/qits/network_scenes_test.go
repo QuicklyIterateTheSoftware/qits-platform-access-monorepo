@@ -79,16 +79,19 @@ func TestReads(t *testing.T) {
 	for _, scene := range []machineScene{
 		{name: "tokens", setup: func(m *machine.Machine) {
 			signedIn(m)
-			m.Answers["POST /onboarding/api/tokens"] = `201 {"id":"t1","kind":"DEVICE","token":"secret-once","page":"https://x/#t=1","line":"curl x"}`
+			m.Answers["POST /onboarding/api/tokens"] = `201 {"id":"t1","kind":"WORKSTATION","token":"secret-once","page":"https://x/#t=1","line":"curl x"}`
 		}, steps: []machineStep{
-			{"", "onboarding tokens mint --kind device --label a --ttl 24h", 0, "secret-once"},
+			{"", "onboarding tokens mint --kind workstation --label a --ttl 24h", 0, "secret-once"},
 			{"", "onboarding tokens mint --kind target --label a", 2, "--target-id goes with"},
+			// A phone and a person get the idp's link instead (qits-5480).
+			{"", "onboarding tokens mint --kind device --label a", 2, "workstation"},
+			{"", "onboarding tokens mint --kind person --label a", 2, "workstation"},
 		}},
 		{name: "no tokens", setup: func(m *machine.Machine) {
 			signedIn(m)
 			m.Answers["POST /onboarding/api/tokens"] = `201 {"id":"t1"}`
 		}, steps: []machineStep{
-			{"", "onboarding tokens mint --kind device --label a", 1, "carries none"},
+			{"", "onboarding tokens mint --kind workstation --label a", 1, "carries none"},
 		}},
 		{name: "the platform of an onboarding", setup: func(m *machine.Machine) {
 			onboard(m)
