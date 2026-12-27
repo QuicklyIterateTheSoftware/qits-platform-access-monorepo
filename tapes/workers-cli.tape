@@ -2,7 +2,7 @@ state a queue with an item in work
 # The queue that gives work to the workers.
 $ qits work queue
 $ qits work queue set --help
-$ qits work queue set --mode DRY --per-worker 5 --new-worker-at 2 --workers-per-workspace 2 -o json | head -n 14
+$ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n 14
 # The workers, and what each one holds.
 $ qits workers list
 $ qits workers create

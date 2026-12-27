@@ -5,16 +5,16 @@
   contract-00000001-2  TICKET     REPORTED  0         no        Round the totals
 
 ==== $ qits work queue set --help (exit 0)
-  Turn the queue off, on or to the trial, and set how many items it keeps in work.
     -h, --help                Show this help message and exit.
         --mode=<mode>         OFF: the platform assigns nothing by itself. DRY: a
                                 pass only says what it would do. ON: it does it.
                                 One of: OFF, DRY, ON.
-        --open=<n>            How many items the queue keeps in work, 1 to 50. A
-                                lower number takes nothing from anybody: the
-                                queue waits until fewer are open.
+        --new-worker-at=<n>   At how many items in work the next worker is
+                                created, 0 to 49, and lower than perWorker.
     -o, --output=table|json   table (the default) is for people. json: the
                                 service's answer, pretty-printed.
+        --per-worker=<n>      How many items the queue gives one worker, 1 to 50.
+                                A lower number takes nothing from anybody.
     -V, --version             Print version information and exit.
         --workers-per-workspace=<n>
                               How many workers may share one workspace, 1 to 10.
@@ -33,10 +33,11 @@
 
   Examples:
     qits work queue set --mode DRY
-    qits work queue set --open 5
+    qits work queue set --per-worker 10 --new-worker-at 5
 
-==== $ qits work queue set --mode DRY --open 5 --workers-per-workspace 2 -o json | head -n 14 (exit 0)
-  $ qits work queue set --mode DRY --open 5 --workers-per-workspace 2 -o json | head -n 14
+==== $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n 14 (exit 0)
+  $ qits work queue set --mode DRY --per-worker 12 --new-worker-at 6 --workers-per-workspace 2 -o json | head -n
+   14
   {
     "mode" : "DRY",
     "passedAt" : null,
@@ -44,8 +45,8 @@
       "workersPerWorkspace" : 2,
       "changedBy" : "dev",
       "changedAt" : "2026-01-01T00:00:00Z",
-      "open" : 5,
-      "perWorker" : 10,
+      "perWorker" : 12,
+      "newWorkerAt" : 6,
       "startAt" : "REPORTED"
     },
     "open" : 0,
@@ -55,7 +56,7 @@
 ==== $ qits workers list (exit 0)
   $ qits workers list
   ID                                    NAME      STATE    RUN STATE  ACTIVITY  NODE  CREATED AT  HELD BECAUSE
-  00000000-0000-4000-8000-000000000002  worker-1  STARTED  QUEUED     -         -     2026-01-01  -
+  00000000-0000-4000-8000-000000000002  worker-1  WORKING  RUNNING    WAITING   -     2026-01-01  -
 
 ==== $ qits workers create (exit 0)
   $ qits workers create
@@ -90,7 +91,7 @@
                                service's answer, pretty-printed.
         --reason=<reason>    Why, 500 characters at most.
     -V, --version            Print version information and exit.
-        --worker=<worker>    The worker's id, as listWorkers has it.
+        --worker=<worker>    The worker's id, as `qits workers list` shows it.
 
   Notes:
   - It hands its items over first. --force ends one that does not answer at once,
@@ -114,8 +115,8 @@
     "id" : "00000000-0000-4000-8000-000000000002",
     "name" : "worker-1",
     "state" : "ENDING",
-    "runState" : "QUEUED",
-    "activity" : null,
+    "runState" : "RUNNING",
+    "activity" : "WAITING",
     "node" : null,
     "createdAt" : "2026-01-01T00:00:00Z",
     "createdBy" : null,
@@ -124,7 +125,7 @@
     "heldBecause" : null,
     "leftOver" : null,
     "startRefusal" : null,
-    "lastActivityAt" : null,
+    "lastActivityAt" : "2026-01-01T00:00:00Z",
     "openItems" : [ {
       "qualifiedId" : "contract-00000001-1",
       "archetype" : "TICKET",
