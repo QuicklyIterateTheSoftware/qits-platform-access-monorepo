@@ -78,8 +78,8 @@ What follows from generating a command: an unknown name is the service's 404 wit
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `worktree take` | `GET /workspaces/api/agents/me`; projects, release: item read and assign; branch deliveries | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
-| `worktree create` | projects, release: item read; branch deliveries | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
+| `worktree take` | `GET /workspaces/api/agents/me`; projects, release: item read and assign; branch deliveries; for a given-up branch githost: whether it is gone | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
+| `worktree create` | projects, release: item read; branch deliveries; for a given-up branch githost: whether it is gone | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
 | `worktree remove` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | local git |
 | `worktree finish` | projects, release, githost: item read; branch deliveries; branch reads; a request's commits; for a given-up branch whether it is gone | all; also QITS_WORKTREE_COMMANDS | none | - | refusal reasons on stderr; exit depends on the answers | no tool | hand-written | local git compared with item status and deliveries |
 | `worktree show` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | local git |

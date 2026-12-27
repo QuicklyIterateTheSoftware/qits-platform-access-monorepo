@@ -121,6 +121,22 @@ func (t *tree) assign(ctx context.Context, item workItem) error {
 	return nil
 }
 
+// idsOf finds the git host's id of a repository of the project by its name, ""
+// for none. The platform is asked once, at the first name.
+func (t *tree) idsOf(ctx context.Context, project string) func(string) (string, error) {
+	var ids map[string]string
+	return func(name string) (string, error) {
+		if ids == nil {
+			found, err := t.repositoryIDs(ctx, project)
+			if err != nil {
+				return "", err
+			}
+			ids = found
+		}
+		return ids[name], nil
+	}
+}
+
 // repositoryIDs are the git host's ids of the project's repositories, by name.
 func (t *tree) repositoryIDs(ctx context.Context, project string) (map[string]string, error) {
 	all, err := t.get(ctx, "githost", "/githost/api/projects/{}/repositories", project)
@@ -264,16 +280,7 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 	if err != nil {
 		return nil, err
 	}
-	var ids map[string]string
-	idOf := func(name string) (_ string, err error) {
-		if ids == nil {
-			if ids, err = t.repositoryIDs(ctx, item.project); err != nil {
-				ids = nil
-				return "", err
-			}
-		}
-		return ids[name], nil
-	}
+	idOf := t.idsOf(ctx, item.project)
 	settled, err := t.settled(ctx, item, idOf)
 	if err != nil {
 		return nil, err
@@ -324,6 +331,57 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 		if len(changes) > 0 {
 			add("%s: uncommitted changes or untracked files: %s", repository, summary(changes))
 		}
+		delivery := deliveries[repository]
+		// compared are those of the commits that the platform holds, and what to
+		// say about a branch that was given up.
+		compared := func(id, tip string, commits []string) (held []string, more string, _ error) {
+			up, isGivenUp := settled[id]
+			// A request that was withdrawn does not hold what came after the
+			// commit that is kept.
+			if !isGivenUp || dropped || delivery.Text("step") == "LIVE" {
+				var err error
+				if held, err = t.held(ctx, item, repository, id, delivery); err != nil {
+					return nil, "", err
+				}
+			}
+			if !isGivenUp {
+				return held, "", nil
+			}
+			more = fmt.Sprintf(". The branch was given up at %s", short(up.commit))
+			kept, known, err := t.upTo(ctx, path, tip, commits, up.commit)
+			if !known { // the commit that is kept, in the clone
+				more += fmt.Sprintf(", which the clone does not have, so nothing can be compared with it: `git -C %s fetch origin %s`, then try again", path, safetext.Line(up.keptRef))
+			}
+			return append(held, kept...), more, err
+		}
+
+		// The branch itself, when the worktree stands on something else.
+		tip := "refs/heads/" + item.branch
+		aside, err := t.onlyOnBranch(ctx, path, tip)
+		if err != nil {
+			return nil, err
+		}
+		if len(aside) > 0 {
+			id, err := idOf(repository)
+			if err != nil {
+				return nil, err
+			}
+			var held []string
+			more := ", and the project has no repository by that name to ask for them"
+			if id != "" {
+				held, more, err = compared(id, tip, aside)
+				// The request is another repository's: it holds nothing of this one.
+				var refused *failure.Error
+				if err != nil && !(errors.As(err, &refused) && refused.Status == http.StatusNotFound) {
+					return nil, err
+				}
+			}
+			if !slices.Contains(held, aside[0]) {
+				missing := without(aside, held)
+				add("%s: the worktree does not stand on the local branch %s, which has %d commit(s) nobody else holds: %s%s", repository, item.branch, len(missing), summary(shortAll(missing)), more)
+			}
+		}
+
 		local, err := t.localCommits(ctx, path)
 		if err != nil {
 			return nil, err
@@ -344,33 +402,13 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 			add("%s: the project has no repository by that name, so its %d commit(s) cannot be checked against the platform", repository, len(local))
 			continue
 		}
-		delivery := deliveries[repository]
-		up, isGivenUp := settled[id]
-		var held []string
-		// A request that was withdrawn does not hold what came after the
-		// commit that is kept.
-		if !isGivenUp || dropped || delivery.Text("step") == "LIVE" {
-			if held, err = t.held(ctx, item, repository, id, delivery); err != nil {
-				return nil, err
-			}
+		held, more, err := compared(id, "HEAD", local)
+		if err != nil {
+			return nil, err
 		}
-		known := true // the commit that is kept, in the clone
-		if isGivenUp {
-			var kept []string
-			if kept, known, err = t.upTo(ctx, path, local, up.commit); err != nil {
-				return nil, err
-			}
-			held = append(held, kept...)
-		}
+		_, isGivenUp := settled[id]
 		if !slices.Contains(held, local[0]) { // the head
-			missing := slices.DeleteFunc(slices.Clone(local), func(commit string) bool { return slices.Contains(held, commit) })
-			more := ""
-			if isGivenUp {
-				more = fmt.Sprintf(". The branch was given up at %s", short(up.commit))
-			}
-			if !known {
-				more += fmt.Sprintf(", which the clone does not have, so nothing can be compared with it: `git -C %s fetch origin %s`, then try again", path, safetext.Line(up.keptRef))
-			}
+			missing := without(local, held)
 			add("%s: %d commit(s) the platform does not hold on %s: %s%s", repository, len(missing), item.branch, summary(shortAll(missing)), more)
 		} else if !dropped && !isGivenUp && delivery == nil {
 			add("%s: %s carries commits and was never released (no release request knows it)", repository, item.branch)
@@ -409,6 +447,10 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 		}
 	}
 	return reasons, nil
+}
+
+func without(commits, held []string) []string {
+	return slices.DeleteFunc(slices.Clone(commits), func(commit string) bool { return slices.Contains(held, commit) })
 }
 
 func short(commit string) string { return commit[:min(8, len(commit))] }

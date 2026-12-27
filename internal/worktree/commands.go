@@ -38,6 +38,7 @@ var Commands = []handwritten.Command{
 			"stdout has one line per step: the assignment, each worktree with its path, and the Maven flags the item's builds take. A worktree that cannot be made is named with the reason and the others are still made.",
 			"Your name is what GET /workspaces/api/agents/me answers, so take is for a project's long-running agent. An item somebody else holds is refused before anything is made, unless --from names them.",
 			"--from takes the item over from its holder. Ask the holder first, unless a person told you to take it. The platform tells them that it is yours now. When the item has gone to somebody else in the meantime, nothing is changed.",
+			"Where the item's branch was given up (`qits work branch give-up`) it makes no worktree and says so; `qits worktree create <item> --repo <repository>` makes one all the same.",
 			"A new branch starts at origin/main, fetched first; a branch that is on origin already is tracked, and a local one is checked out as it is.",
 		},
 		Examples: []string{"qits worktree take qits-123", "qits worktree take qits-123 --repo qits-ci-service --repo qits-ci-frontend", "qits worktree take qits-123 --from developer"},
@@ -50,7 +51,7 @@ var Commands = []handwritten.Command{
 	command("create", create, index.Command{
 		Summary: "Makes an item's worktrees without taking it: the same worktrees and Maven repository as take.",
 		Notes: []string{
-			"With --repo, only those repositories (and the wrapper's, when it is not there yet).",
+			"With --repo, only those repositories (and the wrapper's, when it is not there yet). It is also the way to a worktree where the item's branch was given up: without --repo none is made there.",
 			"stdout has one line per worktree and one for the Maven flags.",
 		},
 		Examples: []string{"qits worktree create qits-123", "qits worktree create qits-123 --repo qits-projects-service"},
@@ -76,6 +77,7 @@ var Commands = []handwritten.Command{
 			"Each repository is judged by the branch's latest delivery there. One whose latest request was withdrawn or moved the branch on counts as done when nothing of the branch is off that repository's main.",
 			"A branch that was given up (`qits work branch give-up`) counts as done while it is gone at the git host, which keeps its last commit: the worktree may have that commit and all before it. Commits after it refuse. A branch that was pushed again is open work again.",
 			"stdout has one line per worktree removed; a refusal names every reason on stderr.",
+			"It looks at the item's own branch in the clone too, also when the worktree stands on something else: a commit on it that no remote-tracking ref has, and the platform does not hold either, refuses.",
 			"What is pushed is asked of the platform (GET /githost/api/repositories/{id}/commits), never of the worktree's remote-tracking refs, which may lag the git host.",
 			"There is no --force: commit, wait for the push, or drop the item.",
 		},
@@ -146,7 +148,7 @@ func create(ctx context.Context, t *tree) error {
 	if len(only) == 0 {
 		return t.makeAll(ctx, item, nil)
 	}
-	return t.make(ctx, item, only)
+	return t.make(ctx, item, only, only)
 }
 
 func (t *tree) makeAll(ctx context.Context, item workItem, extra []string) error {
@@ -154,18 +156,36 @@ func (t *tree) makeAll(ctx context.Context, item workItem, extra []string) error
 	if err != nil {
 		return err
 	}
-	return t.make(ctx, item, named)
+	return t.make(ctx, item, named, nil)
 }
 
 // make makes the wrapper's worktree, then the others, then the Maven
-// repository.
-func (t *tree) make(ctx context.Context, item workItem, repositories []string) error {
+// repository. Where the item's branch was given up a worktree would bring it
+// back, so there it makes none that is not among the wanted.
+func (t *tree) make(ctx context.Context, item workItem, repositories, wanted []string) error {
+	ids := t.idsOf(ctx, item.project)
+	settled, err := t.settled(ctx, item, ids)
+	if err != nil {
+		return err
+	}
 	var done []string
 	for _, repository := range append([]string{t.wrapper}, repositories...) {
-		if !slices.Contains(done, repository) {
-			done = append(done, repository)
-			t.worktree(item.id, repository, func() (string, error) { return t.create(ctx, item.id, repository, item.branch) })
+		if slices.Contains(done, repository) {
+			continue
 		}
+		done = append(done, repository)
+		if len(settled) > 0 && !slices.Contains(wanted, repository) && !repo.Exists(t.path(item.id, repository)) {
+			id, err := ids(repository)
+			if err != nil {
+				return err
+			}
+			if up, is := settled[id]; is {
+				t.step("worktree", "%s  not made: %s was given up there at %s. `qits worktree create %s --repo %s` makes one all the same",
+					repository, item.branch, short(up.commit), item.id, repository)
+				continue
+			}
+		}
+		t.worktree(item.id, repository, func() (string, error) { return t.create(ctx, item.id, repository, item.branch) })
 	}
 	if err := t.setUpMaven(item.id); err != nil {
 		t.failed++

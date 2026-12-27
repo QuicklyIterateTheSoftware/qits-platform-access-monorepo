@@ -509,6 +509,104 @@ var gitScenes = []machineScene{
 		8: func(m *machine.Machine) { giveUp(m, "DROPPED", "", m.Git(item+"/svc", "rev-parse", "HEAD~1")) },
 		9: func(m *machine.Machine) { giveUp(m, "DROPPED", "", svcHead(m)) },
 	}},
+	// A worktree would bring a given-up branch back at main's head.
+	{name: "worktree take, a given-up branch", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree take qits-7 --repo lib --repo svc", 0, "svc  not made: ticket/qits-7 was given up there at 01234567. `qits worktree create qits-7 --repo svc` makes one all the same"},
+		{"", "worktree create qits-7", 0, "svc  not made: "},
+		{"", "worktree take qits-7", 1, "HTTP 500"}, // nobody knows whether it is gone
+		{"", "worktree create qits-7 --repo svc", 0, "worktrees/qits-7/svc  created on ticket/qits-7 from origin/main"},
+		{"", "worktree take qits-7", 0, "worktrees/qits-7/svc  reused, on ticket/qits-7"},
+		{"", "worktree remove qits-7", 0, "removed"},
+		{"", "worktree take qits-7", 0, "worktrees/qits-7/svc  created on ticket/qits-7"}, // it was pushed again
+		{"", "worktree remove qits-7", 0, "removed"},
+		{"", "worktree take qits-7", 0, "worktrees/qits-7/svc  created on ticket/qits-7"}, // a server without the field
+	}, before: map[int]func(*machine.Machine){
+		0: func(m *machine.Machine) { giveUp(m, "IMPLEMENTING", pushed, strings.Repeat("0123456789", 4)) },
+		2: func(m *machine.Machine) { m.Answers["GET /githost/api/repositories/r-svc/branches"] = "500 {}" },
+		3: func(m *machine.Machine) { giveUp(m, "IMPLEMENTING", pushed, strings.Repeat("0123456789", 4)) },
+		6: func(m *machine.Machine) { onHost(m, strings.Repeat("0123456789", 4)) },
+		8: func(m *machine.Machine) { platformOf(m, "IMPLEMENTING", pushed) },
+	}},
+	// The wrapper's branch can be given up too, and --repo of another
+	// repository does not bring it back.
+	{name: "worktree create, a given-up branch of the wrapper", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "wrap  not made: "},
+		{"", "worktree create qits-7 --repo wrap", 0, "worktrees/qits-7/wrap  created on ticket/qits-7"},
+	}, before: map[int]func(*machine.Machine){
+		0: func(m *machine.Machine) {
+			giveUp(m, "IMPLEMENTING", "", strings.Repeat("0123456789", 4))
+			const at = "GET /projects/api/work/qits-7"
+			m.Answers[at] = strings.Replace(m.Answers[at], `{"repository":"svc"`, `{"repository":"wrap"`, 1)
+		},
+	}},
+	// The worktree stands on main, the item's branch in the clone does not.
+	{name: "worktree finish, a commit on the branch beside the worktree", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "created"},
+		{"", "worktree finish qits-7", 1, "svc: the worktree does not stand on the local branch ticket/qits-7, which has 1 commit(s) nobody else holds: "},
+		{"", "worktree finish qits-7", 1, "which has 1 commit(s) nobody else holds: "}, // the one after the kept one
+		{"", "worktree finish qits-7", 1, "which the clone does not have"},
+		{"", "worktree finish qits-7", 1, "HTTP 500"},
+		{"", "worktree finish qits-7", 1, "nobody else holds: "}, // the request is one of another svc
+		{"", "worktree finish qits-7", 1, "and the project has no repository by that name to ask for them"},
+		{"", "worktree finish qits-7", 1, "which has 2 commit(s) nobody else holds: "}, // and dropped
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) {
+			commitIn(m, item+"/svc", "e")
+			m.Git(item+"/svc", "checkout", "-q", "--detach", "origin/main")
+			platformOf(m, "DONE", delivery("svc", "LIVE", "x"))
+		},
+		2: func(m *machine.Machine) {
+			kept := svcBranch(m)
+			m.Git(item+"/svc", "switch", "-q", "ticket/qits-7")
+			commitIn(m, item+"/svc", "f")
+			m.Git(item+"/svc", "checkout", "-q", "--detach", "origin/main")
+			giveUp(m, "VERIFIED", pushed, kept)
+		},
+		3: func(m *machine.Machine) { giveUp(m, "VERIFIED", pushed, strings.Repeat("0123456789", 4)) },
+		4: func(m *machine.Machine) {
+			platformOf(m, "DONE", delivery("svc", "LIVE", "x"))
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = "500 {}"
+		},
+		5: func(m *machine.Machine) {
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `404 {"error":"NO_SUCH_RELEASE_REQUEST"}`
+		},
+		6: func(m *machine.Machine) {
+			platformOf(m, "DONE", "")
+			m.Answers["GET /githost/api/projects/qits/repositories"] = `200 {"entries":[]}`
+		},
+		7: func(m *machine.Machine) { platformOf(m, "DROPPED", "") },
+		8: func(m *machine.Machine) { giveUp(m, "VERIFIED", pushed, svcBranch(m)) }, // the kept commit is the last
+	}},
+	{name: "worktree finish, a branch beside the worktree that was released", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc --repo lib", 0, "created"},
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) {
+			// svc: squashed, and the origin has no such branch. The request
+			// brought the commit in.
+			head := commitIn(m, item+"/svc", "e")
+			// lib: merged as it is, and only the clone's origin/main says so.
+			commitIn(m, item+"/lib", "e")
+			m.Git(item+"/lib", "push", "-q", "origin", "HEAD:refs/heads/main")
+			for _, name := range []string{"svc", "lib"} {
+				m.Git(item+"/"+name, "checkout", "-q", "--detach", "origin/main")
+			}
+			platformOf(m, "DONE", delivery("svc", "LIVE", "x")+","+delivery("lib", "LIVE", "x"))
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `200 {"commits":[{"hash":"` + head + `"}]}`
+		},
+	}},
+	{name: "worktree finish, a pushed branch beside the worktree", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "created"},
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { // only the remote-tracking ref has it
+			commitIn(m, item+"/svc", "e")
+			m.Git(item+"/svc", "push", "-q", "origin", "HEAD:refs/heads/ticket/qits-7")
+			m.Git(item+"/svc", "checkout", "-q", "--detach", "origin/main")
+			platformOf(m, "DONE", delivery("svc", "LIVE", "x"))
+		},
+	}},
 	// Nobody has a worktree of svc: its branch is the only thing left.
 	{name: "worktree finish, a given-up branch without a worktree", setup: worktrees, look: lookAtItem, steps: []machineStep{
 		{"", "worktree create qits-7 --repo lib", 0, "created"},
@@ -527,6 +625,11 @@ var pushed = withID(strings.Replace(delivery("svc", "PUSHED", "2026-01-01T00:00:
 func withID(delivery string) string { return `{"repoId":"r-svc",` + delivery[1:] }
 
 func svcHead(m *machine.Machine) string { return m.Git(item+"/svc", "rev-parse", "HEAD") }
+
+// svcBranch is where the item's branch is in the clone, whatever the worktree stands on.
+func svcBranch(m *machine.Machine) string {
+	return m.Git(item+"/svc", "rev-parse", "refs/heads/ticket/qits-7")
+}
 
 // giveUp says that the item's branch in svc is given up at the commit. The git host has no such branch.
 func giveUp(m *machine.Machine, status, deliveries, commit string) {
