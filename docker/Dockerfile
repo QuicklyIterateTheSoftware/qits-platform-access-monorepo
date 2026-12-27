@@ -35,7 +35,8 @@ COPY . .
 # The version: the build argument, or the file the release writes, else "dev".
 # The MCP service has the tag telemetry: its exporters would slow every start of the CLI.
 ARG QITS_VERSION
-RUN set -eu; \
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    set -eu; \
     version="${QITS_VERSION:-$(cat version 2>/dev/null || echo dev)}"; \
     export GOPROXY=off; \
     flags="-s -w -X main.version=$version"; \
