@@ -23,7 +23,7 @@ var Groups = map[string]index.Group{"worktree": {
 	Summary: "An item's worktrees, for a project's long-running agent: made, found and removed by one command each.",
 	Notes: []string{
 		"Each worktree is <checkout parent>/worktrees/<qualified id>/<repository> on ticket/<qualified id> (epic/<qualified id> for an epic), made through the clone it belongs to: the checkout for the wrapper, the submodule .gitmodules names for any other repository. The checkout's working tree is never written.",
-		"The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>.",
+		"The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. Without --checkout, an item of another project has its worktrees made from that project's checkout beside it, <checkout parent>/<project>, whose wrapper is <project>-<project>; without one there, take and create refuse and change nothing.",
 		"Off when QITS_WORKTREE_COMMANDS is false, 0, off or no: then every command here refuses with exit 2. The delivery desk and its refinement rooms run with it off.",
 		"qits work update and qits work status never touch a worktree: these commands are the only ones that do.",
 	},
@@ -127,6 +127,9 @@ func take(ctx context.Context, t *tree) error {
 		return err
 	}
 	item, err := t.workItem(ctx)
+	if err == nil {
+		err = t.ofProject(item.project)
+	}
 	if err != nil {
 		return err
 	}
@@ -142,6 +145,9 @@ func create(ctx context.Context, t *tree) error {
 		return err
 	}
 	item, err := t.workItem(ctx)
+	if err == nil {
+		err = t.ofProject(item.project)
+	}
 	if err != nil {
 		return err
 	}
