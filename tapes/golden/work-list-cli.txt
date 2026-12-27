@@ -86,6 +86,13 @@
   contract-00000001-1  ISSUE      OPEN    Decide the retention of the logs  2026-01-01 00:00:00 UTC
   contract-00000002-1  ISSUE      OPEN    Lift the runner lease             2026-01-01 00:00:00 UTC
 
+==== $ qits work list --archetype ISSUE --status OPEN --limit 1 2>&1 (exit 0)
+  # more open issues than the limit of a list
+  $ qits work list --archetype ISSUE --status OPEN --limit 1 2>&1
+  ID                   ARCHETYPE  STATUS  TITLE                             UPDATED
+  contract-00000001-1  ISSUE      OPEN    Decide the retention of the logs  2026-01-01 00:00:00 UTC
+  The list was cut at 1; more items match. Narrow it with --status or --project, or set --limit (at most 200).
+
 ==== $ qits work list --assigned-to-me (exit 0)
   # work of two projects that one agent holds
   $ qits work list --assigned-to-me

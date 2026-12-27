@@ -101,7 +101,14 @@ func list(ctx context.Context, call *handwritten.Call) error {
 	if err != nil {
 		return err
 	}
-	return call.Print(found, func() { table(call, found.Items("entities")) })
+	rows := found.Items("entities")
+	if err := call.Print(found, func() { table(call, rows) }); err != nil {
+		return err
+	}
+	if found.True("truncated") {
+		call.Warn("The list was cut at %d; more items match. Narrow it with --status or --project, or set --limit (at most 200).", len(rows))
+	}
+	return nil
 }
 
 const nameTheProject = "Name the project: --project <id, slug or name>. Only --archetype ISSUE and --assigned-to-me list all projects without it."

@@ -17,7 +17,8 @@ var Commands = []handwritten.Command{
 			Notes: []string{
 				"Each filter narrows the list; without one it shows everything.",
 				"A project's long-running agent finds its work with --unassigned --by-priority (what it could take next, in the backlog order) and --assigned-to-me (what it holds). Both may leave out --project. --assigned-to-me then lists what you hold in every project; the qualified id names the project of each item. --unassigned then lists the agent's own project, when GET /workspaces/api/agents/me knows the caller.",
-				"--archetype ISSUE without --project lists the issues of all projects, oldest first: the id begins with the project's slug. Every other archetype needs --project, unless with --assigned-to-me.",
+				"--archetype ISSUE without --project lists the issues of all projects, newest first: the id begins with the project's slug. Every other archetype needs --project, unless with --assigned-to-me.",
+				"When the list was cut, a line on stderr says so: at --limit, or at 200 issues of all projects. --status, --project and --limit are the ways on.",
 				"--archetype, --status and --outcome are case-insensitive. --parent lists the children of one item. --tag takes the tag's display form (reserved-for-human) or its enum name (RESERVED_FOR_HUMAN), either case.",
 				"--assigned-to-me asks GET /workspaces/api/agents/me for the agent's id, then lists the items assigned to that agent that are not at an end: those of every project (GET /projects/api/work), or with --project of that one. It is for a project's long-running agent; any other caller gets exit 2.",
 				"--assigned-to-me, --assignee and --unassigned exclude each other.",
@@ -38,7 +39,7 @@ var Commands = []handwritten.Command{
 				{Key: "assignee", Options: []string{"--assignee"}, Type: "string", Label: "text", Description: "Only items of the project assigned to this name, such as a long-running agent's (developer); the agent may be of any project. Not with --unassigned or --assigned-to-me."},
 				{Key: "unassigned", Options: []string{"--unassigned"}, Type: "boolean", Description: "Only work you could take: an unassigned epic or ticket in a status an agent can move, not blocked, not reserved for a human, every need met."},
 				{Key: "by-priority", Options: []string{"--by-priority"}, Type: "boolean", Description: "The backlog order: bugs first, then priority (highest first), then oldest."},
-				{Key: "limit", Options: []string{"--limit"}, Type: "integer", Label: "n", Minimum: number(1), Maximum: number(200), Description: "At most this many items, 1 to 200."},
+				{Key: "limit", Options: []string{"--limit"}, Type: "integer", Label: "n", Minimum: number(1), Maximum: number(200), Description: "At most this many items, 1 to 200. Without it all, but at most 200 issues of all projects."},
 				{Key: "assigned-to-me", Options: []string{"--assigned-to-me"}, Type: "boolean", Description: "Only the items you hold, in every project: assigned to you and not yet at an end. With --project, those of that project. For a project's long-running agent: its id comes from GET /workspaces/api/agents/me. Not with --assignee or --unassigned."},
 			},
 		},
