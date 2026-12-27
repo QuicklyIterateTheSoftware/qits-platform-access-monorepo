@@ -442,6 +442,9 @@ func (w *workspace) finish(ctx context.Context, state, why string, exit *int, go
 		}
 	}
 	w.away(ctx)
+	if ctx.Err() != nil { // the container may run on, and its background process has to watch it
+		return failure.Failedf("there was no time to stop its container")
+	}
 	a = w.about()
 	a.Ended = why
 	if err := w.keep(a); err != nil {

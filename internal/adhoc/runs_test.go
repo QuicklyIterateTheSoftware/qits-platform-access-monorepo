@@ -462,3 +462,64 @@ func TestDockerThatDoesNotAnswerIsNoEnd(t *testing.T) {
 		})
 	}
 }
+
+// While the workspace gets a new container, the platform has ended the run that
+// was shown. A stop with its command would be refused until the next one runs.
+func TestAStopWhileTheWorkspaceStartsAnew(t *testing.T) {
+	var anew atomic.Bool
+	named := make(chan string, 1)
+	b, p, done := two(t, func(b *bench) {
+		b.cloud.first = func(_ http.ResponseWriter, r *http.Request) bool {
+			if anew.Load() && strings.HasSuffix(r.URL.Path, "agent-two/stop") {
+				select {
+				case named <- r.URL.Query().Get("command"):
+				default:
+				}
+			}
+			return false
+		}
+	})
+	b.cloud.do(func() { b.cloud.agents["agent-one"].Running = false })
+	lock, err := private.Acquire(b.workspace(t, "ws-7", "lease-1").file(".start.lock")) // of who replaces it
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.docker.do(func() { delete(b.docker.boxes, "qits-adhoc-ws-7") })
+	b.inside.mu.Lock()
+	for _, s := range b.inside.open {
+		_ = s.CloseNow()
+	}
+	b.inside.mu.Unlock()
+	eventually(t, "the new start", func() bool { return p.sees("starts anew") })
+	anew.Store(true)
+	p.forget()
+	answersInTheList(t, p, "s")
+	select {
+	case command := <-named:
+		if command != "" {
+			t.Errorf("the stop is for the run that is over: %s", command)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("no stop")
+	}
+	lock.Release()
+	p.types("\x1d")
+	_ = result(t, done)
+}
+
+// Docker has no time left to stop the container: it is not said to have ended,
+// else its background process would no longer watch it.
+func TestAnEndWithoutTheTimeForIt(t *testing.T) {
+	b, p, done := two(t, func(*bench) {})
+	w := b.workspace(t, "ws-7", "lease-1")
+	ctx, stop := context.WithTimeout(t.Context(), 200*time.Millisecond)
+	defer stop()
+	b.docker.mu.Lock()
+	err := w.finish(ctx, stateExited, "its last agent is stopped", nil, false)
+	b.docker.mu.Unlock()
+	if ended := w.about().Ended; err == nil || ended != "" {
+		t.Errorf("%v, ended: %q", err, ended)
+	}
+	p.types("\x1d")
+	_ = result(t, done)
+}

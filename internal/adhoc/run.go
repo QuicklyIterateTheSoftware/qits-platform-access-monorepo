@@ -283,6 +283,7 @@ func (a *agent) loop(ctx context.Context) {
 						at, next, err := c.moved(ctx, w, at, nil)
 						moves <- moved{at, w, next, err == nil}
 					}(c.w, c.at)
+					c.at.Command = "" // the platform has ended that run: a stop is for the next one
 					paint()
 					continue
 				}
