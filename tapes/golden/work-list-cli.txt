@@ -97,9 +97,9 @@
   # work of two projects that one agent holds
   $ qits work list --assigned-to-me
   ID                   ARCHETYPE  STATUS        ASSIGNEE   TITLE                         UPDATED
-  contract-00000001-1  TICKET     IMPLEMENTING  developer  Totals round the wrong way    2026-01-01 00:00:00 UTC
-  contract-00000002-1  TICKET     IMPLEMENTING  developer  Receipts lose their line br…  2026-01-01 00:00:00 UTC
-  contract-00000002-2  TICKET     DONE          developer  Search forgets the last fil…  2026-01-01 00:00:00 UTC
+  contract-00000001-2  TICKET     DONE          developer  Search forgets the last fil…  2026-01-01 00:00:00 UTC
+  contract-00000001-1  TICKET     IMPLEMENTING  developer  Receipts lose their line br…  2026-01-01 00:00:00 UTC
+  contract-00000002-1  TICKET     IMPLEMENTING  developer  Totals round the wrong way    2026-01-01 00:00:00 UTC
 
 ==== $ qits work details --entity 00000000-0000-4000-8000-000000000001 (exit 1)
   # no entity with the given id

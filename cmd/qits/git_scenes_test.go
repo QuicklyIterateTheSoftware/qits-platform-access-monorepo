@@ -425,6 +425,115 @@ var gitScenes = []machineScene{
 			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = held
 		},
 	}},
+	// A branch that was given up is done while it is gone.
+	{name: "worktree finish, a given-up branch", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "created"},
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s) the platform does not hold on ticket/qits-7: "}, // a server without the field
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE"},                    // it is there again
+		{"", "worktree finish qits-7", 1, "HTTP 500"},                                                       // nobody knows whether it is
+		{"", "worktree finish qits-7", 1, "answered without the branches"},
+		{"", "worktree finish qits-7", 1, "HTTP 503"},
+		{"", "worktree finish qits-7", 1, "HTTP 502"},
+		{"", "worktree finish qits-7", 1, "svc: uncommitted changes or untracked files: a"},
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s) the platform does not hold on ticket/qits-7: "}, // the one after
+		{"", "worktree finish qits-7", 1, "qits-7 is IMPLEMENTING"},
+		{"", "worktree finish qits-7", 0, "removed"},
+		{"", "worktree finish qits-7", 0, "none for qits-7"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) {
+			commitIn(m, item+"/svc", "e")
+			giveUp(m, "VERIFIED", pushed, svcHead(m))
+			platformOf(m, "VERIFIED", pushed)
+		},
+		2: func(m *machine.Machine) { giveUp(m, "VERIFIED", pushed, svcHead(m)); onHost(m, svcHead(m)) },
+		3: func(m *machine.Machine) { m.Answers["GET /githost/api/repositories/r-svc/branches"] = "500 {}" },
+		4: func(m *machine.Machine) { m.Answers["GET /githost/api/repositories/r-svc/branches"] = "200 {}" },
+		5: func(m *machine.Machine) { m.Answers["GET /githost/api/projects/qits/repositories"] = "503 {}" },
+		6: func(m *machine.Machine) { m.Answers["GET /projects/api/work/qits-7"] = "502 {}" },
+		7: func(m *machine.Machine) {
+			giveUp(m, "VERIFIED", pushed, svcHead(m))
+			m.Write(item+"/svc/a", "x", 0o644)
+		},
+		8: func(m *machine.Machine) {
+			kept := svcHead(m)
+			commitIn(m, item+"/svc", "f")
+			giveUp(m, "VERIFIED", pushed, kept)
+		},
+		9: func(m *machine.Machine) { giveUp(m, "IMPLEMENTING", pushed, svcHead(m)) },
+		10: func(m *machine.Machine) { // the worktree is behind what was pushed
+			kept := svcHead(m)
+			m.Git(item+"/svc", "reset", "-q", "--hard", "HEAD~1")
+			giveUp(m, "VERIFIED", pushed, kept)
+		},
+	}},
+	{name: "worktree finish, what a given-up branch does not settle", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo svc", 0, "created"},
+		{"", "worktree finish qits-7", 1, "which the clone does not have"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is JOINED in lib (lib-rr-1), not LIVE"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is RELEASED in svc (svc-rr-1), not LIVE"},
+		{"", "worktree finish qits-7", 1, "was never released"},
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s) the platform does not hold"},
+		{"", "worktree finish qits-7", 1, "svc: 1 commit(s) the platform does not hold"},
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { // somebody pushed more from another clone
+			commitIn(m, item+"/svc", "e")
+			giveUp(m, "VERIFIED", pushed, strings.Repeat("0123456789", 4))
+		},
+		2: func(m *machine.Machine) { // another repository
+			giveUp(m, "VERIFIED", pushed+","+delivery("lib", "JOINED", "2026-01-01T00:00:00Z"), svcHead(m))
+		},
+		3: func(m *machine.Machine) { // the svc of before, which has another name now
+			giveUp(m, "VERIFIED", strings.Replace(pushed, `"r-svc"`, `"r-old"`, 1), svcHead(m))
+		},
+		4: func(m *machine.Machine) { // a second branch of the item
+			giveUp(m, "VERIFIED", pushed, svcHead(m))
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"branch":"ticket/qits-7"`, `"branch":"ticket/qits-7-x"`, 1)
+		},
+		5: func(m *machine.Machine) { // pushed again and released, which deleted it
+			giveUp(m, "VERIFIED", withID(delivery("svc", "RELEASED", "2026-01-03T00:00:00Z")), svcHead(m))
+		},
+		6: func(m *machine.Machine) { // a row without a time says nothing
+			giveUp(m, "VERIFIED", "", svcHead(m))
+			m.Answers["GET /projects/api/work/qits-7"] = strings.Replace(m.Answers["GET /projects/api/work/qits-7"], `"at":"2026`, `"at":"x`, 1)
+			onHost(m, svcHead(m))
+		},
+		7: func(m *machine.Machine) { // a withdrawn request does not hold what came after
+			kept := svcHead(m)
+			head := commitIn(m, item+"/svc", "f")
+			giveUp(m, "VERIFIED", withID(delivery("svc", "WITHDRAWN", "2026-01-03T00:00:00Z")), kept)
+			m.Answers["GET /release/api/repositories/svc/release-requests/svc-rr-1/commits"] = `200 {"commits":[{"hash":"` + head + `"}]}`
+		},
+		8: func(m *machine.Machine) { giveUp(m, "DROPPED", "", m.Git(item+"/svc", "rev-parse", "HEAD~1")) },
+		9: func(m *machine.Machine) { giveUp(m, "DROPPED", "", svcHead(m)) },
+	}},
+	// Nobody has a worktree of svc: its branch is the only thing left.
+	{name: "worktree finish, a given-up branch without a worktree", setup: worktrees, look: lookAtItem, steps: []machineStep{
+		{"", "worktree create qits-7 --repo lib", 0, "created"},
+		{"", "worktree finish qits-7", 1, "ticket/qits-7 is PUSHED in svc (), not LIVE"},
+		{"", "worktree finish qits-7", 0, "removed"},
+	}, before: map[int]func(*machine.Machine){
+		1: func(m *machine.Machine) { platformOf(m, "VERIFIED", pushed) },
+		2: func(m *machine.Machine) { giveUp(m, "VERIFIED", pushed, strings.Repeat("0123456789", 4)) },
+	}},
+}
+
+// pushed is the delivery of a branch that no release request ever had. It stays when the branch is deleted.
+var pushed = withID(strings.Replace(delivery("svc", "PUSHED", "2026-01-01T00:00:00Z"), `"svc-rr-1"`, "null", 1))
+
+// withID adds the id of svc at the git host.
+func withID(delivery string) string { return `{"repoId":"r-svc",` + delivery[1:] }
+
+func svcHead(m *machine.Machine) string { return m.Git(item+"/svc", "rev-parse", "HEAD") }
+
+// giveUp says that the item's branch in svc is given up at the commit. The git host has no such branch.
+func giveUp(m *machine.Machine, status, deliveries, commit string) {
+	platformOf(m, status, deliveries)
+	const at = "GET /projects/api/work/qits-7"
+	m.Answers[at] = strings.TrimSuffix(m.Answers[at], "}") + `,"givenUpBranches":[{"repository":"svc","branch":"ticket/qits-7","commit":"` + commit +
+		`","keptRef":"refs/qits/given-up/ticket/qits-7/` + commit + `","reason":"r","by":"dev","at":"2026-01-02T00:00:00Z"}]}`
 }
 
 // onHost puts the branch with the commit on svc at the git host.

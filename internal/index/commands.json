@@ -5308,8 +5308,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"4f6300f4efd41a57d87ae415c61efd56217672a7c373cb7125638be590daa018\"",
-   "madeAt": "2026-12-26T22:56:00Z",
+   "etag": "\"b4d2bdcab0887f88f107d0593bb86fb453551696469621dfd5e0253f013cdd48\"",
+   "madeAt": "2026-12-26T23:43:48Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -7125,6 +7125,87 @@
        "block.blocked",
        "block.blockSource",
        "block.blockReason"
+      ]
+     }
+    },
+    {
+     "command": "work branch give-up",
+     "summary": "Give up one branch of a ticket or an epic: its work is never released. The branch is deleted and its last commit is kept.",
+     "notes": [
+      "Use it for a branch that holds commits nobody wants on main, so that the item can be DONE. Who may: the agent that holds the item, the delivery desk of its project, a person with the admin role.",
+      "--branch is the item's own branch (ticket/<item>) unless you say another one: that name with a suffix. One call gives up the branch in one repository.",
+      "The comment on the item's thread names the kept commit and the two git commands that take the branch back. A branch that is pushed again is open work again.",
+      "Refusals: 400 no reason, or no branch of this item; 403 you may not; 404 an item, a repository or a branch it does not know; 409 a feature or a task, a release request that carries the branch (move or withdraw it first), or a branch that moved in the meantime; 502 the git host did not keep the commit, which the message names; 503 another service does not answer: send the same request again."
+     ],
+     "examples": [
+      "qits work --entity qits-100 branch give-up --repository qits-ci-service --reason 'The other approach was released.'",
+      "qits work --entity qits-100 branch give-up --repository qits-ci-service --branch ticket/qits-100-spike --reason 'Only a trial.' -o json"
+     ],
+     "operationId": "giveUpWorkBranch",
+     "method": "POST",
+     "path": "/projects/api/work/{qualifiedId}/given-up-branches",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk"
+     ],
+     "args": [
+      {
+       "key": "body.branch",
+       "in": "body",
+       "name": "branch",
+       "options": [
+        "--branch"
+       ],
+       "type": "string",
+       "description": "The branch: the item's own (ticket/qits-100), which is the default, or that name with a suffix (ticket/qits-100-fix)."
+      },
+      {
+       "key": "body.reason",
+       "in": "body",
+       "name": "reason",
+       "options": [
+        "--reason"
+       ],
+       "type": "string",
+       "description": "Why the work of the branch is not released. It lands on the item's thread.",
+       "required": true
+      },
+      {
+       "key": "body.repository",
+       "in": "body",
+       "name": "repository",
+       "options": [
+        "--repository"
+       ],
+       "type": "string",
+       "description": "The name of the repository that has the branch, one of the item's project.",
+       "required": true
+      },
+      {
+       "key": "qualifiedId",
+       "in": "path",
+       "name": "qualifiedId",
+       "options": [
+        "--entity"
+       ],
+       "type": "string",
+       "description": "The work item: its qualified id (qits-100) or its id.",
+       "required": true
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "columns": [
+       "givenUp.repository",
+       "givenUp.branch",
+       "givenUp.commit",
+       "givenUp.reason",
+       "givenUp.by",
+       "givenUp.at"
       ]
      }
     },

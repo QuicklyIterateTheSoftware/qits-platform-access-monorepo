@@ -51,6 +51,7 @@ var Commands = []handwritten.Command{
 			Command: "work details",
 			Summary: "One work item: its fields, its description, its comment thread, its children, and what it closes: the items of any project naming it as their supersededBy (dropped as its duplicate, resolved by it, or superseded by it). A DROPPED item shows its outcome beside the status, and its supersededBy as duplicate of, resolved by or superseded by. needs names, one a line, each thing it needs that is not met yet, with where that stands now: an item (qits-1897 at VERIFIED (now REFINED)), a release request (qits-ci-service-rr-12 at FINALIZED (now PENDING)), a branch (qits/qits-ci-service:ticket/qits-12 at LIVE (now JOINED)) or a date. One that can no longer be met says so, and why. needs met names the ones that are.",
 			Notes: []string{
+				"Given-up branches are the ones whose work is never released (`qits work branch give-up`): the git host deleted them and keeps the commit. -o json also has keptRef, the ref to fetch it by.",
 				"The service lists the items an item closes by project, so the command asks each project. When one cannot be read, it says that they are not known.",
 				"-o json prints one object: the item as the service answers it, its comments, its children and supersedes, the items it closes. Control characters are written as escapes.",
 			},

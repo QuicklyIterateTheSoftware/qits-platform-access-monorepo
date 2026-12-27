@@ -23,6 +23,15 @@ type workItem struct {
 	project, repository string // the slug and the name
 	status, assignee    string
 	holder              string // the assignee's id; "" for nobody and for an old name
+	givenUp             []givenUp
+}
+
+// givenUp is one of the item's branches that is never released: the git host
+// deleted it and keeps its last commit. That holds only while the branch is
+// gone, for somebody may push it again.
+type givenUp struct {
+	repository, branch, commit, keptRef string
+	at                                  time.Time
 }
 
 func (t *tree) get(ctx context.Context, app, template string, values ...string) (*answer.Value, error) {
@@ -48,6 +57,13 @@ func (t *tree) workItem(ctx context.Context) (workItem, error) {
 		item.branch = "epic/" + item.id
 	default:
 		return item, failure.Usagef("%s is a %s: only a ticket or an epic has a branch of its own, so take its epic instead.", item.id, safetext.Line(strings.ToLower(kind)))
+	}
+	for _, row := range work.Items("givenUpBranches") {
+		// What cannot be read settles nothing.
+		at, err := time.Parse(time.RFC3339, row.Text("at"))
+		if commit := row.Text("commit"); err == nil && commitHash.MatchString(commit) {
+			item.givenUp = append(item.givenUp, givenUp{row.Text("repository"), row.Text("branch"), commit, row.Text("keptRef"), at})
+		}
 	}
 	return item, nil
 }
@@ -147,6 +163,55 @@ func byTime(deliveries []*answer.Value) []*answer.Value {
 	return slices.SortedStableFunc(slices.Values(deliveries), func(a, b *answer.Value) int { return changed(a).Compare(changed(b)) })
 }
 
+// branchThere says whether the git host has the branch.
+func (t *tree) branchThere(ctx context.Context, repositoryID, branch string) (bool, error) {
+	branches, err := t.get(ctx, "githost", "/githost/api/repositories/{}/branches", repositoryID)
+	if err != nil {
+		return false, err
+	}
+	if !branches.At("branches").IsList() {
+		return false, failure.Failedf("The git host answered without the branches of a repository.")
+	}
+	return slices.ContainsFunc(branches.Items("branches"), func(b *answer.Value) bool { return b.Text("name") == branch }), nil
+}
+
+// settled are the item's own branches that were given up and are still gone,
+// by the git host's id of the repository.
+func (t *tree) settled(ctx context.Context, item workItem, idOf func(string) (string, error)) (map[string]givenUp, error) {
+	settled := map[string]givenUp{}
+	for _, row := range item.givenUp {
+		if row.branch != item.branch {
+			continue // no worktree is on it
+		}
+		id, err := idOf(row.repository)
+		if err != nil {
+			return nil, err
+		}
+		if id == "" {
+			continue
+		}
+		there, err := t.branchThere(ctx, id, row.branch)
+		if err != nil {
+			return nil, err
+		}
+		if !there {
+			settled[id] = row
+		}
+	}
+	return settled, nil
+}
+
+// settles says whether nothing was released of the branch since it was given
+// up. A branch that was pushed again and released is gone too: that release
+// deleted it.
+func (g givenUp) settles(delivery *answer.Value) bool {
+	if slices.Contains([]string{"PUSHED", "WITHDRAWN", "MOVED"}, delivery.Text("step")) {
+		return true
+	}
+	at, err := time.Parse(time.RFC3339, delivery.Text("changedAt"))
+	return err == nil && !at.After(g.at)
+}
+
 func hashes(of *answer.Value) (out []string) {
 	for _, commit := range of.Items("commits") {
 		out = append(out, commit.Text("hash"))
@@ -157,12 +222,8 @@ func hashes(of *answer.Value) (out []string) {
 // unmerged are the commits on the branch at the git host that its main lacks;
 // none when the branch is gone.
 func (t *tree) unmerged(ctx context.Context, repositoryID, branch string) ([]string, error) {
-	branches, err := t.get(ctx, "githost", "/githost/api/repositories/{}/branches", repositoryID)
-	if err != nil {
+	if there, err := t.branchThere(ctx, repositoryID, branch); err != nil || !there {
 		return nil, err
-	}
-	if !slices.ContainsFunc(branches.Items("branches"), func(b *answer.Value) bool { return b.Text("name") == branch }) {
-		return nil, nil
 	}
 	commits, err := answer.Get(ctx, t.Platform, "githost", answer.Path("/githost/api/repositories/{}/commits", repositoryID)+answer.Query("branch", branch))
 	return hashes(commits), err
@@ -203,6 +264,20 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 	if err != nil {
 		return nil, err
 	}
+	var ids map[string]string
+	idOf := func(name string) (_ string, err error) {
+		if ids == nil {
+			if ids, err = t.repositoryIDs(ctx, item.project); err != nil {
+				ids = nil
+				return "", err
+			}
+		}
+		return ids[name], nil
+	}
+	settled, err := t.settled(ctx, item, idOf)
+	if err != nil {
+		return nil, err
+	}
 	deliveries := map[string]*answer.Value{} // the newest of each name
 	// left are withdrawn or moved on: their work may have gone out another
 	// way, so they are done when nothing of the branch is off main.
@@ -222,24 +297,14 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 			continue
 		}
 		deliveries[delivery.Text("repository")] = delivery
+		up, isGivenUp := settled[delivery.Text("repoId")]
 		switch step := delivery.Text("step"); {
-		case dropped || step == "LIVE":
+		case dropped || step == "LIVE" || isGivenUp && up.settles(delivery):
 		case step == "WITHDRAWN" || step == "MOVED":
 			left = append(left, delivery)
 		default:
 			add("%s", notLive(delivery))
 		}
-	}
-
-	var ids map[string]string
-	idOf := func(name string) (_ string, err error) {
-		if ids == nil {
-			if ids, err = t.repositoryIDs(ctx, item.project); err != nil {
-				ids = nil
-				return "", err
-			}
-		}
-		return ids[name], nil
 	}
 
 	for _, repository := range existing {
@@ -280,14 +345,34 @@ func (t *tree) unfinished(ctx context.Context, item workItem, existing []string)
 			continue
 		}
 		delivery := deliveries[repository]
-		held, err := t.held(ctx, item, repository, id, delivery)
-		if err != nil {
-			return nil, err
+		up, isGivenUp := settled[id]
+		var held []string
+		// A request that was withdrawn does not hold what came after the
+		// commit that is kept.
+		if !isGivenUp || dropped || delivery.Text("step") == "LIVE" {
+			if held, err = t.held(ctx, item, repository, id, delivery); err != nil {
+				return nil, err
+			}
+		}
+		known := true // the commit that is kept, in the clone
+		if isGivenUp {
+			var kept []string
+			if kept, known, err = t.upTo(ctx, path, local, up.commit); err != nil {
+				return nil, err
+			}
+			held = append(held, kept...)
 		}
 		if !slices.Contains(held, local[0]) { // the head
 			missing := slices.DeleteFunc(slices.Clone(local), func(commit string) bool { return slices.Contains(held, commit) })
-			add("%s: %d commit(s) the platform does not hold on %s: %s", repository, len(missing), item.branch, summary(shortAll(missing)))
-		} else if !dropped && delivery == nil {
+			more := ""
+			if isGivenUp {
+				more = fmt.Sprintf(". The branch was given up at %s", short(up.commit))
+			}
+			if !known {
+				more += fmt.Sprintf(", which the clone does not have, so nothing can be compared with it: `git -C %s fetch origin %s`, then try again", path, safetext.Line(up.keptRef))
+			}
+			add("%s: %d commit(s) the platform does not hold on %s: %s%s", repository, len(missing), item.branch, summary(shortAll(missing)), more)
+		} else if !dropped && !isGivenUp && delivery == nil {
 			add("%s: %s carries commits and was never released (no release request knows it)", repository, item.branch)
 		}
 	}

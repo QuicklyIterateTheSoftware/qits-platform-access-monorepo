@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 277 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 278 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 374 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 375 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -81,7 +81,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `worktree take` | `GET /workspaces/api/agents/me`; projects, release: item read and assign; branch deliveries | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
 | `worktree create` | projects, release: item read; branch deliveries | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | git worktrees; several calls |
 | `worktree remove` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | local git |
-| `worktree finish` | projects, release, githost: item read; branch deliveries; branch reads; a request's commits | all; also QITS_WORKTREE_COMMANDS | none | - | refusal reasons on stderr; exit depends on the answers | no tool | hand-written | local git compared with item status and deliveries |
+| `worktree finish` | projects, release, githost: item read; branch deliveries; branch reads; a request's commits; for a given-up branch whether it is gone | all; also QITS_WORKTREE_COMMANDS | none | - | refusal reasons on stderr; exit depends on the answers | no tool | hand-written | local git compared with item status and deliveries |
 | `worktree show` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | local git |
 | `worktree drop-artifact` | - | all; also QITS_WORKTREE_COMMANDS | none | - | - | no tool | hand-written | deletes files in a local Maven repository |
 
@@ -154,6 +154,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 | `work status` | `GET /projects/api/work/{qualifiedId}`; `GET /projects/api/work/archetypes`; `POST /projects/api/work/{qualifiedId}/status` | - | json; empty prints a schema built from the legal moves of the item | no | exit 2 when the archetype has no lifecycle (depends on the answer) | write | hand-written | builds the schema from the registry and the item's status, and reads both before each send. Sending alone would be generated |
 | `work block` | `POST /projects/api/work/{qualifiedId}/blocked` | fixed body value blocked=true; `--reason` required here, optional in the spec | none | no | - | write | generated | one operation with a fixed body value |
 | `work unblock` | `POST /projects/api/work/{qualifiedId}/blocked` | fixed body value blocked=false | none | no | - | write | generated | one operation with a fixed body value |
+| `work branch give-up` | `POST /projects/api/work/{qualifiedId}/given-up-branches` | - | none | no | - | write | generated | - |
 | `work delete` | `DELETE /projects/api/work/{qualifiedId}` | - | none | no | text output is a fixed sentence | write | generated | - |
 | `work dispatch` | `POST /projects/api/work/{qualifiedId}/dispatch` | `--mode` is FLOW or PHASE in any case (the service takes any case) | none | no | table: the ENTITY column shows the option, not the answer | write | generated | - |
 | `work comment create` | `POST /projects/api/work/{qualifiedId}/comments` | - | json, schema when empty | no | table: author shown as "`<x>`'s agent" | write | generated | - |
