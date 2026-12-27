@@ -88,7 +88,7 @@ func TestTheSystemTile(t *testing.T) {
 		t.Error("it goes first:", got)
 	}
 	// Without a workspace the key is the harness's.
-	a := &agent{head: head{name: "adhoc-a"}, input: make(chan []byte, 1), record: &record{}}
+	a := &agent{head: head{name: "adhoc-a"}, input: make(chan []byte, 1)}
 	if got := plainText(a.head.render(200, 30)); strings.Contains(got, "F12") {
 		t.Error(got)
 	}

@@ -1,13 +1,11 @@
 package adhoc
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/signal"
-	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -25,7 +23,7 @@ const (
 	leastWidth, leastHeight = 60, 15
 	frameTime               = 8 * time.Millisecond
 	escapeTime              = 25 * time.Millisecond
-	reloadEvery             = time.Minute
+	reloadEvery             = time.Minute     // for the agent that is shown
 	reloadSoon              = 2 * time.Second // after an event: more may follow
 )
 
@@ -34,9 +32,8 @@ type agent struct {
 	call   *handwritten.Call
 	in     *os.File
 	out    *os.File
-	save   func() // keeps the record
-	record *record
-	source source
+	source source // of the agent that is shown
+	keeper keeper // the lists of all agents of its workspace
 
 	head   head
 	screen *screen
@@ -50,8 +47,6 @@ type agent struct {
 	typedAt    time.Time // when the person's last key went to the harness
 
 	width, height int
-	loading       bool
-	again         bool
 	detached      bool
 	signalled     bool                 // one ended the terminal, not the harness
 	restart       *handwritten.Restart // a newer qits, which goes on here
@@ -201,21 +196,15 @@ func (a *agent) loop(ctx context.Context) {
 	defer signal.Stop(resized)
 	// All of this is for the agent that is shown.
 	var (
-		mine      context.Context
-		leave     context.CancelFunc
-		output    <-chan piece
-		loaded    chan lists
-		events    chan event
-		connected chan error
-		following bool
-		moves     = make(chan moved, mostAgents)
-		boards    chan told
+		mine   context.Context
+		leave  context.CancelFunc
+		output <-chan piece
+		moves  = make(chan moved, mostAgents)
+		boards chan told
 	)
 	begin := func() {
 		mine, leave = context.WithCancel(ctx)
 		output, a.input = a.term.pieces(), make(chan []byte, 1024)
-		loaded, events, connected = make(chan lists, 1), make(chan event, 64), make(chan error, 8)
-		following, a.loading, a.again = false, false, false
 		boards, a.asking = make(chan told, 1), false
 		go func(to terminal, input <-chan []byte) {
 			for raw := range input {
@@ -224,7 +213,7 @@ func (a *agent) loop(ctx context.Context) {
 		}(a.term, a.input)
 	}
 	begin()
-	defer func() { leave(); close(a.input) }()
+	defer func() { leave(); a.keeper.leave(); close(a.input) }()
 	// settle follows a choice: the agent before is not shown any more.
 	settle := func() {
 		var to terminal = idle{}
@@ -242,20 +231,9 @@ func (a *agent) loop(ctx context.Context) {
 			a.draw()
 		}
 	}
-	load := func() {
-		if a.loading || a.head.name == noAgent || a.head.pending {
-			a.again = a.loading
-			return
-		}
-		a.loading, a.again = true, false
-		known, shown := slices.Clone(a.record.Requests), a.head.lists.requests
-		go func(from source, ctx context.Context, to chan<- lists) { to <- from.read(ctx, known, shown) }(a.source, mine, loaded)
-	}
-	load()
 	a.crew.look(ctx)
 	a.crew.loadHarnesses(ctx)
 	a.crew.askNewest(ctx)
-	reload := time.NewTimer(reloadEvery)
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	var frame, escape <-chan time.Time
@@ -266,6 +244,7 @@ func (a *agent) loop(ctx context.Context) {
 	}
 	paint()
 	for {
+		a.tend()
 		select {
 		case <-ctx.Done():
 			return
@@ -332,20 +311,15 @@ func (a *agent) loop(ctx context.Context) {
 			close(a.input)
 			a.turn(opened{at: next.at, site: next.w, source: a.source})
 			begin()
-			load()
 			a.crew.look(ctx)
 			paint()
 		case found := <-a.crew.found():
-			a.crew.looking = false
-			before := a.source.pushes
+			a.crew.looking, a.crew.told = false, true
 			a.draw() // a new agent may have its name by now
 			a.gather(found, true)
 			if a.goesOn != "" {
 				a.goOn(ctx)
 				settle()
-			}
-			if !slices.Equal(before, a.source.pushes) {
-				load()
 			}
 			paint()
 		case newest := <-a.crew.newestFound():
@@ -377,7 +351,6 @@ func (a *agent) loop(ctx context.Context) {
 				close(a.input)
 				a.turn(next)
 				begin()
-				load()
 			}
 			a.crew.look(ctx)
 			paint()
@@ -424,31 +397,8 @@ func (a *agent) loop(ctx context.Context) {
 				continue
 			}
 			a.paint()
-		case next := <-loaded:
-			a.loading = false
-			reload.Reset(reloadEvery)
-			a.head.offline = next.err != nil
-			if next.err == nil {
-				a.head.lists, a.head.loaded = next, true
-				a.layBranches()
-				for _, id := range next.joined {
-					a.joined(id)
-				}
-				if !following {
-					following = true
-					go func(from source, ctx context.Context, since time.Time, events chan<- event, connected chan<- error) {
-						from.follow(ctx, since, events, func(err error) {
-							select {
-							case connected <- err:
-							case <-ctx.Done():
-							}
-						})
-					}(a.source, mine, cmp.Or(a.record.Seen, time.Now()), events, connected)
-				}
-			}
-			if a.again {
-				load()
-			}
+		case got := <-a.keeper.answers:
+			a.answered(got)
 			paint()
 		case next := <-boards:
 			if next.key == "" {
@@ -464,23 +414,18 @@ func (a *agent) loop(ctx context.Context) {
 			a.boards[next.key] = next.board
 			a.layBranches()
 			paint()
-		case err := <-connected:
-			a.head.offline = err != nil
-			if err == nil { // the lists may be older than the connection
-				load()
+		case err := <-a.keeper.connected:
+			if one := a.shown(); one != nil {
+				a.head.offline = err != nil
+				if err == nil { // the lists may be older than the connection
+					one.soon = time.Now()
+				}
+				paint()
 			}
-			paint()
-		case e := <-events:
-			a.record.Seen = e.at
-			changed := a.source.changes(e, ids(a.head.lists.work), a.record.Requests)
-			if id := a.source.takesPart(e, ids(a.head.lists.work)); id != "" && a.joined(id) {
-				changed = true
+		case e := <-a.keeper.events:
+			for _, one := range a.keeper.agents {
+				one.hears(e)
 			}
-			if changed {
-				reload.Reset(reloadSoon)
-			}
-		case <-reload.C:
-			load()
 		case <-tick.C:
 			if a.wait != nil {
 				a.draw()
@@ -509,16 +454,6 @@ type moved struct {
 	at      placed
 	from, w *workspace
 	ok      bool
-}
-
-// joined keeps a request that the agent takes part in.
-func (a *agent) joined(id string) bool {
-	if slices.Contains(a.record.Requests, id) {
-		return false
-	}
-	a.record.Requests = append(a.record.Requests, id)
-	a.save()
-	return true
 }
 
 // footHeight is what the box takes below the harness.

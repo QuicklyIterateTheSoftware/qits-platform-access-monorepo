@@ -173,6 +173,9 @@ func (a *agent) open(ctx context.Context, want placed, news string, list bool) {
 		return
 	}
 	w, from, show := c.w, a.source, &pending{title: pendingTitle(want), since: time.Now()}
+	if one := a.keeper.agents[want.ID]; one != nil && one.source.p != nil {
+		from = one.source // its project is known
+	}
 	if want.ID == "" {
 		want.Host = c.at.Host
 	}

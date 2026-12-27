@@ -43,6 +43,7 @@ type crew struct {
 	looks   chan []placed
 	looking bool
 	looked  time.Time
+	told    bool // a look has ended
 
 	opens   chan opened
 	try     int // the newest choice
@@ -381,19 +382,17 @@ func (a *agent) turn(next opened) {
 	}
 	a.source = next.source
 	a.source.id = at.ID
-	if at.Platform {
-		if c.records[at.ID] == nil { // for as long as qits is open
-			c.records[at.ID] = &record{Name: at.Name, Project: a.source.slug, Seen: time.Now()}
-		}
-		a.save, a.record = func() {}, c.records[at.ID]
-	} else {
-		a.save, a.record = c.l.record(at, a.source)
+	a.keeper.enter(c.ctx, at.Workspace)
+	one := a.keeper.agents[at.ID]
+	if one == nil {
+		one = a.keeper.add(c, at, a.source)
 	}
+	one.source, one.soon = a.source, time.Now()
 	if c.w != nil && c.entered != at.Workspace {
 		c.keeps(c.w)
 	}
 	before := a.head
-	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell)}
+	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell), lists: one.lists, loaded: one.loaded}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
@@ -402,6 +401,9 @@ func (a *agent) turn(next opened) {
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)
 	a.gather(c.all, false)
+	if one.loaded {
+		a.layBranches()
+	}
 	if before.pending && before.open != noTile { // the person is about to choose another one
 		a.head.open, a.head.selected = before.open, before.selected
 	} else if next.list && len(c.agents) > 1 {

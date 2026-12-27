@@ -47,7 +47,7 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 		return err
 	}
 	a := &agent{call: call, in: in, out: out, source: from, width: width, height: height, term: idle{},
-		save: func() {}, record: &record{}, head: head{name: noAgent, landing: from.landing}, crew: crew}
+		head: head{name: noAgent, landing: from.landing}, crew: crew}
 	a.gather(all, false)
 	if len(crew.places) == 0 {
 		return failure.Failedf("No agent runs that you can open. `qits agents adhoc new` starts one.")
