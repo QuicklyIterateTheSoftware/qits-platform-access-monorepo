@@ -36,7 +36,7 @@ var Commands = []handwritten.Command{
 		Notes: []string{
 			"The worktrees are the wrapper's, plus one for each repository the item names: its repository field, every repository its branch is already delivered in, and each --repo. A worktree that is already there on the item's branch is reused, so taking an item twice is harmless.",
 			"stdout has one line per step: the assignment, each worktree with its path, and the Maven flags the item's builds take. A worktree that cannot be made is named with the reason and the others are still made.",
-			"Your name is what GET /workspaces/api/agents/me answers, so take is for a project's long-running agent. An item somebody else holds is refused before anything is made, unless --from names them.",
+			"Your name is what GET /workspaces/api/agents/me answers, so take is for a long-running agent or a worker. An item somebody else holds is refused before anything is made, unless --from names them.",
 			"--from takes the item over from its holder. Ask the holder first, unless a person told you to take it. The platform tells them that it is yours now. When the item has gone to somebody else in the meantime, nothing is changed.",
 			"Where the item's branch was given up (`qits work branch give-up`) it makes no worktree and says so; `qits worktree create <item> --repo <repository>` makes one all the same.",
 			"A new branch starts at origin/main, fetched first; a branch that is on origin already is tracked, and a local one is checked out as it is.",
