@@ -167,7 +167,8 @@ func (a *agent) reply(ctx context.Context, t token) {
 		if stop {
 			out.again, out.err = c.l.all.stop(ctx, q.of.ID, q.of.Command)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
-			c.reaches(e, clearing)
+			c.reaches(e, clearing) // Docker may not answer the next question
+			c.clears(e, q.w.byHand(ctx))
 			out.err = q.w.clear(ctx)
 		}
 		if !stop && out.err == nil {

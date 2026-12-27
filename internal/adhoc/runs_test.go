@@ -393,7 +393,7 @@ func TestALockThatIsHeldWhenQitsCloses(t *testing.T) {
 				answersInTheList(t, p, "y")
 				eventually(t, "the deletion", func() bool { there, _ := b.there("agent-two"); return !there })
 				p.types("\x1d")
-				want = "still has something of its workspace: the container qits-adhoc-ws-7, the volumes qits-adhoc-ws-7-files and qits-adhoc-ws-7-home, and the directory /srv/qits/workspaces/ws-7."
+				want = "still has something of its workspace: the container qits-adhoc-ws-7, the volumes qits-adhoc-ws-7-files and qits-adhoc-ws-7-home, and the directory /srv/qits/workspaces/ws-7. When the container is gone, this deletes the directory: docker run --rm "
 			} else {
 				p.types("Q")
 			}

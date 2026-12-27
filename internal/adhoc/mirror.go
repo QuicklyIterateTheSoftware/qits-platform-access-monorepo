@@ -308,6 +308,18 @@ func (w *workspace) directoryByHand(image string) string {
 		workspacefill.Workspaces + " " + image + " -rf /w/" + w.id + " /w/." + w.id + ".part"
 }
 
+// byHand is directoryByHand for a workspace whose files are in a directory, and
+// "" for one with a volume of Docker's own.
+func (w *workspace) byHand(ctx context.Context) string {
+	filler := w.about().Filler
+	if filler == "" {
+		if _, path, err := w.engine.volume(ctx, w.filesVolume()); err != nil || path == "" {
+			return ""
+		}
+	}
+	return w.directoryByHand(filler)
+}
+
 // erase deletes the workspace's directory. The files are root's, and may be on
 // another file system than the person's, so a container does it.
 func (w *workspace) erase(ctx context.Context, image string) error {

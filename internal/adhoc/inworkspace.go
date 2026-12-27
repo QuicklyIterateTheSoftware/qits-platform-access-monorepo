@@ -474,9 +474,8 @@ func (l *local) leftBehind(ctx context.Context, w *workspace) error {
 		return nil
 	}
 	command := "docker volume rm " + w.filesVolume() + " " + w.homeVolume()
-	filler := w.about().Filler
-	if _, path, err := w.engine.volume(ctx, w.filesVolume()); filler != "" || err == nil && path != "" { // the volume only names them
-		command += " && " + w.directoryByHand(filler)
+	if hand := w.byHand(ctx); hand != "" { // the volume only names them
+		command += " && " + hand
 	}
 	return failure.Failedf("Its workspace %s was deleted elsewhere, and this machine still has its files. This deletes them: %s", w.id, command)
 }
