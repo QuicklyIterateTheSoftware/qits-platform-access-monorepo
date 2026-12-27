@@ -9,6 +9,17 @@
   user: Fix the rounding in the invoice totals.
   assistant: Rounded each line before summing; the totals match now.
 
+==== $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1 --limit 1 (exit 0)
+  $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1 --limit 1
+  assistant: Rounded each line before summing; the totals match now.
+  There are older lines (the first 156 of 333 bytes). Add --before 156 to read the part before this one, or --li
+  mit and --bytes for a longer part.
+
+==== $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1 --limit 1 --before 156 (exit 0)
+  $ qits agents transcript 00000000-0000-4000-8000-0000000000a1 00000000-0000-4000-8000-0000000000d1 --limit 1 -
+  -before 156
+  user: Fix the rounding in the invoice totals.
+
 ==== $ qits agents chat 00000000-0000-4000-8000-0000000000a1 (exit 0)
   # a workspace daemon with an agent that has taken turns
   $ qits agents chat 00000000-0000-4000-8000-0000000000a1
