@@ -265,6 +265,27 @@ func TestAFillingWhoseQitsWasKilled(t *testing.T) {
 	}
 }
 
+// A directory that is there for a new workspace is nobody's that qits knows. It
+// is not taken over, and not deleted with the workspace that did not start.
+func TestADirectoryThatQitsDoesNotKnow(t *testing.T) {
+	const work = "/srv/qits/workspaces/ws-7/base/qits/work"
+	b := newBench(t, nobody)
+	b.moved(t)
+	if err := os.MkdirAll(b.host(work), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	w := b.workspace(t, "ws-7", "l1")
+	for _, lease := range []string{"l1", "l2"} {
+		err := b.workspace(t, "ws-7", lease).up(t.Context(), b.call, 0)
+		if err == nil || !strings.Contains(err.Error(), "/srv/qits/workspaces/ws-7 is there already") || !strings.Contains(err.Error(), testImage+" -rf /w/ws-7 ") {
+			t.Error(err)
+		}
+	}
+	if err := w.clear(t.Context()); err != nil || !b.has(work) || b.docker.box(w.name) != nil || len(b.docker.volumes) != 0 {
+		t.Error("it is not qits' to delete", err)
+	}
+}
+
 // The next start after that begins the filling anew.
 func TestAnInterruptedFillingIsDoneAgain(t *testing.T) {
 	b := newBench(t, nobody)

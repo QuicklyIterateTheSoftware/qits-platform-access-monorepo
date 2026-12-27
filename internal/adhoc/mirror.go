@@ -205,19 +205,25 @@ func (w *workspace) prepareFiles(ctx context.Context, call *handwritten.Call, s 
 	if there && path == "" {
 		return nil
 	}
-	if there || w.about().Filled { // the volume may be gone, and the directory still there
+	a := w.about()
+	known := there || a.Filled   // the volume may be gone, and the directory still there
+	if known || a.Filler == "" { // else a filling of before broke off: what it left is ours
 		_, _, err := w.engine.asRoot(ctx, helperLimit, w.name+"-look", s.image, []any{directory("", workspacefill.Directory(w.id), "/files", true)}, "true")
 		switch {
-		case err == nil:
+		case err == nil && known:
 			return w.filled(ctx, s.image, there)
+		case err == nil: // Filler stays empty, so that clear does not delete it either
+			return failure.Failedf("Workspace %s is new on this machine, but %s is there already. qits does not know what is in it, and does not touch it. Nothing was started.\nLook whether somebody still needs it. This deletes it: %s", w.id, workspacefill.Directory(w.id), w.directoryByHand(s.image))
 		case !errors.Is(err, errNoDirectory):
 			return failed(err)
-		case !refill:
+		case known && !refill:
 			return failure.Failedf("The files of workspace %s are no longer on this machine: %s is gone. Work in it that was not pushed is lost, for all agents of the workspace. Nothing was started. You can go on in two ways:\n"+
 				"  - `qits agents adhoc restore <agent> --refill` starts the workspace with new checkouts.\n"+
 				"  - `qits agents adhoc remove <agent> --force` deletes the agent, and the workspace with its last one.", w.id, workspacefill.Directory(w.id))
 		}
-		call.Warn("The files of workspace %s are gone from this machine, so it gets new ones. Work that was not pushed is lost.", w.id)
+		if known {
+			call.Warn("The files of workspace %s are gone from this machine, so it gets new ones. Work that was not pushed is lost.", w.id)
+		}
 	}
 	projects, err := w.engine.mirrored(ctx, w.lease.p)
 	if err != nil {

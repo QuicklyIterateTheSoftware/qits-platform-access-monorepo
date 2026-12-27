@@ -105,6 +105,9 @@ func mountsOf(b *box) (out []map[string]any) {
 // for real, on those of the test. It says what Docker does when one is missing.
 func (d *docker) help(name string, b *box) string {
 	if !d.real {
+		if at := strings.TrimSuffix(name, "-look"); at != name && d.named[at+"-files"] == "" {
+			return "failed to mount local volume: no such file or directory"
+		}
 		return ""
 	}
 	words := []string{}
