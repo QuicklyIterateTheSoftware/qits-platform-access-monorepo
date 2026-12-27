@@ -1,4 +1,4 @@
-guide-hash: 9721c9ac2f5bfc22
+guide-hash: 5cfca5b9d6ed8d39
 # Development guide: workstation
 
 How to develop on the qits platform from your own machine. Inside the platform, run
@@ -97,8 +97,8 @@ on your branch (`qits wait branch <branch> --until live`) or on the item's final
 never on a request id or a fold.
 
 A person or an admin can also talk to the desk directly:
-`qits projects desk prompt --project <project> "<text>"`, then
-`qits projects desk answer --project <project>` for its answer.
+`qits projects desk prompt "<text>"`, then
+`qits projects desk answer` for its answer.
 
 ## Subagents
 

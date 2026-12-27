@@ -10,13 +10,13 @@ A test holds the verdicts and their numbers to the commands `qits` has.
 
 | Verdict | Meaning | Commands |
 |---|---|---|
-| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 278 |
+| generated | One operation. Its options are parameters or body fields, and the JSON passes through. | 282 |
 | hand-written | Needs logic, a local file, a program, a terminal, a secret on stdout, or more than a plain stream. | 91 |
 | hand-written, "until ..." | Generated once the service has the named change. S: a parameter, a name beside an id, or a returned field (0). M: one new combined operation (2). L: more (2). Or its spec only lacks the command (2). | 6 |
 | change S, M, L | Not there yet: generated once the service has the named change. | 10 |
 | planned | Not there yet: will be hand-written. | 2 |
 
-`qits` has 375 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
+`qits` has 379 commands, 12 more are planned, and 17 [left it](#commands-that-leave-qits).
 
 The verdict judges `-o json`. Tables may get plainer. "Table only" marks a change that just keeps a fact in the table.
 
@@ -99,7 +99,7 @@ What follows from generating a command: an unknown name is the service's 404 wit
 | `projects agents list` | `GET /projects/api/projects/{projectId}/agents` | - | none | no | - | read | generated | - |
 | `projects agents prompt` | `POST /projects/api/projects/{projectId}/agents/{name}/prompt` | the positional words are joined with spaces into body text | none | no | - | write | generated | - |
 | `projects agents answer` | `GET /projects/api/projects/{projectId}/agents/{name}/last-answer` | - | none | no | table: fields, then the text | read | generated | - |
-| `projects refinements` | `GET /projects/api/projects/{projectId}/refinements` | - | none | no | - | read | generated | - |
+| `projects refinements` | `GET /projects/api/refinements` | - | none | no | - | read | generated | the rooms of all projects; `project` narrows them |
 | `projects agent-capabilities` | `GET /projects/api/agent-capabilities` | - | none | no | table: models joined in one cell | read | generated | - |
 | `projects reconcile` | `POST /projects/api/projects/{projectId}/reconcile` | - | none | no | - | write | generated | - |
 
@@ -384,8 +384,12 @@ The holder is `--agent`, `--desk` (a slug, name or id), else the one the caller'
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `workspaces list` | `GET /workspaces/api/workspaces` | - | none | no | - | read | generated | `repositoryId` takes a name, `project` narrows it |
+| `workspaces list` | `GET /workspaces/api/workspaces` | - | none | no | - | read | generated | the workspaces of all projects; `project` and `repositoryId`, a name, narrow them |
 | `workspaces show` | `GET /workspaces/api/workspaces/{id}` | - | none | no | - | read | generated | the slot's agents are `agents list --workspace <n>` |
+| `workspaces capacity` | `GET /workspaces/api/capacity` | - | none | no | - | read | generated | - |
+| `workspaces placement-nodes show` | `GET /workspaces/api/placement-nodes` | - | none | no | - | read | generated | - |
+| `workspaces placement-nodes set` | `PUT /workspaces/api/placement-nodes` | - | none | no | - | write | generated | - |
+| `workspaces placement-nodes clear` | `PUT /workspaces/api/placement-nodes` | - | none | no | sends no nodes | write | generated | - |
 | `workspaces active-process` | `GET /workspaces/api/workspaces/{id}/active-process` | - | none | no | - | read | generated | - |
 | `workspaces start` | `POST /workspaces/api/workspaces/{id}/ensure-container` | - | none | no | the text depends on whether a process was started | write | generated | - |
 | `workspaces stop` | `POST /workspaces/api/workspaces/{id}/stop-container` | - | none | no | - | write | generated | - |

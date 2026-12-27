@@ -25,13 +25,13 @@
 >  │   active-process      ▸ The technical process starting a slot's container, if one is live.                │
    │   agents                The workspace slots' container: a harness's sign-in and the plugins on its shared │
    │   attach                Attach this terminal to a command's terminal on a slot's daemon: what you type go │
+   │   capacity              How many more workspaces can start now: qits-system's WORKSPACE leases without pl │
    │   history               One work item's workspaces in every state, newest first: state, branch, opened an │
    │   items                 The work items that have an ACTIVE workspace: the Workspace links on the work pag │
-   │   list                  The ACTIVE workspace slots of one repository, named by --repository: each with it │
+   │   list                  The ACTIVE workspace slots of all projects, or of one with --project or of one re │
    │   log                   Follow a technical process's log, such as a container's start, until the process  │
+   │   placement-nodes       Commands: clear, set, show.                                                       │
    │   recreate              Replace a slot's container with a new one.                                        │
-   │   show                  One workspace slot: its container (and its error), placement and daemon. The stat │
-   │   start                 Bring a slot's container up, or join the start already running.                   │
 .  │ ↑↓ move · ⏎ choose · ␛ back · / search · ⌃R run · q quit                                                  │
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits workspaces
@@ -44,7 +44,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   --project           ▸ (any)                                                                             │
-   │ * --repository                                                                                            │
+   │   --repository          (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (6 more rows like this)
@@ -88,7 +88,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
 >  │   --project           ▸ contract-00000001                                                                 │
-   │ * --repository                                                                                            │
+   │   --repository          (any)                                                                             │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (6 more rows like this)
@@ -103,7 +103,7 @@
 ==== type /--repository
    qits tui · qits.example.test · signed in as jordan
    ┌ workspaces ▸ list ───────────────────────────────────────────────────────────────────────── /--repository ┐
->  │ * --repository        ▸                                                                                   │
+>  │   --repository        ▸ (any)                                                                             │
    │                                                                                                           │
   (8 more rows like this)
 .  │ type to filter · ⏎ choose · ␛ leave the filter                                                            │
@@ -133,7 +133,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
    │   --project             contract-00000001                                                                 │
->  │ * --repository        ▸ contract-frontend                                                                 │
+>  │   --repository        ▸ contract-frontend                                                                 │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (6 more rows like this)
@@ -149,7 +149,7 @@
    qits tui · qits.example.test · signed in as jordan
    ┌ workspaces ▸ list ────────────────────────────────────────────────────────────────────────────────────────┐
    │   --project             contract-00000001                                                                 │
->  │ * --repository        ▸ contract-frontend                                                                 │
+>  │   --repository        ▸ contract-frontend                                                                 │
    │   --output              table                table json                                                   │
    │                                                                                                           │
   (6 more rows like this)
@@ -157,8 +157,8 @@
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘
    $ qits workspaces list --project contract-00000001 --repository contract-frontend
    ┌ output ─────────────────────────────────────────────────────────────────────────────────────────── exit 0 ┐
-   │ WORKSPACE ID  WORKSPACE WORKSPACE ID  WORKSPACE RUNTIME STATUS  WORKSPACE PLACEMENT  WORKSPACE QUEUED AT  │
-   │ 1             ws-contract             RUNNING                   TARGET               -                    │
+   │ WORKSPACE ID  WORKSPACE…   WORKSPACE PR…  WORKSPACE…   WORKSPACE…   WORKSPACE…   WORKSPACE…   WORKSPACE…  │
+   │ 1             ws-contract  contract-qits  invoices     RUNNING      TARGET       -            -           │
    │                                                                                                           │
   (10 more rows like this)
    └───────────────────────────────────────────────────────────────────────────────────────────────────────────┘

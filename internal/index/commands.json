@@ -5308,8 +5308,8 @@
   {
    "service": "projects",
    "specVersion": "0",
-   "etag": "\"b4d2bdcab0887f88f107d0593bb86fb453551696469621dfd5e0253f013cdd48\"",
-   "madeAt": "2026-12-26T23:43:48Z",
+   "etag": "\"721f3ad30e6bfb6698e5a3130d17a6b1b9ca009de3027aadea7d1003e71b2455\"",
+   "madeAt": "2026-12-27T09:03:24Z",
    "groups": {
     "agent-mcp": {
      "summary": "The catalog of MCP servers the platform gives its agents, in qits-projects.",
@@ -5347,7 +5347,7 @@
      ]
     },
     "projects": {
-     "summary": "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists one's refinement rooms, wrapper-closings shows where its VERIFIED tickets' wrapper closings stand, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do."
+     "summary": "The platform's projects: list shows them, delivery shows one's delivery desk, desk talks to one's front desk, agents talks to one's named agents, refinements lists the refinement rooms of all or of one, wrapper-closings shows where its VERIFIED tickets' wrapper closings stand, reconcile reads one's project.yml again and re-asserts its domain, agent-capabilities shows what the agent harnesses can do."
     },
     "projects agents": {
      "summary": "A project's named agents: list shows them, prompt types a turn into one's kept session, answer shows that session's last answer.",
@@ -6519,8 +6519,8 @@
       "-o json prints the service's answer: commandId, sessionId, state, text, at."
      ],
      "examples": [
-      "qits projects agents answer --project qits --name ui-builder",
-      "qits projects agents answer --project qits --name ui-builder -o json"
+      "qits projects agents answer --name ui-builder",
+      "qits projects agents answer --project billing --name ui-builder -o json"
      ],
      "operationId": "getAgentLastAnswer",
      "method": "GET",
@@ -6552,7 +6552,7 @@
        ],
        "type": "string",
        "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "default": "qits",
        "completes": "projects list"
       }
      ],
@@ -6574,8 +6574,8 @@
       "The state is one of STOPPED, STARTING, IDLE, BUSY or FAILED; the desk is listed first."
      ],
      "examples": [
-      "qits projects agents list --project qits",
-      "qits projects agents list --project qits -o json"
+      "qits projects agents list",
+      "qits projects agents list --project billing -o json"
      ],
      "operationId": "listAgents",
      "method": "GET",
@@ -6595,7 +6595,7 @@
        ],
        "type": "string",
        "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "default": "qits",
        "completes": "projects list"
       }
      ],
@@ -6622,8 +6622,8 @@
       "-o json prints the service's answer: commandId, state, delivered, queued, position."
      ],
      "examples": [
-      "qits projects agents prompt --project qits --name ui-builder Pitch a calmer header.",
-      "qits projects agents prompt --project qits --name ui-builder -o json Mock the empty state."
+      "qits projects agents prompt --name ui-builder Pitch a calmer header.",
+      "qits projects agents prompt --project billing --name ui-builder -o json Mock the empty state."
      ],
      "operationId": "promptAgent",
      "method": "POST",
@@ -6665,7 +6665,7 @@
        ],
        "type": "string",
        "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "default": "qits",
        "completes": "projects list"
       }
      ],
@@ -6736,8 +6736,8 @@
       "-o json prints the service's answer: commandId, sessionId, state, text, at."
      ],
      "examples": [
-      "qits projects desk answer --project qits",
-      "qits projects desk answer --project qits -o json"
+      "qits projects desk answer",
+      "qits projects desk answer -o json"
      ],
      "operationId": "getFrontDeskLastAnswer",
      "method": "GET",
@@ -6757,7 +6757,7 @@
        ],
        "type": "string",
        "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "default": "qits",
        "completes": "projects list"
       }
      ],
@@ -6783,9 +6783,9 @@
       "-o json prints the service's answer: commandId, state, delivered, queued, position."
      ],
      "examples": [
-      "qits projects desk prompt --project qits What is in flight right now?",
-      "qits projects desk prompt --project qits -o json Summarise the open release requests",
-      "qits projects desk prompt --project qits Run one pass of the delivery loop."
+      "qits projects desk prompt What is in flight right now?",
+      "qits projects desk prompt -o json Summarise the open release requests",
+      "qits projects desk prompt Run one pass of the delivery loop."
      ],
      "operationId": "promptFrontDesk",
      "method": "POST",
@@ -6815,7 +6815,7 @@
        ],
        "type": "string",
        "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "default": "qits",
        "completes": "projects list"
       }
      ],
@@ -6843,9 +6843,9 @@
       "The table shows how many lines a message collected; -o json has each one."
      ],
      "examples": [
-      "qits projects desk triggers --project qits",
-      "qits projects desk triggers --project qits --limit 50",
-      "qits projects desk triggers --project qits -o json"
+      "qits projects desk triggers",
+      "qits projects desk triggers --limit 50",
+      "qits projects desk triggers -o json"
      ],
      "operationId": "listDeskTriggerMessages",
      "method": "GET",
@@ -6879,7 +6879,7 @@
        ],
        "type": "string",
        "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "default": "qits",
        "completes": "projects list"
       }
      ],
@@ -6970,17 +6970,18 @@
     },
     {
      "command": "projects refinements",
-     "summary": "List a project's open refinement rooms, as the Refinement page does: the work item, its label and the room's status.",
+     "summary": "List the open refinement rooms of all projects, or of one with --project: the work item, its project, its label and the room's status.",
      "notes": [
       "`qits work --entity <item> refinement` acts on one room."
      ],
      "examples": [
+      "qits projects refinements",
       "qits projects refinements --project qits",
       "qits projects refinements --project qits -o json"
      ],
-     "operationId": "listProjectRefinements",
+     "operationId": "listRefinements",
      "method": "GET",
-     "path": "/projects/api/projects/{projectId}/refinements",
+     "path": "/projects/api/refinements",
      "roles": [
       "qits:admin",
       "qits:admin-agent",
@@ -6989,15 +6990,14 @@
      ],
      "args": [
       {
-       "key": "projectId",
-       "in": "path",
-       "name": "projectId",
+       "key": "project",
+       "in": "query",
+       "name": "project",
        "options": [
         "--project"
        ],
        "type": "string",
-       "description": "The project: its slug, its name or its id.",
-       "required": true,
+       "description": "Only the rooms of this project: its slug, its name or its id.",
        "completes": "projects list"
       }
      ],
@@ -7006,6 +7006,7 @@
       "rows": "refinements",
       "columns": [
        "qualifiedId",
+       "projectSlug",
        "label",
        "runtimeStatus",
        "runtimeError"
@@ -9791,8 +9792,8 @@
   {
    "service": "release",
    "specVersion": "planned",
-   "etag": "\"bb50849fec29497addd941ff9b89bd0ee9b61fc453aa932023e4c20b4c25f10b\"",
-   "madeAt": "2026-12-26T12:00:22Z",
+   "etag": "\"44853dc3e833d5bc0ed38f3d987c79ac7e223ac336284f5cf66519dc8be8f995\"",
+   "madeAt": "2026-12-27T09:03:24Z",
    "groups": {
     "parity": {
      "summary": "CLI/landing feature parity: the operations one of the two mirrored apps (qits-platform-access-monorepo and qits-landing-app) makes and the other does not.",
@@ -9811,7 +9812,7 @@
       "When one branch alone holds a shared request back (it conflicts, its check is red, it is not ready), move it with `move`: do not force-push it back to main, and do not hold the others. An agent whose own branch blocks a shared request moves it itself.",
       "`withdraw` is only for a request that must not ship: the change is wrong, or nobody wants it any more. WITHDRAWN is final.",
       "decline is not withdraw. A declined request goes REJECTED and comes back with the next push to one of its branches.",
-      "A release request carries a list of approval requirements, each naming the roles that may satisfy it: person, agent (an agent of the request's own project) or agent@<project slug>. -o json has them, with whether each is satisfied and by whom."
+      "A release request carries a list of approval requirements, each naming the roles that may satisfy it: person, agent (an agent of the request's own project, or one without a project claim whose branch the request carries) or agent@<project slug>. -o json has them, with whether each is satisfied and by whom."
      ]
     },
     "release-request comments": {
@@ -10093,7 +10094,7 @@
       "The approval is given at one fold, the request's merged sha. With --kind sha, the default, it holds for that fold only: a push that folds the request again leaves it behind, and the new fold needs an approval of its own. With --kind request it carries to every later fold of the same request, for the requirements and the changed paths it was given on; a new one asks again. The build and every other gate still run again on each fold. It prints the request that came back; -o json has its approval requirements.",
       "Give --sha to approve exactly the fold you read. Without it the approval is for whatever fold the request is on when it arrives.",
       "--kind request approves later folds too: a later join, dependency bump or automation commit releases on it without anybody reading that fold, unless it adds a requirement, or a path to one, that you did not approve, or changes a file under .config/qits/ again. Give it only when that is what you mean.",
-      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project>, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each open requirement and the roles it admits.",
+      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project> (without a project claim: agent, on a request that carries a branch in its git_refs), including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each open requirement and the roles it admits.",
       "HTTP 409 means the request is on another fold than the one sent (the message names the one it is on now), has no fold, has concluded or is being released, every requirement at the fold is already satisfied, or its requirements were read again and hold more than before. Read it again and judge the fold it is on."
      ],
      "examples": [
@@ -11117,7 +11118,7 @@
       "A decline holds for the fold it names only; there is no --kind. The request goes REJECTED and comes back by itself when one of its branches gets a new push, which makes a new fold to judge. It is not withdraw: WITHDRAWN is final. It prints the request that came back; -o json has its approval requirements.",
       "Give --sha to decline exactly the fold you read. Without it the decision is for whatever fold the request is on when it arrives.",
       "To stop a request for good, use `withdraw` instead.",
-      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project>, including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each requirement it concerns and the roles it admits.",
+      "A person holding qits:admin may satisfy a requirement that admits person. An agent may satisfy a requirement that admits agent or agent@<its project> (without a project claim: agent, on a request that carries a branch in its git_refs), including one on the very request it asked for, unless that requirement excludes the request's own authors. Asserted identity headers, service clients and qits:system are refused (HTTP 403) either way; the message names each requirement it concerns and the roles it admits.",
       "HTTP 409 means the request is on another fold than the one sent (the message names the one it is on now), has no fold, has concluded or is being released, or its fold has no approval requirement at all. Read it again and judge the fold it is on."
      ],
      "examples": [
@@ -11638,7 +11639,7 @@
         "--agent"
        ],
        "type": "string",
-       "description": "Only the requests this agent takes part in: it opened or joined them, or added a branch. The agent's id at qits-workspaces, or the name of one of the project's long-running agents. An agent that takes part in none, or that nobody knows, has an empty list. Not with last."
+       "description": "Only the requests this agent takes part in: it opened or joined them, or added a branch. The agent's id at qits-workspaces, or the name of a long-running agent, of any project. An agent that takes part in none, or that nobody knows, has an empty list. Not with last."
       },
       {
        "key": "last",
@@ -15952,14 +15953,14 @@
   {
    "service": "workspaces",
    "specVersion": "0",
-   "etag": "\"10c743f867a60c301c0b6d0e99cb246b0a459f404864017597d300a027e7e4c7\"",
-   "madeAt": "2026-12-26T12:00:22Z",
+   "etag": "\"538bd9614b1363c84d12d19408406fbf329377f4e65bcdd5fcef1604453f4dff\"",
+   "madeAt": "2026-12-27T09:03:24Z",
    "groups": {
     "agents": {
      "summary": "The platform's agents: list them, show one, prompt, interrupt, stop or restart it, read its sessions, its chat and its worktree, attach to its terminal, keep its prompt draft, and discard it.",
      "notes": [
       "An agent is named by the work item it works on (qits-123), or by its own id, which `qits agents list` shows. A work item means its one ACTIVE agent; none is refused (exit 1).",
-      "The reads are open to every credential, qits:agent included; but qits:agent and every desk but the platform's delivery desk read sessions and transcripts only of their own project. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; discard and draft save|discard need qits:admin, qits:admin-agent, qits:desk-admin or qits:desk. A refused credential is HTTP 403 by design.",
+      "The reads are open to every credential, qits:agent included; but an agent whose token names a project, and every desk but the platform's delivery desk, read sessions and transcripts only of their own project. prompt, interrupt, stop and restart need qits:admin, qits:admin-agent, qits:desk-admin, qits:desk (within its own project) or qits:system; discard and draft save|discard need qits:admin, qits:admin-agent, qits:desk-admin or qits:desk. A refused credential is HTTP 403 by design.",
       "chat, attach and files go through the agent proxy to the daemon of the slot the agent is placed in now, so none of them takes the slot. qits:agent reaches only its own agent there."
      ]
     },
@@ -16566,7 +16567,7 @@
      "summary": "The agent's harness sessions, oldest first: a removed agent's too. Each with when it started and ended, its messages and its subagents.",
      "notes": [
       "`qits agents transcript <agent> <session>` reads one of them.",
-      "qits:admin, qits:admin-agent, qits:system and the platform's delivery desk read any agent's; qits:agent and every other desk only those of their own project (else HTTP 403)."
+      "qits:admin, qits:admin-agent, qits:system, the platform's delivery desk and an agent whose token names no project read any agent's; every other agent and desk only those of their own project (else HTTP 403)."
      ],
      "examples": [
       "qits agents sessions 00000000-0000-4000-8000-0000000000a1"
@@ -16852,7 +16853,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read and is of the project. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), of any project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -17119,7 +17120,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read and is of the project. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), of any project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -17235,7 +17236,7 @@
         "--work"
        ],
        "type": "string",
-       "description": "The work item the wait is for (qits-123, or its id), one of the holder's project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read and is of the project. A desk's wait takes none."
+       "description": "The work item the wait is for (qits-123, or its id), of any project. A project's long-running agent holds every wait for one, an EPIC or a TICKET. Its default is `workItem`, or the <id> of a `branch` ticket/<id> or epic/<id>. Another agent may name one; its default is the work item the wait is on, or the <id> of its branch, when that item can be read. A desk's wait takes none."
       }
      ],
      "bodyType": "application/json",
@@ -17494,6 +17495,43 @@
      }
     },
     {
+     "command": "workspaces capacity",
+     "summary": "How many more workspaces can start now: qits-system's WORKSPACE leases without placement nodes, else on each placement node as many containers as its free memory holds.",
+     "notes": [
+      "A node's free memory is its available memory less what the containers there may still take up to their limits. A node away, without Docker or not known to nodes-control can take none, and says why.",
+      "When qits-system cannot be asked while placement nodes are listed, its targets count as none and the row qits-system says why; without placement nodes the call fails (HTTP 503).",
+      "Any credential may read it, qits:agent included."
+     ],
+     "examples": [
+      "qits workspaces capacity"
+     ],
+     "operationId": "getWorkspaceCapacity",
+     "method": "GET",
+     "path": "/workspaces/api/capacity",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "targets",
+      "columns": [
+       "name",
+       "home",
+       "held",
+       "grantable",
+       "freeMb",
+       "partitionMb",
+       "releaseReserveMb",
+       "detail"
+      ]
+     }
+    },
+    {
      "command": "workspaces history",
      "summary": "One work item's workspaces in every state, newest first: state, branch, opened and closed.",
      "notes": [
@@ -17568,11 +17606,13 @@
     },
     {
      "command": "workspaces list",
-     "summary": "The ACTIVE workspace slots of one repository, named by --repository: each with its container and placement. The project's Workspaces page.",
+     "summary": "The ACTIVE workspace slots of all projects, or of one with --project or of one repository with --repository: each with its container and placement.",
      "notes": [
       "Any credential may read it, qits:agent included."
      ],
      "examples": [
+      "qits workspaces list",
+      "qits workspaces list --project qits",
       "qits workspaces list --repository qits-qits",
       "qits workspaces list --project qits --repository qits-ci-service"
      ],
@@ -17594,7 +17634,7 @@
         "--project"
        ],
        "type": "string",
-       "description": "The project of the repository: its slug (qits) or name. Needed only when two projects have a repository of that name.",
+       "description": "Only the workspaces of this project: its slug (qits) or name. With a repository it is needed only when two projects have one of that name.",
        "completes": "projects list"
       },
       {
@@ -17605,8 +17645,7 @@
         "--repository"
        ],
        "type": "string",
-       "description": "The repository: its name. Of two projects' repositories with one name, name the project too.",
-       "required": true,
+       "description": "Only the workspaces of this repository: its name. Of two projects' repositories with one name, name the project too. Left out: those of every repository.",
        "completes": "repositories list"
       }
      ],
@@ -17616,9 +17655,124 @@
       "columns": [
        "workspace.id",
        "workspace.workspaceId",
+       "workspace.projectSlug",
+       "workspace.repository",
        "workspace.runtimeStatus",
        "workspace.placement",
+       "workspace.node",
        "workspace.queuedAt"
+      ]
+     }
+    },
+    {
+     "command": "workspaces placement-nodes clear",
+     "summary": "Empty the list of placement nodes: every new workspace gets a lease of qits-system again. Workspaces placed on a node stay there until their placement is given up or they end.",
+     "notes": [
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk)."
+     ],
+     "examples": [
+      "qits workspaces placement-nodes clear"
+     ],
+     "operationId": "putPlacementNodes",
+     "method": "PUT",
+     "path": "/workspaces/api/placement-nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "nodes",
+      "columns": [
+       "position",
+       "name",
+       "addedAt",
+       "addedBy"
+      ]
+     }
+    },
+    {
+     "command": "workspaces placement-nodes set",
+     "summary": "Set the nodes new workspace containers are placed on through nodes-control, in the order they are tried, or * for every node.",
+     "notes": [
+      "The names are those of `qits nodes list`. A name nodes-control does not know is refused (HTTP 400).",
+      "`qits workspaces placement-nodes clear` empties the list: the way back to leases.",
+      "It needs qits:admin, qits:admin-agent or qits:desk-admin (the platform's delivery desk). qits:agent alone is refused (HTTP 403) by design."
+     ],
+     "examples": [
+      "qits workspaces placement-nodes set ws-proof",
+      "qits workspaces placement-nodes set ws-proof,ubuntu-16gb-fsn1-1",
+      "qits workspaces placement-nodes set '*'"
+     ],
+     "operationId": "putPlacementNodes",
+     "method": "PUT",
+     "path": "/workspaces/api/placement-nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "args": [
+      {
+       "key": "body.nodes",
+       "in": "body",
+       "name": "nodes",
+       "position": 1,
+       "type": "array",
+       "items": "string",
+       "description": "The nodes new workspace placements go to, by their targets' names, in the order they are tried; or * alone for every node. Empty or left out sends every new placement back to leases.",
+       "required": true,
+       "label": "nodes",
+       "completes": "nodes list"
+      }
+     ],
+     "bodyType": "application/json",
+     "bodyRequired": true,
+     "answerType": "application/json",
+     "output": {
+      "rows": "nodes",
+      "columns": [
+       "position",
+       "name",
+       "addedAt",
+       "addedBy"
+      ]
+     }
+    },
+    {
+     "command": "workspaces placement-nodes show",
+     "summary": "The nodes new workspace containers are placed on through nodes-control, in the order they are tried. Empty: every new workspace gets a lease of qits-system.",
+     "notes": [
+      "Workspaces placed on a node before stay there until their placement is given up or they end, whatever the list says now.",
+      "Any credential may read it, qits:agent included."
+     ],
+     "examples": [
+      "qits workspaces placement-nodes show"
+     ],
+     "operationId": "listPlacementNodes",
+     "method": "GET",
+     "path": "/workspaces/api/placement-nodes",
+     "roles": [
+      "qits:admin",
+      "qits:admin-agent",
+      "qits:agent",
+      "qits:desk",
+      "qits:desk-admin",
+      "qits:system"
+     ],
+     "answerType": "application/json",
+     "output": {
+      "rows": "nodes",
+      "columns": [
+       "position",
+       "name",
+       "addedAt",
+       "addedBy"
       ]
      }
     },
@@ -17709,6 +17863,8 @@
        "workspace.runtimeError",
        "workspace.agentConfigurationError",
        "workspace.placement",
+       "workspace.home",
+       "workspace.node",
        "workspace.queuedAt",
        "workspace.recreateRequestedAt",
        "workspace.agentActivity",
@@ -17725,6 +17881,7 @@
      "notes": [
       "Start on a slot's page.",
       "`qits workspaces log <process id>` follows the start.",
+      "It answers after 10 seconds at the latest, also while the workspace is still starting. The reason of a later refusal is in the workspace's runtimeError.",
       "It needs qits:admin, qits:admin-agent or qits:desk-admin (the delivery desk, within its own project), which a person's token or the desk's carries. qits:agent alone is refused (HTTP 403) by design.",
       "A slot on a target that is not available is refused: HTTP 409."
      ],

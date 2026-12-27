@@ -1,14 +1,14 @@
-==== $ qits projects desk prompt --project 00000000-0000-4000-8000-000000000001 What is ready for dev? (exit 0)
+==== $ qits projects desk prompt What is ready for dev? (exit 0)
   # a project whose front desk is running
-  $ qits projects desk prompt --project 00000000-0000-4000-8000-000000000001 What is ready for dev?
+  $ qits projects desk prompt What is ready for dev?
   delivered  no
   queued     yes
   position   -
   state      IDLE
   commandId  desk-command-1
 
-==== $ qits projects desk answer --project 00000000-0000-4000-8000-000000000001 (exit 0)
-  $ qits projects desk answer --project 00000000-0000-4000-8000-000000000001
+==== $ qits projects desk answer (exit 0)
+  $ qits projects desk answer
   at         2026-01-01 00:00:00 UTC
   state      IDLE
   commandId  desk-command-1
@@ -16,30 +16,34 @@
 
   Two tickets are ready for dev.
 
-==== $ qits projects desk triggers --project 00000000-0000-4000-8000-000000000001 (exit 0)
+==== $ qits projects desk triggers (exit 0)
   # a project whose desk received a trigger message
+  $ qits projects desk triggers
+  OPENED AT                STATE      EVENTS  ATTEMPTS  ACCEPTED AT              CONFIRMED AT  ISSUE
+  2026-01-01 00:00:00 UTC  DELIVERED  2       1         2026-01-01 00:00:00 UTC  -             -
+
+==== $ qits projects desk triggers --project 00000000-0000-4000-8000-000000000001 (exit 0)
   $ qits projects desk triggers --project 00000000-0000-4000-8000-000000000001
   OPENED AT                STATE      EVENTS  ATTEMPTS  ACCEPTED AT              CONFIRMED AT  ISSUE
   2026-01-01 00:00:00 UTC  DELIVERED  2       1         2026-01-01 00:00:00 UTC  -             -
 
-==== $ qits projects agents list --project 00000000-0000-4000-8000-000000000001 (exit 0)
+==== $ qits projects agents list (exit 0)
   # a project whose named agent is running
-  $ qits projects agents list --project 00000000-0000-4000-8000-000000000001
+  $ qits projects agents list
   NAME        SURFACE             STATE  SESSION ID            COMMAND ID
   desk        project.work        IDLE   desk-session-1        desk-command-1
   ui-builder  project.ui-builder  IDLE   ui-builder-session-1  ui-builder-command-1
 
-==== $ qits projects agents prompt --project 00000000-0000-4000-8000-000000000001 --name ui-builder Pitch a calmer header. (exit 0)
-  $ qits projects agents prompt --project 00000000-0000-4000-8000-000000000001 --name ui-builder Pitch a calmer
-  header.
+==== $ qits projects agents prompt --name ui-builder Pitch a calmer header. (exit 0)
+  $ qits projects agents prompt --name ui-builder Pitch a calmer header.
   delivered  no
   queued     yes
   position   -
   state      IDLE
   commandId  ui-builder-command-1
 
-==== $ qits projects agents answer --project 00000000-0000-4000-8000-000000000001 --name ui-builder (exit 0)
-  $ qits projects agents answer --project 00000000-0000-4000-8000-000000000001 --name ui-builder
+==== $ qits projects agents answer --name ui-builder (exit 0)
+  $ qits projects agents answer --name ui-builder
   at         2026-01-01 00:00:00 UTC
   state      IDLE
   commandId  ui-builder-command-1

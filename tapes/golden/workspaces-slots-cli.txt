@@ -1,8 +1,15 @@
+==== $ qits workspaces list (exit 0)
+  # workspaces of two projects
+  $ qits workspaces list
+  WORKSPACE ID  WORKSPACE WO…  WORKSPACE PROJ…  WORKSPACE REPO…  WORKSPACE…  WORKSPACE…  WORKSPACE…  WORKSPACE…
+  1             ws-contract    contract-qits    contract-qits    STOPPED     TARGET      -           -
+  2             ws-contract-2  contract-second  contract-second  STOPPED     TARGET      -           -
+
 ==== $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013 (exit 0)
   # a project with workspace slots hosting agents
   $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013
-  WORKSPACE ID  WORKSPACE WORKSPACE ID  WORKSPACE RUNTIME STATUS  WORKSPACE PLACEMENT  WORKSPACE QUEUED AT
-  1             ws-contract             RUNNING                   TARGET               -
+  WORKSPACE ID  WORKSPACE…   WORKSPACE PR…  WORKSPACE R…  WORKSPACE R…  WORKSPACE P…  WORKSPACE N…  WORKSPACE Q…
+  1             ws-contract  contract-qits  invoices      RUNNING       TARGET        -             -
 
 ==== $ qits workspaces show 1 (exit 0)
   # a workspace slot hosting agents
@@ -13,6 +20,8 @@
   workspace.runtimeError             -
   workspace.agentConfigurationError  -
   workspace.placement                TARGET
+  workspace.home                     -
+  workspace.node                     -
   workspace.queuedAt                 -
   workspace.recreateRequestedAt      -
   workspace.agentActivity            -
@@ -28,4 +37,28 @@
   container  Creating the container.
   == container: SUCCEEDED
   == done: SUCCEEDED
+
+==== $ qits workspaces placement-nodes show (exit 0)
+  # two placement nodes
+  $ qits workspaces placement-nodes show
+  POSITION  NAME  ADDED AT                 ADDED BY
+  1         lab   2026-01-01 00:00:00 UTC  test
+  2         nas   2026-01-01 00:00:00 UTC  test
+
+==== $ qits workspaces placement-nodes set ws-proof (exit 0)
+  $ qits workspaces placement-nodes set ws-proof
+  POSITION  NAME  ADDED AT                 ADDED BY
+  1         nas   2026-01-01 00:00:00 UTC  test
+
+==== $ qits workspaces placement-nodes clear (exit 0)
+  $ qits workspaces placement-nodes clear
+  Nothing to show.
+
+==== $ qits workspaces capacity (exit 0)
+  # workspace capacity on a placement node and lease targets
+  $ qits workspaces capacity
+  NAME  HOME   HELD  GRANTABLE  FREE MB  PARTITION MB  RELEASE RESERVE MB  DETAIL
+  lab   lease  1     2          -        -             -                   not used for new workspaces while pl…
+  full  lease  1     0          -        -             -                   not used for new workspaces while pl…
+  nas   node   2     1          11264    9216          1024                its partition is 9216 MiB: memoryMax…
 

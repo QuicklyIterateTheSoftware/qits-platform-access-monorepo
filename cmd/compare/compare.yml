@@ -964,7 +964,9 @@ live:
   - userflows trace --consumer qits-landing-app --interaction transition-work-status
   - projects delivery --project qits
   - projects desk triggers --project qits --limit 3
+  - projects refinements
   - projects refinements --project qits
+  - workspaces list
   - workspaces list --project qits --repository qits-qits
   - workspaces show {workspace}
   - agents list --project qits

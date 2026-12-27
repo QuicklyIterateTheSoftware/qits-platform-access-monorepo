@@ -28,7 +28,7 @@
    │   desk                  A project's front desk: prompt types a turn into its kept front desk session, ans │
    │   list                  List the projects: slug, name and id.                                             │
    │   reconcile             Reconcile a project's own configuration: read its wrapper's .config/qits/project. │
-   │   refinements           List a project's open refinement rooms, as the Refinement page does: the work ite │
+   │   refinements           List the open refinement rooms of all projects, or of one with --project: the wor │
    │   wrapper-closings      Show where each VERIFIED ticket's wrapper closing stands, by ticket number: what  │
    │                                                                                                           │
    │                                                                                                           │

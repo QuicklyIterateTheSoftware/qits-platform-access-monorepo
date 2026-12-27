@@ -1,3 +1,5 @@
+state workspaces of two projects
+$ qits workspaces list
 state a project with workspace slots hosting agents
 $ qits workspaces list --repository 00000000-0000-4000-8000-000000000013
 state a workspace slot hosting agents
@@ -8,3 +10,9 @@ send {"kind": "segment-open", "segment": "container"}
 send {"kind": "line", "segment": "container", "line": "Creating the container."}
 send {"kind": "segment-settled", "segment": "container", "status": "SUCCEEDED"}
 send {"kind": "done", "status": "SUCCEEDED"}
+state two placement nodes
+$ qits workspaces placement-nodes show
+$ qits workspaces placement-nodes set ws-proof
+$ qits workspaces placement-nodes clear
+state workspace capacity on a placement node and lease targets
+$ qits workspaces capacity
