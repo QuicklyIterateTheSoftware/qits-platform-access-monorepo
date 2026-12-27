@@ -1,4 +1,4 @@
-guide-hash: ebaa6ab7aff6990f
+guide-hash: f38a9a2a78c140f1
 # Development guide: workstation
 
 How to develop on the qits platform from your own machine. Inside the platform, run
@@ -89,7 +89,7 @@ A Go service that uses Postgres uses sqlc on pgx. No ORM.
 
 ## Ask the delivery desk
 
-Each project has a delivery desk, an agent that keeps its work moving. To ask it for
+One delivery desk, an agent, keeps the work of all projects moving. To ask it for
 something (an approval, an action your credential cannot do, a decision), comment on the work
 item with a comment that starts with `@desk` and says exactly what you need. This works from a
 workstation too, for example from your own Claude Code session. Then wait for the outcome
