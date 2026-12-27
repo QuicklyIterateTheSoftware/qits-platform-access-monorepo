@@ -101,6 +101,16 @@ func TestTheListIsOlderThanTheTerminal(t *testing.T) {
 	}
 }
 
+// seesRunning says that the list shows the agent as one that runs. It may have
+// shown it as stopped before, until the look that opening it began had ended.
+func (p *person) seesRunning(name string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	all := p.seen.String()
+	_, row, shown := strings.Cut(all[strings.LastIndex(all, "stopped")+1:], name)
+	return shown && strings.Contains(row, "waits for you")
+}
+
 // The stop arrives only after another terminal has started the agent again. That
 // run goes on, and nothing failed. An older service still stops it.
 func TestALateStopDoesNotEndTheNextRun(t *testing.T) {
@@ -119,7 +129,7 @@ func TestALateStopDoesNotEndTheNextRun(t *testing.T) {
 						b.cloud.do(func() { b.cloud.agents["agent-one"].Running = true })
 						p.forget()
 						p.types("\x1bOR")
-						eventually(t, "the other one", func() bool { return p.sees("adhoc-one") && !p.sees("stopped") })
+						eventually(t, "the other one", func() bool { return p.seesRunning("adhoc-one") })
 						p.types("\x1b")
 						time.Sleep(50 * time.Millisecond) // else both keys are one
 						p.types("Q")
