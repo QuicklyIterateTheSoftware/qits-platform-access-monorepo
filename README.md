@@ -81,6 +81,10 @@ token (`qits:agent`) reads much and writes little: a 403 is then the right answe
 `qits worktree finish` counts them as done. `qits worktree take` makes no worktree for such a branch;
 `qits worktree create qits-123 --repo qits-ci-service` does. A branch that is pushed again is open work again.
 
+**An item of another project:** in a container with the checkouts of several projects, `qits worktree take nodes-33`
+makes the worktrees from the checkout of the project `nodes`, beside that of `QITS_WORKTREE_CHECKOUT`. Without that
+checkout it refuses and changes nothing.
+
 - **For people** the answer is a table or a list of fields. A terminal gets a table cut to its width: long
   texts first, then the end of the times. Columns that find no room are named below it. A pipe gets all.
 - **For scripts** `-o json` prints the service's answer.

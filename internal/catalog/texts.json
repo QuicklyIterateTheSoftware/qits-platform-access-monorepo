@@ -40,7 +40,7 @@
    "  qits worktree show qits-123",
    "  qits worktree finish qits-123",
    "",
-   "- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>.",
+   "- The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. Without --checkout, an item of another project takes that project's checkout beside it, <checkout parent>/<project>.",
    "- qits work update and qits work status never touch a worktree: these commands are the only ones that do."
   ]
  },
