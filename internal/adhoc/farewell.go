@@ -10,6 +10,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/answer"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/safetext"
 )
 
@@ -72,7 +73,7 @@ func (a *agent) part(ctx context.Context, line int) {
 // unverified are the items of the agent that somebody still has to finish,
 // each with its status.
 func (s source) unverified(ctx context.Context, agent string) (out []string, err error) {
-	said, err := answer.Get(ctx, s.p, "projects", answer.Path("/projects/api/projects/{}/work", s.slug)+answer.Query("assigneeId", agent))
+	said, err := resolve.Held(ctx, s.p, answer.Query("assigneeId", agent))
 	for _, item := range said.Items("entities") {
 		id, status := item.Text("qualifiedId"), item.Text("status")
 		if status != "VERIFIED" && !slices.Contains(endedWork, status) && strings.EqualFold(item.Text("assigneeId"), agent) && qualified.MatchString(id) {

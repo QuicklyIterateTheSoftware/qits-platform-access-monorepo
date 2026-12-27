@@ -16,6 +16,7 @@ import (
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/failure"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/operation"
 	"qits.wohlben.eu/qits-platform-access-monorepo/internal/platform"
+	"qits.wohlben.eu/qits-platform-access-monorepo/internal/resolve"
 )
 
 // entry is a line of a list in the heading.
@@ -90,11 +91,13 @@ func ids(entries []entry) (out []string) {
 // read reads both lists. known are the requests it took part in before, and
 // shown is what the last read made of them.
 func (s source) read(ctx context.Context, known []string, shown []entry) (out lists) {
-	path := answer.Path("/projects/api/projects/{}/work", s.slug) + answer.Query("assigneeId", s.id)
+	var assigned *answer.Value
+	var err error
 	if s.item != "" {
-		path = answer.Path("/projects/api/work/{}", s.item)
+		assigned, err = answer.Get(ctx, s.p, "projects", answer.Path("/projects/api/work/{}", s.item))
+	} else {
+		assigned, err = resolve.Held(ctx, s.p, answer.Query("assigneeId", s.id))
 	}
-	assigned, err := answer.Get(ctx, s.p, "projects", path)
 	if err != nil {
 		return lists{err: err}
 	}
@@ -105,7 +108,7 @@ func (s source) read(ctx context.Context, known []string, shown []entry) (out li
 	for _, item := range found {
 		status, id := item.Text("status"), item.Text("qualifiedId")
 		one := entry{id: id, status: status, text: item.Text("title"), ended: slices.Contains(endedWork, status),
-			page: s.landing + "/projects/" + url.PathEscape(s.slug) + "/work/detail/" + url.PathEscape(id)}
+			page: s.landing + "/projects/" + url.PathEscape(cmp.Or(item.Text("projectSlug"), s.slug)) + "/work/detail/" + url.PathEscape(id)}
 		if item.True("blocked") && !one.ended {
 			one.alarm, one.text = true, "blocked · "+one.text
 		}
