@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -31,6 +32,7 @@ type question struct {
 // parted is how it went.
 type parted struct {
 	of      placed
+	errand  *errand
 	ask     *question // to ask now
 	stopped bool      // it is stopped, not deleted
 	last    bool
@@ -136,16 +138,24 @@ func (a *agent) reply(ctx context.Context, t token) {
 		a.head.news = "stopping " + q.of.Name + " … "
 	}
 	c.deletes = remove
-	go func() {
-		out := parted{of: q.of, stopped: stop}
+	at := deleting
+	if stop {
+		at = stopping
+	}
+	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
+		out := parted{of: q.of, errand: e, stopped: stop}
 		if stop {
 			out.err = c.l.all.stop(ctx, q.of.ID)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
-			// Else half of it would stay when qits closes meanwhile.
-			out.err = q.w.clear(context.WithoutCancel(ctx))
+			c.reaches(e, clearing)
+			out.err = q.w.clear(ctx)
 		}
 		if !stop && out.err == nil {
-			out.items = q.from.unassign(context.WithoutCancel(ctx), q.of)
+			c.reaches(e, freeing)
+			out.items = q.from.unassign(ctx, q.of)
+		}
+		if err := cmp.Or(out.err, out.items); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
+			return err
 		}
 		var refused *failure.Error
 		if errors.As(out.err, &refused) && refused.Status == http.StatusConflict && !stop && !q.lost {
@@ -158,8 +168,16 @@ func (a *agent) reply(ctx context.Context, t token) {
 			}
 			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not deleted: " + why}, nil
 		}
+		if !stop {
+			c.partings <- out
+			return nil
+		}
+		if out.err != nil {
+			c.finishes(e, out.err) // before the list shows it, which forgets it then
+		}
 		c.partings <- out
-	}()
+		return out.err
+	})
 }
 
 func (a *agent) asks(q *question) { a.crew.asks, a.head.question = q, q.text+"  "+q.keys() }
@@ -188,11 +206,15 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		return false
 	}
 	c.parting, c.deletes = "", false
+	if p.stopped && p.errand.past { // the agent was started again since
+		return false
+	}
 	if p.err == nil {
 		delete(c.drafts, p.of.ID)
 	}
 	switch {
 	case p.err != nil:
+		c.forgets(p.of.ID, false) // the person sees it now, so nobody says it at the end
 		a.head.news = safetext.Line(p.err.Error()) + " "
 		c.look(ctx)
 		return false
@@ -200,6 +222,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		a.head.news = p.of.Name + " is stopped "
 		if c.at.ID == p.of.ID {
 			if !c.others() {
+				c.over = true
 				return true
 			}
 			c.over, a.head.open = true, agentTile

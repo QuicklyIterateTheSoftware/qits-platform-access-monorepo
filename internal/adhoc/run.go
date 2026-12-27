@@ -53,6 +53,7 @@ type agent struct {
 	loading       bool
 	again         bool
 	detached      bool
+	signalled     bool                 // one ended the terminal, not the harness
 	restart       *handwritten.Restart // a newer qits, which goes on here
 	goesOn        string               // the workspace whose update the qits before this one began
 	goesOnUntil   time.Time
@@ -141,6 +142,7 @@ func (a *agent) show(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	a.renew()
 	a.loop(ctx)
+	a.signalled = ctx.Err() != nil
 	cancel()
 	stop()
 	a.screen.left(a.out)
@@ -270,7 +272,7 @@ func (a *agent) loop(ctx context.Context) {
 		case piece, ok := <-output:
 			if !ok {
 				c := a.crew
-				if ctx.Err() != nil || c == nil {
+				if ctx.Err() != nil || c == nil || c.ctx.Err() != nil { // the terminal hangs on that of the crew, which may end first
 					return
 				}
 				output = nil

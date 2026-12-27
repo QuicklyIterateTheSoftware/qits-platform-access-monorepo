@@ -41,7 +41,7 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 	shown, leave := context.WithCancel(ctx)
 	defer leave()
 	crew := newCrew(shown, l)
-	defer crew.holds.Wait()
+	defer crew.kept(ctx)
 	all, err := l.everyone(ctx, crew.hosts)
 	if err != nil {
 		return err
@@ -69,9 +69,5 @@ func openAgents(ctx context.Context, call *handwritten.Call) error {
 		a.head.toggle(placeTile)
 		a.head.render(width, height)
 	}
-	if err := a.show(shown); err != nil {
-		return err
-	}
-	leave()
-	return l.closed(ctx, a)
+	return l.run(ctx, shown, leave, a)
 }

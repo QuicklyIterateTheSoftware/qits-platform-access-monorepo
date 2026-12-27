@@ -51,7 +51,6 @@ type crew struct {
 	over    bool // the harness that was shown has ended
 
 	updates  sync.WaitGroup        // of workspaces, which go on for a moment when qits closes
-	holds    sync.WaitGroup        // the background processes that are replaced now
 	drafts   map[string]*workspace // of the agents whose prompt has the person's unsent text
 	touched  time.Time             // when the workspaces were last told of them
 	marked   map[string]time.Time  // when the marker of each workspace was last touched, by its path
@@ -66,6 +65,14 @@ type crew struct {
 	harnessesCh    chan []harnessOption // receives loaded harnesses
 	harnessesAsked bool
 	lastHarness    string // last harness created in this qits session
+
+	// What has to be over before qits closes, see closing.go.
+	holds   sync.WaitGroup // background processes that are replaced
+	calls   sync.WaitGroup // stops and deletions
+	cut     context.Context
+	hurry   func() // ends cut: the person does not wait
+	mu      sync.Mutex
+	errands []*errand
 
 	newest   string // the released qits that is newer than this one, or ""
 	newests  chan string
@@ -86,13 +93,15 @@ type opened struct {
 	source source
 	list   bool   // the person sees the agents of the workspace too
 	news   string // what the heading says of it
+	again  bool   // it was started: a stop from before says nothing of it any more
 	err    error
 
 	restart *handwritten.Restart // instead of an agent
 }
 
 func newCrew(ctx context.Context, l *local) *crew {
-	return &crew{known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
+	cut, hurry := context.WithCancel(context.WithoutCancel(ctx))
+	return &crew{cut: cut, hurry: hurry, known: map[string]time.Time{}, last: map[string]string{}, drafts: map[string]*workspace{}, marked: map[string]time.Time{}, hosts: &hosts{}, records: map[string]*record{}, partings: make(chan parted, 4), gone: map[string]bool{}, ctx: ctx, l: l, looks: make(chan []placed, 1), opens: make(chan opened, mostAgents), harnessesCh: make(chan []harnessOption, 1), newests: make(chan string, 1)}
 }
 
 // Of the released qits.
@@ -260,6 +269,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		return opened{at: want, site: away{c.l.call.Platform}, source: from, err: err}
 	}
 	var err error
+	again := false
 	if want.ID == "" {
 		now.syncIfRunning(ctx)
 		show.says("The platform registers it")
@@ -272,6 +282,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		}
 	} else if !want.Running || want.Command == "" {
 		now.syncIfRunning(ctx)
+		again = true
 		show.says("The platform starts it")
 		at, err = c.l.all.start(ctx, want.ID)
 	}
@@ -289,7 +300,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		}
 	}
 	from, err = c.l.sourceOf(ctx, at, from)
-	return opened{at: at, site: where, source: from, err: err}
+	return opened{at: at, site: where, source: from, again: again, err: err}
 }
 
 // comes waits until the agent's harness runs, and shows what the container does
@@ -381,13 +392,14 @@ func (a *agent) turn(next opened) {
 		a.save, a.record = c.l.record(at, a.source)
 	}
 	if c.w != nil && c.entered != at.Workspace {
-		c.holds.Go(keepsHold(c.ctx, c.w, c.l.call.Spawn))
+		c.keeps(c.w)
 	}
 	before := a.head
 	a.head = head{name: at.Name, admin: at.Admin, landing: a.source.landing, login: a.head.login, number: max(1, a.head.number), news: cmp.Or(next.news, c.farewell)}
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
+	c.forgets(at.ID, next.again)
 	c.at, c.opening, c.over, c.entered, a.wait = at, false, false, at.Workspace, nil
 	c.last[at.Workspace] = at.ID
 	delete(c.known, at.ID)
@@ -413,8 +425,8 @@ func (a *agent) ended(ctx context.Context) {
 	if c.parting == c.at.ID { // the person has ended it in the list
 		return
 	}
-	if c.w != nil { // so that the platform does not start it again
-		go func(id string) { _ = c.l.all.stop(ctx, id) }(c.at.ID)
+	if c.w != nil {
+		c.tellEnd(ctx, c.at)
 	}
 	a.head.news = c.at.Name + " has ended "
 	if c.term.failure != nil {

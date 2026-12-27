@@ -205,7 +205,7 @@ func TestADraftCountsBehindAnotherAgent(t *testing.T) {
 	a.crew.parting = "x"
 	a.crew.agents = []placed{{ID: "x"}, {ID: "y", Running: true}}
 	a.crew.looking = true
-	a.parted(t.Context(), parted{of: placed{ID: "x", Workspace: "ws-7"}, stopped: true})
+	a.parted(t.Context(), parted{of: placed{ID: "x", Workspace: "ws-7"}, stopped: true, errand: &errand{}})
 	_ = os.Remove(w.file(".typing"))
 	a.crew.touched = time.Time{}
 	clear(a.crew.marked)

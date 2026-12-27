@@ -255,8 +255,11 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 		}
 		return err
 	}
-	// It keeps the lease when no terminal is open any more.
-	defer keepsHold(ctx, w, call.Spawn)()
+	shown, leave := context.WithCancel(ctx)
+	defer leave()
+	crew := newCrew(shown, l)
+	defer crew.kept(ctx)
+	crew.keeps(w) // it keeps the lease when no terminal is open any more
 	held, release := context.WithCancel(context.WithoutCancel(ctx))
 	gone := make(chan struct{})
 	holder := *w
@@ -292,34 +295,28 @@ func (l *local) open(ctx context.Context, at placed, from source, made bool) err
 		return err
 	}
 	at.Command = command
-	shown, leave := context.WithCancel(ctx)
-	defer leave()
-	a := &agent{call: call, in: in, out: out, source: from, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: newCrew(shown, l)}
+	a := &agent{call: call, in: in, out: out, source: from, width: width, height: height, head: head{landing: from.landing, number: 1}, crew: crew}
 	if made && at.Harness != "" {
-		a.crew.lastHarness = at.Harness
+		crew.lastHarness = at.Harness
 	}
-	defer a.crew.holds.Wait()
-	a.crew.entered = at.Workspace // its background process is started above
+	crew.entered = at.Workspace // its background process is started above
 	if call.On("update") {
 		a.goesOn, a.goesOnUntil = w.id, time.Now().Add(goOnWithin)
 	}
 	a.turn(opened{at: at, site: w, source: from})
-	if err := a.show(shown); err != nil {
-		return err
-	}
-	leave()
-	return l.closed(ctx, a)
+	return l.run(ctx, shown, leave, a)
 }
 
 // keepsHold starts the background process of the workspace, in place of one of
 // another qits: that one would go on in its old way for as long as the container
 // runs. The old one may take seconds to end, so nobody waits, but qits must not
-// close in between: wait is for that.
+// close in between: wait is for that. When the context ends, the new one starts
+// at once, and itself waits for the old one.
 func keepsHold(ctx context.Context, w *workspace, spawn func(...string)) (wait func()) {
 	if spawn == nil {
 		return func() {}
 	}
-	ctx, done := context.WithoutCancel(ctx), make(chan struct{})
+	done := make(chan struct{})
 	go func() {
 		defer close(done)
 		lock, err := private.TryAcquire(w.file(".start.lock"))
@@ -331,45 +328,6 @@ func keepsHold(ctx context.Context, w *workspace, spawn func(...string)) (wait f
 		w.takeOver(ctx, spawn)
 	}()
 	return func() { <-done }
-}
-
-// closed says how it goes on after the last terminal that was shown.
-func (l *local) closed(ctx context.Context, a *agent) error {
-	call, at, there := l.call, a.crew.at, a.crew.term
-	over := make(chan struct{})
-	go func() { a.crew.updates.Wait(); close(over) }()
-	select {
-	case <-over:
-	case <-time.After(time.Second):
-		call.Warn("The update of the workspace has begun. qits closes once the new container runs.")
-		<-over
-	}
-	if a.restart != nil {
-		return a.restart
-	}
-	later := func() { call.Warn("Restore this agent with: qits agents adhoc restore %s", at.Name) }
-	w := a.crew.w
-	switch {
-	case at.ID == "" || a.wait != nil || w == nil && (a.detached || ctx.Err() != nil):
-		if len(a.crew.places) == 0 {
-			call.Warn("Closed. No agent runs any more.")
-			return nil
-		}
-		call.Warn("Closed. All agents go on working. `qits agents open` shows them again.")
-		return nil
-	case a.crew.over && w != nil && a.crew.others():
-		call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.Name, w.id)
-		later()
-		return nil
-	case a.detached || ctx.Err() != nil:
-		call.Warn("Detached: %s keeps running in workspace %s.", at.Name, w.id)
-		later()
-		return nil
-	case there.failure != nil:
-		later()
-		return failure.Failedf("Workspace %s ended: %s.", w.id, w.ending())
-	}
-	return l.stopped(context.WithoutCancel(ctx), w, at)
 }
 
 // forget deletes a new agent that never ran. One that may have begun by itself,
@@ -454,15 +412,43 @@ func (l *local) stopped(ctx context.Context, w *workspace, at placed) error {
 	if err := l.all.stop(ctx, at.ID); err != nil {
 		return failure.Failedf("The agent ended, but qits-workspaces did not take it: %v", err)
 	}
-	agents, err := l.all.list(ctx)
-	if err != nil {
-		return failure.Failedf("The agent ended. Whether another one runs in workspace %s is not known, so it goes on: %v", w.id, err)
+	return l.empties(ctx, w, at, func(_ string, do func()) bool { do(); return true })
+}
+
+// empties stops the container of an agent that is stopped, when no other one
+// runs in it. The platform has said so right before; on any doubt the container
+// goes on. step does one thing, and says whether it waited for its end.
+func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(what string, do func()) bool) error {
+	asking, end := context.WithTimeout(ctx, closing)
+	defer end()
+	var all []placed
+	var err error
+	unknown := at.Name + " is stopped. Whether another agent runs in workspace " + w.id + " is not known, so its container goes on"
+	if !step("the list of the agents that run", func() { all, err = l.all.list(asking) }) {
+		return failure.Failedf("%s.", unknown)
 	}
-	if slices.ContainsFunc(agents, func(one placed) bool { return one.Workspace == at.Workspace && one.ID != at.ID && one.Running }) {
+	if err != nil {
+		return failure.Failedf("%s: %v", unknown, err)
+	}
+	all = slices.DeleteFunc(all, func(one placed) bool { return one.Workspace != at.Workspace || !one.Running })
+	switch {
+	case slices.ContainsFunc(all, func(one placed) bool { return one.ID == at.ID }): // somebody has started it again since
+		l.call.Warn("%s runs again, so workspace %s goes on.", at.Name, w.id)
+		return nil
+	case len(all) > 0:
 		l.call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.Name, w.id)
 		return nil
 	}
-	if err := w.finish(ctx, stateExited, "its last agent is stopped", nil, false); err != nil {
+	var left *inspected
+	var unseen error
+	if !step("the end of the container of workspace "+w.id, func() {
+		if err = w.finish(ctx, stateExited, "its last agent is stopped", nil, false); err == nil { // its background process goes on with it
+			left, unseen = w.engine.inspect(ctx, w.name)
+		}
+	}) || unseen != nil || left != nil && left.State.Running { // finish does not say what Docker refused
+		return failure.Failedf("%s is stopped. It is not known whether the container of workspace %s is stopped too.", at.Name, w.id)
+	}
+	if err != nil {
 		return err
 	}
 	l.call.Warn("%s was the last agent of workspace %s, so its container is stopped. Its files stay on this machine.", at.Name, w.id)

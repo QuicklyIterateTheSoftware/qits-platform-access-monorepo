@@ -333,7 +333,7 @@ func (w *workspace) waitFor(ctx context.Context, all workspaces, agent string, p
 			return "", ctx.Err()
 		}
 		if _, err := w.address(ctx); errors.Is(err, errGone) {
-			return "", failure.Failedf("Workspace %s ended: %s.", w.id, w.ending())
+			return "", failure.Failedf("Workspace %s ended: %s.", w.id, w.ending(ctx))
 		}
 		at, err := all.get(ctx, agent)
 		switch {
@@ -363,12 +363,16 @@ var (
 	waitEnding   = 10 * time.Second
 )
 
-// ending is why the workspace's container is gone.
-func (w *workspace) ending() string {
+// ending is why the workspace's container is gone, as far as it is known when
+// the context ends.
+func (w *workspace) ending(ctx context.Context) string {
 	// The process that ends it writes this down last.
-	for until := time.Now().Add(waitEnding); time.Now().Before(until); time.Sleep(waitLook / 10) {
+	for until := time.Now().Add(waitEnding); time.Now().Before(until); pause(ctx, waitLook/10) {
 		if a := w.about(); a.Lease == w.lease.id && a.Ended != "" {
 			return a.Ended
+		}
+		if ctx.Err() != nil {
+			break
 		}
 	}
 	return "its container is gone"
