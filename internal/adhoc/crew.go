@@ -93,6 +93,7 @@ type opened struct {
 	source source
 	list   bool   // the person sees the agents of the workspace too
 	news   string // what the heading says of it
+	again  bool   // it was started: a stop from before says nothing of it any more
 	err    error
 
 	restart *handwritten.Restart // instead of an agent
@@ -268,6 +269,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		return opened{at: want, site: away{c.l.call.Platform}, source: from, err: err}
 	}
 	var err error
+	again := false
 	if want.ID == "" {
 		now.syncIfRunning(ctx)
 		show.says("The platform registers it")
@@ -280,6 +282,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		}
 	} else if !want.Running || want.Command == "" {
 		now.syncIfRunning(ctx)
+		again = true
 		show.says("The platform starts it")
 		at, err = c.l.all.start(ctx, want.ID)
 	}
@@ -297,7 +300,7 @@ func (c *crew) ready(ctx context.Context, now *workspace, want placed, from sour
 		}
 	}
 	from, err = c.l.sourceOf(ctx, at, from)
-	return opened{at: at, site: where, source: from, err: err}
+	return opened{at: at, site: where, source: from, again: again, err: err}
 }
 
 // comes waits until the agent's harness runs, and shows what the container does
@@ -396,9 +399,9 @@ func (a *agent) turn(next opened) {
 	c.farewell = ""
 	a.owner, a.guard = false, guard{}
 	a.pasting, a.waited, a.began = false, nil, false
+	c.forgets(at.ID, next.again)
 	c.at, c.opening, c.over, c.entered, a.wait = at, false, false, at.Workspace, nil
 	c.last[at.Workspace] = at.ID
-	c.forgets(at.ID)
 	delete(c.known, at.ID)
 	a.gather(c.all, false)
 	if before.pending && before.open != noTile { // the person is about to choose another one

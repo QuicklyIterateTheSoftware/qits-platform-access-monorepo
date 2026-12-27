@@ -439,7 +439,13 @@ func (l *local) empties(ctx context.Context, w *workspace, at placed, step func(
 		l.call.Warn("%s is stopped. Workspace %s goes on with its other agents.", at.Name, w.id)
 		return nil
 	}
-	if !step("the end of the container of workspace "+w.id, func() { err = w.finish(ctx, stateExited, "its last agent is stopped", nil, false) }) { // its background process goes on with it
+	var left *inspected
+	var unseen error
+	if !step("the end of the container of workspace "+w.id, func() {
+		if err = w.finish(ctx, stateExited, "its last agent is stopped", nil, false); err == nil { // its background process goes on with it
+			left, unseen = w.engine.inspect(ctx, w.name)
+		}
+	}) || unseen != nil || left != nil && left.State.Running { // finish does not say what Docker refused
 		return failure.Failedf("%s is stopped. It is not known whether the container of workspace %s is stopped too.", at.Name, w.id)
 	}
 	if err != nil {

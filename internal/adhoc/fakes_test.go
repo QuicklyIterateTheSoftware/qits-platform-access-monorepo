@@ -492,7 +492,7 @@ func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if at == nil {
-			answer(404, map[string]string{"message": "no such agent"})
+			answer(404, map[string]string{"message": "Ad-hoc agent not found: " + parts[4]})
 			return
 		}
 		switch verb := parts[len(parts)-1]; {

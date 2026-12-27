@@ -22,6 +22,7 @@ type errand struct {
 	step step
 	over bool
 	err  error // of a stop that is over
+	past bool  // a stop that says nothing of the agent any more
 }
 
 type step int
@@ -53,9 +54,9 @@ func (e errand) waits() string {
 func (e errand) bad() string {
 	name := e.of.Name
 	switch {
-	case e.err != nil:
+	case e.err != nil && !e.past:
 		return "The stop of " + name + " failed: " + e.err.Error() + "\n" + stopIt(name)
-	case e.over:
+	case e.over, e.past:
 		return ""
 	}
 	switch e.step {
@@ -74,8 +75,11 @@ func stopIt(name string) string {
 	return "The platform may still count it as running. Stop it with: qits agents adhoc stop " + name
 }
 
-// begins keeps an errand until it is over.
+// begins keeps an errand until it is over. A new stop speaks for those before.
 func (c *crew) begins(of placed, at step) *errand {
+	if at == stopping {
+		c.forgets(of.ID, true)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e := &errand{of: of, step: at}
@@ -96,11 +100,13 @@ func (c *crew) finishes(e *errand, err error) {
 	c.errands = slices.DeleteFunc(c.errands, func(one *errand) bool { return one == e && e.step != stopping })
 }
 
-// forgets how the last stop of the agent went.
-func (c *crew) forgets(agent string) {
+// forgets how the stops of the agent went. all: also one that is not over.
+func (c *crew) forgets(agent string, all bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.errands = slices.DeleteFunc(c.errands, func(e *errand) bool { return e.of.ID == agent && e.over })
+	for _, e := range c.errands {
+		e.past = e.past || e.step == stopping && e.of.ID == agent && (all || e.over)
+	}
 }
 
 // under are the errands, and the stops that are over.
@@ -151,7 +157,7 @@ func (c *crew) kept(ctx context.Context) {
 type closer struct {
 	*local
 	a    *agent
-	came chan os.Signal // which end the wait
+	came chan os.Signal // Ctrl-C, which ends the wait
 	cut  bool           // one came
 	rest []errand       // what was done by then, and what not
 	bad  []string       // what failed, or is not known to be done
@@ -161,17 +167,13 @@ type closer struct {
 func (l *local) run(ctx, shown context.Context, leave func(), a *agent) error {
 	err := a.show(shown)
 	p := &closer{local: l, a: a, came: make(chan os.Signal, 1)}
-	ends := []os.Signal{syscall.SIGINT, syscall.SIGTERM}
-	// show and the caller each wait for the signal, and either may be the first.
-	signalled := a.signalled || ctx.Err() != nil
-	if !signalled { // else a second one may only say again that the terminal is closed
-		ends = append(ends, syscall.SIGHUP)
-	}
-	signal.Notify(p.came, ends...)
+	signal.Notify(p.came, syscall.SIGINT) // the caller hears the others too, and they end no call
 	defer signal.Stop(p.came)
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE) // nor does an output that is gone, up to the last word
 	leave()
 	if err == nil {
-		err = p.closed(ctx, a.detached || signalled)
+		// show and the caller each wait for the signal, and either may be the first.
+		err = p.closed(ctx, a.detached || a.signalled || ctx.Err() != nil)
 	} else {
 		p.settle()
 		p.failures()
@@ -234,22 +236,20 @@ func (p *closer) settle() {
 		c.holds.Wait() // no workspace is left without one
 	}
 	p.rest = c.under() // before the answers: an errand is over once its answer is there
-	for {
-		select {
-		case one := <-c.partings:
-			for i := range p.rest {
-				if e := &p.rest[i]; e.of.ID == one.of.ID && !e.over {
-					e.over = true
-					if one.stopped {
-						e.err = one.err
-					}
+	for len(c.partings) > 0 {
+		one := <-c.partings
+		if one.stopped && one.errand.past {
+			continue
+		}
+		for i := range p.rest {
+			if e := &p.rest[i]; e.of.ID == one.of.ID && !e.over {
+				e.over = true
+				if one.stopped {
+					e.err = one.err
 				}
 			}
-			p.parted(one)
-			continue
-		default:
 		}
-		return
+		p.parted(one)
 	}
 }
 
@@ -320,11 +320,14 @@ func (p *closer) closed(ctx context.Context, left bool) error {
 		c.over = true // the last one
 	}
 	for range 2 { // the second time is for an agent that has ended, and whose deletion failed
-		told := slices.ContainsFunc(c.under(), func(e errand) bool { return e.of.ID == c.at.ID })
+		told := slices.ContainsFunc(c.under(), func(e errand) bool { return e.of.ID == c.at.ID && !e.past })
 		if a.restart == nil && here() && c.over && !told {
 			c.tellEnd(c.ctx, c.at)
 		}
 		p.settle()
+	}
+	if a.restart != nil && (p.cut || ctx.Err() != nil) { // the person wants no qits any more
+		a.restart, left = nil, true
 	}
 	p.failures()
 	at := c.at

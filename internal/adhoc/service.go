@@ -87,7 +87,8 @@ type workspaces interface {
 	// start makes sure that the agent is to run and that its workspace has a
 	// lease to claim. It may be called again at any time.
 	start(ctx context.Context, agent string) (placed, error)
-	// stop ends the agent's harness. Its worktree and its session stay.
+	// stop ends the agent's harness. Its worktree and its session stay. An agent
+	// that is gone is no failure, here and for remove.
 	stop(ctx context.Context, agent string) error
 	// remove deletes the agent and its worktree. last says that the workspace
 	// went with it. Without force it is refused when work would be lost.
@@ -177,7 +178,17 @@ func (s service) start(ctx context.Context, agent string) (placed, error) {
 
 func (s service) stop(ctx context.Context, agent string) error {
 	_, err := s.call(ctx, http.MethodPost, answer.Path(adhocPath+"/{}/stop", agent), nil)
+	if isGone(err) {
+		return nil
+	}
 	return err
+}
+
+// isGone: the service itself says that it has no such agent. Any other 404 is
+// of something on the way, or of a wrong address. The service has no code for it.
+func isGone(err error) bool {
+	var refused *failure.Error
+	return errors.As(err, &refused) && refused.Status == http.StatusNotFound && strings.Contains(refused.Message, "Ad-hoc agent not found")
 }
 
 func (s service) replace(ctx context.Context, agent string, force bool) (placed, error) {
@@ -194,6 +205,9 @@ func (s service) remove(ctx context.Context, agent string, force bool) (bool, er
 		path += "?force=true"
 	}
 	said, err := s.call(ctx, http.MethodDelete, path, nil)
+	if isGone(err) { // whoever deleted it knows whether the workspace went too
+		return false, nil
+	}
 	return err == nil && said.True("workspaceRemoved"), err
 }
 

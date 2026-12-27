@@ -32,6 +32,7 @@ type question struct {
 // parted is how it went.
 type parted struct {
 	of      placed
+	errand  *errand
 	ask     *question // to ask now
 	stopped bool      // it is stopped, not deleted
 	last    bool
@@ -142,7 +143,7 @@ func (a *agent) reply(ctx context.Context, t token) {
 		at = stopping
 	}
 	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
-		out := parted{of: q.of, stopped: stop}
+		out := parted{of: q.of, errand: e, stopped: stop}
 		if stop {
 			out.err = c.l.all.stop(ctx, q.of.ID)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
@@ -167,11 +168,15 @@ func (a *agent) reply(ctx context.Context, t token) {
 			}
 			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not deleted: " + why}, nil
 		}
-		c.partings <- out
-		if stop {
-			return out.err
+		if !stop {
+			c.partings <- out
+			return nil
 		}
-		return nil
+		if out.err != nil {
+			c.finishes(e, out.err) // before the list shows it, which forgets it then
+		}
+		c.partings <- out
+		return out.err
 	})
 }
 
@@ -201,12 +206,15 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		return false
 	}
 	c.parting, c.deletes = "", false
+	if p.stopped && p.errand.past { // the agent was started again since
+		return false
+	}
 	if p.err == nil {
 		delete(c.drafts, p.of.ID)
 	}
 	switch {
 	case p.err != nil:
-		c.forgets(p.of.ID) // the person sees it now, so nobody says it at the end
+		c.forgets(p.of.ID, false) // the person sees it now, so nobody says it at the end
 		a.head.news = safetext.Line(p.err.Error()) + " "
 		c.look(ctx)
 		return false
