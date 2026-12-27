@@ -269,45 +269,46 @@ const (
 // with one lease after the other.
 type cloud struct {
 	*httptest.Server
-	mu       sync.Mutex
-	leases   map[string]string // id to state
-	lacks    int               // qits-workspaces refuses each call for a lease with this status and no code
-	claimant string
-	agents   map[string]*placed
-	commands map[string]string // agent to command, once its harness runs
-	reports  []string
-	claims   int
-	code     string // refuses each call for a lease with this code
-	status   int
-	down     bool
-	problem  string
-	spec     map[string]any
-	calls    []string
-	silent   bool // agents get no harness
-	stopping int  // so often the last container still stops
-	leftover bool // removing an agent would lose work
-	assignee any
-	patched  []string
-	requests []any
-	ended    map[string]any    // those that the list leaves out; nil is out of order
-	alone    []string          // the ids that were read one by one
-	events   []any             // the log
-	live     string            // the stream, before it stays quiet
-	items    map[string]string // to status, besides qits-1
-	placed   []any             // the agents of the platform; nil is refused
-	proxied  func(agent string, w http.ResponseWriter, r *http.Request)
-	daemon   string // the version of the connected daemon, "" for none
-	image    string // the version of a new lease
-	refusal  int    // the status that refuses each replacement, 0 for none
-	why      string // its code
-	unforced bool   // the service is of before qits-5151: it ignores force
-	forced   int    // how often it was asked with force
-	replaced int    // how often it was asked to replace
-	machine   string           // the name of the target of the platform's workspaces
-	before    bool             // qits-workspaces is that of before qits-5065
-	harnesses     []map[string]any // served at /projects/api/agent-capabilities when non-empty
-	created       []string         // harnesses requested on POST adhocPath
-	agyEgressHeld bool             // served at /egress/api/agy-credential
+	mu            sync.Mutex
+	leases        map[string]string // id to state
+	lacks         int               // qits-workspaces refuses each call for a lease with this status and no code
+	claimant      string
+	agents        map[string]*placed
+	commands      map[string]string // agent to command, once its harness runs
+	reports       []string
+	claims        int
+	code          string // refuses each call for a lease with this code
+	status        int
+	down          bool
+	problem       string
+	spec          map[string]any
+	calls         []string
+	silent        bool // agents get no harness
+	stopping      int  // so often the last container still stops
+	leftover      bool // removing an agent would lose work
+	assignee      any
+	patched       []string
+	requests      []any
+	ended         map[string]any    // those that the list leaves out; nil is out of order
+	alone         []string          // the ids that were read one by one
+	events        []any             // the log
+	live          string            // the stream, before it stays quiet
+	items         map[string]string // to status, besides qits-1
+	placed        []any             // the agents of the platform; nil is refused
+	proxied       func(agent string, w http.ResponseWriter, r *http.Request)
+	daemon        string                                                       // the version of the connected daemon, "" for none
+	image         string                                                       // the version of a new lease
+	refusal       int                                                          // the status that refuses each replacement, 0 for none
+	why           string                                                       // its code
+	unforced      bool                                                         // the service is of before qits-5151: it ignores force
+	forced        int                                                          // how often it was asked with force
+	replaced      int                                                          // how often it was asked to replace
+	machine       string                                                       // the name of the target of the platform's workspaces
+	before        bool                                                         // qits-workspaces is that of before qits-5065
+	harnesses     []map[string]any                                             // served at /projects/api/agent-capabilities when non-empty
+	created       []string                                                     // harnesses requested on POST adhocPath
+	agyEgressHeld bool                                                         // served at /egress/api/agy-credential
+	first         func(w http.ResponseWriter, r *http.Request) (answered bool) // sees each request first; set before the first one
 }
 
 func newCloud(t *testing.T) *cloud {
@@ -363,6 +364,9 @@ func (c *cloud) ready(at *placed) {
 }
 
 func (c *cloud) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if c.first != nil && c.first(w, r) {
+		return
+	}
 	if strings.HasSuffix(r.URL.Path, "/api/stream") {
 		_, _ = io.WriteString(w, c.live)
 		w.(http.Flusher).Flush()

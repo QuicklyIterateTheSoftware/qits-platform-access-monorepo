@@ -1,6 +1,7 @@
 package adhoc
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -136,16 +137,24 @@ func (a *agent) reply(ctx context.Context, t token) {
 		a.head.news = "stopping " + q.of.Name + " … "
 	}
 	c.deletes = remove
-	go func() {
+	at := deleting
+	if stop {
+		at = stopping
+	}
+	c.goesOn(ctx, q.of, at, func(ctx context.Context, e *errand) error {
 		out := parted{of: q.of, stopped: stop}
 		if stop {
-			out.err = c.l.all.stop(ctx, q.of.ID)
+			out.err = c.stop(ctx, q.of)
 		} else if out.last, out.err = c.l.all.remove(ctx, q.of.ID, q.lost); out.err == nil && out.last {
-			// Else half of it would stay when qits closes meanwhile.
-			out.err = q.w.clear(context.WithoutCancel(ctx))
+			c.reaches(e, clearing)
+			out.err = q.w.clear(ctx)
 		}
 		if !stop && out.err == nil {
-			out.items = q.from.unassign(context.WithoutCancel(ctx), q.of)
+			c.reaches(e, freeing)
+			out.items = q.from.unassign(ctx, q.of)
+		}
+		if err := cmp.Or(out.err, out.items); err != nil && ctx.Err() != nil { // the wait ended, so nothing is known
+			return err
 		}
 		var refused *failure.Error
 		if errors.As(out.err, &refused) && refused.Status == http.StatusConflict && !stop && !q.lost {
@@ -159,7 +168,8 @@ func (a *agent) reply(ctx context.Context, t token) {
 			out.ask, out.err = &question{of: q.of, w: q.w, from: q.from, last: q.last, lost: true, text: q.of.Name + " is not deleted: " + why}, nil
 		}
 		c.partings <- out
-	}()
+		return nil
+	})
 }
 
 func (a *agent) asks(q *question) { a.crew.asks, a.head.question = q, q.text+"  "+q.keys() }
@@ -200,6 +210,7 @@ func (a *agent) parted(ctx context.Context, p parted) (over bool) {
 		a.head.news = p.of.Name + " is stopped "
 		if c.at.ID == p.of.ID {
 			if !c.others() {
+				c.over = true
 				return true
 			}
 			c.over, a.head.open = true, agentTile

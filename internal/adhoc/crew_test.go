@@ -97,7 +97,7 @@ func TestAnEndIsToldAlthoughQitsCloses(t *testing.T) {
 	a := &agent{crew: newCrew(ctx, b.local(t))}
 	a.crew.at, a.crew.w, a.crew.term = placed{ID: "a", Name: "adhoc-a"}, b.workspace(t, "ws-7", "l1"), &remote{}
 	a.ended(ctx)
-	a.crew.holds.Wait()
+	a.crew.calls.Wait()
 	b.cloud.do(func() {
 		if b.cloud.agents["a"].Running {
 			t.Error("the platform thinks that it runs")
