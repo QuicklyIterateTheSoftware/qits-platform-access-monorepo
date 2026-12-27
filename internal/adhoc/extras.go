@@ -101,6 +101,7 @@ You may use Docker here. It is the Docker of the person's own machine:
 - The other containers, images and volumes on it are theirs. Touch only what you made, and remove it when you are done. Never prune.
 - Give each container this one's network: ` + "`docker run --network container:$HOSTNAME ...`" + `. Its ports are then at localhost here. Do not publish ports with ` + "`-p`" + `: that opens them on the person's machine.
 - A path in ` + "`-v`" + ` is a path of that machine, so a folder from here is not found. Mount this workspace's volume at the same place instead: ` + "`-v FILES:/workspace -w \"$PWD\"`" + `. ` + "`docker build`" + ` works as usual.
+- That volume holds hard links to the files of this machine's git mirror, below ` + "`.git/objects`" + `. A ` + "`chown -R`" + ` or ` + "`chmod -R`" + ` on it as root changes the mirror's own files too, and breaks it for every other workspace. Change only the folder that you made.
 - What you start does not count towards the memory limit of this container. Give it one with ` + "`--memory`" + `.
 `
 	kvmNote = `

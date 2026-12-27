@@ -37,6 +37,9 @@ func TestDockerOnlyWhenAskedFor(t *testing.T) {
 			t.Errorf("no %s in %s", want, body())
 		}
 	}
+	if !strings.Contains(note(), "`chmod -R` on it as root changes the mirror's own files too") {
+		t.Error("nobody warns of the linked files", note())
+	}
 	if !strings.Contains(note(), "-v qits-adhoc-ws-7-files:/workspace") {
 		t.Errorf("the note is %q", note())
 	}
