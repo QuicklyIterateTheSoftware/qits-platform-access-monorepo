@@ -30,7 +30,7 @@
  },
  "worktree": {
   "description": [
-   "An item's worktrees, for a project's long-running agent: take assigns the item to you and makes its worktrees, create and remove add or drop one, finish removes them all once the work is pushed, released and resolved, show prints them, and drop-artifact deletes a stale version from the item's own Maven repository.",
+   "An item's worktrees, for a long-running agent or a worker: take assigns the item to you and makes its worktrees, create and remove add or drop one, finish removes them all once the work is pushed, released and resolved, show prints them, and drop-artifact deletes a stale version from the item's own Maven repository.",
    "Each worktree is <checkout parent>/worktrees/<qualified id>/<repository> on ticket/<qualified id> (epic/<qualified id> for an epic), made through the clone it belongs to: the checkout for the wrapper, the submodule .gitmodules names for any other repository. The checkout's working tree is never written.",
    "Off when QITS_WORKTREE_COMMANDS is false, 0, off or no: then every command here refuses with exit 2. The delivery desk and its refinement rooms run with it off."
   ],
@@ -51,7 +51,7 @@
  },
  "projects desk": {
   "description": [
-   "A project's front desk: prompt types a turn into its kept front desk session, answer shows that session's last answer, triggers shows the messages its desk triggers sent it.",
+   "The platform's front desk: prompt types a turn into its kept front desk session, answer shows that session's last answer, triggers shows the messages its desk triggers sent it.",
    "The session is the one the project's front desk keeps running in its agent container. It runs only when a person prompts it; nothing prompts it on a schedule. It is not a session a person started from the desk panel."
   ],
   "notesTitle": "Notes",
@@ -62,7 +62,7 @@
  "projects agents": {
   "description": [
    "A project's named agents: list shows them, prompt types a turn into one's kept session, answer shows that session's last answer.",
-   "A named agent is a kept Claude session in the project's desk container (qits-2154): `desk` is the front desk, `ui-builder` the UI builder's agent. Each runs only when prompted and stops when idle; prompting one starts the desk container when it is stopped."
+   "A named agent is a kept session in the workspace of the project qits, one of each for all projects, whichever --project names: `desk` is the front desk, `ui-builder` the UI builder's agent. Each runs only when prompted and stops when idle; prompting one starts that workspace when it is stopped."
   ],
   "notesTitle": "Notes",
   "notes": [
@@ -83,7 +83,7 @@
    "- --entity is the item's qualified id (qits-100) or its id, sent to the service as it is; the service resolves either. So is every id inside a payload (parent, membership.parent, supersededBy, and needs[].item, as in {\"needs\":[{\"item\":\"qits-90\",\"status\":\"VERIFIED\"}]}).",
    "- Reading takes qits:admin or qits:agent; so does writing, except an epic's status move, which takes qits:admin. An agent writes only in its own project.",
    "- REFINED to READY_FOR_DEV takes a person signed in with their own `qits` CLI or the browser. An ad-hoc agent (`qits agents adhoc`), which a person leads, may do it on an item of its project assigned to its name. The platform's one delivery desk, that of the project qits, may do it in every project while the project qits sets front_desk.delivery.start_refined. A project agent may do it on an item assigned to it while its own project sets start_refined. Any other agent credential is refused (HTTP 409).",
-   "- An issue is one thing the delivery desk cannot resolve. Only the desk creates one; a person resolves it (see create and status). Open ones, of all projects: qits work list --archetype ISSUE --status OPEN. Comment with qits work comment create."
+   "- An issue is one thing that a person has to do or decide. The delivery desk creates one, or the agent that holds the item it is about; a person or the desk resolves it (see create and status). Open ones, of all projects: qits work list --archetype ISSUE --status OPEN. Comment with qits work comment create."
   ]
  },
  "work branch": {
@@ -158,7 +158,7 @@
   "notes": [
    "- --entity, --output and --projects-url may come before or after the command.",
    "- --entity is the idea's logical id (<project slug>-i-<n>, such as qits-i-12), as list and create print it, or its UUID.",
-   "- Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn) takes the project's delivery desk, in its own project, or an admin.",
+   "- Reading takes qits:admin or qits:agent. Writing (create, update, archive, unarchive, rank, spawn) takes the delivery desk or an admin.",
    "- An agent does not write ideas: it files a ticket or an epic with qits work create, and asks the desk with an @desk comment to file or link an idea."
   ]
  },
@@ -179,7 +179,7 @@
  },
  "ui-builder": {
   "description": [
-   "The reads for the project's ui-builder named agent (qits-2156): what the UI builder page shows, read from the same place. routes prints a frontend's frozen routes (its manifest.json), freeze one screenshot's entry in it or its frozen HTML, golden-masters a service's recorded provider states or one recorded response, and entities a service's entity map.",
+   "The reads for the ui-builder named agent (qits-2156): what the UI builder page shows, read from the same place. routes prints a frontend's frozen routes (its manifest.json), freeze one screenshot's entry in it or its frozen HTML, golden-masters a service's recorded provider states or one recorded response, and entities a service's entity map.",
    "Everything comes from qits-artifacts' docs store, repository docs, under /artifacts/docs/docs: a frontend's release publishes @routes/<application> and a service's @contracts/<application>. Which site belongs to a repository is read from the git.repository.name its newest version records, as the page does. Without --bundle-version each command reads that newest version."
   ],
   "notesTitle": "Notes",
