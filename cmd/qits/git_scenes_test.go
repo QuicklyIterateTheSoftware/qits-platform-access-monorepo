@@ -360,6 +360,34 @@ var gitScenes = []machineScene{
 			delete(m.Answers, "PATCH /projects/api/work/nodes-33") // it is not taken either
 		},
 	}},
+	{name: "worktree of another project's item, with --checkout", setup: manyProjects, look: lookAtNodes, steps: []machineStep{
+		{"", "worktree create nodes-33 --checkout repos/work/nodes", 0, "worktrees/nodes-33/nodes-nodes  created on ticket/nodes-33"},
+		{"", "worktree create nodes-33", 0, "worktrees/nodes-33/nodes-nodes  reused, on ticket/nodes-33"},
+	}},
+	// No PATCH is answered until the last step: what is refused is not taken.
+	{name: "worktree take, refused before the item is taken", setup: manyProjects, look: lookAtNodes, steps: []machineStep{
+		{"", "worktree take nodes-33", 2, "is no checkout of its wrapper nodes-nodes: its origin is svc. Nothing was changed."},
+		{"", "worktree take nodes-33", 2, "its origin is not known. Nothing was changed."},
+		{"", "worktree take nodes-33", 1, "worktrees/nodes-33/wrap-wrap, under the name of another repository. Nothing was changed."},
+		{"", "worktree take nodes-33 --checkout repos/work/nodes", 1, "under the name of another repository"},
+		{"", "worktree take nodes-33", 0, "worktrees/nodes-33/nodes-nodes  reused, on ticket/nodes-33"},
+	}, before: map[int]func(*machine.Machine){
+		0: func(m *machine.Machine) {
+			delete(m.Answers, "PATCH /projects/api/work/nodes-33")
+			os.Rename(m.Path("home/repos/work/nodes"), m.Path("home/repos/work/kept"))
+			m.Git("home/repos/host", "clone", "-q", "svc.git", "../work/nodes")
+		},
+		1: func(m *machine.Machine) { m.Git("home/repos/work/nodes", "remote", "remove", "origin") },
+		2: func(m *machine.Machine) { // as the CLI of before left it
+			os.RemoveAll(m.Path("home/repos/work/nodes"))
+			os.Rename(m.Path("home/repos/work/kept"), m.Path("home/repos/work/nodes"))
+			m.Git("home/repos/work/nodes", "worktree", "add", "-q", "-b", "ticket/nodes-33", m.Path(ofNodes+"/wrap-wrap"))
+		},
+		4: func(m *machine.Machine) {
+			m.Git("home/repos/work/nodes", "worktree", "move", m.Path(ofNodes+"/wrap-wrap"), m.Path(ofNodes+"/nodes-nodes"))
+			nodesItem(m, "IMPLEMENTING")
+		},
+	}},
 	{name: "worktree of an item that somebody else took", setup: worktrees, steps: []machineStep{
 		{"", "worktree take qits-7", 1, "Somebody else took qits-7 first; nothing was made."},
 	}, before: map[int]func(*machine.Machine){0: func(m *machine.Machine) {

@@ -23,7 +23,7 @@ var Groups = map[string]index.Group{"worktree": {
 	Summary: "An item's worktrees, for a project's long-running agent: made, found and removed by one command each.",
 	Notes: []string{
 		"Each worktree is <checkout parent>/worktrees/<qualified id>/<repository> on ticket/<qualified id> (epic/<qualified id> for an epic), made through the clone it belongs to: the checkout for the wrapper, the submodule .gitmodules names for any other repository. The checkout's working tree is never written.",
-		"The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. Without --checkout, an item of another project has its worktrees made from that project's checkout beside it, <checkout parent>/<project>, whose wrapper is <project>-<project>; without one there, take and create refuse and change nothing.",
+		"The checkout is --checkout, else QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>. The wrapper of --checkout is the repository that its origin names. Without --checkout, an item of another project has its worktrees made from that project's checkout beside it, <checkout parent>/<project>, whose wrapper is <project>-<project>; without a clone of that there, take and create refuse and change nothing.",
 		"Off when QITS_WORKTREE_COMMANDS is false, 0, off or no: then every command here refuses with exit 2. The delivery desk and its refinement rooms run with it off.",
 		"qits work update and qits work status never touch a worktree: these commands are the only ones that do.",
 	},
@@ -113,7 +113,7 @@ func command(name string, run func(context.Context, *tree) error, c index.Comman
 			Description: "The wrapper clone the worktrees are made from. Default: QITS_WORKTREE_CHECKOUT, else /workspace/<QITS_WORKTREE_WRAPPER>."})...)
 	return handwritten.Command{Command: c, NoMCP: "it works on a checkout on your machine", Behaves: handwritten.Local,
 		Run: func(ctx context.Context, call *handwritten.Call) error {
-			t, err := open(call)
+			t, err := open(ctx, call)
 			if err != nil {
 				return err
 			}
@@ -128,7 +128,10 @@ func take(ctx context.Context, t *tree) error {
 	}
 	item, err := t.workItem(ctx)
 	if err == nil {
-		err = t.ofProject(item.project)
+		err = t.ofProject(ctx, item.project)
+	}
+	if err == nil {
+		err = t.misnamed(ctx, item)
 	}
 	if err != nil {
 		return err
@@ -146,7 +149,10 @@ func create(ctx context.Context, t *tree) error {
 	}
 	item, err := t.workItem(ctx)
 	if err == nil {
-		err = t.ofProject(item.project)
+		err = t.ofProject(ctx, item.project)
+	}
+	if err == nil {
+		err = t.misnamed(ctx, item)
 	}
 	if err != nil {
 		return err
