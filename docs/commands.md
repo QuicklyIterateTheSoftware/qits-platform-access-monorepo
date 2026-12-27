@@ -316,7 +316,7 @@ A project's image store (qits-5210): PNG, JPEG, GIF and WebP up to 5 MiB, readab
 
 | Command | Operations | Not in the spec | stdin | JSON differs | Notes | MCP | Verdict | Reason or service change |
 |---|---|---|---|---|---|---|---|---|
-| `users invite` | `POST /idp/api/register-tokens` | - | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
+| `users invite` | `POST /idp/api/register-tokens` | `--ttl` is read as a duration and sent in hours, minutes and seconds | none | no, but it holds the token | prints a one-time token on stdout, a note on stderr | no tool | hand-written | a secret on stdout |
 | `users register` | `POST /idp/api/auth/register` | the idp address works without a session | none | yes: only username and password | prints the password on stdout; calls without a sign-in; own texts for each refusal | no tool | hand-written | a secret on stdout, and no credential |
 | `users list` | `GET /idp/api/users` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |
 | `users subjects` | `GET /idp/api/user-subjects` | - | none | no | adds a fixed sentence to a 403 | read | generated | - |

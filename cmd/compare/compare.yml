@@ -1596,6 +1596,8 @@ data: "line":"two"}
   users invite:
     - { line: "users invite" }
     - { line: "users invite", says: POST /idp/api/register-tokens 403 }
+    - { line: "users invite --ttl 3d" }
+    - { line: "users invite --ttl soon" }
   users register:
     - { line: "users register --token t jan" }
     - { line: "users register jan" }

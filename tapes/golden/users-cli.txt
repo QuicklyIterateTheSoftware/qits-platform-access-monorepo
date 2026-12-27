@@ -21,7 +21,8 @@
   $ qits users invite
   opaque
   Register token 00000000-0000-4000-8000-000000000003: one registration, once. Hand it over privately; it is spe
-  nt by `qits users register --token <token> <username>`.
+  nt by `qits users register --token <token> <username>`. `qits users invitations revoke 00000000-0000-4000-8000
+  -000000000003` takes it back.
 
 ==== $ qits users delete contract-00000000-0000-4000-8000-000000000002 (exit 0)
   $ qits users delete contract-00000000-0000-4000-8000-000000000002
